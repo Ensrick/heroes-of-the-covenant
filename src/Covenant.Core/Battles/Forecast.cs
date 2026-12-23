@@ -37,6 +37,18 @@ public sealed record Forecast(int Battles, int Won, int Lost, int Squads, int Le
         : Lost * 3 > Battles * 2 ? Outlook.LikelyDefeat
         : Outlook.Open;
 
+    /// <summary>
+    /// How many times captains play a battle ahead. That is an odd number, so that a side has won more often. A battle between large
+    /// armies takes a computer longer, and chance decides less in it, so fewer of them say as much.
+    /// </summary>
+    /// <param name="squads">Of both sides together.</param>
+    public static int BattlesFor(int squads) => squads switch
+    {
+        <= 60 => Encounter.UsualForecast,
+        <= 120 => 5,
+        _ => 3,
+    };
+
     /// <summary>Sums up battles between the same two sides.</summary>
     public static Forecast Of(IReadOnlyList<Ending> endings)
     {

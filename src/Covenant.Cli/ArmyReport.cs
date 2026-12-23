@@ -65,7 +65,7 @@ internal sealed class ArmyReport(GameContent content, IReadOnlyList<UnitDef> tro
             if (number == 0)
             {
                 watch.Restart();
-                ahead = encounter.Foresee(Battle.Attacker, lord: null, seed: 4, Encounter.UsualForecast).Battles;
+                ahead = encounter.Foresee(Battle.Attacker, lord: null, seed: 4, Forecast.BattlesFor(2 * size)).Battles;
                 forecasts = watch.Elapsed;
             }
         }

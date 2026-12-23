@@ -72,6 +72,7 @@ internal sealed partial class BattleCards : Control
             }
 
             _cards.Clear();
+            _order = [];
             (_bar.Value, _selected, _seen) = (0, -1, 0);
             Show();
         }

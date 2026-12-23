@@ -76,9 +76,13 @@ internal sealed partial class ArmyCards : ScrollContainer
             (_army, _clicked, ScrollVertical) = (army, -1, 0);
         }
 
-        // Whatever was on its way may be gone, or not in sight any more.
+        // Captains may answer while somebody holds a card. Only another order puts it back.
+        if (!squads.Select(squad => squad.Id).SequenceEqual(_squads.Select(squad => squad.Id)))
+        {
+            LetGo();
+        }
+
         _squads = squads;
-        LetGo();
         while (_grid.GetChildCount() < squads.Count)
         {
             AddCard();

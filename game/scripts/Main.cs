@@ -2511,7 +2511,9 @@ public partial class Main : Node
         _details.Text = Selected is not { } army ? _session.IsOver ? "You have no army left." : "You have no army. Recruit one in a town."
             : marching.Count == 0 ? "Everyone stays."
             : marching.Count < squads.Count ? $"{marching.Count} of {squads.Count} squads march"
-            : Capitalized(squads.Count > ArmyCards.InSight ? $"{NameOf(army)}: {squads.Count} squads" : NameOf(army));
+
+            // The name of every other army says how many there are.
+            : Capitalized(squads.Count > ArmyCards.InSight && IsOfLord(army) ? $"{NameOf(army)}: {squads.Count} squads" : NameOf(army));
         _movement.TooltipText = string.Empty;
         _movement.Visible = Selected is not null;
         _traits.Visible = marching.Count > 0;

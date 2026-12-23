@@ -63,6 +63,15 @@ public class ForecastTests
     public void An_outlook_is_as_sure_as_the_battles_were(int won, int lost, Outlook outlook) =>
         Assert.Equal(outlook, new Forecast(9, won, lost, 1, 0, 0, 0).Outlook);
 
+    /// <summary>Nobody waits for seconds until the captains have weighed up a battle of two hundred squads.</summary>
+    [Theory]
+    [InlineData(2, 9)]
+    [InlineData(60, 9)]
+    [InlineData(61, 5)]
+    [InlineData(200, 3)]
+    [InlineData(5000, 3)]
+    public void Large_battles_are_played_ahead_less_often(int squads, int battles) => Assert.Equal(battles, Forecast.BattlesFor(squads));
+
     /// <summary>An average of victories and defeats would be true of neither.</summary>
     [Fact]
     public void What_is_left_is_that_of_the_most_common_end()

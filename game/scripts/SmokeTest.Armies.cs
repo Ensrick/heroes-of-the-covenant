@@ -25,6 +25,7 @@ internal sealed partial class SmokeTest
             float right = main.ArmyCards.GetGlobalRect().End.X;
             Check(main.Squads.All(card => card.GetGlobalRect().End.X <= right), $"no card of {squads} stands beside the list");
             await Photograph($"{size}army-of-{squads}");
+            await MeasureAClick(squads);
         }
 
         Check(heights[30] <= heights[12] && heights[100] <= heights[12], $"a hundred squads take no more of the screen than twelve, {heights[100]} and {heights[12]}");
@@ -37,7 +38,7 @@ internal sealed partial class SmokeTest
         await DragSquads(session, size);
         await ArrangeByClicks(session);
         await LeaveManyBehind(session);
-        await FightWithThirty(size);
+        await FightWithMany(size, squads: 30);
     }
 
     /// <summary>A card that is dragged takes the place of the one on which it is dropped, and the others make room at once.</summary>
@@ -47,7 +48,7 @@ internal sealed partial class SmokeTest
         int[] before = Order();
         await Hold(CardOf(1));
         await DragTo(CardOf(8));
-        Check(Order().SequenceEqual(before) && main.ArmyCards.IsArranging, "as long as somebody holds the card, nothing has changed yet");
+        Check(Order().SequenceEqual(before) && main.ArmyCards.IsArranging, $"as long as somebody holds the card, nothing has changed yet, dragged {main.GetViewport().GuiIsDragging()}, on its way {main.ArmyCards.IsArranging}");
         await Photograph($"{size}drag-a-squad");
         await LetGo(CardOf(8));
         int[] moved = [before[0], .. before[2..9], before[1], .. before[9..]];
@@ -111,38 +112,56 @@ internal sealed partial class SmokeTest
         Check(main.Squads.Count(card => card.ButtonPressed) == session.HumanArmies.Single().Squads.Count - 8, "a click without Shift means one squad");
     }
 
-    /// <summary>The windows before and after a battle and the battle itself, with thirty squads on both sides.</summary>
-    private async Task FightWithThirty(string size)
+    /// <summary>The windows before and after a battle and the battle itself, with so many squads on both sides.</summary>
+    private async Task FightWithMany(string size, int squads)
     {
-        const int Squads = 30;
-        await WalkIntoBattle($"{size}thirty-world", session => Arrange(session, () =>
+        string name = $"{size}{squads}-a-side";
+        await WalkIntoBattle($"{name}-world", session => Arrange(session, () =>
         {
-            Resize(session, session.HumanArmies.Single().Squads, Squads);
-            Resize(session, session.Truth.SiteAt(TempleOf(session).Position)!.Guards, Squads);
+            Resize(session, session.HumanArmies.Single().Squads, squads);
+            Resize(session, session.Truth.SiteAt(TempleOf(session).Position)!.Guards, squads);
         }));
         SquadCard[] cards = [.. Find<SquadCard>(main.Dialog)];
-        Check(cards.Length == 2 * Squads && cards.All(card => card.Size.Y >= 72), $"the window before the battle shows both sides, {cards.Length} squads");
-        await Photograph($"{size}before-thirty");
+        Check(cards.Length == 2 * squads && cards.All(card => card.Size.Y >= 72), $"the window before the battle shows both sides, {cards.Length} squads");
+        await Photograph($"{name}-before");
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
         await NextFrames();
         foreach (BattleCards side in (BattleCards[])[main.Cards.Ours, main.Cards.Theirs])
         {
             Check(side.Cards.All(card => card.Box.Size.Y >= 48 && main.GetViewport().GetVisibleRect().Encloses(card.Box)), $"cards of a large army can be read, too, not {side.Cards.First().Box.Size}");
-            Check(side.Bar.Visible && side.Cards.Count() < Squads, "whoever has no room there comes into sight with the bar");
+            Check(side.Bar.Visible && side.Cards.Count() < squads, "whoever has no room there comes into sight with the bar");
         }
 
         BattleSquad first = main.Cards.Ours.Cards.First().Squad;
         await Click(main.Cards.Ours.Cards.First().Box.GetCenter(), MouseButton.WheelDown);
         Check(main.Cards.Ours.Cards.First().Squad != first, "the wheel moves the list of cards");
-        await Photograph($"{size}thirty-a-side");
+        await Photograph(name);
         await Choose("Automatic");
         await MeasurePictures(view);
-        await Photograph($"{size}thirty-fight");
+        await Photograph($"{name}-fight");
         await RunUntil(view, () => view.Battle.IsOver);
         await WaitUntil(() => main.CurrentBattle is null);
-        await Photograph($"{size}after-thirty");
+        await Photograph($"{name}-after");
         await Choose("Continue");
+    }
+
+    /// <summary>How long everything stands still when the player clicks on a squad of a large army. Like the time for a picture it is only told.</summary>
+    private async Task MeasureAClick(int squads)
+    {
+        Vector2 card = CardOf(0);
+        ulong start = Time.GetTicksUsec();
+        for (int click = 0; click < 4; click++)
+        {
+            foreach (bool isDown in (bool[])[true, false])
+            {
+                main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = isDown, Position = card, GlobalPosition = card }, inLocalCoords: true);
+            }
+        }
+
+        GD.Print($"A click on a squad in an army of {squads} takes {(Time.GetTicksUsec() - start) / 4000.0:F1} ms.");
+        await NextFrames();
+        Check(main.Squads.All(card => card.ButtonPressed), "after four clicks everybody marches again");
     }
 
     /// <summary>
