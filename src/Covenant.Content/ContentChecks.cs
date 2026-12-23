@@ -299,6 +299,7 @@ internal static class ContentChecks
         .. InRange("rules", "pricing.closingSpeed", rules.Pricing.ClosingSpeed, 500, 8000),
         .. InRange("rules", "pricing.collisions", rules.Pricing.Collisions, 0, 20),
         .. InRange("rules", "pricing.mana", rules.Pricing.Mana, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "pricing.skills", rules.Pricing.Skills, 0, 2 * FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckPoise(PoiseRules poise) =>
