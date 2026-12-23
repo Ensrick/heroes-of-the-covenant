@@ -74,7 +74,7 @@ internal sealed partial class SmokeTest
         // They stay for the rest of the turn anyway, so the smiths can still work for them.
         await ClickEquip();
         Check(!ButtonsNamed("Only the temple").Any() && ButtonsNamed($"Equip all 10 squads: {EffectText.Gold(price - alone)} gold").Any(), "and the smiths work for the same squads on the same day");
-        await Click(CenterOf(ButtonNamed("Equip all 10 squads: ")));
+        await Click(CenterOf(ButtonNamed($"Equip all 10 squads: {EffectText.Gold(price - alone)} gold")));
         Check(player.Gold == 5000 - price && army.Squads.Count(squad => squad.Kit is { Craft: 1, Blessing: 1 }) == 10, $"both together cost as much as at once, {price} gold and not {5000 - player.Gold}");
         Check(main.Squads.Count(squad => squad.Visible && squad.TooltipText.Contains(", well made +1, consecrated +1 (", StringComparison.Ordinal)) == 10, "the cards say what everybody carries");
         await Photograph(pictures + "temple-done");
