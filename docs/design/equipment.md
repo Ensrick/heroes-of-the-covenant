@@ -80,7 +80,8 @@ then the game draws them itself.
 
 ## Better weapons
 
-**Decided.** All of this is built.
+**Decided.** All of this is built, except that recruits of another people keep their culture: a squad does not remember
+its people yet.
 
 - **Craftsmanship** makes weapons better. First the squad chooses between a shield and both hands, then one family that
   its race may use is drawn for it. The look of its weapons may change, but its role, its throwing and what the temple
