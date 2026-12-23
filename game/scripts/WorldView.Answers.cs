@@ -316,10 +316,26 @@ public partial class WorldView
         Rect2 ours = Selected is { } army && army.Position != tile ? ExtentOf(army.Position) : default;
         int best = Array.FindIndex(choices, choice => Fits(choice) && !ours.Intersects(choice));
         best = best < 0 ? Array.FindIndex(choices, Fits) : best;
-        Rect2 box = best < 0 ? choices[0] with { Position = new Vector2(left, free.Position.Y) } : choices[best];
+        Rect2 box = best < 0 ? LeastCovered(choices, about, free, panels) : choices[best];
         note.DrawOn(Pen, box, about);
         _plates.Add(box);
 
         bool Fits(Rect2 choice) => free.Encloses(choice) && !Array.Exists(panels, panel => panel.Intersects(choice));
+    }
+
+    /// <summary>
+    /// Where a plate goes that fits nowhere beside its tile, because large text leaves little room: along the edges of the panels and
+    /// of the screen, wherever they hide the least of it. Then it hides as little as possible of what it is about, and stays close.
+    /// </summary>
+    private static Rect2 LeastCovered(Rect2[] choices, Rect2 about, Rect2 free, Rect2[] panels)
+    {
+        Vector2 size = choices[0].Size;
+        Vector2 last = (free.End - size).Max(free.Position);
+        IEnumerable<float> columns = panels.SelectMany(panel => new[] { panel.End.X + NoteGap, panel.Position.X - NoteGap - size.X })
+            .Concat(choices.Select(choice => choice.Position.X)).Append(free.Position.X).Append(last.X);
+        IEnumerable<float> rows = panels.SelectMany(panel => new[] { panel.End.Y + NoteGap, panel.Position.Y - NoteGap - size.Y })
+            .Concat(choices.Select(choice => choice.Position.Y)).Append(free.Position.Y).Append(last.Y);
+        return columns.SelectMany(_ => rows, (column, row) => new Rect2(new Vector2(column, row).Clamp(free.Position, last), size))
+            .MinBy(place => (panels.Sum(panel => panel.Intersection(place).Area), about.Intersection(place).Area, place.GetCenter().DistanceSquaredTo(about.GetCenter())));
     }
 }
