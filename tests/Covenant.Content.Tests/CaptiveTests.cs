@@ -135,6 +135,11 @@ public class CaptiveTests
         CaptiveFreed freed = Assert.Single(FreedIn(Attack(campaign)));
         Assert.Null(player.Lord);
         Assert.Equal([new LordPromoted(0, freed.Squad)], campaign.Execute(new PromoteLord(freed.Squad)).Events);
+
+        // They have a specialization like everybody else, and all choices of their levels are still open.
+        Squad lord = campaign.ChampionsOf(0).Single(squad => squad.Id == freed.Squad);
+        Assert.NotNull(lord.Specialization);
+        Assert.Equal((freed.Level - 1, 0), (campaign.ChoicesLeft(lord), lord.Skills.Count));
     }
 
     /// <summary>If the place said anything, or the player could see it, the battle would be no surprise.</summary>

@@ -120,6 +120,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await BeRaided();
         await FindAnArtifact();
         await FreeCaptives(string.Empty);
+        await ChooseSkills(string.Empty);
+        await HearOfSkills();
         await SeeALairGrow();
         await BeAttackedAndLose();
         await LoseAPlace(isCapital: false);
@@ -1450,6 +1452,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         GridPoint field = (await OpenTilesNear(session.Truth, capital.Position)).First();
         Arrange(session, () => army.Position = field);
         Meet(session, strong: rival, weak: army);
+
+        // So badly wounded that the first blow that lands is the last. Whoever is worth nothing at all would leave before it.
+        Arrange(session, () => army.Squads.Single().FigureHealth[0] = 40);
         await SendToArmy(rival.Position);
         await Choose("Automatic");
         Check(player.Lord is null && !session.HumanArmies.Any() && !session.IsOver, "the game goes on without the lord, and even without an army");
@@ -2055,6 +2060,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LoseAPlace(isCapital: true, "large-");
         await ReadTheStoryOfALongGame("large-");
         await FreeCaptives("large-");
+        await ChooseSkills("large-");
         await WalkIntoBattle("large-world");
         await Photograph("large-offer");
         await Choose("Fight");

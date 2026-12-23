@@ -249,6 +249,71 @@ The armies of the report resist nothing. Since armour no longer helps against sp
 than they did before, so that they are still worth their mana. Order and Chaos resist each other's spells 20% less, so
 between them a spell that hurts does a fifth more than the report counts.
 
+## Skills
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- skills 400 duels
+```
+
+measures the [skills](world.md#heroes) of champions. No skill should always be the best choice, and none should never be
+it. With `duels` two equal armies fight, and the captain of one side, who is of level 3, knows a skill. The numbers say
+how much more army that is worth, in percent, with one, two and three ranks. 400 battles stand behind each:
+
+| Squads, and how many of them can shoot | Archery | Fighting | Protection |
+|---|---|---|---|
+| 4, none | nothing | 5, 8, 10 | 7, 11, 13 |
+| 4, two | 8, 11, 13 | 7, 12, 13 | 6, 10, 12 |
+| 12, none | nothing | 2, 3, 5 | 7, 11, 13 |
+| 12, four | 6, 9, 10 | 3, 5, 7 | 7, 10, 12 |
+| 12, eight | 10, 13, 15 | 3, 7, 9 | 5, 8, 11 |
+
+So Archery is best where many can shoot and Protection where few can. A single champion gets as much from Fighting only in
+a small army. But Archery and Protection count once in an army, and Fighting helps every champion who knows it, so it is
+what a second one learns.
+
+The parts `levels`, `none`, `only`, `never` and `own` play whole games between two computer players in random
+worlds, up to turn 60. A lord is of level 2.7 on turn 10, 3.5 on turn 20 and 4.0 on turn 40, and each player chooses 5
+or 6 times in a game. With 400 games per row, one that is wrong by 5 of 100 is nothing unusual:
+
+| How many of 100 decided games are won by whoever | Archery | Fighting | Healing | Logistics | Protection | Scouting |
+|---|---|---|---|---|---|---|
+| begins with a lord who has this specialization | 50 | 48 | 46 | 55 | 48 | 51 |
+| never learns this skill | 53 | 52 | 51 | 46 | 50 | 45 |
+| learns only this skill, and then nothing more | 41 | 39 | 39 | 54 | 40 | 48 |
+
+Whoever learns nothing at all wins 34, so what a player chooses can be felt, and does not decide a game. Four of the six
+by themselves are only a little better than that: their second rank is soon reached, and other champions add nothing to
+it. Logistics is the strongest, but who does without it still wins almost half. With three tiles for each rank instead
+of two, a lord of Logistics won 62 of 100 in 200 games.
+
+This is how often the computer chooses each skill, in percent. It draws lots, with more of them for what helps the army
+of the champion, and the numbers in `opponent` say how much it cares for what does not help in battle:
+
+| Turns | Archery | Fighting | Healing | Logistics | Protection | Scouting |
+|---|---|---|---|---|---|---|
+| 1 to 5 | 11 | 22 | 11 | 9 | 8 | 36 |
+| 13 to 19 | 17 | 28 | 16 | 13 | 13 | 11 |
+| 27 to 60 | 18 | 30 | 15 | 15 | 11 | 8 |
+| all | 16 | 27 | 14 | 12 | 11 | 17 |
+
+The computer gets less out of Healing than a player can, because it never waits until its wounds have healed. The strength
+of an army does not count skills.
+
+Games between equals end sooner with skills, says the part `pace`: half of them by turn 31 instead of turn 39 in a world
+without skills, and 18 of 400 have no winner by turn 60, instead of 33. That leaves less time for buildings to pay back.
+The part `rush` lets one of the two never build anything, with 400 games per row:
+
+| Skills in the world | Whoever never builds wins, of 100 decided games | Half of the games end by turn |
+|---|---|---|
+| none | 50 | 37 |
+| all six | 62 | 30 |
+| just Logistics | 58 | 28 |
+| just Scouting | 55 | 29 |
+| just one of the others | 45 to 54 | 35 to 37 |
+
+So the computer hardly gets out of its buildings what they cost, even without skills, and with them it gets less. Most of
+that seems to come from the longer march, which ends games sooner.
+
 ## Strength
 
 The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds, and
@@ -773,6 +838,20 @@ how many it is as strong as:
 Light infantry is cheap. Squads of average price are about twice as strong, so at level 10 a champion can take on two or
 three of those, and a whole army of them beats even a champion of level 30.
 
+The table counts no [skills](#skills). Fighting makes a champion a good deal stronger alone, as the end of the report
+`skills 400 duels` says. A captain is as strong as this many squads of light infantry:
+
+| Level | 1 | 3 | 5 | 10 |
+|---|---|---|---|---|
+| Without Fighting | 2.3 | 2.8 | 3.4 | 5.2 |
+| Fighting 1 | 2.6 | 3.5 | 4.3 | 6.5 |
+| Fighting 2 | 3.3 | 4.3 | 5.2 | 8.0 |
+| Fighting 3 | 3.8 | 4.9 | 6.3 | 9.3 |
+
+So whoever has Fighting as their specialization and learns all of it is worth almost twice as much alone at level 10, and
+beats four or five squads of average price instead of two or three. An army of all types still beats them every time. The
+lords of computer players are of level 4 on turn 40, so that is rare. The designer should decide if it is too much.
+
 Parrying and dodging made champions and heroes about 12% stronger than without; a rogue at level 1 measured less than
 that, but the numbers of a single row move by a tenth from run to run.
 
@@ -781,9 +860,10 @@ likely because charges interrupt riders now and levels add little poise. Light a
 and 4.6 squads instead of 5.5 and 5.4. Nobody else changed by more than a tenth of a squad.
 
 The warrior of the warriors' guild fights like the champions of today. The rogue costs 250 and the mage 225 instead of
-300: what they lack in a fight is worth about 70 gold for the rogue, whose bow and stealth do not count here, and for the
-mage about 100, of which the 60 more mana give back about 15 (see [Spells](#spells)). The designer will want to look at
-that again when heroes learn skills.
+300: what they lack in a fight is worth about 70 gold for the rogue, whose bow and stealth do not count here, and for
+the mage about 100, of which the 60 more mana give back about 15 (see [Spells](#spells)). Now that champions learn
+[skills](#skills), the designer may want to look at that again: five of the six help an army just as much whoever knows
+them, and only Fighting depends on how well the champion fights.
 
 ## Known gaps
 

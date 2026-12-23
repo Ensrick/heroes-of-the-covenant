@@ -41,6 +41,9 @@ const string Usage = """
                                                  times, and how long that takes.
     covenant orders [battles] [squads] ...       Report how far simple ways to lead a battle by hand get against the
                                                  computer, for armies of so many squads.
+    covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
+                                                 how often computer players choose them. The parts are duels, levels, none,
+                                                 only, never, own, pace and rush. Without any it is all, which takes hours.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
@@ -66,6 +69,7 @@ try
         ["wilderness", .. string[] rest] => LookIntoTheWilderness(rest),
         ["forecasts", .. string[] rest] => Foresee(rest),
         ["orders", .. string[] rest] => LeadByHand(rest),
+        ["skills", .. string[] rest] => PlayWithSkills(rest),
         ["scale", .. string[] rest] => Scale(rest),
         _ => Fail(Usage),
     };
@@ -326,6 +330,12 @@ static int PlayMany(string[] options, Action<CampaignReport> print)
 static int PlayOpponents(int games, string[] changes)
 {
     new CampaignReport(OrAll(), games, []).PrintOpponents(changes);
+    return 0;
+}
+
+static int PlayWithSkills(string[] options)
+{
+    new CampaignReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100, []).PrintSkills([.. options.Skip(1)]);
     return 0;
 }
 

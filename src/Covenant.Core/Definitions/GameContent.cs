@@ -38,6 +38,9 @@ public sealed partial record GameContent
 
     public required FrozenDictionary<string, ArtifactDef> Artifacts { get; init; }
 
+    /// <summary>What champions can learn. Without any there are no skills, and nothing in the game speaks of them.</summary>
+    public FrozenDictionary<string, SkillDef> Skills { get; init; } = FrozenDictionary<string, SkillDef>.Empty;
+
     /// <summary>What has no sound here is silent.</summary>
     public required FrozenDictionary<SoundCue, SoundDef> Sounds { get; init; }
 

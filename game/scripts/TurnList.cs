@@ -10,6 +10,9 @@ internal enum TurnRowKind
     /// <summary>Something that has happened since the last turn of the player.</summary>
     News,
 
+    /// <summary>A champion can learn something. That never has to be in this turn.</summary>
+    Skill,
+
     /// <summary>Something that can still be done in this turn.</summary>
     Order,
 
@@ -225,7 +228,7 @@ internal sealed partial class TurnList : PanelContainer
             }
 
             AddThemeFontSizeOverride("font_size", 15);
-            AddThemeColorOverride("font_color", _kind switch { TurnRowKind.Danger => new Color("ff9d85"), TurnRowKind.News or TurnRowKind.Victory => Widgets.Gilt, TurnRowKind.Order => Colors.White, _ => Pale });
+            AddThemeColorOverride("font_color", _kind switch { TurnRowKind.Danger => new Color("ff9d85"), TurnRowKind.News or TurnRowKind.Victory => Widgets.Gilt, TurnRowKind.Order or TurnRowKind.Skill => Colors.White, _ => Pale });
             if (row.Detail.Length > 0)
             {
                 AddDetail(row.Detail);
@@ -280,6 +283,10 @@ internal sealed partial class TurnList : PanelContainer
                     DrawCircle(at, 5.5f, Dark, antialiased: true);
                     DrawCircle(at, 4.5f, new Color("b8432f"), antialiased: true);
                     DrawCircle(at, 1.6f, new Color("f0b9a0"), antialiased: true);
+                    break;
+                case TurnRowKind.Skill:
+                    // The same as on the card of the champion.
+                    SquadCard.DrawPlus(this, at, 1);
                     break;
                 case TurnRowKind.Order:
                     DrawColoredPolygon([at + new Vector2(-4, -5.5f), at + new Vector2(5.5f, 0), at + new Vector2(-4, 5.5f)], Widgets.Gilt);

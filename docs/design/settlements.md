@@ -267,7 +267,9 @@ end. How sieges work, with walls to fight on.
 - A hero who stays in a town, in an army that stands there, gives the recruits of their guild one more level. The number
   is `heroTraining` in `content/base/rules.json`.
 
-**Not built yet**: heroes of their own for every faction, and their skills.
+- Every hero has a [specialization](world.md#heroes) from the day they join, and learns more skills with every level.
+
+**Not built yet**: heroes of their own for every faction.
 
 **Open**: what else can be bought in the guilds of the thieves and the mages. How much training and heroes help, and up
 to what level.

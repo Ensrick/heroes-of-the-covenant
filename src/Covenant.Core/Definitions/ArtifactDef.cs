@@ -8,5 +8,8 @@ namespace Covenant.Core.Definitions;
 /// <param name="Healing">Share of full health that the squads of the army regain in addition every turn.</param>
 /// <param name="Mana">What the bearer has in addition every turn.</param>
 /// <param name="Price">Gold that a merchant asks for it. No merchant carries one that has no price.</param>
+/// <param name="Shoots">See <see cref="IBenefit.Shoots"/>.</param>
+/// <param name="Loot">See <see cref="IBenefit.Loot"/>.</param>
 public sealed record ArtifactDef(
-    string Id, string Name, SquadChange? Army = null, SquadChange? Bearer = null, int March = 0, int Sight = 0, int Healing = 0, int Mana = 0, int Price = 0);
+    string Id, string Name, SquadChange? Army = null, SquadChange? Bearer = null, int March = 0, int Sight = 0, int Healing = 0, int Mana = 0, int Price = 0,
+    bool? Shoots = null, int Loot = 0) : IBenefit;

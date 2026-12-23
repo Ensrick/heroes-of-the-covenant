@@ -124,7 +124,7 @@
 - Damage = attack x 100 / (100 + armour) x 100 / (100 + defence above the offence), times 1.25 against a role the unit
   is strong against, times a roll between 80% and 120%. One hit in twenty is critical and does 175%. So each point of
   armour makes a figure last 1% longer, and 100 points halve the damage. Armour counts up to 100, so that it never takes
-  away more than half, also with spells and artifacts.
+  away more than half, also with spells, artifacts and skills.
 - Blows land 90% of the time, for everyone so far. They do a ninth more damage than when they always landed, so that on
   average they hurt as much as before. How often a shot lands depends on the shooter, and it is the same at every
   distance. A blow or a shot that misses does nothing. `accuracy` of `melee` and of `ranged` of each unit says how often
@@ -153,7 +153,7 @@
 **Open**
 
 - If armour is still counted in points. For now it is, and 100 is the most that helps. Living armour has 90 and nobody
-  else more than 60, but spells and artifacts can get there.
+  else more than 60, but spells, artifacts and skills can get there.
 - If champions and heroes should go through defence. For now nobody does but those named above.
 - If defence counts towards the toughness that slows a charge down. For now that is health and armour alone.
 - If shots and charges can be dodged too. For now shots can and charges cannot.
@@ -344,9 +344,9 @@ automatic battles, and the prices that they measure, stay as they were.
 - Healing helps the living, the worst wounds first. Nobody comes back to life.
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
   always left, and armour stays between -50 and 100.
-- [Artifacts](world.md#artifacts), [cultures](factions.md#culture) and [races](factions.md#race) can change the same
-  numbers for a whole battle, and also the time between two attacks and how far a shot goes. All of it adds up with
-  spells.
+- [Artifacts](world.md#artifacts), the [skills](world.md#heroes) of champions, [cultures](factions.md#culture) and
+  [races](factions.md#race) can change the same numbers for a whole battle, and also the time between two attacks and how
+  far a shot goes. All of it adds up with spells.
 - Damage, healing and mana grow with the level of the caster like health does. The mages' tower and the two larger
   libraries each give all casters of the realm 60 mana on top of the 120 that a champion has, about enough for one more
   spell.
@@ -401,7 +401,7 @@ automatic battles, and the prices that they measure, stay as they were.
 **Provisional**. The swords on the world map, the plates there and the window before a battle say how it should end.
 
 - The captains play the battle ahead, nine times, with captains on both sides, and say what came of it. So they count
-  everything that counts in a battle: who beats whom, wounds, levels, spells, artifacts and peoples.
+  everything that counts in a battle: who beats whom, wounds, levels, spells, artifacts, skills and peoples.
 - They know what the player knows, and no more. Guards are those that the player saw last, even if they have
   [grown stronger](world.md#lairs-and-roaming-creatures) since, and spells that a rival has learned somewhere out of
   sight are missing. Their battlefields and dice are not those of the real battle, so nobody can find out beforehand how
