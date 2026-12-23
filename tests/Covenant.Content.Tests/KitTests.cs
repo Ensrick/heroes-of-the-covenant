@@ -31,6 +31,16 @@ public sealed class KitTests : IDisposable
     public void Order_carries_shields_and_Chaos_fights_with_both_hands() =>
         Assert.Equal((Grip.Shield, Grip.BothHands), (Shields.Grip, Content.Factions["base:chaos"].Grip));
 
+    /// <summary>A map has whole factions of its own, so what changes about the ready-made ones has to change there too.</summary>
+    [Fact]
+    public void The_maps_of_the_game_have_the_ready_made_factions_as_they_are() =>
+        Assert.All(MapFile.LoadAll(Content, [Folders.BaseContent]).SelectMany(map => map.Starts).Select(start => start.Faction), faction =>
+        {
+            FactionDef ready = Content.Factions[faction.Id];
+            Assert.True(ready.IsSamePeopleAs(faction));
+            Assert.Equal((ready.Name, ready.Color, ready.Grip), (faction.Name, faction.Color, faction.Grip));
+        });
+
     [Theory]
     [InlineData(Light, 72, 5, 61, 25)]
     [InlineData(Skirmisher, 128, 15, 109, 35)]
