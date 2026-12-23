@@ -129,7 +129,7 @@
     "range": 1500,
     "roam": 500,
     "artifactTier": 3,
-    "squadsPerTier": 4
+    "squadsPerTier": 3
   },
   "sight": {
     "army": 600,
