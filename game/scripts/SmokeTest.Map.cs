@@ -399,7 +399,7 @@ internal sealed partial class SmokeTest
     {
         Army army = main.World.Selected!;
         GridPoint home = army.Position;
-        GridPoint away = (await OpenTilesNear(session.Truth, tile)).First(open => main.World.ToScreen(open).Y > main.World.ToScreen(tile, above: -90).Y);
+        GridPoint away = (await OpenTilesNear(session.Truth, tile)).First(open => session.Truth.Map.Grid.StepsBetween(open, tile) > 1 && main.World.ToScreen(open).Y > main.World.ToScreen(tile, above: -90).Y);
         Arrange(session, () => army.Position = away);
         await LookAt(tile);
         Vector2 sign = main.World.TravellerOnScreen(tile);

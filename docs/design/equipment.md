@@ -129,8 +129,7 @@ its people yet.
   has just come from far away has to wait for the next turn.
 - Each step costs a tenth of what the squad is worth: the price of its troops, and 10% more for every level above the
   first. In new squads the same gold adds about twice as much to the [strength](balance.md#better-weapons) of an army. But
-  those need a follower and goods every turn, and an army has room for 12. So better weapons are for armies that are
-  nearly full, and for whoever has gold and nobody to recruit:
+  those need a follower and goods every turn. So better weapons are for whoever has gold and nobody to recruit:
 
 | For one step at level 1 | Gold |
 |---|---|
@@ -245,18 +244,19 @@ its people yet.
 
 **Provisional**
 
-- A [merchant](settlements.md#travellers) who comes to a place has two sets for a whole squad with them: one with shields
-  and one with great weapons, so that one of them always fits how a faction fights. What nobody has bought goes along
-  when the merchant leaves, and the next stay brings others.
-- Before turn 12 both are +1, before turn 24 they are +2, and from then on +3. So for the first towns a merchant is a way
-  to better weapons without a smithy, and later one to better weapons than most smiths make.
+- A [merchant](settlements.md#travellers) has two sets for a whole squad with them: one with shields and one with great
+  weapons, so that one of them always fits how a faction fights. They have them on the road as well. When a stay ends,
+  what nobody has bought is gone, and they set out with two others.
+- Those who set out before turn 12 have +1, before turn 24 +2, and from then on +3. So for the first towns a merchant is
+  a way to better weapons without a smithy, and later one to better weapons than most smiths make.
 - A set costs 25 gold for every step: 25, 50 or 75. For heavy cavalry and heavy infantry that is less than smiths would
   ask, for rangers and light cavalry it is about the same, and for everybody else it is dearer. One set in four is also
   [consecrated](#consecration), and costs 5 gold more for every step: 30, 60 or 90.
-- Only an army that stands at the place can buy one, because somebody has to take it along. The window says who that is
-  before anybody pays: whoever gains the most, as with a [set out of a lair](#sets-from-lairs). It also names the weapons
-  that infantry would get, because riders and archers keep the kind that they have. Once bought, it is such a set.
-  They put it on when the turn ends, and until then the player can give it to others. Nobody has to stay for it.
+- Only an army that stands at the place, or with the merchant on the road, can buy one, because somebody has to take it
+  along. The window says who that is before anybody pays: whoever gains the most, as with a [set out of a
+  lair](#sets-from-lairs). It also names the weapons that infantry would get, because riders and archers keep the kind
+  that they have. Once bought, it is such a set. They put it on when the turn ends, and until then the player can give
+  it to others. Nobody has to stay for it.
 - Without an army there, or when nobody in it would be better off, the window says so and nobody can buy.
-- Only the owner of the place knows what a merchant sells.
+- Only the owner of the place knows what a merchant sells, and on the road whoever stands with them.
 - The numbers are `sets`, `setPrice`, `blessingPrice` and `setTurns` under `travellers` in `content/base/rules.json`.

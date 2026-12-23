@@ -876,7 +876,8 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("somewhere else too", Problem(state => state.Artifacts.Add(new Artifact { Id = Merchant(state).Artifact!, Site = state.Sites[0].Id })), StringComparison.Ordinal);
         Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Host = 2), StringComparison.Ordinal);
         Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Site = "nowhere"), StringComparison.Ordinal);
-        Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Squads.Add(new Squad { Id = state.TakeId(), Unit = "base:bandit", FigureHealth = [100] })), StringComparison.Ordinal);
+        Assert.Contains("a traveller visits", Problem(state => state.Travellers[0].Artifact = "base:war-banner"), StringComparison.Ordinal);
+        Assert.Contains("a traveller visits", Problem(state => Merchant(state).Squads.Add(new Squad { Id = state.TakeId(), Unit = "base:bandit", FigureHealth = [100] })), StringComparison.Ordinal);
         Assert.Contains("a traveller is where nobody can be", Problem(state => state.Travellers[0].Position = new GridPoint(198, 4)), StringComparison.Ordinal);
         Assert.Contains("a traveller is where nobody can be", Problem(state => state.Travellers[0].Goal = "nowhere"), StringComparison.Ordinal);
         Assert.Contains("a traveller is where nobody can be", Problem(state => state.Travellers[0].Site = state.Sites[0].Id), StringComparison.Ordinal);

@@ -18,13 +18,17 @@ public sealed class PlayerView : CampaignView
     private readonly bool _isRevealed;
     private readonly Lazy<bool[]> _inSight;
 
+    /// <summary>For each traveller in the view which one of all it is.</summary>
+    private readonly int[] _travellers;
+
     /// <summary>What everyone gets and needs. A view shows one moment, but its screens and the computer ask for this many times.</summary>
     private readonly Dictionary<int, Realm> _realms = [];
 
     /// <param name="isRevealed">Whether nothing is hidden any more, because the game is over.</param>
     internal PlayerView(Campaign truth, int player, bool isRevealed = false)
-        : base(truth.Content, isRevealed ? truth.Map : truth.MapOf(player), isRevealed ? truth.State : Recall(truth, player))
+        : base(truth.Content, isRevealed ? truth.Map : truth.MapOf(player), Recall(truth, player, isRevealed, out int[] travellers))
     {
+        _travellers = travellers;
         _isRevealed = isRevealed;
         Viewer = player;
         _start = truth.StartOf(player);
@@ -44,6 +48,12 @@ public sealed class PlayerView : CampaignView
 
     /// <summary>Whether the player sees the land here right now. A small army could still go unnoticed.</summary>
     public bool IsInSight(GridPoint point) => _inSight.Value[Map.Grid.IndexOf(point)];
+
+    /// <summary>Which one of all mercenaries and merchants this is, so that whoever goes after them finds the same ones in a later view.</summary>
+    public int NumberOf(Traveller traveller) => _travellers[State.Travellers.IndexOf(traveller)];
+
+    /// <summary>The one with this <see cref="NumberOf"/>. Null while the player does not see them.</summary>
+    public Traveller? FindTraveller(int number) => Array.IndexOf(_travellers, number) is >= 0 and int index ? State.Travellers[index] : null;
 
     /// <summary>The turn in which a place looked like this.</summary>
     public int SeenOn(Site site) => site.Owner == Viewer ? State.Turn : _knowledge.Sites.Find(seen => seen.Site == site)?.Turn ?? State.Turn;
@@ -90,15 +100,28 @@ public sealed class PlayerView : CampaignView
     }
 
     /// <summary>Everything of the player's own as it is, and of the others what is in sight, or what their places were like when they last were.</summary>
-    private static CampaignState Recall(Campaign truth, int player)
+    /// <param name="travellers">See <see cref="_travellers"/>.</param>
+    private static CampaignState Recall(Campaign truth, int player, bool isRevealed, out int[] travellers)
     {
         CampaignState state = truth.State;
+        if (isRevealed)
+        {
+            travellers = [.. Enumerable.Range(0, state.Travellers.Count)];
+            return state;
+        }
+
         Knowledge knowledge = state.Players[player].Knowledge;
         PendingBattle? battle = state.Pending;
         bool isInBattle = battle is not null && (truth.FindArmy(battle.AttackingArmy)!.Owner == player || truth.OwnerAt(battle.Target) == player);
         Lookout lookout = new(truth, player);
         Dictionary<string, Site> remembered = knowledge.Sites.ToDictionary(seen => seen.Site.Id, seen => seen.Site, StringComparer.Ordinal);
         List<Army> armies = state.Armies.FindAll(army => army.Owner == player || lookout.Sees(army));
+
+        // Whoever sees their tile sees who they are, on the way and where they stay. Only the owner of that place knows more, and
+        // whoever stands with them on the road.
+        (int Number, Traveller Traveller)[] seen = [.. state.Travellers.Index().Where(other => IsGuest(other.Item) || lookout.Sees(other.Item.Position))
+            .Select(other => (other.Index, IsGuest(other.Item) ? other.Item : IsMet(other.Item) ? other.Item.AsMet() : other.Item.AsSeen()))];
+        travellers = [.. seen.Select(other => other.Number)];
         return new CampaignState
         {
             // With the real seed the dice of every battle could be known beforehand.
@@ -124,10 +147,7 @@ public sealed class PlayerView : CampaignView
             Artifacts = state.Artifacts.FindAll(artifact => armies.Exists(army => army.Squads.Exists(squad => squad.Id == artifact.Bearer))
                 || state.Sites.Exists(site => site.Id == artifact.Site && site.Owner == player)),
             Journeys = state.Journeys.FindAll(journey => journey.Owner == player),
-
-            // Whoever sees their tile sees who they are, on the way and where they stay. Only the owner of that place knows more.
-            Travellers = [.. state.Travellers.Where(traveller => IsGuest(traveller) || lookout.Sees(traveller.Position))
-                .Select(traveller => IsGuest(traveller) ? traveller : traveller.AsSeen())],
+            Travellers = [.. seen.Select(other => other.Traveller)],
 
             // What has happened to the player, but not why, nor who else came.
             Events = [.. state.Events.Where(planned => state.Players[player].Journal.Exists(entry => entry.Event == planned.Id))
@@ -135,5 +155,7 @@ public sealed class PlayerView : CampaignView
         };
 
         bool IsGuest(Traveller traveller) => state.Sites.Exists(site => site.Id == traveller.Site && site.Owner == player);
+
+        bool IsMet(Traveller traveller) => state.Armies.Exists(army => army.Owner == player && truth.IsWith(army, traveller));
     }
 }

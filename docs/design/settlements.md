@@ -605,6 +605,8 @@ so. The view of the ways of followers shows those who are on the way to stand gu
 
 - Mercenaries roam the world. Sometimes they stay in a settlement of a player, who can hire them for that time.
 - Merchants sometimes offer artifacts, or better trade.
+- Mercenaries settle in towns and cities for a while and wait there to be recruited. The more people live there, the
+  longer they stay. They should not be on the move all the time.
 - Mercenaries and merchants really travel the map, from place to place. They do not just turn up like an event.
 - Patrols that belong to nobody guard their own land.
 - Wild and legendary creatures roam, or keep to the land that suits them.
@@ -623,18 +625,23 @@ so. The view of the ways of followers shows those who are on the way to stand gu
   of them as every other. Whoever is out of the game or has no town, village or temple left is left out, and the next
   player has the visit. So everyone meets about as many of them, and nobody can draw them away from the others.
 - They come to a settlement of the player drawn by lot, so they are spread over the whole realm. All of them arrive for
-  the first time on turn 5, when everyone knows their land. They stay 3 turns, and chance decides how long they need to
-  the next player each time: 4 to 10 turns. So in a game for two, every player meets a band and a merchant about every
-  10 turns.
+  the first time on turn 5, when everyone knows their land.
+- They stay the longer the more people live at the place when they come: 3 turns, and as many more as the cube root of
+  its followers, up to 12 (`stay` and `stayMost`). That is 4 turns in a village with 2 followers, 5 with 8, 6 with 27, 7
+  in a town with 100, and 12 in a city with 800. A band leaves as soon as everybody is hired. Merchants stay as long as
+  mercenaries, because one rule is easier to remember than two.
+- Between two stays they walk. Chance gives them 1 to 3 turns for it, but most ways across the map need more than that.
+  With two players they spend half of their time at places, and with four, whose lands lie farther apart, two fifths. It
+  was less than a third before, see [Balance](balance.md#mercenaries-and-merchants).
 - They walk. Every band and every merchant stands on a tile, on the way and while it stays, and walks the cheapest way to
   its goal, with the same costs of the land and the same water as an army. The goal is drawn when they set out, and they
   set out on the turn their stay ends. They walk about the same share of what is left of the way every turn, so that they
   arrive in the turn that chance gave them, never sooner. A way too long for that at 700 a turn, about the pace of an
   army (`march`), takes as long as it takes at that pace.
 - For their first visit they set out on turn 1 from a tile drawn by lot that lies more than 20 tiles from every start,
-  outside the land that anyone knows at the start, and close enough to their goal to arrive on turn 5 at that pace. So
-  nobody sees them first, and no player is favoured. Where no such tile is close enough, they set out from one of those
-  farthest from all starts.
+  outside the land that anyone knows at the start, where nobody looks, and close enough to their goal to arrive on turn
+  5 at that pace. So nobody sees them first, and no player is favoured. Where no such tile is close enough, they set out
+  from one of those farthest from all starts.
 - If their host loses the place that they walk to, they turn to another settlement of the same player, drawn by lot.
   They keep their time unless the new way is too long for it. While the host has none, they walk on to where they were
   going, and those who set out then go to a settlement of the next player who has one. If the host still has none when
@@ -645,33 +652,56 @@ so. The view of the ways of followers shows those who are on the way to stand gu
   mercenaries or a merchant, and nothing more. Only the owner of the place where they stay knows what they offer and
   until when, hears of them when they come, and can deal with them. They stay where they are whoever holds the place,
   so whoever takes it can deal with them.
-- Nobody can attack, stop or deal with them on the way. Armies and travellers may share a tile, and armies do not
-  block them.
+- On the road, an army deals with them when it stands on their tile or right beside it. It hires squads and buys whatever
+  a merchant has, for the same prices as at a place. It pays with the gold of its player, because the
+  [gold of armies](economy.md#gold-of-armies) is not built yet. Only a player with an army there knows what they offer.
+- Whoever is hired on the road joins the army that stands there, so it needs room for them. An artifact goes to a champion
+  in that army, and without one nobody can buy it, because it could wait nowhere. A set goes to whoever in the army gains
+  the most.
+- When the last squad of a band is hired, on the road or at a place, the band is gone. Another one sets out at once from
+  far away, where nobody sees it, and needs at least 4 turns. It goes to the next player. If somebody else has hired those
+  who were on their way to a player, that player still gets the visit. So nobody can hire from the same band every turn.
+- Nobody can attack or stop them on the way. Armies and travellers may share a tile, and armies do not block them.
+- The player sends an army to them like to a place: a right-click shows the way, and the second one goes. As soon as the
+  army stands with them, the window with what they offer opens by itself, and again after everything that is bought there.
+  The same happens after a right-click on somebody who is right beside the army. The list at the left has a line for
+  every army that stands with somebody.
+- They go on when the turn ends. While the player sees them, the goal of the army goes along with them, and when it meets
+  them at the end of a turn, the turn waits. When they are out of sight, the army goes to where they were last. When they
+  have come to a place of somebody else, it stops, and the player hears why. An army that follows them never attacks
+  anybody or joins another army by that, and one that was told to stay does not follow anybody.
+- When they pass the tile of a place, a right-click there means the place, so that nobody is kept from entering or
+  attacking it.
+- A left click on them opens the window if an army stands with them. Otherwise the map says that they are too far away, or
+  that at a place they only deal with its owner.
 - The world map shows a soldier without a ring for a band of mercenaries and somebody with a sack for a merchant,
   placeholders drawn by the game. Resting the mouse on them or clicking them says which they are.
-- A band brings 3 squads, drawn by lot from the mercenary troops whenever it arrives somewhere. They have the level of
-  creatures that move into a lair near a start at that time, see [Lairs](world.md#lairs-and-roaming-creatures). Whoever
-  is not hired goes on with the band and leaves it. The next band is drawn anew.
+- A band has 3 squads, drawn by lot from the mercenary troops whenever it sets out. They have the level of creatures that
+  move into a lair near a start at that time, see [Lairs](world.md#lairs-and-roaming-creatures). Whoever is hired on the
+  road is missing at the next place. Whoever has not been hired when a stay ends leaves the band, and the next one is
+  drawn anew.
 - Each squad is hired on its own, for what it is worth: the price of its troops, and 10% more for every level above the
   first, the same measure as loot. It takes no follower and is no recruit of the place, so the place can still recruit
-  in that turn. It joins the army at the place, or forms a new one there, and needs goods like any squad of the player.
+  in that turn. At a place it joins the army there, or forms a new one, and needs goods like any squad of the player.
 - Every merchant sets out with an artifact, drawn by lot, before the lairs get theirs. All of them together carry at
   most half of the artifacts, so that the lairs keep the others in a world for many players too. If that is not enough
-  for every merchant, chance decides who carries one. A merchant who has none takes one that nobody has when arriving
-  somewhere: one that was lost with its bearer, or one for which the world had no lair. Artifacts cost 200 to 400 gold,
-  about one or two squads: `price` in `content/base/artifacts.json`. A bought artifact waits at the place for a champion
-  of the buyer, who takes it on coming there or on joining an army there. It goes with the place: whoever takes the
-  place before that with a champion carries it off, like the artifact of a bearer who falls.
-- Every merchant brings two [sets of weapons and armour](equipment.md#sets-from-merchants) for a whole squad to every
-  place, for 25 to 75 gold each. Only an army that stands there can buy them.
+  for every merchant, chance decides who carries one. A merchant who has none takes one that nobody has when setting out
+  or arriving somewhere: one that was lost with its bearer, or one for which the world had no lair. Artifacts cost 200
+  to 400 gold, about one or two squads: `price` in `content/base/artifacts.json`. At a place, a bought artifact waits at
+  the place for a champion of the buyer, who takes it on coming there or on joining an army there. It goes with the
+  place: whoever takes the place before that with a champion carries it off, like the artifact of a bearer who falls.
+- Every merchant sets out with two [sets of weapons and armour](equipment.md#sets-from-merchants) for a whole squad, for
+  25 to 75 gold each. Only an army that stands there can buy them. A merchant who has sold both on the road has two
+  others by the time of arriving somewhere.
 - Every merchant also sells better trade for 50 gold: for the next 10 payments the trade brackets of
   [Economy](economy.md#gold-and-goods) are twice as wide. It pays off for a player with a lot left over or missing, not
   for one whose goods are balanced. Nobody buys it again while it lasts. It belongs to the player, not to the place.
-- The computer buys better trade like a building that pays, and the dearest artifact on offer once it has a champion
-  and its gold lasts. Mercenaries at its places come before recruits whenever it wants a squad. Because a whole band can
+- The computer buys better trade like a building that pays, and the dearest artifact on offer once it has a champion and
+  its gold lasts. Mercenaries at its places come before recruits whenever it wants a squad. Because a whole band can
   join at once, it counts them as if all its armies were away from home, where everyone needs more. An army with a
-  champion first fetches any artifact that waits at a place of its own. See
-  [the computer player](world.md#the-computer-player).
+  champion first fetches any artifact that waits at a place of its own. On the road it deals on the same terms with
+  whomever one of its armies passes, but no army of it goes anywhere for that. See [the computer
+  player](world.md#the-computer-player).
 
 **Open**: how often they come, what they cost, and what they offer. Whether mercenaries ask more from some factions than
-from others. Whether armies can meet, hire, attack or rob them on the road.
+from others. Whether armies can attack or rob them on the road.

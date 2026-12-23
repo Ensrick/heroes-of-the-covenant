@@ -263,6 +263,9 @@ and maps carry their own format versions.
 - Armies have no largest size any more. What limits them is what their squads eat and cost. Recruits, mercenaries and
   freed prisoners always join the army at their place, and two armies can always become one.
 - Large battles take the computer far less time.
+- Mercenaries and merchants stay longer, and the longer the more people live at the place: 4 turns in a small village, 7
+  in a town with 100 followers and up to 12 in a city, instead of 3 everywhere. They spend much less of their time on
+  the road. When you have hired a whole band, another one sets out from far away.
 
 ### Added
 
@@ -508,3 +511,7 @@ and maps carry their own format versions.
   number on the cards of squads shows it. One in four sets out of lairs and from merchants is consecrated as well.
 - A report measures how fast armies of all sizes gain levels, alone in the wilderness and in whole games, and whether any
   trick is faster.
+- Your armies can hire mercenaries and buy from merchants on the road, for the same prices as at a place. Right-click
+  them to see the way, and again to go: the window opens as soon as your army stands beside them. If they walk on, your
+  army goes after them as long as you see them. A click on them says what it takes, and the list at the left tells which
+  of your armies stand with somebody. Computer players deal with whomever they pass, too.
