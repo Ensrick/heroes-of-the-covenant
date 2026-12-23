@@ -113,6 +113,9 @@ public partial class WorldView
         QueueRedraw();
     }
 
+    /// <summary>A window has opened in front of the map, so the mouse does not rest there any more, even if it has not moved since.</summary>
+    public void LeaveTheMouse() => _isOnMap = false;
+
     /// <summary>Panels keep their moves of the mouse for themselves, so the map only learns here that it lies below one now.</summary>
     public override void _Input(InputEvent @event)
     {

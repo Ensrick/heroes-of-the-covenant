@@ -110,6 +110,9 @@ public partial class Dialog : Control
     /// <summary>Whether it is still getting dark behind it.</summary>
     internal bool IsOpening => Visible && _darkness != Darkest;
 
+    /// <summary>Whether large text leaves no room for anything beside a window.</summary>
+    internal bool IsCrowded => Size.Y < LeastHeight;
+
     private float Darkest => _isTitle ? 0 : _aside is null ? Dark : Dusk;
 
     public override void _Ready()
@@ -403,9 +406,9 @@ public partial class Dialog : Control
     }
 
     /// <summary>Tries again if there is room for all the air.</summary>
-    private void Reconsider()
+    internal void Reconsider()
     {
-        _isWide = Size.Y >= LeastHeight;
+        _isWide = !IsCrowded;
         FitLater();
     }
 
