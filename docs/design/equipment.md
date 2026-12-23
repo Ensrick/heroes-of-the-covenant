@@ -20,7 +20,7 @@ weapons and armour look is left to the art of the finished game, and until then 
 
 | At level 1 | Both hands: blow and armour | Shield: blow and armour |
 |---|---|---|
-| Light infantry | 72 and 5 | 61 and 25 |
+| Light infantry | 70 and 5 | 60 and 25 |
 | Skirmishers, whose throws do 220 either way | 128 and 15 | 109 and 35 |
 | Heavy infantry | 289 and 60 | 246 and 80 |
 

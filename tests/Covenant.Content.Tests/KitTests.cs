@@ -42,7 +42,7 @@ public sealed class KitTests : IDisposable
         });
 
     [Theory]
-    [InlineData(Light, 72, 5, 61, 25)]
+    [InlineData(Light, 70, 5, 60, 25)]
     [InlineData(Skirmisher, 128, 15, 109, 35)]
     [InlineData(Heavy, 289, 60, 246, 80)]
     public void A_shield_gives_armour_and_makes_blows_weaker(string unit, int blow, int armour, int blowWithShield, int armourWithShield)
