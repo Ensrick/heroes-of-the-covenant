@@ -13,10 +13,11 @@ public readonly record struct Person(LookDef Look, Color Cloth, Still? Still = n
 /// <param name="largest">A grown human is this large in every picture that has the room.</param>
 internal sealed partial class Portrait(Person person, float largest = 0.5f) : Control
 {
-
     /// <summary>Between the figure and the edges.</summary>
     private const float Margin = 4;
     private readonly PortraitPainter _painter = new();
+
+    public Person Person => person;
 
     public override void _Ready()
     {

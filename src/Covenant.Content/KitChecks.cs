@@ -10,6 +10,10 @@ internal static class KitChecks
         .. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal).SelectMany(race => race.Weapons is { } weapons ? CheckRace(race.Id, weapons, content) : []),
         .. content.Units.Values.Where(unit => unit.Arms?.Never is not null).OrderBy(unit => unit.Id, StringComparer.Ordinal)
             .SelectMany(unit => CheckFamilies(unit.Id, "arms.never", unit.Arms!.Never!)),
+        .. content.Sprites.Keys.Where(key => key.Grip is not null && content.Units.TryGetValue(key.Unit, out UnitDef? unit) && !GameContent.HasChoice(unit)).Select(SpriteFiles.NameOf)
+            .Order(StringComparer.Ordinal).Select(name => $"{name}: nobody chooses between a shield and both hands for them, so there cannot be a 'grip'."),
+        .. content.Sprites.Keys.Where(key => key.Weapon is { } weapon && (weapon.IsShot() || weapon.IsThrown())).Select(SpriteFiles.NameOf)
+            .Order(StringComparer.Ordinal).Select(name => $"{name}: 'weapon' is what they fight with hand to hand."),
     ];
 
     private static IEnumerable<string> CheckRace(string race, RaceWeapons weapons, GameContent content)

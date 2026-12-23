@@ -41,52 +41,11 @@ public sealed partial record GameContent
     /// <summary>What has no sound here is silent.</summary>
     public required FrozenDictionary<SoundCue, SoundDef> Sounds { get; init; }
 
-    /// <summary>By the id of the unit, and that of the culture if they are only for that one. <see cref="PicturesOf"/> finds the right ones.</summary>
-    public required FrozenDictionary<(string Unit, string? Culture), SpriteDef> Sprites { get; init; }
+    /// <summary>By whom they show. <see cref="PicturesOf"/> finds the right ones.</summary>
+    public required FrozenDictionary<SpriteKey, SpriteDef> Sprites { get; init; }
 
     /// <summary>The version of a conventional type that the leading race of a faction has. Everyone else stays who they are.</summary>
     public string VersionFor(FactionDef faction, string unit) => Units[unit].Conventional ? Races[faction.LeadingRace].VersionOf(unit) : unit;
-
-    /// <summary>
-    /// The pictures that show a unit: those that were made for its people, or else for everybody. The version of a race that has
-    /// none borrows those of the type that it comes from, in its own size. The game draws a figure for everyone who gets none.
-    /// </summary>
-    /// <param name="culture">Id of the <see cref="CultureDef"/> of its people, or null if it belongs to nobody.</param>
-    public UnitPictures? PicturesOf(UnitDef unit, string? culture)
-    {
-        if (Sprites.Count == 0)
-        {
-            return null;
-        }
-
-        if (Find(unit.Id) is { } own)
-        {
-            return new UnitPictures(own);
-        }
-
-        if (unit.Race is null || Units.Values.FirstOrDefault(type => type.Conventional && type.Id != unit.Id && Races[unit.Race].VersionOf(type.Id) == unit.Id) is not { } type
-            || Find(type.Id) is not { } borrowed)
-        {
-            return null;
-        }
-
-        (LookDef look, LookDef before) = (unit.Look ?? LookDef.Of(unit.Role), type.Look ?? LookDef.Of(type.Role));
-        return new UnitPictures(borrowed, Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Part(look.Size, before.Size));
-
-        SpriteDef? Find(string id) => culture is not null && Sprites.TryGetValue((id, culture), out SpriteDef? made) ? made : Sprites.GetValueOrDefault((id, null));
-
-        static int Part(long now, long before) => (int)(now * FixedMath.Whole / before);
-    }
-
-    /// <summary>The same for somebody who serves a faction. Its captains have the size of its leading race, see <see cref="LookOf"/>.</summary>
-    /// <param name="owner">Null for nobody.</param>
-    public UnitPictures? PicturesOf(UnitDef unit, FactionDef? owner)
-    {
-        UnitPictures? pictures = PicturesOf(unit, owner?.Culture);
-        return pictures is { } usual && IsCaptainOf(owner, unit) && Races[owner!.LeadingRace].Traits is { } traits
-            ? usual with { Width = FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(usual.Width, traits.Size), traits.Girth), Height = FixedMath.ApplyBasisPoints(usual.Height, traits.Size) }
-            : pictures;
-    }
 
     /// <summary>
     /// What somebody looks like who serves a faction, with the weapons that it has chosen and shields as its culture makes them.
@@ -103,7 +62,7 @@ public sealed partial record GameContent
             return look;
         }
 
-        bool hasChoice = unit.GripFor(owner) is not null || (isCaptain && look.Weapon.HasFamily());
+        bool hasChoice = HasChoice(unit);
         ShieldShape shield = Cultures[owner.Culture].Shield ?? (look.Shield == ShieldShape.None ? ShieldShape.Round : look.Shield);
         return hasChoice && owner.Grip == Grip.BothHands ? look with { Shield = ShieldShape.None, Great = true }
             : hasChoice || look.Shield != ShieldShape.None ? look with { Shield = shield }

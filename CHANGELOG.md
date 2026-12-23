@@ -378,3 +378,5 @@ and maps carry their own format versions.
   whoever fights with both hands has a great weapon that rises above the heads. Dwarves fight with axes, shoot with
   crossbows and throw small axes, and elves have pointed ears and long fair hair. Lords and heroes carry what their
   infantry carries. Packs can say which weapons their races use, and what the shields of a culture look like.
+- Packs can have different pictures of the same unit for those with shields, for those who fight with both hands and for
+  each weapon.

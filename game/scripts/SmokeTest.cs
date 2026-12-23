@@ -2199,7 +2199,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         string leader = first.HumanArmies.Single().Squads.First(squad => first.Content.Units[squad.Unit].Role == UnitRole.Champion).Unit;
         string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
         string painted = Path.Combine(folder, "painted");
-        TestSheets.Paint(painted, units);
+        TestSheets.Paint(painted, units, free: [.. units.Where(unit => GameContent.HasChoice(first.Content.Units[unit]))]);
         GameSession.ContentFolder = folder;
         if (SheetPress.CanPress)
         {
@@ -2208,6 +2208,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         }
 
         await MarchInPictures();
+        await ChooseBetweenPictures();
         GameSession session = await WalkIntoBattle("pictures-world");
         CampaignState state = session.Truth.State;
         Arrange(session, () =>
@@ -2311,7 +2312,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         // Somebody without pictures stands beside the army for a moment, and neither may disappear.
         CampaignState state = session.Truth.State;
-        string unseen = session.Content.Units.Values.First(unit => session.Content.PicturesOf(unit, culture: null) is null).Id;
+        string unseen = session.Content.Units.Values.First(unit => session.Content.PicturesOf(unit, owner: null) is null).Id;
         Army stranger = new() { Id = state.TakeId(), Owner = Player.Nobody, Position = StepsFrom(session.Truth, home).First(), Squads = [Squad.Fresh(session.Content, state.TakeId(), unseen, level: 1)] };
         int drawn = main.World.Pictured.Drawn;
         Arrange(session, () => state.Armies.Add(stranger));

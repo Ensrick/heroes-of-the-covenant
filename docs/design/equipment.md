@@ -71,6 +71,8 @@ weapons and armour look is left to the art of the finished game, and until then 
 - Lords and heroes with a sword, an axe or a spear carry what their infantry carries: a shield, or a great weapon. That
   can only be seen, and they are as strong as before.
 - Whoever throws and fights with both hands has the great weapon on the back until the last javelin is gone.
+- A pack can bring pictures for shields, for both hands and for each weapon, see
+  [Make a pack](../procedures/make-a-pack.md#pictures-for-a-unit).
 - The game draws weapons and shields larger than in life, and turns the broad side of every blade to whoever looks on. So
   one tells people with shields from those with both hands in a crowd as well. Great weapons rise above the heads.
 

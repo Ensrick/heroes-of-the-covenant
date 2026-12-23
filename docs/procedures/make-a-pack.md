@@ -337,6 +337,20 @@ Without pictures of its own it borrows those of `base:light-infantry` and is onl
 for the same unit with `"culture": "base:norse"` shows the people of that culture, and the one without a culture shows
 everybody else.
 
+**Shields, both hands and weapons.** A record can also say for which `grip` it is, `shield` or `bothHands`, and for which
+`weapon`, one of those for hand to hand in the table above. It is only used for squads that have all that it names. If
+several fit, a record with the right grip comes before one with the right weapon, and that one before one with the right
+culture. Without any of them the usual record is shown. Pictures of the race's own version always come before those of
+the type:
+
+```json
+{ "unit": "base:heavy-infantry", "grip": "bothHands", "weapon": "axe", "culture": "base:norse", ... }
+```
+
+Only infantry whose unit says `"arms": { "hands": true }` can have a `grip`, and champions who fight with one of the
+[weapons of the races](#who-carries-which-weapons). Mace and hammer are two weapons, and two records can name the same
+files.
+
 ### What land, places and districts look like
 
 The game draws them too. `shape` in the record of a terrain says what stands on it: `plain`, `meadow`, `trees`, `hills`,

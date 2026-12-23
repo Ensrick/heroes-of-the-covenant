@@ -26,6 +26,32 @@ internal sealed partial class SmokeTest
         }
     }
 
+    /// <summary>A pack can have other pictures for those who fight with both hands, and one sees them as soon as somebody chooses that.</summary>
+    private async Task ChooseBetweenPictures()
+    {
+        await Press(Key.Escape);
+        await Choose("New game");
+        await Choose("Random world");
+        Texture2D[] shields = Shown();
+        await Photograph("pictures-with-shields");
+        Select(ListsOf(row: 0).Last(), "Both hands");
+        await NextFrames();
+        Texture2D[] free = Shown();
+        await Photograph("pictures-with-both-hands");
+        Check(shields.Length == 1 && free.Length == 1 && shields[0] != free[0], "a pack shows with other pictures who has a shield and who fights with both hands");
+        await Choose("Back");
+        await Choose("Back");
+        await Press(Key.Escape);
+        Check(!main.Dialog.Visible, "nobody has begun another game");
+
+        // Everybody in the first army who can choose. All whom the test paints look alike, so there is one picture for each choice.
+        Texture2D[] Shown() =>
+        [
+            .. Summary().Explained.Take(5).Select(figure => figure.GetChild<Portrait>(0).Person).Where(person => person.Look.Great || person.Look.Shield != ShieldShape.None)
+                .Select(person => person.Still?.Texture).OfType<Texture2D>().Distinct(),
+        ];
+    }
+
     /// <summary>
     /// All weapons, both ways to fight and every race, side by side. An axe has to be an axe, and nobody may take people with
     /// shields for people who fight with both hands.
