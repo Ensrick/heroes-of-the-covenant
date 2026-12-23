@@ -1,5 +1,6 @@
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -28,7 +29,10 @@ internal sealed partial class SmokeTest
         Check(main.TownScreen.Town is null && !main.Dialog.Visible, "Esc leaves the town, so the button does not promise the menu there");
         CheckTheMenuButton("Menu (Esc)");
 
+        // In the open, because a rival who loses the only town they have is out of the game.
         Army rival = RivalOf(session);
+        GridPoint field = (await OpenTilesNear(session.Truth, rival.Position)).First();
+        Arrange(session, () => rival.Position = field);
         Meet(session, strong: session.HumanArmies.Single(), weak: rival);
         await SendToArmy(rival.Position);
         await Choose("Fight");
@@ -43,7 +47,7 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => view.ResultStrength == 1);
         await Choose("Menu (Esc)");
         await NextFrames();
-        Check(main.CurrentBattle is null && ButtonsNamed("Continue").Any(), "after the last blow the button goes on to the result, like Esc");
+        Check(main.CurrentBattle is null && ButtonsNamed("Continue").Any(), $"after the last blow the button goes on to the result, like Esc, not to \"{string.Join(" | ", WordsInDialog())}\"");
         await Choose("Continue");
 
         // With the largest text the message has a line of its own, and the button stays in the first one.
@@ -149,7 +153,12 @@ internal sealed partial class SmokeTest
     {
         Rect2 window = main.Dialog.Panel.GetGlobalRect();
         Rect2[] others = [.. main.Panels.Where(panel => panel != main.Dialog.Panel).Select(panel => panel.GetGlobalRect())];
-        Check(others.Length == (main.Place is null ? 1 : 2) && !main.Overview.Visible && !others.Any(other => window.Intersects(other)), $"the window at {window} covers none of the panels at {string.Join(", ", others)}, and only those that can be read show");
+
+        // The line at the top is the first of them. Only a window that needs the whole height covers it.
+        Rect2 line = others[0];
+        bool needsItAll = window.Size.Y > main.GetViewport().GetVisibleRect().Size.Y - line.Size.Y;
+        Check(others.Length == (main.Place is null ? 1 : 2) && !main.Overview.Visible && !others.Any(other => window.Intersects(other) && !(needsItAll && other == line)),
+            $"the window at {window} covers none of the panels at {string.Join(", ", others)}, and only those that can be read show");
     }
 
     /// <summary>Both lines of a row in the list at the left can be read to their ends. What matters most is often at the end.</summary>
