@@ -69,7 +69,7 @@
   back from an attack in vain. Computer players leave their armies in that order.
 - **Provisional.** To change the order, the player drags the card of a squad to another place in the panel of the army.
   It takes the place of the card on which it is dropped, and the others make room at once. A right-click on a card and a
-  click on the place do the same. Whoever drops it anywhere else, or presses Esc, changes nothing.
+  click on the place do the same. Whoever drops it anywhere else, clicks anywhere else or presses a key changes nothing.
 - **Provisional.** Wherever squads have cards, on the map and in the windows before and after a battle, two rows of them
   are in sight, and the rest scrolls. So a hundred squads hide no more of the map than twelve, and their cards are as
   large. A click with Shift leaves behind or takes along everybody up to the last squad that was clicked.
@@ -203,9 +203,8 @@ ground costs 50 of them, and a diagonal one 71.
   - from how close even the best hidden army is seen, and after how many tiles the computer thinks again,
   - in random worlds, how much land there is for each player and each lair, how far places are apart, and how large
     woods, hills and lakes are.
-- One step is one step in every grid, so in this one it is half as long as before. That is how far a beaten army flees,
-  and a new army forms that far from a place where a full one stands. In reports there were about as many battles as
-  before.
+- One step is one step in every grid, so in this one it is half as long as before. That is how far a beaten army flees.
+  In reports there were about as many battles as before.
 
 ## Victory and defeat
 

@@ -88,8 +88,8 @@ report prints a fingerprint of all of them, and it stayed the same.
   now join it beyond that. With 400 games for each world and the same seeds as before, half of the games between equals
   end by turn 26 on First Steps and by turn 29 in random worlds, as they did, and Order wins 404 and Chaos 354, against
   404 and 356 before.
-- A computer that wants 20 squads there instead of 12 wins 190 and loses 171 of 400 games against the usual one on First
-  Steps, and 232 and 137 in random worlds. So it would play better with that, but
+- A computer that wants 20 squads there instead of 12 wins 232 and loses 137 of 400 games against the usual one in
+  random worlds. On First Steps it is 190 and 171, which can be chance. So it would play better with that, but
   [battlefields with few places](battles.md#battlefields) may change it again.
 
 ## Measured prices
