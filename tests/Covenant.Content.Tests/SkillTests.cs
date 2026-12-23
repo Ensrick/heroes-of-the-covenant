@@ -48,9 +48,10 @@ public class SkillTests
             for (int squad = 0; squad < changed.Length; squad++)
             {
                 SquadChange change = ChangeOf(skill, rank, changed[squad].Unit, isChampion: squad == 0);
-                SquadChange customs = SquadChange.Sum(Content.ChangesOf(with.State.Players[0].Faction, changed[squad].Unit));
+                FactionDef faction = with.State.Players[0].Faction;
+                SquadChange others = SquadChange.Sum([.. Content.ChangesOf(faction, changed[squad].Unit), .. Content.KitChangesOf(changed[squad].Unit, faction)]);
                 Assert.Equal(Math.Min(change.Armour, Combat.MostArmour - normal[squad].Armour), changed[squad].Armour - normal[squad].Armour);
-                Assert.Equal(FixedMath.ApplyBasisPoints(changed[squad].Unit.Melee.Attack, FixedMath.Whole + customs.Attack + change.Attack), changed[squad].MeleeAttack);
+                Assert.Equal(FixedMath.ApplyBasisPoints(changed[squad].Unit.Melee.Attack, FixedMath.Whole + others.Attack + others.Blows + change.Attack), changed[squad].MeleeAttack);
             }
         }
     }
@@ -112,7 +113,8 @@ public class SkillTests
         int each = Content.Skills[Fighting].Bearer!.Attack;
         Assert.Equal(FixedMath.ApplyBasisPoints(fighting[0].Unit.Melee.Attack, FixedMath.Whole + (2 * each)), fighting[0].MeleeAttack);
         Assert.Equal(FixedMath.ApplyBasisPoints(fighting[1].Unit.Melee.Attack, FixedMath.Whole + each), fighting[1].MeleeAttack);
-        Assert.Equal(fighting[2].Unit.Armour, fighting[2].Armour);
+        SquadChange shields = SquadChange.Sum(Content.KitChangesOf(fighting[2].Unit, campaign.State.Players[0].Faction));
+        Assert.Equal(fighting[2].Unit.Armour + shields.Armour, fighting[2].Armour);
     }
 
     [Fact]
