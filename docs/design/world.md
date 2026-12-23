@@ -313,8 +313,8 @@ The numbers are in `lord` of `content/base/rules.json`.
   have as theirs. So the first six of a player are all different. You see it when they join, and not before you hire
   them.
 - Champions who join at a higher level, like recruits of a good guild and captives, bring all their choices with them.
-- The strength of an army does not count skills, unlike artifacts and mana. What the game expects of a battle does count
-  them.
+- The strength of an army counts half of what skills do for a squad in battle, because a whole army gets
+  [less out of them](balance.md#strength). What only helps on the way does not make it stronger.
 
 The skills are in `content/base/skills.json`, and how many ranks there are in `skills` of `content/base/rules.json`. How
 much each is worth is told under [Balance](balance.md#skills).

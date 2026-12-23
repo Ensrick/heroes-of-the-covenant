@@ -324,8 +324,7 @@ of the champion, and the numbers in `opponent` say how much it cares for what do
 | 27 to 60 | 18 | 30 | 15 | 15 | 11 | 8 |
 | all | 16 | 27 | 14 | 12 | 11 | 17 |
 
-The computer gets less out of Healing than a player can, because it never waits until its wounds have healed. The strength
-of an army does not count skills.
+The computer gets less out of Healing than a player can, because it never waits until its wounds have healed.
 
 Games between equals end sooner with skills, says the part `pace`: half of them by turn 29 instead of turn 33 in a world
 without skills, and 12 of 400 have no winner by turn 60, instead of 28. That leaves less time for buildings to pay back.
@@ -345,8 +344,8 @@ of Logistics, whoever never builds won 47 with all six skills and 52 with Logist
 ## Strength
 
 The strength of an army is the price of its squads, raised by their level and by [better weapons](#better-weapons) as in
-battle and lowered by their wounds, and what the mana that they have left and the artifacts of their champions add to
-that. The computer decides by it, and the player sees it before a battle. **Provisional**:
+battle and lowered by their wounds, and what the mana that they have left, and the artifacts and [skills](#skills) of
+their champions add to that. The computer decides by it, and the player sees it before a battle. **Provisional**:
 
 - Every point of mana counts 0.7 gold, and more with the level of its caster, because spells grow with it. So all the
   mana of a champion of level 1 counts 84, about as much as another squad of light infantry, and with the library, the
@@ -355,28 +354,36 @@ that. The computer decides by it, and the player sees it before a battle. **Prov
   somebody lives with more armour, because prices are the root of both together. Faster blows count like harder ones.
   The War Banner makes its army 5% stronger and the Enchanted Armour its bearer about 20%. The Mana Crystal counts as
   mana. What only helps on the march counts nothing.
+- Skills count half of that (`pricing.skills`), so a rank of Fighting makes a captain about 11% stronger, and one of
+  Archery everybody who shoots 7%. In a whole army that is about what the duels under [Skills](#skills) say about three
+  ranks, and less than they say about one. Armour above 100 counts nothing, because it helps nobody.
 - What one side loses in a battle is experience for the other, and for that only the price counts, with level and wounds.
 
 ```
-dotnet run --project src/Covenant.Cli -c Release -- strength 300 mana=0 mana=5000 mana=9000
+dotnet run --project src/Covenant.Cli -c Release -- strength 300 skills=2500 skills=10000
 ```
 
 lets the computer play random worlds. Whoever fights a rival there, and every third turn both leading armies, fight each
-other eight times more. In 300 games that made 4,424 pairs in which nobody was more than 2.2 times as strong. The
-columns show how often the side with more mana and artifacts won when it was so strong, in percent of the other side.
-Close pairs are those in which nobody is more than 1.3 times as strong:
+other eight times more. In 300 games that made 2,957 pairs in which nobody was more than 2.2 times as strong. The
+columns show how often the side with more mana, artifacts and skills won when it was so strong, in percent of the other
+side. Close pairs are those in which nobody is more than 1.3 times as strong:
 
 | What counts | 70 to 85% | 85 to 100% | 100 to 115% | 115 to 135% | the stronger wins | in close pairs |
 |---|---|---|---|---|---|---|
-| only level and wounds, as it was | 21% | 50% | 84% | 95% | 83.6% | 75.3% |
-| mana and artifacts too | 5% | 29% | 71% | 92% | 87.0% | 78.3% |
-| the same with 0.5 gold for a point of mana | 8% | 34% | 74% | 93% | 86.6% | 78.2% |
-| the same with 0.9 gold | 5% | 26% | 67% | 91% | 86.7% | 77.4% |
-| only level and wounds, if nobody had any mana or artifacts | 3% | 20% | 66% | 94% | 87.6% | 80.0% |
+| only level and wounds | 12% | 45% | 83% | 98% | 86.5% | 81.3% |
+| mana and artifacts too | 5% | 29% | 74% | 94% | 87.9% | 80.7% |
+| **skills by half, as it is** | 3% | 25% | 72% | 93% | 88.1% | 80.4% |
+| skills in full | 4% | 22% | 71% | 91% | 87.8% | 79.7% |
+| only level and wounds, if nobody had any of the three | 1% | 12% | 61% | 94% | 85.8% | 80.1% |
 
-Before, whoever had more magic won half of the battles in which they looked up to 15% weaker. Now the number says as much
-about armies with mana as it always did about those without. It also helps the computer to choose its fights: of 600 games
-(`opponents 300 mana=0`), whoever left out the mana won 216 and lost 274.
+If only level and wounds counted, whoever has more magic would win nearly half of the battles in which they look up to
+15% weaker, and the player would be wrong about them. Mana and artifacts put that right. Skills add nothing that shows
+here, because the champions of both sides know about as many. They count so that a choice can be seen in the strength,
+and for an army whose champions know far more than others. In full they would promise more than they keep.
+
+An older run with 4,424 pairs compared prices for mana. With 0.5 or 0.9 gold for a point instead of 0.7 the number told
+less by a trifle. It also helps the computer to choose its fights: of 600 games (`opponents 300 mana=0`), whoever left
+out the mana won 216 and lost 274.
 
 It says nothing about which troops beat which. It also leaves out shields, cultures and races. They make a usual army 2
 to 5% better, and one of only elven infantry of the Norse 10%, while the computer attacks a rival when it is no more
