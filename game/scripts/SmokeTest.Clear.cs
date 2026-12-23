@@ -128,7 +128,7 @@ internal sealed partial class SmokeTest
         Check(rooms.Length > 0 && rooms.Index().All(one => !rooms.Skip(one.Index + 1).Any(other => other.Intersects(one.Item))), $"no words above squads cover others, at {string.Join(", ", rooms)}");
     }
 
-    /// <summary>Words in the way of each other, or of a banner, move up line by line, and only come down again where there is room to spare.</summary>
+    /// <summary>Words in the way of each other, or of a banner, move line by line, and only move back again where there is room to spare.</summary>
     private static void CheckTheRoomForWords()
     {
         const int Line = Captions.LineHeight;
@@ -139,17 +139,17 @@ internal sealed partial class SmokeTest
         Rect2 banner = new(100, 200 - (2 * Line) + 5, 24, Line);
         Check(Take(wanted, "first", highest: 0) == Vector2.Zero, "words stand where they belong as long as nothing else is there");
         Check(Take(wanted, "second", highest: 0) == new Vector2(0, -3 * Line), "others move up, past the banner of somebody else");
-        Check(Take(wanted, "third", highest: 190) == Vector2.Zero, "nothing goes above the upper edge");
+        Check(Take(wanted, "third", highest: 190) == new Vector2(0, Line), "at the upper edge they go down instead");
         captions.Clear();
         banner = default;
         captions.Take(new Rect2(100, 200 + Line + 2, 80, Line), squad: 1, "below", 0, Hidden);
-        Check(Take(wanted, "second", highest: 0) != Vector2.Zero, "words do not come down while it is close there");
+        Check(Take(wanted, "second", highest: 0) != Vector2.Zero, "words do not move back while it is close there");
         captions.Clear();
         Check(Take(wanted, "second", highest: 0) == Vector2.Zero, "and then they do");
 
         Vector2 Take(Rect2 room, string text, float highest) => captions.Take(room, squad: 0, text, highest, Hidden);
 
-        float Hidden(Rect2 room) => banner.Intersection(room).Area;
+        float Hidden(Rect2 room, bool isBelow) => banner.Intersection(room).Area;
     }
 
     private OptionsPage Options => Find<VBoxContainer>(main.Dialog).OfType<OptionsPage>().Single();

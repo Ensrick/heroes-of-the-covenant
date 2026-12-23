@@ -923,7 +923,7 @@ public partial class BattleView : Node2D
             {
                 int lines = NotesOf(squad).Count + (squad == Pointed ? 1 : 0) + _effects.Tellings.Count(telling => telling.Squad == squad);
                 Vector2 place = PlaceAbove(squad, lines, 9) - new Vector2(0, 5);
-                DrawShield(place + MakeRoom(new Rect2(place - new Vector2(9, 10), new Vector2(18, 21)), squad, "shield"), strength);
+                DrawShield(place + MakeRoom(new Rect2(place - new Vector2(9, 10), new Vector2(18, 20)), squad, "shield"), strength);
             }
         }
 
@@ -1049,7 +1049,7 @@ public partial class BattleView : Node2D
 
     /// <summary>How far a text or a sign has to move so that it lies on nothing else. See <see cref="Captions.Take"/>.</summary>
     private Vector2 MakeRoom(Rect2 wanted, BattleSquad squad, string text) =>
-        _captions.Take(wanted, squad.Index, text, Stage().Position.Y, room => _banners.CoveredBy(room, except: squad.Index));
+        _captions.Take(wanted, squad.Index, text, Stage().Position.Y, (room, isBelow) => _banners.CoveredBy(room, except: isBelow ? null : squad.Index));
 
     /// <summary>A line of text on a dark plate, so that it can be read on any ground.</summary>
     /// <param name="at">The left end of the line on which the letters stand.</param>

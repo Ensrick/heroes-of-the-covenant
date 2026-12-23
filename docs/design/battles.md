@@ -51,7 +51,7 @@
   squad has lost health. Everybody in the squad under the mouse has a bar of their own. No banner hides another one:
   where squads stand close together, the poles of those behind are longer, and at the upper edge of the field they lean.
 - Whatever is written above a squad stands on a dark plate, so that it can be read on any ground. Where it would lie on
-  other words or on the banner of another squad, it moves up a few lines.
+  other words or on the banner of another squad, it moves up a few lines, or down at the upper edge.
 - People who fight each other are drawn a little farther apart than they stand, mostly sideways, so that one does not
   hide the other. Nobody is drawn more than half a tile from where they are. That only shifts while they walk, so whoever
   stands still never slides, and no rule knows about it.
