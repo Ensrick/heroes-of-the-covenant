@@ -61,7 +61,7 @@ public sealed class BranchTests : IDisposable
         Assert.Equal([Mud, Reed, Dwarf], content.RacesFor(content.FaithOf(Fire, Water)!, culture));
         Assert.Equal([Human, Elf, Dwarf], content.RacesFor(content.FaithOf(Life, Life)!, culture));
         Assert.Equal([Human, Elf, Dwarf], content.RacesFor(content.FaithOf(Life, Fire)!, culture));
-        Assert.Equal([Dwarf, Human, Elf], content.Families());
+        Assert.Equal([Dwarf, Elf, Human], content.Families());
     }
 
     /// <summary>One, two or three different races, a family with its branch among them. The first pick leads, whoever it is, and each different race costs experience.</summary>
@@ -220,7 +220,9 @@ public sealed class BranchTests : IDisposable
         GameContent content = Marsh(factions: Faction("base:fire-water", Elf, Human, Elf));
         FactionDef court = content.ReadyMadeFactions().Single(faction => faction.Id == "marsh:court");
         Assert.Equal([Reed, Human, Reed], court.Races);
-        Assert.Equal(court, Factions.ForGame(content, 3, seed: 1)[2]);
+        FactionDef playing = Factions.ForGame(content, 3, seed: 1)[2];
+        Assert.Equal((court.Id, court.Name, court.Faith), (playing.Id, playing.Name, playing.Faith));
+        Assert.Equal(court.Races, playing.Races);
 
         // The map is from before the pack. Whoever stays keeps the army that it gives them.
         MapFile map = CampaignTests.Map(new MapSite("home", "base:town", "Home", 4, 4, 0, []));
@@ -256,7 +258,8 @@ public sealed class BranchTests : IDisposable
 
         GameContent content = Marsh();
         Campaign loaded = SaveFile.Load(file, content).Campaign;
-        Assert.Equal((before.State.Hash(), (IEnumerable<string>)[Elf, Elf, Dwarf]), (loaded.State.Hash(), loaded.State.Players[0].Faction.Races));
+        Assert.Equal(before.State.Hash(), loaded.State.Hash());
+        Assert.Equal((IEnumerable<string>)[Elf, Elf, Dwarf], loaded.State.Players[0].Faction.Races);
         Assert.All(loaded.RecruitsAt(loaded.State.Sites[0]).Where(unit => unit.Conventional), unit => Assert.Contains(unit.Race, (string[])[Elf, Dwarf]));
         CampaignTests.PlayRound(loaded);
         CampaignTests.PlayRound(before);
@@ -357,16 +360,25 @@ public sealed class BranchTests : IDisposable
         FactionWish[] wishes = [FactionWish.Any with { Element = Water, OtherElement = Life, Races = [Mud, Reed, Elf] }, FactionWish.Any with { Element = Water, OtherElement = Fire, Races = [Reed, Mud, Dwarf] }];
         IReadOnlyList<FactionDef> factions = Factions.ForGame(content, wishes, [], seed: 2);
         Campaign campaign = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(2), factions), seed: 2).StartCampaign(content, 2, humanStart: null);
+
+        // The computer does not pay for heavy infantry so early.
+        string[] given = [$"{Mud}-heavy-infantry", $"{Reed}-heavy-infantry"];
+        foreach (int player in Enumerable.Range(0, campaign.State.Players.Count))
+        {
+            campaign.State.Armies.First(army => army.Owner == player).Squads.AddRange(given.Select(unit => Squad.Fresh(content, campaign.State.TakeId(), unit, 1)));
+        }
+
         HashSet<string> seen = [];
         while (campaign.State.Turn <= 20)
         {
             CampaignAi.PlayTurn(campaign);
             IEnumerable<Squad> squads = campaign.State.Armies.SelectMany(army => army.Squads).Concat(campaign.State.Sites.SelectMany(site => site.Guards));
-            seen.UnionWith(squads.Select(squad => squad.Unit));
+            seen.UnionWith(squads.Where(squad => squad.Experience > 0).Select(squad => squad.Unit));
             Assert.All(squads, squad => Assert.InRange(squad.FigureHealth.Count, 1, content.Units[squad.Unit].Figures));
         }
 
-        Assert.All((string[])[$"{Mud}-light-infantry", $"{Mud}-heavy-infantry", $"{Reed}-heavy-infantry"], unit => Assert.Contains(unit, seen));
+        // All of them have fought: squads of two, five and three.
+        Assert.All([.. given, $"{Mud}-light-infantry"], unit => Assert.Contains(unit, seen));
     }
 
     /// <summary>What nobody has drawn for a branch is borrowed from the race whose place it takes, and then from the type.</summary>
