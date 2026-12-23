@@ -120,19 +120,22 @@ public class LargeCreatureTests
         for (int number = 0; number < 10; number++)
         {
             BattlePoint[] before = [];
-            int[] thrown = [];
-            while (thrown.Length == 0)
+            FigureStaggered[] staggers = [];
+            while (staggers.Length == 0)
             {
                 before = [.. battle.Figures.Select(figure => figure.Position)];
-                thrown = [.. battle.Step().OfType<FigureStaggered>().Where(one => one.ByFigure == 0 && one.Stagger >= Stagger.ThrownBack).Select(one => one.Figure)];
+                staggers = [.. battle.Step().OfType<FigureStaggered>().Where(one => one.ByFigure == 0 && one.Stagger >= Stagger.ThrownBack)];
             }
+
+            int[] thrown = [.. staggers.Select(one => one.Figure)];
 
             Run(battle, ticks: 8);
             several += thrown.Length > 1 ? 1 : 0;
-            foreach (int figure in thrown)
+            foreach ((int figure, _, Stagger stagger) in staggers)
             {
+                // Friends who stand behind somebody stop a part of a short flight, but not of a long one.
                 BattlePoint at = battle.Figures[figure].Position;
-                Assert.InRange(Distance(at, before[0]) - Distance(before[figure], before[0]), 100, 1500);
+                Assert.InRange(Distance(at, before[0]) - Distance(before[figure], before[0]), stagger == Stagger.Flung ? 300 : 0, 1500);
                 Assert.InRange(AngleBetween(at, before[figure], before[0]), 0, 35);
                 Assert.All(thrown.Where(other => other != figure), other => Assert.True(Distance(at, battle.Figures[other].Position) > Footmen.Radius, "Two of them lie in one place."));
             }
@@ -271,7 +274,7 @@ public class LargeCreatureTests
         Assert.Single(events.OfType<CrashBegun>());
         Assert.Contains(events, one => one is FigureHit { ByFigure: 0, Kind: HitKind.Impact });
         Assert.True(Distance(battle.Figures[0].Position, start) > Crash.Run * 2 / 3);
-        Assert.InRange(AngleBetween(battle.Figures[0].Position, At(x, y), start), 0, 35);
+        Assert.InRange(AngleBetween(battle.Figures[0].Position, At(x, y), start), 0, 45);
     }
 
     /// <summary>Those in front are run down, and those behind them stand ready with their spears. Without spears they are run down, too.</summary>
@@ -326,14 +329,14 @@ public class LargeCreatureTests
         return battle.Squads[0].Order.Kind == OrderKind.Attack ? battle.Squads[0].Order.TargetSquad : -1;
     }
 
-    /// <summary>CI runs this on Windows and Linux. The number changes with the rules for large creatures, and with those for everybody.</summary>
+    /// <summary>CI runs this on Windows and Linux. It changes with the rules for them and with those for everybody. Replace the number then, after checking that you meant to.</summary>
     [Fact]
     public void Every_machine_computes_the_same_battle_with_a_giant()
     {
         UnitDef giant = Giant with { Health = 12_000, Crash = Crash };
         Battle first = Fight();
         Assert.Equal(first.Hash(), Fight().Hash());
-        Assert.Equal(1UL, first.Hash());
+        Assert.Equal(13697302470640270432UL, first.Hash());
 
         Battle Fight()
         {

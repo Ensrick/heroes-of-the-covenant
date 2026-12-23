@@ -80,7 +80,7 @@
     "collisions": 2,
     "mana": 7000,
     "skills": 5000,
-    "swept": 5000,
+    "swept": 2000,
     "crashes": 20000
   },
   "opponent": {
