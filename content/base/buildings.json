@@ -50,7 +50,7 @@
     "name": "Drill ground",
     "district": "base:warriors-guild",
     "tier": 2,
-    "price": 100,
+    "price": 50,
     "training": 1
   },
   {
@@ -58,7 +58,7 @@
     "name": "Weapon masters",
     "district": "base:warriors-guild",
     "tier": 4,
-    "price": 200,
+    "price": 100,
     "after": "base:drill-ground",
     "training": 1
   },
