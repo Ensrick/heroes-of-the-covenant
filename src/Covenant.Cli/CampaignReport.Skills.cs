@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Diagnostics;
 using Covenant.Content;
 using Covenant.Core.Balance;
@@ -48,11 +49,11 @@ internal sealed partial class CampaignReport
                         [.. Skills.Select(skill => ($"never {skill.Name}", new Handicap(Learns: other => other != skill)))]);
                     break;
                 case "rush":
-                    PrintLearners("One side never builds anything and spends all its gold on troops. Skills help the larger army more, but buildings should still pay. In the first row everybody learns as usual, then nobody does, and then everybody only the skill that the row names.",
+                    PrintLearners("One side never builds anything and spends all its gold on troops. Skills help the larger army more, but buildings should still pay. The rows differ in the skills that there are in the whole world, for both sides.",
                         [
-                            ("everybody learns", new Handicap(Builds: _ => false)),
-                            ("nobody learns", new Handicap(Builds: _ => false, Learns: _ => false, OthersLearn: _ => false)),
-                            .. Skills.Select(skill => ($"all only {skill.Name}", new Handicap(Builds: _ => false, Learns: other => other == skill, OthersLearn: other => other == skill))),
+                            ("no skills", new Handicap(Builds: _ => false, World: WithSkills(_ => false))),
+                            ("all skills", new Handicap(Builds: _ => false)),
+                            .. Skills.Select(skill => ($"just {skill.Name}", new Handicap(Builds: _ => false, World: WithSkills(other => other == skill)))),
                         ]);
                     break;
                 default:
@@ -64,6 +65,8 @@ internal sealed partial class CampaignReport
 
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
+
+    private GameContent WithSkills(Func<SkillDef, bool> isThere) => _content with { Skills = Skills.Where(isThere).ToFrozenDictionary(skill => skill.Id) };
 
     /// <summary>The same army on both sides, and one of the two captains knows a skill that helps in battle.</summary>
     private void PrintSkillDuels()

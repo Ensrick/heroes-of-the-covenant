@@ -35,11 +35,11 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="HasNoVillages">The villages as close to the player's start as to any other, or closer, are not on the map.</param>
     /// <param name="Learns">What the player's champions are willing to learn, or null for everything.</param>
     /// <param name="Specialization">The skill that is the first lord's own, or null for any.</param>
-    /// <param name="OthersLearn">What the champions of everybody else are willing to learn, or null for everything.</param>
+    /// <param name="World">The content of the whole game, or null for the usual one.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
-        Predicate<SkillDef>? Learns = null, string? Specialization = null, Predicate<SkillDef>? OthersLearn = null);
+        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -261,7 +261,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             map = WithoutVillagesNear(map, handicapped);
         }
 
-        Campaign campaign = map.StartCampaign(_content, seed, humanStart: null);
+        Campaign campaign = map.StartCampaign(handicap.World ?? _content, seed, humanStart: null);
         CampaignState state = campaign.State;
         if (handicapped >= 0)
         {
@@ -316,7 +316,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             int turn = state.Turn;
             int mover = state.ActivePlayer;
             int[] strengths = [.. state.Players.Select((_, owner) => StrengthOf(campaign, owner))];
-            IReadOnlyList<CampaignEvent> events = state.ActivePlayer == handicapped ? CampaignAi.PlayTurn(changed, handicap.Builds, handicap.Learns) : CampaignAi.PlayTurn(campaign, learns: handicap.OthersLearn);
+            IReadOnlyList<CampaignEvent> events = state.ActivePlayer == handicapped ? CampaignAi.PlayTurn(changed, handicap.Builds, handicap.Learns) : CampaignAi.PlayTurn(campaign);
             result = result with
             {
                 Recruits = result.Recruits + events.OfType<SquadRecruited>().Count(),
