@@ -7,13 +7,13 @@ This repository holds the open engine of the game, with a small open set of cont
 maps and mods, or to build something of your own. The story, art and music of the finished game will not be open. See
 [what is open and what is not](docs/licensing.md).
 
-![The world around a capital, with a temple, villages, camps and forts in woods and hills](docs/pictures/world.webp)
+![The world around a capital between hills and mountains, with a temple, a village, hamlets and camps](docs/pictures/world.webp)
 
 **Status: early prototype.** Whole games can be played. All graphics are placeholders, which the game draws itself.
 
 | | |
 |---|---|
-| ![A town with its districts, its buildings and its recruits](docs/pictures/town.webp) | ![Two armies face each other in front of a temple](docs/pictures/battle.webp) |
+| ![A town in which every building stands, and what its followers work at](docs/pictures/town.webp) | ![Two armies in battle, one with shields and one with great weapons](docs/pictures/battle.webp) |
 | Towns grow building by building, and followers work there, join your armies or stand guard. | Battles run in real time, and you can pause them whenever you like. |
 
 | Part | State |
