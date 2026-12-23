@@ -222,11 +222,12 @@ public sealed class BattleAi(int side)
         if (spell.Change is { } change && squad.Changes.All(entry => entry.Spell.Id != spell.Id))
         {
             // A stronger squad makes others lose more, and so does one that strikes faster. A tougher one loses less itself, and one
-            // that moves faster is there sooner.
+            // that moves faster is there sooner. What is only about blows helps nobody who shoots.
             SquadChange effect = squad.EffectOf(change);
             int duration = Battle.DurationOf(spell, squad);
             long lasting = Math.Min(duration, TypicalFightMs);
-            long more = dealt * (effect.Attack - effect.Interval) / FixedMath.Whole * lasting / 1_000_000;
+            int stronger = effect.Attack + (squad.HasShotsLeft && !squad.FightsHandToHand ? 0 : effect.Blows);
+            long more = dealt * (stronger - effect.Interval) / FixedMath.Whole * lasting / 1_000_000;
             long less = taken * effect.Armour / Math.Max(50, 100 + squad.Armour + effect.Armour) * lasting / 1_000_000;
             long most = left * squad.Unit.Price / FullHealth(squad);
             long sooner = dealt > 0 || effect.Speed == 0 ? 0 : most * TimeSaved(battle, squad, effect.Speed, duration) / TypicalFightMs / WorthOfTime;
