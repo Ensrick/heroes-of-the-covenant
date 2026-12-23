@@ -590,19 +590,19 @@ Since squads come first, as below, it wants them in four of five purchases, whic
 
 New troops cost what they are worth, so a building for them only makes an army stronger once no more squads fit into it.
 Before, the computer drew lots between buildings and squads from the first turn on. 300 games in each world against
-that one:
+that one, which called 3 to 4 creatures a game:
 
-| Until its army has this many squads, they come first | won and lost, First Steps | in random worlds | creatures, its own and the other's |
+| Until its army has this many squads, they come first | won and lost, First Steps | in random worlds | its creatures |
 |---|---|---|---|
-| 6 | 160 and 117 | 139 and 139 | 3.8 and 3.7 |
-| 8 | 168 and 101 | 141 and 128 | 3.1 and 3.7 |
-| 10 | 178 and 93 | 145 and 130 | 2.4 and 3.4 |
-| 12, a full army | 189 and 89 | 148 and 126 | 1.6 and 3.0 |
-| 10, and creatures in four of five purchases | 178 and 90 | 136 and 137 | 3.5 and 3.4 |
+| 6 | 160 and 117 | 139 and 139 | 3.8 |
+| 8 | 168 and 101 | 141 and 128 | 3.1 |
+| 10 | 178 and 93 | 145 and 130 | 2.4 |
+| 12, a full army | 189 and 89 | 148 and 126 | 1.6 |
+| 10, but whoever wants creatures may build before that while none can come | 162 and 106 | 151 and 132 | 2.2 |
+| the same, and it wants creatures in four of five purchases, not in half | 164 and 102 | 155 and 129 | 3.3 |
 
-The last one stayed. It is as strong as with ten squads alone on First Steps and no weaker than before in random worlds,
-and it brings as many creatures. With ten squads first, whoever leaves out the warriors' guild wins 204 of 400 games
-and loses 165, before it was 237 and 141. So it is nearly worth its price now.
+The last one stayed. It wins 319 of these 600 games and loses 231, and calls about as many creatures as before. With 10
+squads and without that exception, none of six rivals with only a capital and a temple called one within 60 turns.
 
 Rivals should also differ in their troops and in when they come. That costs strength, too. 300 games for each row,
 against somebody who does both and prefers its own troops in two of three purchases:
