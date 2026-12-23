@@ -1,5 +1,6 @@
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -146,9 +147,12 @@ internal sealed partial class SmokeTest
     /// <summary>What the game has said about the way of the army still holds, whoever stands first.</summary>
     private async Task ArrangeWithAPathOnShow(GameSession session, Army army)
     {
-        await ClickOn(TempleOf(session).Position, with: MouseButton.Right);
-        (string words, TravelPlan? plan) = (main.Message, main.World.Plan);
-        Check(words.Length > 0 && plan is not null, "a right-click shows the way");
+        GridPoint guarded = session.View.State.Sites.Where(site => site.Owner == Player.Nobody && session.View.DefendersAt(site.Position).Count > 0)
+            .MinBy(site => session.View.Map.Grid.Distance(army.Position, site.Position))!.Position;
+        await ClickOn(guarded, above: 28, MouseButton.Right);
+        string words = main.Message;
+        Check(words.Contains("Your strength", StringComparison.Ordinal) && main.World.Plan?.Path.Destination == guarded, $"a right-click shows the way to a place with guards, not \"{words}\"");
+        await WaitUntil(() => main.HaveCaptainsAnswered);
         int second = army.Squads[1].Id;
         foreach (int place in (int[])[1, 0])
         {
@@ -156,8 +160,11 @@ internal sealed partial class SmokeTest
             Check(main.Message != words, "a squad is on its way");
             await MoveMouse(CardOf(place), by: Vector2.One, held: 0);
             await Click(CardOf(place));
-            Check(army.Squads[place].Id == second && main.Message == words && main.World.Plan?.Path.Destination == plan!.Path.Destination, $"the way is still on show with its words, not \"{main.Message}\"");
+            Check(army.Squads[place].Id == second && main.Message == words && main.World.Plan?.Path.Destination == guarded, $"the way is still on show with its words, not \"{main.Message}\"");
+            Check(main.World.ForecastAt(guarded) is not null, "what the captains have said holds until they have thought again");
         }
+
+        await WaitUntil(() => main.HaveCaptainsAnswered);
     }
 
     /// <summary>There is no order without a second squad, so nobody can take up the only one.</summary>
