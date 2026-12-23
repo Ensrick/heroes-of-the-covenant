@@ -13,8 +13,7 @@ public partial class Main
     private IEnumerable<string> DescribeCaptives(CommandResult result) => FreedIn(result).Select(freed =>
     {
         UnitDef unit = _session.Content.Units[freed.Unit];
-        string where = freed.Position == LairOf(freed).Position ? "They join your army." : "Your army is full, so they form a new one beside it.";
-        return $"You free {(unit.Figures == 1 ? "a captive" : "a captive squad")}: {unit.Name}, level {freed.Level}.{OwnSkillOf(freed.Squad)} {where}";
+        return $"You free {(unit.Figures == 1 ? "a captive" : "a captive squad")}: {unit.Name}, level {freed.Level}.{OwnSkillOf(freed.Squad)} They join your army.";
     });
 
     /// <summary>Their card, above those of the squads that have fought, because nobody expects it.</summary>

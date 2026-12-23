@@ -99,8 +99,8 @@ internal static class ContentChecks
                     .. InRange(id, "within", when.Within ?? 0, 0, MostTiles),
                     .. InRange(id, "gold", then.Gold, -100_000, 100_000),
                     .. InRange(id, "reveals", then.Reveals, 0, MostTiles),
-                    .. InRange(id, "troops", then.Troops?.Count ?? 0, 0, content.Rules.ArmyMaximumSquads),
-                    .. InRange(id, "creatures", then.Creatures?.Count ?? 0, 0, content.Rules.ArmyMaximumSquads),
+                    .. InRange(id, "troops", then.Troops?.Count ?? 0, 0, MapFile.MostSquads),
+                    .. InRange(id, "creatures", then.Creatures?.Count ?? 0, 0, MapFile.MostSquads),
                     .. CheckSquads(id, [.. then.Troops ?? [], .. then.Creatures ?? []], content),
                 ])
             {
@@ -200,7 +200,6 @@ internal static class ContentChecks
         .. InRange("rules", "healingPerTurn", rules.HealingPerTurn, 0, FixedMath.Whole),
         .. InRange("rules", "mostAvoidance", rules.MostAvoidance, 0, FixedMath.Whole - 1),
         .. InRange("rules", "heroTraining", rules.HeroTraining, 0, 10),
-        .. InRange("rules", "armyMaximumSquads", rules.ArmyMaximumSquads, 1, 20),
         .. InRange("rules", "startingGold", rules.StartingGold, 0, 1_000_000),
         .. InRange("rules", "trade.surplusStep", rules.Trade.SurplusStep, 1, 1000),
         .. InRange("rules", "trade.discount", rules.Trade.Discount, 0, FixedMath.Whole),
@@ -231,13 +230,14 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.ownOdds", rules.Opponent.OwnOdds, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.favouredLots", rules.Opponent.FavouredLots, 1, 100),
         .. InRange("rules", "opponent.latestPatience", rules.Opponent.LatestPatience, 0, 1000),
-        .. InRange("rules", "opponent.reserve", rules.Opponent.Reserve, 1, rules.ArmyMaximumSquads),
-        .. InRange("rules", "opponent.squadsFirst", rules.Opponent.SquadsFirst, 0, rules.ArmyMaximumSquads),
+        .. InRange("rules", "opponent.reserve", rules.Opponent.Reserve, 1, 1000),
+        .. InRange("rules", "opponent.squadsFirst", rules.Opponent.SquadsFirst, 0, 1000),
         .. InRange("rules", "opponent.skillMarch", rules.Opponent.SkillMarch, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.skillHealing", rules.Opponent.SkillHealing, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.skillSight", rules.Opponent.SkillSight, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.skillLoot", rules.Opponent.SkillLoot, 0, 1000),
         .. InRange("rules", "opponent.gearAfter", rules.Opponent.GearAfter, 0, 1000),
+        .. InRange("rules", "opponent.fullArmy", rules.Opponent.FullArmy, 1, 1000),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
@@ -253,7 +253,7 @@ internal static class ContentChecks
         .. InRange("rules", "wild.range", rules.Wild.Range, 0, 100_000),
         .. InRange("rules", "wild.roam", rules.Wild.Roam, Torus.StraightStep, 40 * Torus.StraightStep),
         .. InRange("rules", "wild.artifactTier", rules.Wild.ArtifactTier, 1, 10),
-        .. InRange("rules", "wild.squadsPerTier", rules.Wild.SquadsPerTier, 0, rules.ArmyMaximumSquads / (PlaceDef.HighestTier - 1)),
+        .. InRange("rules", "wild.squadsPerTier", rules.Wild.SquadsPerTier, 0, MapFile.MostGuards / (PlaceDef.HighestTier - 1)),
         .. InRange("rules", "sight.army", rules.Sight.Army, 4 * Torus.StraightStep, MostSight),
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 200 * Torus.StraightStep),
         .. InRange("rules", "sight.smallest", rules.Sight.Smallest, CampaignView.SmallestVisibility, MostSight),
@@ -274,7 +274,7 @@ internal static class ContentChecks
         .. InRange("rules", "travellers.roamLeast", rules.Travellers.RoamLeast, 1, rules.Travellers.RoamMost),
         .. InRange("rules", "travellers.roamMost", rules.Travellers.RoamMost, rules.Travellers.RoamLeast, 1000),
         .. InRange("rules", "travellers.march", rules.Travellers.March, 100, 3000),
-        .. InRange("rules", "travellers.squads", rules.Travellers.Squads, 1, rules.ArmyMaximumSquads),
+        .. InRange("rules", "travellers.squads", rules.Travellers.Squads, 1, MapFile.MostSquads),
         .. InRange("rules", "travellers.tradeTurns", rules.Travellers.TradeTurns, 1, 1000),
         .. InRange("rules", "travellers.tradePrice", rules.Travellers.TradePrice, 0, 100_000),
         .. InRange("rules", "travellers.sets", rules.Travellers.Sets, 0, KitChecks.MostWares),
@@ -372,7 +372,7 @@ internal static class ContentChecks
 
     private static IEnumerable<string> CheckStartingArmy(string id, IReadOnlyList<SquadSpec> army, GameContent content) =>
     [
-        .. InRange(id, "startingArmy", army.Count, 1, content.Rules.ArmyMaximumSquads),
+        .. InRange(id, "startingArmy", army.Count, 1, MapFile.MostSquads),
         .. CheckSquads(id, army, content),
     ];
 
@@ -434,8 +434,8 @@ internal static class ContentChecks
     [
         .. InRange(place.Id, "tier", place.Tier, 1, PlaceDef.HighestTier),
         .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
-        .. InRange(place.Id, "guards", place.Guards.Count, 1, content.Rules.ArmyMaximumSquads),
-        .. InRange(place.Id, "room, with all buildings,", LargestRoom(place, content), 0, content.Rules.ArmyMaximumSquads),
+        .. InRange(place.Id, "guards", place.Guards.Count, 1, MapFile.MostGuards),
+        .. InRange(place.Id, "room, with all buildings,", LargestRoom(place, content), 0, MapFile.MostGuards),
         .. InRange(place.Id, "garrison", place.Garrison.Count, 0, place.Room),
         .. InRange(place.Id, "workplaces", place.Workplaces, 0, 1000),
         .. place.Workplaces > 0 || place.Ceiling == 0 ? (string[])[] : [$"{place.Id}: something can be built here, so followers need 'workplaces'."],
@@ -449,7 +449,7 @@ internal static class ContentChecks
         .. InRange(place.Id, "healing", place.Healing, 0, FixedMath.Whole),
         .. InRange(place.Id, "sight", place.Sight, 0, MostSight),
         .. CheckSquads(place.Id, place.Guards, content),
-        .. (place.OtherGuards ?? []).SelectMany(group => InRange(place.Id, "a group in otherGuards", group.Count, 1, content.Rules.ArmyMaximumSquads).Concat(CheckSquads(place.Id, group, content))),
+        .. (place.OtherGuards ?? []).SelectMany(group => InRange(place.Id, "a group in otherGuards", group.Count, 1, MapFile.MostGuards).Concat(CheckSquads(place.Id, group, content))),
         .. CheckSquads(place.Id, place.Garrison, content),
         .. place.Grows is { } growth ? CheckGrowth(place, growth, content) : [],
         .. InRange(place.Id, "pull", place.Pull, 1, 100),
@@ -478,7 +478,7 @@ internal static class ContentChecks
     private static bool CanStandAt(PlaceDef place, string id, GameContent content) => content.Buildings.TryGetValue(id, out BuildingDef? building)
         && place.HasRoomFor(building) && place.Buildings!.Count(other => other == id) == 1 && (building.After is not { } before || place.Buildings!.Contains(before));
 
-    /// <summary>Guards fight together, so a place with all buildings that could stand there must not have room for more than an army.</summary>
+    /// <summary>All guards who could ever hold a place, with every building that could stand there. They all fight together.</summary>
     private static int LargestRoom(PlaceDef place, GameContent content) =>
         place.Room + content.Buildings.Values.Where(place.HasRoomFor).Sum(building => building.Room);
 
@@ -497,7 +497,7 @@ internal static class ContentChecks
         .. InRange(building.Id, "training", building.Training, 0, 10),
         .. InRange(building.Id, "mana", building.Mana, 0, 1000),
         .. InRange(building.Id, "craft", building.Craft, 0, KitChecks.MostSteps),
-        .. InRange(building.Id, "room", building.Room, 0, content.Rules.ArmyMaximumSquads),
+        .. InRange(building.Id, "room", building.Room, 0, MapFile.MostGuards),
     ];
 
     private static IEnumerable<string> CheckGuild(UnitDef unit, GameContent content) =>

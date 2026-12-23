@@ -5,27 +5,80 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>Armies that join, and squads that march off on their own.</summary>
+/// <summary>Armies that join, squads that march off on their own, and the order in which they all stand.</summary>
 public class ArmyTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
     [Fact]
-    public void Armies_join_if_everyone_fits()
+    public void Armies_join_however_large_they_are()
     {
         Campaign campaign = CampaignTests.Start(CampaignTests.Map());
         Army main = campaign.State.Armies[0];
-        int room = Content.Rules.ArmyMaximumSquads - main.Squads.Count;
-        Army joining = CampaignTests.Reinforcement(campaign, new GridPoint(5, 4), squads: room + 1);
+        Army joining = CampaignTests.Reinforcement(campaign, new GridPoint(5, 4), squads: 300);
+        Squad last = joining.Squads[^1];
+        int[] all = [.. main.Squads.Concat(joining.Squads).Select(squad => squad.Id)];
 
-        // One too many. That is said before anyone spends movement.
-        Assert.Equal("refusal.army-full", campaign.Execute(new MoveArmy(joining.Id, main.Position)).Refusal);
-        Assert.Equal(campaign.FullMovement(joining.Squads), Campaign.MovementLeft(joining.Squads));
+        Assert.True(March(campaign, joining, joining.Squads.SkipLast(1), main.Position).IsDone);
+        Assert.Equal([last], joining.Squads);
+        Assert.True(March(campaign, joining, [last], main.Position).IsDone);
+        Assert.Equal(all, main.Squads.Select(squad => squad.Id));
+        Assert.Equal(main, Assert.Single(campaign.State.Armies, army => army.Owner == 0));
+    }
 
-        Assert.True(March(campaign, joining, joining.Squads.Take(room), main.Position).IsDone);
-        Assert.Equal(Content.Rules.ArmyMaximumSquads, main.Squads.Count);
-        Assert.Single(joining.Squads);
-        Assert.Equal([main, joining], campaign.State.Armies.Where(army => army.Owner == 0));
+    /// <summary>With an order before the place, a wish beyond the last place, and one for the place where somebody stands already.</summary>
+    [Theory]
+    [InlineData(3, 0, "3 0 1 2 4")]
+    [InlineData(0, 2, "1 2 0 3 4")]
+    [InlineData(1, 1000, "0 2 3 4 1")]
+    [InlineData(4, -1, "4 0 1 2 3")]
+    [InlineData(2, 2, "0 1 2 3 4")]
+    public void The_player_arranges_the_order_of_an_army(int moved, int place, string order)
+    {
+        MapFile map = CampaignTests.Duel([.. Enumerable.Repeat(new SquadSpec("base:archer"), 5)], [new SquadSpec("base:goblin")], distance: 24);
+        Campaign campaign = CampaignTests.Start(map);
+        Army army = campaign.State.Armies[0];
+        Squad[] before = [.. army.Squads];
+        army.Squads.ForEach(squad => squad.Movement = 0);
+        Assert.True(campaign.Execute(new ArrangeArmy(army.Id, before[moved].Id, place)).IsDone);
+        Assert.Equal(order, string.Join(' ', army.Squads.Select(squad => Array.IndexOf(before, squad))));
+
+        // The order is a part of the game, so it is saved with it.
+        string file = Path.GetTempFileName();
+        SaveFile.Write(file, map, campaign.State);
+        Campaign loaded = SaveFile.Load(file, Content).Campaign;
+        File.Delete(file);
+        Assert.Equal(army.Squads.Select(squad => squad.Id), loaded.FindArmy(army.Id)!.Squads.Select(squad => squad.Id));
+        Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
+        Assert.Equal(army.Squads.Select(squad => squad.Id), campaign.ViewOf(0).FindArmy(army.Id)!.Squads.Select(squad => squad.Id));
+    }
+
+    [Fact]
+    public void Only_the_owner_arranges_an_army_and_only_in_their_turn()
+    {
+        Campaign campaign = WithArmy("base:captain", "base:archer");
+        (Army own, Army other) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        Assert.Equal("refusal.not-your-army", campaign.Execute(new ArrangeArmy(other.Id, other.Squads[0].Id, 0)).Refusal);
+        Assert.Equal("refusal.not-your-army", campaign.Execute(new ArrangeArmy(own.Id, other.Squads[0].Id, 0)).Refusal);
+        Assert.Equal("refusal.not-your-army", campaign.Execute(new ArrangeArmy(1000, own.Squads[0].Id, 0)).Refusal);
+        campaign.Execute(new EndTurn());
+        Assert.False(campaign.IsHumanTurn);
+        Assert.Equal("refusal.not-your-army", campaign.Execute(new ArrangeArmy(own.Id, own.Squads[1].Id, 0)).Refusal);
+    }
+
+    /// <summary>That is the last moment in which it matters who stands first.</summary>
+    [Fact]
+    public void Whoever_attacks_can_still_arrange_their_army_before_the_battle()
+    {
+        (Campaign campaign, _) = BesideLair(new SquadSpec("base:bandit"));
+        Army army = campaign.State.Armies[0];
+        (Squad captain, Squad riders) = (army.Squads[0], army.Squads[1]);
+        campaign.Execute(new MoveArmy(army.Id, campaign.State.Sites[0].Position));
+        Assert.NotNull(campaign.State.Pending);
+        Assert.True(campaign.Execute(new ArrangeArmy(army.Id, riders.Id, 0)).IsDone);
+        Assert.Equal([riders.Id, captain.Id], campaign.CreatePendingBattle().Squads.Where(squad => squad.Side == Battle.Attacker).Select(squad => squad.SquadId));
+        Assert.True(campaign.Execute(new FightAutomatically()).IsDone);
+        Assert.Equal([riders, captain], campaign.ArmyAt(campaign.State.Sites[0].Position)!.Squads);
     }
 
     [Fact]

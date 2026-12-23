@@ -86,10 +86,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         string? refusal = State switch
         {
             { Winner: not null } => "refusal.game-over",
-            { Pending: not null } when command is not FightAutomatically => "refusal.battle-pending",
+            { Pending: not null } when command is not (FightAutomatically or ArrangeArmy) => "refusal.battle-pending",
             _ => command switch
             {
                 MoveArmy move => Move(move),
+                ArrangeArmy order => Arrange(order),
                 RecruitSquad order => Recruit(order),
                 ConstructBuilding order => Construct(order),
                 GrowSettlement order => Grow(order),
@@ -236,17 +237,12 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.no-movement";
         }
 
-        if (!HasRoom(plan, army.Owner, marching.Count))
-        {
-            return "refusal.army-full";
-        }
-
         if (marching.Count < army.Squads.Count)
         {
             army = Detach(army, marching);
         }
 
-        while (plan is { ReachableSteps: > 0 } && HasRoom(plan, army.Owner, army.Squads.Count) && March(army, plan, known))
+        while (plan is { ReachableSteps: > 0 } && March(army, plan, known))
         {
             plan = KnownTo(army.Owner).PlanTravel(army, move.To);
         }
@@ -256,11 +252,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     /// <summary>The creatures that roam the world need no view of their own, because they only notice what is close to them.</summary>
     private CampaignView KnownTo(int owner) => owner == Player.Nobody ? this : ViewOf(owner);
-
-    /// <summary>Whether all those who march fit into the army that they reach with this plan, if there is one.</summary>
-    private bool HasRoom(TravelPlan plan, int owner, int squads) =>
-        plan.ReachableSteps < plan.Path.Steps.Count || ArmyAt(plan.Path.Destination) is not { } host || host.Owner != owner
-            || host.Squads.Count + squads <= Content.Rules.ArmyMaximumSquads;
 
     /// <param name="known">What the player knew when they gave the order.</param>
     /// <returns>Whether the army could go on, but has seen something that can change its way.</returns>
@@ -345,6 +336,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return part;
     }
 
+    /// <summary>Whoever comes to others stands behind them in the order of the army, and keeps their own order.</summary>
     private void Merge(Army army, Army into)
     {
         into.Squads.AddRange(army.Squads);
@@ -439,32 +431,26 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.no-gold";
         }
 
-        Army? host = HostAt(site);
-        if (GatheringPoint(site, host) is not { } position)
-        {
-            return "refusal.army-full";
-        }
-
         player.Gold -= price;
         site.Recruited++;
         TakeFollowers(site, unit.TakesFollower ? 1 : 0);
         FactionDef people = PeopleOf(site);
         Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == player.Faction.Faith ? null : people.Faith);
-        Army army = Gather(site, host, position, squad);
+        Army army = Gather(site, squad);
         _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, army.Position, squad.Id, unit.Id));
         return null;
     }
 
     /// <summary>
-    /// A new squad of a place joins the army there, or forms a new one where it gathers. A champion among them takes what lies
-    /// at the place.
+    /// A new squad of a place joins the army there, at the end of its order, or forms a new one. A champion among them takes what
+    /// lies at the place.
     /// </summary>
     /// <returns>The army that it belongs to now.</returns>
-    private Army Gather(Site site, Army? host, GridPoint position, Squad squad)
+    private Army Gather(Site site, Squad squad)
     {
-        if (host is null)
+        if (ArmyAt(site.Position) is not { } host)
         {
-            host = new Army { Id = State.TakeId(), Owner = site.Owner, Position = position, Squads = [] };
+            host = new Army { Id = State.TakeId(), Owner = site.Owner, Position = site.Position, Squads = [] };
             State.Armies.Add(host);
         }
 

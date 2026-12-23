@@ -926,9 +926,9 @@ them, and only Fighting depends on how well the champion fights.
 
 ## Known gaps
 
-- Twelve squads are the most an army can have, and a full army of expensive squads is far stronger than one of cheap
-  squads. The answer is what they need every turn, about a twentieth of their price. Computer players have about eleven
-  squads on turn 21, all their armies together, so a full army has hardly been put to the test.
+- An army has no largest size, and one of expensive squads is far stronger than one of as many cheap squads. The answer
+  is what they need every turn, about a twentieth of their price. Computer players have about eleven squads on turn 21,
+  all their armies together, and want no more than twelve in one, so larger armies have hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it

@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Godot;
@@ -59,7 +60,7 @@ internal sealed partial class SquadList : VBoxContainer
 
     private void Refresh()
     {
-        _add.Disabled = _rows.Count >= _content.Rules.ArmyMaximumSquads;
+        _add.Disabled = _rows.Count >= MapFile.MostSquads;
         int strength = _rows.Sum(row => RestedStrengthOf(_units[row.Unit.Selected], (int)row.Level.Value));
         _strength.Text = _rows.Count == 0 ? "Nobody." : $"Strength {strength}.";
 

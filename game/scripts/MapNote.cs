@@ -49,8 +49,7 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
             return new MapNote(attack, Banner.ColorOf(danger), stages.Count == 1 ? order : $"{time}. {order}", expected);
         }
 
-        return view.ArmyAt(plan.Path.Destination) is not { } host ? new MapNote(view.IsExplored(plan.Path.Destination) ? time : $"{time}, or {(stages.Count > 2 ? "longer" : "later")}", Colors.White, order)
-            : host.Squads.Count + marching.Count > view.Content.Rules.ArmyMaximumSquads ? new MapNote("Not enough room to join", Banner.ColorOf(Danger.Stronger))
+        return view.ArmyAt(plan.Path.Destination) is null ? new MapNote(view.IsExplored(plan.Path.Destination) ? time : $"{time}, or {(stages.Count > 2 ? "longer" : "later")}", Colors.White, order)
             : new MapNote("Join this army", Colors.White, stages.Count == 1 ? order : $"{time}. {order}");
     }
 

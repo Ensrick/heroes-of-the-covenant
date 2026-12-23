@@ -99,7 +99,7 @@ public partial class Main
     /// <summary>Where that line would leave no room for the list at the left, the name of the army tells it to the mouse instead.</summary>
     private void FitSkills()
     {
-        bool isCrowded = _squads.GetChildren().OfType<SquadCard>().Count(card => card.Visible) > SquadsInARow && GetViewport().GetVisibleRect().Size.Y < RoomForSkills;
+        bool isCrowded = _squads.Cards.Count() > ArmyCards.InSight / 2 && GetViewport().GetVisibleRect().Size.Y < RoomForSkills;
         _skills.Visible = _skills.Text.Length > 0 && !isCrowded;
         _details.TooltipText = _skills.Text.Length > 0 && isCrowded ? $"{_skills.Text}\n{_skills.TooltipText}" : string.Empty;
     }

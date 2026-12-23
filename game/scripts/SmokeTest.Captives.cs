@@ -7,7 +7,7 @@ namespace Covenant.Game;
 
 internal sealed partial class SmokeTest
 {
-    /// <summary>A squad and then a champion wait in a strong lair. The first joins the army, and the second finds it full.</summary>
+    /// <summary>A squad and then a champion wait in a strong lair. Both join the army, however large it is.</summary>
     /// <param name="pictures">What the names of the pictures begin with.</param>
     private async Task FreeCaptives(string pictures)
     {
@@ -25,13 +25,13 @@ internal sealed partial class SmokeTest
         {
             (lair.Place, lair.Name, lair.Owner, lair.EmptyUntil) = (keep.Id, keep.Name, Player.Nobody, null);
             List<Squad> squads = session.HumanArmies.Single().Squads;
-            while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
+            while (squads.Count < 20)
             {
                 squads.Add(Squad.Fresh(session.Content, session.Truth.State.TakeId(), "base:light-infantry", level: 5));
             }
         });
         await FreeWhoeverIsIn(session, lair, pictures + "freed-champion");
-        Check(session.HumanArmies.Count() == 2, "a full army has no room, so the champion stands beside it");
+        Check(session.HumanArmies.Count() == 1, "the champion joins an army of twenty squads as well");
         await Choose("Continue");
         await SeeInTheList(session, lair);
 
@@ -71,13 +71,11 @@ internal sealed partial class SmokeTest
         Check(!WordsInDialog().Any(text => text.Contains("captive", StringComparison.OrdinalIgnoreCase) || text.Contains(unit.Name, StringComparison.Ordinal)),
             $"nobody knows of a captive before the battle, not \"{string.Join(" | ", WordsInDialog())}\"");
 
-        bool isFull = army.Squads.Count == session.Content.Rules.ArmyMaximumSquads;
         await Choose("Automatic");
         string who = unit.Figures == 1 ? "a captive" : "a captive squad";
-        string where = isFull ? "Your army is full, so they form a new one beside it." : "They join your army.";
         string own = session.HumanArmies.Last().Squads[^1].Specialization is { } skill ? $" Specialization: {session.Content.Skills[skill].Name}." : string.Empty;
         Check(own.Length > 0 == (unit.Role == UnitRole.Champion), $"a champion has a specialization and nobody else does, not \"{own}\"");
-        Check(SaidInDialog($"You free {who}: {unit.Name}, level 3.{own} {where}"), $"the window after the battle says who joins, not \"{string.Join(" | ", WordsInDialog())}\"");
+        Check(SaidInDialog($"You free {who}: {unit.Name}, level 3.{own} They join your army."), $"the window after the battle says who joins, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(CardsInDialog() == fighters + 1, "and shows them");
         await Photograph(picture);
     }

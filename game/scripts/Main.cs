@@ -32,9 +32,6 @@ public partial class Main : Node
     /// <summary>Why an order is refused when an army has too little movement left.</summary>
     internal const string TooFar = "refusal.no-movement";
 
-    /// <summary>A full army takes two rows.</summary>
-    private const int SquadsInARow = 6;
-
     /// <summary>The screen never waits longer than this for the computer to think.</summary>
     private const int MostThinkingMs = 10;
 
@@ -88,7 +85,7 @@ public partial class Main : Node
     private readonly SignLabel _noticed = new(SignShape.Noticed);
     private Label _skills = null!;
     private Label _artifacts = null!;
-    private GridContainer _squads = null!;
+    private ArmyCards _squads = null!;
     private Label _message = null!;
     private TurnList _turnList = null!;
     private Button _endTurn = null!;
@@ -444,7 +441,10 @@ public partial class Main : Node
     internal OverviewMap Overview => _overview;
 
     /// <summary>The squads of the selected army.</summary>
-    internal IEnumerable<SquadCard> Squads => _squads.GetChildren().OfType<SquadCard>().Where(card => card.IsVisibleInTree());
+    internal IEnumerable<SquadCard> Squads => _squads.Cards.Where(card => card.IsVisibleInTree());
+
+    /// <summary>The list in which they stand.</summary>
+    internal ArmyCards ArmyCards => _squads;
 
     internal EditorScreen? Editor => _editor;
 
@@ -873,8 +873,9 @@ public partial class Main : Node
         Say($"{plan} {EffectText.PassersThere(_session.View.TravellersOn(tile))}".TrimEnd());
     }
 
-    /// <summary>One squad more or less marches. A path on show may look different for those who are left.</summary>
-    private void Take(int number, bool isMarching)
+    /// <summary>Some squads more or fewer march. A path on show may look different for those who are left.</summary>
+    /// <param name="squads">Their ids.</param>
+    private void Take(IReadOnlyList<int> squads, bool isMarching)
     {
         if (Selected is not { } army)
         {
@@ -882,14 +883,13 @@ public partial class Main : Node
         }
 
         // An army cannot leave its only squad behind. The card lights up again.
-        int squad = army.Squads[number].Id;
         if (isMarching || army.Squads.Count == 1)
         {
-            _staying.Remove(squad);
+            _staying.ExceptWith(squads);
         }
         else
         {
-            _staying.Add(squad);
+            _staying.UnionWith(squads);
         }
 
         if (_world.Plan is { } plan)
@@ -1277,7 +1277,6 @@ public partial class Main : Node
         int gold = campaign.State.Players[player].Gold;
         int deal = campaign.State.Players[player].TradeDeal;
         TravellerRules rules = _session.Content.Rules.Travellers;
-        bool hasRoom = campaign.CanGatherAt(place);
         Squad[] mercenaries = [.. campaign.MercenariesAt(place)];
         Traveller[] merchants = [.. campaign.MerchantsAt(place)];
         List<Choice> wares = [.. merchants.Select(merchant => merchant.Artifact).OfType<string>().Select(id => _session.Content.Artifacts[id]).Select(Sell)];
@@ -1296,7 +1295,6 @@ public partial class Main : Node
         _dialog.Ask(
             $"Travellers: {place.Name}",
             $"You have {EffectText.Gold(gold)} gold. " + string.Join(' ', EffectText.Travellers(_session.Content, campaign.TravellersAt(place)))
-                + (mercenaries.Length > 0 && !hasRoom ? " There is no room for anyone else here." : string.Empty)
                 + (AboutSmiths(place) is { Length: > 0 } smiths ? $" {smiths}." : string.Empty),
             Nothing,
             [.. ((Choice[][])[[.. mercenaries.Select(Hire)], [.. wares], [.. SetsForSale(place)]]).Where(column => column.Length > 0)],
@@ -1308,7 +1306,7 @@ public partial class Main : Node
             (int price, int change) = (campaign.WorthOf(squad), ChangeOnTheMarch(campaign.NetIncomeOnTheMarch(place, squad)));
             return new Choice(
                 $"{unit.Name}, level {squad.Level}\n{PriceAndUpkeep(price, change)}\n{UnitText.GoodForInLines(_session.Content, unit)}",
-                price > gold || !hasRoom ? null : () => HireMercenary(place, squad),
+                price > gold ? null : () => HireMercenary(place, squad),
                 Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + "\nTakes no follower. Joins the army here, or forms a new one" + AboutUpkeep(change, campaign.NetIncomeOf(place, squad)),
                 PersonOf(unit),
                 IsTooDear: price > gold);
@@ -1441,9 +1439,8 @@ public partial class Main : Node
         return !view.IsExplored(tile) ? $"{time} Nobody has seen this land yet, so the way may turn out longer."
             : plan.EndsInBattle ? $"{time} {CompareStrength(marching, view.DefendersAt(tile))}"
                 + (view.IsInSight(tile) ? string.Empty : $" That was on turn {view.SeenOn(view.SiteAt(tile)!)}.")
-            : view.ArmyAt(tile) is not { } host ? time
-            : host.Squads.Count + marching.Count <= _session.Content.Rules.ArmyMaximumSquads ? $"{time} The armies join. Right-click again to go."
-            : Text("refusal.army-full");
+            : view.ArmyAt(tile) is null ? time
+            : $"{time} The armies join. Right-click again to go.";
     }
 
     private string CompareStrength(List<Squad> ours, List<Squad> theirs) =>
@@ -1536,7 +1533,7 @@ public partial class Main : Node
     private bool CanRecruitAt(Site site, Func<UnitDef, bool>? who = null)
     {
         PlayerView view = _session.View;
-        return view.RecruitsLeftAt(site) > 0 && view.CanGatherAt(site)
+        return view.RecruitsLeftAt(site) > 0
             && view.TroopsReadyAt(site).Any(unit => (who is null || who(unit)) && view.PriceAt(site, unit) <= view.State.Players[_session.HumanPlayer].Gold);
     }
 
@@ -1715,12 +1712,12 @@ public partial class Main : Node
         bool isBeside = CardLayout.FitsBeside(beside);
         float least = ActionBar.LeastHeight + (isBeside ? _battleBar.Size.Y - (2 * CardLayout.Margin) : -2 * CardLayout.Gap);
         float width = isBeside ? beside - (2 * CardLayout.Margin) : ((screen.X - _actions.WidestIn(view.Battle, view.Side)) / 2) - (3 * CardLayout.Gap);
-        CardLayout ours = CardLayout.For(_ourCards.Count, width, least, screen.Y, isBeside);
-        CardLayout theirs = CardLayout.For(_theirCards.Count, width, least, screen.Y, isBeside);
+        CardLayout ours = CardLayout.For(_ourCards.Count, width - _ourCards.RoomForBar, least, screen.Y, isBeside);
+        CardLayout theirs = CardLayout.For(_theirCards.Count, width - _theirCards.RoomForBar, least, screen.Y, isBeside);
 
         // Where one side needs more height, the other one can use it too.
         least = Math.Max(least, Math.Max(ours.Height, theirs.Height));
-        (ours, theirs) = (CardLayout.For(_ourCards.Count, width, least, screen.Y, isBeside), CardLayout.For(_theirCards.Count, width, least, screen.Y, isBeside));
+        (ours, theirs) = (CardLayout.For(_ourCards.Count, width - _ourCards.RoomForBar, least, screen.Y, isBeside), CardLayout.For(_theirCards.Count, width - _theirCards.RoomForBar, least, screen.Y, isBeside));
         float high = Math.Max(least, Math.Max(ours.Height, theirs.Height)) + (2 * (isBeside ? CardLayout.Margin : CardLayout.Gap));
         if (isBeside)
         {
@@ -2514,7 +2511,7 @@ public partial class Main : Node
         _details.Text = Selected is not { } army ? _session.IsOver ? "You have no army left." : "You have no army. Recruit one in a town."
             : marching.Count == 0 ? "Everyone stays."
             : marching.Count < squads.Count ? $"{marching.Count} of {squads.Count} squads march"
-            : Capitalized(NameOf(army));
+            : Capitalized(squads.Count > ArmyCards.InSight ? $"{NameOf(army)}: {squads.Count} squads" : NameOf(army));
         _movement.TooltipText = string.Empty;
         _movement.Visible = Selected is not null;
         _traits.Visible = marching.Count > 0;
@@ -2535,30 +2532,7 @@ public partial class Main : Node
         _artifacts.Visible = artifacts.Count > 0;
         _artifacts.Text = $"Artifacts: {string.Join(", ", artifacts.Select(artifact => artifact.Name))}";
         _artifacts.TooltipText = string.Join('\n', artifacts.Select(EffectText.Describe));
-        while (_squads.GetChildCount() < squads.Count)
-        {
-            AddSquadCard();
-        }
-
-        for (int number = 0; number < _squads.GetChildCount(); number++)
-        {
-            SquadCard card = _squads.GetChild<SquadCard>(number);
-            card.Visible = number < squads.Count;
-            if (card.Visible)
-            {
-                Squad squad = squads[number];
-                UnitDef unit = _session.Content.Units[squad.Unit];
-                bool isMarching = !_staying.Contains(squad.Id);
-                card.SetPressedNoSignal(isMarching);
-                bool canLearn = !_session.IsOver && _session.View.ChoicesLeft(squad) > 0;
-                card.Show(StateOf(squad, _session.HumanPlayer) with { CanLearn = canLearn });
-                string about = SkillText.About(_session.View, squad) + (canLearn ? "\nCan learn a skill: click on the plus" : string.Empty);
-                string now = Describe(unit, SquadLeft.Of(squad), _session.HumanPlayer, IsLord(squad, _session.HumanPlayer));
-                card.TooltipText = Explain(unit, squad.Level, _session.HumanPlayer, _session.View.NeedsOf(_session.HumanPlayer, squad), now, about, squad.Kit)
-                    + (squads.Count == 1 ? string.Empty : isMarching ? "\nA click leaves this squad behind." : "\nStays here when the army marches. A click takes it along.");
-            }
-        }
-
+        ShowSquads();
         ShowSkills(squads);
         RefreshTurnList();
     }
@@ -2640,23 +2614,6 @@ public partial class Main : Node
                 + $"{now.Health * 100L / FullHealth(unit, now.Level)}% health"
                 + (unit.Mana > 0 ? $", {now.Mana} mana" : string.Empty));
 
-    private void AddSquadCard()
-    {
-        int number = _squads.GetChildCount();
-        SquadCard card = new(isChoice: true, isLarge: true)
-        {
-            Learn = () =>
-            {
-                if (Selected?.Squads.ElementAtOrDefault(number) is { } champion)
-                {
-                    AskWhatToLearn(champion.Id);
-                }
-            },
-        };
-        card.Toggled += isMarching => Take(number, isMarching);
-        _squads.AddChild(card);
-    }
-
     private void RefreshPlace()
     {
         _placeBar.Visible = Place is not null && _world.Visible;
@@ -2710,7 +2667,6 @@ public partial class Main : Node
         "refusal.not-your-army" => "You can only move your own armies, and only on your turn.",
         "refusal.battle-pending" => "A battle has to be fought first.",
         "refusal.no-battle" => "There is no battle to fight.",
-        "refusal.army-full" => "There is not enough room for everyone there.",
         "refusal.nobody-marches" => "All squads stay behind. Click on those that should march.",
         "refusal.not-your-place" => "You can only do this at your own places, and only on your turn.",
         "refusal.not-for-hire" => "These troops cannot be recruited.",
@@ -2806,7 +2762,7 @@ public partial class Main : Node
             _traits.AddChild(trait);
         }
 
-        _squads = new GridContainer { Columns = SquadsInARow };
+        _squads = new ArmyCards { Take = Take, Arrange = Arrange, Learn = AskWhatToLearn, TakenUp = TellHowToArrange };
         VBoxContainer sideColumn = new();
         sideColumn.AddChild(_details);
         sideColumn.AddChild(_traits);

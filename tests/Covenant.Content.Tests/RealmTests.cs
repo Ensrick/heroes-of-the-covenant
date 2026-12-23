@@ -160,31 +160,17 @@ public class RealmTests
         Assert.Contains(campaign.GuardsOffered(capital, temple), unit => unit.Id == Cheapest);
     }
 
-    /// <summary>Nobody is locked out of a place because an army has no movement left.</summary>
+    /// <summary>What limits an army is what it eats and costs.</summary>
     [Fact]
-    public void Recruits_gather_next_to_a_full_army()
+    public void Recruits_join_an_army_of_any_size_at_the_end_of_its_order()
     {
         Campaign campaign = WithVillage("base:captain");
         campaign.State.Players[0].Gold = 10_000;
         Army army = campaign.State.Armies[0];
-        while (army.Squads.Count < Content.Rules.ArmyMaximumSquads)
-        {
-            army.Squads.Add(Squad.Fresh(Content, campaign.State.TakeId(), Cheapest, level: 1));
-        }
-
+        army.Squads.AddRange(Enumerable.Range(0, 100).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), Cheapest, level: 1)));
         army.Squads.ForEach(squad => squad.Movement = 0);
-
-        Army recruits = campaign.FindArmy(Recruit(campaign).Army)!;
-        Assert.True(campaign.Map.Grid.AreAdjacent(PlacePosition, recruits.Position));
-        Assert.True(campaign.Execute(new MoveArmy(recruits.Id, new GridPoint(16, 16))).IsDone);
-
-        CampaignTests.PlayRound(campaign);
-        foreach (GridPoint direction in Torus.Directions)
-        {
-            CampaignTests.Reinforcement(campaign, campaign.Map.Grid.Offset(PlacePosition, direction), squads: 1);
-        }
-
-        Assert.Equal("refusal.army-full", campaign.Execute(new RecruitSquad("village", Cheapest)).Refusal);
+        SquadRecruited recruited = Recruit(campaign);
+        Assert.Equal((army.Id, 102, recruited.Squad), (recruited.Army, army.Squads.Count, army.Squads[^1].Id));
     }
 
     /// <summary>So an army never stands at a place of somebody else, not even while a battle waits.</summary>
@@ -403,7 +389,7 @@ public class RealmTests
         }
 
         Assert.All(campaign.State.Sites, site => Assert.Equal(1, site.Owner));
-        Assert.InRange(campaign.ArmyOfLord(1)!.Squads.Count, 5, Content.Rules.ArmyMaximumSquads);
+        Assert.InRange(campaign.ArmyOfLord(1)!.Squads.Count, 5, 2 * Content.Rules.Opponent.FullArmy);
 
         // Its followers guard its places too, the way they guard those of a human.
         Assert.All(campaign.State.Sites, site => Assert.NotEmpty(site.Guards));

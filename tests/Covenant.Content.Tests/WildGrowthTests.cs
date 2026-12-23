@@ -41,7 +41,7 @@ public class WildGrowthTests
         int most = Rules.SquadsPerTier * (Content.Places["base:troll-cave"].Tier - 1);
         PlayUntil(campaign, (Rules.TurnsPerLevel * (most + 2)) + 1);
         Assert.Equal(most, cave.Guards.Count);
-        Assert.InRange(most, 1, Content.Rules.ArmyMaximumSquads);
+        Assert.InRange(most, 1, MapFile.MostGuards);
         Assert.Equal(1 + ((campaign.State.Turn - 1) / Rules.TurnsPerLevel), cave.Guards[0].Level);
     }
 

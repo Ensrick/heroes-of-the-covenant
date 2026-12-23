@@ -280,15 +280,9 @@ public sealed partial class Campaign
             return "refusal.no-gold";
         }
 
-        Army? host = HostAt(site);
-        if (GatheringPoint(site, host) is not { } position)
-        {
-            return "refusal.army-full";
-        }
-
         player.Gold -= price;
         State.Travellers.ForEach(traveller => traveller.Squads.Remove(squad));
-        Army army = Gather(site, host, position, squad);
+        Army army = Gather(site, squad);
         _events.Add(new MercenaryHired(site.Owner, site.Id, army.Id, army.Position, squad.Id, squad.Unit));
         return null;
     }

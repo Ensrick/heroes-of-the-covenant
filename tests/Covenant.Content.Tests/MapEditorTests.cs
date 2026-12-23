@@ -223,10 +223,10 @@ public sealed class MapEditorTests : IDisposable
     }
 
     [Fact]
-    public void A_place_has_no_more_guards_than_an_army()
+    public void A_place_has_no_more_guards_than_can_ever_stand_there()
     {
         MapFile map = MapFile.LoadAll(Content, Folders.BaseContent)[0];
-        SquadSpec[] guards = [.. Enumerable.Repeat(new SquadSpec("base:goblin"), Content.Rules.ArmyMaximumSquads + 1)];
+        SquadSpec[] guards = [.. Enumerable.Repeat(new SquadSpec("base:goblin"), MapFile.MostGuards + 1)];
         MapFile crowded = map with { Sites = [map.Sites[0] with { Guards = guards }, .. map.Sites.Skip(1)] };
         Assert.Contains("squads of guards", Assert.Single(crowded.Check(Content)), StringComparison.Ordinal);
     }

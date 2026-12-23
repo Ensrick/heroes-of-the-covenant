@@ -50,6 +50,7 @@ const string Usage = """
                                                  is closest ("against"), what riders are worth who ride in circles before them
                                                  ("riders"), and how long that takes ("time"). Without any part it is all of them.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
+    covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
     pack in the folder "content", the open set first.
@@ -78,6 +79,7 @@ try
         ["captains", .. string[] rest] => TestCaptains(rest),
         ["scale", .. string[] rest] => Scale(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
+        ["armies", .. string[] rest] => TimeArmies(rest),
         _ => Fail(Usage),
     };
 }
@@ -183,13 +185,14 @@ static IEnumerable<UnitDef> StandardTroops(GameContent content) => content.Units
 static void CompareLevels(GameContent content, IReadOnlyList<UnitDef> troops)
 {
     const int Battles = 40;
+    const int Most = 12;
     int[] levels = [1, 2, 5, 10, 20, 30];
     UnitDef infantry = troops.First(unit => unit.Role == UnitRole.Infantry);
     UnitDef[] units = [.. content.Units.Values.Where(unit => unit.Role == UnitRole.Champion).OrderBy(unit => unit.Id, StringComparer.Ordinal), .. troops];
     int[][] squads = new int[units.Length][];
     Parallel.For(0, units.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row => squads[row] = [.. levels.Select(level => Appraiser.SquadsMatchedBy(
-        content.Rules, units[row], level, units[row].Role == UnitRole.Champion ? infantry : units[row], content.Rules.ArmyMaximumSquads, Battles, seed: 1))]);
-    Console.WriteLine($"Levels: how many squads of level 1 a single squad is as strong as, from {Battles} battles each. An army has {content.Rules.ArmyMaximumSquads}.");
+        content.Rules, units[row], level, units[row].Role == UnitRole.Champion ? infantry : units[row], Most, Battles, seed: 1))]);
+    Console.WriteLine($"Levels: how many squads of level 1 a single squad is as strong as, from {Battles} battles each. It looks no further than {Most}.");
     Console.WriteLine($"{"unit",-26}" + string.Concat(levels.Select(level => $"{$"level {level}",10}")));
     for (int row = 0; row < units.Length; row++)
     {
@@ -399,5 +402,12 @@ static int Scale(string[] options)
 {
     new ScaleReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 30)
         .Print(options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [2, 4, 8, 16, 32]);
+    return 0;
+}
+
+static int TimeArmies(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new ArmyReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? [.. options.Select(int.Parse)] : [12, 30, 60, 100]);
     return 0;
 }

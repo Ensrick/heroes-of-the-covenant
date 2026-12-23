@@ -14,6 +14,13 @@ public abstract record CampaignCommand;
 /// <param name="Squads">Ids of those who march. The others stay behind. Null when everyone marches.</param>
 public sealed record MoveArmy(int Army, GridPoint To, IReadOnlyList<int>? Squads = null) : CampaignCommand;
 
+/// <summary>
+/// Gives a squad another place in the order of its army, any time in the turn of its owner. The others move up. Where not everybody
+/// finds room to fight, whoever stands first in the order comes first.
+/// </summary>
+/// <param name="Place">How many squads stand before it from now on. Whoever wants more than there are gets the last place.</param>
+public sealed record ArrangeArmy(int Army, int Squad, int Place) : CampaignCommand;
+
 /// <summary>Lets the battle simulation play the pending battle with an AI on both sides.</summary>
 public sealed record FightAutomatically : CampaignCommand;
 

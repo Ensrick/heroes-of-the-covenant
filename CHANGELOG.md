@@ -218,6 +218,9 @@ and maps carry their own format versions.
   that are hurt, alone or dangerous, together and by way of an open wing. One squad stays with its archers while your
   riders are near them. Not all captains fight alike, so the next battle may go differently. The same holds for your
   squads when you leave them to "Automatic".
+- Armies have no largest size any more. What limits them is what their squads eat and cost. Recruits, mercenaries and
+  freed prisoners always join the army at their place, and two armies can always become one.
+- Large battles take the computer far less time.
 
 ### Added
 
@@ -452,3 +455,6 @@ and maps carry their own format versions.
   25 gold a step. The window says who in the army there would take them.
 - A button at the upper right opens the menu with saving, options and help. A ring on the map marks the place of which
   an explanation speaks.
+- You arrange the order of your army: drag the card of a squad to another place, or right-click on it and click on the
+  place. A click with Shift leaves behind everybody up to the last squad that you clicked, or takes them along. Large
+  armies scroll, on the map, in windows and in battle, so that every card stays as large as it was.

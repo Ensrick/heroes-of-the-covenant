@@ -107,6 +107,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LookAtEveryWeapon();
         await FightShieldsWithBothHands();
         await FightWithEverybody(string.Empty);
+        await LeadLargeArmies(string.Empty);
         await StandAloneAgainstMany();
         await LeadByHand();
         await WaitForNobody();
@@ -145,6 +146,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await TakeOverAFastBattle();
         await Choose("Continue");
         await FightWithEverybody("large-");
+        await LeadLargeArmies("large-");
     }
 
     private async Task ChooseNothingYet()
@@ -2037,7 +2039,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.Overview.WidestMark < main.Overview.Size.X / 25, $"marks hide no land on the small map, which is only {main.Overview.Size.X} points wide with large text");
         await UnfoldTheList();
         List<Squad> squads = session.HumanArmies.Single().Squads;
-        while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
+        while (squads.Count < session.Content.Rules.Opponent.FullArmy)
         {
             squads.Add(Squad.Fresh(session.Content, session.Truth.State.TakeId(), squads[^1].Unit, level: 1));
         }
@@ -2219,9 +2221,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private IEnumerable<string> WordsInDialog() => main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<Label>().Select(label => label.Text);
 
     /// <summary>Walks to the nearest site, turn by turn, until its guards have to be fought.</summary>
-    private async Task<GameSession> WalkIntoBattle(string picture)
+    private async Task<GameSession> WalkIntoBattle(string picture, Action<GameSession>? before = null)
     {
         GameSession session = NewGame("Order");
+        before?.Invoke(session);
         main.StartSession(session);
         CampaignState state = session.Truth.State;
         GridPoint target = TempleOf(session).Position;

@@ -21,7 +21,8 @@ internal sealed partial class PlacePanel : VBoxContainer
     private readonly SignLabel _fame = new(SignShape.Fame);
     private readonly SignLabel _followers = new(SignShape.Followers);
     private readonly SignLabel _strength = new(SignShape.Guards);
-    private readonly HFlowContainer _guards = new();
+    private readonly GridContainer _guards = new();
+    private readonly ScrollContainer _guardList;
     private readonly Label _words = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
 
     public PlacePanel()
@@ -30,14 +31,14 @@ internal sealed partial class PlacePanel : VBoxContainer
         _name.MouseFilter = MouseFilterEnum.Stop;
         _name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _signs.AddThemeConstantOverride("h_separation", 14);
+        _guardList = CardRows.Of(_guards);
         _guards.AddThemeConstantOverride("h_separation", 3);
-        _guards.AddThemeConstantOverride("v_separation", 3);
         foreach (SignLabel sign in (SignLabel[])[_gold, _food, _drink, _armaments, _crystal, _fame, _followers, _strength])
         {
             _signs.AddChild(sign);
         }
 
-        foreach (Control part in (Control[])[_name, _signs, _guards, _words])
+        foreach (Control part in (Control[])[_name, _signs, _guardList, _words])
         {
             AddChild(part);
         }
@@ -165,7 +166,11 @@ internal sealed partial class PlacePanel : VBoxContainer
             }
         }
 
-        _guards.Visible = site.Guards.Count > 0;
+        // Beside the bar of a long list there is room for one card less.
+        const int InARow = 7;
+        _guards.Columns = CardRows.AreLong(site.Guards.Count, InARow) ? InARow - 1 : InARow;
+        CardRows.Fit(_guardList, site.Guards.Count, _guards.Columns, height: 54);
+        _guardList.Visible = site.Guards.Count > 0;
     }
 
     /// <summary>How those who hold a place that belongs to nobody grow stronger. Empty for all others.</summary>

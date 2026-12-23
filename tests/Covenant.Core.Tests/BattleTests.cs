@@ -21,7 +21,6 @@ public class BattleTests
         ExperienceByRaces = [10000, 9000, 8000],
         HealingPerTurn = 1500,
         MostAvoidance = 6000,
-        ArmyMaximumSquads = 12,
         HeroTraining = 1,
         StartingGold = 0,
         Trade = new TradeRules(10, 2000, 5, 4000, 5000),
