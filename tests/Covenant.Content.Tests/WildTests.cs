@@ -218,7 +218,7 @@ public class WildTests
     {
         MapFile map = CampaignTests.Duel(
             [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:light-infantry"), 3)],
-            [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:ogre"), Content.Rules.ArmyMaximumSquads - 1)],
+            [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:ogre"), Content.Rules.Opponent.FullArmy - 1)],
             distance: 12) with
         {
             Sites = [new MapSite("den", Den.Id, "Den", 16, 10, 500, [new SquadSpec("base:wolf")])],

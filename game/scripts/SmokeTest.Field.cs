@@ -147,7 +147,7 @@ internal sealed partial class SmokeTest
         });
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
-        Check(view.Battle.Squads.Count == 2 * session.Content.Rules.ArmyMaximumSquads, "every squad has come");
+        Check(view.Battle.Squads.Count == 2 * session.Content.Rules.Opponent.FullArmy, "every squad has come");
         await NextFrames();
         foreach (BattleSquad squad in view.Battle.Squads)
         {
@@ -189,7 +189,7 @@ internal sealed partial class SmokeTest
 
         void Fill(List<Squad> squads)
         {
-            while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
+            while (squads.Count < session.Content.Rules.Opponent.FullArmy)
             {
                 squads.Add(Squad.Fresh(session.Content, state.TakeId(), known[squads.Count % known.Length], level: 1 + (squads.Count % 3)));
             }

@@ -10,17 +10,29 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class BattleCards : Control
 {
+    /// <summary>Room for the bar with which a long list scrolls.</summary>
+    private const float BarWidth = 8;
     private readonly bool _isOurs;
     private readonly PanelFrame _frame = new(0);
     private bool _hasFrame;
     private readonly List<Card> _cards = [];
+    private readonly VScrollBar _bar = new() { Step = 1, Visible = false };
     private BattleView? _view;
+
+    /// <summary>The order of the cards: that of the squads, but with those who are gone at the end of a list that scrolls.</summary>
+    private Card[] _order = [];
+    private int _columns = 1;
+    private int _selected = -1;
+
+    /// <summary>How many of the squads of the battle have been looked at, those of both sides.</summary>
+    private int _seen;
 
     /// <param name="isOurs">Whether it shows the side of the player, at the left. The others stand at the right.</param>
     public BattleCards(bool isOurs)
     {
         _isOurs = isOurs;
         MouseFilter = MouseFilterEnum.Ignore;
+        AddChild(_bar);
         Hide();
     }
 
@@ -31,13 +43,21 @@ internal sealed partial class BattleCards : Control
     public BattleSquad? Hovered => IsVisibleInTree() && GetViewport().GuiGetHoveredControl() is Card card && card.GetParent() == this ? card.Squad : null;
 
     /// <summary>For the test.</summary>
-    internal IEnumerable<(BattleSquad Squad, Rect2 Box, bool IsMarked)> Cards => _cards.Select(card => (card.Squad, card.GetGlobalRect(), card.IsMarked));
+    internal IEnumerable<(BattleSquad Squad, Rect2 Box, bool IsMarked)> Cards => InSight.Select(card => (card.Squad, card.GetGlobalRect(), card.IsMarked));
 
     /// <summary>For the test: where the cards have their numbers and signs.</summary>
-    internal IEnumerable<Rect2> Signs => _cards.Select(card => card.Signs);
+    internal IEnumerable<Rect2> Signs => InSight.Select(card => card.Signs);
 
-    /// <summary>How many squads that side has brought.</summary>
-    public int Count => _cards.Count;
+    /// <summary>For the test: the bar with which a long list scrolls.</summary>
+    internal VScrollBar Bar => _bar;
+
+    /// <summary>For how many squads the cards get room. Everybody else scrolls.</summary>
+    public int Count => Math.Min(_cards.Count, CardLayout.Most);
+
+    /// <summary>What a list that scrolls has less for its cards.</summary>
+    public float RoomForBar => _cards.Count > CardLayout.Most ? BarWidth + CardLayout.Gap : 0;
+
+    private IEnumerable<Card> InSight => _order.Where(card => card.Visible);
 
     /// <summary>Shows how the squads are now.</summary>
     public void Refresh(BattleView view)
@@ -52,27 +72,71 @@ internal sealed partial class BattleCards : Control
             }
 
             _cards.Clear();
-            foreach (BattleSquad squad in view.Battle.Squads.Where(squad => (squad.Side == view.Side) == _isOurs))
+            _order = [];
+            (_bar.Value, _selected, _seen) = (0, -1, 0);
+            Show();
+        }
+
+        // More of them can come while the battle goes on.
+        for (; _seen < view.Battle.Squads.Count; _seen++)
+        {
+            BattleSquad squad = view.Battle.Squads[_seen];
+            if ((squad.Side == view.Side) == _isOurs)
             {
                 Card card = new(view, squad, Describe);
                 _cards.Add(card);
                 AddChild(card);
             }
-
-            Show();
         }
+
+        PutInOrder();
 
         // The card under the mouse lies on top of its neighbours, so that all of it can be seen.
         BattleSquad? hovered = Hovered;
-        for (int number = 0; number < _cards.Count; number++)
+        for (int number = 0; number < _order.Length; number++)
         {
-            Card card = _cards[number];
+            Card card = _order[number];
             card.Refresh();
-            int place = card.Squad == hovered ? _cards.Count - 1 : hovered is null ? number : card.GetIndex();
+            int place = card.Squad == hovered ? _cards.Count : hovered is null ? number + 1 : card.GetIndex();
             if (card.GetIndex() != place)
             {
                 MoveChild(card, place);
             }
+        }
+    }
+
+    /// <summary>
+    /// In a list that scrolls, those who can still fight come first. Nobody changes places while the mouse is there, or a click could
+    /// mean somebody else. Whoever is selected out on the field comes into sight.
+    /// </summary>
+    private void PutInOrder()
+    {
+        bool isLong = _cards.Count > CardLayout.Most;
+        bool isMouseHere = GetViewport().GuiGetHoveredControl() is { } under && (under == this || IsAncestorOf(under));
+        if (_order.Length != _cards.Count || (isLong && !isMouseHere))
+        {
+            _order = isLong ? [.. _cards.OrderBy(card => !card.Squad.IsActive)] : [.. _cards];
+        }
+
+        int selected = _view!.SelectedSquads.Count > 0 ? _view.SelectedSquads.Min() : -1;
+        if (selected != _selected)
+        {
+            _selected = selected;
+            int place = Array.FindIndex(_order, card => card.Squad.Index == selected);
+            if (place >= 0 && !_order[place].Visible)
+            {
+                _bar.Value = place / _columns;
+            }
+        }
+    }
+
+    /// <summary>The wheel moves a list that scrolls by one row, and not the view of the field.</summary>
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (_bar.Visible && @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel)
+        {
+            _bar.Value += wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1;
+            AcceptEvent();
         }
     }
 
@@ -82,31 +146,37 @@ internal sealed partial class BattleCards : Control
     public void Place(CardLayout layout, Rect2 room, bool hasFrame)
     {
         float margin = hasFrame ? CardLayout.Margin : CardLayout.Gap;
-        float step = layout.Columns < 2 ? 0 : Math.Min(layout.Card.X + CardLayout.Gap, (room.Size.X - (2 * margin) - layout.Card.X) / (layout.Columns - 1));
-        float width = layout.Card.X + (step * (layout.Columns - 1));
+        float step = layout.Columns < 2 ? 0 : Math.Min(layout.Card.X + CardLayout.Gap, (room.Size.X - (2 * margin) - RoomForBar - layout.Card.X) / (layout.Columns - 1));
+        float width = layout.Card.X + (step * (layout.Columns - 1)) + RoomForBar;
         Vector2 size = hasFrame ? new Vector2(width + (2 * margin), room.Size.Y) : new Vector2(width, layout.Height);
         float outer = hasFrame ? 0 : margin;
         if (_hasFrame != hasFrame || size != Size)
         {
             _hasFrame = hasFrame;
-
-            // A click between the cards would otherwise reach the battlefield and select nobody.
-            MouseFilter = hasFrame ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
             QueueRedraw();
         }
 
+        // A click between the cards would otherwise reach the battlefield and select nobody, and the wheel would move the view.
+        MouseFilter = hasFrame || _bar.Visible ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
         Size = size;
         Position = new Vector2(_isOurs ? room.Position.X + outer : room.End.X - outer - size.X, room.End.Y - outer - size.Y);
         Vector2 first = hasFrame ? new Vector2(margin, size.Y - margin - layout.Height) : Vector2.Zero;
-        for (int number = 0; number < _cards.Count; number++)
+        _columns = layout.Columns;
+        int rows = (_order.Length + _columns - 1) / _columns;
+        (_bar.MaxValue, _bar.Page, _bar.Visible) = (rows, layout.Rows, rows > layout.Rows);
+        _bar.Size = new Vector2(BarWidth, layout.Height);
+        _bar.Position = first + new Vector2(_isOurs ? width - BarWidth : 0, 0);
+        for (int number = 0; number < _order.Length; number++)
         {
-            (int column, int row) = (number % layout.Columns, number / layout.Columns);
-            _cards[number].Size = layout.Card;
+            Card card = _order[number];
+            (int column, int row) = (number % _columns, (number / _columns) - (int)_bar.Value);
+            card.Visible = row >= 0 && row < layout.Rows;
+            card.Size = layout.Card;
 
             // The next one in the row lies on top of it.
-            float covered = column == layout.Columns - 1 || number == _cards.Count - 1 ? 0 : Math.Max(0, layout.Card.X - step);
-            _cards[number].Covered = _isOurs ? (0, covered) : (covered, 0);
-            _cards[number].Position = first + new Vector2(_isOurs ? column * step : width - layout.Card.X - (column * step), row * (layout.Card.Y + CardLayout.Gap));
+            float covered = column == _columns - 1 || number == _order.Length - 1 ? 0 : Math.Max(0, layout.Card.X - step);
+            card.Covered = _isOurs ? (0, covered) : (covered, 0);
+            card.Position = first + new Vector2(_isOurs ? column * step : width - layout.Card.X - (column * step), row * (layout.Card.Y + CardLayout.Gap));
         }
     }
 

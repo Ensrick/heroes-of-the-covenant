@@ -93,6 +93,7 @@ public sealed class BattleSquad
     private readonly KeyValuePair<string, int>[] _magic;
     private BattlePoint? _centre;
     private long? _spread;
+    private bool? _isAlive;
 
     internal BattleSquad(int index, int side, SquadSetup setup, GameRules rules)
     {
@@ -228,7 +229,7 @@ public sealed class BattleSquad
 
     public bool HasEscaped { get; internal set; }
 
-    public bool IsActive => !HasEscaped && FigureList.Exists(figure => figure.IsAlive);
+    public bool IsActive => !HasEscaped && (_isAlive ??= FigureList.Exists(figure => figure.IsAlive));
 
     /// <summary>What it was worth when the battle began, with the wounds that it had already.</summary>
     public int StrengthAtStart { get; }
@@ -254,8 +255,8 @@ public sealed class BattleSquad
     /// <summary>No living figure is farther from the middle than this.</summary>
     internal long Spread => _spread ??= FigureList.Where(figure => figure.IsAlive).Select(figure => FixedMath.Sqrt(figure.Position.SquaredDistanceTo(Centre)) + 1).DefaultIfEmpty().Max();
 
-    /// <summary>Has to be called whenever a figure has moved or fallen. Everybody asks for the middle of everybody all the time.</summary>
-    internal void ForgetCentre() => (_centre, _spread) = (null, null);
+    /// <summary>Has to be called whenever a figure has moved or fallen. Everybody asks for the middle of everybody all the time, and whether they are still there.</summary>
+    internal void ForgetCentre() => (_centre, _spread, _isAlive) = (null, null, null);
 
     private BattlePoint FindCentre()
     {

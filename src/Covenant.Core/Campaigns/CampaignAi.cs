@@ -202,8 +202,8 @@ public static class CampaignAi
 
         Rng dice = Rng.ForPurpose(state.Seed, $"purchase-{player}", owned);
 
-        // Whoever fetches an artifact needs room where it lies. New squads would block the way of a full army.
-        bool isFull = leading?.Squads.Count >= campaign.Content.Rules.ArmyMaximumSquads;
+        // Whoever fetches an artifact needs room where it lies. New squads would block the way of an army that wants nobody else.
+        bool isFull = leading?.Squads.Count >= rules.FullArmy;
         bool KeepsRoom(Site site) => isFull && state.Artifacts.Exists(artifact => artifact.Site == site.Id);
 
         // Wherever it costs the least, and there as close to the leading army as possible. Only creatures come to a temple, so
@@ -213,7 +213,7 @@ public static class CampaignAi
 
         // Without followers the troops that a place could have are of no use, so the gold goes into buildings, unless there are mercenaries.
         bool lacksFollowers = place is null && Array.Exists(places, site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0);
-        (Site Site, Squad Squad)[] mercenaries = [.. places.Where(site => campaign.CanGatherAt(site) && !KeepsRoom(site)).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (site, squad))];
+        (Site Site, Squad Squad)[] mercenaries = [.. places.Where(site => !KeepsRoom(site)).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (site, squad))];
 
         bool nobodyJoins = (!hasTroops || lacksFollowers) && mercenaries.Length == 0;
         if (leading is not null && (leading.Squads.Count >= rules.GearAfter || nobodyJoins) && KitLots.Choose(campaign, player, leading) is { } gear)
@@ -402,17 +402,17 @@ public static class CampaignAi
         }
 
         // Nobody can stop where a friend stands. The last tile in reach is always free, or the goal itself. If that is a friend
-        // who has no room left, the army waits.
+        // who wants nobody else, the army waits.
         List<GridPoint> way = [.. plan.Path.Steps.Take(plan.ReachableSteps).Select(step => step.Point)];
         int stop = way.FindIndex(Math.Min(TilesAtATime, way.Count) - 1, tile => campaign.ArmyAt(tile) is null);
         GridPoint to = stop < 0 ? way[^1] : way[stop];
         return CanEnter(campaign, army, to) ? new MoveArmy(army.Id, to) : null;
     }
 
-    /// <summary>Whether an army may end a move on this tile: nobody is there, somebody else, or a friend with room for all of it.</summary>
+    /// <summary>Whether an army may end a move on this tile: nobody is there, somebody else, or a friend who wants all of it.</summary>
     private static bool CanEnter(CampaignView campaign, Army army, GridPoint tile) =>
         campaign.ArmyAt(tile) is not { } other || other == army || other.Owner != army.Owner
-            || other.Squads.Count + army.Squads.Count <= campaign.Content.Rules.ArmyMaximumSquads;
+            || other.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.FullArmy;
 
     /// <summary>
     /// The way to the best goal, unless the army would end its turn where a much stronger enemy can attack it. An army that
@@ -439,7 +439,7 @@ public static class CampaignAi
     /// <summary>
     /// The ways to some goals. Only a friend in the way can stop a rested army, and then it looks for something else to do.
     /// Whoever has marched already stays until tomorrow, because a step towards another goal would lead away from the best one.
-    /// A friend who has no room for the army is no goal at all.
+    /// A friend who wants nobody else is no goal at all.
     /// </summary>
     private static IEnumerable<TravelPlan> PlansFor(CampaignView campaign, Army army, IEnumerable<GridPoint> goals, TravelField costs)
     {
@@ -454,7 +454,7 @@ public static class CampaignAi
 
     /// <summary>The leading army, if this is another one that could still join it.</summary>
     private static Army? LeaderOf(CampaignView campaign, Army army) => LeadingArmyOf(campaign, army.Owner) is { } lead && lead != army
-        && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.ArmyMaximumSquads ? lead : null;
+        && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.FullArmy ? lead : null;
 
     /// <summary>
     /// For somebody who has lost the town where they began, and every other whose people would join them: all towns that they
@@ -539,7 +539,7 @@ public static class CampaignAi
         // goes for its rivals, wherever they are, and so does everybody in the end. Until then they take what they know of
         // before they look around.
         bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
-        bool isHunting = army.Squads.Count >= rules.ArmyMaximumSquads || campaign.State.Turn > PatienceOf(campaign, army.Owner);
+        bool isHunting = army.Squads.Count >= rules.Opponent.FullArmy || campaign.State.Turn > PatienceOf(campaign, army.Owner);
         ILookup<bool, Target> targets = Targets(campaign, army.Owner).Where(target => strength >= target.Needed).ToLookup(IsFirstChoice);
         IEnumerable<GridPoint> others = Closest(targets[false]);
         foreach (GridPoint goal in isHunting ? Closest(targets[true].Where(target => threats.IsAlarming(target.Position) || KeepsAlive(campaign, target))) : [])

@@ -18,13 +18,13 @@
 - Giants and creatures as large swing at several enemies at once and knock them around. It takes many units to bring one
   down, and it is good against smaller, weaker units. When they group up and surround it, it can crash through them like
   cavalry, or swing and hit many of them, and knock them everywhere, see [Large creatures](#large-creatures).
+- Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
 
 **Decided, not built yet**
 
 - What squads carry decides little of their strength, see [Equipment](equipment.md).
-- The player always stands at the bottom of the field, armies have no largest size, and places let only so many in at
-  once, see [Battlefields](#battlefields).
-- Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
+- The player always stands at the bottom of the field, and places let only so many in at once, see
+  [Battlefields](#battlefields).
 
 **Provisional**
 
@@ -62,12 +62,13 @@
   hide the other. Nobody is drawn more than half a tile from where they are. That only shifts while they walk, so whoever
   stands still never slides, and no rule knows about it.
 - Every squad has a card, those of the player at the left of the orders and the others at the right. The cards are as
-  large as there is room, and many squads stand in two rows. With large text, when there is no room beside the orders,
-  they stand above them. A card shows how many are left, their health and mana, and for squads of the player a sign for
-  what they have been told. Whoever has fallen lies under a cross, and whoever has left the field is pale. A click on a
-  card selects, with Shift in addition to the others, a right-click on the card of an enemy attacks, and an aimed spell
-  can be cast there. Two clicks move the view to the squad. The mouse on a card lights up the squad on the field, and the
-  other way round.
+  large as there is room, and many squads stand in two rows. Of a side with more than 16 squads as many are in sight,
+  those who can still fight first, and the wheel or a bar shows the others. With large text, when there is no room
+  beside the orders, they stand above them. A card shows how many are left, their health and mana, and for squads of the
+  player a sign for what they have been told. Whoever has fallen lies under a cross, and whoever has left the field is
+  pale. A click on a card selects, with Shift in addition to the others, a right-click on the card of an enemy attacks,
+  and an aimed spell can be cast there. Two clicks move the view to the squad. The mouse on a card lights up the squad
+  on the field, and the other way round.
 - A right-click on the ground towards an enemy tells the selected squads to advance: they go there, fight whoever is
   closest on the way, and choose again all the time. Away from the enemy it tells them to walk, and then they fight
   nobody until they are there. It is towards an enemy if that point is closer to the enemy beside it than the squads are
@@ -108,19 +109,24 @@
 
 ## Battlefields
 
+**Decided**
+
+- An army can be as large as its player can feed and pay.
+- The player arranges the order in which the squads of an army stand, see
+  [The world](world.md).
+
 **Decided, not built yet**
 
 - The player always begins at the bottom of the field as they see it, whoever attacks whom. The field is a diamond, and
   their army stands in one of three ways: at the lowest corner, along the lower right side, or along the lower left side.
   The enemy stands opposite.
 - Both armies begin close to each other, so that a battle begins soon.
-- An army can be as large as its player can feed and pay. In the open, everybody fights, and the size of the field depends
-  on the size of the armies.
+- In the open, everybody fights, and the size of the field depends on the size of the armies.
 - A battle at a temple, city, town, village or lair has a field of a set size, with a set number of **slots** for each
   side. One squad or one champion takes one slot. The smallest lairs, like caves, have 4, and nothing has fewer. A city
   has the most, about 30.
 - When a slot is free because everybody in it has fallen, the next of the army comes in as a reinforcement, over the edge
-  of the field on its own side. They come in the order in which the army is arranged, so the player can arrange it.
+  of the field on its own side. They come in the order in which the army is arranged.
 
 **Provisional**
 
@@ -148,7 +154,7 @@
 
 ## Who learns from a battle
 
-**Decided, not built yet**
+**Decided**
 
 - Only squads and champions who were on the field learn from a battle. It does not matter what they did there, and
   whether they killed anybody.
@@ -159,7 +165,23 @@
 **Provisional**
 
 - All get the same share, except that a lord and factions of several races learn at [their own pace](factions.md).
-- Whoever has fallen for good learns nothing, and their share is lost.
+- Whoever has fallen for good learns nothing, and their share is lost. A champion who is
+  [carried off the field](world.md#lords) is alive and learns like the others.
+- Whoever has left the field alive was there, and learns too. They still count, so nobody learns faster by sending others
+  away before the end.
+- What the enemy has lost is counted in gold, with levels and wounds. Everybody gets a share as if two more squads had
+  been there, whose shares nobody gets, and all shares are a third larger again. So six squads together learn exactly
+  as much as the enemy has lost, fewer less, and more of them more. The two numbers, two and six, are `sharing` in
+  `content/base/rules.json`:
+
+  | Squads on the field | 1 | 2 | 4 | 6 | 8 | 10 | 13 | 30 |
+  |---|---|---|---|---|---|---|---|---|
+  | each of them learns, of what the enemy has lost | 44% | 33% | 22% | 17% | 13% | 11% | 9% | 4% |
+  | all of them together | 44% | 67% | 89% | 100% | 107% | 111% | 116% | 125% |
+
+- The window after a battle says how many shared the experience, how much each of them has learned, and which shares were
+  lost. The mouse on a card says how much this squad still needs for its next level.
+- [How fast armies learn](balance.md#how-fast-armies-learn) is measured.
 
 ## Blows and shots
 
@@ -573,7 +595,8 @@ it against magic. Nothing gives it against the four forces of one kind yet, and 
 
 - The captains play the battle ahead, nine times, with captains on both sides, and say what came of it. So they count
   everything that counts in a battle: who beats whom, wounds, levels, spells, artifacts, skills, peoples and what
-  squads carry.
+  squads carry. With more than 60 squads on both sides together they play it five times, and with more than 120 three
+  times, because such a battle takes a computer longer. Everything below then holds for five or three instead of nine.
 - They know what the player knows, and no more. Guards are those that the player saw last, even if they have
   [grown stronger](world.md#lairs-and-roaming-creatures) since, and spells that a rival has learned somewhere out of
   sight are missing. Their battlefields and dice are not those of the real battle, so nobody can find out beforehand how

@@ -67,6 +67,7 @@ public partial class BattleView : Node2D
     private readonly SquadBanners _banners;
     private readonly Captions _captions = new();
     private readonly FigureModel _model;
+    private readonly FigurePainters _painters = new();
 
     /// <summary>Only there if a content pack has pictures of somebody.</summary>
     private BattleSprites? _sprites;
@@ -724,7 +725,10 @@ public partial class BattleView : Node2D
         _model.Outline = Math.Clamp(1 / _zoom, 0.7f, 1.8f);
         _effects.Pixel = 1 / _zoom;
         DrawOrders();
-        foreach (BattleActor actor in _actors.Where(IsInTheBattle))
+
+        // Whoever is close to its edge may still reach into the picture, but nobody is as large as this.
+        Rect2 seen = (_field.GetGlobalTransformWithCanvas().AffineInverse() * GetViewportRect()).Grow(5 * Ground.Unit);
+        foreach (BattleActor actor in _actors.Where(actor => IsInTheBattle(actor) && IsSeen(actor)))
         {
             DrawUnder(actor);
         }
@@ -733,11 +737,7 @@ public partial class BattleView : Node2D
 
         // The fallen lie flat, so everybody who stands covers them.
         InOrder(number => _actors[number].LiesDead);
-        foreach ((_, int number) in _order)
-        {
-            DrawFigure(_actors[number]);
-        }
-
+        DrawAll();
         InOrder(number => _actors[number].IsShown && !_actors[number].LiesDead);
         for (int rock = 0; rock < _rocks.Length; rock++)
         {
@@ -745,18 +745,7 @@ public partial class BattleView : Node2D
         }
 
         _order.Sort();
-        foreach ((_, int number) in _order)
-        {
-            if (number < 0)
-            {
-                DrawRock(_rocks[-1 - number]);
-            }
-            else
-            {
-                DrawFigure(_actors[number]);
-            }
-        }
-
+        DrawAll();
         _effects.DrawAbove();
         foreach (BattleActor actor in _actors.Where(actor => actor.Squad == Pointed && IsInTheBattle(actor)))
         {
@@ -767,12 +756,14 @@ public partial class BattleView : Node2D
 
         _brush.DrawOn(_field);
 
+        bool IsSeen(BattleActor actor) => seen.HasPoint(Ground.ToView(actor.At.X, actor.At.Y));
+
         void InOrder(Predicate<int> isWanted)
         {
             _order.Clear();
             for (int number = 0; number < _actors.Length; number++)
             {
-                if (isWanted(number))
+                if (isWanted(number) && IsSeen(_actors[number]))
                 {
                     _order.Add((_actors[number].At.X + _actors[number].At.Y, number));
                 }
@@ -782,7 +773,37 @@ public partial class BattleView : Node2D
         }
     }
 
-    private void DrawFigure(BattleActor actor)
+    /// <summary>Everybody in the order in which they cover each other, and the rocks among them.</summary>
+    private void DrawAll()
+    {
+        if (_sprites is null)
+        {
+            _brush.DrawOn(_field);
+            _brush.Clear();
+            _painters.Draw(_field, _order.Count, _model.Outline, (place, brush, model) => Draw(_order[place].Number, brush, model));
+            return;
+        }
+
+        // Pictures lie between what the brush paints, so everything has to be painted one after the other.
+        foreach ((_, int number) in _order)
+        {
+            Draw(number, _brush, _model);
+        }
+
+        void Draw(int number, Brush brush, FigureModel model)
+        {
+            if (number < 0)
+            {
+                DrawRock(brush, _rocks[-1 - number]);
+            }
+            else
+            {
+                DrawFigure(model, _actors[number]);
+            }
+        }
+    }
+
+    private void DrawFigure(FigureModel model, BattleActor actor)
     {
         Color color = ColorOf(actor.Squad);
         if (_sprites is not null && actor.Sprite is { } sprite)
@@ -796,7 +817,7 @@ public partial class BattleView : Node2D
             }
         }
 
-        _model.Draw(actor.Look, actor.Pose, actor.At, color);
+        model.Draw(actor.Look, actor.Pose, actor.At, color);
     }
 
     private Color ColorOf(BattleSquad squad) => ColorOf(squad.Side);
@@ -848,21 +869,21 @@ public partial class BattleView : Node2D
         static Vector2 View(Vector2 tile) => Ground.ToView(tile.X, tile.Y);
     }
 
-    private void DrawRock(GridPoint cell)
+    private void DrawRock(Brush brush, GridPoint cell)
     {
         // Each one looks a little different, but always the same.
         int kind = ((cell.X * 7) + (cell.Y * 13)) % 5;
         Vector3 middle = new(cell.X + 0.5f, cell.Y + 0.5f, 0);
         Color color = Rock.Lerp(_land.Color, 0.12f).Darkened(0.05f * (kind % 3));
-        _brush.Disc(new Vector2(middle.X, middle.Y), 0.7f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0));
+        brush.Disc(new Vector2(middle.X, middle.Y), 0.7f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0));
         Stone(new Vector3(-0.12f, -0.1f, 0.2f), 0.32f, new Vector3(0.1f, 0.05f, 0.55f + (0.08f * kind)), 0.2f);
         Stone(new Vector3(0.2f, 0.12f, 0.12f), 0.22f, new Vector3(0.22f, 0.2f, 0.3f + (0.04f * kind)), 0.13f);
 
         void Stone(Vector3 low, float wide, Vector3 high, float narrow)
         {
             ReadOnlySpan<Ball> balls = [new Ball(middle + low, wide), new Ball(middle + high, narrow)];
-            _brush.Hull(balls, Colors.Black.Lerp(color, 0.25f), _model.Outline, 9, isFlat: true);
-            _brush.Hull(balls, color, 0, 9);
+            brush.Hull(balls, Colors.Black.Lerp(color, 0.25f), _model.Outline, 9, isFlat: true);
+            brush.Hull(balls, color, 0, 9);
         }
     }
 
@@ -925,15 +946,16 @@ public partial class BattleView : Node2D
             }
         }
 
-        // What a spell has done stays readable if it comes up where such a number stands.
+        // What a spell has done stands there longer than the damage of a critical hit, so every number that it would cover goes.
+        foreach (BattleEffects.Telling telling in _effects.Tellings)
+        {
+            Rect2 room = DrawTelling(telling);
+            _effects.Forget(spike => RoomOf(spike).Intersects(room));
+        }
+
         foreach (BattleEffects.Spike spike in _effects.Spikes)
         {
             DrawSpike(spike);
-        }
-
-        foreach (BattleEffects.Telling telling in _effects.Tellings)
-        {
-            DrawTelling(telling);
         }
 
         if (IsTooFar && OnCard is null)
@@ -1045,15 +1067,19 @@ public partial class BattleView : Node2D
     }
 
     /// <summary>What a spell has done, above the squad that it was cast on. It rises a little.</summary>
-    private void DrawTelling(BattleEffects.Telling telling)
+    /// <returns>All of the screen that it covers until it is gone.</returns>
+    private Rect2 DrawTelling(BattleEffects.Telling telling)
     {
         (float rise, float strength) = BattleEffects.ShapeOf(telling);
         Vector2 at = PlaceOf(telling);
 
         // All of the way up is taken from the beginning, so that nothing has to give way while it rises.
-        at += MakeRoom(Captions.PlateOf(at, WidthOf(telling.Text, TellingSize), TellingSize).GrowSide(Godot.Side.Top, Rise), telling.Squad, telling.Text);
+        Rect2 wanted = Captions.PlateOf(at, WidthOf(telling.Text, TellingSize), TellingSize).GrowSide(Godot.Side.Top, Rise);
+        Vector2 away = MakeRoom(wanted, telling.Squad, telling.Text);
+        at += away;
         at.Y = Math.Max(at.Y - (Rise * rise), Stage().Position.Y + FirstLine);
         Write(telling.Text, at, TellingSize, telling.Color, strength);
+        return new Rect2(wanted.Position + away, wanted.Size);
     }
 
     /// <summary>How far a text or a sign has to move so that it lies on nothing else. See <see cref="Captions.Take"/>.</summary>
@@ -1082,9 +1108,19 @@ public partial class BattleView : Node2D
         _marks.DrawString(font, at, TextOf(spike.Damage), fontSize: TellingSize, modulate: new Color(Colors.Gold, strength));
     }
 
-    /// <summary>The damage of a critical hit stands where nothing else does.</summary>
-    internal void ShowCritical(int figure, int damage) =>
-        _effects.Tell(_actors[figure], damage, FreePlaceFor(BattleEffects.HeadOf(_actors[figure]), damage));
+    /// <summary>The damage of a critical hit stands where no other does. If there is no room at all, the older ones above the victim go.</summary>
+    internal void ShowCritical(int figure, int damage)
+    {
+        Vector3 head = BattleEffects.HeadOf(_actors[figure]);
+        Vector2? aside = FreePlaceFor(head, damage);
+        if (aside is null)
+        {
+            Rect2 room = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0));
+            _effects.Forget(spike => RoomOf(spike).Intersects(room));
+        }
+
+        _effects.Tell(_actors[figure], damage, aside ?? Vector2.Zero);
+    }
 
     private static string TextOf(int damage) => $"{damage}!";
 
@@ -1097,7 +1133,8 @@ public partial class BattleView : Node2D
     }
 
     /// <summary>In a close fight several critical hits land next to each other. Each new number stands beside or above those that are still there.</summary>
-    private Vector2 FreePlaceFor(Vector3 head, int damage)
+    /// <returns>How far from the head of the victim, or null if everything close to it is taken.</returns>
+    private Vector2? FreePlaceFor(Vector3 head, int damage)
     {
         Rect2[] taken = [.. _effects.Spikes.Select(RoomOf), .. _captions.Rooms];
         Vector2 step = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0)).Size + new Vector2(8, 0);
@@ -1115,7 +1152,7 @@ public partial class BattleView : Node2D
             }
         }
 
-        return Vector2.Zero;
+        return null;
     }
 
     /// <summary>The left end of the line on which it stands in the beginning.</summary>

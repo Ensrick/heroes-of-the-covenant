@@ -58,6 +58,43 @@ Seconds from the first blow to the end, on average of 24 battles that the comput
 Half of all figures have fallen after a third of an even battle. More health makes a battle longer, but whoever loses it
 still loses nearly everybody, unless they [flee in time](#what-a-retreat-saves).
 
+## How long large battles take the computer
+
+An army has [no largest size](world.md). This report shows what that costs the computer on which the game runs:
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- armies 12 30 60 100
+```
+
+Two armies of any troops, with a champion for every ten squads, fight four times for each row, on one thread of a
+desktop computer that also had other things to do. Before, everybody looked at everybody else on the field to find out
+who is close. Now they only look at the tiles around them. Not a single battle ends in another way because of that: the
+report prints a fingerprint of all of them, and it stayed the same.
+
+| Squads on each side | people on the field | a battle, before | now | one step, before | now | longest step, now | a forecast, before | now |
+|---|---|---|---|---|---|---|---|---|
+| 12 | 89 | 0.10 s | 0.07 s | 0.08 ms | 0.06 ms | 2 ms | 0.7 s | 0.7 s |
+| 30 | 248 | 0.27 s | 0.12 s | 0.20 ms | 0.09 ms | 2 ms | 2.2 s | 1.0 s |
+| 60 | 485 | 0.70 s | 0.20 s | 0.75 ms | 0.21 ms | 4 ms | 6.0 s | 0.9 s |
+| 100 | 800 | 2.3 s | 0.55 s | 1.36 ms | 0.32 ms | 9 ms | 20 s | 1.5 s |
+
+- A battle makes 20 steps in a second, so even a hundred squads on each side take less than a hundredth of the time that
+  a computer has for them. Even the longest step fits between two pictures at 60 pictures in a second.
+- Forecasts for more than 60 squads [play fewer battles](battles.md#what-captains-expect). They run in the background,
+  and nobody waits for them.
+- The game also has to paint everybody. The self-test tells how long it needs to work out one picture in the thick of a
+  fight, without a graphics card. On the Windows computers of GitHub, in two runs, that is 7 and 8 ms with 30 squads on
+  each side and 19 and 30 ms with 100, so no more than about 120 and 33 to 50 pictures in a second. About two thirds of
+  that work are the people themselves, so several threads paint them. How long a graphics card needs for them has not
+  been measured.
+- Computer players still want no more than twelve squads in their leading army, but squads who are hired where it stands
+  now join it beyond that. With 400 games for each world and the same seeds as before, half of the games between equals
+  end by turn 26 on First Steps and by turn 29 in random worlds, as they did, and Order wins 404 and Chaos 354, against
+  404 and 356 before.
+- A computer that wants 20 squads there instead of 12 wins 232 and loses 137 of 400 games against the usual one in
+  random worlds. On First Steps it is 190 and 171, which can be chance. So it would play better with that, but
+  [battlefields with few places](battles.md#battlefields) may change it again.
+
 ## Measured prices
 
 The formula assumes that everyone can reach an enemy. Swarms, range, speed, charges and spears break that, and then it
@@ -402,8 +439,8 @@ in random worlds.
 Nobody has to buy any of it. Whoever never does, `gearAfter=99` in the report of the
 [computer player](#the-computer-player), won 388 of 800 games and lost 381 against somebody who does. Prices hardly
 matter for that: when smiths asked four fifths of today, it was 377 and 391, and with half of it 379 and 393. So better
-weapons are one good use for gold among others. They are worth the most to an army with 12 squads, which has no room for
-more: if all of them have +1, that counts like half a squad more, but needs nothing every turn.
+weapons are one good use for gold among others. They are worth the most to a large army: if all of 12 squads have +1,
+that counts like half a squad more, but needs nothing every turn.
 
 ## Consecrated weapons
 
@@ -632,6 +669,10 @@ which is what they [warn of](battles.md#what-captains-expect):
   when it sees that they are.
 - The lord falls in 0.6% of the battles that they expect to win, and in 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
+- Fewer do little harm, which counts for [large armies](#how-long-large-battles-take-the-computer). In a later run of 60
+  games, `forecasts 60 9 5 3`, 1.1% of the victories were lost that captains expect after 9 battles, 1.2% after 5 and
+  1.4% after 3. Of the defeats 0.5%, 1.2% and 3.6% were won. After 3 battles they only know victory, defeat and "it can
+  go either way".
 
 The strength alone, which the swords used to stand for, says less. It is much closer since it
 [counts mana and artifacts](#strength). Before, an attacker who looked barely stronger won nearly always, because
@@ -1166,8 +1207,8 @@ none would be somewhat harder to beat, but all of them would look alike.
 Since squads come first, as below, it wants them in four of five purchases, which again makes three or four a game.
 
 New troops cost what they are worth, so a building for them only makes an army stronger once no more squads fit into it.
-Before, the computer drew lots between buildings and squads from the first turn on. 300 games in each world against
-that one, which called 3 to 4 creatures a game:
+Back then twelve were the most, and the computer still wants no more. Before, the computer drew lots between buildings
+and squads from the first turn on. 300 games in each world against that one, which called 3 to 4 creatures a game:
 
 | Until its army has this many squads, they come first | won and lost, First Steps | in random worlds | its creatures |
 |---|---|---|---|
@@ -1287,7 +1328,7 @@ and the bold one 43 instead of 91. That is where somebody has to play better tha
 One reason is that the careful one only attacks guards who are up to half as strong as its army. Those of a temple are
 worth a little more now, so it has to wait for the first recruits. Before captains chose whom they fight, it won 211 games
 on the easy level and lost only 71 if it attacked guards up to 60%, so the temple at once, instead of 192 and 101. So
-waiting is no help: whoever follows their captains to the temple in the first turns does better.
+whoever follows their captains to the temple in the first turns does better there, and on the normal level no worse.
 
 A careful beginner should lose no more than a third of the games on the easy level. With 65% of the income for the rival
 they lost 127 of these 400 games, before guards grew stronger and before the computer kept its line in battle. With both
@@ -1324,8 +1365,9 @@ Now squads [always come first](#the-computer-player) until the leading army has 
 - **Decided.** Levels have no upper limit.
 - **Decided.** A warrior of level 10 beats about three basic squads alone, but never a whole army.
 - **Provisional.** Every level takes more experience than the one before: 150 for level 2, then 270, 390 and so on, always
-  120 more. That makes 1,320 for level 5, 5,670 for level 10 and 53,070 for level 30. A battle brings as much as the
-  other side has lost, shared by everyone who survives. So only those who often fight in small armies get far.
+  120 more. That makes 1,320 for level 5, 5,670 for level 10 and 53,070 for level 30. What the other side has lost is
+  [shared by everybody who was on the field](battles.md#who-learns-from-a-battle). So those who often fight in small
+  armies get [the farthest](#how-fast-armies-learn).
 - **Provisional.** With every level, troops gain 10% of what they began with in health, damage and price, and champions
   12%.
 
@@ -1374,11 +1416,77 @@ the mage about 100, of which the 60 more mana give back about 15 (see [Spells](#
 [skills](#skills), the designer may want to look at that again: five of the six help an army just as much whoever knows
 them, and only Fighting depends on how well the champion fights.
 
+## How fast armies learn
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- learning 200
+```
+
+sends a lord of level 1 alone and with 3, 6 and 12 squads through 200 random worlds. They only look for the closest
+guards whom they can beat. They have all the food they need, nobody joins them, and their rival never moves, so only
+bands of creatures may attack them. Since
+[everybody who was on the field shares the experience](battles.md#who-learns-from-a-battle), a small army still learns
+faster, but a champion alone is no longer the quickest way through a world. Before, those who had survived shared all that
+the enemy had lost. The same 200 worlds with the old rule and with the new one:
+
+| | level of the champion on turn 10, 20, 30, 40, before | now | strength on turn 40 | places beaten by then |
+|---|---|---|---|---|
+| alone | 6.8, 9.8, 13.0, 16.1 | 3.8, 5.3, 6.7, 8.0 | 1785, now 976 | 32.1, now 25.0 |
+| with 3 squads | 3.8, 5.6, 7.4, 9.4 | 3.2, 4.7, 5.7, 7.0 | 1403, now 1164 | 26.5, now 25.2 |
+| with 6 squads | 3.0, 4.7, 6.2, 8.0 | 2.9, 4.3, 5.6, 6.7 | 1426, now 1306 | 27.7, now 27.4 |
+| with 12 squads | 2.0, 3.1, 4.1, 5.3 | 2.1, 3.3, 4.3, 5.4 | 2449, now 2595 | 30.1, now 30.2 |
+
+- All together had learned 16,597 alone and 12,248 with twelve squads by turn 40. Now it is 4,215 and 13,958.
+- Nobody replaces the fallen here. Of the three squads and their champion only two are left by turn 40, and of the six
+  less than three. So these two learn almost equally fast.
+- The number of absent squads decides how much it helps to be few. With three of them instead of two a champion alone
+  reached level 6.7 by turn 40 and one with three squads 6.4, in 400 worlds, which is hardly a difference. With two it was
+  7.9 and 6.8. With six a champion alone even learned more slowly than one with company, 5.2 and 5.9, and with one it was
+  9.8 and 7.6, in 200 worlds.
+
+A champion alone gains levels the fastest, but no trick brings all of an army together more experience than to lead an
+ordinary one into battle. With `only=trick` the report tries some, in the same 200 worlds with the new rule. The
+cheapest squads are archers for 90 gold. What an army learns is what those know who are alive on turn 40, divided by the
+40 turns:
+
+| | level of the champion on turn 40 | experience of all together per turn | places beaten by then |
+|---|---|---|---|
+| a champion alone | 8.0 | 105 | 25.0 |
+| with 12 ordinary squads | 5.4 | 349 | 30.2 |
+| with one cheap squad | 6.7 | 120 | 23.1 |
+| with 12 cheap squads who fight | 5.2 | 306 | 30.4 |
+| with 12 cheap squads who only stand there | 1.6 | 53 | 9.7 |
+| with 12 cheap squads who are sent away at once | 1.6 | 52 | 9.6 |
+| alone, also against guards up to three times as strong, whenever captains expect the champion to get away | 5.6 | 87 | 12.3 |
+| the same with 12 ordinary squads | 5.3 | 337 | 30.0 |
+
+- Whoever only stands there takes a share all the same, so a champion who does all the work for twelve others stays weak
+  and finds hardly anybody to beat.
+- Guards heal, and then there is something to learn from them again. But whoever also goes for those who are too strong,
+  again and again, learns less than by looking for weaker ones, and alone 80 of 200 champions did not live until turn 40.
+- Captains lead all of these battles. A player may do better, but not by sharing in another way: however many there are,
+  all together never learn more than a third more than the enemy has lost, and a lord a quarter more than others.
+
+Whole games go on as before, because armies in them have about ten squads. The same 200 worlds again, up to turn 40.
+About half of the games are over by turn 30, and those no longer count on the later turns:
+
+| | levels on turn 10, 20, 30, 40, before | now | won and lost, before | now |
+|---|---|---|---|---|
+| the best champion of a computer player, against another | 2.6, 3.1, 3.0, 3.0 | 2.6, 3.0, 3.0, 3.0 | 91, 76 | 94, 75 |
+| a careful beginner | 2.3, 2.5, 1.9, 1.6 | 2.4, 2.6, 1.9, 1.9 | 6, 154 | 4, 155 |
+| a bold beginner | 2.5, 2.9, 2.0, 2.1 | 2.5, 2.9, 2.1, 1.9 | 10, 142 | 9, 143 |
+
+Whoever has no champion left counts as level 0. The beginners play against the normal level.
+
+On the easy level it changes nothing either. In 400 worlds of the report `beginner` a careful one won 120 games and lost
+185, and a bold one 161 and 165. When everybody shared exactly what the enemy had lost (`absent=0,usual=1`), it was 119
+and 199, and 161 and 169.
+
 ## Known gaps
 
-- Twelve squads are the most an army can have, and a full army of expensive squads is far stronger than one of cheap
-  squads. The answer is what they need every turn, about a twentieth of their price. Computer players have about eleven
-  squads on turn 21, all their armies together, so a full army has hardly been put to the test.
+- An army has no largest size, and one of expensive squads is far stronger than one of as many cheap squads. The answer
+  is what they need every turn, about a twentieth of their price. Computer players have about eleven squads on turn 21,
+  all their armies together, and want no more than twelve in one, so larger armies have hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it

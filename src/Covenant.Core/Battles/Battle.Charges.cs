@@ -25,7 +25,7 @@ public sealed partial class Battle
     public bool IsCharged(BattleSquad squad)
     {
         BattlePoint centre = squad.Centre;
-        return _squads.Exists(riders => riders.Side != squad.Side && riders.IsActive && riders.FigureList.Exists(rider =>
+        return _squads.Exists(riders => riders.Unit.Charge is not null && riders.Side != squad.Side && riders.IsActive && riders.FigureList.Exists(rider =>
             rider.IsAlive && IsCharging(rider)
                 && rider.Position.SquaredDistanceTo(centre) <= (long)ChargeWarning * ChargeWarning
                 && IsAhead(rider, rider.Position, centre)));
@@ -92,32 +92,28 @@ public sealed partial class Battle
             return false;
         }
 
-        foreach (BattleSquad others in _squads)
+        // Each of them takes some of the momentum, so it matters who comes first.
+        Span<int> close = _grid.Near(before[rider.Id], squad.Unit.Radius + _widest, 1 - squad.Side);
+        close.Sort();
+        foreach (int victim in close)
         {
-            if (others.Side == squad.Side || !others.IsActive)
+            BattleSquad others = _squadOfFigure[victim];
+            long touch = squad.Unit.Radius + others.Unit.Radius;
+            if (rider.Trampled.Contains(victim) || before[rider.Id].SquaredDistanceTo(before[victim]) > touch * touch)
             {
                 continue;
             }
 
-            long touch = squad.Unit.Radius + others.Unit.Radius;
-            foreach (BattleFigure victim in others.FigureList)
+            int share = MomentumShare(rider);
+            _hits.Add(new PendingHit(rider.Id, victim, FixedMath.ApplyBasisPoints(squad.Impact, share), HitKind.Impact, share));
+            rider.Interruptions = 0;
+            rider.Trampled.Add(victim);
+            int drained = FixedMath.MulDiv(_rules.Charge.Drain, others.Toughness, squad.Toughness);
+            rider.Momentum = Math.Max(0, rider.Momentum - FixedMath.ApplyBasisPoints(charge.RunUp, drained));
+            if (!IsCharging(rider))
             {
-                if (!victim.IsAlive || rider.Trampled.Contains(victim.Id) || before[rider.Id].SquaredDistanceTo(before[victim.Id]) > touch * touch)
-                {
-                    continue;
-                }
-
-                int share = MomentumShare(rider);
-                _hits.Add(new PendingHit(rider.Id, victim.Id, FixedMath.ApplyBasisPoints(squad.Impact, share), HitKind.Impact, share));
-                rider.Interruptions = 0;
-                rider.Trampled.Add(victim.Id);
-                int drained = FixedMath.MulDiv(_rules.Charge.Drain, others.Toughness, squad.Toughness);
-                rider.Momentum = Math.Max(0, rider.Momentum - FixedMath.ApplyBasisPoints(charge.RunUp, drained));
-                if (!IsCharging(rider))
-                {
-                    rider.Momentum = 0;
-                    return false;
-                }
+                rider.Momentum = 0;
+                return false;
             }
         }
 
@@ -131,31 +127,31 @@ public sealed partial class Battle
     /// <param name="share">Its momentum, as a share of a full charge.</param>
     private bool RunsIntoSpear(BattleSquad squad, BattleFigure rider, BattlePoint[] before, int share)
     {
+        // Of several spears it is the first one in the list.
         BattlePoint from = before[rider.Id];
-        foreach (BattleSquad others in _squads)
+        int found = -1;
+        foreach (int id in _grid.Near(from, squad.Unit.Radius + _longestSpear, 1 - squad.Side))
         {
-            if (others.Side == squad.Side || !others.IsActive || !others.Unit.Braces)
+            UnitDef unit = _squadOfFigure[id].Unit;
+            long touch = squad.Unit.Radius + unit.Radius + unit.Melee.Reach;
+            if (_figures[id].IsBraced && (found < 0 || id < found) && from.SquaredDistanceTo(before[id]) <= touch * touch && IsAhead(rider, from, before[id]))
             {
-                continue;
-            }
-
-            long touch = squad.Unit.Radius + others.Unit.Radius + others.Unit.Melee.Reach;
-            foreach (BattleFigure spearman in others.FigureList)
-            {
-                BattlePoint at = before[spearman.Id];
-                if (spearman.IsBraced && from.SquaredDistanceTo(at) <= touch * touch && IsAhead(rider, from, at))
-                {
-                    int strength = FixedMath.ApplyBasisPoints(_rules.Charge.BraceDamage, share);
-                    _hits.Add(new PendingHit(spearman.Id, rider.Id, FixedMath.ApplyBasisPoints(others.MeleeAttack, strength), HitKind.Spear));
-                    spearman.Interruptions = 0;
-                    spearman.IsBraced = false;
-                    rider.Momentum = 0;
-                    return true;
-                }
+                found = id;
             }
         }
 
-        return false;
+        if (found < 0)
+        {
+            return false;
+        }
+
+        BattleFigure spearman = _figures[found];
+        int strength = FixedMath.ApplyBasisPoints(_rules.Charge.BraceDamage, share);
+        _hits.Add(new PendingHit(found, rider.Id, FixedMath.ApplyBasisPoints(_squadOfFigure[found].MeleeAttack, strength), HitKind.Spear));
+        spearman.Interruptions = 0;
+        spearman.IsBraced = false;
+        rider.Momentum = 0;
+        return true;
     }
 
     /// <summary>

@@ -56,12 +56,16 @@ const string Usage = """
                                                  is closest ("against", and "same" for the same army on both sides), what riders are
                                                  worth who ride in circles before them ("riders"), how often they change their
                                                  minds ("habits"), and how long that takes ("time"). Without any part it is all.
+    covenant learning [games] [changes] ...      Report how fast armies learn: a champion alone, with 3, 6 and 12 squads who do nothing but
+                                                 look for guards whom they can beat, whoever tries to learn faster than that
+                                                 ("only=trick"), and everybody in whole games.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
     covenant fights [battles]                    Report what the places around a start cost the army that everybody begins
                                                  with, how much one battle differs from the next, and how good shooters
                                                  behind infantry are.
     covenant starts [battles] [games] [worlds]   Report what peoples that differ a lot find around their start on every map
                                                  and in random worlds, and how their first turns go.
+    covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
 
     covenant save <file> [pack] ...              Check that a saved game can be loaded, and let computer players go on with it
                                                  for a turn. The file stays as it is.
@@ -92,11 +96,13 @@ try
         ["skills", .. string[] rest] => PlayWithSkills(rest),
         ["captains", .. string[] rest] => TestCaptains(rest),
         ["scale", .. string[] rest] => Scale(rest),
+        ["learning", .. string[] rest] => Learn(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
         ["save", string file, .. string[] packs] => GoOnWith(file, OrAll(packs)),
         ["fights", .. string[] rest] => Fights(rest),
         ["starts", .. string[] rest] => Starts(rest),
         ["giants", .. string[] rest] => TestGiants(rest),
+        ["armies", .. string[] rest] => TimeArmies(rest),
         _ => Fail(Usage),
     };
 }
@@ -218,13 +224,14 @@ static IEnumerable<UnitDef> StandardTroops(GameContent content) => content.Units
 static void CompareLevels(GameContent content, IReadOnlyList<UnitDef> troops)
 {
     const int Battles = 40;
+    const int Most = 12;
     int[] levels = [1, 2, 5, 10, 20, 30];
     UnitDef infantry = troops.First(unit => unit.Role == UnitRole.Infantry);
     UnitDef[] units = [.. content.Units.Values.Where(unit => unit.Role == UnitRole.Champion).OrderBy(unit => unit.Id, StringComparer.Ordinal), .. troops];
     int[][] squads = new int[units.Length][];
     Parallel.For(0, units.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row => squads[row] = [.. levels.Select(level => Appraiser.SquadsMatchedBy(
-        content.Rules, units[row], level, units[row].Role == UnitRole.Champion ? infantry : units[row], content.Rules.ArmyMaximumSquads, Battles, seed: 1))]);
-    Console.WriteLine($"Levels: how many squads of level 1 a single squad is as strong as, from {Battles} battles each. An army has {content.Rules.ArmyMaximumSquads}.");
+        content.Rules, units[row], level, units[row].Role == UnitRole.Champion ? infantry : units[row], Most, Battles, seed: 1))]);
+    Console.WriteLine($"Levels: how many squads of level 1 a single squad is as strong as, from {Battles} battles each. It looks no further than {Most}.");
     Console.WriteLine($"{"unit",-26}" + string.Concat(levels.Select(level => $"{$"level {level}",10}")));
     for (int row = 0; row < units.Length; row++)
     {
@@ -437,6 +444,12 @@ static int TestCaptains(string[] options)
     return 0;
 }
 
+static int Learn(string[] options)
+{
+    new LearningReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
+    return 0;
+}
+
 static int Scale(string[] options)
 {
     new ScaleReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 30)
@@ -458,5 +471,12 @@ static int Starts(string[] options)
     GameContent content = ContentLoader.Load(packs);
     int[] numbers = [.. options.Select(int.Parse)];
     new StartReport(content, MapFile.LoadAll(content, packs)).Print(numbers.ElementAtOrDefault(0) is > 0 and int battles ? battles : 40, numbers.ElementAtOrDefault(1) is > 0 and int games ? games : 40, numbers.ElementAtOrDefault(2) is > 0 and int worlds ? worlds : 10);
+    return 0;
+}
+
+static int TimeArmies(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new ArmyReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? [.. options.Select(int.Parse)] : [12, 30, 60, 100]);
     return 0;
 }

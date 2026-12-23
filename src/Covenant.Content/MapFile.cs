@@ -29,6 +29,15 @@ public sealed record MapFile(
     /// <summary>How many tiles wide and high a map can be.</summary>
     public const int LargestSize = 512;
 
+    /// <summary>
+    /// The most squads in one army or event that a file can name. In a game an army has no largest size, so this only finds slips of
+    /// whoever writes the file.
+    /// </summary>
+    public const int MostSquads = 100;
+
+    /// <summary>The most squads of guards that a place can have or find room for.</summary>
+    public const int MostGuards = 40;
+
     /// <summary>What the maker of the map has planned.</summary>
     public IReadOnlyList<MapEvent> Events { get; init; } = [];
 
@@ -106,10 +115,9 @@ public sealed record MapFile(
             problems.Add("only the computer can play here. At least one start has to be for players.");
         }
 
-        int most = content.Rules.ArmyMaximumSquads;
-        problems.AddRange(Starts.Where(start => start.Squads.Count is 0 || start.Squads.Count > most)
-            .Select(start => $"'{start.Faction.Name}' starts with {start.Squads.Count} squads, outside 1 to {most}."));
-        problems.AddRange(Sites.Where(site => site.Guards.Count > most).Select(site => $"site '{site.Id}' has {site.Guards.Count} squads of guards, more than {most}."));
+        problems.AddRange(Starts.Where(start => start.Squads.Count is 0 or > MostSquads)
+            .Select(start => $"'{start.Faction.Name}' starts with {start.Squads.Count} squads, outside 1 to {MostSquads}."));
+        problems.AddRange(Sites.Where(site => site.Guards.Count > MostGuards).Select(site => $"site '{site.Id}' has {site.Guards.Count} squads of guards, more than {MostGuards}."));
         problems.AddRange(ContentChecks.CheckCauses(Events, Starts.Count, [.. Sites.Select(site => site.Id)]));
 
         if (problems.Count == 0)

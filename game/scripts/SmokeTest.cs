@@ -134,6 +134,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LookAtEveryWeapon();
         await FightShieldsWithBothHands();
         await FightWithEverybody(string.Empty);
+        await LeadLargeArmies(string.Empty);
         await StandAloneAgainstMany();
         await SurroundAGiant();
         await LeadByHand();
@@ -182,6 +183,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await TakeOverAFastBattle();
         await Choose("Continue");
         await FightWithEverybody("large-");
+        await LeadLargeArmies("large-");
     }
 
     private async Task ChooseNothingYet()
@@ -625,7 +627,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(WordsInDialog().Any(text => text.StartsWith($"Guards of the {attacked.Name}: strength ", StringComparison.Ordinal)), $"it says who defends the place, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(SaidInDialog("If you retreat, your army stays where it is."), "the window before a battle says what a retreat means");
         CheckIsInSight(state.Pending!.Target, "the place that is attacked");
-        int fighters = session.HumanArmies.Single().Squads.Count + session.View.DefendersAt(state.Pending!.Target).Count;
+        int sharing = session.HumanArmies.Single().Squads.Count;
+        int fighters = sharing + session.View.DefendersAt(state.Pending!.Target).Count;
         Check(CardsInDialog() == fighters, "the window shows everybody who is about to fight");
 
         int turn = state.Turn;
@@ -675,6 +678,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Site won = main.Session!.Truth.State.Sites.Single(site => site.Position == target);
         Check(won.Owner == main.Session.HumanPlayer && WordsInDialog().Any(text => text.Contains($"{won.Name} is yours: ", StringComparison.Ordinal)), $"the window says what the battle has brought: {string.Join(" / ", WordsInDialog())}");
         await Photograph("result");
+        CheckWhatTheyLearned(sharing);
+        await ReadWhatACardSays(string.Empty);
         CheckIsInSight(target, "the place of the battle");
         CheckItCoversNothing();
         await Press(Key.Space);
@@ -2079,7 +2084,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.Overview.WidestMark < main.Overview.Size.X / 25, $"marks hide no land on the small map, which is only {main.Overview.Size.X} points wide with large text");
         await UnfoldTheList();
         List<Squad> squads = session.HumanArmies.Single().Squads;
-        while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
+        while (squads.Count < session.Content.Rules.Opponent.FullArmy)
         {
             squads.Add(Squad.Fresh(session.Content, session.Truth.State.TakeId(), squads[^1].Unit, level: 1));
         }
@@ -2134,7 +2139,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await EquipAnArmy("large-");
         await ConsecrateAnArmy("large-");
         await BuyASet("large-");
-        await WalkIntoBattle("large-world", isElusive: true);
+        await WalkIntoBattle("large-world", LetNobodyBeHitEasily);
         await Photograph("large-offer");
         CheckAllOfItShows();
         string ways = WordsInDialog().Single(words => words.StartsWith("Automatic: ", StringComparison.Ordinal)).ReplaceLineEndings(" ");
@@ -2254,6 +2259,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.Dialog.Visible, "after a moment the window with the result opens by itself");
         await Photograph("large-result");
         CheckItCoversNothing();
+        await ReadWhatACardSays("large-");
     }
 
     /// <summary>A window that is about something on the map does not cover it.</summary>
@@ -2264,27 +2270,28 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.GetViewport().GetVisibleRect().HasPoint(at) && !window.Grow(20).HasPoint(at), $"{what} at {at} can be seen beside the window at {window}");
     }
 
+    /// <summary>Puts guards at the temple whom half of all blows miss, instead of those whom chance has picked.</summary>
+    private static void LetNobodyBeHitEasily(GameSession session)
+    {
+        Site temple = TempleOf(session);
+        GameContent content = session.Content;
+        IReadOnlyList<SquadSpec> few = session.Truth.PlaceOf(temple).OtherGuards!.First(guards => guards.Any(guard => content.Units[guard.Unit].Avoidance >= 5000));
+        Arrange(session, () =>
+        {
+            temple.Guards.Clear();
+            temple.Guards.AddRange(few.Select(guard => Squad.Fresh(content, session.Truth.State.TakeId(), guard.Unit, guard.Level)));
+        });
+    }
+
     private int CardsInDialog() => main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>().Count();
 
     private IEnumerable<string> WordsInDialog() => main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<Label>().Select(label => label.Text);
 
     /// <summary>Walks to the nearest site, turn by turn, until its guards have to be fought.</summary>
-    /// <param name="isElusive">Whether somebody stands there whom half of all blows miss, instead of whomever chance has picked.</param>
-    private async Task<GameSession> WalkIntoBattle(string picture, bool isElusive = false)
+    private async Task<GameSession> WalkIntoBattle(string picture, Action<GameSession>? before = null)
     {
         GameSession session = NewGame("Order");
-        if (isElusive)
-        {
-            Site temple = TempleOf(session);
-            GameContent content = session.Content;
-            IReadOnlyList<SquadSpec> few = session.Truth.PlaceOf(temple).OtherGuards!.First(guards => guards.Any(guard => content.Units[guard.Unit].Avoidance >= 5000));
-            Arrange(session, () =>
-            {
-                temple.Guards.Clear();
-                temple.Guards.AddRange(few.Select(guard => Squad.Fresh(content, session.Truth.State.TakeId(), guard.Unit, guard.Level)));
-            });
-        }
-
+        before?.Invoke(session);
         main.StartSession(session);
         CampaignState state = session.Truth.State;
         GridPoint target = TempleOf(session).Position;
@@ -2637,16 +2644,31 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await RunUntil(view, () => view.Effects.Spikes.Any(spike => spike.Age is > 0.05f and < 0.3f));
         await Photograph("critical");
 
-        // Three at once on the same enemy, and one can still read all of them.
-        int[] standing = [.. view.Battle.Figures.Where(figure => figure.IsAlive).Select(figure => figure.Id)];
-        for (int blow = 0; blow < 3; blow++)
-        {
-            view.ShowCritical(standing[0], 200 + blow);
-        }
+        // Three at once on somebody with nobody else's around, and one can still read all of them.
+        int victim = view.Battle.Figures.First(figure => figure.IsAlive).Id;
+        view.Effects.Forget(_ => true);
+        ShowCriticals(3);
+        Check(view.Effects.Spikes.Count() == 3, "the damage of three critical hits on the same enemy stands side by side");
 
-        Rect2[] numbers = [.. view.Effects.Spikes.TakeLast(3).Select(view.RoomOf)];
-        Check(numbers.Length == 3 && !numbers[0].Intersects(numbers[1]) && !numbers[0].Intersects(numbers[2]) && !numbers[1].Intersects(numbers[2]), "the damage of three critical hits on the same enemy stands side by side");
+        // In a crowd there is no room for all of them, and then the newest one counts.
+        ShowCriticals(12);
+        Check(view.Effects.Spikes.Last().Damage == 211, "the damage of the last critical hit shows even if there is no room left for it");
+        int shown = view.Effects.Spikes.Count();
+        view.Effects.Tell(view.Battle.Squads.Single(squad => squad.Figures.Any(figure => figure.Id == victim)), Vector2.Zero, "Bind: slower for 8 s", Colors.White);
+        await RunUntil(view, () => view.Effects.Spikes.Count() < shown);
+        Rect2[] words = [.. view.Written.TakeLast(view.Effects.Tellings.Count())];
+        Check(words.Length > 0 && !view.Effects.Spikes.Any(spike => words.Any(word => word.Intersects(view.RoomOf(spike)))), "what a spell has done covers no damage of a critical hit");
         Settings.BattleSpeed = before;
+
+        void ShowCriticals(int blows)
+        {
+            for (int blow = 0; blow < blows; blow++)
+            {
+                view.ShowCritical(victim, 200 + blow);
+                Rect2[] numbers = [.. view.Effects.Spikes.Select(view.RoomOf)];
+                Check(!numbers.Where((number, index) => numbers.Skip(index + 1).Any(other => other.Intersects(number))).Any(), $"no damage of a critical hit covers another one after {blow + 1} of them");
+            }
+        }
     }
 
     /// <summary>

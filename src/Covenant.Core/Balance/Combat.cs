@@ -98,6 +98,15 @@ public static class Combat
     public static int AverageRoll(GameRules rules, int criticalChance) => FixedMath.MulDiv(criticalChance, rules.CriticalDamage, FixedMath.Whole)
         + FixedMath.MulDiv(FixedMath.Whole - criticalChance, (rules.RollMinimum + rules.RollMaximum) / 2, FixedMath.Whole);
 
+    /// <summary>The experience that a battle gives each squad that was on the field, whatever it did there.</summary>
+    /// <param name="lost">What the other side has lost, in gold.</param>
+    /// <param name="present">How many squads of the own side were on the field, whatever became of them.</param>
+    public static int ShareOf(GameRules rules, int lost, int present)
+    {
+        (int absent, int usual) = rules.Sharing;
+        return FixedMath.MulDiv(lost, usual + absent, (long)usual * (present + absent));
+    }
+
     /// <summary>All the experience that a squad needs to get from level 1 to another one.</summary>
     public static int ExperienceFor(GameRules rules, int level)
     {

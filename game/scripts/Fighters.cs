@@ -20,7 +20,8 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
     /// <summary>What has become of them. Whoever is lost lies in the dark, under a cross.</summary>
     /// <param name="left">What is left of the squads of both sides.</param>
     /// <param name="strength">How strong the side is now, or null when nobody is left of whom the player knows that.</param>
-    public Control ShowWith(IReadOnlyDictionary<int, SquadLeft> left, int? strength)
+    /// <param name="learned">What the battle has taught a squad, to go on after everything else about it.</param>
+    public Control ShowWith(IReadOnlyDictionary<int, SquadLeft> left, int? strength, Func<SquadLeft, string> learned)
     {
         // Not all of the lost have fallen. Guards who leave the field are gone as well.
         int all = Squads.Sum(fighter => fighter.Before.Figures);
@@ -30,7 +31,7 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
         {
             SquadLeft end = left[fighter.Before.Squad];
             (SquadState state, string hint) = fighter.Show(end.Figures == 0 ? fighter.Before with { Figures = 0, Health = 0, Mana = 0 } : end);
-            return (state, hint + (HasRisen(fighter, end) ? $"\nHas reached level {end.Level}." : string.Empty));
+            return (state, hint + (HasRisen(fighter, end) ? $"\nHas reached level {end.Level}" : string.Empty) + learned(end));
         }));
     }
 
@@ -39,7 +40,7 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
 
     private static bool HasRisen(Fighter fighter, SquadLeft now) => now.Figures > 0 && now.Level > fighter.Before.Level;
 
-    /// <summary>A row of cards below a heading.</summary>
+    /// <summary>Cards below a heading. Those of a large army scroll, so that both sides are in sight at once.</summary>
     public static VBoxContainer Show(string heading, IEnumerable<(SquadState State, string Hint)> squads)
     {
         GridContainer cards = new() { Columns = Columns };
@@ -50,9 +51,17 @@ internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter
             cards.AddChild(card);
         }
 
+        Control list = cards;
+        if (CardRows.AreLong(cards.GetChildCount(), Columns))
+        {
+            ScrollContainer scroll = CardRows.Of(cards);
+            CardRows.Fit(scroll, cards.GetChildCount(), Columns, height: 72);
+            list = scroll;
+        }
+
         VBoxContainer side = new();
         side.AddChild(new Label { Text = heading, AutowrapMode = TextServer.AutowrapMode.WordSmart });
-        side.AddChild(cards);
+        side.AddChild(list);
         return side;
     }
 }

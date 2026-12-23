@@ -86,10 +86,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         string? refusal = State switch
         {
             { Winner: not null } => "refusal.game-over",
-            { Pending: not null } when command is not FightAutomatically => "refusal.battle-pending",
+            { Pending: not null } when command is not (FightAutomatically or ArrangeArmy) => "refusal.battle-pending",
             _ => command switch
             {
                 MoveArmy move => Move(move),
+                ArrangeArmy order => Arrange(order),
                 RecruitSquad order => Recruit(order),
                 ConstructBuilding order => Construct(order),
                 GrowSettlement order => Grow(order),
@@ -237,17 +238,12 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.no-movement";
         }
 
-        if (!HasRoom(plan, army.Owner, marching.Count))
-        {
-            return "refusal.army-full";
-        }
-
         if (marching.Count < army.Squads.Count)
         {
             army = Detach(army, marching);
         }
 
-        while (plan is { ReachableSteps: > 0 } && HasRoom(plan, army.Owner, army.Squads.Count) && March(army, plan, known))
+        while (plan is { ReachableSteps: > 0 } && March(army, plan, known))
         {
             plan = KnownTo(army.Owner).PlanTravel(army, move.To);
         }
@@ -257,11 +253,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     /// <summary>The creatures that roam the world need no view of their own, because they only notice what is close to them.</summary>
     private CampaignView KnownTo(int owner) => owner == Player.Nobody ? this : ViewOf(owner);
-
-    /// <summary>Whether all those who march fit into the army that they reach with this plan, if there is one.</summary>
-    private bool HasRoom(TravelPlan plan, int owner, int squads) =>
-        plan.ReachableSteps < plan.Path.Steps.Count || ArmyAt(plan.Path.Destination) is not { } host || host.Owner != owner
-            || host.Squads.Count + squads <= Content.Rules.ArmyMaximumSquads;
 
     /// <param name="known">What the player knew when they gave the order.</param>
     /// <returns>Whether the army could go on, but has seen something that can change its way.</returns>
@@ -346,6 +337,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return part;
     }
 
+    /// <summary>Whoever comes to others stands behind them in the order of the army, and keeps their own order.</summary>
     private void Merge(Army army, Army into)
     {
         into.Squads.AddRange(army.Squads);
@@ -440,32 +432,26 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.no-gold";
         }
 
-        Army? host = HostAt(site);
-        if (GatheringPoint(site, host) is not { } position)
-        {
-            return "refusal.army-full";
-        }
-
         player.Gold -= price;
         site.Recruited++;
         TakeFollowers(site, unit.TakesFollower ? 1 : 0);
         FactionDef people = PeopleOf(site);
         Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == player.Faction.Faith ? null : people.Faith);
-        Army army = Gather(site, host, position, squad);
+        Army army = Gather(site, squad);
         _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, army.Position, squad.Id, unit.Id));
         return null;
     }
 
     /// <summary>
-    /// A new squad of a place joins the army there, or forms a new one where it gathers. A champion among them takes what lies
-    /// at the place.
+    /// A new squad of a place joins the army there, at the end of its order, or forms a new one. A champion among them takes what
+    /// lies at the place.
     /// </summary>
     /// <returns>The army that it belongs to now.</returns>
-    private Army Gather(Site site, Army? host, GridPoint position, Squad squad)
+    private Army Gather(Site site, Squad squad)
     {
-        if (host is null)
+        if (ArmyAt(site.Position) is not { } host)
         {
-            host = new Army { Id = State.TakeId(), Owner = site.Owner, Position = position, Squads = [] };
+            host = new Army { Id = State.TakeId(), Owner = site.Owner, Position = site.Position, Squads = [] };
             State.Armies.Add(host);
         }
 
@@ -599,7 +585,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         SquadSpec? captive = site is null || attacker.Owner == Player.Nobody ? null : CaptiveOf(site);
         Kit? set = site is null || attacker.Owner == Player.Nobody ? null : SetOf(site);
 
-        // Experience follows the worth of what the other side lost, whoever won and however it was fought.
+        // Experience follows the worth of what the other side lost, whoever won and however it was fought. Everybody who was on
+        // the field has the same share in it. The fallen take theirs with them, but champions who are carried off learn as well.
         int attackerWorth = WorthLeftOf(attacker.Squads);
         int defenderWorth = WorthLeftOf(defenders);
         (ArmyForce attacking, ArmyForce defending) = (ForceOf(attacker.Squads), ForceOf(defenders));
@@ -614,8 +601,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         KeepNewSets(attacker);
         int attackerLosses = attackerWorth - WorthLeftOf(attacker.Squads);
         int defenderLosses = defenderWorth - WorthLeftOf(defenders);
-        int attackerExperience = Reward(attacker.Owner, attacker.Squads, defenderLosses);
-        int defenderExperience = Reward(defender, defenders, attackerLosses);
+        Dictionary<int, int> learned = [];
+        int attackerExperience = Reward(attacker.Owner, attacker.Squads, OnTheField(battle, Battle.Attacker), defenderLosses, learned);
+        int defenderExperience = Reward(defender, defenders, OnTheField(battle, Battle.Defender), attackerLosses, learned);
 
         State.Pending = null;
         State.BattleCount++;
@@ -650,6 +638,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             Attacking = attacking.After(fought.Take(attacking.Squads)),
             Defending = defending.After(fought.Skip(attacking.Squads)),
+            Learned = learned,
         });
         RemoveIfEmpty(attacker);
         RemoveIfEmpty(defendingArmy);
@@ -711,17 +700,27 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
     }
 
-    private int Reward(int owner, List<Squad> squads, int total)
+    /// <summary>The ids of all squads of one side who were on the field, also of those who have fallen or left it.</summary>
+    private static int[] OnTheField(Battle battle, int side) => [.. battle.Squads.Where(squad => squad.Side == side).Select(squad => squad.SquadId)];
+
+    /// <summary>Everybody who was on the field and is still there learns from what the other side has lost.</summary>
+    /// <param name="squads">Those who are left of the side.</param>
+    /// <param name="present">See <see cref="OnTheField"/>.</param>
+    /// <param name="learned">See <see cref="BattleResolved.Learned"/>.</param>
+    /// <returns>The share that each of them had.</returns>
+    private int Reward(int owner, List<Squad> squads, int[] present, int lost, Dictionary<int, int> learned)
     {
-        if (squads.Count == 0 || total <= 0)
+        Squad[] learners = [.. squads.Where(squad => present.Contains(squad.Id))];
+        int each = learners.Length == 0 || lost <= 0 ? 0 : Combat.ShareOf(Content.Rules, lost, present.Length);
+        foreach (int squad in present)
         {
-            return 0;
+            learned[squad] = 0;
         }
 
-        int each = total / squads.Count;
-        foreach (Squad squad in squads)
+        foreach (Squad squad in learners)
         {
-            squad.Experience += FixedMath.ApplyBasisPoints(each, ExperienceShareOf(owner, squad));
+            learned[squad.Id] = FixedMath.ApplyBasisPoints(each, ExperienceShareOf(owner, squad));
+            squad.Experience += learned[squad.Id];
             RaiseTo(squad, Combat.LevelFor(Content.Rules, squad.Experience));
         }
 

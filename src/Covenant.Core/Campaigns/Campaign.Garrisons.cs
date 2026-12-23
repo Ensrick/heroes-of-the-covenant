@@ -118,19 +118,13 @@ public sealed partial class Campaign
             return "refusal.no-gold";
         }
 
-        Army? host = HostAt(site);
-        if (GatheringPoint(site, host) is not { } position)
-        {
-            return "refusal.army-full";
-        }
-
         owner.Gold -= price;
         site.Recruited++;
         site.Guards.Remove(guard);
 
         // Guards never march, so they set out as rested as a recruit.
         guard.Movement = Content.Units[guard.Unit].March;
-        Army army = Gather(site, host, position, guard);
+        Army army = Gather(site, guard);
         _events.Add(new GuardEnlisted(player, site.Id, army.Id, army.Position, guard.Id));
         return null;
     }

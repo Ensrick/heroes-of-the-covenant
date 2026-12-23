@@ -63,10 +63,13 @@ public partial class WorldView
 
     private bool IsHeldByOthers(GridPoint tile) => Session.View.OwnerAt(tile) != Session.View.Viewer && Session.View.DefendersAt(tile).Count > 0;
 
-    /// <summary>What the captains said about others than those who attack now is worth nothing.</summary>
+    /// <summary>
+    /// What the captains said about others than those who attack now is worth nothing. The same squads in another order are still
+    /// the same side.
+    /// </summary>
     private void BeginAnew(int[] marching)
     {
-        if (!marching.SequenceEqual(_askedFor))
+        if (!marching.ToHashSet().SetEquals(_askedFor))
         {
             _before.Clear();
         }

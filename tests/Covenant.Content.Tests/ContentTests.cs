@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -296,6 +297,8 @@ public sealed class ContentTests : IDisposable
     [InlineData("trade.foodPrice", 0, "rules: trade.foodPrice is 0, outside")]
     [InlineData("skills.ranks", 0, "rules: skills.ranks is 0, outside")]
     [InlineData("skills.ownRanks", 1, "rules: skills.ownRanks is 1, outside")]
+    [InlineData("sharing.absent", -1, "rules: sharing.absent is -1, outside")]
+    [InlineData("sharing.usual", 0, "rules: sharing.usual is 0, outside")]
     [InlineData("opponent.skillLoot", -5, "rules: opponent.skillLoot is -5, outside")]
     [InlineData("travellers.trade.foodPrice", 2500, "rules: travellers.trade.foodPrice has to be the same as trade.foodPrice.")]
     public void Rules_with_a_number_that_makes_no_sense_are_refused(string number, int value, string expected)
@@ -307,6 +310,18 @@ public sealed class ContentTests : IDisposable
         Write("rules.json", rules.ToJsonString());
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A pack from before that still loads, and everybody in it shares exactly what the enemy has lost.</summary>
+    [Fact]
+    public void Rules_that_do_not_say_how_experience_is_shared_share_all_of_it()
+    {
+        JsonNode rules = JsonNode.Parse(File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json")))!;
+        Assert.True(rules.AsObject().Remove("sharing"));
+        WritePack();
+        Write("rules.json", rules.ToJsonString());
+        GameRules old = ContentLoader.Load(Folders.BaseContent, _folder).Rules;
+        Assert.Equal([600, 300, 200, 50], ((int[])[1, 2, 3, 12]).Select(present => Combat.ShareOf(old, 600, present)));
     }
 
     /// <summary>A pack from before there were captives, whose rules do not name any, still loads.</summary>
@@ -820,7 +835,7 @@ public sealed class ContentTests : IDisposable
         Campaign campaign = CampaignTests.Start(map);
         string file = Path.Combine(_folder, "game.save.json");
         SaveFile.Write(file, map, campaign.State);
-        GameContent after = campaign.Content with { Rules = campaign.Content.Rules with { Levels = new LevelRules(2000, 2000), ArmyMaximumSquads = 2 } };
+        GameContent after = campaign.Content with { Rules = campaign.Content.Rules with { Levels = new LevelRules(2000, 2000) } };
         Assert.Equal(campaign.State.Hash(), SaveFile.Load(file, after).Campaign.State.Hash());
     }
 

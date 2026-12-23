@@ -587,8 +587,8 @@ so. The view of the ways of followers shows those who are on the way to stand gu
   the share between what guards need and the whole, so that guards stay the cheapest defence.
 - Under a [lord](world.md#lords) both multiply: the lord saves first, and the place saves its share of the rest. What
   places save is rounded down, against the player, for all armies at places of their own together.
-- Whoever joins an army at a place or forms a new one there needs less from the start, recruits and guards alike, but
-  not whoever forms an army beside a full one. The game shows that before anyone pays.
+- Whoever joins an army at a place or forms a new one there needs less from the start, recruits and guards alike. The
+  game shows that before anyone pays.
 
 **Open**
 

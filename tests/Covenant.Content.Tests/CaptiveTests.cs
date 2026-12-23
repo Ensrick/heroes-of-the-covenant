@@ -169,40 +169,14 @@ public class CaptiveTests
     }
 
     [Fact]
-    public void Whoever_finds_no_room_forms_an_army_beside_the_lair_or_goes_their_own_way()
+    public void Whoever_is_freed_joins_an_army_of_any_size()
     {
         Campaign campaign = Start(Cave, Always);
-        Fill(campaign);
         Army army = campaign.State.Armies[0];
+        army.Squads.AddRange(Enumerable.Range(0, 20).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", 5)));
         CaptiveFreed freed = Assert.Single(FreedIn(Attack(campaign)));
-        Army another = campaign.FindArmy(freed.Army)!;
-        Assert.NotEqual(army, another);
-        Assert.Equal((0, freed.Position, freed.Squad), (another.Owner, another.Position, Assert.Single(another.Squads).Id));
-        Assert.Contains(another.Position, Torus.Directions.Select(direction => campaign.Map.Grid.Offset(Lair, direction)));
-
-        // The army attacks out of a village, so not even the tile where it stood is free.
-        campaign = Start(Cave, Always, new MapSite("village", "base:village", "Village", Lair.X - 1, Lair.Y, 0, []));
-        Fill(campaign);
-        army = campaign.State.Armies[0];
-        army.Position = new GridPoint(Lair.X - 1, Lair.Y);
-        foreach (GridPoint tile in Torus.Directions.Select(direction => campaign.Map.Grid.Offset(Lair, direction)).Where(tile => tile != army.Position))
-        {
-            CampaignTests.Reinforcement(campaign, tile, squads: 1);
-        }
-
-        int armies = campaign.State.Armies.Count;
-        CommandResult result = Attack(campaign);
-        Assert.Equal((Lair, armies), (army.Position, campaign.State.Armies.Count));
-        Assert.Empty(FreedIn(result));
-
-        static void Fill(Campaign campaign)
-        {
-            List<Squad> squads = campaign.State.Armies[0].Squads;
-            while (squads.Count < Content.Rules.ArmyMaximumSquads)
-            {
-                squads.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", 5));
-            }
-        }
+        Assert.Equal((army.Id, Lair), (freed.Army, freed.Position));
+        Assert.Equal(freed.Squad, army.Squads[^1].Id);
     }
 
     /// <summary>Each time the creatures have to be beaten again, and it takes them a while to come back.</summary>

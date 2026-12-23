@@ -30,6 +30,17 @@ internal sealed class Crowd(int[] sides, float[] radii, Vector2[] at, Vector2[] 
     private const float Flat = 0.5f;
     private const float RockRadius = 0.42f;
 
+    /// <summary>Whoever is farther away than this along one of the two edges of the field makes no difference to somebody.</summary>
+    private const float Far = 3.5f;
+
+    /// <summary>
+    /// The field in squares that are as wide as that, with everybody and every rock that is in them. Nobody has to look beyond the
+    /// squares around their own, or large battles would take a computer longer than one picture may take.
+    /// </summary>
+    private readonly int _columns = Mathf.FloorToInt(size.X / Far) + 1;
+    private readonly List<int>[] _people = [.. Enumerable.Range(0, SquaresOf(size)).Select(_ => new List<int>())];
+    private readonly Vector2[][] _rocks = [.. Enumerable.Range(0, SquaresOf(size)).Select(square => Array.FindAll(rocks, rock => SquareOf(rock, size) == square))];
+
     private readonly Vector2[] _at = [.. at];
     private readonly Vector2[] _aside = new Vector2[at.Length];
     private readonly Vector2[] _step = new Vector2[at.Length];
@@ -50,11 +61,16 @@ internal sealed class Crowd(int[] sides, float[] radii, Vector2[] at, Vector2[] 
     /// <param name="isGone">Whoever has fallen or left.</param>
     public void Move(ReadOnlySpan<Vector2> places, Predicate<int> isGone)
     {
+        Array.ForEach(_people, square => square.Clear());
         for (int figure = 0; figure < _at.Length; figure++)
         {
             _step[figure] = places[figure] - _at[figure];
             _at[figure] = places[figure];
             _isGone[figure] = isGone(figure);
+            if (!_isGone[figure])
+            {
+                _people[SquareOf(_at[figure], size)].Add(figure);
+            }
         }
 
         for (int figure = 0; figure < _at.Length; figure++)
@@ -74,42 +90,71 @@ internal sealed class Crowd(int[] sides, float[] radii, Vector2[] at, Vector2[] 
 
         // Without a reason it slowly comes back.
         Vector2 shift = _aside[figure] * -0.15f;
-        for (int other = 0; other < _at.Length; other++)
+        int own = SquareOf(_at[figure], size);
+        for (int down = -1; down <= 1; down++)
         {
-            Vector2 between = _at[figure] - _at[other];
-            if (other == figure || _isGone[other] || Math.Abs(between.X) > 3.5f || Math.Abs(between.Y) > 3.5f)
+            for (int across = -1; across <= 1; across++)
             {
-                continue;
-            }
+                int square = own + (down * _columns) + across;
+                int column = (own % _columns) + across;
+                if (column < 0 || column >= _columns || square < 0 || square >= _people.Length)
+                {
+                    continue;
+                }
 
-            Vector2 apart = place - PlaceOf(other);
-            float touch = radii[figure] + radii[other];
-            if (sides[figure] == sides[other])
-            {
-                // Friends come no closer to each other than they are.
-                shift += Away(apart, Math.Min(touch, between.Length()));
-                continue;
-            }
+                foreach (int other in _people[square])
+                {
+                    shift += other == figure ? Vector2.Zero : ShiftFrom(figure, place, other);
+                }
 
-            // As it looks on the screen: to the right, and to the front.
-            (float right, float front) = ((apart.X - apart.Y) / Mathf.Sqrt2, (apart.X + apart.Y) / Mathf.Sqrt2);
-            float room = touch * Wanted;
-            float missing = (room * room) - (front * Flat * front * Flat);
-            if (missing > right * right)
-            {
-                int way = right != 0 ? Math.Sign(right) : figure > other ? 1 : -1;
-                float more = 0.5f * ((MathF.Sqrt(missing) * way) - right);
-                shift += new Vector2(more, -more) / Mathf.Sqrt2;
+                foreach (Vector2 rock in _rocks[square])
+                {
+                    shift += Away(place - rock, Math.Min(RockRadius + radii[figure], (_at[figure] - rock).Length()));
+                }
             }
-        }
-
-        foreach (Vector2 rock in rocks)
-        {
-            shift += Away(place - rock, Math.Min(RockRadius + radii[figure], (_at[figure] - rock).Length()));
         }
 
         Vector2 edge = new(radii[figure], radii[figure]);
         return shift + place.Clamp(edge.Min(_at[figure]), (size - edge).Max(_at[figure])) - place;
+    }
+
+    /// <param name="place">Where the first of the two is drawn.</param>
+    private Vector2 ShiftFrom(int figure, Vector2 place, int other)
+    {
+        Vector2 between = _at[figure] - _at[other];
+        if (Math.Abs(between.X) > Far || Math.Abs(between.Y) > Far)
+        {
+            return Vector2.Zero;
+        }
+
+        Vector2 apart = place - PlaceOf(other);
+        float touch = radii[figure] + radii[other];
+        if (sides[figure] == sides[other])
+        {
+            // Friends come no closer to each other than they are.
+            return Away(apart, Math.Min(touch, between.Length()));
+        }
+
+        // As it looks on the screen: to the right, and to the front.
+        (float right, float front) = ((apart.X - apart.Y) / Mathf.Sqrt2, (apart.X + apart.Y) / Mathf.Sqrt2);
+        float room = touch * Wanted;
+        float missing = (room * room) - (front * Flat * front * Flat);
+        if (missing <= right * right)
+        {
+            return Vector2.Zero;
+        }
+
+        int way = right != 0 ? Math.Sign(right) : figure > other ? 1 : -1;
+        float more = 0.5f * ((MathF.Sqrt(missing) * way) - right);
+        return new Vector2(more, -more) / Mathf.Sqrt2;
+    }
+
+    private static int SquaresOf(Vector2 size) => (Mathf.FloorToInt(size.X / Far) + 1) * (Mathf.FloorToInt(size.Y / Far) + 1);
+
+    private static int SquareOf(Vector2 at, Vector2 size)
+    {
+        at = at.Clamp(Vector2.Zero, size);
+        return (Mathf.FloorToInt(at.Y / Far) * (Mathf.FloorToInt(size.X / Far) + 1)) + Mathf.FloorToInt(at.X / Far);
     }
 
     /// <summary>The way out of something that is closer than this.</summary>

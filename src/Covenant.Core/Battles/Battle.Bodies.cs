@@ -36,6 +36,37 @@ public sealed partial class Battle
     /// <summary>Who of them stood and fought hand to hand.</summary>
     private readonly bool[] _fights;
 
+    /// <summary>Everybody who is on the field, and how far the widest of them reaches from their middle.</summary>
+    private readonly FigureGrid _grid;
+    private int _widest;
+
+    /// <summary>How far the longest spear reaches that can stop a charge, from the middle of whoever holds it.</summary>
+    private int _longestSpear;
+
+    /// <summary>Nobody falls or leaves before everybody has acted, so this holds for the whole tick.</summary>
+    private void FillGrid(BattlePoint[] before)
+    {
+        (_widest, _longestSpear) = (0, 0);
+        _grid.Clear(before.Length);
+        foreach (BattleSquad squad in _squads)
+        {
+            if (!squad.IsActive)
+            {
+                continue;
+            }
+
+            _widest = Math.Max(_widest, squad.Unit.Radius);
+            _longestSpear = squad.Unit.Braces ? Math.Max(_longestSpear, squad.Unit.Radius + squad.Unit.Melee.Reach) : _longestSpear;
+            foreach (BattleFigure figure in squad.FigureList)
+            {
+                if (figure.IsAlive)
+                {
+                    _grid.Add(figure.Id, squad.Side, before[figure.Id]);
+                }
+            }
+        }
+    }
+
     private static bool Stands(BattleFigure figure) => figure.StandingMs > 0 || figure.IsInterrupted;
 
     private bool FightsHandToHand(BattleFigure figure)
@@ -64,15 +95,16 @@ public sealed partial class Battle
         bool stands = _stands[figure.Id];
         (long X, long Y) slows = default;
         (long X, long Y) stops = default;
-        for (int id = 0; id < before.Length; id++)
+
+        // Enemies in the way of a charge use up its momentum instead.
+        foreach (int id in _grid.Near(from, squad.Unit.Radius + _widest, isCharging ? squad.Side : null))
         {
-            // Enemies in the way of a charge use up its momentum instead.
-            BattleSquad other = _squadOfFigure[id];
-            if (id == figure.Id || !_figures[id].IsAlive || other.HasEscaped || (isCharging && other.Side != squad.Side))
+            if (id == figure.Id)
             {
                 continue;
             }
 
+            BattleSquad other = _squadOfFigure[id];
             long wanted = squad.Unit.Radius + other.Unit.Radius;
             long squared = before[id].SquaredDistanceTo(from);
             if (squared >= wanted * wanted)
@@ -181,12 +213,12 @@ public sealed partial class Battle
         int enemies = 0;
         long x = 0;
         long y = 0;
-        for (int id = 0; id < before.Length; id++)
+        foreach (int id in _grid.Near(from, squad.Unit.Melee.Reach + squad.Unit.Radius + _widest, side: null))
         {
             BattleSquad other = _squadOfFigure[id];
             long reach = ReachOf(squad, other);
             long squared = before[id].SquaredDistanceTo(from);
-            if (id == figure.Id || !_figures[id].IsAlive || other.HasEscaped || squared > reach * reach || IsMuchHeavier(squad, other))
+            if (id == figure.Id || squared > reach * reach || IsMuchHeavier(squad, other))
             {
                 continue;
             }
@@ -219,15 +251,14 @@ public sealed partial class Battle
     {
         BattlePoint from = before[figure.Id];
         BattlePoint to = new(from.X + step.X, from.Y + step.Y);
-        for (int id = 0; id < before.Length; id++)
+        foreach (int id in _grid.Near(to, squad.Unit.Radius + _widest, besideFriends ? null : 1 - squad.Side))
         {
-            BattleSquad other = _squadOfFigure[id];
-            if (id == figure.Id || !_figures[id].IsAlive || other.HasEscaped || (other.Side == squad.Side && !besideFriends))
+            if (id == figure.Id)
             {
                 continue;
             }
 
-            long touch = (squad.Unit.Radius + other.Unit.Radius) * Shoulders / 100;
+            long touch = (squad.Unit.Radius + _squadOfFigure[id].Unit.Radius) * Shoulders / 100;
             long squared = to.SquaredDistanceTo(before[id]);
             if (squared < touch * touch && squared < from.SquaredDistanceTo(before[id]))
             {

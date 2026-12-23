@@ -21,6 +21,7 @@ internal sealed partial class SetPicker : PanelContainer
     private const int MostLarge = 5;
     private static readonly Vector2 Large = new(70, 97);
 
+    private readonly VBoxContainer _column = new();
     private readonly GridContainer _cards = new() { Columns = Columns };
     private readonly Label _about = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
     private readonly Label _hint = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
@@ -35,16 +36,17 @@ internal sealed partial class SetPicker : PanelContainer
         frame.SetContentMarginAll(8);
         AddThemeStyleboxOverride("panel", frame);
         _hint.AddThemeColorOverride("font_color", new Color("b4b9c4"));
-        VBoxContainer column = new();
         if (hasTitle)
         {
-            column.AddChild(Widgets.Heading(20, TitleFor(set)));
+            _column.AddChild(Widgets.Heading(20, TitleFor(set)));
         }
 
-        column.AddChild(_cards);
-        column.AddChild(_about);
-        column.AddChild(_hint);
-        AddChild(column);
+        foreach (Control part in (Control[])[_cards, _about, _hint])
+        {
+            _column.AddChild(part);
+        }
+
+        AddChild(_column);
     }
 
     /// <summary>Somebody else shall take them.</summary>
@@ -95,8 +97,31 @@ internal sealed partial class SetPicker : PanelContainer
             _cards.AddChild(around);
         }
 
+        if (CardRows.AreLong(squads.Count, Columns))
+        {
+            Scroll(squads.Index().FirstOrDefault(squad => squad.Item.Squad == taker).Index);
+        }
+
         _about.Text = about;
         _hint.Text = "A click on another squad gives them to that one.";
         _hint.Visible = squads.Count > 1;
+    }
+
+    /// <summary>In a large army there can be more takers than the window has room for.</summary>
+    /// <param name="chosen">The number of the card that has to be in sight.</param>
+    private void Scroll(int chosen)
+    {
+        if (_cards.GetParent() is not ScrollContainer list)
+        {
+            int place = _cards.GetIndex();
+            _column.RemoveChild(_cards);
+            list = CardRows.Of(_cards);
+            _column.AddChild(list);
+            _column.MoveChild(list, place);
+        }
+
+        CardRows.Fit(list, _cards.GetChildCount(), Columns, height: 72);
+        Control card = _cards.GetChild<Control>(chosen);
+        Callable.From(() => list.EnsureControlVisible(card)).CallDeferred();
     }
 }

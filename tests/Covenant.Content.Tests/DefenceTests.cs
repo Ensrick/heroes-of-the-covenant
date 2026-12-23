@@ -86,15 +86,15 @@ public class DefenceTests
         Assert.Contains(Content.Rules.Difficulties, level => level.RivalOdds > Content.Rules.Opponent.RivalOdds);
     }
 
-    /// <summary>The lair is easy prey for a single squad, but there is no room for it beside the lord, and alone it would soon be lost.</summary>
+    /// <summary>The lair is easy prey for a single squad, but the lord has enough squads already, and alone it would soon be lost.</summary>
     [Theory]
     [InlineData(1, false)]
     [InlineData(2, false)]
     [InlineData(3, true)]
-    public void Squads_without_room_in_the_leading_army_gather_at_home_first(int squads, bool isEnough)
+    public void Squads_that_the_leading_army_does_not_need_gather_at_home_first(int squads, bool isEnough)
     {
         (GridPoint home, GridPoint den) = (new(8, 8), new(24, 8));
-        Campaign campaign = Start(Full(Content.Rules.ArmyMaximumSquads), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(home), Den(den));
+        Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(home), Den(den));
         campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);
         Army others = new()
         {
@@ -116,7 +116,7 @@ public class DefenceTests
     public void A_single_squad_still_takes_what_nobody_defends()
     {
         GridPoint village = new(24, 8);
-        Campaign campaign = Start(Full(Content.Rules.ArmyMaximumSquads), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(new GridPoint(8, 8)),
+        Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(new GridPoint(8, 8)),
             new MapSite("village", "base:village", "Village", village.X, village.Y, 0, []));
         campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);
         campaign.State.Armies.Add(new Army
@@ -166,14 +166,14 @@ public class DefenceTests
     [Fact]
     public void A_full_army_takes_the_town_of_a_rival_before_a_closer_village()
     {
-        Campaign campaign = Start(Full(Content.Rules.ArmyMaximumSquads), new GridPoint(8, 8), Weak, new GridPoint(40, 40), Temple(8, 8),
+        Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), new GridPoint(8, 8), Weak, new GridPoint(40, 40), Temple(8, 8),
             new MapSite("village", "base:village", "Village", 13, 8, 0, []), new MapSite("town", "base:town", "Town", 8, 17, 0, []));
         campaign.State.Sites[1].Owner = 1;
         campaign.State.Sites[2].Owner = 1;
         Assert.Equal("town", CampaignAi.PlayTurn(campaign).OfType<SiteTaken>().First().Site);
     }
 
-    /// <summary>Their lord has room for them, but stands on an island. The lair is easy prey for them, and still they leave it alone.</summary>
+    /// <summary>Their lord wants them, but stands on an island. The lair is easy prey for them, and still they leave it alone.</summary>
     [Theory]
     [InlineData(1, false)]
     [InlineData(2, false)]
@@ -206,13 +206,13 @@ public class DefenceTests
         }
     }
 
-    /// <summary>New squads would stand where the lord has to go, and a full army has no room for them.</summary>
+    /// <summary>New squads would stand where the lord has to go, and that army wants nobody else.</summary>
     [Theory]
     [InlineData(-1, true)]
     [InlineData(0, false)]
     public void Nobody_joins_where_a_full_army_comes_for_an_artifact(int more, bool joins)
     {
-        Campaign campaign = Start(Full(Content.Rules.ArmyMaximumSquads + more), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(new GridPoint(8, 8)));
+        Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy + more), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(new GridPoint(8, 8)));
         campaign.State.Players[0].Gold = 100_000;
         campaign.State.Artifacts.Add(new Artifact { Id = Content.Artifacts.Keys.Order(StringComparer.Ordinal).First(), Site = campaign.State.Sites[0].Id });
         campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);

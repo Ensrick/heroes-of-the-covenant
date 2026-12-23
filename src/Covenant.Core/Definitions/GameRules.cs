@@ -28,13 +28,14 @@ public sealed record GameRules
     /// <summary>Share of their experience that ordinary squads keep, for factions of one, two and three races. Champions keep all of it.</summary>
     public required IReadOnlyList<int> ExperienceByRaces { get; init; }
 
+    /// <summary>In a pack that says nothing about it, all together learn as much as the enemy has lost, however many they are.</summary>
+    public SharingRules Sharing { get; init; } = new(Absent: 0, Usual: 1);
+
     /// <summary>Share of lost health regained per turn on the world map.</summary>
     public required int HealingPerTurn { get; init; }
 
     /// <summary>Nobody parries or dodges more often than this, in basis points.</summary>
     public required int MostAvoidance { get; init; }
-
-    public required int ArmyMaximumSquads { get; init; }
 
     /// <summary>Levels that a hero who stays in a town, in an army that stands there, gives to the recruits of their guild.</summary>
     public required int HeroTraining { get; init; }
@@ -88,6 +89,14 @@ public sealed record GameRules
 /// <param name="First">Experience for level 2.</param>
 /// <param name="Step">Every further level takes this much more than the one before it.</param>
 public sealed record LevelRules(int First, int Step);
+
+/// <summary>
+/// How everybody who was on the field shares the experience of a battle, in equal shares. Fewer squads learn faster, but all of
+/// them together learn more, the more of them there were.
+/// </summary>
+/// <param name="Absent">There are as many shares as if so many more squads had been there. Nobody gets those. With 0, all together always learn the same.</param>
+/// <param name="Usual">So many squads together learn exactly as much as the enemy has lost.</param>
+public sealed record SharingRules(int Absent, int Usual);
 
 /// <summary>What it means to be a lord, in basis points. They also need nothing for themselves.</summary>
 /// <param name="Experience">How much more they learn than other champions.</param>
@@ -205,7 +214,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="FavouredLots">How often a branch is in the draw for which the customs of its culture are made. Every other one is in it once.</param>
 /// <param name="LatestPatience">The longest patience that a player can have. Nobody has more than <paramref name="Patience"/> if this is less.</param>
 /// <param name="Reserve">
-/// Squads that find no room in the leading army gather at home until there are this many of them, and only take what nobody
+/// Squads whom the leading army does not want any more gather at home until there are this many of them, and only take what nobody
 /// defends. Then they are an army of their own. With one of them, everybody sets out alone.
 /// </param>
 /// <param name="SquadsFirst">
@@ -220,10 +229,14 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// Smiths and merchants equip the leading army once it has this many squads. With fewer of them, only if nobody is there to
 /// join it, because another squad is worth more than better weapons for the same gold.
 /// </param>
+/// <param name="FullArmy">
+/// So many squads are enough for one army of a computer player. No other army joins it once it would have more, and the leading
+/// army has nothing left to wait for then. Whoever stands at a place that recruits somebody gets them all the same.
+/// </param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
-    int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8);
+    int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>
