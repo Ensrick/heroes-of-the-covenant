@@ -1,3 +1,5 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
 
@@ -32,6 +34,10 @@ internal sealed partial class SmokeTest
         await Press(Key.Escape);
         await Choose("New game");
         await Choose("Random world");
+
+        // The window still knows what somebody chose there before.
+        Select(ListsOf(row: 0).Last(), "Shields");
+        await NextFrames();
         Texture2D[] shields = Shown();
         await Photograph("pictures-with-shields");
         Select(ListsOf(row: 0).Last(), "Both hands");
@@ -41,8 +47,12 @@ internal sealed partial class SmokeTest
         Check(shields.Length == 1 && free.Length == 1 && shields[0] != free[0], "a pack shows with other pictures who has a shield and who fights with both hands");
         await Choose("Back");
         await Choose("Back");
-        await Press(Key.Escape);
-        Check(!main.Dialog.Visible, "nobody has begun another game");
+        if (main.Dialog.Visible)
+        {
+            await Press(Key.Escape);
+        }
+
+        Check(!main.Dialog.Visible, "one gets back to the game from there");
 
         // Everybody in the first army who can choose. All whom the test paints look alike, so there is one picture for each choice.
         Texture2D[] Shown() =>
@@ -50,6 +60,48 @@ internal sealed partial class SmokeTest
             .. Summary().Explained.Take(5).Select(figure => figure.GetChild<Portrait>(0).Person).Where(person => person.Look.Great || person.Look.Shield != ShieldShape.None)
                 .Select(person => person.Still?.Texture).OfType<Texture2D>().Distinct(),
         ];
+    }
+
+    /// <summary>
+    /// The infantry of every race on both sides of one battle. A look has to tell who has shields and who fights with both hands,
+    /// and what one sees has to be what counts.
+    /// </summary>
+    private async Task FightShieldsWithBothHands()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        CampaignState state = session.Truth.State;
+        GameContent content = session.Content;
+        (Army ours, Army theirs) = (session.HumanArmies.Single(), RivalOf(session));
+        string[] infantry = [.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal).SelectMany(race =>
+            ((string[])["base:light-infantry", "base:skirmisher", "base:heavy-infantry"]).Select(race.VersionOf))];
+        Arrange(session, () =>
+        {
+            foreach (List<Squad> squads in (List<Squad>[])[ours.Squads, theirs.Squads])
+            {
+                squads.RemoveRange(1, squads.Count - 1);
+                squads.AddRange(infantry.Select(unit => Squad.Fresh(content, state.TakeId(), unit, level: 1)));
+            }
+
+            theirs.Position = StepsFrom(session.Truth, ours.Position).First();
+        });
+        await SendToArmy(theirs.Position);
+        await WaitUntil(() => main.Dialog.Visible);
+        await Photograph("shields-and-both-hands-world");
+        await Choose("Fight");
+        BattleView view = main.CurrentBattle!;
+        foreach (string unit in infantry)
+        {
+            BattleSquad[] both = [.. view.Battle.Squads.Where(squad => squad.Unit.Id == unit).OrderBy(squad => squad.Side == view.Side ? 0 : 1)];
+            LookDef[] looks = [.. ((Army[])[ours, theirs]).Select(army => content.LookOf(content.Units[unit], session.FactionOf(army.Owner)))];
+            Check(looks[0].Shield != ShieldShape.None && !looks[0].Great && looks[1].Great && looks[1].Shield == ShieldShape.None, $"one sees which {content.Units[unit].Name} has a shield");
+            Check(both[0].Armour == both[1].Armour + content.Rules.Equipment.Shield!.Armour, $"and that one has more armour, {both[0].Armour} and not {both[1].Armour}");
+        }
+
+        await Photograph("shields-and-both-hands");
+        await Choose("Automatic");
+        await RunUntil(view, () => view.Battle.IsOver || view.Battle.Tick > 12 * Battle.TicksPerSecond);
+        await Photograph("shields-and-both-hands-melee");
     }
 
     /// <summary>

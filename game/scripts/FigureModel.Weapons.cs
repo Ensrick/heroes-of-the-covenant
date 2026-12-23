@@ -51,7 +51,7 @@ internal sealed partial class FigureModel
         (Vector3 Hand, Vector3 Along) rest = weapon switch
         {
             WeaponShape.Spear when isGreat => (new Vector3(0.18f, 0.21f, 0.78f), new Vector3(0.05f, 0, 1)),
-            _ when isGreat => (new Vector3(0.17f, 0.2f, 0.86f), new Vector3(0.1f, 0.26f, 0.96f)),
+            _ when isGreat => (new Vector3(0.17f, 0.2f, 0.86f), new Vector3(0.1f, 0.2f, 0.975f)),
             WeaponShape.Spear or WeaponShape.Staff => (new Vector3(0.16f, 0.25f, 0.85f), new Vector3(0.08f, 0, 1)),
             WeaponShape.Lance => (new Vector3(0.18f, 0.25f, 0.8f), new Vector3(0.3f, 0.05f, 0.95f)),
             WeaponShape.Bow => (new Vector3(0.05f, 0.25f, 0.72f), Vector3.Right),
@@ -100,7 +100,7 @@ internal sealed partial class FigureModel
         switch (weapon)
         {
             case WeaponShape.Sword when isGreat:
-                Blade(1.08f, 0.062f, guard: 0.17f, hilt: 0.32f);
+                Blade(1.12f, 0.062f, guard: 0.17f, hilt: 0.32f);
                 break;
             case WeaponShape.Sword:
                 Blade(0.72f, 0.048f, guard: 0.115f, hilt: 0.1f);
