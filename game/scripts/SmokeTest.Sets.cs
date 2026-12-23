@@ -155,6 +155,19 @@ internal sealed partial class SmokeTest
     /// <summary>What +0, +1, +2 and +3 look like, with shields, with both hands and for whoever shoots.</summary>
     private async Task LookAtBetterWeapons()
     {
+        GameContent content = GameSession.LoadContent();
+        (UnitDef heavy, FactionDef order) = (content.Units["base:heavy-infantry"], content.Factions["base:order"]);
+        foreach ((Kit kit, string expected) in ((Kit, string)[])
+        [
+            (new Kit(1, WeaponShape.Sword, Grip.Shield), "+5% damage, +5 armour"),
+            (new Kit(1, WeaponShape.Axe, Grip.Shield), "axes and shields, +5% damage, +5 armour"),
+            (new Kit(2, WeaponShape.Axe, Grip.BothHands), "great axes for both hands, +10% damage, -10 armour, +15% damage of blows"),
+        ])
+        {
+            string words = KitText.Compare(content, heavy, order, before: null, kit);
+            Check(words == expected, $"one reads what changes, \"{expected}\" and not \"{words}\"");
+        }
+
         (Color gold, Color red) = (new Color("e3c35b"), new Color("c8503c"));
         LookDef[] looks =
         [
