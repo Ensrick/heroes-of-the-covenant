@@ -121,6 +121,9 @@
   game, or an old one that was loaded with F9, takes the place of another one in that file only from its next turn on, or
   when the player says so. A game that only tries a map from the editor never does. When a game is over, its file goes
   away.
+- No save is lost without a copy. Whenever a game takes the place of another one, or of a save that this version cannot
+  read, that one is copied into the folder `older` beside the saves. The first start of a new build copies both files
+  as well. The last five copies of each stay.
 - Nobody can save in the middle of a battle or while the others move. Whoever opens the menu then reads from which turn
   the last save is. If a save fails, the game goes on. Only whoever wants to save and quit is asked what to do.
 - Armies join by moving onto each other, if there is room for everyone.
@@ -508,7 +511,7 @@ one champion, or only on the march, costs about one squad.
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player, and knows only what its armies and places have seen.
-- Before a game you choose how hard it is to beat. The level changes what the same places pay it: 40% of what they pay
+- Before a game you choose how hard it is to beat. The level changes what the same places pay it: 30% of what they pay
   you when it is easy, as much on the normal level, and twice as much when it is hard. When it is easy, rivals also only
   attack who is clearly weaker, with 1.4 times their strength instead of nine tenths. The choice says so.
 - First it builds what earns its price within eight turns, in any town: counting houses, markets, breweries, smithies,

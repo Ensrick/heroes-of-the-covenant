@@ -225,6 +225,9 @@ and maps carry their own format versions.
   instead of more than half.
 - Every build keeps its .NET files beside the program, so two builds can run at the same time. Before, all of them shared
   one folder, and a build that started could delete files of another one that ran.
+- A saved game no longer gets lost when another one takes its place, or when a new build cannot read it. The game keeps
+  copies of the last five in the folder `older` beside the saves, and also copies both saves when a new build starts for
+  the first time. `covenant save <file>` checks if a save can be loaded and played on.
 - The game keeps the logs of its last 20 starts as `game.log`, apart from the logs of tests that run in Godot itself.
 - Every unit now has a chance of its own to land a critical hit, with blows and with shots: 5% for soldiers in rows, 10
   to 15% for hunters and duellists, 25% for the rogue and 2% for giants. A critical hit does three times the damage
@@ -244,6 +247,9 @@ and maps carry their own format versions.
 - Your captains no longer say as if they knew it what a battle costs. They name what can go wrong too, like "some losses,
   with bad luck a whole squad" or "1 to 3 of 5 squads lost", and one sword stands only for a victory that stays cheap
   even then. If half of all blows miss somebody there, like a ghost, one line says so.
+- On the easy level, places pay a rival 30% of what they pay you, no longer 40%, because all of this made the game harder.
+- Where the largest text leaves no room for it, the window before a battle no longer says what its buttons do. They say it
+  themselves when the mouse rests on them.
 
 ### Added
 
