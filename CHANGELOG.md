@@ -215,6 +215,9 @@ and maps carry their own format versions.
   find no room in a fight walk around those who fight, or wait behind them, and no longer stand inside of each other.
 - Four spells fit their mana better: Grave Hands does 15% more damage, Smite and Wild Bolt 9% more, and Boulder 15% less.
 - Celtic troops do 5% more damage instead of 6%, so that no culture is better than the others.
+- Mercenaries and merchants stay longer, and the longer the more people live at the place: 4 turns in a small village, 7
+  in a town with 100 followers and up to 12 in a city, instead of 3 everywhere. They spend more of their time at places
+  than on the road. When you have hired a whole band, another one sets out from far away.
 
 ### Added
 
@@ -449,3 +452,7 @@ and maps carry their own format versions.
   25 gold a step. The window says who in the army there would take them.
 - A button at the upper right opens the menu with saving, options and help. A ring on the map marks the place of which
   an explanation speaks.
+- Your armies can hire mercenaries and buy from merchants on the road, for the same prices as at a place. Right-click
+  them to see the way, and again to go: the window opens as soon as your army stands beside them. If they walk on, your
+  army goes after them as long as you see them. A click on them says what it takes, and the list at the left tells which
+  of your armies stand with somebody. Computer players deal with whomever they pass, too.
