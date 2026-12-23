@@ -29,7 +29,7 @@ internal static class BuildingText
             (spells.Length > 0 && isNews, Capital($"{fresh}spells: {Few(spells)}")),
             (building.Pays, Pay(campaign, town, building, isBuilt)),
             (building.Training > 0 && (isNews || !isForVillages), $"+{Levels(building.Training)} for {(isForVillages ? "recruits" : "these recruits")}{where}"),
-            (building.Craft > 0, $"Equips armies here, up to +{CraftWith(campaign, building)}"),
+            (building.Craft > 0, $"Equips armies, up to +{CraftWith(campaign, building)}"),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
             (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
             (!isNews, $"You have its {known} already"),

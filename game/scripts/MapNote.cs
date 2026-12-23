@@ -6,7 +6,7 @@ namespace Covenant.Game;
 
 /// <summary>A few words on a plate beside a tile: what an order would do there, or who is there.</summary>
 /// <param name="Color">That of the title and of what is expected.</param>
-/// <param name="Detail">Goes at the foot, in smaller letters.</param>
+/// <param name="Detail">Goes at the foot, in smaller letters, in one or more lines.</param>
 /// <param name="Expected">What the captains expect of a battle there, in one or more lines between the two.</param>
 internal sealed record MapNote(string Title, Color Color, string Detail = "", string Expected = "")
 {
@@ -27,7 +27,8 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
 
     /// <summary>All that goes below the title.</summary>
     private IEnumerable<(string Text, Color Color)> Lines =>
-        ForecastText.Broken(Expected, WidestLine, line => WidthOf(line, DetailSize)).Split('\n').Select(line => (line, Color)).Append((Detail, Faint)).Where(line => line.Item1.Length > 0);
+        ForecastText.Broken(Expected, WidestLine, line => WidthOf(line, DetailSize)).Split('\n').Select(line => (line, Color))
+            .Concat(Detail.Split('\n').Select(line => (line, Faint))).Where(line => line.Item1.Length > 0);
 
     private static Font Font => ThemeDB.FallbackFont;
 

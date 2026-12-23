@@ -37,11 +37,11 @@ internal static class SmithText
         {
             null when now >= craft => $"other weapons: {offer.Price} gold",
             null => $"+{now} to +{craft}: {offer.Price} gold",
-            "refusal.nothing-better" => $"+{now}, as good as it gets here",
-            "refusal.has-new-set" => "gets better things this turn",
-            _ => "too tired today, try next turn",
+            "refusal.nothing-better" => $"+{now}, the best here",
+            "refusal.has-new-set" => "gets a new set today",
+            _ => "tired until next turn",
         };
-        string way = unit.GripFor(faction, squad.Kit) is { } usual && offer.Refusal is null ? $"\n{KitText.NameOf(grip ?? usual).ToLowerInvariant()}, weapon by lot" : string.Empty;
+        string way = unit.GripFor(faction, squad.Kit) is { } usual && offer.Refusal is null ? $"\n{KitText.NameOf(grip ?? usual).ToLowerInvariant()}, any weapon" : string.Empty;
         return $"{unit.Name}, level {squad.Level}\n{change}{way}";
     }
 
@@ -58,7 +58,7 @@ internal static class SmithText
         Kit then = new(Math.Max(craft, squad.Kit?.Craft ?? 0), Grip: grip ?? unit.GripFor(faction, squad.Kit));
         string change = KitText.Changes(content, unit, faction, squad.Kit, then);
         WeaponShape[] weapons = [.. content.FamiliesOf(unit).SelectMany(family => family)];
-        return $"{now}\nThen: {(change.Length > 0 ? change : "as strong as before")}"
+        return $"{now}\nChange: {(change.Length > 0 ? change : "as strong as before")}"
             + (then.Grip is not null && weapons.Length > 1 ? $"\nWhich weapons they get is drawn by lot, from {EffectText.Listed([.. weapons.Select(KitText.Several)])}. All are equally good." : string.Empty);
     }
 

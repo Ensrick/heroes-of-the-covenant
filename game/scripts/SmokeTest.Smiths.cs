@@ -52,7 +52,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital.Position);
         await SendTo(capital.Position);
         await WaitUntil(() => !main.World.IsMarching);
-        Check(main.World.Answer is { } arrived && arrived.Detail.Contains("Smiths can equip your army here, up to +1", StringComparison.Ordinal), $"the map says what the smiths can do, not \"{main.World.Answer}\"");
+        Check(main.World.Answer is { } arrived && arrived.Detail.Contains("Smiths can equip your army, up to +1", StringComparison.Ordinal), $"the map says what the smiths can do, not \"{main.World.Answer}\"");
         await Photograph(pictures + "smiths-arrived");
         await WaitUntil(() => main.World.Answer is null);
         await LookAt(capital);
@@ -74,7 +74,7 @@ internal sealed partial class SmokeTest
         Check(!SmithRows().Any(), "afterwards the list does not lead there any more");
         await Photograph(pictures + "smiths-done");
         await ClickEquip();
-        Check(ButtonNamed("Archer, level 2") is { Disabled: true } done && done.Text.Contains("+1, as good as it gets here", StringComparison.Ordinal), "and the window says that nothing is better here");
+        Check(ButtonNamed("Archer, level 2") is { Disabled: true } done && done.Text.Contains("+1, the best here", StringComparison.Ordinal), "and the window says that nothing is better here");
         await Press(Key.Escape);
 
         // With better smiths and little gold, the player sees whom it is enough for and who is too dear.
@@ -98,7 +98,7 @@ internal sealed partial class SmokeTest
         session.RenewView();
         await Choose("Both hands");
         Squad chosen = session.Truth.FindSquad(infantry)!;
-        Check(ButtonNamed("Both hands").ButtonPressed && NamedInDialog(chosen).Text.Contains("\nboth hands, weapon by lot", StringComparison.Ordinal), $"infantry can change how it fights, not only \"{NamedInDialog(chosen).Text}\"");
+        Check(ButtonNamed("Both hands").ButtonPressed && NamedInDialog(chosen).Text.Contains("\nboth hands, any weapon", StringComparison.Ordinal), $"infantry can change how it fights, not only \"{NamedInDialog(chosen).Text}\"");
         await ScrollTo(NamedInDialog(chosen));
         await RestMouseOn(NamedInDialog(chosen));
         Check(NamedInDialog(chosen).TooltipText.Contains("Which weapons they get is drawn by lot, from ", StringComparison.Ordinal), $"it says from what they draw, not \"{NamedInDialog(chosen).TooltipText}\"");
@@ -117,7 +117,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         Check(!SmithRows().Any(), "nobody is led to smiths who cannot do anything today");
         await ClickEquip();
-        Check(!Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Equip ", StringComparison.Ordinal)) && ButtonNamed("Ranger, level 1").Text.Contains("too tired today, try next turn", StringComparison.Ordinal), "the window says why nobody can be equipped now");
+        Check(!Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Equip ", StringComparison.Ordinal)) && ButtonNamed("Ranger, level 1").Text.Contains("tired until next turn", StringComparison.Ordinal), "the window says why nobody can be equipped now");
         await Photograph(pictures + "smiths-too-tired");
         await Press(Key.Escape);
 

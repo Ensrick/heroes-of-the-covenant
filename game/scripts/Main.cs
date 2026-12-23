@@ -1521,7 +1521,7 @@ public partial class Main : Node
             AboutSmiths(place),
             isHurt && _session.View.PlaceOf(place).Healing > 0 ? "Your wounded heal faster here" : string.Empty,
         ];
-        return string.Join(". ", offers.Where(offer => offer.Length > 0).DefaultIfEmpty("Nothing else to do here in this turn"));
+        return string.Join('\n', offers.Where(offer => offer.Length > 0).DefaultIfEmpty("Nothing else to do here in this turn"));
     }
 
     private bool CanBuildAt(Site site) =>

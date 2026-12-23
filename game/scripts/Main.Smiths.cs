@@ -158,8 +158,8 @@ public partial class Main
         PlayerView view = _session.View;
         IReadOnlyList<SmithOffer> offers = view.SmithOffersAt(place);
         int craft = view.CraftAt(place);
-        return CampaignView.Affordable(offers, view.State.Players[_session.HumanPlayer].Gold).Count > 0 ? $"Smiths can equip your army here, up to +{craft}"
-            : offers.Any(offer => offer.Refusal == "refusal.too-tired") ? $"Smiths can equip your army here next turn, up to +{craft}"
+        return CampaignView.Affordable(offers, view.State.Players[_session.HumanPlayer].Gold).Count > 0 ? $"Smiths can equip your army, up to +{craft}"
+            : offers.Any(offer => offer.Refusal == "refusal.too-tired") ? $"Smiths can equip your army next turn, up to +{craft}"
             : string.Empty;
     }
 }
