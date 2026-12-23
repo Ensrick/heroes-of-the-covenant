@@ -140,11 +140,15 @@ internal sealed class BattleOrders(Brush brush)
         for (float start = RoomAroundASquad + _wandered - DashLength - DashGap; start < end; start += DashLength + DashGap)
         {
             (float first, float last) = (Math.Max(start, RoomAroundASquad), Math.Min(start + DashLength, end));
-            if (hasHeads && last - first >= DashLength)
+            if (hasHeads)
             {
-                Wedge(from + (ahead * first), ahead, DashLength, color, strength);
+                // A dash can begin or end in the middle, an arrowhead cannot.
+                if (first == start && last < end)
+                {
+                    Wedge(from + (ahead * first), ahead, DashLength, color, strength);
+                }
             }
-            else if (!hasHeads && last - first > 0.04f)
+            else if (last - first > 0.04f)
             {
                 Stripe(first - 0.03f, last + 0.03f, DashWidth + 0.07f, new Color(Edge, 0.4f * strength));
                 Stripe(first, last, DashWidth, new Color(color, strength));

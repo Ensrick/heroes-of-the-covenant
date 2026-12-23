@@ -263,6 +263,52 @@ public class LeadByHandTests
         Assert.All(squads, squad => Assert.Equal((OrderKind.Move, 0), (squad.Order.Kind, squad.Pace)));
     }
 
+    /// <summary>A spell that slows one of them ends sooner or later, and one squad alone waits for nobody.</summary>
+    [Fact]
+    public void Spells_do_not_change_how_fast_squads_go_together()
+    {
+        SpellDef frost = Bolt with { Id = "test:frost", Damage = 0, DurationMs = 5000, Change = new SquadChange(Speed: -8000) };
+        SpellDef haste = frost with { Id = "test:haste", Target = SpellTarget.Friend, Change = new SquadChange(Speed: 8000) };
+        Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([Wall, Heavy]), [Caster(frost)], new Rng(1));
+        Send(battle, (0, At(4, 8)), (1, At(4, 16)), (2, At(11, 16)));
+        Give(battle, 2, SquadOrder.Cast(0, 1));
+        RunWhile(battle, 5, () => battle.Squads[1].Changes.Count == 0);
+        Give(battle, 2, SquadOrder.Retreat);
+        BattleSquad[] squads = [battle.Squads[0], battle.Squads[1]];
+        Assert.Equal((300, 1500), (squads[1].Speed, squads[1].UsualSpeed));
+        GroupOrder.Advance(battle, squads, At(30, 13));
+        Assert.All(squads, squad => Assert.Equal(1500, squad.Pace));
+
+        battle = new(BattleTests.Rules, BattleTests.Open(), [Caster(haste), .. BattleTests.Setups([Wall])], BattleTests.Setups([Wall]), new Rng(1));
+        Send(battle, (0, At(4, 8)), (1, At(4, 13)), (2, At(38, 13)));
+        Give(battle, 2, SquadOrder.Hold);
+        GroupOrder.Advance(battle, [battle.Squads[1]], At(30, 13));
+        Give(battle, 0, SquadOrder.Cast(0, 1));
+        RunWhile(battle, 5, () => battle.Squads[1].Changes.Count == 0);
+        int before = battle.Squads[1].Centre.X;
+        RunWhile(battle, 1, () => true);
+        Assert.InRange(battle.Squads[1].Centre.X - before, Wall.Speed * 3 / 2, Wall.Speed * 2);
+    }
+
+    /// <summary>
+    /// Whoever was close waited for the slowest. That one went on beside them, straight past the enemy and into a corner, and all
+    /// stood there until the battle was undecided.
+    /// </summary>
+    [Fact]
+    public void The_computer_finds_somebody_who_only_stands_aside()
+    {
+        Battle battle = Start([Wall, Heavy], [Wall], At(20, 2), At(4, 24), At(30, 2));
+        Give(battle, 2, SquadOrder.Hold);
+        BattleAi computer = new(Battle.Attacker);
+        RunWhile(battle, 40, () =>
+        {
+            computer.Act(battle);
+            return !battle.Squads.Take(2).All(squad => squad.Quarry == 2);
+        });
+        Assert.All(battle.Squads.Take(2), squad => Assert.Equal(2, squad.Quarry));
+        Assert.InRange(battle.Squads[1].Centre.Y, 0, 13 * BattlePoint.Tile);
+    }
+
     /// <summary>The rule for a click on the ground, as the game says it: towards an enemy they fight, away from them they walk.</summary>
     [Theory]
     [InlineData(30, 13, true)]
