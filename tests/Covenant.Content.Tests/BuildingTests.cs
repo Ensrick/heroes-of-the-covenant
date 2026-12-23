@@ -269,13 +269,13 @@ public class BuildingTests
     }
 
     /// <summary>
-    /// For a whole campaign the computer buys buildings for troops in a single branch, whichever it is. Only once some of that stands,
-    /// one that wants creatures begins with theirs, and it never begins a third branch.
+    /// For a whole campaign the computer buys buildings for troops in a single branch, whichever it is. Only once that is complete,
+    /// one that wants creatures begins with theirs.
     /// </summary>
     [Theory]
     [InlineData(0)]
     [InlineData(FixedMath.Whole)]
-    public void The_computer_buys_buildings_for_troops_in_one_branch_and_later_for_its_creatures(int creatureOdds)
+    public void The_computer_buys_buildings_for_troops_in_one_branch_after_the_other(int creatureOdds)
     {
         OpponentRules opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole, FocusOdds = FixedMath.Whole, CreatureOdds = creatureOdds };
         Campaign campaign = WithTowns(content: Content with { Rules = Content.Rules with { Opponent = opponent } });
@@ -306,9 +306,8 @@ public class BuildingTests
 
         Assert.True(roots.Count >= 3, $"{roots.Count} of {built} buildings bring troops, until turn {campaign.State.Turn}");
         string own = roots[0];
-        string[] others = [.. roots.Where(root => root != own)];
+        string[] others = [.. roots.SkipWhile(root => root == own)];
         Assert.All(others, root => Assert.Equal("base:mages-tower", root));
-        Assert.All(roots.Take(opponent.CreaturesAfter), root => Assert.Equal(own, root));
         Assert.Equal(creatureOdds > 0 && own != "base:mages-tower", others.Length > 0);
     }
 

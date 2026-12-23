@@ -213,8 +213,8 @@ public sealed class FactionTests : IDisposable
     }
 
     /// <summary>
-    /// Everybody can recruit light infantry, a creature and two heroes here, so a quarter of all recruits are light infantry, as long
-    /// as nobody wants creatures more than others. With several races there are more versions of it to choose from, and still no more of it.
+    /// Everybody can recruit light infantry, a creature and two heroes here, so a quarter of all recruits are light infantry. With
+    /// several races there are more versions of it to choose from, and still no more of it.
     /// </summary>
     [Theory]
     [InlineData("human human human")]
@@ -223,7 +223,6 @@ public sealed class FactionTests : IDisposable
     public void The_computer_calls_creatures_and_heroes_as_often_for_every_mix_of_races(string races)
     {
         const int Games = 400;
-        GameContent content = Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { CreatureOdds = 0 } } };
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 28) with
         {
             Sites = [new MapSite("capital", "base:capital", "Capital", 6, 4, 0, [])],
@@ -237,7 +236,7 @@ public sealed class FactionTests : IDisposable
 
         UnitDef RecruitOf(int seed)
         {
-            Campaign campaign = map.StartCampaign(content, (ulong)seed, humanStart: null);
+            Campaign campaign = map.StartCampaign(Content, (ulong)seed, humanStart: null);
             Site capital = campaign.State.Sites[0];
             (capital.Owner, capital.Followers) = (0, 10);
             capital.Buildings.AddRange(["base:barracks", "base:mages-tower", "base:summoning-circle"]);

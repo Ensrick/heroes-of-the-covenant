@@ -349,6 +349,19 @@ public sealed class ConstructionTests : IDisposable
         Assert.Equal(isLarge, capital.UnderWay.Exists(work => work.Building == "base:mint"));
     }
 
+    /// <summary>One squad can join in every turn. A small army needs the next one more than anything that brings no gold.</summary>
+    [Theory]
+    [InlineData(80, false)]
+    [InlineData(1000, true)]
+    public void The_computer_with_a_small_army_keeps_the_gold_for_its_next_squad(int gold, bool isBuilt)
+    {
+        (Campaign campaign, Site capital, _) = WithVillage(WithOpponent(rules => rules with { CreatureOdds = 0, BuildingOdds = FixedMath.Whole }));
+        (capital.Followers, capital.Recruited, campaign.State.Players[0].Gold) = (10, campaign.PlaceOf(capital).Recruits, gold);
+        campaign.State.Sites[1].Owner = Player.Nobody;
+        CampaignAi.PlayTurn(campaign, building => building.Id == "base:practice-yard");
+        Assert.Equal(isBuilt, capital.UnderWay.Count > 0);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
