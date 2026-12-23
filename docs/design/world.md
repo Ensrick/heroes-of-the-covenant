@@ -89,10 +89,12 @@
   strong for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says
   nothing.
 - All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
-- The window before a battle says what the captains expect, and in one line if the player can order a retreat during the
-  fight and where the army would go. The window after it says first what was won: the place that is theirs now with what
-  it brings per turn, then who got away and with how much. After a defeat it says what is lost and one thing to do now.
-  A place that was taken without a fight is told in the same words, and the end of a turn waits for them.
+- The window before a battle says in its heading who attacks and where, then what the captains expect, and who fights.
+  What the answers mean comes last, and in one line if the player can order a retreat during the fight and where the
+  army would go. The panel at the lower left is about the place of the battle, too.
+- The window after a battle says first what was won: the place that is theirs now with what it brings per turn, then who
+  got away and with how much. After a defeat it says what is lost and one thing to do now. A place that was taken
+  without a fight is told in the same words, and the end of a turn waits for them.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. All other windows stand in the middle, and the game
   is darker behind them.

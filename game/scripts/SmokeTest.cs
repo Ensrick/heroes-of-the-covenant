@@ -578,6 +578,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         CampaignState state = session.Truth.State;
         await Photograph("offer");
         CheckTheWindowBefore(state.Pending!);
+        Site attacked = session.View.SiteAt(state.Pending!.Target)!;
+        CheckWhereItIs($"Battle at {attacked.Name}", attacked);
+        Check(WordsInDialog().Any(text => text.StartsWith($"Guards of {attacked.Name}: strength ", StringComparison.Ordinal)), $"it says who defends the place, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(SaidInDialog("You can order a retreat during the fight. Your army then stays where it is now."), "the window before a battle says that the player can order a retreat");
         CheckIsInSight(state.Pending!.Target, "the place that is attacked");
         int fighters = session.HumanArmies.Single().Squads.Count + session.View.DefendersAt(state.Pending!.Target).Count;
@@ -1457,6 +1460,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Arrange(session, () => army.Position = field);
         Meet(session, strong: rival, weak: army);
         await SendToArmy(rival.Position);
+        CheckWhereItIs("Battle!", place: null);
         await Choose("Automatic");
         Check(player.Lord is null && !session.HumanArmies.Any() && !session.IsOver, "the game goes on without the lord, and even without an army");
         Check(SaidInDialog("Recruit a champion in one of your towns, who can then become your lord."), $"the window says how to get a new lord, not \"{string.Join(" | ", WordsInDialog())}\"");
@@ -1503,6 +1507,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.Enter);
         await WaitUntil(() => main.Dialog.Visible);
         await Photograph("raid");
+        CheckWhereItIs($"Creatures attack {session.HumanPlaces.Single().Name}!", session.HumanPlaces.Single());
         Check(state.ActivePlayer == Player.Nobody && state.Pending is not null, "roaming creatures attack in a turn of their own");
         await SaveAndLoad();
         await Choose("Automatic");

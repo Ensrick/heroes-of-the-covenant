@@ -1,7 +1,5 @@
-using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
-using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -122,6 +120,15 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
 
         TurnRow Row() => main.TurnList.Rows.Single(row => row.Text == "Recruit a champion");
+    }
+
+    /// <summary>The heading of the window before a battle says who attacks and where, and the panel at the lower left is about the same place.</summary>
+    private void CheckWhereItIs(string title, Site? place)
+    {
+        string[] words = [.. WordsInDialog()];
+        Check(words[0] == title && main.Place?.Id == place?.Id, $"the window says \"{title}\", and the panel is about it, not \"{words[0]}\" and {main.Place?.Name}");
+        int sides = Array.FindIndex(words, text => text.StartsWith("Your side: ", StringComparison.Ordinal));
+        Check(sides >= 0 && sides < Array.FindIndex(words, text => text.StartsWith("Fight: you lead.", StringComparison.Ordinal)), "it says who fights before it explains the answers");
     }
 
     /// <summary>Both lines of a row in the list at the left can be read to their ends. What matters most is often at the end.</summary>

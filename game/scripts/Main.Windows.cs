@@ -1,3 +1,4 @@
+using Covenant.Core.Campaigns;
 using Godot;
 
 namespace Covenant.Game;
@@ -27,6 +28,23 @@ public partial class Main
 
     /// <summary>Esc leaves a town, so there the button does not promise that it opens the menu.</summary>
     private void RefreshMenuButton() => _menuButton.Text = _townScreen.Town is null ? "Menu (Esc)" : "Menu";
+
+    /// <summary>Who attacks whom, and where. In the open the place has no name.</summary>
+    private string TitleOf(int attacker, Site? place)
+    {
+        if (attacker == _session.HumanPlayer)
+        {
+            return place is null ? "Battle!" : $"Battle at {place.Name}";
+        }
+
+        return $"{_session.NameOf(attacker)} {(attacker == Player.Nobody ? "attack" : "attacks")} {place?.Name ?? "you"}!";
+    }
+
+    /// <summary>Whoever guards a place for nobody is known by the place.</summary>
+    private string NameOfDefender(int owner, Site? place) => owner == Player.Nobody && place is not null ? $"Guards of {place.Name}" : _session.NameOf(owner);
+
+    /// <summary>A text inside of a window, from the left and as long as it has to be.</summary>
+    private static Label Words(string text) => new() { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };
 
     /// <summary>A battle that is over cannot wait behind the menu, so there the button goes on to the result, just as Esc does.</summary>
     private void OpenMenuByMouse()

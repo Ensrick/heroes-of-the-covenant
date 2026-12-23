@@ -1547,12 +1547,23 @@ public partial class Main : Node
         bool isOurAttack = attacker.Owner == _session.HumanPlayer;
         _fighters = SidesOf(battle);
         _paid = campaign.SiteAt(battle.Target) is { } place && place.Owner == _session.HumanPlayer ? BattleNews.Brings(campaign, place) : string.Empty;
+
+        // The panel at the lower left is about the place of the battle, and never about another one.
+        _place = campaign.SiteAt(battle.Target)?.Id;
+        RefreshStatus();
         _sounds.Play(SoundCue.Battle);
+
+        // Who fights matters every time, and the explanation only the first time.
         _dialog.Ask(
-            isOurAttack ? "Battle!" : attacker.Owner == Player.Nobody ? "Creatures attack you!" : $"{_session.NameOf(attacker.Owner)} attacks you!",
-            $"Lead the fight yourself, or let the computer lead it. Both follow the same rules and give the same experience.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}",
+            TitleOf(attacker.Owner, campaign.SiteAt(battle.Target)),
+            string.Empty,
             null,
-            Above([new ForecastLabel(ExpectationOf(battle)), .. _fighters.Select(side => side.Show())]),
+            Above(
+            [
+                new ForecastLabel(ExpectationOf(battle)),
+                .. _fighters.Select(side => side.Show()),
+                Words($"Fight: you lead. Automatic: the computer leads, by the same rules and for the same experience.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}"),
+            ]),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),
             ("Automatic", () => ShowResult(_session.Execute(new FightAutomatically()))));
         KeepInView(battle.Target);
@@ -1573,8 +1584,8 @@ public partial class Main : Node
         List<Squad> defenders = _session.View.DefendersAt(battle.Target);
         int defender = _session.View.OwnerAt(battle.Target);
         return attacker.Owner == _session.HumanPlayer
-            ? [FightersOf("Your side", attacker.Squads, attacker.Owner), FightersOf(defender == Player.Nobody ? "The others" : _session.NameOf(defender), defenders, defender)]
-            : [FightersOf("Your side", defenders, defender), FightersOf(attacker.Owner == Player.Nobody ? "The others" : _session.NameOf(attacker.Owner), attacker.Squads, attacker.Owner)];
+            ? [FightersOf("Your side", attacker.Squads, attacker.Owner), FightersOf(NameOfDefender(defender, _session.View.SiteAt(battle.Target)), defenders, defender)]
+            : [FightersOf("Your side", defenders, defender), FightersOf(_session.NameOf(attacker.Owner), attacker.Squads, attacker.Owner)];
     }
 
     private Fighters FightersOf(string name, List<Squad> squads, int owner)
@@ -1767,7 +1778,7 @@ public partial class Main : Node
         ];
 
         // Whoever is freed comes first, because nobody expects them.
-        IEnumerable<Control> rest = Joined(details) is { Length: > 0 } text ? [new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart }] : [];
+        IEnumerable<Control> rest = Joined(details) is { Length: > 0 } text ? [Words(text)] : [];
         _dialog.Ask(title, Joined(news), GoOn, Above([.. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left))]), ("Continue", GoOn));
         NoteCaptives(result);
         KeepInView(battle.Target);

@@ -237,6 +237,10 @@ public partial class Dialog : Control
     {
         _aside = (isOnTheLeft, placed);
         _beside = default;
+
+        // A heading with the name of a place in it can be longer than the window should be wide.
+        _heading!.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _heading.MinimumSizeChanged += Reconsider;
         FitLater();
     }
 

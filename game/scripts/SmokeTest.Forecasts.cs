@@ -145,6 +145,7 @@ internal sealed partial class SmokeTest
         PendingBattle battle = state.Pending ?? throw new InvalidOperationException("Expected that the rival attacks.");
         Check(battle.Target == target.Position, $"the rival attacks {target.Name}");
         await Photograph($"{prefix}{(isCapital ? "capital" : "village")}-attacked");
+        CheckWhereItIs($"Chaos attacks {target.Name}!", target);
 
         // The plate on the map speaks of an attack by the player, so it says nothing about this one.
         string warning = WarningInDialog();
