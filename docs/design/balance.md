@@ -838,6 +838,20 @@ how many it is as strong as:
 Light infantry is cheap. Squads of average price are about twice as strong, so at level 10 a champion can take on two or
 three of those, and a whole army of them beats even a champion of level 30.
 
+The table counts no [skills](#skills). Fighting makes a champion a good deal stronger alone, as the end of the report
+`skills 400 duels` says. A captain is as strong as this many squads of light infantry:
+
+| Level | 1 | 3 | 5 | 10 |
+|---|---|---|---|---|
+| Without Fighting | 2.3 | 2.8 | 3.4 | 5.2 |
+| Fighting 1 | 2.6 | 3.5 | 4.3 | 6.5 |
+| Fighting 2 | 3.3 | 4.3 | 5.2 | 8.0 |
+| Fighting 3 | 3.8 | 4.9 | 6.3 | 9.3 |
+
+So whoever has Fighting as their specialization and learns all of it is worth almost twice as much alone at level 10, and
+beats four or five squads of average price instead of two or three. An army of all types still beats them every time. The
+lords of computer players are of level 4 on turn 40, so that is rare. The designer should decide if it is too much.
+
 Parrying and dodging made champions and heroes about 12% stronger than without; a rogue at level 1 measured less than
 that, but the numbers of a single row move by a tenth from run to run.
 

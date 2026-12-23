@@ -1,3 +1,4 @@
+using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Campaigns;
@@ -10,19 +11,31 @@ public sealed partial class Campaign
     /// that the fewest other champions of that player have as theirs, so those of one side differ as long as they can. It only
     /// depends on the world and on who joined before, so loading a game changes nothing.
     /// </summary>
-    /// <remarks>It comes after everything that happens, and after loading a game that is older than skills. Otherwise it does nothing.</remarks>
+    /// <remarks>
+    /// It comes after everything that happens, and after loading a game that is older than skills. Hardly ever is anybody new
+    /// among them, so it looks at everybody only once, however many players there are.
+    /// </remarks>
     public void NameSpecializations()
     {
-        string[] skills = [.. Content.Skills.Keys.Order(StringComparer.Ordinal)];
-        for (int player = 0; player < (skills.Length == 0 ? 0 : State.Players.Count); player++)
+        if (Content.Skills.Count == 0)
         {
-            IReadOnlyList<Squad> champions = ChampionsOf(player);
-            foreach (Squad champion in champions.Where(champion => champion.Specialization is null).OrderBy(champion => champion.Id))
-            {
-                IGrouping<int, string> rarest = skills.GroupBy(skill => champions.Count(other => other.Specialization == skill)).MinBy(group => group.Key)!;
-                string[] lots = [.. rarest];
-                champion.Specialization = lots[Rng.ForPurpose(State.Seed, "specialization", champion.Id).Next(lots.Length)];
-            }
+            return;
+        }
+
+        (int Owner, Squad Champion)[] newcomers =
+        [
+            .. from army in State.Armies
+               where army.Owner != Player.Nobody
+               from squad in army.Squads
+               where squad.Specialization is null && Content.Units[squad.Unit].Role == UnitRole.Champion
+               orderby squad.Id
+               select (army.Owner, squad),
+        ];
+        foreach ((int owner, Squad champion) in newcomers)
+        {
+            IReadOnlyList<Squad> champions = ChampionsOf(owner);
+            string[] rarest = [.. Content.Skills.Keys.Order(StringComparer.Ordinal).GroupBy(skill => champions.Count(other => other.Specialization == skill)).MinBy(group => group.Key)!];
+            champion.Specialization = rarest[Rng.ForPurpose(State.Seed, "specialization", champion.Id).Next(rarest.Length)];
         }
     }
 

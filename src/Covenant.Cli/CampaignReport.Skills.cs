@@ -98,6 +98,8 @@ internal sealed partial class CampaignReport
             }
         }
 
+        PrintLoneChampions(captain, troops.Where(unit => unit.Role == UnitRole.Infantry).MinBy(unit => unit.Price)!);
+
         UnitDef[] Draw(int size, int shooters, Rng dice)
         {
             UnitDef[][] kinds = [[.. troops.Where(unit => unit.Ranged is null)], [.. troops.Where(unit => unit.Ranged is not null)]];
@@ -126,6 +128,23 @@ internal sealed partial class CampaignReport
 
         SquadSetup SetupOf(UnitDef unit, int level, IReadOnlyList<SquadChange> changes) =>
             new(0, unit, level, [.. Enumerable.Repeat(Combat.AtLevel(rules, unit, unit.Health, level), unit.Figures)], Changes: changes);
+    }
+
+    /// <summary>How far a champion gets alone who knows what helps them alone. Levels have a limit there, and skills must not break it.</summary>
+    private void PrintLoneChampions(UnitDef champion, UnitDef infantry)
+    {
+        const int Battles = 40;
+        GameRules rules = _content.Rules;
+        int[] levels = [1, 3, 5, 10, 20, 30];
+        foreach (SkillDef skill in Skills.Where(skill => skill.Bearer is not null))
+        {
+            Console.WriteLine($"How many squads of {infantry.Name} of level 1 a single {champion.Name} is as strong as, from {Battles} battles each, without {skill.Name} and with the ranks 1 to {rules.Skills.OwnRanks}. An army has {rules.ArmyMaximumSquads}.");
+            string[] rows = new string[levels.Length];
+            Parallel.For(0, levels.Length, Threads, row => rows[row] = $"level {levels[row],-4}" + string.Concat(Enumerable.Range(0, rules.Skills.OwnRanks + 1)
+                .Select(rank => Appraiser.SquadsMatchedBy(rules, champion, levels[row], infantry, rules.ArmyMaximumSquads, Battles, seed: 1, [.. Enumerable.Repeat(skill.Bearer!, rank)]))
+                .Select(hundredths => $"{hundredths / 100m,8:F1}")));
+            Array.ForEach(rows, Console.WriteLine);
+        }
     }
 
     /// <summary>What computer players choose in ordinary games, and when.</summary>

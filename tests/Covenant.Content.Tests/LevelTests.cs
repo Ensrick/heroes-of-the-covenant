@@ -1,4 +1,5 @@
 using Covenant.Core.Balance;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 
@@ -38,6 +39,11 @@ public class LevelTests
         UnitDef[] troops = [.. Content.Units.Values.Where(unit => unit.Conventional && unit.Race == infantry.Race).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
         UnitDef[] army = [.. troops, .. troops[..(Content.Rules.ArmyMaximumSquads - troops.Length)]];
         Assert.Equal(20, Duels.Play(Content.Rules, [Appraiser.AtLevel(Content.Rules, champion, 30)], army, battles: 20, seed: 1).Losses);
+
+        // Not even with everything that Fighting can teach. A level that somebody can reach is enough to say that.
+        SquadChange[] fighting = [.. Enumerable.Repeat(Content.Skills["base:fighting"].Bearer!, Content.Rules.Skills.OwnRanks)];
+        List<SquadSetup> fighter = Duels.Setups([Appraiser.AtLevel(Content.Rules, champion, 10)], changesOf: _ => fighting);
+        Assert.Equal(20, Duels.Play(Content.Rules, fighter, Duels.Setups(army), battles: 20, seed: 1).Losses);
     }
 
     /// <summary>Those numbers are only there so that nobody can break the game with a damaged file.</summary>

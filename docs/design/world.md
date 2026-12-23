@@ -67,9 +67,9 @@
 - S, or a right-click on the selected army, lets it stay where it is, and then nobody asks about it.
 - **Decided.** The selected army and the end of the turn are at the bottom right, with the end of the turn in the corner.
   The place that is selected is at the bottom left.
-- A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, what is left to do
-  in this turn, and what is worth doing next. A click on a line shows what it is about. In a small window it is folded
-  into one button.
+- A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, which champions can
+  choose a [skill](#heroes), what is left to do in this turn, and what is worth doing next. A click on a line shows what
+  it is about. In a small window it is folded into one button.
 - The first goal in that list is always how the game is won, and it stays in sight when the list is folded or too long:
   - as long as the player knows no place of a rival, to find them. A click shows the way to where an army would see the
     most new land for its way, and never leads into a battle,
@@ -282,7 +282,8 @@ The numbers are in `lord` of `content/base/rules.json`.
 - Each has two ranks. A champion who chooses the same skill again gets its next rank.
 - Every champion has a specialization, one of the six skills. They know its first rank from the day they join, and only
   they can reach its third.
-- A choice can wait as long as you like. What has been learned stays.
+- A choice can wait as long as you like. A line in the list at the left and a plus on the card of the champion say that
+  there is one, and the end of a turn does not ask about it. What has been learned stays.
 - Whoever sees a champion sees their skills.
 
 | Skill | What each rank does | What it is good for |

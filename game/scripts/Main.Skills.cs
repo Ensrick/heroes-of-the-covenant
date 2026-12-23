@@ -51,7 +51,7 @@ public partial class Main
         ];
         _dialog.Ask(
             $"{NameOf(champion)}, level {champion.Level}: choose a skill",
-            (columns.Length == 2 ? "Those on the left help in battle, those on the right on the way. " : string.Empty) + "Of each skill, only the best in an army counts."
+            (columns.Length == 2 ? "On the left for battle, on the right for the way. " : string.Empty) + "Of each, only the best in an army counts. A choice is for good."
                 + (left > 1 ? $" You can choose {(left == 2 ? "twice" : $"{left} times")}." : string.Empty),
             Nothing,
             columns,

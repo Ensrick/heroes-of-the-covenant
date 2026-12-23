@@ -169,6 +169,51 @@ public class SkillTests
         string? Learn(Squad squad, string skill) => campaign.Execute(new LearnSkill(squad.Id, skill)).Refusal;
     }
 
+    /// <summary>A small army that beats a large one can bring somebody several levels at once. Nothing of that is lost, and nobody chooses for a person.</summary>
+    [Fact]
+    public void Three_levels_in_one_battle_are_three_choices()
+    {
+        Campaign campaign = Start([new SquadSpec(Captain), new SquadSpec("base:heavy-cavalry", 5)], rival: new SquadSpec("base:goblin"));
+        Squad captain = campaign.State.Armies[0].Squads[0];
+        captain.Experience = Combat.ExperienceFor(Content.Rules, 4) - 1;
+        campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position));
+        Assert.Contains(new SquadLevelled(captain.Id, 4), campaign.Execute(new FightAutomatically()).Events);
+        Assert.Equal((3, 0), (campaign.ChoicesLeft(captain), captain.Skills.Count));
+    }
+
+    /// <summary>Whoever moves first has never begun a turn, and all others have. Both get what their champions know once.</summary>
+    [Fact]
+    public void Everybody_goes_as_far_on_the_first_turn_as_on_any_other()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec(Captain), new SquadSpec("base:heavy-infantry")], [new SquadSpec("base:warlord")], distance: 24);
+        Campaign campaign = map.StartCampaign(WithOnly(Content.Skills[Logistics]), 1, humanStart: 0);
+        foreach (int player in (int[])[0, 1, Player.Nobody, 0])
+        {
+            Assert.Equal(player, campaign.State.ActivePlayer);
+            foreach (List<Squad> squads in campaign.State.Armies.Where(army => army.Owner == player).Select(army => army.Squads))
+            {
+                Assert.Equal(squads.Min(squad => Content.Units[squad.Unit].March) + Content.Skills[Logistics].March, campaign.FullMovement(squads));
+                Assert.Equal(campaign.FullMovement(squads), CampaignView.MovementLeft(squads));
+            }
+
+            campaign.Execute(new EndTurn());
+        }
+    }
+
+    /// <summary>The open set has no such skill, but a pack can bring one.</summary>
+    [Fact]
+    public void Mana_from_a_skill_is_for_everybody_who_knows_it()
+    {
+        SkillDef calm = new("mod:calm", "Calm", Mana: 30);
+        Campaign campaign = CampaignTests.Duel([new SquadSpec(Captain), new SquadSpec("base:mage"), new SquadSpec("base:archer")], [new SquadSpec("base:warlord")], distance: 24)
+            .StartCampaign(WithOnly(calm), 1, humanStart: 0);
+        List<Squad> squads = campaign.State.Armies[0].Squads;
+        squads[0].Skills.Add(calm.Id);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal([2 * calm.Mana, calm.Mana, 0], squads.Select(squad => squad.Mana - Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, lent: 0)));
+        Assert.True(calm.HelpsAlone && Content.Skills[Fighting].HelpsAlone && !Content.Skills[Archery].HelpsAlone);
+    }
+
     [Fact]
     public void Only_a_champion_of_ones_own_can_learn_and_a_refusal_changes_nothing()
     {
@@ -199,7 +244,7 @@ public class SkillTests
         Assert.Equal(Content.Skills.Count, first.Distinct().Count());
     }
 
-    /// <summary>Recruits, captives and those who come by the plan of a map, whoever they are.</summary>
+    /// <summary>The first lord, recruits, and those who come by the plan of a map. <see cref="CaptiveTests"/> look at captives.</summary>
     [Fact]
     public void Whoever_joins_has_a_specialization_from_the_first_day()
     {
@@ -365,6 +410,9 @@ public class SkillTests
         MapFile map = CampaignTests.Duel(squads, [rival ?? new SquadSpec("base:warlord")], distance: 6) with { Rows = [.. Enumerable.Repeat(new string('.', 64), 64)] };
         return (site is null ? map : map with { Sites = [site] }).StartCampaign(Content, seed, humanStart: 0);
     }
+
+    /// <summary>With a single skill it is everybody's specialization.</summary>
+    private static GameContent WithOnly(SkillDef skill) => Content with { Skills = new[] { skill }.ToFrozenDictionary(other => other.Id) };
 
     private static MapSite Lair(int loot, string? guard) => new("camp", "base:bandit-camp", "Camp", Camp.X, Camp.Y, loot, guard is null ? [] : [new SquadSpec(guard)]);
 
