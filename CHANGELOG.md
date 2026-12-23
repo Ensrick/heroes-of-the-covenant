@@ -144,7 +144,7 @@ and maps carry their own format versions.
 - People who fight each other are drawn a little farther apart than they stand, so that one does not hide the other. The
   rings of bandits and creatures are broken, so that they are not taken for those of a player.
 - The cards of the squads in a battle are as large as there is room: at both ends of the orders, or above them when the
-  text is large.
+  text is large. Where they lie on top of each other, levels, numbers and orders stay in sight.
 - The swords beside the name of a place say how a battle there should end, instead of how strong the guards are: one for a
   victory that costs little, two if it costs much or can go either way, and three for a defeat. Before, two swords stood
   for anything from a sure victory to the loss of the whole army.
