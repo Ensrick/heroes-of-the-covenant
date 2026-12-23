@@ -117,6 +117,7 @@ public class LargeCreatureTests
     {
         Battle battle = Surround(Giant, Footmen, Footmen, Footmen);
         int several = 0;
+        List<double> flights = [];
         for (int number = 0; number < 10; number++)
         {
             BattlePoint[] before = [];
@@ -133,15 +134,22 @@ public class LargeCreatureTests
             several += thrown.Length > 1 ? 1 : 0;
             foreach ((int figure, _, Stagger stagger) in staggers)
             {
-                // Friends who stand behind somebody stop a part of a short flight, but not of a long one.
+                // Friends who stand behind somebody stop a part of a flight.
                 BattlePoint at = battle.Figures[figure].Position;
-                Assert.InRange(Distance(at, before[0]) - Distance(before[figure], before[0]), stagger == Stagger.Flung ? 300 : 0, 1500);
+                double away = Distance(at, before[0]) - Distance(before[figure], before[0]);
+                Assert.InRange(away, stagger == Stagger.Flung ? 200 : 0, 1500);
+                if (stagger == Stagger.Flung)
+                {
+                    flights.Add(away);
+                }
+
                 Assert.InRange(AngleBetween(at, before[figure], before[0]), 0, 35);
                 Assert.All(thrown.Where(other => other != figure), other => Assert.True(Distance(at, battle.Figures[other].Position) > Footmen.Radius, "Two of them lie in one place."));
             }
         }
 
         Assert.True(several >= 5);
+        Assert.True(flights.Average() >= 600, $"Those flung fly {flights.Average():F0} on average.");
     }
 
     [Fact]
@@ -418,7 +426,7 @@ public class LargeCreatureTests
         UnitDef giant = Giant with { Health = 12_000, Crash = Crash };
         Battle first = Fight();
         Assert.Equal(first.Hash(), Fight().Hash());
-        Assert.Equal(13697302470640270432UL, first.Hash());
+        Assert.Equal(2347680392015470246UL, first.Hash());
 
         Battle Fight()
         {
