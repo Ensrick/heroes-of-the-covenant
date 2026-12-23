@@ -910,8 +910,8 @@ normal level the careful one wins only 43 games instead of 71, which is more tha
 only attack guards who are up to half as strong as their army. Those of a temple are worth a little more now, so it has
 to wait for the first recruits. With `beginner 400 wild=60 income=4000,rivalOdds=14000 income=10000` they attack guards up
 to 60%, so the temple at once. Then the careful one wins 211 games on the easy level and loses only 71, and on the normal
-one it wins 57. The bold one wins 258 and 67. So waiting is no help: whoever follows their captains to the temple in the
-first turns does better.
+one it wins 57. The bold one wins 258 and 67. So whoever follows their captains to the temple in the first turns does
+better on the easy level, and at least not worse on the normal one.
 
 A careful beginner should lose no more than a third of the games on the easy level. With 65% of the income for the rival
 they lost 127 of these 400 games, before guards grew stronger and before the computer kept its line in battle. With
