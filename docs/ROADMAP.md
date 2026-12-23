@@ -39,8 +39,9 @@ them. The player hears what happens to them on the way and can show their ways. 
 food and gold. Followers work in the districts of towns and villages, by themselves or where the player wants them, and
 a large village can become a town. Cities come later. Of step 18, there are hamlets, whose raw goods a settlement of
 their owner works up. Of step 20, mercenaries and merchants visit every player in turn, and the campaigns report counts
-the visits of each. Patrols and legendary creatures come later. What is decided about steps 14 to 23 is told under
-[Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
+the visits of each. Patrols and legendary creatures come later. Of step 22, champions learn six skills and each has a
+specialization, both of which stand in until the designer decides. Endurance comes later. What is decided about steps 14
+to 23 is told under [Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
 [Economy](design/economy.md#local-economies), [Starting conditions](design/starts.md) and
 [Equipment](design/equipment.md).
 

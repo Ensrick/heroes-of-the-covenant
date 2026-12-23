@@ -156,11 +156,12 @@ public class ArtifactTests
     {
         MapFile map = CampaignTests.Duel(squads, [new SquadSpec("base:warlord")], distance: 6);
         MapStart third = new(map.Starts[1].Faction with { Culture = map.Starts[0].Faction.Culture }, 28, 28, map.Starts[1].Squads);
-        Campaign campaign = CampaignTests.Start(map with
+        map = map with
         {
             Starts = [.. map.Starts, third],
             Sites = [new MapSite("cave", "base:troll-cave", "Cave", Cave.X, Cave.Y, 0, [])],
-        });
+        };
+        Campaign campaign = map.StartCampaign(Content, 1, humanStart: 0);
         campaign.State.Artifacts.Clear();
         campaign.State.Artifacts.Add(new Artifact { Id = Banner, Site = "cave" });
         return campaign;

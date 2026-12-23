@@ -370,3 +370,8 @@ and maps carry their own format versions.
   places you held, how strong your strongest army was, and what will be remembered. After a defeat it says what decided
   it. From there you can read the journal, or look at the whole world without anything hidden.
 - The creatures of a strong lair now and then hold a squad or a champion captive, who joins whoever beats them.
+- Champions learn a skill with every new level: Fighting, Archery, Protection, Logistics, Scouting or Healing. The list at
+  the left and a plus on the card say who can choose, and the choice can wait. Of each skill, only the best in an army
+  counts. Every champion also has a specialization, one of the six, which they know from the day they join and can take
+  one rank further. The computer chooses too. Saves from before still open, and their champions choose now what they
+  could have learned until then.
