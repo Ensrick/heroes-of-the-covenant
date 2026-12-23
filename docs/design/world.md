@@ -447,7 +447,7 @@ one champion, or only on the march, costs about one squad.
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player, and knows only what its armies and places have seen.
-- Before a game you choose how hard it is to beat. The level changes what the same places pay it: 65% of what they pay
+- Before a game you choose how hard it is to beat. The level changes what the same places pay it: half of what they pay
   you when it is easy, as much on the normal level, and twice as much when it is hard. When it is easy, rivals also only
   attack who is clearly weaker, with 1.4 times their strength instead of nine tenths. The choice says so.
 - First it builds what earns its price within eight turns, in any town: counting houses, markets, breweries, smithies,

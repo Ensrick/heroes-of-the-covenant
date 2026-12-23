@@ -191,7 +191,7 @@ and maps carry their own format versions.
   and the list of what to do how strong a rival in sight will be once their mana is back.
 - A rival whose largest army was broken recruits squads before it builds anything that does not soon pay for itself. So
   it gets a new one a little sooner.
-- On the easy level, places pay a rival 65% of what they pay you, no longer 70%.
+- On the easy level, places pay a rival half of what they pay you, no longer 70%.
 
 ### Added
 
