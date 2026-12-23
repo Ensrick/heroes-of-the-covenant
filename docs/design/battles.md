@@ -565,8 +565,8 @@ one of the player. Captains give this order too, in automatic battles and agains
 - A change of speed only counts for squads on their way: what they gain or lose in time, as a part of what they are
   worth. So the computer hurries its own before they meet the enemy, slows those who come, and leaves those who stand or
   fight.
-- Mounted archers ride away from slower enemies who come within 4 tiles, turn as soon as nobody follows them, and shoot
-  again. They stop doing that when there is no room, or when riders as fast as they are come after them, and they do not
-  ride away from enemies who leave the field.
+- Mounted archers ride away from slower enemies who come for them and are within 4 tiles, turn once nobody follows them
+  and nobody is within 6 tiles, and shoot again. They stop doing that when there is no room, or when riders as fast as
+  they are come after them, and they do not ride away from enemies who fight somebody else or leave the field.
 - It [gives up](#when-captains-give-up) a battle that is as good as lost.
 - It does not tell shooters to [fight hand to hand](#shooting-or-hand-to-hand) yet.

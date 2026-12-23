@@ -54,23 +54,46 @@ public class BattleAiTests
         Assert.Contains(battle.Squads[0].Figures, figure => figure.ShotsLeft < 10);
     }
 
-    /// <summary>Whoever rides away from nobody does not shoot meanwhile.</summary>
+    /// <summary>Whoever rides away does not shoot meanwhile, so they turn when somebody no longer comes after them.</summary>
     [Fact]
     public void Fast_shooters_ride_no_further_than_somebody_follows()
     {
-        Battle battle = LeadByHandTests.Start([Bows with { Speed = 3300 }], [Heavy], At(12), At(15));
-        LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
+        Battle battle = LeadByHandTests.Start([Bows with { Speed = 3300 }], [Heavy], At(12), At(17));
+        LeadByHandTests.Give(battle, 1, SquadOrder.AttackSquad(0));
         BattleAi captain = new(Battle.Attacker);
-        bool hasRun = false;
+        BattleSquad shooters = battle.Squads[0];
+        while (shooters.Order.Kind != OrderKind.Move)
+        {
+            captain.Act(battle);
+            battle.Step();
+        }
+
+        LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
         for (int tick = 0; tick < 10 * Battle.TicksPerSecond; tick++)
         {
             captain.Act(battle);
             battle.Step();
-            hasRun |= battle.Squads[0].Order.Kind == OrderKind.Move;
-            Assert.InRange(battle.Squads[0].Centre.SquaredDistanceTo(battle.Squads[1].Centre), 0, 64L * BattlePoint.Tile * BattlePoint.Tile);
+            Assert.InRange(shooters.Centre.SquaredDistanceTo(battle.Squads[1].Centre), 0, 64L * BattlePoint.Tile * BattlePoint.Tile);
         }
 
-        Assert.True(hasRun);
+        Assert.NotEqual(OrderKind.Move, shooters.Order.Kind);
+    }
+
+    /// <summary>Somebody who fights others does no harm to shooters beside them, so those go on shooting.</summary>
+    [Fact]
+    public void Fast_shooters_stay_beside_enemies_who_fight_somebody_else()
+    {
+        Battle battle = LeadByHandTests.Start([Bows with { Speed = 3300 }, Heavy], [Heavy], At(14), At(18), At(17));
+        LeadByHandTests.Give(battle, 2, SquadOrder.AttackSquad(1));
+        BattleAi captain = new(Battle.Attacker);
+        for (int tick = 0; tick < 5 * Battle.TicksPerSecond; tick++)
+        {
+            captain.Act(battle);
+            battle.Step();
+            Assert.NotEqual(OrderKind.Move, battle.Squads[0].Order.Kind);
+        }
+
+        Assert.Contains(battle.Squads[0].Figures, figure => figure.ShotsLeft < 10);
     }
 
     [Fact]
@@ -177,15 +200,15 @@ public class BattleAiTests
         });
         Assert.False(battle.IsOver);
 
-        // No captain would run after them, but a player may.
+        // No captain would run after them, but a player may. Nobody gets close enough for a blow while they can shoot.
         BattleAi captain = new(Battle.Attacker);
-        while (battle.Squads[0].Order.Kind != OrderKind.Move)
+        while (battle.Squads[0].HasShotsLeft)
         {
             Assert.False(battle.IsOver);
             battle.Give(new BattleCommand(Battle.Defender, 2, SquadOrder.AttackSquad(0)));
             battle.Give(new BattleCommand(Battle.Defender, 3, SquadOrder.AttackSquad(0)));
             captain.Act(battle);
-            battle.Step();
+            Assert.DoesNotContain(battle.Step().OfType<FigureHit>(), hit => battle.SquadOf(hit.Figure).Index == 0);
         }
     }
 
