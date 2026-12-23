@@ -56,7 +56,7 @@ public class StrengthTests
         }
     }
 
-    /// <summary>Of each skill the best in the army counts, for those whom it helps. What only helps on the way does not count.</summary>
+    /// <summary>Of each skill the best in the army counts in part, for those whom it helps. What only helps on the way does not count.</summary>
     [Fact]
     public void Skills_count_for_what_they_do_in_battle()
     {
@@ -84,7 +84,8 @@ public class StrengthTests
         }
 
         int GainOf(Squad squad, SquadChange? change) =>
-            change is null ? 0 : FixedMath.ApplyBasisPoints(campaign.WorthLeftOf([squad]), Combat.GainFrom(Content.Units[squad.Unit], change));
+            change is null ? 0 : FixedMath.ApplyBasisPoints(
+                campaign.WorthLeftOf([squad]), FixedMath.ApplyBasisPoints(Combat.GainFrom(Content.Units[squad.Unit], change), Content.Rules.Pricing.Skills));
 
         void Teach(string[] one, string[] other)
         {

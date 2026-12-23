@@ -538,10 +538,19 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         {
             UnitDef unit = Content.Units[squad.Unit];
             int worth = WorthLeftOf([squad]);
-            int gain = benefits.Count == 0 ? 0 : Combat.GainFrom(unit, SquadChange.Sum(HelpFor(squad, benefits)));
-            return worth + FixedMath.ApplyBasisPoints(worth, gain) + StrengthOfKit(squad)
+            return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad)
                 + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
         });
+
+        int GainOf(Squad squad, UnitDef unit)
+        {
+            IReadOnlyList<IBenefit> own = BenefitsOf([squad]);
+            int carried = Combat.GainFrom(unit, SquadChange.Sum(HelpFor(unit, benefits.Where(IsCarried), own.Where(IsCarried))));
+            int all = Combat.GainFrom(unit, SquadChange.Sum(HelpFor(unit, benefits, own)));
+            return carried + FixedMath.ApplyBasisPoints(all - carried, Content.Rules.Pricing.Skills);
+        }
+
+        static bool IsCarried(IBenefit benefit) => benefit is ArtifactDef;
     }
 
     /// <summary>Share of its experience that a squad keeps. A lord gets more than everybody else.</summary>
