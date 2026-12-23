@@ -38,6 +38,8 @@ internal sealed partial class SmokeTest
         GameContent content = GameSession.LoadContent();
         string line = KitText.Describe(content, content.Units["base:dwarf-skirmisher"], Summary().Faction! with { Grip = Grip.Shield });
         Check(line == "Carries: axes, shields and throwing axes (+20 armour, -15% damage of blows)", $"and what a shield is good for, not \"{line}\"");
+        string free = KitText.Describe(content, Summary().Faction! with { Grip = Grip.BothHands }, isYours: true);
+        Check(free == "Both hands: without shields your infantry have 20 less armour and do 18% more damage with blows.", $"and what both hands mean, not \"{free}\"");
     }
 
     /// <summary>A pack can have other pictures for those who fight with both hands, and one sees them as soon as somebody chooses that.</summary>
@@ -160,6 +162,20 @@ internal sealed partial class SmokeTest
             float free = Reach(new LookDef());
             Check(Reach(new LookDef(Weapon: weapon, Great: true)) > free + 12, $"a great {weapon} rises above the head of whoever carries it");
             Check(Reach(new LookDef(Weapon: weapon, Great: true)) > Reach(new LookDef(Weapon: weapon)), $"a great {weapon} is larger than one for one hand");
+        }
+
+        // On cards of every size too, where nothing may cut off the point of a spear or the edge of a shield.
+        PortraitPainter painter = new();
+        foreach (Rect2 card in (Rect2[])[new(0, 0, 30, 40), new(0, 0, 44, 60), new(0, 0, 33, 76)])
+        {
+            foreach (WeaponShape weapon in ForBlows.Where(weapon => weapon.HasFamily()))
+            {
+                foreach (ShieldShape shield in Enum.GetValues<ShieldShape>())
+                {
+                    painter.Paint(new Person(new LookDef(Weapon: weapon, Shield: shield, Great: shield == ShieldShape.None, Helmet: true), gold), card, usual: 0.6f);
+                    Check(card.Grow(3.5f).Encloses(painter.Shown), $"all of a {weapon} with {shield} shows on a card, not {painter.Shown} of {card}");
+                }
+            }
         }
 
         // How far it reaches up on the screen.
