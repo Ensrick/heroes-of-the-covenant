@@ -212,8 +212,9 @@ public static class CampaignAi
         UnitDef[] creatures = wantsCreatures ? [.. ready.Where(IsCreature)] : [];
 
         // As long as many more squads fit into the leading army, another one makes it stronger than a building, if somebody can join.
-        // Whoever wants creatures builds what calls them, because they are squads as well.
-        bool needsSquads = !wantsCreatures && leading?.Squads.Count < rules.SquadsFirst && (place is not null || mercenaries.Length > 0);
+        // Whoever wants creatures first builds what calls them, if none can come yet.
+        bool lacksCreatures = wantsCreatures && !places.SelectMany(campaign.RecruitableTroops).Any(IsCreature);
+        bool needsSquads = !lacksCreatures && leading?.Squads.Count < rules.SquadsFirst && (place is not null || mercenaries.Length > 0);
 
         // Whoever joins marches off in the same turn, so the gold has to last while everybody marches and needs everything.
         int price;
