@@ -15,6 +15,7 @@
   down. Resistance uses up the momentum, until they fight on from the saddle.
 - Shooters and skirmishers have only so many shots, and can be told to shoot or to fight hand to hand, see
   [Shooting or hand to hand](#shooting-or-hand-to-hand).
+- Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
 
 **Decided, not built yet**
 
@@ -156,7 +157,8 @@
 - All get the same share, except that a lord and factions of several races learn at [their own pace](factions.md).
 - Whoever has fallen for good learns nothing, and their share is lost. A champion who is
   [carried off the field](world.md#lords) is alive and learns like the others.
-- Whoever has left the field alive was there, and learns too.
+- Whoever has left the field alive was there, and learns too. They still count, so nobody learns faster by sending others
+  away before the end.
 - What the enemy has lost is counted in gold, with levels and wounds. Everybody gets a share as if two more squads had
   been there, whose shares nobody gets, and all shares are a third larger again. So six squads together learn exactly
   as much as the enemy has lost, fewer less, and more of them more. The two numbers, two and six, are `sharing` in

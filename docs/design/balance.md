@@ -953,7 +953,31 @@ the enemy had lost. The same 200 worlds with the old rule and with the new one:
   7.9 and 6.8. With six a champion alone even learned more slowly than one with company, 5.2 and 5.9, and with one it was
   9.8 and 7.6, in 200 worlds.
 
-Whole games go on as before, because armies in them have about ten squads. The same 200 worlds again, up to turn 40:
+A champion alone gains levels the fastest, but no trick brings all of an army together more experience than to lead an
+ordinary one into battle. With `only=trick` the report tries some, in the same 200 worlds with the new rule. The
+cheapest squads are archers for 90 gold. What an army learns is what those know who are alive on turn 40, divided by the
+40 turns:
+
+| | level of the champion on turn 40 | experience of all together per turn | places beaten by then |
+|---|---|---|---|
+| a champion alone | 8.0 | 105 | 25.0 |
+| with 12 ordinary squads | 5.4 | 349 | 30.2 |
+| with one cheap squad | 6.7 | 120 | 23.1 |
+| with 12 cheap squads who fight | 5.2 | 306 | 30.4 |
+| with 12 cheap squads who only stand there | 1.6 | 53 | 9.7 |
+| with 12 cheap squads who are sent away at once | 1.6 | 52 | 9.6 |
+| alone, also against guards up to three times as strong, whenever captains expect the champion to get away | 5.6 | 87 | 12.3 |
+| the same with 12 ordinary squads | 5.3 | 337 | 30.0 |
+
+- Whoever only stands there takes a share all the same, so a champion who does all the work for twelve others stays weak
+  and finds hardly anybody to beat.
+- Guards heal, and then there is something to learn from them again. But whoever also goes for those who are too strong,
+  again and again, learns less than by looking for weaker ones, and alone 80 of 200 champions did not live until turn 40.
+- Captains lead all of these battles. A player may do better, but not by sharing in another way: however many there are,
+  all together never learn more than a third more than the enemy has lost, and a lord a quarter more than others.
+
+Whole games go on as before, because armies in them have about ten squads. The same 200 worlds again, up to turn 40.
+About half of the games are over by turn 30, and those no longer count on the later turns:
 
 | | levels on turn 10, 20, 30, 40, before | now | won and lost, before | now |
 |---|---|---|---|---|
@@ -962,6 +986,10 @@ Whole games go on as before, because armies in them have about ten squads. The s
 | a bold beginner | 2.5, 2.9, 2.0, 2.1 | 2.5, 2.9, 2.1, 1.9 | 10, 142 | 9, 143 |
 
 Whoever has no champion left counts as level 0. The beginners play against the normal level.
+
+On the easy level it changes nothing either. In 400 worlds of the report `beginner` a careful one won 120 games and lost
+185, and a bold one 161 and 165. When everybody shared exactly what the enemy had lost (`absent=0,usual=1`), it was 119
+and 199, and 161 and 169.
 
 ## Known gaps
 

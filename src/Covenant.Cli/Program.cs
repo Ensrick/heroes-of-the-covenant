@@ -50,7 +50,8 @@ const string Usage = """
                                                  is closest ("against"), what riders are worth who ride in circles before them
                                                  ("riders"), and how long that takes ("time"). Without any part it is all of them.
     covenant learning [games] [changes] ...      Report how fast armies learn: a champion alone, with 3, 6 and 12 squads who do nothing but
-                                                 look for guards whom they can beat, and everybody in whole games.
+                                                 look for guards whom they can beat, whoever tries to learn faster than that
+                                                 ("only=trick"), and everybody in whole games.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
