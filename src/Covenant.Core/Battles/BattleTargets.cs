@@ -18,8 +18,12 @@ internal sealed class BattleTargets
     /// <summary>Enemies who are this close to a squad help it.</summary>
     private const int Beside = 7 * BattlePoint.Tile / 2;
 
-    /// <summary>Whoever passes a squad closer than this has to fight it.</summary>
+    /// <summary>
+    /// Whoever passes a squad closer than this has to fight it. Whoever goes for somebody already counts it by the other number less,
+    /// and whoever is on the way around others by so much more. Otherwise they would turn back and forth between the two.
+    /// </summary>
     private const int InTheWay = 5 * BattlePoint.Tile / 2;
+    private const int Leeway = BattlePoint.Tile;
 
     /// <summary>Riders keep this far away from the enemies whom they ride around.</summary>
     private const int Around = 4 * BattlePoint.Tile;
@@ -78,9 +82,9 @@ internal sealed class BattleTargets
 
         _after = new long[_looks.Length];
         _blows = new long[_looks.Length];
-        foreach (BattleSquad squad in _ours.Where(squad => squad.Order.Kind == OrderKind.Attack))
+        foreach (BattleSquad squad in _ours)
         {
-            Join(squad, squad.Order.TargetSquad, 1);
+            Join(squad, squad.Order, 1);
         }
 
         _whims = [.. _looks.Select(_ => FixedMath.Whole + dice.Between(-_plan.Whim, _plan.Whim))];
@@ -90,17 +94,9 @@ internal sealed class BattleTargets
     /// <summary>What a squad does now that everybody fights. The others know it at once.</summary>
     public SquadOrder OrderFor(BattleSquad squad)
     {
-        if (squad.Order.Kind == OrderKind.Attack)
-        {
-            Join(squad, squad.Order.TargetSquad, -1);
-        }
-
+        Join(squad, squad.Order, -1);
         SquadOrder order = _guards.TryGetValue(squad, out (BattleSquad Protected, BattleSquad Riders) duty) ? Guard(squad, duty.Protected, duty.Riders) : Best(squad);
-        if (order.Kind == OrderKind.Attack)
-        {
-            Join(squad, order.TargetSquad, 1);
-        }
-
+        Join(squad, order, 1);
         return order;
     }
 
@@ -111,14 +107,17 @@ internal sealed class BattleTargets
         return foot.Length > 0 && Array.TrueForAll(foot, squad => KeepsAway(enemy, squad));
     }
 
-    private void Join(BattleSquad squad, int target, int sign)
+    private void Join(BattleSquad squad, SquadOrder order, int sign)
     {
-        if (_battle.Squads[target].IsActive)
+        if (order.TargetSquad >= 0 && IsAfter(order, order.TargetSquad) && _battle.Squads[order.TargetSquad].IsActive)
         {
-            _after[target] += sign * squad.Strength;
-            _blows[target] += sign * _battle.DamagePerSecond(squad, _battle.Squads[target], _looks[squad.Index].Shoots);
+            _after[order.TargetSquad] += sign * squad.Strength;
+            _blows[order.TargetSquad] += sign * _battle.DamagePerSecond(squad, _battle.Squads[order.TargetSquad], _looks[squad.Index].Shoots);
         }
     }
+
+    /// <summary>Whether somebody goes for an enemy, straight or around others.</summary>
+    private static bool IsAfter(SquadOrder order, int enemy) => order.Kind is OrderKind.Attack or OrderKind.Move && order.TargetSquad == enemy;
 
     private SquadOrder Best(BattleSquad squad)
     {
@@ -134,12 +133,14 @@ internal sealed class BattleTargets
 
             // Only now it is worth to look who stands between them.
             SquadOrder order = SquadOrder.AttackSquad(enemy.Index);
-            if (!_looks[squad.Index].Shoots && IsBlocked(squad, squad.Centre, enemy.Centre, enemy))
+            int width = !IsAfter(squad.Order, enemy.Index) ? InTheWay : squad.Order.Kind == OrderKind.Move ? InTheWay + Leeway : InTheWay - Leeway;
+            if (!_looks[squad.Index].Shoots && IsBlocked(squad.Centre, enemy.Centre, enemy, width))
             {
-                if (WayAround(squad, enemy) is { } corner)
+                // Nobody turns their back on somebody who strikes at them.
+                if (!_looks[squad.Index].IsBusy && WayAround(squad, enemy) is { } corner)
                 {
                     long longer = FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(corner)) + FixedMath.Sqrt(corner.SquaredDistanceTo(enemy.Centre)) - FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(enemy.Centre));
-                    (score, order) = (ScoreOf(squad, enemy, longer), SquadOrder.MoveTo(corner));
+                    (score, order) = (ScoreOf(squad, enemy, longer), SquadOrder.MoveTo(corner) with { TargetSquad = enemy.Index });
                 }
                 else
                 {
@@ -169,7 +170,9 @@ internal sealed class BattleTargets
     {
         Look own = _looks[squad.Index];
         Look other = _looks[enemy.Index];
-        if (!own.Shoots && KeepsAway(enemy, squad))
+
+        // Whoever strikes at riders goes on with that until they are gone.
+        if (!own.Shoots && KeepsAway(enemy, squad) && !(own.IsBusy && squad.Quarry == enemy.Index))
         {
             return 0;
         }
@@ -188,8 +191,7 @@ internal sealed class BattleTargets
 
         // Whoever will have fallen before the squad arrives needs no more enemies, as long as there is anybody else.
         score = _blows[enemy.Index] * time / 1000 >= other.Health ? score / 100 : score;
-        bool isAtIt = squad.Order == SquadOrder.AttackSquad(enemy.Index) || (squad.Order.Kind == OrderKind.Move && longer > 0);
-        score = isAtIt ? score * _plan.Stay / FixedMath.Whole : _after[enemy.Index] > (long)enemy.Strength * Enough ? score / 2 : score;
+        score = IsAfter(squad.Order, enemy.Index) ? score * _plan.Stay / FixedMath.Whole : _after[enemy.Index] > (long)enemy.Strength * Enough ? score / 2 : score;
         score = _after[enemy.Index] > 0 ? score * _plan.Together / FixedMath.Whole : score;
         return Math.Max(1, score * _whims[enemy.Index] / FixedMath.Whole);
     }
@@ -219,7 +221,7 @@ internal sealed class BattleTargets
     }
 
     /// <summary>Whether somebody who fights hand to hand stands on a straight way, close enough to stop whoever takes it.</summary>
-    private bool IsBlocked(BattleSquad squad, BattlePoint from, BattlePoint to, BattleSquad goal)
+    private bool IsBlocked(BattlePoint from, BattlePoint to, BattleSquad goal, int width = InTheWay)
     {
         long wayX = to.X - from.X;
         long wayY = to.Y - from.Y;
@@ -233,16 +235,16 @@ internal sealed class BattleTargets
 
             BattlePoint centre = enemy.Centre;
             long along = ((centre.X - from.X) * wayX) + ((centre.Y - from.Y) * wayY);
-            long across = ((centre.X - from.X) * wayY) - ((centre.Y - from.Y) * wayX);
+            long across = Math.Abs(((centre.X - from.X) * wayY) - ((centre.Y - from.Y) * wayX));
 
             // Whoever stands beside the goal protects it, but does not bar the way to it.
-            return along > 0 && along < squared && across / FixedMath.Sqrt(squared) is > -InTheWay and < InTheWay && centre.SquaredDistanceTo(goal.Centre) > (long)InTheWay * InTheWay;
+            return along > 0 && along < squared && across / FixedMath.Sqrt(squared) < width && centre.SquaredDistanceTo(goal.Centre) > (long)InTheWay * InTheWay;
         });
     }
 
     /// <summary>
     /// A point beside the enemies in the way, from which the rest of the way is free. Null for whoever is not fast enough to get
-    /// around them, or when there is no room.
+    /// around them, or when there is no room. Whoever is on the way around one side already stays on it as long as it is free.
     /// </summary>
     private BattlePoint? WayAround(BattleSquad squad, BattleSquad goal)
     {
@@ -277,14 +279,15 @@ internal sealed class BattleTargets
             return null;
         }
 
+        BattlePoint? present = squad.Order.Kind == OrderKind.Move && squad.Order.TargetSquad == goal.Index ? squad.Order.Destination : null;
         BattlePoint? best = null;
         long shortest = long.MaxValue;
         foreach ((bool isLeft, (long outermost, long along)) in ((bool, (long, long))[])[(true, between.Min()), (false, between.Max())])
         {
             long across = isLeft ? outermost - Around : outermost + Around;
             BattlePoint corner = new((int)(from.X + (((along * wayX) + (across * wayY)) / length)), (int)(from.Y + (((along * wayY) - (across * wayX)) / length)));
-            long way = from.SquaredDistanceTo(corner) + corner.SquaredDistanceTo(to);
-            if (way < shortest && _battle.Arena.IsOpen(corner) && !IsBlocked(squad, from, corner, goal) && !IsBlocked(squad, corner, to, goal))
+            long way = present?.SquaredDistanceTo(corner) ?? (from.SquaredDistanceTo(corner) + corner.SquaredDistanceTo(to));
+            if (way < shortest && _battle.Arena.IsOpen(corner) && !IsBlocked(from, corner, goal) && !IsBlocked(corner, to, goal))
             {
                 (best, shortest) = (corner, way);
             }
