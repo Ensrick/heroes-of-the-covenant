@@ -17,6 +17,9 @@ public class BattleAiTests
         Ranged = new RangedDef(150, 2000, 6500, 10, 14000, FixedMath.Whole),
     };
 
+    /// <summary>A captain who waits for an attacker. Not all of them do.</summary>
+    private static readonly BattlePlan Patient = BattlePlan.All.First(plan => !plan.GoesToMeet);
+
     [Fact]
     public void Archers_stand_behind_the_others_and_the_fastest_on_the_wings()
     {
@@ -68,7 +71,10 @@ public class BattleAiTests
         });
         Assert.False(battle.IsOver);
         PlayWhile(battle, () => !battle.Squads.Any(squad => squad.Figures.Any(figure => figure.Victim >= 0)));
-        Assert.All(battle.Squads.Take(3), squad => Assert.Equal((OrderKind.Attack, 0), (squad.Order.Kind, squad.Pace)));
+        Assert.Equal((OrderKind.Attack, 0), (battle.Squads[1].Order.Kind, battle.Squads[1].Pace));
+
+        // Riders may go around the enemies.
+        Assert.All(battle.Squads.Take(3), squad => Assert.True(squad.Order.Kind is OrderKind.Attack or OrderKind.Move && squad.Pace == 0));
     }
 
     [Fact]
@@ -85,12 +91,21 @@ public class BattleAiTests
 
             Assert.Equal(places, battle.Squads.Skip(2).Select(squad => squad.Centre));
             return true;
-        });
+        }, Patient);
         Assert.False(battle.IsOver);
 
         // They go to meet them before the first blow, and not when it is too late.
-        PlayWhile(battle, () => battle.Squads.Skip(2).Any(squad => squad.Order.Kind == OrderKind.Guard));
+        PlayWhile(battle, () => battle.Squads.Skip(2).Any(squad => squad.Order.Kind == OrderKind.Guard), Patient);
         Assert.DoesNotContain(battle.Figures, figure => figure.Victim >= 0);
+    }
+
+    /// <summary>The player cannot know whether they come.</summary>
+    [Fact]
+    public void Some_captains_go_to_meet_the_attackers()
+    {
+        Battle battle = Start([Heavy, Heavy], [Heavy, BattleTests.Riders]);
+        new BattleAi(Battle.Defender, plan: BattlePlan.All.First(plan => plan.GoesToMeet)).Act(battle);
+        Assert.All(battle.Squads.Skip(2), squad => Assert.Equal(OrderKind.Advance, squad.Order.Kind));
     }
 
     /// <summary>Whoever waited for somebody who shoots farther or more would only be shot.</summary>
@@ -106,7 +121,7 @@ public class BattleAiTests
         static bool Attacks(UnitDef[] attackers, UnitDef[] defenders)
         {
             Battle battle = Start(attackers, defenders);
-            new BattleAi(Battle.Defender).Act(battle);
+            new BattleAi(Battle.Defender, plan: Patient).Act(battle);
             return battle.Squads.Any(squad => squad.Side == Battle.Defender && squad.Order.Kind != OrderKind.Guard);
         }
     }
@@ -123,8 +138,17 @@ public class BattleAiTests
             return !battle.Squads.Take(2).Any(battle.IsNear);
         });
         Assert.False(battle.IsOver);
-        PlayWhile(battle, () => battle.Squads[0].Order.Kind != OrderKind.Move);
-        Assert.False(battle.IsOver);
+
+        // No captain would run after them, but a player may.
+        BattleAi captain = new(Battle.Attacker);
+        while (battle.Squads[0].Order.Kind != OrderKind.Move)
+        {
+            Assert.False(battle.IsOver);
+            battle.Give(new BattleCommand(Battle.Defender, 2, SquadOrder.AttackSquad(0)));
+            battle.Give(new BattleCommand(Battle.Defender, 3, SquadOrder.AttackSquad(0)));
+            captain.Act(battle);
+            battle.Step();
+        }
     }
 
     [Fact]
@@ -170,11 +194,11 @@ public class BattleAiTests
         Assert.InRange(battle.Squads.Take(2).Sum(squad => squad.Strength), 1, 200 * 2 / 3);
     }
 
-    /// <summary>Everybody goes for them, so they do not wait for the others.</summary>
+    /// <summary>Everybody goes for them, because they strike as hard as a squad. So they do not wait for the others.</summary>
     [Fact]
     public void Wounded_champions_leave_first()
     {
-        UnitDef champion = Heavy with { Id = "champion", Role = UnitRole.Champion, Figures = 1, Price = 50 };
+        UnitDef champion = Heavy with { Id = "champion", Role = UnitRole.Champion, Figures = 1, Price = 50, Melee = Heavy.Melee with { Attack = 4 * Heavy.Melee.Attack } };
         Battle battle = new(BattleTests.Rules, BattleTests.Open(), Fleeing(champion, champion, Heavy, Heavy, Heavy, Heavy), BattleTests.Setups([Heavy, Heavy, Heavy, Heavy, Heavy, Heavy]), new Rng(1));
         PlayWhile(battle, () => battle.Squads.Take(6).All(squad => squad.Order.Kind != OrderKind.Retreat));
         BattleSquad[] leaving = [.. battle.Squads.Where(squad => squad.Order.Kind == OrderKind.Retreat)];
@@ -194,9 +218,9 @@ public class BattleAiTests
     private static Battle Start(UnitDef[] attackers, UnitDef[] defenders) =>
         new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups(attackers), BattleTests.Setups(defenders), new Rng(1));
 
-    private static List<BattleEvent> PlayWhile(Battle battle, Func<bool> isGoingOn)
+    private static List<BattleEvent> PlayWhile(Battle battle, Func<bool> isGoingOn, BattlePlan? plan = null)
     {
-        BattleAi[] players = [new(Battle.Attacker), new(Battle.Defender)];
+        BattleAi[] players = [new(Battle.Attacker, plan: plan), new(Battle.Defender, plan: plan)];
         List<BattleEvent> events = [];
         while (isGoingOn() && !battle.IsOver)
         {

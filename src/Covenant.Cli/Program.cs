@@ -46,6 +46,9 @@ const string Usage = """
     covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
                                                  how often computer players choose them. The parts are duels, levels, none,
                                                  only, never, own, pace and rush. Without any it is all, which takes hours.
+    covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever
+                                                 is closest ("against"), what riders are worth who ride in circles before them
+                                                 ("riders"), and how long that takes ("time"). Without any part it is all of them.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
@@ -72,6 +75,7 @@ try
         ["forecasts", .. string[] rest] => Foresee(rest),
         ["orders", .. string[] rest] => LeadByHand(rest),
         ["skills", .. string[] rest] => PlayWithSkills(rest),
+        ["captains", .. string[] rest] => TestCaptains(rest),
         ["scale", .. string[] rest] => Scale(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
         _ => Fail(Usage),
@@ -381,6 +385,13 @@ static int LeadByHand(string[] options)
 static int Crowds(string[] options)
 {
     new CrowdReport(ContentLoader.Load(OrAll())).Print(options.Length > 0 ? int.Parse(options[0]) : 100);
+    return 0;
+}
+
+static int TestCaptains(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new CaptainReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 800, [.. options.Skip(1)]);
     return 0;
 }
 

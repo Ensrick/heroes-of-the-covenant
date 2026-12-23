@@ -8,7 +8,12 @@ namespace Covenant.Core.Battles;
 /// Picks targets for one side, and gives up a battle that is as good as lost. It only issues orders a player could issue. It does
 /// not tell shooters to fight hand to hand yet, and leaves them as the player told them when it takes over.
 /// </summary>
-public sealed class BattleAi(int side)
+/// <param name="choice">
+/// Somebody else's way to choose the enemy whom a squad goes for, or -1 for nobody. Only reports use it, to measure the captains
+/// against others.
+/// </param>
+/// <param name="plan">What the captain prefers. Null for what the seed of the battle says.</param>
+public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = null, BattlePlan? plan = null)
 {
     private const int ThinkTicks = Battle.TicksPerSecond / 2;
 
@@ -60,7 +65,13 @@ public sealed class BattleAi(int side)
         }
 
         long share = HasFought(battle) ? ShareOf(battle) : long.MaxValue;
-        BattleLine line = new(battle, side, battle.Squads.Where(squad => squad.Side == side && IsFighting(squad)));
+        BattleSquad[] ours = [.. battle.Squads.Where(squad => squad.Side == side && IsFighting(squad))];
+        Rng dice = battle.DiceOfCaptain(side);
+        int drawn = dice.Next(BattlePlan.All.Count);
+        BattlePlan own = plan ?? BattlePlan.All[drawn];
+        int aside = dice.Between(-1, 1) * own.Aside;
+        BattleTargets? targets = choice is null ? new(battle, side, own, ours, dice) : null;
+        BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, targets is null ? 0 : aside, goesToMeet: targets is not null && own.GoesToMeet);
         foreach (BattleSquad squad in battle.Squads)
         {
             if (squad.Side != side || !IsFighting(squad))
@@ -68,7 +79,7 @@ public sealed class BattleAi(int side)
                 continue;
             }
 
-            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share) ? SquadOrder.Retreat : Decide(battle, squad, line);
+            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share) ? SquadOrder.Retreat : Decide(battle, squad, line, targets);
             int pace = order.Kind == OrderKind.Advance ? line.PaceOf(squad) : 0;
             if (squad.Order != order || squad.Pace != pace)
             {
@@ -154,7 +165,7 @@ public sealed class BattleAi(int side)
 
     private static bool IsFighting(BattleSquad squad) => squad.IsActive && squad.Order.Kind != OrderKind.Retreat;
 
-    private static SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line)
+    private SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line, BattleTargets? targets)
     {
         if (squad.CastingMs > 0)
         {
@@ -172,7 +183,7 @@ public sealed class BattleAi(int side)
             return SquadOrder.Guard;
         }
 
-        if (squad.Order.Kind == OrderKind.Move)
+        if (squad.Order.Kind == OrderKind.Move && (choice is not null || !line.IsOpen || (squad.HasShotsLeft && !squad.FightsHandToHand)))
         {
             return squad.Order;
         }
@@ -187,7 +198,12 @@ public sealed class BattleAi(int side)
             return together;
         }
 
-        int target = BestTarget(battle, squad);
+        if (targets is not null)
+        {
+            return targets.OrderFor(squad);
+        }
+
+        int target = choice!(battle, squad);
         return target < 0 ? SquadOrder.Guard : SquadOrder.AttackSquad(target);
     }
 
@@ -327,32 +343,5 @@ public sealed class BattleAi(int side)
         return Distance(refuge) > 4L * Danger * Danger ? refuge : null;
 
         long Distance(BattlePoint point) => enemies.Min(enemy => point.SquaredDistanceTo(enemy.Centre));
-    }
-
-    /// <summary>Near enemies first, with a pull towards favourable fights and the current target.</summary>
-    private static int BestTarget(Battle battle, BattleSquad squad)
-    {
-        BattlePoint centre = squad.Centre;
-        long best = long.MaxValue;
-        int found = -1;
-        foreach (BattleSquad enemy in battle.Squads)
-        {
-            if (enemy.Side == squad.Side || !enemy.IsActive)
-            {
-                continue;
-            }
-
-            long score = FixedMath.Sqrt(centre.SquaredDistanceTo(enemy.Centre));
-            score = squad.Unit.StrongAgainst.Contains(enemy.Unit.Role) ? score * 2 / 3 : score;
-            score = squad.Unit.Charge is not null && enemy.Unit.Braces ? score * 2 : score;
-            score = squad.Order == SquadOrder.AttackSquad(enemy.Index) ? score * 3 / 4 : score;
-            if (score < best)
-            {
-                best = score;
-                found = enemy.Index;
-            }
-        }
-
-        return found;
     }
 }

@@ -112,10 +112,13 @@ public sealed partial class Battle
         }
 
         BattleSquad squad = _squadOfFigure[figure.Id];
-        BattleSquad others = _squadOfFigure[figure.Victim];
-        long reach = squad.Unit.Melee.Reach + squad.Unit.Radius + others.Unit.Radius;
-        bool isClose = figure.Position.SquaredDistanceTo(_figures[figure.Victim].Position) <= reach * reach;
-        return squad.Unit.Ranged is { } ranged && !squad.FightsHandToHand && !isClose
+        return DamageOfOne(squad, _squadOfFigure[figure.Victim], squad.Unit.Ranged is not null && !squad.FightsHandToHand && !IsInReach(figure, _figures[figure.Victim]));
+    }
+
+    /// <summary>The same for one figure of a squad, whoever it fights.</summary>
+    private long DamageOfOne(BattleSquad squad, BattleSquad others, bool shoots)
+    {
+        return shoots && squad.Unit.Ranged is { } ranged
             ? DamageOf(squad.RangedAttack, HitKind.Shot) * 1000 * ranged.Accuracy / FixedMath.Whole / squad.RangedInterval
             : DamageOf(squad.MeleeAttack, HitKind.Blow) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.MeleeInterval;
 
