@@ -1459,10 +1459,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await SendToArmy(rival.Position);
         await Choose("Automatic");
         Check(player.Lord is null && !session.HumanArmies.Any() && !session.IsOver, "the game goes on without the lord, and even without an army");
+        Check(SaidInDialog("Recruit a champion in one of your towns, who can then become your lord."), $"the window says how to get a new lord, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("lord-fallen");
         await Choose("Continue");
         Check(!ButtonsNamed("Choose a lord").Any(), "nobody is left who could be the new lord");
         await Photograph("no-army");
+        await LookForAChampion(session);
         await SaveAndLoad();
 
         session = main.Session!;
@@ -1475,7 +1477,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Arrange(session, () => session.HumanArmies.Single().Squads.Add(heir));
         await Press(Key.Tab);
         await Photograph("no-lord");
-        await Choose("Choose a lord");
+        Check(main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Order) is { Text: "Choose a lord", Detail: "You have no lord" }, "the list says first that a champion could lead");
+        await Pick("Choose a lord", nth: 1);
+        Check(ButtonsNamed("Captain, level 3").Any(), "its row asks who");
+        await Press(Key.Escape);
+
+        // The button in the top line does the same, and the line does not grow with it.
+        Check(ButtonsNamed("Choose a lord").First().GetGlobalRect().End.Y < 40 && main.Panels.First().Size.Y < 50, "the button for it fits into the top line");
+        await Pick("Choose a lord");
         await Photograph("choose-lord");
         await Choose("Captain, level 3");
         Check(player.Lord == heir.Id && !ButtonsNamed("Choose a lord").Any(), "a champion can take the place of the fallen lord");

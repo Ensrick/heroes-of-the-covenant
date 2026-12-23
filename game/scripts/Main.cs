@@ -1502,11 +1502,12 @@ public partial class Main : Node
     private bool CanBuildAt(Site site) =>
         !site.HasBuilt && _session.View.OffersAt(site).Any(building => building.Price <= _session.View.State.Players[_session.HumanPlayer].Gold);
 
-    private bool CanRecruitAt(Site site)
+    /// <param name="who">Who of them counts. Everybody without it.</param>
+    private bool CanRecruitAt(Site site, Func<UnitDef, bool>? who = null)
     {
         PlayerView view = _session.View;
         return view.RecruitsLeftAt(site) > 0 && view.CanGatherAt(site)
-            && view.TroopsReadyAt(site).Any(unit => view.PriceAt(site, unit) <= view.State.Players[_session.HumanPlayer].Gold);
+            && view.TroopsReadyAt(site).Any(unit => (who is null || who(unit)) && view.PriceAt(site, unit) <= view.State.Players[_session.HumanPlayer].Gold);
     }
 
     private IEnumerable<string> DescribeFinds(CommandResult result) =>

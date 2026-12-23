@@ -66,6 +66,11 @@ public partial class Main
             yield return victory;
         }
 
+        if (FindALordLater() is { } leader)
+        {
+            yield return leader;
+        }
+
         Site[] prey = [.. EasyPrey(others, out bool isCertain)];
         if (isCertain && prey.Length == 0 && Array.Find(others, site => site != capital && _world.DangerAt(site.Position) != Danger.None) is { } strong)
         {

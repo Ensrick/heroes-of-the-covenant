@@ -101,6 +101,29 @@ internal sealed partial class SmokeTest
         Settings.AsksBeforeEndTurn = asked;
     }
 
+    /// <summary>Without a lord and without a champion, the list leads to the next one: now, or once there is gold for it.</summary>
+    private async Task LookForAChampion(GameSession session)
+    {
+        Player player = session.Truth.State.Players[session.HumanPlayer];
+        Site capital = session.HumanPlaces.Single();
+        (int gold, player.Gold) = (player.Gold, 1000);
+        session.RenewView();
+        await LookAt(capital);
+        Check(Row() is { Kind: TurnRowKind.Order, Detail: "You have no lord" } && main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Order) == Row(), "the first thing to do is to recruit a champion");
+        await Pick(Row().Text);
+        Check(WordsInDialog().Contains($"Recruit: {capital.Name}") && ButtonNamed("Warrior") is { Disabled: false }, "a click shows the champions who can join");
+        await Press(Key.Escape);
+        player.Gold = 0;
+        session.RenewView();
+        await LookAt(capital);
+        Check(Row().Kind == TurnRowKind.Goal && !main.TurnList.Rows.Any(row => row.Kind == TurnRowKind.Order), "without gold for one it is a goal, and nothing is left to do in this turn");
+        player.Gold = gold;
+        session.RenewView();
+        await LookAt(capital);
+
+        TurnRow Row() => main.TurnList.Rows.Single(row => row.Text == "Recruit a champion");
+    }
+
     /// <summary>Both lines of a row in the list at the left can be read to their ends. What matters most is often at the end.</summary>
     private void CheckNewsInTheList(string text, string detail)
     {

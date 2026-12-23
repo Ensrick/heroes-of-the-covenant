@@ -60,7 +60,11 @@ public partial class Main
     /// <summary>What the player can still do in this turn.</summary>
     private IEnumerable<TurnRow> Orders()
     {
-        PlayerView view = _session.View;
+        if (FindALord() is { } first)
+        {
+            yield return first;
+        }
+
         foreach (Army army in _session.HumanArmies.Where(IsIdle))
         {
             yield return new TurnRow(TurnRowKind.Order, $"Move: {NameOf(army)}", "This army can still go somewhere. Press S if it should stay where it is.", () => ShowArmy(army));
