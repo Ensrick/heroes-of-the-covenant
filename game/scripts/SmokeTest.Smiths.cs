@@ -29,7 +29,7 @@ internal sealed partial class SmokeTest
         const string ToBuild = "Better weapons and armour";
 
         // Without a smith there is no button for them, and the list knows what to build.
-        Arrange(session, () => player.Gold = 5000);
+        Arrange(session, () => (player.Gold, army.Position) = (5000, StepsFrom(session.Truth, capital.Position).First()));
         await LookAt(capital);
         Check(!ButtonsNamed("Equip").Any() && !SmithRows().Any() && main.TurnList.Rows[^1].Text == ToBuild && main.TurnList.Rows[^1].Detail == "Build: Smithy",
             $"the last goal in the list is a smithy: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Detail}"))}\"");
@@ -48,7 +48,6 @@ internal sealed partial class SmokeTest
         {
             army.Squads.RemoveRange(1, army.Squads.Count - 1);
             army.Squads.AddRange(ManySquads.Select((unit, number) => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1 + (number % 3))));
-            army.Position = StepsFrom(session.Truth, capital.Position).First();
         });
         await LookAt(capital.Position);
         await SendTo(capital.Position);
