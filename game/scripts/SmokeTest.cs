@@ -2501,16 +2501,26 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await RunUntil(view, () => view.Effects.Spikes.Any(spike => spike.Age is > 0.05f and < 0.3f));
         await Photograph("critical");
 
-        // Three at once on the same enemy, and one can still read all of them.
-        int[] standing = [.. view.Battle.Figures.Where(figure => figure.IsAlive).Select(figure => figure.Id)];
-        for (int blow = 0; blow < 3; blow++)
-        {
-            view.ShowCritical(standing[0], 200 + blow);
-        }
+        // Three at once on somebody with nobody else's around, and one can still read all of them.
+        int victim = view.Battle.Figures.First(figure => figure.IsAlive).Id;
+        view.Effects.Forget(_ => true);
+        ShowCriticals(3);
+        Check(view.Effects.Spikes.Count() == 3, "the damage of three critical hits on the same enemy stands side by side");
 
-        Rect2[] numbers = [.. view.Effects.Spikes.TakeLast(3).Select(view.RoomOf)];
-        Check(numbers.Length == 3 && !numbers[0].Intersects(numbers[1]) && !numbers[0].Intersects(numbers[2]) && !numbers[1].Intersects(numbers[2]), "the damage of three critical hits on the same enemy stands side by side");
+        // In a crowd there is no room for all of them, and then the newest one counts.
+        ShowCriticals(12);
+        Check(view.Effects.Spikes.Last().Damage == 211, "the damage of the last critical hit shows even if there is no room left for it");
         Settings.BattleSpeed = before;
+
+        void ShowCriticals(int blows)
+        {
+            for (int blow = 0; blow < blows; blow++)
+            {
+                view.ShowCritical(victim, 200 + blow);
+                Rect2[] numbers = [.. view.Effects.Spikes.Select(view.RoomOf)];
+                Check(!numbers.Where((number, index) => numbers.Skip(index + 1).Any(other => other.Intersects(number))).Any(), $"no damage of a critical hit covers another one after {blow + 1} of them");
+            }
+        }
     }
 
     /// <summary>

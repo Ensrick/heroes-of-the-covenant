@@ -1056,9 +1056,19 @@ public partial class BattleView : Node2D
         _marks.DrawString(font, at, TextOf(spike.Damage), fontSize: TellingSize, modulate: new Color(Colors.Gold, strength));
     }
 
-    /// <summary>The damage of a critical hit stands where nothing else does.</summary>
-    internal void ShowCritical(int figure, int damage) =>
-        _effects.Tell(_actors[figure], damage, FreePlaceFor(BattleEffects.HeadOf(_actors[figure]), damage));
+    /// <summary>The damage of a critical hit stands where no other does. If there is no room at all, the older ones above the victim go.</summary>
+    internal void ShowCritical(int figure, int damage)
+    {
+        Vector3 head = BattleEffects.HeadOf(_actors[figure]);
+        Vector2? aside = FreePlaceFor(head, damage);
+        if (aside is null)
+        {
+            Rect2 room = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0));
+            _effects.Forget(spike => RoomOf(spike).Intersects(room));
+        }
+
+        _effects.Tell(_actors[figure], damage, aside ?? Vector2.Zero);
+    }
 
     private static string TextOf(int damage) => $"{damage}!";
 
@@ -1071,7 +1081,8 @@ public partial class BattleView : Node2D
     }
 
     /// <summary>In a close fight several critical hits land next to each other. Each new number stands beside or above those that are still there.</summary>
-    private Vector2 FreePlaceFor(Vector3 head, int damage)
+    /// <returns>How far from the head of the victim, or null if everything close to it is taken.</returns>
+    private Vector2? FreePlaceFor(Vector3 head, int damage)
     {
         Rect2[] taken = [.. _effects.Spikes.Select(RoomOf), .. _effects.Tellings.Select(RoomOf)];
         Vector2 step = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0)).Size + new Vector2(8, 0);
@@ -1089,7 +1100,7 @@ public partial class BattleView : Node2D
             }
         }
 
-        return Vector2.Zero;
+        return null;
     }
 
     /// <summary>The left end of the line on which it stands in the beginning.</summary>
