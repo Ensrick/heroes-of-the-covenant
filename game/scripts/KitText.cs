@@ -1,4 +1,5 @@
 using Covenant.Core.Definitions;
+using Godot;
 
 namespace Covenant.Game;
 
@@ -33,7 +34,19 @@ internal static class KitText
         string whose = isYours ? "your" : "their";
         return content.Rules.Equipment.Shield is not { } shield ? string.Empty
             : faction.Grip == Grip.Shield ? $"Shields: {whose} infantry {EffectText.Does(shield)}."
-            : $"Both hands: behind shields {whose} infantry would {EffectText.Does(shield)}.";
+            : $"Both hands: without shields {whose} infantry {EffectText.Does(Without(shield))}.";
+    }
+
+    /// <summary>
+    /// What it means not to have something, for whoever compares: 15% less damage with it is 18% more without it. In whole percent,
+    /// because the exact numbers also depend on what else changes a squad.
+    /// </summary>
+    private static SquadChange Without(SquadChange change)
+    {
+        int attack = Back(change.Attack);
+        return new SquadChange(Back(change.Speed), attack, -change.Armour, Back(change.Interval), Back(change.Range), Back(change.Attack + change.Blows) - attack);
+
+        static int Back(int share) => 100 * Mathf.RoundToInt((1_000_000f / Math.Max(1, 10_000 + share)) - 100);
     }
 
     private static string Several(WeaponShape weapon) => weapon switch

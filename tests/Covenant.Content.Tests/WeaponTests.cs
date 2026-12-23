@@ -70,6 +70,27 @@ public sealed class WeaponTests : IDisposable
     public void Those_who_serve_nobody_look_as_their_unit_says() =>
         Assert.All(Content.Units.Values, unit => Assert.Equal(unit.Look, Content.LookOf(unit, owner: null)));
 
+    /// <summary>A pack can say of a unit that it has the choice, and nothing about a shield, or that it is no ordinary soldier.</summary>
+    [Theory]
+    [InlineData("""{ "weapon": "axe" }""", ShieldShape.Round)]
+    [InlineData("""{ "weapon": "axe", "great": true }""", ShieldShape.Round)]
+    [InlineData("""{ "weapon": "axe", "shield": "oval" }""", ShieldShape.Oval)]
+    public void Whoever_fights_behind_a_shield_has_one_to_see_and_nobody_has_it_with_a_great_weapon(string look, ShieldShape usual)
+    {
+        Write("units/guards.json", $$"""
+            [{ "id": "mod:guard", "name": "Guard", "role": "infantry", "price": 100, "figures": 4, "health": 800, "armour": 0,
+               "melee": { "attack": 100, "intervalMs": 1000, "reach": 450, "accuracy": 9000 }, "ranged": null, "speed": 2000, "radius": 350, "mass": 80, "march": 600,
+               "strongAgainst": [], "look": {{look}}, "arms": { "hands": true }, "glyph": "Gu" }]
+            """);
+        GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
+        UnitDef guard = content.Units["mod:guard"];
+        Assert.Equal((usual, false, 1), Seen(null));
+        Assert.Equal((content.Cultures["base:medieval-european"].Shield, false, 1), Seen(Of("base:human", "base:medieval-european", Grip.Shield)));
+        Assert.Equal((ShieldShape.None, true, 0), Seen(Of("base:human", "base:medieval-european", Grip.BothHands)));
+
+        (ShieldShape?, bool, int) Seen(FactionDef? owner) => (content.LookOf(guard, owner).Shield, content.LookOf(guard, owner).Great, content.KitChangesOf(guard, owner).Count);
+    }
+
     /// <summary>One sees who leads whom. Whoever fights with a staff or a dagger keeps that.</summary>
     [Fact]
     public void Captains_carry_what_their_infantry_carries()

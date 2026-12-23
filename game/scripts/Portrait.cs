@@ -88,17 +88,17 @@ internal sealed class PortraitPainter
         float high = -Ground.ToView(0, 0, FigureModel.HeightOf(look)).Y;
         float wide = Ground.Unit * (isLong ? Length : 0.9f) * (look.Mount is null ? look.Size / 10000f : 1);
         bool hasShield = !isLong && look.Shield != ShieldShape.None;
-        bool isGreat = !isLong && look.Great && look.Weapon != WeaponShape.Spear;
-        FigurePose pose = new() { Facing = isLong ? LongFacing : hasShield ? ShieldFacing : isGreat ? GreatFacing : Facing, Shoots = look.Shot != WeaponShape.None };
+        bool isGreat = !isLong && look.Great;
+        FigurePose pose = new() { Facing = isLong ? LongFacing : hasShield ? ShieldFacing : isGreat && look.Weapon != WeaponShape.Spear ? GreatFacing : Facing, Shoots = look.Shot != WeaponShape.None };
         (float aside, float spare) = (0, 0);
         if (person.Still is null && (hasShield || isGreat))
         {
-            // They reach out at one side, so the middle of the picture is not where the feet are.
+            // They reach out at one side, so the middle of the picture is not where the feet are. Spears end high above the head.
             _brush.Clear();
             _brush.Move(Vector2.Zero, 1);
             _figures.Draw(look, pose, Vector2.Zero, person.Cloth);
             Rect2 all = _brush.BoundsOf((0, _brush.Mark));
-            (aside, spare, wide, high) = (-all.GetCenter().X, Spare, all.Size.X, isGreat ? Math.Max(high, -all.Position.Y) : high);
+            (aside, spare, wide, high) = (-all.GetCenter().X, Spare, all.Size.X, Math.Max(high, -all.Position.Y));
         }
 
         float scale = Math.Min(usual, Math.Min((box.Size.Y + spare) / (high + 8), (box.Size.X + (2 * spare)) / wide));
