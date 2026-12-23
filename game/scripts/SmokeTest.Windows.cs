@@ -110,6 +110,9 @@ internal sealed partial class SmokeTest
         await Press(Key.Escape);
         await WithTheLargestText(async () =>
         {
+            // The path on show ends below the window, and what the map says about it would lie half below it.
+            await ClickOn(TempleOf(session).Position, above: 28, MouseButton.Right);
+            Check(main.World.GoalNote is not null && main.World.Plates.Count > 0, "a path to the temple shows, with a plate at its end");
             await Press(Key.Space);
             await Photograph("large-end-turn");
             CheckItCoversNothing();

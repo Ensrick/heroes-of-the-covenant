@@ -67,9 +67,9 @@ town, Esc leaves. Battle: click a squad or drag a box to select, right-click to 
 walk, H tells the selected squads to hold their place, F swaps the weapons of the selected shooters to fight hand to
 hand or to shoot again, 1 to 9 aim the spells of a selected caster, C lets selected champions choose spells alone or
 stops that, Space pauses. The view moves as on the world map, but the right button gives orders, so the middle one drags
-it, and Home shows everybody. The buttons above the orders explain themselves with their keys. Esc opens the menu during
-your turn and in battle, with the options, and F1 shows all of these controls. The game fills the screen as a window
-without a frame, and F11 or Alt+Enter switches to an ordinary window and back.
+it, and Home shows everybody. The buttons above the orders explain themselves with their keys. Esc or the button at the
+upper right opens the menu during your turn and in battle, with the options, and F1 shows all of these controls. The game
+fills the screen as a window without a frame, and F11 or Alt+Enter switches to an ordinary window and back.
 
 ## How it is built
 
