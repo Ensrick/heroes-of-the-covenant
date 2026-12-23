@@ -120,6 +120,9 @@
   game, or an old one that was loaded with F9, takes the place of another one in that file only from its next turn on, or
   when the player says so. A game that only tries a map from the editor never does. When a game is over, its file goes
   away.
+- No save is lost without a copy. Whenever a game takes the place of another one, or of a save that this version cannot
+  read, that one is copied into the folder `older` beside the saves. The first start of a new build copies both files
+  as well. The last five copies of each stay.
 - Nobody can save in the middle of a battle or while the others move. Whoever opens the menu then reads from which turn
   the last save is. If a save fails, the game goes on. Only whoever wants to save and quit is asked what to do.
 - Armies join by moving onto each other, if there is room for everyone.

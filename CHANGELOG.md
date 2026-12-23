@@ -217,6 +217,9 @@ and maps carry their own format versions.
 - Celtic troops do 5% more damage instead of 6%, so that no culture is better than the others.
 - Every build keeps its .NET files beside the program, so two builds can run at the same time. Before, all of them shared
   one folder, and a build that started could delete files of another one that ran.
+- A saved game no longer gets lost when another one takes its place, or when a new build cannot read it. The game keeps
+  copies of the last five in the folder `older` beside the saves, and also copies both saves when a new build starts for
+  the first time. `covenant save <file>` checks if a save can be loaded and played on.
 
 ### Added
 
