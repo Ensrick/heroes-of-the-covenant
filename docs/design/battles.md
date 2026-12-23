@@ -270,7 +270,7 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - Whoever is swarmed gives ground, but by steps. With three enemies in reach for everybody of their own side there,
   themselves included, they step back every two seconds, 0.3 tiles for a man, with the face to the enemy, and strike on.
   Nobody does that for enemies who are much lighter, or when told to hold, and nobody can who is surrounded or has
-  somebody behind them. Three or four squads take half a tile to a tile from a lone warrior in ten seconds.
+  somebody behind them. Three or four squads take up to about a tile from a lone warrior in ten seconds.
 - Bodies only slow whoever was sent somewhere and never stop them. So squads never jam, friends pass each other,
   everybody arrives, and whoever is surrounded can still retreat.
 - Charges and whatever [force](#force-and-poise) does to somebody stay as they are: riders ride people down, and giants
