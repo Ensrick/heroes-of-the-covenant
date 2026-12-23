@@ -396,3 +396,7 @@ and maps carry their own format versions.
 - A report measures how far simple ways to lead a battle by hand get against the computer.
 - When you attack and then only wait, a line over the field warns you before the battle ends undecided, and the window
   after it says why nobody has won.
+- The game has an icon, and a sign that shows while it opens a saved game or makes a world. Large content packs are read
+  in less than a quarter of the time, and content that has been read once is not read again until the game ends.
+- When another program moves the window while the game fills the screen, all of it still shows, and going back to a
+  window gives it the usual frame.
