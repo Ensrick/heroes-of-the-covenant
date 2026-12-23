@@ -110,6 +110,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LeaveTheLordBehind();
         await RuleOtherPeople();
         await SendFollowersByHand();
+        await ReadWhatIsMissing(string.Empty);
         await LeadThePeopleOfATown(string.Empty);
         await SendFollowersToWork(string.Empty);
         await LetAVillageGrow(string.Empty);
@@ -657,7 +658,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Recruit");
         await Photograph("temple-recruit");
         IReadOnlyList<UnitDef> creatures = campaign.RecruitsAt(temple);
-        Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(unit.Name) is { Disabled: true } button
+        Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(unit.Name) is ChoiceButton { State: ChoiceState.Locked } button
             && button.Text.Contains($"\nneeds {session.Content.Buildings[unit.Building!].Name}\nin a town of yours (Mages' guild)\n", StringComparison.Ordinal)), "the creatures of a temple wait for a building of the mages' guild, and read where it stands");
         Check(WordsInDialog().Any(text => text.Contains("comes once the Mages' tower and the Summoning circle stand in a town of yours", StringComparison.Ordinal)), "the window says what to build for the first of them");
         Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed("Warrior").Any(), "neither soldiers nor champions join at a temple");
@@ -1008,7 +1009,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         UnitDef recruit = campaign.RecruitableTroops(capital).First(unit => unit.TakesFollower);
         UnitDef later = campaign.RecruitsAt(capital).First(unit => !campaign.RecruitableTroops(capital).Contains(unit) && unit.Building is not null);
-        Check(ButtonNamed(later.Name) is { Disabled: true } waiting && waiting.Text.Contains($"\nneeds {session.Content.Buildings[later.Building!].Name}\n", StringComparison.Ordinal),
+        Check(ButtonNamed(later.Name) is ChoiceButton { State: ChoiceState.Locked } waiting && waiting.Text.Contains($"\nneeds {session.Content.Buildings[later.Building!].Name}\n", StringComparison.Ordinal),
             "whoever cannot join yet says what has to be built for them");
         Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !main.TownScreen.Strip.GetVScrollBar().Visible, "on a large screen nobody has to scroll to see all recruits");
         (int gold, int followers, int squads, int price) = (player.Gold, capital.Followers, army.Squads.Count, campaign.PriceAt(capital, recruit));
@@ -2049,6 +2050,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.TownScreen.Town is { } next && next.Id == main.Place?.Id, "P goes to the next town");
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && !main.Dialog.Visible, "Esc leaves the town, and does not open the menu");
+        await ReadWhatIsMissing("large-");
         await LeadThePeopleOfATown("large-");
         await SendFollowersToWork("large-");
         await LetAVillageGrow("large-");

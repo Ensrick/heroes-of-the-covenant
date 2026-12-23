@@ -168,7 +168,7 @@ internal sealed partial class SmokeTest
         Check(!main.TurnList.Rows.Any(row => row.Text == Creatures) && session.View.RecruitableTroops(temple).Count > 0, "once somebody can join, the list has done its work");
         await LookAt(temple);
         await Choose("Recruit");
-        Check(WordsInDialog().Any(text => text.EndsWith("Only magical creatures come here.", StringComparison.Ordinal)) && ButtonNamed("Lion") is { Disabled: false }, "the first creature can join at the temple");
+        Check(WordsInDialog().Any(text => text.Contains("Only magical creatures come here.", StringComparison.Ordinal) && !text.Contains(" comes once ", StringComparison.Ordinal)) && ButtonNamed("Lion") is { Disabled: false }, "the first creature can join at the temple");
         await Photograph("temple-creature");
         await Choose("Back");
     }

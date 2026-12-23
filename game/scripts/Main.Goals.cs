@@ -146,7 +146,7 @@ public partial class Main
     /// <param name="town">Null when it does not matter in which town something stands.</param>
     private List<BuildingDef> StillToBuild(UnitDef unit, Site? town = null) =>
     [
-        .. _session.Content.WayTo(_session.Content.Buildings[unit.Building!])
+        .. _session.Content.WayTo(BuildingFor(unit)!)
             .Where(building => !(town is not null ? [town] : _session.HumanPlaces).Any(site => site.Buildings.Contains(building.Id))),
     ];
 
@@ -180,7 +180,7 @@ public partial class Main
             {
                 OpenPlace(town);
                 EnterTown();
-                _townScreen.Choose(goal.District);
+                _townScreen.PointAt(next);
             })
         {
             Detail = next == goal ? $"Build: {goal.Name}" : $"{next.Name}, {(way.Count == 2 ? "then" : "later")} {goal.Name}",
@@ -190,9 +190,7 @@ public partial class Main
     /// <summary>What a recruit waits for at a place of the player. Few come to a temple, so there is room to say where that has to stand.</summary>
     private string MissingFor(Site place, UnitDef unit)
     {
-        // Any building of a guild is enough for its champion, and the first one is what the town offers to build.
-        BuildingDef? building = unit.Building is { } id ? _session.Content.Buildings[id]
-            : _session.Content.Buildings.Values.Where(house => house.District == unit.District).OrderBy(house => house.Tier).ThenBy(house => house.Id, StringComparer.Ordinal).FirstOrDefault();
+        BuildingDef? building = BuildingFor(unit);
         string district = _session.Content.Districts[building?.District ?? unit.District!].Name;
         return $"needs {building?.Name ?? $"the {district}"}"
             + (_session.View.PlaceOf(place).Kind != PlaceKind.Temple ? string.Empty : building is null ? "\nin a town of yours" : $"\nin a town of yours ({district})");

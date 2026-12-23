@@ -1,0 +1,89 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>Cards and windows that say what is missing, what something costs, and where it goes on.</summary>
+internal sealed partial class SmokeTest
+{
+    /// <param name="pictures">What the names of the pictures begin with.</param>
+    private async Task ReadWhatIsMissing(string pictures)
+    {
+        await FollowTheDarkCards(pictures);
+    }
+
+    /// <summary>
+    /// The dark card of a recruit leads to the building that they need, or to the first one that has to stand before it: in the
+    /// town itself, from the window on the map, and from a village, whose recruits need a building in a town.
+    /// </summary>
+    private async Task FollowTheDarkCards(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        Site capital = session.HumanPlaces.Single();
+        Site village = campaign.State.Sites.First(site => campaign.PlaceOf(site).Kind == PlaceKind.Village);
+        Site small = new() { Id = "small-town", Place = "base:town", Name = "Small town", Position = StepsFrom(campaign, capital.Position).First(), Owner = session.HumanPlayer, Guards = [], Buildings = [] };
+        Arrange(session, () =>
+        {
+            village.Owner = session.HumanPlayer;
+            village.Guards.Clear();
+        });
+        BuildingDef lodge = session.Content.Buildings["base:rangers-lodge"];
+        BuildingDef circle = session.Content.Buildings["base:great-circle"];
+        BuildingDef tower = session.Content.Buildings["base:mages-tower"];
+        UnitDef shooter = campaign.RecruitsAt(capital).First(unit => unit.Building == lodge.Id);
+        UnitDef creature = campaign.RecruitsAt(capital).First(unit => unit.Building == circle.Id);
+        await LookAt(capital);
+        await Choose("Enter town");
+        await Open(TownPart.Recruit);
+        Check(ButtonNamed(shooter.Name).TooltipText.EndsWith("\nA click shows where to build it: Thieves' guild", StringComparison.Ordinal), $"a dark card says where a click leads, not \"{ButtonNamed(shooter.Name).TooltipText}\"");
+        await Choose(shooter.Name);
+        await IsLedTo(capital, lodge);
+        Check(main.Message == $"Build the {lodge.Name} for the {shooter.Name}.", $"the top line says what to do, not \"{main.Message}\"");
+        await Photograph($"{pictures}led-to-building");
+        await Choose(creature.Name);
+        await IsLedTo(capital, tower);
+        Check(main.Message == $"The {creature.Name} needs the {circle.Name}. Build the {tower.Name} first.", $"the top line says what comes first, not \"{main.Message}\"");
+        await Photograph($"{pictures}led-to-first");
+        await Press(Key.Escape);
+
+        await LookAt(capital);
+        await Choose("Recruit");
+        Check(WordsInDialog().Any(text => text.EndsWith("A click on a dark card shows what to build.", StringComparison.Ordinal)), "the window on the map says what a dark card is good for");
+        await Choose(shooter.Name);
+        await IsLedTo(capital, lodge);
+        await Press(Key.Escape);
+        await LookAt(village);
+        await Choose("Recruit");
+        await Photograph($"{pictures}recruit-in-village");
+        await Choose(creature.Name);
+        await IsLedTo(capital, tower);
+        await Photograph($"{pictures}led-from-village");
+        await Press(Key.Escape);
+
+        // A smaller town never has room for the highest buildings, so nothing leads there.
+        Arrange(session, () => campaign.State.Sites.Add(small));
+        await LookAt(small);
+        await Choose("Enter town");
+        await Open(TownPart.Recruit);
+        Check(ButtonNamed(creature.Name) is { Disabled: true } never && never.TooltipText.EndsWith($"\nThis town has no room for the {circle.Name}", StringComparison.Ordinal),
+            $"a card that leads nowhere says why, not \"{ButtonNamed(creature.Name).TooltipText}\"");
+        await Press(Key.Escape);
+    }
+
+    /// <summary>The town is open at this building, which catches the eye in the list, and in the picture if that is in sight.</summary>
+    private async Task IsLedTo(Site town, BuildingDef building)
+    {
+        await NextFrames();
+        Check(main.TownScreen.Town == town && !main.Dialog.Visible, $"the town with the {building.Name} is open");
+        await WaitUntil(() => main.TownScreen.Marked is { } card && card.GetParent().GetParent<ScrollContainer>().GetGlobalRect().Grow(1).Encloses(card.GetGlobalRect()), "the list shows the building");
+        Check(main.TownScreen.Marked!.Text == building.Name, $"the list marks the {building.Name}, not '{main.TownScreen.Marked.Text}'");
+        if (main.TownScreen.Picture.IsVisibleInTree())
+        {
+            Check(main.TownScreen.Picture.Plate.StartsWith($"{building.Name}\n", StringComparison.Ordinal), $"the picture marks it too, not \"{main.TownScreen.Picture.Plate}\"");
+        }
+    }
+}

@@ -78,7 +78,9 @@ take turns and the picture comes first.
   the same way stand together, with the heroes last. Each of them is a card with their picture, the price and what the
   squad changes every turn, or with what is missing, and with a few words about what they are good for, like "Shoots far,
   weak hand to hand". A gilt frame means that a click recruits at once, a price in red that there is too little gold, and
-  a dark picture that a building is missing. A town of several races shows one of them at a time.
+  a dark picture that a building is missing. A click on a dark card opens the district and marks the building, or the
+  first one that has to stand before it. From the recruits of a village or a temple it leads into the town that needs the
+  fewest buildings for it. A town of several races shows one of them at a time.
 - **Work**: how many followers work in each industry, and what they make there. The player can change the number or let
   them go by themselves, see [Work](#work).
 - **Guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is.
