@@ -135,6 +135,9 @@ internal sealed partial class SmokeTest
             ours.Position = StepsFrom(session.Truth, rival.Position).First(tile => session.Truth.SiteAt(tile) is null && session.Truth.ArmyAt(tile) is null);
             ours.HasFled = true;
             ours.Squads.ForEach(squad => squad.Movement = session.Content.Units[squad.Unit].March);
+
+            // Hurt so badly that they fall before they can leave the battle.
+            ours.Squads[0].FigureHealth[0] = 100;
         });
         await SendToArmy(rival.Position);
         await Choose("Automatic");

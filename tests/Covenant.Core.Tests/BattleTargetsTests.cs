@@ -31,7 +31,7 @@ public class BattleTargetsTests
     {
         foreach (BattlePlan plan in BattlePlan.All)
         {
-            Battle battle = LeadByHandTests.Start([Foot, Foot], [Riders, Bows], At(10, 11), At(10, 16), At(16, 11), At(24, 14));
+            Battle battle = LeadByHandTests.Start([Foot, Foot], [Riders, Bows], At(10, 11), At(10, 16), At(18, 13), At(24, 14));
             BeginToTease(battle, riders: 2);
             Lead(battle, plan, seconds: 20, () =>
             {
@@ -45,7 +45,7 @@ public class BattleTargetsTests
     [Fact]
     public void Riders_who_only_tease_neither_stop_a_line_nor_break_it()
     {
-        Battle battle = LeadByHandTests.Start([Foot, Foot], [Riders, Foot], At(8, 11), At(8, 16), At(14, 11), At(36, 14));
+        Battle battle = LeadByHandTests.Start([Foot, Foot], [Riders, Foot], At(8, 11), At(8, 16), At(16, 13), At(36, 14));
         BeginToTease(battle, riders: 2);
         int before = battle.Squads[0].Centre.X;
         Lead(battle, BattlePlan.All[0], seconds: 0, () =>
