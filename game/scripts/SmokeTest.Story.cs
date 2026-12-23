@@ -136,8 +136,8 @@ internal sealed partial class SmokeTest
             ours.HasFled = true;
             ours.Squads.ForEach(squad => squad.Movement = session.Content.Units[squad.Unit].March);
 
-            // Too badly wounded to get out of a lost battle again, whatever they are best at.
-            ours.Squads.Single().FigureHealth[0] = 1;
+            // So badly wounded that the first blow that lands is the last. Whoever is worth nothing at all would leave before it.
+            ours.Squads.Single().FigureHealth[0] = 40;
         });
         await SendToArmy(rival.Position);
         await Choose("Automatic");

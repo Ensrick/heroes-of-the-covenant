@@ -1416,8 +1416,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Arrange(session, () => army.Position = field);
         Meet(session, strong: rival, weak: army);
 
-        // Too badly wounded to get out of a lost battle again, whatever they are best at.
-        Arrange(session, () => army.Squads.Single().FigureHealth[0] = 1);
+        // So badly wounded that the first blow that lands is the last. Whoever is worth nothing at all would leave before it.
+        Arrange(session, () => army.Squads.Single().FigureHealth[0] = 40);
         await SendToArmy(rival.Position);
         await Choose("Automatic");
         Check(player.Lord is null && !session.HumanArmies.Any() && !session.IsOver, "the game goes on without the lord, and even without an army");
