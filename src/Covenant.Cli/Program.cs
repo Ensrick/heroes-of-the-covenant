@@ -51,6 +51,9 @@ const string Usage = """
                                                  worth who ride in circles before them ("riders"), how often they change their
                                                  minds ("habits"), and how long that takes ("time"). Without any part it is all.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
+    covenant fights [battles]                    Report what the places around a start cost the army that everybody begins
+                                                 with, how much one battle differs from the next, and how good shooters
+                                                 behind infantry are.
 
     "packs" are the folders of one or more content packs, in the order in which they are loaded. Without any, it is every
     pack in the folder "content", the open set first.
@@ -79,6 +82,7 @@ try
         ["captains", .. string[] rest] => TestCaptains(rest),
         ["scale", .. string[] rest] => Scale(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
+        ["fights", .. string[] rest] => Fights(rest),
         _ => Fail(Usage),
     };
 }
@@ -400,5 +404,13 @@ static int Scale(string[] options)
 {
     new ScaleReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 30)
         .Print(options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [2, 4, 8, 16, 32]);
+    return 0;
+}
+
+static int Fights(string[] options)
+{
+    IReadOnlyList<string> packs = OrAll();
+    GameContent content = ContentLoader.Load(packs);
+    new FightReport(content, MapFile.LoadAll(content, packs)[0]).Print(options.Length > 0 ? int.Parse(options[0]) : 200);
     return 0;
 }

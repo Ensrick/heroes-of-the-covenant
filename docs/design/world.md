@@ -400,14 +400,14 @@ side wins clearly less often, so villages do matter.
 
   | Tiles to the closest start | Levels at first |
   |---|---|
-  | fewer than 16 | 1 |
-  | 16 to 29 | 1 or 2 |
-  | 30 to 43 | 2 or 3 |
-  | 44 and more | 2 to 4 |
+  | fewer than 18 | 1 |
+  | 18 to 27 | 1 or 2 |
+  | 28 to 39 | 2 or 3 |
+  | 40 and more | 3 or 4 |
 
 - Loot is drawn anew for them. They guard as much more gold as their levels make them worth.
 - Guards who hold a place that belongs to nobody, and creatures in lairs, grow stronger until somebody beats them. After
-  every 8 turns all of them gain a level. In lairs above the first tier another squad of their kind joins them on the
+  every 6 turns all of them gain a level. In lairs above the first tier another squad of their kind joins them on the
   same day, until 4 live together in a lair of the second tier, 8 in one of the third and 12 in one of the fourth. Their
   gold grows with what they are worth. That way a large army should still find a match for itself late in a game, and an
   army that is small or late should still find somebody whom it can beat close to where it began.
@@ -428,18 +428,22 @@ side wins clearly less often, so villages do matter.
   | | wolf den: wolves |
   | | goblin camp: goblins, or goblins with a wolf |
   | | boar wood: a boar |
-  | 2 | outlaw post: bandits and archers, or goblins and archers |
-  | | old barrow: the restless dead, with skeletons or a ghost |
-  | | wolf rider camp: wolf riders, or one with goblins |
-  | | haunted ruins: skeletons, or a ghost with others of the dead |
-  | 3 | raider fort: bandits and archers, bandits and a wolf rider, or goblins and archers |
-  | | troll cave: trolls and a wolf, or a troll with goblins or wolves |
-  | | ogre den: ogres, or one with goblins |
-  | | goblin fort: goblins and wolf riders, or goblins and an ogre |
+  | 2 | outlaw post: bandits or goblins with archers, or bandits, archers and a wolf rider |
+  | | old barrow: the restless dead, alone, with skeletons or with a ghost |
+  | | wolf rider camp: wolf riders and goblins |
+  | | haunted ruins: a ghost with others of the dead |
+  | 3 | raider fort: bandits and archers, some with a wolf rider, or goblins, archers and a wolf rider |
+  | | troll cave: a troll with goblins, some with archers, or with wolves |
+  | | ogre den: two ogres and a goblin, or one with goblins and archers |
+  | | goblin fort: goblins with wolf riders or with archers |
   | 4 | sunken crypt: the dead with trolls, or the dead alone |
   | | giants' ring: giants and an ogre, or a giant with boars |
   | | cursed keep: living armour and skeletons, or one with ghosts |
 
+- Whoever lives in a lair of the second tier is worth about half of the army that everybody begins with, and in one of the
+  third 60 to 70% before they gain levels. Every group mixes those who hold the line with archers, riders or something
+  large, or has somebody whom blows hardly hurt. A captain knows an answer to that, and whoever just runs at them loses
+  far more, see [First fights](balance.md#first-fights).
 - Every turn there is a chance of 10% for each start that a band sets out from one of the guarded lairs around it. A
   lair of the first tier does so from turn 5, and each further tier 5 turns later. Nobody sets out around a start while
   two bands are there, nor anywhere while there are two for every start.
@@ -598,7 +602,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
 - **Provisional.** Every player gets a capital, a temple, a smaller town, a village of each kind and seven lairs, with
   the same guards and loot, at travel costs that differ by at most 25%. Danger and loot grow with distance. The temple
-  can be freed on the first turn.
+  can be freed on the first turn, but its guards are worth about half of the first army. One lair of the third tier lies
+  close to every start, about a day's march away: dangerous, and worth it, and nobody has to go there first.
 - **Provisional.** Each start also gets up to five [hamlets](economy.md#hamlets), the same for everybody, on land that
   suits them.
 - **Provisional.** The rest of the land gets more lairs in the same way, until there is one for every 480 tiles of land.

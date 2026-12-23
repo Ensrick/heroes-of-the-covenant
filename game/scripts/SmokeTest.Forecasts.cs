@@ -1,6 +1,7 @@
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 using Godot;
 
@@ -39,8 +40,24 @@ internal sealed partial class SmokeTest
                 (1, 0, "nobody would come back"), (1, 30, "with little hope to get away"), (1, 70, "but your squad could get away"), (1, 100, "but your squad would get away"),
             ])
         {
-            string words = ForecastText.Describe(new Forecast(9, Won: 0, Lost: 9, squads, left, Strength: 0, LordFalls: 0));
+            string words = ForecastText.Describe(new Forecast(9, Won: 0, Lost: 9, squads, left, Strength: 0, LordFalls: 0, default, default));
             Check(words == $"Your captains expect: a defeat, {expected}", $"with {left} hundredths of {squads} squads left, captains expect a defeat, {expected}, not \"{words}\"");
+        }
+
+        // Of a victory they say what it can cost, because no battle is like the last one.
+        foreach ((int left, Span squadsLeft, int strength, int worst, Danger danger, string expected) in ((int, Span, int, int, Danger, string)[])
+            [
+                (500, new(5, 5), 9500, 9200, Danger.Weaker, "hardly any losses"), (500, new(5, 5), 8200, 7100, Danger.Weaker, "some losses"),
+                (500, new(5, 5), 9100, 8500, Danger.Weaker, "hardly any losses, with bad luck some"), (500, new(5, 5), 7500, 6500, Danger.Even, "some losses, with bad luck heavy ones"),
+                (480, new(4, 5), 8000, 7000, Danger.Weaker, "some losses, with bad luck a whole squad"), (470, new(3, 5), 7000, 5000, Danger.Even, "some losses, with bad luck 2 of 5 squads"),
+                (440, new(4, 5), 6000, 5000, Danger.Even, "up to one squad lost"), (400, new(4, 4), 6000, 5000, Danger.Even, "one squad lost"),
+                (300, new(1, 5), 5000, 2000, Danger.Even, "up to 4 of 5 squads lost"), (300, new(1, 4), 5000, 2000, Danger.Even, "1 to 4 of 5 squads lost"),
+                (300, new(3, 3), 5000, 4000, Danger.Even, "2 of 5 squads lost"),
+            ])
+        {
+            Forecast forecast = new(9, Won: 9, Lost: 0, 5, left, strength, LordFalls: 0, squadsLeft, new Span(worst, FixedMath.Whole));
+            string words = ForecastText.Describe(forecast);
+            Check(words == $"Your captains expect: a victory, {expected}" && ForecastText.DangerOf(forecast) == danger, $"captains expect a victory, {expected}, and that is {danger}, not \"{words}\" and {ForecastText.DangerOf(forecast)}");
         }
     }
 

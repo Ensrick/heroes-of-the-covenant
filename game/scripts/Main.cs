@@ -1585,6 +1585,7 @@ public partial class Main : Node
         _place = campaign.SiteAt(battle.Target)?.Id;
         RefreshStatus();
         _sounds.Play(SoundCue.Battle);
+        string warning = GuardText.Warning(campaign, isOurAttack ? campaign.DefendersAt(battle.Target) : attacker.Squads);
 
         // Who fights matters every time, and the explanation only the first time.
         _dialog.Ask(
@@ -1595,6 +1596,7 @@ public partial class Main : Node
             [
                 new ForecastLabel(ExpectationOf(battle)),
                 .. _fighters.Select(side => side.Show()),
+                .. warning.Length > 0 ? (Control[])[Words(warning)] : [],
                 Words($"Automatic: the computer leads, by the same rules.\n{WayOut(isOurAttack ? Battle.Attacker : Battle.Defender)}"),
             ]),
             ("Fight", () => BeginBattle(isOurAttack ? Battle.Attacker : Battle.Defender, (attacker.Owner, campaign.OwnerAt(battle.Target)))),

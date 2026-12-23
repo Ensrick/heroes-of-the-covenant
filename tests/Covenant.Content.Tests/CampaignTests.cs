@@ -139,17 +139,16 @@ public class CampaignTests
     {
         Campaign campaign = Start(Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:cave-troll"), new SquadSpec("base:wolf")])));
         List<Squad> guards = campaign.State.Sites[0].Guards;
-        int[][] full = [.. guards.Select(squad => squad.FigureHealth.ToArray())];
         guards.ForEach(squad => squad.FigureHealth[0] = 1);
         guards[1].FigureHealth.RemoveRange(1, guards[1].FigureHealth.Count - 1);
 
-        // Seven times 15% is everything. One turn later they also gain a level.
+        // Seven times 15% is everything, also that of the level that they gain in the meantime.
         for (int turn = 0; turn < 7; turn++)
         {
             PlayRound(campaign);
         }
 
-        Assert.Equal(full, guards.Select(squad => squad.FigureHealth.ToArray()));
+        Assert.All(guards, squad => Assert.Equal(Squad.Fresh(Content, squad.Id, squad.Unit, squad.Level).FigureHealth, squad.FigureHealth));
     }
 
     /// <summary>Two armies can never stand on one tile. So nobody attacks from where a friend stands.</summary>

@@ -21,9 +21,9 @@ built yet. How weapons and armour look is left to the art of the finished game, 
 
 | At level 1 | Both hands: blow and armour | Shield: blow and armour |
 |---|---|---|
-| Light infantry | 70 and 5 | 60 and 25 |
-| Skirmishers, whose throws do 220 either way | 128 and 15 | 109 and 35 |
-| Heavy infantry | 289 and 60 | 246 and 80 |
+| Light infantry | 66 and 5 | 56 and 25 |
+| Skirmishers, whose throws do 190 either way | 111 and 15 | 94 and 35 |
+| Heavy infantry | 273 and 60 | 232 and 80 |
 
 - Prices are the same, because both are worth about the same, see [Balance](balance.md#shields-and-both-hands).
   Shields are better under arrows, against a charge and for holding a place. Both hands are better against casters,

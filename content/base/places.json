@@ -149,24 +149,11 @@
     "room": 4,
     "lootMinimum": 0,
     "lootMaximum": 0,
-    "guards": [
-      {
-        "unit": "base:bandit",
-        "level": 1
-      },
-      {
-        "unit": "base:bandit",
-        "level": 1
-      },
-      {
-        "unit": "base:outlaw-archer",
-        "level": 1
-      }
-    ],
+    "guards": [{ "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 }],
     "otherGuards": [
-      [{ "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 }],
-      [{ "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }],
-      [{ "unit": "base:skeleton", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }]
+      [{ "unit": "base:ogre", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 }],
+      [{ "unit": "base:ghost", "level": 1 }, { "unit": "base:skeleton", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }],
+      [{ "unit": "base:skeleton", "level": 1 }, { "unit": "base:skeleton", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }]
     ],
     "garrison": [
       {
@@ -502,22 +489,12 @@
     "shape": "camp",
     "tier": 2,
     "terrains": ["base:forest", "base:hills"],
-    "lootMinimum": 180,
-    "lootMaximum": 260,
-    "guards": [
-      {
-        "unit": "base:bandit"
-      },
-      {
-        "unit": "base:outlaw-archer"
-      },
-      {
-        "unit": "base:outlaw-archer"
-      }
-    ],
+    "lootMinimum": 220,
+    "lootMaximum": 300,
+    "guards": [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }],
     "otherGuards": [
-      [{ "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }],
-      [{ "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }]
+      [{ "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }],
+      [{ "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }, { "unit": "base:wolf-rider" }]
     ],
     "garrison": []
   },
@@ -528,22 +505,12 @@
     "shape": "mound",
     "tier": 2,
     "terrains": ["base:grass", "base:hills"],
-    "lootMinimum": 200,
-    "lootMaximum": 280,
-    "guards": [
-      {
-        "unit": "base:restless-dead"
-      },
-      {
-        "unit": "base:restless-dead"
-      },
-      {
-        "unit": "base:restless-dead"
-      }
-    ],
+    "lootMinimum": 240,
+    "lootMaximum": 320,
+    "guards": [{ "unit": "base:skeleton" }, { "unit": "base:skeleton" }, { "unit": "base:restless-dead" }],
     "otherGuards": [
-      [{ "unit": "base:skeleton" }, { "unit": "base:restless-dead" }],
-      [{ "unit": "base:ghost" }, { "unit": "base:restless-dead" }]
+      [{ "unit": "base:restless-dead" }, { "unit": "base:restless-dead" }, { "unit": "base:restless-dead" }, { "unit": "base:restless-dead" }],
+      [{ "unit": "base:ghost" }, { "unit": "base:restless-dead" }, { "unit": "base:restless-dead" }]
     ],
     "garrison": []
   },
@@ -554,25 +521,12 @@
     "shape": "fort",
     "tier": 3,
     "terrains": ["base:hills", "base:grass"],
-    "lootMinimum": 320,
-    "lootMaximum": 440,
-    "guards": [
-      {
-        "unit": "base:bandit"
-      },
-      {
-        "unit": "base:bandit"
-      },
-      {
-        "unit": "base:outlaw-archer"
-      },
-      {
-        "unit": "base:outlaw-archer"
-      }
-    ],
+    "lootMinimum": 360,
+    "lootMaximum": 480,
+    "guards": [{ "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }],
     "otherGuards": [
-      [{ "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:wolf-rider" }],
-      [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }]
+      [{ "unit": "base:bandit" }, { "unit": "base:bandit" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }, { "unit": "base:wolf-rider" }],
+      [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:wolf-rider" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }]
     ],
     "garrison": []
   },
@@ -582,19 +536,9 @@
     "kind": "lair",
     "tier": 3,
     "terrains": ["base:hills", "base:mountain"],
-    "lootMinimum": 340,
-    "lootMaximum": 460,
-    "guards": [
-      {
-        "unit": "base:cave-troll"
-      },
-      {
-        "unit": "base:cave-troll"
-      },
-      {
-        "unit": "base:wolf"
-      }
-    ],
+    "lootMinimum": 380,
+    "lootMaximum": 500,
+    "guards": [{ "unit": "base:cave-troll" }, { "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }],
     "otherGuards": [
       [{ "unit": "base:cave-troll" }, { "unit": "base:goblin" }, { "unit": "base:goblin" }],
       [{ "unit": "base:cave-troll" }, { "unit": "base:wolf" }, { "unit": "base:wolf" }, { "unit": "base:wolf" }]
@@ -667,11 +611,11 @@
     "shape": "camp",
     "tier": 2,
     "terrains": ["base:grass", "base:hills"],
-    "lootMinimum": 200,
-    "lootMaximum": 280,
-    "guards": [{ "unit": "base:wolf-rider" }, { "unit": "base:wolf-rider" }],
+    "lootMinimum": 240,
+    "lootMaximum": 320,
+    "guards": [{ "unit": "base:wolf-rider" }, { "unit": "base:wolf-rider" }, { "unit": "base:goblin" }],
     "otherGuards": [
-      [{ "unit": "base:wolf-rider" }, { "unit": "base:goblin" }]
+      [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:wolf-rider" }]
     ],
     "garrison": []
   },
@@ -682,12 +626,11 @@
     "shape": "ruins",
     "tier": 2,
     "terrains": ["base:grass", "base:forest"],
-    "lootMinimum": 200,
-    "lootMaximum": 300,
-    "guards": [{ "unit": "base:skeleton" }, { "unit": "base:skeleton" }],
+    "lootMinimum": 240,
+    "lootMaximum": 340,
+    "guards": [{ "unit": "base:ghost" }, { "unit": "base:skeleton" }, { "unit": "base:restless-dead" }],
     "otherGuards": [
-      [{ "unit": "base:ghost" }, { "unit": "base:restless-dead" }],
-      [{ "unit": "base:ghost" }, { "unit": "base:skeleton" }]
+      [{ "unit": "base:ghost" }, { "unit": "base:restless-dead" }, { "unit": "base:restless-dead" }]
     ],
     "garrison": []
   },
@@ -697,11 +640,12 @@
     "kind": "lair",
     "tier": 3,
     "terrains": ["base:hills", "base:forest"],
-    "lootMinimum": 320,
-    "lootMaximum": 440,
-    "guards": [{ "unit": "base:ogre" }, { "unit": "base:ogre" }],
+    "lootMinimum": 360,
+    "lootMaximum": 480,
+    "guards": [{ "unit": "base:ogre" }, { "unit": "base:ogre" }, { "unit": "base:goblin" }],
     "otherGuards": [
-      [{ "unit": "base:ogre" }, { "unit": "base:goblin" }, { "unit": "base:goblin" }]
+      [{ "unit": "base:ogre" }, { "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }],
+      [{ "unit": "base:ogre" }, { "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }]
     ],
     "garrison": []
   },
@@ -712,11 +656,12 @@
     "shape": "fort",
     "tier": 3,
     "terrains": ["base:hills", "base:forest"],
-    "lootMinimum": 340,
-    "lootMaximum": 460,
+    "lootMinimum": 380,
+    "lootMaximum": 500,
     "guards": [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:wolf-rider" }, { "unit": "base:wolf-rider" }],
     "otherGuards": [
-      [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:ogre" }]
+      [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:outlaw-archer" }, { "unit": "base:outlaw-archer" }],
+      [{ "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:goblin" }, { "unit": "base:wolf-rider" }]
     ],
     "garrison": []
   },

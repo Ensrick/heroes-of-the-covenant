@@ -451,21 +451,25 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts 60
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
 two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
 really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
-8,198 battles:
+8,241 battles. The last column says how often the end was worse than the worst of the nine battles that they play ahead,
+which is what they [warn of](battles.md#what-captains-expect):
 
-| They expect | battles | won | lost | strength left, expected and real | squads left, expected and real |
-|---|---|---|---|---|---|
-| a victory | 7,139 | 99.1% | 0.9% | 88%, 87% | 9.1, 9.0 |
-| probably a victory | 163 | 71% | 29% | 39%, 32% | 6.7, 5.8 |
-| it can go either way | 194 | 47% | 53% | 21%, 22% | 3.8, 3.7 |
-| probably a defeat | 154 | 18% | 82% | 14%, 18% | 2.7, 3.2 |
-| a defeat | 548 | 1.6% | 98.4% | 28%, 29% | 3.3, 3.4 |
+| They expect | battles | won | lost | strength left, expected and real | squads left, expected and real | worse than they warned |
+|---|---|---|---|---|---|---|
+| a victory | 6,747 | 98.4% | 1.6% | 86%, 84% | 8.9, 8.7 | 5.2% |
+| probably a victory | 202 | 63% | 37% | 34%, 33% | 6.0, 5.4 | 20% |
+| it can go either way | 221 | 48% | 52% | 20%, 22% | 3.7, 3.9 | 16% |
+| probably a defeat | 167 | 13% | 87% | 17%, 22% | 3.0, 3.8 | 5% |
+| a defeat | 904 | 1.0% | 99.0% | 31%, 32% | 3.8, 4.0 | 4% |
 
+- They used to name the average alone, which says nothing of how much worse it can get. Of the victories that they
+  expect against guards whom the player has seen, only 1.6% cost more than their warning, and 4.4% of those against
+  armies.
 - They are least sure of guards of nobody who have [grown stronger](world.md#lairs-and-roaming-creatures) since the
-  player saw them: 8% of the victories that they expect there are lost, and 0.1% of all others. The game says of such a
-  place that its guards are probably stronger now, and an army stops when it sees that they are. Without these places an
-  open battle is won in 51% of the cases.
-- The lord falls in 0.5% of the battles that they expect to win, and in less than 0.1% without those guards.
+  player saw them: 12% of the victories that they expect there are lost, 32% cost more than their warning, and of all
+  others only 0.2% are lost. The game says of such a place that its guards are probably stronger now, and an army stops
+  when it sees that they are.
+- The lord falls in 0.8% of the battles that they expect to win, and in 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 
 The strength alone, which the swords used to stand for, says less. It is much closer since it
@@ -474,12 +478,12 @@ their magic was missing from the number:
 
 | Strength of the defenders | won, without magic | won, now | strength left, now |
 |---|---|---|---|
-| up to 66% | 99.4 to 100% | 95 to 100% | 67 to 96% |
-| 66 to 80% | 98% | 85% | 52% |
-| 80 to 95% | 89% | 60% | 37% |
-| 95 to 110% | 66% | 31% | 29% |
-| 110 to 150% | 20% | 10% | 27% |
-| more | 5% | 2% | 32% |
+| up to 66% | 99.4 to 100% | 96 to 100% | 67 to 96% |
+| 66 to 80% | 98% | 77% | 47% |
+| 80 to 95% | 89% | 47% | 35% |
+| 95 to 110% | 66% | 15% | 32% |
+| 110 to 150% | 20% | 7% | 35% |
+| more | 5% | 0.2% | 29% |
 
 Whoever attacks somebody of the same strength loses more often than not in this report. One reason are guards who have
 grown since the player saw them. In even battles between two known armies nobody has such an edge.
@@ -625,6 +629,103 @@ of before.
 forecast from nine of them 307 instead of 296. A single step of it takes as long as before, 28 millionths of a second, but
 the battles last 61 seconds instead of 58, and those of 12 squads 71 instead of 62.
 
+## First fights
+
+**Provisional**. The army that everybody begins with used to walk over all guards close to its start. Now these are the
+aims, and tests hold the first three (`FirstFightTests`):
+
+- The guards of a Great Temple are worth about half of the first army, 40 to 62%. Captains win there in at least nine of
+  ten battles, but lose 15 to 35% of the strength of the army. That is always about the same: in nine of ten battles less
+  than 1.8 times the average.
+- Somebody without any care loses at least half as much again there, and at least 35%. That is whoever sends their
+  champion ahead and every squad at whoever is closest, and casts no spell.
+- Within three turns of every start, on First Steps and in random worlds, lie at least four places worth up to 35% of the
+  first army, one of 40 to 60%, and one of 55 to 75% with at least 300 gold in it. Nobody has to attack that one early.
+- On the easy level a careful beginner loses no more than [a third of the games](#a-beginner-on-every-level).
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- fights 400
+```
+
+lets the first army of the eight faiths with a single element attack every group of guards of the first three tiers, 400
+battles for each group and each way to lead. "Strength lost" is in percent of the army, and in brackets what one battle in
+ten stays below and one in ten goes beyond:
+
+| Guards | worth | captains lose | the careless lose | and win |
+|---|---|---|---|---|
+| lairs of the first tier, on average | 26% | 6% (2 to 12) | 10% (6 to 19) | always |
+| hamlets | 17% | 5% (1 to 10) | 7% (1 to 18) | always |
+| villages | 24% | 6% (2 to 10) | 11% (6 to 18) | always |
+| **temples** before | 36% | 14% (8 to 21) | 21% (16 to 31) | always |
+| **temples** now | 53% | 24% (15 to 33) | 44% (36 to 53) | always |
+| 2 bandits, goblin, outlaw archers | 52% | 27% (20 to 35) | 44% (37 to 52) | always |
+| ogre, goblin, outlaw archers | 52% | 24% (17 to 32) | 45% (37 to 56) | always |
+| ghost, skeleton, restless dead | 56% | 19% (13 to 26) | 47% (36 to 56) | always |
+| 2 skeletons, restless dead | 52% | 25% (17 to 34) | 41% (36 to 47) | always |
+| **lairs of the second tier** before | 36% | 10% (5 to 16) | 20% (14 to 26) | always |
+| **lairs of the second tier** now | 51% | 20% (12 to 29) | 36% (29 to 45) | always |
+| **lairs of the third tier** before | 60% | 34% (15 to 57) | 55% (26 to 100) | 87% |
+| **lairs of the third tier** now | 66% | 38% (25 to 53) | 69% (46 to 100) | 84% |
+| a smaller town | 90% | 80% (65 to 94), and win 58% | everybody | never |
+
+- What the guards are worth says little about how hard they are. Mixed ones take away far more from whoever just runs at
+  them: an ogre with two goblins and archers beats two careless armies of three, and costs captains 44%. A troll with
+  three wolves is worth more, and costs captains 34% and the careless 57%.
+- Captains who send away squads that are nearly gone lose as much strength as the others, but fewer squads: at the
+  temples hardly any, instead of one in ten battles.
+
+## Critical hits
+
+Before, one hit in twenty was critical for everybody and did 175%. Now every unit has [its own
+chance](battles.md#blows-and-shots), and a critical hit does three times the damage. The other hits of everybody do so
+much less that all of them together hurt as before, which the [measured prices](#measured-prices) confirm. The aim is that
+nobody knows exactly what a battle costs. One hit may fell a soldier, but should not turn a battle.
+
+The report `fights` of the last section also fights the same battle again and again, 400 times, with captains and
+with an army that has all, 70% or 40% of its health. "+-" is the standard deviation: two battles of three are no farther
+from the average. "Dice" is what remains of it on one and the same field:
+
+| Guards | health | won, before and now | strength lost | +- | dice | figures lost, and in one of ten battles more than |
+|---|---|---|---|---|---|---|
+| 3 restless dead | 100% | 100%, 100% | 15.0%, 14.8% | 2.1, 2.4 | 1.4, 1.8 | 1.5 (2), 1.4 (2) |
+| | 70% | 100%, 100% | 20.0%, 19.7% | 3.1, 3.5 | 2.0, 2.7 | 2.7 (4), 2.7 (4) |
+| | 40% | 100%, 100% | 35.1%, 34.2% | 5.8, 6.8 | 3.9, 4.9 | 6.3 (9), 6.3 (10) |
+| 2 goblins, 2 outlaw archers | 100% | 100%, 100% | 24.4%, 23.6% | 4.4, 4.4 | 2.0, 2.2 | 2.8 (5), 2.6 (5) |
+| | 70% | 100%, 100% | 36.5%, 35.4% | 8.8, 8.8 | 4.8, 5.0 | 7.5 (13), 7.0 (13) |
+| | 40% | 31%, 42% | 50.7%, 52.1% | 13.5, 14.0 | 10.6, 11.0 | 11.6 (16), 11.6 (16) |
+| 2 goblins, wolf riders, outlaw archers | 100% | 100%, 100% | 22.6%, 22.5% | 3.9, 4.4 | 2.1, 2.6 | 3.5 (6), 3.5 (6) |
+| | 70% | 100%, 100% | 33.0%, 32.8% | 7.3, 7.6 | 3.6, 4.5 | 6.9 (12), 6.9 (12) |
+| | 40% | 59%, 58% | 57.7%, 56.5% | 14.0, 14.8 | 9.5, 9.7 | 11.9 (16), 11.9 (16) |
+| cave troll, 3 wolves | 100% | 100%, 100% | 34.2%, 34.5% | 7.6, 9.3 | 4.4, 5.2 | 5.7 (9), 6.0 (10) |
+| | 70% | 96%, 96% | 49.7%, 50.0% | 13.0, 13.0 | 7.6, 8.9 | 9.3 (14), 9.2 (14) |
+| | 40% | 24%, 24% | 61.9%, 61.3% | 11.2, 11.2 | 7.2, 8.1 | 12.3 (17), 12.2 (16) |
+
+- With the same field, dice decide more than before, by 2 to 35% and by 17% on average. That is what critical hits do.
+- Over a whole battle hundreds of hits even out. Where everybody meets differs from battle to battle and counts for more
+  than the dice, so both together have only grown by 8%. How hard the guards are and how healthy the army is counts
+  most: a fight against a strong enemy, or with a wounded army, is far less certain than an easy one.
+- Hardly any battle ends the other way because of them. The shares of battles won stay the same but for one: an army
+  with 40% of its health beats the goblins and archers in 42% of the battles instead of 31%.
+
+Spells and charges could be critical too before, for 3.75% of their damage. They do that much more now instead. Thorns
+do 14% more than before, because one cast was worth only 52 gold for its 60 mana even then. It is worth 54 now.
+
+Archers behind a wall of infantry gain nothing from them. The same report lets such armies fight 400 battles against
+armies of the same price, drawn by lot from the nine types of troops. A lead of 10% is as much as if all of their
+figures were 10% better, and chance alone makes about 1%:
+
+| Army | won, before and now | lead |
+|---|---|---|
+| light infantry and archers | 61%, 62% | 2.4%, 2.4% |
+| light infantry and armoured archers | 82%, 82% | 4.9%, 5.0% |
+| heavy infantry and archers | 65%, 66% | 3.0%, 3.2% |
+| heavy infantry and armoured archers | 92%, 92% | 7.3%, 7.6% |
+| light infantry and rangers | 42%, 42% | -1.1%, -1.3% |
+| light infantry and mounted archers | 44%, 45% | -0.9%, -0.8% |
+
+So armoured archers behind infantry were better than their price before, and still are, within the tenth that prices
+allow.
+
 ## Whole campaigns
 
 ```
@@ -666,6 +767,21 @@ each row says nearly the same. Between equals Order wins 204 of 400 games and Ch
 rows in which the villages of one side pay nothing it is 379 and 327 of 800. Half of the games between equals end by turn
 38 on First Steps and by turn 41 in random worlds. The computer beats a rival who only ends the turn in 195 to 200 of 200
 games. So the choice did not make Order stronger than it was.
+
+Harder guards at the [first fights](#first-fights) and [critical hits](#critical-hits) hardly change whole campaigns. Two
+equal computer players, 400 games on each world, right before both and now:
+
+| | First Steps, before | now | random, before | now |
+|---|---|---|---|---|
+| battles in a game | 41.0 | 41.9 | 39.4 | 39.6 |
+| squads recruited | 28.1 | 26.8 | 27.1 | 28.1 |
+| lairs cleared that can hold captives | 0.06 | 0.07 | 1.59 | 1.70 |
+| half of the games end by turn | 33 | 33 | 33 | 32 |
+| Order wins, Chaos wins | 202, 152 | 202, 160 | 199, 174 | 217, 156 |
+| still open on turn 60 | 46 | 38 | 27 | 27 |
+
+So computers grow as fast as before. They still attack guards who are worth up to 62% of their army. Order wins more often
+than Chaos, 419 and 316 of all these games now and 401 and 326 before. The difference has not grown by more than chance.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -748,8 +864,8 @@ places of nobody that this army could reach within five turns of marching. A pla
 worth 60 to 90% of the army. Against that many an army wins [most battles](#how-often-captains-are-right), but loses a
 third to a half of its strength. Without the last two words the report only measures the rules as they are.
 
-Before, all guards stayed as they were on the first turn, and only newcomers in empty lairs gained levels. Now everybody
-[grows stronger](world.md#lairs-and-roaming-creatures) after every 8 turns, and computers
+Before, all guards stayed as they were on the first turn, and only newcomers in empty lairs gained levels. Then everybody
+began to [grow stronger](world.md#lairs-and-roaming-creatures), after every 8 turns at first, and computers to
 [attack them sooner](#the-computer-player). 200 games for each row, places on average:
 
 | World | Turn | Army, before | weaker | a match | stronger | Army, now | weaker | a match | stronger |
@@ -780,6 +896,27 @@ Before, all guards stayed as they were on the first turn, and only newcomers in 
   before 15 prices changed with that. With both, the strongest army is worth 1,391, 1,901, 2,205 and 2,491 on First
   Steps and finds 3.3, 1.7, 1.7 and 1.4 matches. In random worlds it is worth 1,538, 2,251, 2,447 and 2,627 and finds
   3.0, 2.3, 3.2 and 3.1. After turn 40, 142 of 400 games still go on.
+
+With the guards of the [first fights](#first-fights) everybody grows after every 6 turns, and those far from every start
+begin with higher levels. Before and now, 200 games for each row, on average for every player and not only the strongest:
+
+| World | Turn | Army | weaker | a match | stronger | beaten in ten turns |
+|---|---|---|---|---|---|---|
+| First Steps | 10 | 1,727, 1,741 | 10.0, 10.5 | 1.6, 1.1 | 0.0, 0.1 | 8.9, 8.9 |
+| | 20 | 1,994, 2,075 | 4.8, 4.4 | 0.9, 1.2 | 1.3, 1.1 | 3.7, 3.9 |
+| | 30 | 2,180, 2,214 | 7.0, 6.3 | 1.4, 1.3 | 1.8, 2.1 | 0.6, 0.7 |
+| | 40 | 2,404, 2,557 | 10.1, 9.2 | 1.8, 1.5 | 1.9, 2.4 | 0.3, 0.3 |
+| random | 10 | 1,822, 1,838 | 13.5, 13.3 | 2.1, 2.2 | 0.8, 0.8 | 7.9, 7.9 |
+| | 20 | 2,338, 2,432 | 9.3, 9.2 | 2.0, 2.2 | 1.7, 2.6 | 3.8, 3.9 |
+| | 30 | 2,409, 2,511 | 11.5, 10.9 | 2.7, 2.4 | 3.7, 4.5 | 1.3, 1.1 |
+| | 40 | 2,478, 2,416 | 14.0, 12.7 | 3.0, 2.8 | 4.7, 7.3 | 0.4, 0.4 |
+
+- Computers take as many places as before, and their armies grow as fast.
+- There are no more matches than before, but in random worlds more places stay out of reach for a while. For the strongest
+  player that is one place more on turns 20 and 30, and two more on turn 40. The strongest guards in reach are worth
+  2,475, 3,082 and 4,352 then instead of 1,945, 2,485 and 3,029, so there is always somebody whom not even a great army
+  should attack.
+- After turn 40, 120 of 400 games still go on, 119 before.
 
 ## The computer player
 
@@ -924,12 +1061,22 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 183, 101, 116 | 236, 83, 81 | 27 |
-| Normal | 68, 294, 38 | 94, 276, 30 | 23 |
-| Hard | 18, 378, 4 | 34, 360, 6 | 20 |
+| Easy | 192, 101, 107 | 255, 62, 83 | 28 |
+| Normal | 43, 334, 23 | 80, 281, 39 | 22 |
+| Hard | 18, 380, 2 | 21, 373, 6 | 20 |
 
-Captains who [choose whom they fight](#captains-who-choose) lead both sides, so they made no level harder: just before,
-the careful one lost 89, 282 and 367 of these games and the bold one 79, 269 and 363, which chance allows.
+Right before the guards of the [first fights](#first-fights) and [critical hits](#critical-hits) it was this:
+
+| Level | careful: won, lost, open | bold: won, lost, open |
+|---|---|---|
+| Easy | 179, 88, 133 | 230, 86, 84 |
+| Normal | 71, 301, 28 | 91, 276, 33 |
+| Hard | 26, 369, 5 | 31, 366, 3 |
+
+So the easy level stays as it should be, with a quarter of the games lost, and the bold one even does better there. On the
+normal level the careful one wins only 43 games instead of 71, which is more than chance does. One reason is probably
+that they only attack guards who are up to half as strong as their army. Those of a temple are worth a little more now,
+so it has to wait for the first recruits.
 
 A careful beginner should lose no more than a third of the games on the easy level. With 65% of the income for the rival
 they lost 127 of these 400 games, before guards grew stronger and before the computer kept its line in battle. With

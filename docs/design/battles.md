@@ -173,6 +173,9 @@
 - Defence is something else. Large creatures above all take less damage because of what they are. Offence goes through
   it: the damage that gets through armour is multiplied by 100 / (100 + the defence above the offence of the weapon). So
   offence as high as the defence, or higher, does full damage, and only the defence above it counts.
+- Every unit has a chance of its own to land a critical hit, with blows and with shots. A critical hit does several times
+  the damage. It is as plain as that: it does not matter how healthy the victim is, and nobody has to press anything.
+  Everybody sees and hears it.
 
 **Decided, not built yet**
 
@@ -182,9 +185,30 @@
 **Provisional**, and how it works until then
 
 - Damage = attack x 100 / (100 + armour) x 100 / (100 + defence above the offence), times 1.25 against a role the unit
-  is strong against, times a roll between 80% and 120%. One hit in twenty is critical and does 175%. So each point of
-  armour makes a figure last 1% longer, and 100 points halve the damage. Armour counts up to 100, so that it never takes
-  away more than half, also with spells, artifacts and skills.
+  is strong against, times a roll between 80% and 120%. So each point of armour makes a figure last 1% longer, and 100
+  points halve the damage. Armour counts up to 100, so that it never takes away more than half, also with spells,
+  artifacts and skills.
+- A critical hit does three times the damage, without the roll. `criticalDamage` in `content/base/rules.json` says so,
+  and `criticalChance` of each unit how many of its hits that land are critical. Whose file says nothing has the usual
+  chance, the `criticalChance` of the rules.
+
+  | Critical hits | Who |
+  |---|---|
+  | 25% | rogue |
+  | 15% | ranger, bandit, wolf, lion, wild hunter, valkyrie |
+  | 10% | captain, warlord, warrior, skirmisher, light cavalry, outlaw archer, goblin, wolf rider, ghost, demon, unicorn, boar, fire hound |
+  | 5% | light and heavy infantry, archers of all kinds, heavy cavalry, mage, and all other creatures |
+  | 2% | ogre, cave troll, giant, fire giant, marble guardian, walking tree, whose blows are heavy enough |
+
+- Whoever lands many of them does less with each other hit, so that on average everybody hurts as much as with the few
+  critical hits of 175% that all had before. So critical hits change how sure anybody can be, not who is stronger, see
+  [Balance](balance.md#critical-hits). They can fell a soldier in one blow, but no champion with full health: the worst
+  of them, by a giant, takes less than two thirds of the health of a mage.
+- A critical hit throws nobody farther than the same blow without it, because force comes from the weight of who strikes.
+  Charges, spears against a charge and spells are never critical. Before, they could be, so charges and spells do 3.75%
+  more now, and on average as much as then.
+- A flash of gold, a louder blow and the damage in gold above the victim show a critical hit. The window of a unit says
+  how often it lands one, and its card says "often critical" from 20% on.
 - Blows land 90% of the time, for everyone so far. They do a ninth more damage than when they always landed, so that on
   average they hurt as much as before. How often a shot lands depends on the shooter, and it is the same at every
   distance. A blow or a shot that misses does nothing. `accuracy` of `melee` and of `ranged` of each unit says how often
@@ -492,10 +516,15 @@ automatic battles, and the prices that they measure, stay as they were.
   that one goes.
 - If a side wins all nine battles, they expect a victory. If it wins seven or eight, they expect one "probably", and the
   same goes for defeats. Everything between that can go either way.
-- Behind it stands what the end that came most often costs: how many squads are lost, or how many get away. If the lord
-  of the player fell in any of the nine, they say that they could fall, and in most of them, that they would.
-- One sword is a victory that leaves at least 70% of the strength of the army. Two swords are one that costs more, or
-  nothing certain, three a defeat. Swords and words come from the same nine battles, so they always agree.
+- Behind it stands what the end that came most often costs. No battle costs the same as the last one, so of a victory
+  they say what can go wrong too: "some losses, with bad luck a whole squad", or "1 to 3 of 5 squads lost". That is the
+  worst of the nine. Of a defeat they say how many get away. If the lord of the player fell in any of the nine, they say
+  that they could fall, and in most of them, that they would.
+- One sword is a victory that leaves at least 70% of the strength of the army, even in the worst of the nine. Two swords
+  are one that can cost more, or nothing certain, three a defeat. Swords and words come from the same nine battles, so
+  they always agree.
+- If at least a quarter of the strength of the enemy hardly ever gets hit, like ghosts, the window before a battle and
+  the panel of the place say so in one line, and that spells do not miss.
 - The captains think in the background, and first about what the mouse points at. They remember what they have found out
   until somebody is hurt, comes or goes. If the same two sides are still there, the old swords stay until then.
 - They do not know how the player leads. Whoever leads well does better than they say. [How far simple orders
