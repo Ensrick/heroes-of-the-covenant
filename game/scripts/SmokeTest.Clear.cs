@@ -121,6 +121,37 @@ internal sealed partial class SmokeTest
         Check(SquadCard.FilledOf(44, 0.001f) >= 3 && SquadCard.FilledOf(44, 0) == 0 && SquadCard.FilledOf(44, 0.5f) == 22 && SquadCard.FilledOf(44, 1) == 44, "a bar only looks empty when nothing is left");
     }
 
+    /// <summary>Whatever is written above squads can be read: nothing lies on anything else.</summary>
+    private static void CheckWritten(BattleView view)
+    {
+        Rect2[] rooms = [.. view.Written];
+        Check(rooms.Length > 0 && rooms.Index().All(one => !rooms.Skip(one.Index + 1).Any(other => other.Intersects(one.Item))), $"no words above squads cover others, at {string.Join(", ", rooms)}");
+    }
+
+    /// <summary>Words in the way of each other, or of a banner, move up line by line, and only come down again where there is room to spare.</summary>
+    private static void CheckTheRoomForWords()
+    {
+        const int Line = Captions.LineHeight;
+        Captions captions = new();
+        Rect2 wanted = new(100, 200, 80, Line);
+
+        // It covers the first two lines above that.
+        Rect2 banner = new(100, 200 - (2 * Line) + 5, 24, Line);
+        Check(Take(wanted, "first", highest: 0) == Vector2.Zero, "words stand where they belong as long as nothing else is there");
+        Check(Take(wanted, "second", highest: 0) == new Vector2(0, -3 * Line), "others move up, past the banner of somebody else");
+        Check(Take(wanted, "third", highest: 190) == Vector2.Zero, "nothing goes above the upper edge");
+        captions.Clear();
+        banner = default;
+        captions.Take(new Rect2(100, 200 + Line + 2, 80, Line), squad: 1, "below", 0, Hidden);
+        Check(Take(wanted, "second", highest: 0) != Vector2.Zero, "words do not come down while it is close there");
+        captions.Clear();
+        Check(Take(wanted, "second", highest: 0) == Vector2.Zero, "and then they do");
+
+        Vector2 Take(Rect2 room, string text, float highest) => captions.Take(room, squad: 0, text, highest, Hidden);
+
+        float Hidden(Rect2 room) => banner.Intersection(room).Area;
+    }
+
     private OptionsPage Options => Find<VBoxContainer>(main.Dialog).OfType<OptionsPage>().Single();
 
     /// <summary>The options say how everything is set, change it with one click, and show in grey what goes no further.</summary>

@@ -2068,6 +2068,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await RestMouseOn(swap);
         CheckWords(view, "Hand to hand", squad => squad.FightsHandToHand);
         await Photograph("large-hand-to-hand");
+        CheckWritten(view);
         await Press(Key.F);
         Check(!swap.IsOn, "they shoot again");
 
@@ -2281,6 +2282,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         // Spells last as long as they do for a player. At full speed a slow computer would fight on for a minute until the last of
         // them has been seen, and nothing would be left to watch.
         Settings.BattleSpeed = 1;
+        CheckTheRoomForWords();
         await SeeSpell("Rally", view.Battle.Squads.Where(squad => squad.Side == view.Side && squad != caster).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-helps");
         await SeeSpell("Bind", view.Battle.Squads.Where(squad => squad.Side != view.Side).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-weakens");
         await SeeEveryElement(view);
@@ -2318,6 +2320,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             await Watch(() => caster.Mana < mana && view.Effects.SpellSeen > 0.3f);
             Check(view.Effects.Tellings.Any(telling => telling.Squad == target && telling.Text.StartsWith($"{name}: ", StringComparison.Ordinal)), $"it says above them what {name} has done");
             await Photograph(picture);
+            CheckWritten(view);
         }
     }
 
