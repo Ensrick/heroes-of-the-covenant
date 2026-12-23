@@ -121,13 +121,14 @@ public static class Appraiser
 
     /// <summary>How many basic squads at once a single squad of some level is as strong as, in hundredths.</summary>
     /// <param name="most">More of them than this are never tried.</param>
-    public static int SquadsMatchedBy(GameRules rules, UnitDef unit, int level, UnitDef basic, int most, int battles, ulong seed)
+    /// <param name="changes">What is different about the single squad, like the skills of a champion.</param>
+    public static int SquadsMatchedBy(GameRules rules, UnitDef unit, int level, UnitDef basic, int most, int battles, ulong seed, IReadOnlyList<SquadChange>? changes = null)
     {
-        UnitDef veteran = AtLevel(rules, unit, level);
+        List<SquadSetup> veteran = Duels.Setups([AtLevel(rules, unit, level)], changesOf: _ => changes ?? []);
         int before = FixedMath.Whole;
         for (int squads = 1; squads <= most; squads++)
         {
-            int margin = Duels.Play(rules, [veteran], [.. Enumerable.Repeat(basic, squads)], battles, seed).Margin;
+            int margin = Duels.Play(rules, veteran, Duels.Setups([.. Enumerable.Repeat(basic, squads)]), battles, seed).Margin;
             if (margin < 0)
             {
                 return (100 * (squads - 1)) + (100 * before / (before - margin));
