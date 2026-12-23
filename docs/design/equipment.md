@@ -1,9 +1,10 @@
 # Equipment
 
-What the squads of the nine [troop types](factions.md#troops) carry, how it gets better, and what the temple adds to
-it. The choice between a shield and both hands is built, and everybody can see it. Better weapons come from
-[smiths](#smiths), [lie in lairs](#sets-from-lairs) and are [sold by merchants](#sets-from-merchants). The temple is not
-built yet. How weapons and armour look is left to the art of the finished game, and until then the game draws them itself.
+What the squads of the nine [troop types](factions.md#troops) carry, how it gets better, and what the temple adds to it.
+The choice between a shield and both hands is built, and everybody can see it. Better weapons come from
+[smiths](#smiths), [lie in lairs](#sets-from-lairs) and are [sold by merchants](#sets-from-merchants), and a
+[temple](#consecration) consecrates them. How weapons and armour look is left to the art of the finished game, and until
+then the game draws them itself.
 
 ## Shields or both hands
 
@@ -79,7 +80,8 @@ built yet. How weapons and armour look is left to the art of the finished game, 
 
 ## Better weapons
 
-**Decided.** Of this, craftsmanship, loot and what merchants sell are built, without enchantments.
+**Decided.** All of this is built, except that recruits of another people keep their culture: a squad does not remember
+its people yet.
 
 - **Craftsmanship** makes weapons better. First the squad chooses between a shield and both hands, then one family that
   its race may use is drawn for it. The look of its weapons may change, but its role, its throwing and what the temple
@@ -108,8 +110,10 @@ built yet. How weapons and armour look is left to the art of the finished game, 
 - All numbers.
 - If a squad should wait between two upgrades. It does not now, and what limits them is the place, the rest of the march
   and the gold.
-- If a squad whose weapons are better made than a set of loot can take over the enchantment alone.
-- If both throws and blows get the bonus of consecration, and what armour does against its magic.
+- If a squad whose weapons are better made than a set of loot can take over the enchantment alone. It does so now, see
+  [Consecration](#consecration).
+- If both throws and blows get the bonus of consecration, and what armour does against its magic. Now blows, throws and
+  shots all get it, and armour helps against it as it does against the rest of the blow.
 
 ### Smiths
 
@@ -148,11 +152,58 @@ built yet. How weapons and armour look is left to the art of the finished game, 
 - Whoever has a new set to put on at the end of the turn that is as good as what the smiths make gets nothing from them.
   If what they make is better than such a set, somebody else in the army takes it.
 - Champions, creatures and the dead get nothing.
+- A place with a [temple](#consecration) as well can have both of them work for the same squad on the same day.
 - One window equips the whole army with one click: whoever comes first in the army gets something first, for as long as
   the gold lasts. It shows what everybody gets and for how much. A squad that gets nothing says why. The list at the
   left leads to it when an army stands at a place where smiths could make something for it that the player can pay.
 - The end of a turn never asks about it, because nobody has to do it.
 - The numbers are `stepPrice` under `equipment` in `content/base/rules.json`, and `craft` in
+  `content/base/buildings.json`.
+
+### Consecration
+
+**Provisional**
+
+- A temple consecrates weapons and armour up to +1, +2 or +3. How well they are made does not matter: plain ones can be
+  consecrated as well, and whatever the smiths change later, the consecration stays.
+- That happens in the [temple district](settlements.md#districts). A town temple makes +1, with shrines it is +2, and with
+  magic workshops +3. As with [smiths](#smiths), only what stands at the very place counts, it works for the army that
+  stands there, the squad needs something left of its march, and it stays for the rest of the turn. Whoever stays for the
+  smiths has time for the temple on the same day, and the other way round.
+- With each step, blows, throws and shots do 2% more damage of each element of the faith, so 4% of an element that the
+  faith has twice. That is a share of the damage that they do anyway. The [armour](battles.md#blows-and-shots) of
+  whoever is hit lowers it like the rest of the blow, and then their [resistance](battles.md#resistance) to that element
+  takes its share, or adds to it. So weapons of Order do 4% more to people who do not care, and 4.8% to those of Chaos.
+- The horses of a charge gain nothing. A spear that stops a charge does.
+- A critical hit multiplies all of its damage, the part of the consecration as well.
+- Each step spares the squad 5% of all harm from spells, whatever their element. That adds up with what its faith gives
+  it, and 80% is still the most.
+- The elements are those of the faith that a squad fights for, whoever has consecrated its things. So a set from
+  anywhere becomes one of the own faith.
+- Each step costs 3% of what the squad is worth. That is less than a third of what smiths ask, because it is also
+  [worth less than a third](balance.md#consecrated-weapons). So for the same gold both do about as much:
+
+| For one step at level 1 | Gold |
+|---|---|
+| Archer, light infantry | 3 |
+| Skirmisher, mounted archer, armoured archer | 5 |
+| Light cavalry | 6 |
+| Ranger | 7 |
+| Heavy infantry | 9 |
+| Heavy cavalry | 12 |
+
+- Of all sets out of lairs and from merchants, one in four is also consecrated, as many steps as it is well made. This
+  is the last that chance decides about a set, so nothing else about them has changed.
+- Of a set and of what a squad has already, the better counts, for craft and for consecration alike. Whoever is armed
+  better than a set takes over the consecration alone and keeps its own weapons.
+- The window of the smiths is that of the temple, too: one card for each squad says what both of them do for it, and one
+  click has everybody equipped and consecrated. Whoever wants to spend less can ask only one of them. If the gold is not
+  enough for both together, the window begins with one alone.
+- Everybody sees it, like the work of the smiths: a second number on the card of a squad, below that of the craft. The
+  edges of its weapons take the colour of the first element of its faith. That is a stand-in.
+- Champions, creatures and the dead get nothing, as from smiths. Troops who belong to nobody have no faith, so nothing
+  consecrated would work for them.
+- The numbers are `blessing` under `equipment` in `content/base/rules.json`, and `blessing` in
   `content/base/buildings.json`.
 
 ### Sets from lairs
@@ -183,6 +234,7 @@ built yet. How weapons and armour look is left to the art of the finished game, 
   great weapons that belong to them. Everybody else with a set keeps the look of what they had.
 - Goblins, bandits, outlaw archers and wolf riders are people and take sets like the nine types. Champions do not, and
   neither do creatures or the dead.
+- One set in four is also [consecrated](#consecration).
 - Everybody who sees an army sees what its squads wear: "+2" on their cards, gilt edges on weapons and shields from +2
   on, and with +3 a gilt helmet as well. Only its owner knows of a set that nobody has put on yet.
 - The [strength](balance.md#strength) of an army counts what it wears. The experience that others get for beating it does
@@ -199,11 +251,12 @@ built yet. How weapons and armour look is left to the art of the finished game, 
 - Before turn 12 both are +1, before turn 24 they are +2, and from then on +3. So for the first towns a merchant is a way
   to better weapons without a smithy, and later one to better weapons than most smiths make.
 - A set costs 25 gold for every step: 25, 50 or 75. For heavy cavalry and heavy infantry that is less than smiths would
-  ask, for rangers and light cavalry it is about the same, and for everybody else it is dearer.
+  ask, for rangers and light cavalry it is about the same, and for everybody else it is dearer. One set in four is also
+  [consecrated](#consecration), and costs 5 gold more for every step: 30, 60 or 90.
 - Only an army that stands at the place can buy one, because somebody has to take it along. The window says who that is
   before anybody pays: whoever gains the most, as with a [set out of a lair](#sets-from-lairs). It also names the weapons
   that infantry would get, because riders and archers keep the kind that they have. Once bought, it is such a set.
   They put it on when the turn ends, and until then the player can give it to others. Nobody has to stay for it.
 - Without an army there, or when nobody in it would be better off, the window says so and nobody can buy.
 - Only the owner of the place knows what a merchant sells.
-- The numbers are `sets`, `setPrice` and `setTurns` under `travellers` in `content/base/rules.json`.
+- The numbers are `sets`, `setPrice`, `blessingPrice` and `setTurns` under `travellers` in `content/base/rules.json`.

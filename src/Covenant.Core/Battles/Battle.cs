@@ -213,6 +213,7 @@ public sealed partial class Battle
             }
         }
 
+        FlyTheDead(after);
         FlyProjectiles();
         ApplyHits();
         ApplySpells();
@@ -293,6 +294,7 @@ public sealed partial class Battle
             hash.Add(figure.Heading.Y);
             hash.Add(figure.Trampled.Count);
             figure.Trampled.ForEach(victim => hash.Add(victim));
+            figure.Crash?.AddTo(hash);
         }
 
         foreach (Projectile projectile in _projectiles)
@@ -354,7 +356,7 @@ public sealed partial class Battle
             BattlePoint place = Arena.Clamp(FormationPlace(centre, slot, setup.FigureHealth.Count, unit.Radius, inward));
             place = Arena.IsOpen(place) ? place : BattlePoint.CentreOf(Arena.NearestOpen(place.Cell));
             int health = Math.Clamp(setup.FigureHealth[slot], 1, squad.MaximumHealth);
-            BattleFigure figure = new(_figures.Count, slot, health, unit.Ranged?.Shots ?? 0, place);
+            BattleFigure figure = new(_figures.Count, slot, health, unit.Ranged?.Shots ?? 0, place) { Crash = unit.Crash is null ? null : new BattleCrash() };
             squad.FigureList.Add(figure);
             _figures.Add(figure);
             _squadOfFigure.Add(squad);
@@ -405,6 +407,12 @@ public sealed partial class Battle
             figure.DownMs = Math.Max(0, figure.DownMs - TickMs);
             figure.ReelingMs = Math.Max(0, figure.ReelingMs - TickMs);
             figure.Victim = -1;
+            if (BreakOut(squad, figure, quarry, isWalking, isInterrupted, before) is { } farther)
+            {
+                after[figure.Id] = farther;
+                continue;
+            }
+
             BattlePoint? goal = isInterrupted ? null : FightOrGo(squad, figure, quarry, isWalking, before);
             figure.StandingMs = isInterrupted || goal is not null ? 0 : figure.StandingMs + TickMs;
             after[figure.Id] = Fly(figure, Walk(squad, figure, isWalking, before, goal));

@@ -19,6 +19,9 @@ square of its size. The root turns strength into a price, so that twice the gold
 set. Blows alone give the usual damage per second of those that land. On top of that come
 
 - two collisions at full momentum for a rider,
+- two people hit at full force by a [large creature](battles.md#large-creatures) that crashes through a crowd, and for
+  each of its swings a fifth of the others whom it could hit, with their share of the damage. They seldom all stand
+  there. A giant hits six at most, five of them for half, so a swing counts as 1.5 blows,
 - for a shooter, all shots that hit while an enemy comes closer at 2 tiles per second. After that it goes on shooting
   as long as it has shots, if that hurts more than its blows.
 
@@ -146,6 +149,124 @@ Large margins between two types are intended. They are the reason to mix an army
 
 The nine conventional types have no defence, so the defence of creatures counts in their worth, but offence counts in no
 worth at all. It only pays against creatures, and heavy infantry and heavy cavalry got it without a higher price.
+
+## Large creatures
+
+**Decided**: it takes many units to bring down a giant or a creature as large, and it is good against smaller, weaker
+units. The aims are **provisional**: a giant holds its own against three squads of light infantry or goblins and beats
+two of them clearly. Two squads of heavy infantry, heavy cavalry together with infantry, or many archers still bring it
+down. A test holds it to that.
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- giants 400 squads crowd lairs
+```
+
+sends one squad of each against one to four squads of others. The numbers say by how much more of its health the
+creature keeps, in percent, before it [swung at several and broke out](battles.md#large-creatures) and now. Below zero it
+loses. They are from 400 battles each:
+
+| Against | Giant | Fire giants | Cave troll | Ogre | Marble guardian | Walking tree |
+|---|---|---|---|---|---|---|
+| 2 light infantry | 65, now 84 | 70, now 76 | 52, now 77 | 36, now 69 | 49, now 76 | 61, now 80 |
+| 3 light infantry | 21, now 67 | 21, now 57 | -15, now 53 | -46, now 37 | -22, now 50 | 16, now 60 |
+| 4 light infantry | -48, now 43 | -50, now 32 | -62, now 21 | -72, now -12 | -64, now 15 | -51, now 35 |
+| 2 goblins | 28, now 74 | 38, now 64 | 3, now 59 | -36, now 46 | 3, now 56 | 28, now 67 |
+| 3 goblins | -54, now 41 | -55, now 26 | -67, now 12 | -75, now -17 | -68, now 6 | -54, now 30 |
+| 2 archers | 69, now 57 | 69, now 67 | 61, now 58 | 50, now 46 | 60, now 57 | -26, now -35 |
+| 3 archers | 35, now 5 | 35, now 25 | 20, now 11 | -13, now -30 | 17, now 10 | -85, now -88 |
+| 4 archers | -27, now -56 | -34, now -50 | -50, now -58 | -66, now -70 | -53, now -59 | -93, now -94 |
+| 1 light cavalry | 61, now 74 | 63, now 66 | 46, now 66 | 28, now 48 | 54, now 65 | 66, now 72 |
+| 2 light cavalry | -43, now 29 | -60, now -28 | -59, now -1 | -74, now -47 | -58, now -10 | -35, now 13 |
+| 1 heavy infantry | -23, now 47 | -28, now 12 | -44, now 8 | -60, now -28 | -46, now 3 | -22, now 46 |
+| 2 heavy infantry | -80, now -40 | -82, now -62 | -86, now -64 | -90, now -75 | -87, now -67 | -81, now -54 |
+| 1 heavy cavalry | -23, now 17 | -47, now -26 | -46, now 0 | -63, now -41 | -47, now -4 | 7, now 18 |
+| 2 heavy cavalry | -85, now -60 | -93, now -89 | -88, now -74 | -93, now -84 | -88, now -75 | -82, now -68 |
+
+- A giant has 24,000 health instead of 21,000, and the one at whom it aims gets 1,200 instead of 1,500, because five
+  others get half of that as well. A walking tree strikes with 650 instead of 789, and the others with at most two
+  percent less.
+- Ogres, trolls and guardians reach 0.7 tiles instead of 0.6, as far as light infantry with its spears. Before, those
+  spears killed a troll that held its place from where it could not hit back. Against three squads of light infantry
+  that alone is worth 11 to 16 points, and next to nothing against others.
+- All of them but the ogre beat even four squads of light infantry, and a giant beats three squads of light troops more
+  clearly than the aim asks for. Prices are from whole armies, where they are worth no more than what they cost.
+- Archers are the only ones against whom these creatures got worse. That is probably because nothing is left of a blow for
+  the next one any more, and archers seldom stand close enough together for a swing. Nobody measured that by itself.
+
+In a minute, or as long as it lives, a creature surrounded by three squads does this. "Before" it hit more than one only
+by what was left of a blow that killed:
+
+| Surrounded by | Light infantry, before | now | Goblins, before | now | Heavy infantry, before | now |
+|---|---|---|---|---|---|---|
+| Giant | 1.80, 0, 23 | 5.00, 80, 50 | 1.57, 7, 16 | 5.20, 82, 40 | 0.89, 20, 0 | 5.21, 111, 0 |
+| Fire giants | 1.49, 13, 23 | 2.94, 33, 36 | 1.33, 15, 16 | 3.14, 49, 35 | 0.91, 11, 1 | 3.30, 47, 1 |
+| Cave troll | 1.32, 14, 13 | 3.41, 36, 33 | 1.22, 18, 10 | 3.46, 81, 27 | 0.91, 15, 0 | 3.54, 39, 0 |
+| Ogre | 1.33, 15, 12 | 3.37, 26, 32 | 1.11, 21, 6 | 3.50, 75, 22 | 0.90, 15, 0 | 3.57, 41, 0 |
+| Marble guardian | 1.28, 15, 12 | 2.47, 51, 31 | 1.19, 18, 9 | 2.48, 59, 24 | 0.90, 13, 0 | 2.60, 33, 0 |
+| Walking tree | 1.38, 12, 13 | 4.11, 72, 29 | 1.23, 13, 9 | 4.24, 93, 24 | 0.89, 20, 0 | 4.41, 106, 0 |
+
+The numbers are how many one swing hits, how many are thrown back or further in a minute, and how many die.
+
+Their prices rose, because in whole armies they are worth more. The first two columns are gold for a squad, and the
+third is what 800 battles say, as in the report above:
+
+| | Price before | Price now | Worth now |
+|---|---|---|---|
+| Ogres | 205 | 235 | 233 |
+| Walking trees | 220 | 240 | 236 |
+| Cave trolls | 240 | 255 | 249 |
+| Marble guardians | 230 | 255 | 244 |
+| Giants | 300 | 315 | 321 |
+| Fire giants | 315 | 345 | 344 |
+
+In 2,000 battles for each of them between whole armies worth 1,400 gold, of which one has such a creature and the other
+spent the same gold on more troops, the side with it now wins 47 to 52 of 100. What they need every turn followed: one
+to two more crystal. The circles that call them cost what they did.
+
+In a small battle they are better than their price says, which is what they are worth in whole armies. So lairs with them
+became harder for a first army than the strength on the map tells, which only adds up prices. The forecast before a
+battle plays it, so it knows. How much more of its health the army keeps than the guards,
+in percent, from 400 battles each:
+
+| Lair | Guards | Strength before | now | First army, 910 gold | now | With three more squads, 1,405 gold | now |
+|---|---|---|---|---|---|---|---|
+| Goblin fort | 3 goblins, 1 ogre | 655 | 685 | 39 | 33 | 79 | 75 |
+| Ogre den | 2 ogres | 410 | 470 | 68 | 40 | 89 | 76 |
+| Ogre den | 1 ogre, 2 goblins | 505 | 535 | 64 | 51 | 86 | 81 |
+| Troll cave | 2 cave trolls, 1 wolf | 595 | 625 | 53 | 10 | 85 | 66 |
+| Troll cave | 1 cave troll, 2 goblins | 540 | 555 | 62 | 43 | 85 | 78 |
+| Troll cave | 1 cave troll, 3 wolves | 585 | 600 | 56 | 39 | 85 | 79 |
+| Giants' ring | 2 giants, 1 ogre | 805 | 865 | -35 | -56 | 64 | 35 |
+| Giants' ring | 1 giant, 3 boars | 960 | 975 | -58 | -58 | 59 | 47 |
+| Sunken crypt | 3 restless dead, 2 cave trolls | 810 | 840 | -22 | -29 | 70 | 52 |
+| Sunken crypt | 2 ghosts, 1 restless dead, 1 cave troll | 820 | 835 | -2 | -8 | 75 | 66 |
+
+The first army still beats every ogre den, every goblin fort and every troll cave with one troll. A cave with two trolls
+became a risk: the army loses 29 of 100 such battles, and one that wins has little left. Two giants with an ogre are far
+too much for it, as they were.
+The computer weighs guards by the same strength, and in 60 games on each world it took as many places of nobody by force
+as before: 9.2 against 9.2 in the first ten turns on First Steps, 8.0 against 8.0 in random worlds, and 4.3 against 4.4
+there in the ten after that.
+
+All of this was measured before there were [critical hits](#critical-hits), captains who
+[choose whom they fight](#captains-who-choose) and the mixed guards of the [first fights](#first-fights). With them 800
+battles each still agree with the prices: ogres are worth 230, walking trees 232, cave trolls 244, marble guardians 243,
+giants 326 and fire giants 338. In whole armies the side that has one of them wins 46 to 53 of 100. Swings hit as many as
+before. These are the lairs as they are now, from 1,000 battles each:
+
+| Lair | Guards | Strength | First army, 910 gold | With three more squads, 1,405 gold |
+|---|---|---|---|---|
+| Great Temple | 1 ogre, 1 goblin, 1 outlaw archer | 485 | wins always, 57 | always, 84 |
+| Ogre den | 2 ogres, 1 goblin | 620 | 88%, 20 | always, 68 |
+| Ogre den | 1 ogre, 1 goblin, 2 outlaw archers | 585 | always, 51 | always, 80 |
+| Ogre den | 1 ogre, 2 goblins, 1 outlaw archer | 635 | always, 42 | always, 77 |
+| Troll cave | 1 cave troll, 1 goblin, 2 outlaw archers | 605 | always, 45 | always, 78 |
+| Troll cave | 1 cave troll, 2 goblins, 1 outlaw archer | 655 | 99%, 37 | always, 75 |
+| Troll cave | 1 cave troll, 3 wolves | 600 | always, 40 | always, 79 |
+| Giants' ring | 2 giants, 1 ogre | 865 | never, -56 | always, 35 |
+| Giants' ring | 1 giant, 3 boars | 975 | 1%, -56 | always, 47 |
+| Sunken crypt | 3 restless dead, 2 cave trolls | 840 | never, -29 | always, 51 |
+| Sunken crypt | 2 ghosts, 1 restless dead, 1 cave troll | 835 | 24%, -14 | always, 65 |
 
 ## Cultures and races
 
@@ -283,6 +404,45 @@ Nobody has to buy any of it. Whoever never does, `gearAfter=99` in the report of
 matter for that: when smiths asked four fifths of today, it was 377 and 391, and with half of it 379 and 393. So better
 weapons are one good use for gold among others. They are worth the most to an army with 12 squads, which has no room for
 more: if all of them have +1, that counts like half a squad more, but needs nothing every turn.
+
+## Consecrated weapons
+
+[Consecration](equipment.md#consecration) gives blows, throws and shots 4% more damage of the faith with every step, and
+spares 5% of the harm of spells. The strength of an army counts 1.3% more for each step. The balance report checks that
+like [better weapons](#better-weapons), in 800 battles for every number, with an army of Chaos against others who resist
+nothing. It measures them once without spells, and once with a Captain on both sides who casts those of Air:
+
+| Everybody has | Counts for the strength | An army that much better leads by | They lead by | They lead by, with spells |
+|---|---|---|---|---|
+| +1 | 1.3% | 2.8% | 2.4% | 2.2% |
+| +2 | 2.6% | 4.6% | 4.6% | 3.9% |
+| +3 | 3.9% | 6.0% | 6.2% | 5.4% |
+
+CI fails when both are more than 2% away from what they count for. It did when a step counted for 2.25% and cost a
+twentieth of the squad: an army that much better than +2 leads by 6.7%. So a step costs only 3% of the squad now. The 1.3%
+were found in the same battles that check them, so another draw of armies could say something slightly different.
+
+In 400 games on each world of the campaigns report, one player had 2.1 squads consecrated on First Steps and 1.2 in
+random worlds. On turn 40, 35% and 31% of all squads that could wear something better did, and 27% and 26% before there
+were temples. The games end on the same turns as before, 27 and 29 in the middle, and Order and Chaos won 214 and 167 of
+them on First Steps, and 217 and 174 in random worlds.
+
+In whole games nobody wins more or less because of smiths or temples, as far as 1600 random worlds can tell. The handicaps
+report lets one of two equal computers go without them, and in one row nothing is different at all:
+
+| The one with the handicap | Won | Lost |
+|---|---|---|
+| Nothing different | 816 | 718 |
+| Has no smiths | 824 | 717 |
+| Consecrates nothing | 823 | 715 |
+
+All rows play the same worlds, so they share the same luck, and here it favours whoever has the handicap. So a row has
+to be compared with the first one, and not with one half: otherwise it would look as if smiths and temples did harm. A
+difference of five games in a hundred would show.
+
+A computer had 1.3 squads consecrated in each of these games. When it asked a temple only on days on which its army
+stayed anyway, that was 0.4, and whoever consecrated nothing won 814 games and lost 720. So the days that it spends
+there do not show either, and it goes on asking whenever the army stands there.
 
 ## Spells
 

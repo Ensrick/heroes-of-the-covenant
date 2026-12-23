@@ -35,7 +35,8 @@ public enum Stagger
 /// How much defence the blows go through. Only the defence above it counts. A charge and a spear against a charge strike with it
 /// too.
 /// </param>
-public sealed record MeleeDef(int Attack, int IntervalMs, int Reach, int? Force = null, int Accuracy = 10_000, int Offence = 0);
+/// <param name="Sweep">Null for everybody whose blows hit only the one that they aim at.</param>
+public sealed record MeleeDef(int Attack, int IntervalMs, int Reach, int? Force = null, int Accuracy = 10_000, int Offence = 0, SweepDef? Sweep = null);
 
 /// <param name="Shots">Shots each figure carries into a battle.</param>
 /// <param name="ProjectileSpeed">Milli-tiles per second.</param>
@@ -89,6 +90,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// offence of a weapon does not go through adds 1% effective health against it. Spells do not care.
 /// </param>
 /// <param name="Mercenary">Whether it travels the world in bands of mercenaries, whom every player can hire, whatever faction they follow.</param>
+/// <param name="Crash">Null for everybody who cannot crash through a crowd.</param>
 /// <param name="Look">How it is drawn until it has art. Null for something that fits its role.</param>
 /// <param name="Arms">What it can do with weapons. Null for everybody who only has what belongs to them.</param>
 /// <param name="CriticalChance">Chance that a blow or a shot that lands does several times its damage, in basis points. Null for the usual one in the rules.</param>
@@ -122,6 +124,7 @@ public sealed record UnitDef(
     bool TakesFollower = true,
     int Defence = 0,
     bool Mercenary = false,
+    CrashDef? Crash = null,
     LookDef? Look = null,
     ArmsDef? Arms = null,
     int? CriticalChance = null)

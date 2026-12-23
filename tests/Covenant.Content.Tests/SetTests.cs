@@ -21,7 +21,7 @@ public sealed class SetTests : IDisposable
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
-    /// <summary>Nobody is held captive, and every lair has a set.</summary>
+    /// <summary>Nobody is held captive, and every lair has a set. None is consecrated, see <see cref="ConsecrationTests"/> for those.</summary>
     private static readonly GameContent Always = With([.. Content.Rules.Equipment.Sets!.Select(sets => sets with { Odds = FixedMath.Whole })]);
 
     private static readonly GridPoint Lair = new(8, 4);
@@ -406,7 +406,7 @@ public sealed class SetTests : IDisposable
     }
 
     private static GameContent With(IReadOnlyList<SetDef> sets) =>
-        Content with { Rules = Content.Rules with { Captives = [], Equipment = Content.Rules.Equipment with { Sets = sets } } };
+        Content with { Rules = Content.Rules with { Captives = [], Equipment = Content.Rules.Equipment with { Sets = sets, Blessing = Content.Rules.Equipment.Blessing! with { Odds = 0 } } } };
 
     /// <summary>A strong army stands a few steps away from a lair with two wolves in it, who guard no artifact.</summary>
     private static Campaign Start(string lair, GameContent? content = null, IReadOnlyList<string>? squads = null, ulong seed = 1, MapSite? another = null)

@@ -26,13 +26,13 @@ public partial class Main
         "They put on new weapons and armour when the turn ends. A click shows what they are, and who else could take them.",
         () => ShowSet(set)));
 
-    private void ShowSet(NewSet set) => _dialog.Ask(SetPicker.TitleFor(set.Set.Craft), string.Empty, Nothing, Above([PickerFor(set, hasTitle: false)]), ("Back", Nothing));
+    private void ShowSet(NewSet set) => _dialog.Ask(SetPicker.TitleFor(set.Set), string.Empty, Nothing, Above([PickerFor(set, hasTitle: false)]), ("Back", Nothing));
 
     /// <param name="hasTitle">See <see cref="SetPicker"/>.</param>
     private SetPicker PickerFor(NewSet set, bool hasTitle)
     {
         int player = _session.HumanPlayer;
-        SetPicker picker = new(set.Set.Craft, hasTitle);
+        SetPicker picker = new(set.Set, hasTitle);
         picker.Given += squad =>
         {
             if (squad != set.Squad && _session.Execute(new GiveSet(set.Squad, squad)).IsDone)
@@ -58,7 +58,7 @@ public partial class Main
 
         // What it wears when the turn has ended.
         Kit? KitThen(Squad squad) =>
-            _session.View.NewSetsOf(player).FirstOrDefault(other => other.Squad == squad.Id) is { } its ? _session.Content.Fit(its.Set, _session.Content.Units[squad.Unit]) : squad.Kit;
+            _session.View.NewSetsOf(player).FirstOrDefault(other => other.Squad == squad.Id) is { } its ? _session.Content.PutOn(squad.Kit, its.Set, _session.Content.Units[squad.Unit]) : squad.Kit;
 
         SquadState StateThen(Squad squad) =>
             StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), player, _session.View.FullMana(player, squad), IsLord(squad, player), KitThen(squad));
@@ -80,13 +80,20 @@ public partial class Main
             string things = KitText.NameOf(taker is { Arms.Hands: true } ? content.Fit(offer.Set, taker)! : offer.Set);
             string what = taker is { Arms.Hands: false } ? $"for your {taker.Name}, or {things} for infantry"
                 : $"{things}, {(taker is not null ? $"for your {taker.Name}" : offer.Refusal == "refusal.no-army-here" ? "for an army that stands here" : "but nobody in your army needs them")}";
-            string about = $"{SetPicker.TitleFor(offer.Set.Craft)}, for a whole squad.\n";
+            if (offer.Set.Blessing > 0)
+            {
+                // Whoever has better ones already takes over nothing else.
+                bool keepsItsOwn = offer.Taker?.Kit?.Craft >= offer.Set.Craft;
+                what = $"{BlessingText.NameOf(offer.Set.Blessing)}{(keepsItsOwn ? $". Your {taker!.Name} would keep their own and take over that" : $", {what}")}";
+            }
+
+            string about = $"{SetPicker.TitleFor(offer.Set)}, for a whole squad.\n";
             return new Choice(
                 $"Weapons and armour, +{offer.Set.Craft}\n{offer.Price} gold\n{Widgets.Wrapped(Capitalized(what), Letters)}",
                 offer.Refusal is null && !isTooDear ? () => BuySet(place, offer) : null,
                 about + (taker is null ? Text(offer.Refusal!)
                     : $"{HintFor(offer.Taker!, offer.Set)}\nThey put them on when the turn ends. Until then you can give them to others, from the list at the left."),
-                taker is null ? null : PersonOf(taker, player, content.Fit(offer.Set, taker)),
+                taker is null ? null : PersonOf(taker, player, content.PutOn(offer.Taker!.Kit, offer.Set, taker)),
                 ChoiceState.NotNow,
                 isTooDear);
         });
@@ -96,7 +103,7 @@ public partial class Main
     {
         CommandResult result = _session.Execute(new BuySet(place.Id, offer.Number));
         Say(result.Events.OfType<SetBought>().FirstOrDefault() is { } bought
-            ? $"Bought: weapons and armour, +{bought.Set.Craft}. Your {_session.Content.Units[_session.View.FindSquad(bought.Squad)!.Unit].Name} puts them on when the turn ends."
+            ? $"Bought: weapons and armour, +{bought.Set.Craft}{(bought.Set.Blessing > 0 ? $", {BlessingText.NameOf(bought.Set.Blessing)}" : string.Empty)}. Your {_session.Content.Units[_session.View.FindSquad(bought.Squad)!.Unit].Name} puts them on when the turn ends."
             : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();
@@ -107,7 +114,7 @@ public partial class Main
     {
         UnitDef unit = _session.Content.Units[squad.Unit];
         FactionDef? faction = _session.FactionOf(_session.HumanPlayer);
-        return $"{unit.Name}, level {squad.Level}\nNow: {KitText.ThingsOf(_session.Content, unit, faction, squad.Kit)}\nWith these: {KitText.Compare(_session.Content, unit, faction, squad.Kit, _session.Content.Fit(set, unit))}";
+        return $"{unit.Name}, level {squad.Level}\nNow: {KitText.ThingsOf(_session.Content, unit, faction, squad.Kit)}\nWith these: {KitText.Compare(_session.Content, unit, faction, squad.Kit, _session.Content.PutOn(squad.Kit, set, unit))}";
     }
 
     private UnitDef UnitOf(NewSet set) => _session.Content.Units[_session.View.FindSquad(set.Squad)!.Unit];

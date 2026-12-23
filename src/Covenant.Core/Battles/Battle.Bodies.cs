@@ -128,7 +128,7 @@ public sealed partial class Battle
         return stands == otherStands ? Some : !stands ? More : squad.Side == other.Side ? Some : 0;
     }
 
-    private static bool IsMuchHeavier(BattleSquad squad, BattleSquad other) => squad.Unit.Mass * 100 >= other.Unit.Mass * MuchHeavier;
+    internal static bool IsMuchHeavier(BattleSquad squad, BattleSquad other) => squad.Unit.Mass * 100 >= other.Unit.Mass * MuchHeavier;
 
     /// <summary>
     /// What is left of a push for somebody who stands. Friends behind them do not push them into an enemy, so a crowd cannot push

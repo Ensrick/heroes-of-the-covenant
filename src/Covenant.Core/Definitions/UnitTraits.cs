@@ -24,6 +24,12 @@ public enum UnitTrait
     ChargesHard,
     Charges,
 
+    /// <summary>One swing hits everybody in front of it.</summary>
+    HitsSeveral,
+
+    /// <summary>It crashes through enemies who are much lighter when they hem it in.</summary>
+    BreaksOut,
+
     /// <summary>It stands behind spears.</summary>
     HoldsTheLine,
 
@@ -61,7 +67,7 @@ public enum UnitTrait
 /// every unit, it stays true when numbers change, and it holds for the units of any content pack. No rule asks for it.
 /// </summary>
 /// <param name="units">All to compare with, each of them once.</param>
-/// <param name="rules">Those that say what a critical hit is.</param>
+/// <param name="rules">Those that say what a critical hit is, and what a wide swing is worth.</param>
 public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
 {
     /// <summary>In percent of what is usual. Whatever is less far away from it does not stand out.</summary>
@@ -128,6 +134,12 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
             : hitsHard ? UnitTrait.HitsHard
             : blows >= Much ? UnitTrait.StrongHandToHand
             : UnitTrait.HandToHand;
+        if (unit.Melee.Sweep is not null)
+        {
+            // That is what they are there for. That somebody hits hard goes without saying then.
+            return [UnitTrait.HitsSeveral, unit.Crash is not null ? UnitTrait.BreaksOut : isTough ? UnitTrait.Tough : UnitTrait.HitsHard, .. speed <= Little ? [UnitTrait.Slow] : Array.Empty<UnitTrait>()];
+        }
+
         if (against.Length > 0)
         {
             return [main, .. against];
@@ -154,10 +166,10 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
             : UnitTrait.Shoots;
     }
 
-    /// <summary>Damage that a squad does hand to hand for its price.</summary>
+    /// <summary>Damage that a squad does hand to hand for its price, to everybody whom a wide swing hits.</summary>
     private long MeleeOf(UnitDef unit) =>
-        (long)unit.Figures * FixedMath.ApplyBasisPoints(unit.Melee.Attack, Combat.AverageRoll(rules, Combat.CriticalChanceOf(rules, unit))) * unit.Melee.Accuracy * 100
-            / Math.Max(1, (long)unit.Melee.IntervalMs * unit.Price);
+        (long)unit.Figures * FixedMath.ApplyBasisPoints(unit.Melee.Attack, Combat.AverageRoll(rules, Combat.CriticalChanceOf(rules, unit)))
+            * PointValue.WhomASwingHits(rules, unit) / FixedMath.Whole * unit.Melee.Accuracy * 100 / Math.Max(1, (long)unit.Melee.IntervalMs * unit.Price);
 
     /// <summary>Damage that a squad takes for its price before all of it is dead.</summary>
     private static long ToughnessOf(UnitDef unit) =>

@@ -17,9 +17,9 @@ public sealed partial class Battle
         PoiseRules rules = _rules.Poise;
         int share = hit.Kind switch
         {
-            HitKind.Blow or HitKind.Spear => unit.Melee.Force ?? rules.Blow,
+            HitKind.Blow or HitKind.Spear => FixedMath.ApplyBasisPoints(unit.Melee.Force ?? rules.Blow, hit.Share),
             HitKind.Shot => unit.Ranged?.Force ?? rules.Shot,
-            HitKind.Impact => FixedMath.ApplyBasisPoints(rules.Charge, hit.Momentum),
+            HitKind.Impact => FixedMath.ApplyBasisPoints(rules.Charge, hit.Share),
             _ => 0,
         };
         return (long)unit.Mass * share;
@@ -54,7 +54,7 @@ public sealed partial class Battle
 
         if (stagger >= Stagger.ThrownBack)
         {
-            Throw(victim, _figures[hit.By].Position, share);
+            Throw(victim, OriginOf(hit, victim), share);
         }
 
         _events.Add(new FigureStaggered(victim.Id, hit.By, stagger));

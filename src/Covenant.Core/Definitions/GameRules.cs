@@ -177,7 +177,9 @@ public sealed record PoiseRules(
 /// The share of what skills add to a squad on paper that counts for the strength of its army, in basis points. In trial battles an
 /// army gets less out of them than a squad alone.
 /// </param>
-public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0, int Skills = 0);
+/// <param name="Swept">How many of those whom a wide swing can hit beside its victim are there to be hit, on average, in basis points.</param>
+/// <param name="Crashes">How many enemies a large creature runs down while it fights, in basis points.</param>
+public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0, int Skills = 0, int Swept = 0, int Crashes = 0);
 
 /// <summary>How hard a computer player is to beat. On every level it follows the same rules and knows no more than it should.</summary>
 /// <param name="Income">What its places pay, as a share of what they pay a human.</param>
@@ -298,6 +300,7 @@ public sealed record GarrisonRules(int Needs, int ArmyNeeds);
 /// <param name="Sets">Sets of weapons and armour for a whole squad that a merchant has to sell at every place.</param>
 /// <param name="SetPrice">The gold that such a set costs for every step above plain things.</param>
 /// <param name="SetTurns">After so many turns, and again after as many, the sets are one step better. At first they are +1.</param>
+/// <param name="BlessingPrice">The gold that every step costs on top by which a set is consecrated.</param>
 public sealed record TravellerRules(
     int Bands, int Merchants, int First, int Stay, int RoamLeast, int RoamMost, int March, int Squads, int TradeTurns, int TradePrice, TradeRules Trade,
-    int Sets = 0, int SetPrice = 25, int SetTurns = 12);
+    int Sets = 0, int SetPrice = 25, int SetTurns = 12, int BlessingPrice = 5);

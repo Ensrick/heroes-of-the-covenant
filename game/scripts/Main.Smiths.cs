@@ -5,18 +5,19 @@ using Godot;
 
 namespace Covenant.Game;
 
-// How the player has the smiths of a place equip the army that stands there. One click opens the window and another one equips
-// everybody. Nothing has to be put on, sorted or repaired afterwards.
+// How the player has the smiths and the temple of a place equip the army that stands there. One click opens the window and another one
+// equips everybody. Nothing has to be put on, sorted or repaired afterwards.
 public partial class Main
 {
     /// <summary>The most squads beside each other in their window.</summary>
     private const int EquipColumns = 3;
     private Button _equip = null!;
 
-    private void AskWhomToEquip() => AskWhomToEquip(grip: null);
+    private void AskWhomToEquip() => AskWhomToEquip(grip: null, by: null);
 
     /// <param name="grip">What the infantry shall fight with from now on, or null for what everybody does already.</param>
-    private void AskWhomToEquip(Grip? grip)
+    /// <param name="by">Who shall work for the army, or null for whoever can do something for the gold that the player has.</param>
+    private void AskWhomToEquip(Grip? grip, EquipBy? by)
     {
         if (Place is not { } place || _isWatching || _session.IsOver)
         {
@@ -26,56 +27,135 @@ public partial class Main
         PlayerView campaign = _session.View;
         GameContent content = _session.Content;
         Player human = campaign.State.Players[_session.HumanPlayer];
-        int craft = campaign.CraftAt(place);
+        EquipBy who = by ?? UsualAt(place).By;
 
         // Champions and creatures would only be in the way here.
-        SmithOffer[] offers = [.. campaign.SmithOffersAt(place, grip).Where(offer => content.Units[offer.Squad.Unit].Arms is not null)];
-        IReadOnlyList<SmithOffer> paid = CampaignView.Affordable(offers, human.Gold);
+        KitOffer[] offers = [.. OffersOf(place, who, grip).Where(offer => content.Units[offer.Squad.Unit].Arms is not null)];
+        IReadOnlyList<KitOffer> paid = CampaignView.Affordable(offers, human.Gold);
         int possible = offers.Count(offer => offer.Refusal is null);
-        string text = SmithText.Introduce(content, craft, human.Gold)
-            + (offers.Length == 0 ? " Nobody in this army takes any: champions and creatures keep what they have." : string.Empty);
+        string text = SmithText.Introduce(campaign, place)
+            + (offers.Length == 0 ? "\nNobody in this army takes any: champions and creatures keep what they have."
+                : paid.Count > 0 && paid.Count < possible ? $"\nYour gold is enough for {SmithText.NamesOf(content, paid)}." : string.Empty);
         IReadOnlyList<Choice>[] columns = [.. Enumerable.Range(0, Math.Min(EquipColumns, offers.Length)).Select(column => (Choice[])[.. offers.Where((_, number) => number % EquipColumns == column).Select(Offer)])];
         (string, Action) back = ("Back", Nothing);
         if (paid.Count == 0)
         {
-            _dialog.Ask($"Equip: {place.Name}", text, Nothing, GripsFor(place, offers, grip), columns, [], back);
+            _dialog.Ask($"Equip: {place.Name}", text, Nothing, WaysFor(place, offers, grip, who), columns, [], back);
             return;
         }
 
         // Everybody at once is what most players want, so it is the answer that Enter gives, and stays in sight below a long list.
-        Action everybody = () => Equip(place, paid, grip, goesOn: false);
-        string whom = paid.Count == possible ? possible == 1 ? "Equip 1 squad" : $"Equip all {possible} squads" : $"Equip {paid.Count} of {possible} squads";
-        _dialog.Ask($"Equip: {place.Name}", text, Nothing, GripsFor(place, offers, grip), columns, [], ($"{whom}: {EffectText.Gold(paid.Sum(offer => offer.Price))} gold", everybody), back);
+        Action everybody = () => Equip(place, paid, grip, who, goesOn: false);
+        string what = paid.Any(offer => offer.ForSmiths > 0) ? "Equip" : "Consecrate";
+        string whom = paid.Count == possible ? possible == 1 ? $"{what} 1 squad" : $"{what} all {possible} squads" : $"{what} {paid.Count} of {possible} squads";
+        _dialog.Ask($"Equip: {place.Name}", text, Nothing, WaysFor(place, offers, grip, who), columns, [], ($"{whom}: {EffectText.Gold(paid.Sum(offer => offer.Price))} gold", everybody), back);
         _dialog.AnswerSideBySide();
         _dialog.AnswerByEnter(everybody);
 
-        Choice Offer(SmithOffer offer)
+        Choice Offer(KitOffer offer)
         {
             bool isTooDear = offer.Refusal is null && offer.Price > human.Gold;
             return new Choice(
-                SmithText.Describe(content, offer, human.Faction, craft, grip),
-                offer.Refusal is null && !isTooDear ? () => Equip(place, [offer], grip, goesOn: true) : null,
-                SmithText.Explain(content, offer, human.Faction, craft, grip),
+                SmithText.Describe(campaign, place, offer, grip, who),
+                offer.Refusal is null && !isTooDear ? () => Equip(place, [offer], grip, who, goesOn: true) : null,
+                SmithText.Explain(campaign, place, offer, grip),
                 PersonOf(content.Units[offer.Squad.Unit], _session.HumanPlayer, SmithText.KitFor(content, offer, grip)),
                 IsTooDear: isTooDear);
         }
     }
 
-    /// <summary>Shields or both hands for whoever has that choice, above the squads. Null if nobody here can change it now.</summary>
-    private HFlowContainer? GripsFor(Site place, SmithOffer[] offers, Grip? chosen)
+    /// <summary>What some of those who work at a place can do for each squad of the army there.</summary>
+    /// <param name="grip">See <see cref="CampaignView.SmithOfferFor"/>.</param>
+    private IReadOnlyList<KitOffer> OffersOf(Site place, EquipBy by, Grip? grip = null) => by switch
+    {
+        EquipBy.Smiths => _session.View.SmithOffersAt(place, grip),
+        EquipBy.Temple => _session.View.TempleOffersAt(place),
+        _ => _session.View.EquipOffersAt(place, grip),
+    };
+
+    /// <summary>
+    /// Who works for the army when nobody has chosen, and whom the player can pay them for: smiths and temple together, or only one of them
+    /// if the other is not there or if the gold is not enough for both.
+    /// </summary>
+    private (EquipBy By, IReadOnlyList<KitOffer> Paid) UsualAt(Site place)
+    {
+        PlayerView view = _session.View;
+        EquipBy all = (view.CraftAt(place) > 0 ? EquipBy.Smiths : 0) | (view.BlessingAt(place) > 0 ? EquipBy.Temple : 0);
+        foreach (EquipBy by in ((EquipBy[])[EquipBy.Both, EquipBy.Smiths, EquipBy.Temple]).Where(by => all.HasFlag(by)))
+        {
+            if (CampaignView.Affordable(OffersOf(place, by), view.State.Players[_session.HumanPlayer].Gold) is { Count: > 0 } paid)
+            {
+                return (by, paid);
+            }
+        }
+
+        return (all, []);
+    }
+
+    /// <summary>Above the squads: who shall work for them, and what the infantry shall fight with. Null if there is nothing to choose.</summary>
+    private VBoxContainer? WaysFor(Site place, KitOffer[] offers, Grip? grip, EquipBy by)
+    {
+        VBoxContainer column = new();
+        foreach (HFlowContainer? row in (HFlowContainer?[])[WorkersFor(place, offers, grip, by), by == EquipBy.Temple ? null : GripsFor(place, offers, grip, by)])
+        {
+            if (row is not null)
+            {
+                column.AddChild(row);
+            }
+        }
+
+        if (column.GetChildCount() > 0)
+        {
+            return column;
+        }
+
+        column.Free();
+        return null;
+    }
+
+    /// <summary>Smiths, temple or both, for whoever does not want to pay for everything. Null where one of them can do nothing.</summary>
+    private HFlowContainer? WorkersFor(Site place, KitOffer[] offers, Grip? grip, EquipBy by)
+    {
+        return offers.Any(offer => _session.View.SmithOfferFor(offer.Squad, place, grip).Refusal is null) && offers.Any(offer => _session.View.TempleOfferFor(offer.Squad, place).Refusal is null)
+            ? RowOf("Equipped by:", ((EquipBy[])[EquipBy.Both, EquipBy.Smiths, EquipBy.Temple]).Select(who => Widgets.Toggle(NameOf(who), () => AskWhomToEquip(grip, who))), by == EquipBy.Both ? 0 : by == EquipBy.Smiths ? 1 : 2)
+            : null;
+
+        static string NameOf(EquipBy who) => who switch
+        {
+            EquipBy.Smiths => "Only smiths",
+            EquipBy.Temple => "Only the temple",
+            _ => "Smiths and temple",
+        };
+    }
+
+    /// <summary>Shields or both hands for whoever has that choice. Null if nobody here can change it now.</summary>
+    private HFlowContainer? GripsFor(Site place, KitOffer[] offers, Grip? chosen, EquipBy by)
     {
         if (!Array.Exists(offers, offer => Enum.GetValues<Grip>().Any(grip => _session.Content.Units[offer.Squad.Unit].Arms!.Hands && _session.View.SmithOfferFor(offer.Squad, place, grip).Refusal is null)))
         {
             return null;
         }
 
+        Grip?[] grips = [null, .. Enum.GetValues<Grip>()];
+        return RowOf(
+            "Infantry gets:",
+            grips.Select(grip =>
+            {
+                Button button = Widgets.Toggle(grip is { } way ? KitText.NameOf(way) : "As now", () => AskWhomToEquip(grip, by));
+                button.TooltipText = KitText.AboutGrips;
+                return button;
+            }),
+            Array.IndexOf(grips, chosen));
+    }
+
+    /// <summary>A few buttons beside each other after their name. One of them is down.</summary>
+    private static HFlowContainer RowOf(string name, IEnumerable<Button> buttons, int pressed)
+    {
         HFlowContainer row = new() { Alignment = FlowContainer.AlignmentMode.Center };
-        row.AddChild(new Label { Text = "Infantry gets:", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter });
-        foreach (Grip? grip in (Grip?[])[null, .. Enum.GetValues<Grip>()])
+        row.AddChild(new Label { Text = name, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter });
+        foreach ((int number, Button button) in buttons.Index())
         {
-            Button button = Widgets.Toggle(grip is { } way ? KitText.NameOf(way) : "As now", () => AskWhomToEquip(grip));
-            button.TooltipText = KitText.AboutGrips;
-            button.SetPressedNoSignal(grip == chosen);
+            button.SetPressedNoSignal(number == pressed);
             row.AddChild(button);
         }
 
@@ -83,38 +163,53 @@ public partial class Main
     }
 
     /// <param name="goesOn">Whether the window opens again, for whoever chooses one squad after the other.</param>
-    private void Equip(Site place, IReadOnlyList<SmithOffer> offers, Grip? grip, bool goesOn)
+    private void Equip(Site place, IReadOnlyList<KitOffer> offers, Grip? grip, EquipBy by, bool goesOn)
     {
         string? refusal = null;
-        List<(Squad Squad, Kit Kit)> equipped = [];
-        foreach (SmithOffer offer in offers)
+        (Dictionary<Squad, Kit> forged, Dictionary<Squad, Kit> blessed) = ([], []);
+        foreach (KitOffer offer in offers)
         {
-            CommandResult result = _session.Execute(new ForgeKit(place.Id, offer.Squad.Id, grip));
-            refusal ??= result.Refusal;
-            equipped.AddRange(result.Events.OfType<KitImproved>().Select(improved => (offer.Squad, improved.Kit)));
+            CampaignCommand[] orders =
+            [
+                .. offer.ForSmiths > 0 ? [new ForgeKit(place.Id, offer.Squad.Id, grip)] : Array.Empty<CampaignCommand>(),
+                .. offer.ForTemple > 0 ? [new ConsecrateKit(place.Id, offer.Squad.Id)] : Array.Empty<CampaignCommand>(),
+            ];
+            foreach (CommandResult result in orders.Select(_session.Execute))
+            {
+                refusal ??= result.Refusal;
+                if (result.Events.OfType<KitImproved>().FirstOrDefault() is { } improved)
+                {
+                    forged[offer.Squad] = improved.Kit;
+                }
+
+                if (result.Events.OfType<KitConsecrated>().FirstOrDefault() is { } consecrated)
+                {
+                    blessed[offer.Squad] = consecrated.Kit;
+                }
+            }
         }
 
         // The cards of the army show what it carries now.
         Selected = _session.View.ArmyFor(place) ?? Selected;
-        Say(equipped.Count > 0 ? SmithText.Tell(_session.Content, _session.View.State.Players[_session.HumanPlayer].Faction, equipped) : Text(refusal!));
+        Say(forged.Count + blessed.Count > 0 ? SmithText.Tell(_session.Content, _session.View.State.Players[_session.HumanPlayer].Faction, forged, blessed) : Text(refusal!));
         RefreshWorld();
-        SeeWhatHappened(goesOn ? () => AskWhomToEquip(grip) : null);
+        SeeWhatHappened(goesOn ? () => AskWhomToEquip(grip, by) : null);
     }
 
-    /// <summary>One line in the list at the left while an army stands where smiths could do something for it, for the gold that the player has.</summary>
+    /// <summary>One line in the list at the left while an army stands where smiths or a temple could do something for it, for the gold that the player has.</summary>
     private IEnumerable<TurnRow> Smiths()
     {
         PlayerView view = _session.View;
-        int gold = view.State.Players[_session.HumanPlayer].Gold;
-        foreach (Site site in _session.HumanPlaces.Where(site => view.CraftAt(site) > 0))
+        foreach (Site site in _session.HumanPlaces.Where(site => view.CraftAt(site) > 0 || view.BlessingAt(site) > 0))
         {
-            int squads = CampaignView.Affordable(view.SmithOffersAt(site), gold).Count;
+            (EquipBy by, IReadOnlyList<KitOffer> paid) = UsualAt(site);
+            int squads = paid.Count;
             if (squads > 0)
             {
                 yield return new TurnRow(
                     TurnRowKind.Order,
                     $"Equip: {site.Name}",
-                    $"{(squads == 1 ? "1 squad" : $"{squads} squads")} here could get better weapons and armour for the gold that you have. They stay there for the rest of the turn. It can wait as long as you like.",
+                    $"{(squads == 1 ? "1 squad" : $"{squads} squads")} here could {(by == EquipBy.Temple ? "have their weapons and armour consecrated" : "get better weapons and armour")} for the gold that you have. They stay there for the rest of the turn. It can wait as long as you like.",
                     () =>
                     {
                         ShowPlace(site);
@@ -152,14 +247,28 @@ public partial class Main
         };
     }
 
-    /// <summary>For the plate where an army has come to a place of the player. Empty if no smith there can do anything for it.</summary>
+    /// <summary>For the plate where an army has come to a place of the player. Empty if neither smiths nor a temple there can do anything for it.</summary>
     private string AboutSmiths(Site place)
     {
         PlayerView view = _session.View;
-        IReadOnlyList<SmithOffer> offers = view.SmithOffersAt(place);
-        (int craft, int gold) = (view.CraftAt(place), view.State.Players[_session.HumanPlayer].Gold);
-        return CampaignView.Affordable(offers, gold).Count > 0 ? $"Smiths can equip your army, up to +{craft}"
-            : offers.Any(offer => offer.Refusal == "refusal.too-tired" && view.StepPriceOf(offer.Squad) <= gold) ? $"Smiths can equip your army next turn, up to +{craft}"
-            : string.Empty;
+        (int craft, int blessing, int gold) = (view.CraftAt(place), view.BlessingAt(place), view.State.Players[_session.HumanPlayer].Gold);
+        (EquipBy by, IReadOnlyList<KitOffer> paid) = UsualAt(place);
+        string when = string.Empty;
+        if (paid.Count == 0)
+        {
+            // Whoever has marched too far today can come back to it. Smiths or a temple of whom they can pay nothing are not worth a word.
+            by = (IsForTomorrow(view.SmithOffersAt(place), view.StepPriceOf) ? EquipBy.Smiths : 0) | (IsForTomorrow(view.TempleOffersAt(place), view.BlessingPriceOf) ? EquipBy.Temple : 0);
+            when = " next turn";
+        }
+
+        return by switch
+        {
+            EquipBy.Smiths => $"Smiths can equip your army{when}, up to +{craft}",
+            EquipBy.Temple => $"The temple can consecrate weapons{when}, up to +{blessing}",
+            EquipBy.Both => $"Smiths and temple can equip your army{when}",
+            _ => string.Empty,
+        };
+
+        bool IsForTomorrow(IReadOnlyList<KitOffer> offers, Func<Squad, int> priceOf) => offers.Any(offer => offer.Refusal == "refusal.too-tired" && priceOf(offer.Squad) <= gold);
     }
 }

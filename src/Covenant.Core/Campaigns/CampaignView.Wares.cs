@@ -21,6 +21,6 @@ public partial class CampaignView
         return [.. MerchantsAt(site).SelectMany(merchant => merchant.Sets).Select((set, number) => Offer(set, number, army is null ? null : TakerOf(set, army)))];
 
         SetOffer Offer(Kit set, int number, Squad? taker) => new(
-            number, set, set.Craft * Content.Rules.Travellers.SetPrice, taker, army is null ? "refusal.no-army-here" : taker is null ? "refusal.nobody-better-off" : null);
+            number, set, (set.Craft * Content.Rules.Travellers.SetPrice) + (set.Blessing * Content.Rules.Travellers.BlessingPrice), taker, army is null ? "refusal.no-army-here" : taker is null ? "refusal.nobody-better-off" : null);
     }
 }

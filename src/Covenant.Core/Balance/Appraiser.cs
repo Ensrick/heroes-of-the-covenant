@@ -91,7 +91,10 @@ public static class Appraiser
     /// <param name="types">The conventional types to choose from, in the version of the race without traits.</param>
     /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
     /// <param name="kit">What every squad has found, or null for the usual things.</param>
-    public static int LeadOf(GameContent content, FactionDef people, IReadOnlyList<UnitDef> types, int battles, int edge, ulong seed, Kit? kit = null)
+    /// <param name="caster">Who comes along on both sides and casts, without anything found. Null for nobody.</param>
+    /// <param name="spells">What both casters know. Null for nothing.</param>
+    public static int LeadOf(
+        GameContent content, FactionDef people, IReadOnlyList<UnitDef> types, int battles, int edge, ulong seed, Kit? kit = null, UnitDef? caster = null, IReadOnlyList<SpellDef>? spells = null)
     {
         long margin = 0;
         for (int number = 0; number < battles / 2; number++)
@@ -99,12 +102,15 @@ public static class Appraiser
             Rng rng = Rng.ForPurpose(seed, "people", number);
             List<UnitDef> army = Draw(types, 3 * Stake, rng);
             IReadOnlyList<UnitDef> versions = [.. army.Select(type => content.Units[content.Races[people.Races[rng.Next(people.Races.Count)]].VersionOf(type.Id)])];
-            margin += Duels.Play(content.Rules, Duels.Setups(versions, changesOf: ChangesOf), Duels.Setups(army), 2, seed + (ulong)number).Margin;
+            UnitDef[] casters = caster is null ? [] : [caster];
+            List<SquadSetup> squads = [.. Duels.Setups([.. versions, .. casters], spells, ChangesOf).Select(squad =>
+                kit is { Blessing: > 0 } && squad.Unit != caster ? squad with { Magic = content.MagicOf(people, kit), Resistance = content.ResistanceOf(people, kit) } : squad)];
+            margin += Duels.Play(content.Rules, squads, Duels.Setups([.. army, .. casters], spells), 2, seed + (ulong)number).Margin;
         }
 
         return (int)(1000 * margin / (battles / 2) / Math.Max(1, edge));
 
-        IReadOnlyList<SquadChange> ChangesOf(UnitDef unit) => [.. content.ChangesOf(people, unit), .. content.KitChangesOf(unit, people, kit is null ? null : content.Fit(kit, unit))];
+        IReadOnlyList<SquadChange> ChangesOf(UnitDef unit) => unit == caster ? [] : [.. content.ChangesOf(people, unit), .. content.KitChangesOf(unit, people, kit is null ? null : content.Fit(kit, unit))];
     }
 
     /// <summary>
@@ -191,5 +197,6 @@ public static class Appraiser
         Melee = unit.Melee with { Attack = change(unit.Melee.Attack) },
         Ranged = unit.Ranged is { } ranged ? ranged with { Attack = change(ranged.Attack) } : null,
         Charge = unit.Charge is { } charge ? charge with { Impact = change(charge.Impact) } : null,
+        Crash = unit.Crash is { } crash ? crash with { Impact = change(crash.Impact) } : null,
     };
 }

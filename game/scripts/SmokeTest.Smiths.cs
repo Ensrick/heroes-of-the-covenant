@@ -65,7 +65,7 @@ internal sealed partial class SmokeTest
 
         // The first click shows whom they equip and for how much, and the second one does it.
         await ClickEquip();
-        SmithOffer[] offers = Offers();
+        KitOffer[] offers = Offers();
         int price = offers.Sum(offer => offer.Price);
         string all = $"Equip all 10 squads: {EffectText.Gold(price)} gold";
         Check(offers.Length == 10 && WordsInDialog().First() == $"Equip: {capital.Name}" && OnScreen(all) && ButtonNamed("Archer, level 2").Text.Contains($"+0 to +1: {Offer("base:archer").Price} gold", StringComparison.Ordinal),
@@ -92,8 +92,8 @@ internal sealed partial class SmokeTest
         });
         await LookAt(capital);
         await ClickEquip();
-        IReadOnlyList<SmithOffer> paid = CampaignView.Affordable(Offers(), player.Gold);
-        Check(paid.Count is > 0 and < 10 && OnScreen($"Equip {paid.Count} of 10 squads: {paid.Sum(offer => offer.Price)} gold") && Find<Button>(main.Dialog.Panel).OfType<ChoiceButton>().Any(button => button.Disabled) && WordsInDialog().Any(words => words.Contains("up to +2 here", StringComparison.Ordinal)),
+        IReadOnlyList<KitOffer> paid = CampaignView.Affordable(Offers(), player.Gold);
+        Check(paid.Count is > 0 and < 10 && OnScreen($"Equip {paid.Count} of 10 squads: {paid.Sum(offer => offer.Price)} gold") && Find<Button>(main.Dialog.Panel).OfType<ChoiceButton>().Any(button => button.Disabled) && WordsInDialog().Any(words => words.Contains("Smiths, up to +2: ", StringComparison.Ordinal) && words.Contains($"Your gold is enough for {SmithText.NamesOf(session.Content, paid)}.", StringComparison.Ordinal)),
             "with little gold the first ones are equipped, and those who are too dear are locked");
         await Photograph(pictures + "smiths-too-dear");
 
@@ -118,7 +118,7 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "smiths-one-done");
 
         // Whoever has marched too far has to wait for the next turn.
-        Arrange(session, () => army.Squads.ForEach(squad => squad.Movement = 0));
+        Arrange(session, () => army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday) = (0, false)));
         await LookAt(capital);
         Check(!SmithRows().Any(), "nobody is led to smiths who cannot do anything today");
         await ClickEquip();
@@ -126,9 +126,9 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "smiths-too-tired");
         await Press(Key.Escape);
 
-        SmithOffer[] Offers() => [.. session.View.SmithOffersAt(capital).Where(offer => offer.Refusal is null)];
+        KitOffer[] Offers() => [.. session.View.SmithOffersAt(capital).Where(offer => offer.Refusal is null)];
 
-        SmithOffer Offer(string unit) => Offers().First(offer => offer.Squad.Unit == unit);
+        KitOffer Offer(string unit) => Offers().First(offer => offer.Squad.Unit == unit);
 
         IEnumerable<TurnRow> SmithRows() => main.TurnList.Rows.Where(row => row.Text.StartsWith("Equip: ", StringComparison.Ordinal));
 

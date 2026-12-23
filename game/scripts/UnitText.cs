@@ -10,7 +10,7 @@ internal static class UnitText
     {
         IReadOnlyList<UnitTrait> traits = content.TraitsOf(unit);
         return traits is [UnitTrait.HandToHand] ? "A good fighter all round"
-            : string.Join(", ", traits.Skip(1).Select(trait => Also(trait, unit, isShooter: unit.Ranged is not null)).Prepend(First(traits[0])));
+            : string.Join(", ", traits.Skip(1).Select(trait => Also(trait, unit, isShooter: unit.Ranged is not null, breaksOut: traits.Contains(UnitTrait.BreaksOut))).Prepend(First(traits[0])));
     }
 
     /// <summary>The same in two lines, for a window with many cards beside each other.</summary>
@@ -38,6 +38,7 @@ internal static class UnitText
         UnitTrait.Spells => "Casts spells",
         UnitTrait.ChargesHard => "Charges hard",
         UnitTrait.Charges => "Charges",
+        UnitTrait.HitsSeveral => "Hits several",
         UnitTrait.HoldsTheLine => "Holds the line",
         UnitTrait.Fast => "Fast",
         UnitTrait.Tough => "Tough",
@@ -46,14 +47,16 @@ internal static class UnitText
         _ => "Fights hand to hand",
     };
 
-    private static string Also(UnitTrait trait, UnitDef unit, bool isShooter) => trait switch
+    private static string Also(UnitTrait trait, UnitDef unit, bool isShooter, bool breaksOut) => trait switch
     {
         UnitTrait.StrongAgainst => $"strong against {EffectText.Name(unit.StrongAgainst[0])}",
         UnitTrait.StopsRiders => "stops riders",
+        UnitTrait.BreaksOut => "breaks out",
         UnitTrait.HardToSee => "hard to see",
         UnitTrait.OftenCritical => "often critical",
         UnitTrait.Fast => isShooter ? "hard to catch" : "fast",
-        UnitTrait.Slow => "but slow",
+        // Longer lines make all cards wider, and then they do not fit on a large screen any more.
+        UnitTrait.Slow => breaksOut ? "slow" : "but slow",
         UnitTrait.HeavyArmour => "heavy armour",
         UnitTrait.HitsHard => "hits hard",
         UnitTrait.StrongHandToHand => "good hand to hand",

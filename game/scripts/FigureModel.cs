@@ -37,6 +37,9 @@ internal struct FigurePose
     /// <summary>How far it has been knocked back on its heels.</summary>
     public float Reel;
 
+    /// <summary>How far it leans forward, to crash through a crowd.</summary>
+    public float Lean;
+
     /// <summary>1 lies on the ground.</summary>
     public float Fall;
 
@@ -208,7 +211,7 @@ internal sealed partial class FigureModel(Brush brush)
         _ahead = Vector2.FromAngle(pose.Facing);
         _tilt = pose.Fall * Mathf.Pi / 2;
         (_size, _girth, _lift, _lean) = (Share(look.Size), Share(look.Girth), 0, 0);
-        _craft = look.Craft;
+        (_craft, _glow) = (look.Craft, look.Glow is { } color ? new Color(color) : null);
         _fallsAside = look.Mount is not null || look.Body != BodyShape.Person;
     }
 
@@ -239,7 +242,7 @@ internal sealed partial class FigureModel(Brush brush)
         Color trousers = look.Armoured ? Metal.Darkened(0.25f) : own.Darkened(0.45f);
         float swing = _pose.Pace * MathF.Sin(_pose.Stride);
         float bob = isRiding ? 0 : 0.03f * _pose.Pace * MathF.Abs(MathF.Cos(_pose.Stride));
-        _lean = (0.14f * Math.Max(0, _pose.Strike)) - (0.06f * Math.Max(0, -_pose.Strike)) - (0.22f * _pose.Reel) + (isRiding ? 0.08f * _pose.Lowered : 0.05f * _pose.Pace);
+        _lean = (0.14f * Math.Max(0, _pose.Strike)) - (0.06f * Math.Max(0, -_pose.Strike)) - (0.22f * _pose.Reel) + (0.25f * _pose.Lean) + (isRiding ? 0.08f * _pose.Lowered : 0.05f * _pose.Pace);
         for (int leg = -1; leg <= 1; leg += 2)
         {
             Vector3 hip = new(0, 0.085f * leg, 0.68f + bob);

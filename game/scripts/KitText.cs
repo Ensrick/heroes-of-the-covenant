@@ -26,11 +26,14 @@ internal static class KitText
     /// <summary>The same without the first word, for whoever has said already that this is what they carry. It is never empty.</summary>
     public static string ThingsOf(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit)
     {
-        string change = EffectText.Describe(SquadChange.Sum(content.KitChangesOf(unit, owner, kit)));
-        string made = kit is { Craft: > 0 } ? $", {Made(kit.Craft)} +{kit.Craft}" : string.Empty;
+        string change = Joined(EffectText.Describe(SquadChange.Sum(content.KitChangesOf(unit, owner, kit))), BlessingText.Describe(content, owner, kit?.Blessing ?? 0));
         string things = NameOf(content, unit, owner, kit) is { Length: > 0 } names ? names : kit is null ? "plain weapons and armour" : "weapons and armour";
-        return $"{things}{made}{(change.Length > 0 ? $" ({change})" : string.Empty)}";
+        return $"{things}{HowMade(kit)}{(change.Length > 0 ? $" ({change})" : string.Empty)}";
     }
+
+    /// <summary>What is better than usual about somebody's things, for after their name, like ", well made +1, consecrated +2". Empty if nothing is.</summary>
+    public static string HowMade(Kit? kit) =>
+        (kit is { Craft: > 0 } ? $", {Made(kit.Craft)} +{kit.Craft}" : string.Empty) + (kit is { Blessing: > 0 } ? $", {BlessingText.NameOf(kit.Blessing)}" : string.Empty);
 
     /// <summary>What a squad with a choice carries, like "spears and shields". Empty for others: one sees what they have, and it never changes.</summary>
     public static string NameOf(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit = null)
@@ -60,16 +63,20 @@ internal static class KitText
     public static string Compare(GameContent content, UnitDef unit, FactionDef? owner, Kit? before, Kit? after)
     {
         string things = NameOf(content, unit, owner, after);
-        return string.Join(", ", new[] { things == NameOf(content, unit, owner, before) ? string.Empty : things, Changes(content, unit, owner, before, after) }.Where(part => part.Length > 0));
+        return Joined(things == NameOf(content, unit, owner, before) ? string.Empty : things, Changes(content, unit, owner, before, after));
     }
 
     /// <summary>Only what is better and worse, like "+5% damage, +5 armour". Empty if it changes nothing.</summary>
     public static string Changes(GameContent content, UnitDef unit, FactionDef? owner, Kit? before, Kit? after)
     {
         (SquadChange was, SquadChange then) = (SquadChange.Sum(content.KitChangesOf(unit, owner, before)), SquadChange.Sum(content.KitChangesOf(unit, owner, after)));
-        return EffectText.Describe(new SquadChange(
-            then.Speed - was.Speed, then.Attack - was.Attack, then.Armour - was.Armour, then.Interval - was.Interval, then.Range - was.Range, then.Blows - was.Blows));
+        return Joined(
+            EffectText.Describe(new SquadChange(
+                then.Speed - was.Speed, then.Attack - was.Attack, then.Armour - was.Armour, then.Interval - was.Interval, then.Range - was.Range, then.Blows - was.Blows)),
+            BlessingText.Describe(content, owner, (after?.Blessing ?? 0) - (before?.Blessing ?? 0)));
     }
+
+    private static string Joined(params string[] parts) => string.Join(", ", parts.Where(part => part.Length > 0));
 
     /// <summary>How well something is made that is better than usual.</summary>
     public static string Made(int craft) => craft switch

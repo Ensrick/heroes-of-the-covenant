@@ -79,7 +79,9 @@
     "closingSpeed": 2000,
     "collisions": 2,
     "mana": 7000,
-    "skills": 5000
+    "skills": 5000,
+    "swept": 2000,
+    "crashes": 20000
   },
   "opponent": {
     "siteOdds": 16000,
@@ -166,6 +168,7 @@
     "step": { "attack": 500, "armour": 5 },
     "best": 3,
     "stepPrice": 1000,
+    "blessing": { "attack": 200, "resistance": 500, "worth": 130, "price": 300, "odds": 2500 },
     "sets": [
       { "tier": 1, "odds": 3333, "least": 1, "most": 1 },
       { "tier": 2, "odds": 3333, "least": 1, "most": 2 },
@@ -197,6 +200,7 @@
     },
     "sets": 2,
     "setPrice": 25,
-    "setTurns": 12
+    "setTurns": 12,
+    "blessingPrice": 5
   }
 }

@@ -44,6 +44,11 @@ const string Usage = """
                                                  computer, for armies of so many squads.
     covenant crowds [battles]                    Report how far bodies move those who stand and fight, and how close
                                                  everybody stands to each other.
+    covenant giants [battles] [parts] ...        Report how many squads a large creature is a match for ("squads"), what it does to
+                                                 those who surround it ("crowd"), what it is worth ("worth"), how whole armies with it do
+                                                 ("armies"), what captains get out of minding it ("captains"), how the first army
+                                                 does against its lairs ("lairs"), and how long a tick with it takes ("time").
+                                                 Without any part it is all of them.
     covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
                                                  how often computer players choose them. The parts are duels, levels, none,
                                                  only, never, own, pace and rush. Without any it is all, which takes hours.
@@ -91,6 +96,7 @@ try
         ["save", string file, .. string[] packs] => GoOnWith(file, OrAll(packs)),
         ["fights", .. string[] rest] => Fights(rest),
         ["starts", .. string[] rest] => Starts(rest),
+        ["giants", .. string[] rest] => TestGiants(rest),
         _ => Fail(Usage),
     };
 }
@@ -181,6 +187,7 @@ static int Balance(IReadOnlyList<string> packs)
     ComparePeoples(content, troops, edge, problems);
     KitReport.Print(content, troops, edge, problems);
     KitReport.PrintCraft(content, troops, edge, problems);
+    KitReport.PrintBlessing(content, troops, edge, problems);
     new SpellReport(content, troops, edge).Print(SpellBattles, FaithBattles, [], problems);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
@@ -413,6 +420,13 @@ static int LeadByHand(string[] options)
 static int Crowds(string[] options)
 {
     new CrowdReport(ContentLoader.Load(OrAll())).Print(options.Length > 0 ? int.Parse(options[0]) : 100);
+    return 0;
+}
+
+static int TestGiants(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new GiantReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 100, [.. options.Skip(1)]);
     return 0;
 }
 

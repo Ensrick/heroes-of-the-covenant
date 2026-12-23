@@ -22,6 +22,7 @@ public sealed partial class Battle
                 figure.Cooldown += squad.MeleeInterval;
                 figure.Interruptions = 0;
                 _hits.Add(new PendingHit(figure.Id, figure.Victim, squad.MeleeAttack, HitKind.Blow));
+                SwingAt(squad, figure, before);
             }
 
             return true;
@@ -103,7 +104,10 @@ public sealed partial class Battle
         return best;
     }
 
-    /// <summary>Damage per second that a figure does to its victim at the moment, after armour and with critical hits. 0 if it has nobody to fight.</summary>
+    /// <summary>
+    /// Damage per second that a figure does to its victim at the moment, after armour, with critical hits, and with a wide swing to
+    /// those beside it. 0 if it has nobody to fight.
+    /// </summary>
     public long DamagePerSecond(BattleFigure figure)
     {
         if (!figure.IsAlive || figure.Victim < 0)
@@ -112,7 +116,8 @@ public sealed partial class Battle
         }
 
         BattleSquad squad = _squadOfFigure[figure.Id];
-        return DamageOfOne(squad, _squadOfFigure[figure.Victim], squad.Unit.Ranged is not null && !squad.FightsHandToHand && !IsInReach(figure, _figures[figure.Victim]));
+        long damage = DamageOfOne(squad, _squadOfFigure[figure.Victim], squad.Unit.Ranged is not null && !squad.FightsHandToHand && !IsInReach(figure, _figures[figure.Victim]));
+        return squad.Unit.Melee.Sweep is null ? damage : damage * WhomASwingHits(squad.Unit) / FixedMath.Whole;
     }
 
     /// <summary>The same for one figure of a squad, whoever it fights.</summary>
@@ -123,12 +128,15 @@ public sealed partial class Battle
             : DamageOf(squad.MeleeAttack, HitKind.Blow) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.MeleeInterval;
 
         long DamageOf(int attack, HitKind kind) =>
-            (long)Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, others.Unit, others.Armour)
+            (long)Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, others.Unit, others.Armour, MagicOf(squad, kind, others))
                 * squad.AverageRoll / FixedMath.Whole * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
     }
 
     /// <summary>How much defence a hit goes through. Riders charge, and spearmen meet them, with the weapon of their blows.</summary>
     private static int OffenceOf(UnitDef unit, HitKind kind) => kind == HitKind.Shot ? unit.Ranged?.Offence ?? 0 : unit.Melee.Offence;
+
+    /// <summary>What consecrated weapons add to a hit. All of them are part of it but the horse of a rider who charges.</summary>
+    private static int MagicOf(BattleSquad squad, HitKind kind, BattleSquad victims) => kind is HitKind.Impact or HitKind.Spell ? 0 : squad.MagicAgainst(victims);
 
     private void FlyProjectiles()
     {
@@ -187,15 +195,15 @@ public sealed partial class Battle
             // critical: a charge and a spear against it are strong enough, and a spell costs as much mana as it hurts.
             int expected = hit.Kind == HitKind.Spell
                 ? Math.Max(1, hit.Attack)
-                : Combat.ExpectedDamage(_rules, hit.Attack, OffenceOf(attacker, hit.Kind), attacker, target.Unit, target.Armour);
+                : Combat.ExpectedDamage(_rules, hit.Attack, OffenceOf(attacker, hit.Kind), attacker, target.Unit, target.Armour, MagicOf(_squadOfFigure[hit.By], hit.Kind, target));
             int criticalChance = hit.Kind is HitKind.Blow or HitKind.Shot ? _squadOfFigure[hit.By].CriticalChance : 0;
             (int damage, bool isCritical) = Combat.RollDamage(_rules, expected, criticalChance, _rng);
 
             // Damage beyond a kill carries over to the squad. Without this, overkill would make
             // single strong figures much weaker than their price against swarms. Riders hit everyone
-            // in their way separately, so theirs does not.
-            bool isImpact = hit.Kind == HitKind.Impact;
-            BattleFigure? victim = _figures[hit.At].IsAlive ? _figures[hit.At] : isImpact ? null : target.FigureList.Find(figure => figure.IsAlive);
+            // in their way separately, and so do large creatures with a swing, so theirs does not.
+            bool isForOne = hit.Kind == HitKind.Impact || StrikesEverybody(attacker);
+            BattleFigure? victim = _figures[hit.At].IsAlive ? _figures[hit.At] : isForOne ? null : target.FigureList.Find(figure => figure.IsAlive);
             BattleFigure? struck = victim;
             while (victim is not null && damage > 0)
             {
@@ -208,7 +216,7 @@ public sealed partial class Battle
                 {
                     target.ForgetCentre();
                     _events.Add(new FigureDied(victim.Id, target.Index));
-                    victim = isImpact ? null : target.FigureList.Find(figure => figure.IsAlive);
+                    victim = isForOne ? null : target.FigureList.Find(figure => figure.IsAlive);
                 }
             }
 
@@ -217,6 +225,10 @@ public sealed partial class Battle
             {
                 React(hit, struck);
             }
+            else if (struck is not null && StrikesEverybody(attacker))
+            {
+                Hurl(hit, struck);
+            }
         }
 
         _hits.Clear();
@@ -224,6 +236,6 @@ public sealed partial class Battle
 
     private readonly record struct Projectile(int By, int At, int Attack, int LandsAt, bool WillHit);
 
-    /// <param name="Momentum">Share of a full charge behind it, for riders only.</param>
-    private readonly record struct PendingHit(int By, int At, int Attack, HitKind Kind, int Momentum = 0);
+    /// <param name="Share">Share of its full force behind it. It is less for riders without full momentum, and for those whom a wide swing hits beside its victim.</param>
+    private readonly record struct PendingHit(int By, int At, int Attack, HitKind Kind, int Share = FixedMath.Whole);
 }

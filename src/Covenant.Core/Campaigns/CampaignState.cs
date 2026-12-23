@@ -166,6 +166,7 @@ public sealed class CampaignState
         hash.Add(kit?.Craft ?? 0);
         hash.Add((int?)kit?.Weapon ?? -1);
         hash.Add((int?)kit?.Grip ?? -1);
+        hash.Add(kit?.Blessing ?? 0);
     }
 
     private static void AddArmy(StateHash hash, Army army)
@@ -216,6 +217,7 @@ public sealed class CampaignState
             hash.Add(squad.Level);
             hash.Add(squad.Experience);
             hash.Add(squad.Movement);
+            hash.Add(squad.StaysToday ? 1 : 0);
             hash.Add(squad.Mana);
             hash.Add(squad.Specialization ?? string.Empty);
             hash.Add(squad.Skills.Count);
@@ -372,6 +374,12 @@ public sealed class Squad
     /// <summary>What is left of this turn's march. Each squad has its own, so changing armies never gives any back.</summary>
     public int Movement { get; set; }
 
+    /// <summary>
+    /// Whether it stays at its place for the rest of the turn because smiths or a temple have worked for it. The others there can
+    /// still do so, although nothing is left of its march.
+    /// </summary>
+    public bool StaysToday { get; set; }
+
     /// <summary>What a caster has left for spells. It returns every turn.</summary>
     public int Mana { get; set; }
 
@@ -398,6 +406,7 @@ public sealed class Squad
         Level = Level,
         Experience = Experience,
         Movement = Movement,
+        StaysToday = StaysToday,
         Mana = Mana,
         Specialization = Specialization,
         Skills = [.. Skills],

@@ -250,6 +250,12 @@ and maps carry their own format versions.
 - On the easy level, places pay a rival 30% of what they pay you, no longer 40%, because all of this made the game harder.
 - Where the largest text leaves no room for it, the window before a battle no longer says what its buttons do. They say it
   themselves when the mouse rests on them.
+- Giants, fire giants, trolls, ogres, marble guardians and walking trees hit everybody in front of them with one swing and
+  throw them away from it. When lighter enemies crowd around one of them, it leans into them for a moment and crashes
+  through, until spears or a body as heavy as its own stop it. An order to walk somewhere makes it break out that way. A
+  giant holds its own against three squads of light troops now. Heavy infantry, many archers, or riders and infantry
+  together still bring it down. These creatures cost more gold and crystal, and their lairs count as stronger. Captains
+  keep light troops away from them while they have other enemies.
 
 ### Added
 
@@ -484,3 +490,7 @@ and maps carry their own format versions.
   25 gold a step. The window says who in the army there would take them.
 - A button at the upper right opens the menu with saving, options and help. A ring on the map marks the place of which
   an explanation speaks.
+- Temples consecrate weapons and armour of an army that stands at their place: a town temple up to +1, shrines up to +2
+  and magic workshops up to +3. With each step weapons do 2% more damage of each element of the faith, and spells hurt the
+  squad 5% less. The button Equip asks smiths and temple together, and one card says what both do for a squad. A second
+  number on the cards of squads shows it. One in four sets out of lairs and from merchants is consecrated as well.
