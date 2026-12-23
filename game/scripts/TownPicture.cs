@@ -349,19 +349,19 @@ internal sealed partial class TownPicture : Control
             plot = plot.Merge(place);
         }
 
-        // It can slide along each side of the plot, but stays in the middle of it if nothing is in the way there.
+        // It can slide along each side of the plot and past its corners, but stays in the middle if nothing is in the way there.
         const float Gap = 4;
-        const int Steps = 6;
+        const int Steps = 12;
         Vector2 middle = plot.GetCenter() - (size / 2);
-        Vector2 slide = (plot.Size + size) * 0.4f / Steps;
+        Vector2 slide = (plot.Size + size) * 0.7f / Steps;
         Vector2 edge = new(2, 2);
         _plate.Position = Enumerable.Range(-Steps, (2 * Steps) + 1)
             .SelectMany(step => ((Vector2 At, float Last)[])
             [
-                (new Vector2(middle.X + (step * slide.X), plot.Position.Y - size.Y - Gap), MathF.Abs(step) * 0.02f),
-                (new Vector2(plot.Position.X - size.X - Gap, middle.Y + (step * slide.Y)), MathF.Abs(step) * 0.02f),
-                (new Vector2(plot.End.X + Gap, middle.Y + (step * slide.Y)), 0.25f + (MathF.Abs(step) * 0.02f)),
-                (new Vector2(middle.X + (step * slide.X), plot.End.Y + Gap), 0.5f + (MathF.Abs(step) * 0.02f)),
+                (new Vector2(middle.X + (step * slide.X), plot.Position.Y - size.Y - Gap), MathF.Abs(step) * 0.01f),
+                (new Vector2(plot.Position.X - size.X - Gap, middle.Y + (step * slide.Y)), MathF.Abs(step) * 0.01f),
+                (new Vector2(plot.End.X + Gap, middle.Y + (step * slide.Y)), 0.25f + (MathF.Abs(step) * 0.01f)),
+                (new Vector2(middle.X + (step * slide.X), plot.End.Y + Gap), 0.5f + (MathF.Abs(step) * 0.01f)),
             ])
             .Select(place => (At: place.At.Clamp(edge, (Size - size - edge).Max(edge)).Round(), place.Last))
             .MinBy(place => Hidden(new Rect2(place.At, size)) + (place.Last * size.X * size.Y)).At;

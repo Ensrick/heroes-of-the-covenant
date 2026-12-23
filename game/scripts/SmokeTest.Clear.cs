@@ -231,6 +231,12 @@ internal sealed partial class SmokeTest
             TownPicture picture = main.TownScreen.Picture;
             Check(picture.Plate.StartsWith($"{building.Name}\n", StringComparison.Ordinal), $"the picture marks it too, not \"{picture.Plate}\"");
             Check(!picture.PlaceOfPlate.HasPoint(picture.Asked!.Value), $"the plate at {picture.PlaceOfPlate} does not hide the plot at {picture.Asked}");
+
+            // With large text it may touch the edge of a name, but one can still read all of them.
+            foreach (Rect2 name in picture.Names.Select(button => button.GetGlobalRect()))
+            {
+                Check(picture.PlaceOfPlate.Intersection(name).Area < name.Area / 4, $"the plate at {picture.PlaceOfPlate} does not hide the name at {name}");
+            }
         }
     }
 }
