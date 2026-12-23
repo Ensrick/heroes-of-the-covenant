@@ -839,18 +839,19 @@ Light infantry is cheap. Squads of average price are about twice as strong, so a
 three of those, and a whole army of them beats even a champion of level 30.
 
 The table counts no [skills](#skills). Fighting makes a champion a good deal stronger alone, as the end of the report
-`skills 400 duels` says. A captain is as strong as this many squads of light infantry:
+`skills 400 duels` says. A captain is as strong as this many squads of light infantry, or, after the comma, of heavy
+infantry, which cost two and a half times as much:
 
 | Level | 1 | 3 | 5 | 10 |
 |---|---|---|---|---|
-| Without Fighting | 2.3 | 2.8 | 3.4 | 5.2 |
-| Fighting 1 | 2.6 | 3.5 | 4.3 | 6.5 |
-| Fighting 2 | 3.3 | 4.3 | 5.2 | 8.0 |
-| Fighting 3 | 3.8 | 4.9 | 6.3 | 9.3 |
+| Without Fighting | 2.3, 0.6 | 2.8, 0.9 | 3.4, 1.3 | 5.2, 1.6 |
+| Fighting 1 | 2.6, 0.8 | 3.5, 1.3 | 4.3, 1.4 | 6.5, 2.2 |
+| Fighting 2 | 3.3, 1.2 | 4.3, 1.4 | 5.2, 1.6 | 8.0, 2.5 |
+| Fighting 3 | 3.8, 1.4 | 4.9, 1.6 | 6.3, 2.0 | 9.3, 2.9 |
 
-So whoever has Fighting as their specialization and learns all of it is worth almost twice as much alone at level 10, and
-beats four or five squads of average price instead of two or three. An army of all types still beats them every time. The
-lords of computer players are of level 4 on turn 40, so that is rare. The designer should decide if it is too much.
+So whoever has Fighting as their specialization and learns all of it is worth almost twice as much alone at level 10:
+about three squads of heavy infantry, but nine of light. An army of all types still beats them every time. The lords of
+computer players are of level 4 on turn 40, so that is rare. The designer should decide if it is too much.
 
 Parrying and dodging made champions and heroes about 12% stronger than without; a rogue at level 1 measured less than
 that, but the numbers of a single row move by a tenth from run to run.
