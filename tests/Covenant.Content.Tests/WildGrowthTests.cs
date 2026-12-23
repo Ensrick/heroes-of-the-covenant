@@ -45,6 +45,19 @@ public class WildGrowthTests
         Assert.Equal(1 + ((campaign.State.Turn - 1) / Rules.TurnsPerLevel), cave.Guards[0].Level);
     }
 
+    /// <summary>Whoever makes a map can put more creatures into a lair than would ever come together there. All of them stay.</summary>
+    [Fact]
+    public void Nobody_joins_a_lair_that_is_full_from_the_beginning()
+    {
+        PlaceDef den = Content.Places["base:old-barrow"];
+        SquadSpec[] many = [.. Enumerable.Repeat(den.Guards[0], Rules.RoomIn(den) + 1)];
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map(SiteFor(den.Id, 0, many)));
+        Site lair = campaign.State.Sites[0];
+        Assert.False(campaign.AreJoinedByOthers(lair));
+        PlayUntil(campaign, Rules.TurnsPerLevel + 1);
+        Assert.Equal(many.Select(squad => (squad.Unit, 2)), lair.Guards.Select(squad => (squad.Unit, squad.Level)));
+    }
+
     /// <summary>Whoever waits finds more gold, but only for those who are new. Those whom an army has nearly beaten bring no more than others.</summary>
     [Fact]
     public void They_guard_as_much_more_gold_as_they_are_worth_more()
@@ -69,6 +82,14 @@ public class WildGrowthTests
         village.Owner = 0;
         PlayUntil(campaign, Rules.TurnsPerLevel + 1);
         Assert.All(village.Guards, squad => Assert.Equal(1, squad.Level));
+
+        // When that player is out of the game, it belongs to nobody, until somebody else gets it.
+        village.Owner = Player.Nobody;
+        PlayUntil(campaign, (2 * Rules.TurnsPerLevel) + 1);
+        Assert.All(village.Guards, squad => Assert.Equal(2, squad.Level));
+        village.Owner = 1;
+        PlayUntil(campaign, (3 * Rules.TurnsPerLevel) + 1);
+        Assert.All(village.Guards, squad => Assert.Equal(2, squad.Level));
     }
 
     /// <summary>Whoever moves in late is as experienced as those who were never beaten, and as many others have joined them.</summary>
@@ -156,7 +177,14 @@ public class WildGrowthTests
         Assert.Equal((4, 3), (GuardsAt(near).Count, GuardsAt(far).Count));
         Assert.Equal((2, 1), (GuardsAt(near)[0].Level, GuardsAt(far)[0].Level));
 
-        List<Squad> GuardsAt(Site site) => view.State.Sites.Single(known => known.Id == site.Id).Guards;
+        // Whoever knows the rule can tell how old that is.
+        Assert.Equal((Rules.TurnsPerLevel + 1, Rules.TurnsPerLevel + 1), (campaign.State.Turn, view.SeenOn(Known(near))));
+        Assert.Equal((false, true), (view.HaveGrownSince(Known(near), view.SeenOn(Known(near))), view.HaveGrownSince(Known(far), view.SeenOn(Known(far)))));
+        Assert.True(view.HaveGrownSince(Known(far), Rules.TurnsPerLevel));
+        Assert.False(view.HaveGrownSince(Known(far), Rules.TurnsPerLevel + 1));
+
+        Site Known(Site site) => view.State.Sites.Single(known => known.Id == site.Id);
+        List<Squad> GuardsAt(Site site) => Known(site).Guards;
     }
 
     /// <summary>A save from before this rule holds the same things, so its guards simply grow from now on.</summary>
