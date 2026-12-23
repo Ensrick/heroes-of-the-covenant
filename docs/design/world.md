@@ -197,11 +197,12 @@ ground costs 50 of them, and a diagonal one 71.
 
 - Every game writes a chronicle of what happened to the player, or where they saw it. It tells
   - towns and temples that they took or lost, and those that others took in their sight. Of a town that changes hands
-    again and again, always within three turns, only the first time and the last time stay,
+    again and again, always within three turns, only the first time and the last time stay, for the player as well as for
+    others,
   - villages and hamlets that they took or lost, but each only the first time, and all those of one turn in one line,
   - lords who fell, who followed your own, and rivals who are out of the game,
-  - the first hero, creatures of a kind that never joined before, captives whom they freed, and villages that became
-    towns,
+  - the first champion that they recruited, creatures of a kind that never joined before, everybody whom they freed from
+    a lair, and villages that became towns,
   - the five largest battles of the player, how strong both sides came and what they lost.
 - A battle is as large as its weaker side. So a great army that meets a few wolves makes no history.
 - It holds only what the player knew then. That a rival is out of the game is heard everywhere, but where their lord fell
@@ -209,9 +210,10 @@ ground costs 50 of them, and a diagonal one 71.
 - It also counts battles won and lost, the most places at the same time, and the strongest army.
 - Between three and five lines sum up a game: rather the end of a rival than a town, rather a town than a hamlet, and
   rather what came last. No more than two are of the same kind or from the same turn, and none tells twice that a town was
-  taken, or lost.
+  taken, or lost. Only when that leaves fewer than three, more of them are from the same turn.
 - What decided a lost game is the loss of your first town, or else of the last one that you never took back, of your
-  largest battle, or of your lord.
+  largest battle, or of your lord. A player who still stands when a
+  rival reaches the goal of a map has not lost by any of that.
 - No rule reads the chronicle, so every game goes on as it would without it. Computers do not write one.
 - The journal in the menu shows it by turns, the last one first, beside what the [events](events.md) of the map told. A
   click on a line shows on the map where it was.

@@ -37,7 +37,7 @@ internal sealed partial class SmokeTest
 
         // The list forgets them when the turn ends, but the journal does not.
         string[] freed = [.. session.View.State.Players[session.HumanPlayer].Chronicle.Entries.Where(entry => entry.Battle is null).Select(entry => ChronicleText.Tell(session, entry))];
-        Check(freed is [{ } squad, { } hero] && squad.StartsWith("You freed a captive at ", StringComparison.Ordinal) && hero.EndsWith(", your first hero.", StringComparison.Ordinal),
+        Check(freed.Length == 2 && freed.All(line => line.StartsWith("You freed a captive at ", StringComparison.Ordinal)),
             $"the journal remembers whom the player has freed, not \"{string.Join(" | ", freed)}\"");
     }
 

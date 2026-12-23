@@ -67,6 +67,9 @@ public sealed class ChronicleTests : IDisposable
         Assert.Equal((0, 1), (chronicle.BattlesWon, chronicle.BattlesLost));
         Assert.Same(chronicle.Entries[1], chronicle.WhatDecidedTheLoss());
         Assert.Equal([ChronicleKind.Battle, ChronicleKind.LordFell], chronicle.Highlights(chronicle.Entries[1]).Select(entry => entry.Kind));
+
+        // Every other player began in a capital, too.
+        Assert.All(chronicle.Entries, entry => Assert.Equal(new ChroniclePlace(new GridPoint(4, 4), "Capital", IsPlain: true, IsHome: true), Assert.Single(entry.Places!)));
     }
 
     [Fact]
@@ -150,6 +153,42 @@ public sealed class ChronicleTests : IDisposable
         Assert.Equal(isSeen ? 1 : 0, Of(campaign).Entries.Count(entry => entry.Who == 1));
     }
 
+    /// <summary>Two rivals take a temple from each other in every turn, and the player watches. That is not one line per turn either.</summary>
+    [Fact]
+    public void A_town_that_others_fight_for_again_and_again_does_not_fill_the_story()
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec(Captain)], [new SquadSpec(Goblin)], distance: 20) with
+        {
+            Sites = [new MapSite("temple", "base:temple", "Great Temple", 7, 4, 0, [])],
+        };
+        FactionDef third = map.Starts[0].Faction with { Id = "test:third", Name = "Third", Culture = "base:celtic" };
+        Campaign campaign = CampaignTests.Start(map with { Starts = [.. map.Starts, new MapStart(third, 24, 8, [new SquadSpec(Goblin)])] });
+        Site temple = campaign.State.Sites[0];
+        Army[] rivals = [campaign.State.Armies[1], campaign.State.Armies[2]];
+        Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, new GridPoint(7, 4))).IsDone);
+        campaign.State.Armies[0].Position = new GridPoint(5, 4);
+        for (int turn = 0; turn < 6; turn++)
+        {
+            foreach (Army army in rivals)
+            {
+                campaign.Execute(new EndTurn());
+                army.Position = new GridPoint(7, 6);
+                Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(7, 4))).IsDone);
+                Assert.Equal(army.Owner, temple.Owner);
+                army.Position = new GridPoint(28, 20 + army.Owner);
+            }
+
+            CampaignTests.PlayRound(campaign);
+        }
+
+        // What the player lived through stays: they took it, and lost it. Then the others fight on.
+        Chronicle chronicle = Of(campaign);
+        Assert.Equal([ChronicleKind.TownTaken, ChronicleKind.TownLost, ChronicleKind.TownSeenTaken, ChronicleKind.TownSeenTaken], KindsIn(chronicle));
+        Assert.Equal([1, 1, 1, 6], chronicle.Entries.Select(entry => entry.Turn));
+        Assert.Equal([1, 2, 2], chronicle.Entries.Skip(1).Select(entry => entry.Who));
+        Assert.Equal([ChronicleKind.TownTaken, ChronicleKind.TownLost, ChronicleKind.TownSeenTaken], chronicle.Highlights().Select(entry => entry.Kind));
+    }
+
     /// <summary>Everybody hears that a lord has fallen and that somebody is out of the game, but not where, nor by whom.</summary>
     [Fact]
     public void The_fall_of_a_rival_far_away_is_told_without_its_place()
@@ -160,6 +199,9 @@ public sealed class ChronicleTests : IDisposable
         campaign.Execute(new EndTurn());
         campaign.Execute(new EndTurn());
         campaign.State.Armies[1].HasFled = true;
+
+        // Somebody follows, and falls in the same turn: that sounds like the same news.
+        Of(campaign).Entries.Add(new ChronicleEntry(1, ChronicleKind.RivalLordFell, Who: 1));
         Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[2].Id, new GridPoint(24, 4))).IsDone);
         Assert.True(campaign.Execute(new FightAutomatically()).Events.OfType<PlayerDefeated>().Any());
         Assert.Equal(
@@ -264,6 +306,11 @@ public sealed class ChronicleTests : IDisposable
         Assert.Equal(all[0], Assert.Single(new Chronicle { Entries = [all[0]] }.Highlights()));
         Assert.Empty(new Chronicle().Highlights());
 
+        // Whoever wins on the first turn has nothing else to tell, so three lines may be of one turn.
+        ChronicleEntry[] atOnce = [all[2] with { Turn = 1 }, all[6] with { Turn = 1 }, all[7] with { Turn = 1 }, all[8] with { Turn = 1 }];
+        Assert.Equal([atOnce[0], atOnce[1], atOnce[3]], new Chronicle { Entries = [.. atOnce] }.Highlights());
+        Assert.Equal([all[2], atOnce[1], atOnce[3]], new Chronicle { Entries = [atOnce[1], atOnce[2], atOnce[3], all[2]] }.Highlights().OrderByDescending(entry => entry.Turn));
+
         // Small things only fill up what would be shorter than three lines.
         ChronicleEntry[] small = [.. Enumerable.Range(1, 6).Select(turn => new ChronicleEntry(turn, turn % 2 == 0 ? ChronicleKind.PlacesTaken : ChronicleKind.PlacesLost, here))];
         Assert.Equal(3, new Chronicle { Entries = [.. small] }.Highlights().Count);
@@ -307,6 +354,25 @@ public sealed class ChronicleTests : IDisposable
         Assert.Equal((0, 0), (Of(older).Since, Of(older).Entries.Count));
         Assert.True(older.Execute(new EndTurn()).IsDone);
         Assert.Equal(2, Of(older).Since);
+    }
+
+    /// <summary>Saves can come from strangers. The journal and the last window would break off with these.</summary>
+    [Theory]
+    [InlineData("places", "[]")]
+    [InlineData("places", """[{ "position": { "x": 900, "y": 4 }, "name": "Nowhere" }]""")]
+    [InlineData("battle", null)]
+    [InlineData("who", "7")]
+    public void A_story_that_lacks_something_is_refused(string part, string? value)
+    {
+        MapFile map = CampaignTests.Map(new MapSite("camp", "base:goblin-camp", "Camp", 8, 4, 0, [new SquadSpec(Goblin)]));
+        Campaign campaign = CampaignTests.Start(map);
+        Attack(campaign, new GridPoint(8, 4));
+        string file = Path.Combine(_folder, "game.save.json");
+        SaveFile.Write(file, map, campaign.State);
+        JsonNode save = JsonNode.Parse(File.ReadAllText(file))!;
+        save["state"]!["players"]![0]!["chronicle"]!["entries"]![0]![part] = value is null ? null : JsonNode.Parse(value);
+        File.WriteAllText(file, save.ToJsonString());
+        Assert.Contains("the story of the game tells of somebody", Assert.Throws<ContentException>(() => SaveFile.Load(file, Content)).Message, StringComparison.Ordinal);
     }
 
     /// <summary>Nobody reads the story of the computer, so it costs nothing, and nobody else ever sees that of a human.</summary>

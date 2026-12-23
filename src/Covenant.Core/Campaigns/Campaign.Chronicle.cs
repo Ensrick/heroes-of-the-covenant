@@ -75,10 +75,16 @@ public sealed partial class Campaign
                     chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.LordFell, battle is null ? null : [WhereIs(player, battle.Target)], enemy ?? Player.Nobody));
                     break;
 
-                // Everybody hears of it, but only those who were there know where it was.
+                // Everybody hears of it, but only those who were there know where it was. Whoever follows a lord can fall in the same
+                // turn, and to hear the same words twice tells nothing.
                 case LordFell fallen:
                     bool isOurs = fallen.Player == enemy;
-                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.RivalLordFell, isOurs ? [WhereIs(player, battle!.Target)] : null, fallen.Player, IsOurDeed: isOurs));
+                    ChronicleEntry news = new(State.Turn, ChronicleKind.RivalLordFell, isOurs ? [WhereIs(player, battle!.Target)] : null, fallen.Player, IsOurDeed: isOurs);
+                    if (isOurs || !chronicle.Entries.Contains(news))
+                    {
+                        chronicle.Add(news);
+                    }
+
                     break;
 
                 case PlayerDefeated defeated:
@@ -99,16 +105,17 @@ public sealed partial class Campaign
                     Site site = State.Sites.Single(site => site.Id == grown.Site);
                     bool isPlain = site.Name == PlaceOf(site).Name;
                     chronicle.Add(new ChronicleEntry(
-                        State.Turn, ChronicleKind.VillageGrew, [new ChroniclePlace(site.Position, isPlain ? Content.Places[grown.From].Name : site.Name, isPlain)]));
+                        State.Turn, ChronicleKind.VillageGrew, [Named(player, site) with { Name = isPlain ? Content.Places[grown.From].Name : site.Name }]));
                     break;
 
                 // Nobody knows what was the first in a game that began before its chronicle.
                 case SquadRecruited recruited when recruited.Player == player && chronicle.Since == 1:
-                    TellOfTheFirst(chronicle, Content.Units[recruited.Unit], [Named(State.Sites.Single(site => site.Id == recruited.Site))]);
+                    TellOfTheFirst(chronicle, Content.Units[recruited.Unit], [Named(player, State.Sites.Single(site => site.Id == recruited.Site))]);
                     break;
 
                 case CaptiveFreed freed when freed.Player == player:
-                    Tell(chronicle, freed);
+                    Site lair = State.Sites.Single(site => site.Id == freed.Site);
+                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CaptiveFreed, [Named(lair)], Units: [Content.Units[freed.Unit].Name]));
                     break;
             }
         }
@@ -145,26 +152,18 @@ public sealed partial class Campaign
             if (isLarge)
             {
                 chronicle.AddTown(new ChronicleEntry(
-                    State.Turn, isTaken ? ChronicleKind.TownTaken : ChronicleKind.TownLost, [Named(site)], other,
+                    State.Turn, isTaken ? ChronicleKind.TownTaken : ChronicleKind.TownLost, [Named(player, site)], other,
                     IsFirstTown: taken.From != Player.Nobody && StartOf(taken.From) == site.Position, IsAgain: chronicle.Tells(ChronicleKind.TownLost, site.Position)));
             }
             else
             {
-                chronicle.AddSmall(new ChronicleEntry(State.Turn, isTaken ? ChronicleKind.PlacesTaken : ChronicleKind.PlacesLost, Who: other), Named(site));
+                chronicle.AddSmall(new ChronicleEntry(State.Turn, isTaken ? ChronicleKind.PlacesTaken : ChronicleKind.PlacesLost, Who: other), Named(player, site));
             }
         }
         else if (isLarge && taken.To != Player.Nobody && new Lookout(this, player).Sees(site.Position))
         {
-            chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.TownSeenTaken, [Named(site)], taken.To));
+            chronicle.AddTown(new ChronicleEntry(State.Turn, ChronicleKind.TownSeenTaken, [Named(player, site)], taken.To, IsAgain: chronicle.Tells(ChronicleKind.TownSeenTaken, site.Position)));
         }
-    }
-
-    private void Tell(Chronicle chronicle, CaptiveFreed freed)
-    {
-        UnitDef unit = Content.Units[freed.Unit];
-        bool isFirstHero = unit.Role == UnitRole.Champion && chronicle.Since == 1 && !chronicle.Entries.Exists(entry => entry.Kind == ChronicleKind.FirstHero);
-        chronicle.Add(new ChronicleEntry(
-            State.Turn, isFirstHero ? ChronicleKind.FirstHero : ChronicleKind.CaptiveFreed, [Named(State.Sites.Single(site => site.Id == freed.Site))], Units: [unit.Name], IsOurDeed: true));
     }
 
     private void TellOfTheFirst(Chronicle chronicle, UnitDef unit, IReadOnlyList<ChroniclePlace> where)
@@ -181,12 +180,12 @@ public sealed partial class Campaign
 
     /// <summary>A tile, by the name of what is there, or of the closest place that the player knows.</summary>
     private ChroniclePlace WhereIs(int player, GridPoint point) =>
-        SiteAt(point) is { } site ? Named(site)
+        SiteAt(point) is { } site ? Named(player, site)
             : ViewOf(player).State.Sites.Where(site => Map.Grid.Distance(site.Position, point) <= NearestPlace).MinBy(site => Map.Grid.Distance(site.Position, point)) is { } near
-                ? Named(near) with { Position = point, IsNear = true }
+                ? Named(player, near) with { Position = point, IsNear = true }
                 : new ChroniclePlace(point, string.Empty);
 
-    private ChroniclePlace Named(Site site) => new(site.Position, site.Name, IsPlain: site.Name == PlaceOf(site).Name);
+    private ChroniclePlace Named(int player, Site site) => new(site.Position, site.Name, IsPlain: site.Name == PlaceOf(site).Name, IsHome: StartOf(player) == site.Position);
 
     private ArmyForce ForceOf(List<Squad> squads) => new(StrengthOf(squads), squads.Count, squads.Sum(squad => squad.FigureHealth.Count));
 }

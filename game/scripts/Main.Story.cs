@@ -23,14 +23,13 @@ public partial class Main
         void GoThere(GridPoint place)
         {
             _dialog.Hide();
-            if (_townScreen.Town is not null)
-            {
-                LeaveTown();
-            }
-
             if (_session.IsOver)
             {
                 SeeTheWorld();
+            }
+            else if (_townScreen.Town is not null)
+            {
+                LeaveTown();
             }
 
             _world.Show(place);
@@ -53,11 +52,14 @@ public partial class Main
             { } winner => ("You have lost", $"{_session.NameOf(winner)} has reached the goal of this map first."),
         };
 
-        // Whoever missed a goal could still have had everything else.
-        ChronicleEntry? decided = isWon || isByPlan ? null : human.Chronicle.WhatDecidedTheLoss();
+        // Whoever missed a goal, or was not the first to reach it, could still have had everything else.
+        ChronicleEntry? decided = isByPlan || !human.IsDefeated ? null : human.Chronicle.WhatDecidedTheLoss();
         if (!_knowsTheEnd)
         {
             _knowsTheEnd = true;
+
+            // Nobody moves any more.
+            Say(string.Empty);
             PlayResult(isWon ? SoundCue.Victory : SoundCue.Defeat);
             _session.DeleteAutoSave();
         }
@@ -91,6 +93,12 @@ public partial class Main
     /// </summary>
     private void SeeTheWorld()
     {
+        // A goal can be reached in a town.
+        if (_townScreen.Town is not null)
+        {
+            LeaveTown();
+        }
+
         _session.Reveal();
         Say("This is the whole world, as it was at the end.");
         RefreshWorld();

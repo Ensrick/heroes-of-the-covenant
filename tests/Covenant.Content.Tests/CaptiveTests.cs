@@ -171,17 +171,17 @@ public class CaptiveTests
         Assert.Equal(squads + 1, army.Squads.Count);
     }
 
-    /// <summary>A champion among them can be the first hero, and the chronicle tells of a first hero only once.</summary>
+    /// <summary>A champion among them is freed, not recruited, so the first one who is recruited gets a line all the same.</summary>
     [Theory]
-    [InlineData(Cave, ChronicleKind.CaptiveFreed)]
-    [InlineData(Keep, ChronicleKind.FirstHero)]
-    public void A_chronicle_tells_who_has_been_freed(string place, ChronicleKind kind)
+    [InlineData(Cave)]
+    [InlineData(Keep)]
+    public void A_chronicle_tells_who_has_been_freed(string place)
     {
         Campaign campaign = Start(place, Always);
         CaptiveFreed freed = Assert.Single(FreedIn(Attack(campaign)));
         Chronicle chronicle = campaign.State.Players[0].Chronicle;
         ChronicleEntry told = Assert.Single(chronicle.Entries, entry => entry.Kind != ChronicleKind.Battle);
-        Assert.Equal((kind, true, Lair), (told.Kind, told.IsOurDeed, Assert.Single(told.Places!).Position));
+        Assert.Equal((ChronicleKind.CaptiveFreed, Lair), (told.Kind, Assert.Single(told.Places!).Position));
         Assert.Equal(Content.Units[freed.Unit].Name, Assert.Single(told.Units!));
         Assert.True(told.IsWhole);
     }

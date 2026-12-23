@@ -49,13 +49,15 @@ internal sealed partial class JournalPage : VBoxContainer
             AddChild(row);
         }
 
-        if (GetChildCount() == 0)
+        // Right after loading such a game, nothing is written down yet.
+        int since = chronicle.Since == 0 ? session.View.State.Turn : chronicle.Since;
+        if (since > 1)
+        {
+            AddChild(Note($"This game was begun with an older version, which wrote nothing down before turn {since}."));
+        }
+        else if (GetChildCount() == 0)
         {
             AddChild(Note("Nothing worth telling has happened yet."));
-        }
-        else if (chronicle.Since > 1)
-        {
-            AddChild(Note($"This game was begun with an older version, which wrote nothing down before turn {chronicle.Since}."));
         }
     }
 
