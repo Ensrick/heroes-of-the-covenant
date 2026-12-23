@@ -186,6 +186,12 @@ and maps carry their own format versions.
   down piece by piece. Some creatures cost more or less, too. Armoured archers strike less hard hand to hand and shoot a
   little harder, and more than half of the spells do a little more or less for the same mana. Heavy infantry and light
   cavalry need one more armament every turn.
+- The strength of an army also counts the mana that it has left and what the artifacts of its champions do in battle, for
+  you and for the computer. So it says more truly who will win. The window before a battle tells who carries an artifact,
+  and the list of what to do how strong a rival in sight will be once their mana is back.
+- A rival whose largest army was broken recruits squads before it builds anything that does not soon pay for itself. So
+  it gets a new one a little sooner.
+- On the easy level, places pay a rival 65% of what they pay you, no longer 70%.
 
 ### Added
 

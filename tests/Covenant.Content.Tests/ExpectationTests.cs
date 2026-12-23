@@ -26,7 +26,7 @@ public class ExpectationTests
         Army[] sides = [attacker, defender];
         Assert.True(campaign.Execute(new MoveArmy(attacker.Id, defender.Position)).IsDone);
         Encounter encounter = campaign.EncounterAt(defender.Position, attacker.Squads, attacker.Owner);
-        int[] before = [.. sides.Select(army => campaign.StrengthOf(army.Squads))];
+        int[] before = [.. sides.Select(army => campaign.WorthLeftOf(army.Squads))];
         Battle battle = campaign.CreatePendingBattle();
         if (isRetreat)
         {
@@ -46,7 +46,7 @@ public class ExpectationTests
             Assert.Equal(left.Length, endings[side].Left);
 
             // Those who gain a level are stronger afterwards. The captains do not count on that.
-            long more = (campaign.StrengthOf(left) * 10000L / before[side]) - endings[side].Strength;
+            long more = (campaign.WorthLeftOf(left) * 10000L / before[side]) - endings[side].Strength;
             Assert.InRange(more, -100, events.OfType<SquadLevelled>().Any() ? 10000 : 100);
             Assert.Equal(events.OfType<LordFell>().Any(fell => fell.Player == side), endings[side].HasLordFallen);
         }

@@ -256,7 +256,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             }
             else if (!IsAlive(squad, unit, campaign.Content.Rules))
             {
-                yield return $"squad {squad.Id} has an impossible level, size or health.";
+                yield return $"squad {squad.Id} has an impossible level, size, health or mana.";
             }
         }
 
@@ -275,7 +275,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 
     private static bool IsAlive(Squad squad, UnitDef unit, GameRules rules)
     {
-        if (squad.Level is < 1 or > Combat.MaximumLevel || squad.FigureHealth.Count is 0 or > UnitDef.MaximumFigures || squad.Mana < 0)
+        if (squad.Level is < 1 or > Combat.MaximumLevel || squad.FigureHealth.Count is 0 or > UnitDef.MaximumFigures || squad.Mana is < 0 or > Combat.MostMana)
         {
             return false;
         }

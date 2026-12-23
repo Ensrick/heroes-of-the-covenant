@@ -229,12 +229,43 @@ between them a spell that hurts does a fifth more than the report counts.
 
 ## Strength
 
-The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds. The
-computer decides by it, and the player sees it before a battle. It says nothing about which troops beat which, and
-nothing about artifacts or mana: all that a champion has is worth about as much as another squad of light infantry. It
-also leaves out cultures and races. They make a usual army 2 to 5% better, and one of only elven infantry of the Norse
-10%, while the computer attacks a rival when it is no more than 10% weaker, and guards only when it is 1.6 times as
-strong.
+The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds, and
+what the mana that they have left and the artifacts of their champions add to that. The computer decides by it, and the
+player sees it before a battle. **Provisional**:
+
+- Every point of mana counts 0.7 gold, and more with the level of its caster, because spells grow with it. So all the
+  mana of a champion of level 1 counts 84, about as much as another squad of light infantry, and with the library, the
+  larger and the great one 126, 168 and 210. That is close to what the [spells](#spells) of a champion are worth.
+- An artifact counts for what it does in battle: half of what it adds to the attack, and half of how much longer
+  somebody lives with more armour, because prices are the root of both together. Faster blows count like harder ones.
+  The War Banner makes its army 5% stronger and the Enchanted Armour its bearer about 20%. The Mana Crystal counts as
+  mana. What only helps on the march counts nothing.
+- What one side loses in a battle is experience for the other, and for that only the price counts, with level and wounds.
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- strength 300 mana=0 mana=5000 mana=9000
+```
+
+lets the computer play random worlds. Whoever fights a rival there, and every third turn both leading armies, fight each
+other eight times more. In 300 games that made 4,424 pairs in which nobody was more than 2.2 times as strong. The
+columns show how often the side with more mana and artifacts won when it was so strong, in percent of the other side.
+Close pairs are those in which nobody is more than 1.3 times as strong:
+
+| What counts | 70 to 85% | 85 to 100% | 100 to 115% | 115 to 135% | the stronger wins | in close pairs |
+|---|---|---|---|---|---|---|
+| only level and wounds, as it was | 21% | 50% | 84% | 95% | 83.6% | 75.3% |
+| mana and artifacts too | 5% | 29% | 71% | 92% | 87.0% | 78.3% |
+| the same with 0.5 gold for a point of mana | 8% | 34% | 74% | 93% | 86.6% | 78.2% |
+| the same with 0.9 gold | 5% | 26% | 67% | 91% | 86.7% | 77.4% |
+| only level and wounds, if nobody had any mana or artifacts | 3% | 20% | 66% | 94% | 87.6% | 80.0% |
+
+Before, whoever had more magic won half of the battles in which they looked up to 15% weaker. Now the number says as much
+about armies with mana as it always did about those without. It also helps the computer to choose its fights: of 600 games
+(`opponents 300 mana=0`), whoever left out the mana won 216 and lost 274.
+
+It says nothing about which troops beat which. It also leaves out cultures and races. They make a usual army 2 to 5%
+better, and one of only elven infantry of the Norse 10%, while the computer attacks a rival when it is no more than 10%
+weaker, and guards only when it is 1.6 times as strong.
 
 ## How often captains are right
 
@@ -261,8 +292,8 @@ really fights each of these battles eight times. In 60 games on First Steps and 
 - The lord falls in 0.7% of the battles that they expect to win, and in less than 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 
-The strength alone, which the swords used to stand for, says much less. Two swords meant defenders with 66 to 110% of the
-strength of the army:
+The strength alone, which the swords used to stand for, says much less. It did not count mana and artifacts then. Two
+swords meant defenders with 66 to 110% of the strength of the army:
 
 | Strength of the defenders | won | strength left |
 |---|---|---|
@@ -396,8 +427,8 @@ human size. Between equals, about a fifth of the games have no winner by turn 60
 
 The second plays random worlds in which one of the two has the income of another level of difficulty, or all artifacts
 from the start. Both should decide most of the games between equals, but not all of them. A player with the income of
-the easy level wins 23 of 100 and loses 61, with that of the hard level 84 and 9, and with all artifacts 76 and 19. A
-player whose villages pay nothing wins about 26 of 100 and loses about 52.
+the easy level, 70% then, wins 23 of 100 and loses 61, with that of the hard level 84 and 9, and with all artifacts 76
+and 19. A player whose villages pay nothing wins about 26 of 100 and loses about 52.
 
 Since followers came, both worlds also have rows in which one of the two has no villages near its start, and so no new
 followers. That player wins about 20 of 100 and loses about 59, clearly worse than one whose villages pay nothing.
@@ -590,6 +621,71 @@ games in each world with that rule, against somebody who does what stands in the
 
 So it is 1.6 times now and not twice. Less than that wins a little more often, but hardly more than luck can do: two
 equal players came out at 148 and 145, and at 159 and 145.
+
+## Single squads
+
+Squads that find no room in the largest army, or no way to it, attack nobody until they are three, and only take what
+nobody defends. The report `opponents` counts the battles that two equal computer players fight against each other. Half
+of the games are in random worlds. Before, in 200 games, the strength of an army also left out mana and artifacts, and
+nobody cared about a broken army, so not all of the difference comes from this rule. Now is from 600 games:
+
+| In a game | before | now |
+|---|---|---|
+| attacks by a single squad, of both players together | 3.8 | 0.5 |
+| battles with an army of one squad, attacking or caught | 5.4 | 2.6 |
+| battles with a side of one squad | 10.6 | 8.6 |
+| battles between the two | 15.2 | 14.4 |
+
+Most of those that are left are for places in which a single squad stands guard.
+
+## A beginner on every level
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- beginner 400
+```
+
+lets somebody who follows simple rules, as a beginner might, play against one computer player. Captains lead all of
+their battles. They build what soon pays for itself, recruit the dearest squads that they can feed, and keep everybody in
+one army, which goes for the closest prey that is weak enough and defends places in danger. A careful one attacks guards
+of free places that are up to half as strong, and rivals up to 60%. A bold one attacks guards up to 62%, places of
+rivals up to 88%, and their armies up to 95%. Nobody has shown yet that people play like that. In 400 random worlds for
+each row, up to turn 60:
+
+| Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
+|---|---|---|---|
+| Easy | 100, 127, 173 | 146, 92, 162 | 30 |
+| Normal | 54, 288, 58 | 81, 264, 55 | 26 |
+| Hard | 18, 370, 12 | 28, 366, 6 | 23 |
+
+A careful beginner should lose no more than a third of the games on the easy level. With 70% of the income for the rival
+they lost 155 of 400, so it is 65% now. That was chosen in these worlds, so it was tried in 600 others too:
+`beginner 600 from=1000`. There the careful one lost 178 on the easy level, or 30%.
+
+## A broken army
+
+A rival who loses at least half of a great army within one turn seldom comes back. One reason is that it goes on buying
+buildings. So while its leading army is smaller than six squads, after turn 15, squads come first.
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- beginner 600 from=1000 income=6500,rivalOdds=14000,rearm=0 income=6500,rivalOdds=14000
+```
+
+lets the beginners play 600 other random worlds on the easy level, without the rule and with it. These are the rivals of
+the bold one who had lost such an army, with ten turns left:
+
+| | came back with an attack in force | what the leading army was worth ten turns later | the beginner won and lost |
+|---|---|---|---|
+| without the rule | 51 of 143, 36% | 725 | 248 and 140 |
+| with it | 66 of 162, 41% | 822 | 249 and 137 |
+
+That is a small step, and both differences could still be luck, though 400 other games said much the same, 37% and 42%.
+Between two computer players on the normal level it does not show: of 600 games, 60% came back with the rule and 69%
+without it, but two players with the same rules came out just as far apart, at 59% and 69%. Whoever had the rule won 257
+of those games and lost 230, so there is no sign that it costs anything.
+
+Eleven other rules were tried in 200 to 600 games each: more squads, earlier, first going to meet the others, waiting at
+home, and buying whoever can come at once. The best of them brought back 41 of 77, or 53%. In the 600 other worlds it
+was only 76 of 182, or 42%, and the beginner lost fewer games against it, 105 instead of 137. So none of them stayed.
 
 ## How far levels reach
 

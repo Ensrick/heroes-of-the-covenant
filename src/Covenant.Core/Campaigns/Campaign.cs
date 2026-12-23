@@ -593,8 +593,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         SquadSpec? captive = site is null || attacker.Owner == Player.Nobody ? null : CaptiveOf(site);
 
         // Experience follows the worth of what the other side lost, whoever won and however it was fought.
-        int attackerStrength = StrengthOf(attacker.Squads);
-        int defenderStrength = StrengthOf(defenders);
+        int attackerWorth = WorthLeftOf(attacker.Squads);
+        int defenderWorth = WorthLeftOf(defenders);
         (ArmyForce attacking, ArmyForce defending) = (ForceOf(attacker.Squads), ForceOf(defenders));
         WriteBack(battle, Battle.Attacker, attacker.Squads);
         WriteBack(battle, Battle.Defender, defenders);
@@ -604,8 +604,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             group?.RemoveAll(squad => squad.FigureHealth.Count == 0);
         }
 
-        int attackerLosses = attackerStrength - StrengthOf(attacker.Squads);
-        int defenderLosses = defenderStrength - StrengthOf(defenders);
+        int attackerLosses = attackerWorth - WorthLeftOf(attacker.Squads);
+        int defenderLosses = defenderWorth - WorthLeftOf(defenders);
         int attackerExperience = Reward(attacker.Owner, attacker.Squads, defenderLosses);
         int defenderExperience = Reward(defender, defenders, attackerLosses);
 

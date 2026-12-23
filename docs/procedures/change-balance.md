@@ -7,7 +7,8 @@
    use `campaigns`, with a number of games behind it, `handicaps` if you changed an income, an artifact or a building,
    `peoples` if you changed a culture or a race, and `wilderness` if you changed lairs or guards. All of them can run on
    GitHub instead of your own computer: start the workflow "Simulate" on your branch. Numbers of the computer player are
-   compared with `opponents`, in the same way. For spells use `spells`, with a number of battles behind it and the names
+   compared with `opponents`, in the same way, and those of a level of difficulty with `beginner`. `strength` tells how
+   well the strength of an army says who wins. For spells use `spells`, with a number of battles behind it and the names
    of spells, elements or faiths if you want only those.
 4. Change one thing at a time, usually by 10% or less: first price, then health, then attack.
 5. Say in the pull request what felt wrong and what the table showed.

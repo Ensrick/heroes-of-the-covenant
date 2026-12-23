@@ -73,7 +73,8 @@
     the last of them. The click then leads to new land again,
   - and with several rivals, how many of them are left.
 - An army of a rival in sight comes before everything else, with both strengths. The explanation of the line says which
-  of your places it could attack in its next turn.
+  of your armies and places it could attack in its next turn, and what strength it will
+  have again by then if it has spent mana.
 - Places that the captains would take at little cost come after that. If they know of none, the next goal is to grow
   strong for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says
   nothing.
@@ -111,7 +112,8 @@
   return. A squad that loses its last figure is gone.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
-- What one side loses in a battle is experience for the other, shared equally by its surviving squads, whoever won.
+- What one side loses in a battle is experience for the other, shared equally by its surviving squads, whoever won. Mana
+  that it has cast is no loss.
 - An army stops on its way when it sees another one that you did not know of, or that its goal is better guarded than
   you knew. The same order again means it.
 - A beaten army that escaped flees to a free tile next to the battle, if it can step there. Otherwise it is lost. A
@@ -139,6 +141,8 @@
 - You remember places as you last saw them, and the game tells you when that was, and whether their guards have probably
   [grown stronger](#lairs-and-roaming-creatures) since. Armies, mercenaries and merchants are only on your map while you
   see them.
+- Whoever sees an army knows who is in it, how hurt they are, how much mana they have left and what artifacts they
+  carry. All of that counts for the strength that the map shows.
 - Whoever loses a place hears at once who has it now, and that a lair of theirs has new creatures.
 - The smaller an army, the closer others have to be to see it: six tiles for a single squad, and two more for every
   further squad. Nobody sees an army from beyond their own sight, so from four squads on it makes no difference to other
@@ -443,7 +447,7 @@ one champion, or only on the march, costs about one squad.
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player, and knows only what its armies and places have seen.
-- Before a game you choose how hard it is to beat. The level changes what the same places pay it: 70% of what they pay
+- Before a game you choose how hard it is to beat. The level changes what the same places pay it: 65% of what they pay
   you when it is easy, as much on the normal level, and twice as much when it is hard. When it is easy, rivals also only
   attack who is clearly weaker, with 1.4 times their strength instead of nine tenths. The choice says so.
 - First it builds what earns its price within eight turns, in any town: counting houses, markets, breweries, smithies,
@@ -452,10 +456,10 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   that it has now, less what they would no longer make in their old work. Followers with nothing to do at its other
   places count as well, because they would come to work there. So it builds in its villages when its towns are full.
   Then it draws lots: in seven of ten cases it wants another building and otherwise a squad, as long as its gold lasts
-  for ten more turns. New squads march to the army of their lord when the way is safe. Those who find no room in it take
-  whatever nobody defends, gather in its town with the most fame, and set out as an army of their own once they are
-  three. While its leading army is full, nobody joins at a place where an artifact lies, because they would stand in its
-  way.
+  for ten more turns. New squads march to the army of their lord when the way is safe. Those who find no room in it, or
+  no way to it, take whatever nobody defends, gather in its town with the most fame, and set out as an army of their own
+  once they are three. While its leading army is full, nobody joins at a place where an artifact lies, because they
+  would stand in its way.
 - At the end of its turn it sends a follower to guard each town, village and temple of its own that has no guards, from
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
   computers win as often without that, but a human could walk into place after place.
@@ -482,16 +486,21 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.
+- After turn 15 a leading army with fewer than six squads counts as broken. As long as somebody can join, squads come
+  before all buildings then that do not soon pay for themselves.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is 1.6 times as
-  strong, armies and places of rivals when it has at least 90% of their strength. Wounds count as lost strength. Closer
-  fights with creatures cost more squads than they bring. Whoever waited until it was twice as strong lost more games.
+  strong, armies and places of rivals when it has at least 90% of their strength. Closer fights with creatures cost more
+  squads than they bring. Whoever waited until it was twice as strong lost more games. [Strength](balance.md#strength)
+  is what squads are worth with their wounds, and what the mana that they have left and the artifacts of their champions
+  add to that. Of others the computer only counts what it has seen, like the player.
 - When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
   first, and some time every army does. It goes for their towns and the army of their lord before their villages and
   hamlets, because only those keep them in the game. Each player has a patience of their own for that, from 20 to 35
   turns.
 - No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them
-  since its turn began. Guards and friends on the same tile count for its own strength. If it is in such danger already,
-  it withdraws to a town, village or temple of its own, and without one it goes on.
+  since its turn began. Guards and friends on the same tile count for its own strength. The enemy counts with all of its
+  mana, because it is back when that enemy moves, while its own army defends itself with what it has left. If it is in
+  such danger already, it withdraws to a town, village or temple of its own, and without one it goes on.
 - Whoever has lost the town where they began, and has no other whose people would join them, goes for the closest one of
   those, however strong its rivals are there. A town of nobody only counts when the army is as strong as its guards. If
   there is no such town, it attacks the towns and the largest army of its rivals. Without a town they would only run

@@ -29,6 +29,11 @@ const string Usage = """
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures or their races.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
+    covenant beginner [games] [changes] ...      Let somebody who plays by simple rules play against a computer player on every
+                                                 level, or against ones like income=7000,rivalOdds=14000. With from=1000 it
+                                                 is in other worlds.
+    covenant strength [games] [changes] ...      Report how well the strength of two armies tells who wins, as it is and with
+                                                 changes like mana=9000.
     covenant wilderness [games] [change] ...     Report how many places of nobody are a match for the armies of players as
                                                  the turns go by. A change is like turnsPerLevel=5, see "wild" in the rules.
     covenant forecasts [games] [battles] ...     Report how often the captains are right who play a battle ahead so many
@@ -55,6 +60,8 @@ try
         ["handicaps", .. string[] rest] => PlayMany(rest, report => report.PrintHandicaps()),
         ["peoples", .. string[] rest] => PlayMany(rest, report => report.PrintPeoples()),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
+        ["beginner", .. string[] rest] => PlayBeginner(rest),
+        ["strength", .. string[] rest] => CompareStrengths(rest),
         ["wilderness", .. string[] rest] => LookIntoTheWilderness(rest),
         ["forecasts", .. string[] rest] => Foresee(rest),
         ["orders", .. string[] rest] => LeadByHand(rest),
@@ -321,6 +328,18 @@ static int PlayOpponents(int games, string[] changes)
 static int LookIntoTheWilderness(string[] options)
 {
     new WildernessReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
+    return 0;
+}
+
+static int PlayBeginner(string[] options)
+{
+    new BeginnerReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
+    return 0;
+}
+
+static int CompareStrengths(string[] options)
+{
+    new StrengthReport(ContentLoader.Load(OrAll())).Print(options.Length > 0 ? int.Parse(options[0]) : 40, [.. options.Skip(1)]);
     return 0;
 }
 

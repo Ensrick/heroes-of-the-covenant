@@ -7,14 +7,14 @@ on:
       report:
         description: What to measure
         type: choice
-        options: [campaigns, handicaps, peoples, balance, spells, opponents, wilderness, forecasts, orders, scale, mapcheck]
+        options: [campaigns, handicaps, peoples, balance, spells, opponents, beginner, strength, wilderness, forecasts, orders, scale, mapcheck]
         default: campaigns
       games:
         description: Games or battles for every row, turns for scale, or maps for mapcheck
         type: number
         default: 400
       changes:
-        description: Other numbers for the computer, like patience=20 rivalOdds=8000, or for the wilderness, like turnsPerLevel=5. For scale and mapcheck numbers of players, for orders numbers of squads, for spells ids like base:fire, for forecasts how many battles captains play ahead, for campaigns, handicaps and peoples which rows, like only=none,building
+        description: Other numbers for the computer, like patience=20 rivalOdds=8000, income=7000 for beginner, or from=1000 for other worlds there, mana=0 for strength, or turnsPerLevel=5 for wilderness. For scale and mapcheck numbers of players, for orders numbers of squads, for spells ids like base:fire, for forecasts how many battles captains play ahead, for campaigns, handicaps and peoples which rows, like only=none,building
         type: string
         default: ""
 

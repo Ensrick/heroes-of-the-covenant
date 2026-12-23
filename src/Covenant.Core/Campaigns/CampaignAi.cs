@@ -211,11 +211,14 @@ public static class CampaignAi
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
         UnitDef[] creatures = wantsCreatures ? [.. ready.Where(IsCreature)] : [];
 
+        // Whoever has lost most of the leading army needs another one before anything else, if somebody can join.
+        bool isBroken = state.Turn > rules.RearmAfter && leading?.Squads.Count < rules.Rearm && (place is not null || mercenaries.Length > 0);
+
         // Whoever joins marches off in the same turn, so the gold has to last while everybody marches and needs everything.
         int price;
         int perTurn;
         CampaignCommand purchase;
-        if (projects.Length > 0 && (dice.Chance(rules.BuildingOdds) || ((!hasTroops || lacksFollowers) && mercenaries.Length == 0)))
+        if (projects.Length > 0 && !isBroken && (dice.Chance(rules.BuildingOdds) || ((!hasTroops || lacksFollowers) && mercenaries.Length == 0)))
         {
             Project project = projects[dice.Next(projects.Length)];
             price = project.Building.Price;
@@ -497,6 +500,19 @@ public static class CampaignAi
             && campaign.State.Sites.Where(site => site.Owner == army.Owner && campaign.PlaceOf(site).HasGuilds).MaxBy(site => campaign.PlaceOf(site).Fame) is { } home)
         {
             // Alone they would only die one by one, so they wait for others at home. On the way they take what nobody defends.
+            foreach ((Target free, int _) in costs.Closest(Targets(campaign, army.Owner).Where(target => target.Needed == 0), target => target.Position))
+            {
+                yield return free.Position;
+            }
+
+            yield return home.Position;
+            yield break;
+        }
+
+        if (army.Squads.Count < rules.Opponent.Reserve && army != LeadingArmyOf(campaign, army.Owner)
+            && campaign.State.Sites.Where(site => site.Owner == army.Owner && campaign.PlaceOf(site).HasGuilds).MaxBy(site => campaign.PlaceOf(site).Fame) is { } home)
+        {
+            // Alone they would only die one by one, so they wait for others at home. Until then they take what nobody defends.
             foreach ((Target free, int _) in costs.Closest(Targets(campaign, army.Owner).Where(target => target.Needed == 0), target => target.Position))
             {
                 yield return free.Position;

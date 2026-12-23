@@ -1487,9 +1487,16 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(SaveFile.Describe(GameSession.AutoSave) is { Leader: "Chaos", Turn: 1 }, "a new game saves itself at once if there is none that it could cost");
         Army ours = session.HumanArmies.Single();
         Meet(session, strong: RivalOf(session), weak: ours);
+        Artifact trophy = session.Truth.State.Artifacts[0];
+        Arrange(session, () => (trophy.Site, trophy.Bearer) = (null, session.Truth.State.Players[RivalOf(session).Owner].Lord));
         await Press(Key.Enter);
         await WaitUntil(() => main.Dialog.Visible);
         await Photograph("attacked");
+        string carries = $"\nCarries: {session.Content.Artifacts[trophy.Id].Name}";
+        SquadCard[] bearers = [.. main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>().Where(card => card.TooltipText.Contains(carries, StringComparison.Ordinal))];
+        Check(bearers.Length == 1, "the window before a battle tells who carries an artifact, because it counts for their strength");
+        await RestMouseOn(bearers[0]);
+        await Photograph("attacked-hint");
 
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
