@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
@@ -22,6 +23,11 @@ public partial class CampaignView
 
     /// <summary>How many squads of each side fight at once on a tile. Null in the open, where everybody does.</summary>
     public int? SlotsAt(GridPoint tile) => SiteAt(tile) is { } site ? PlaceOf(site).Slots : null;
+
+    /// <summary>
+    /// How strong squads are together in a battle on a tile. Where only so many of them fight at once, whoever waits counts for less.
+    /// </summary>
+    public int StrengthAt(GridPoint tile, IReadOnlyCollection<Squad> squads) => Combat.StrengthWithSlots(StrengthOf(squads), squads.Count, SlotsAt(tile));
 
     /// <summary>
     /// The map shows two armies that are one diagonal step apart straight above each other, or side by side. Those above each other

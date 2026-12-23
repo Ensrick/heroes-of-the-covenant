@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -200,12 +201,24 @@ public class SlotTests
     }
 
     /// <summary>CI runs this on Windows and Linux. See the fixed numbers in <see cref="BattleTests"/>.</summary>
+    /// <summary>Whoever only comes in later is worth less than somebody who fights from the start, but more than nobody.</summary>
+    [Fact]
+    public void Those_who_wait_count_for_less()
+    {
+        Assert.Equal(1200, Combat.StrengthWithSlots(1200, squads: 12, slots: null));
+        Assert.Equal(1200, Combat.StrengthWithSlots(1200, squads: 12, slots: 12));
+        int[] strengths = [.. Enumerable.Range(1, 12).Select(slots => Combat.StrengthWithSlots(1200, squads: 12, slots))];
+        Assert.Equal(strengths.Order().Distinct(), strengths);
+        Assert.All(Enumerable.Range(1, 11), slots => Assert.InRange(strengths[slots - 1], (100 * slots) + 1, 1199));
+        Assert.InRange(Combat.StrengthWithSlots(int.MaxValue, squads: 100, slots: 99), int.MaxValue - 1_000_000, int.MaxValue);
+    }
+
     [Fact]
     public void Every_machine_computes_the_same_battle_with_reserves()
     {
         Battle battle = new Encounter(BattleTests.Rules, Army(9), Army(8), FieldLayout.Corners, Slots).Begin(42, 0);
         BattleAi.PlayOut(battle);
-        Assert.Equal(11363852998276717540UL, battle.Hash());
+        Assert.Equal(15651308534060467172UL, battle.Hash());
     }
 
     /// <summary>Those who wait count when captains ask who is winning, so nobody gives up just because the first are hard pressed.</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -94,6 +95,56 @@ public class SlotTests
         BattleAi.PlayOut(battle);
         campaign.Execute(new FightAutomatically());
         Assert.Equal(expected.EndingOf(battle, Battle.Attacker, lord: null).Left, army.Squads.Count);
+    }
+
+    [Fact]
+    public void A_computer_lets_its_strongest_squads_stand_first()
+    {
+        (Campaign campaign, _) = BesideDen(squads: 9, guards: 6);
+        Army army = campaign.State.Armies[0];
+        army.Squads[0].FigureHealth.RemoveRange(1, army.Squads[0].FigureHealth.Count - 1);
+        int commands = 0;
+        while (CampaignAi.Decide(campaign.ViewOf(0)) is ArrangeArmy order)
+        {
+            Assert.True(campaign.Execute(order).IsDone);
+            commands++;
+        }
+
+        int[] strengths = [.. army.Squads.Select(squad => campaign.StrengthOf([squad]))];
+        Assert.InRange(commands, 1, army.Squads.Count - 1);
+        Assert.Equal(strengths.OrderDescending(), strengths);
+        Assert.Single(army.Squads[^1].FigureHealth);
+
+        // Where everybody fights at once in any case, nobody has to move.
+        army.Squads.RemoveRange(4, army.Squads.Count - 4);
+        army.Squads.Reverse();
+        Assert.IsNotType<ArrangeArmy>(CampaignAi.Decide(campaign.ViewOf(0)));
+    }
+
+    /// <summary>All of them together could take the den, but only four of them fight at once.</summary>
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(12, true)]
+    public void A_computer_knows_how_many_of_its_squads_fight_at_once(int slots, bool attacks)
+    {
+        GameContent content = Content with { Places = Content.Places.ToFrozenDictionary(place => place.Key, place => place.Value with { Slots = slots }) };
+        SquadSpec[] army = [.. Enumerable.Repeat(new SquadSpec("base:heavy-infantry", 2), 12)];
+        MapFile map = CampaignTests.Duel(army, [new SquadSpec("base:goblin")], distance: 24) with
+        {
+            Sites = [new MapSite("den", "base:wolf-den", "Den", 5, 4, 0, [.. Enumerable.Repeat(new SquadSpec("base:wolf"), 4)])],
+        };
+        Campaign campaign = map.StartCampaign(content, 1, humanStart: 1);
+        List<Squad> guards = campaign.State.Sites[0].Guards;
+        while (campaign.StrengthOf(guards) * (long)content.Rules.Opponent.SiteOdds < campaign.StrengthOf(campaign.State.Armies[0].Squads) * 9000L)
+        {
+            for (int number = 0; number < guards.Count; number++)
+            {
+                guards[number] = Squad.Fresh(content, guards[number].Id, "base:wolf", guards[number].Level + 1);
+            }
+        }
+
+        MoveArmy attack = new(campaign.State.Armies[0].Id, campaign.State.Sites[0].Position);
+        Assert.Equal(attacks, Equals(attack, CampaignAi.Decide(campaign.ViewOf(0))));
     }
 
     /// <summary>The army of the first player stands beside a den with four slots, and that of the other one far away.</summary>

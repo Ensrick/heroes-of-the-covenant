@@ -86,10 +86,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         string? refusal = State switch
         {
             { Winner: not null } => "refusal.game-over",
-            { Pending: not null } when command is not FightAutomatically => "refusal.battle-pending",
+            { Pending: not null } when command is not (FightAutomatically or ArrangeArmy) => "refusal.battle-pending",
             _ => command switch
             {
                 MoveArmy move => Move(move),
+                ArrangeArmy order => Arrange(order),
                 RecruitSquad order => Recruit(order),
                 ConstructBuilding order => Construct(order),
                 GrowSettlement order => Grow(order),

@@ -381,7 +381,9 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             while (state.Winner is null && state.ActivePlayer == mover)
             {
                 war.Watch(campaign);
-                events.AddRange(mover == handicapped ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(campaign));
+
+                // Battles are the same for both, whatever one of them thinks about them.
+                events.AddRange(mover == handicapped && state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(campaign));
             }
 
             result = result with
