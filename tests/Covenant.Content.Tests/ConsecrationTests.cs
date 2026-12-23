@@ -113,7 +113,10 @@ public sealed class ConsecrationTests : IDisposable
         (Army army, Site home) = (campaign.State.Armies[0], campaign.State.Sites[0]);
         Squad heavy = army.Squads[1];
         KitOffer both = campaign.EquipOffersAt(home)[1];
-        Assert.Equal((31, 18, null), (both.ForSmiths, both.ForTemple, both.Refusal));
+
+        // One step of the smiths for a tenth of the price, and two of the temple for three hundredths each.
+        int price = Content.Units[Heavy].Price;
+        Assert.Equal(((price + 5) / 10, 2 * (((price * 3) + 50) / 100), null), (both.ForSmiths, both.ForTemple, both.Refusal));
         Assert.Equal((0, "refusal.takes-no-gear"), (campaign.EquipOffersAt(home)[0].Price, campaign.EquipOffersAt(home)[0].Refusal));
 
         CampaignCommand[] orders = [new ForgeKit("home", heavy.Id), new ConsecrateKit("home", heavy.Id)];
