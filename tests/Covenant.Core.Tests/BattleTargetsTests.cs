@@ -30,6 +30,7 @@ public class BattleTargetsTests
         foreach (BattlePlan plan in BattlePlan.All)
         {
             Battle battle = LeadByHandTests.Start([Foot, Foot], [Riders, Bows], At(10, 11), At(10, 16), At(16, 11), At(24, 14));
+            BeginToTease(battle, riders: 2);
             Lead(battle, plan, seconds: 20, () =>
             {
                 Tease(battle, riders: 2);
@@ -43,6 +44,7 @@ public class BattleTargetsTests
     public void Riders_who_only_tease_neither_stop_a_line_nor_break_it()
     {
         Battle battle = LeadByHandTests.Start([Foot, Foot], [Riders, Foot], At(8, 11), At(8, 16), At(14, 11), At(36, 14));
+        BeginToTease(battle, riders: 2);
         int before = battle.Squads[0].Centre.X;
         Lead(battle, BattlePlan.All[0], seconds: 0, () =>
         {
@@ -57,6 +59,7 @@ public class BattleTargetsTests
     public void Whoever_can_catch_nobody_waits_until_somebody_stands()
     {
         Battle battle = LeadByHandTests.Start([Foot], [Riders], At(10, 13), At(16, 13));
+        BeginToTease(battle, riders: 1);
         BattlePoint place = battle.Squads[0].Centre;
         int end = battle.Tick + (10 * Battle.TicksPerSecond);
         Lead(battle, BattlePlan.All[0], seconds: 0, () =>
@@ -114,7 +117,7 @@ public class BattleTargetsTests
             LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
             Lead(battle, plan, seconds: 15, () =>
             {
-                Assert.NotEqual(1, battle.Squads[0].Quarry);
+                Assert.DoesNotContain(battle.Squads[0].Figures, figure => figure.Victim >= 0 && battle.SquadOf(figure.Victim).Index == 1);
                 return !battle.Squads[0].Figures.Any(figure => figure.Victim >= 0 && battle.SquadOf(figure.Victim).Index == 2);
             });
         }
@@ -219,6 +222,21 @@ public class BattleTargetsTests
         }
 
         Assert.Fail("It takes too long.");
+    }
+
+    /// <summary>The captain is there once the riders have set out, because whoever stands can be caught.</summary>
+    private static void BeginToTease(Battle battle, int riders)
+    {
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == Battle.Attacker))
+        {
+            LeadByHandTests.Give(battle, squad.Index, SquadOrder.Hold);
+        }
+
+        for (int tick = 0; tick < 2 * Battle.TicksPerSecond; tick++)
+        {
+            Tease(battle, riders);
+            battle.Step();
+        }
     }
 
     /// <summary>Riders go around the first side in a circle, always out of reach.</summary>

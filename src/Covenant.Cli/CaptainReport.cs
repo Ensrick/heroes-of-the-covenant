@@ -57,6 +57,11 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
             }
         }
 
+        if (IsWanted("same"))
+        {
+            PrintSame(battles, plans);
+        }
+
         if (IsWanted("riders"))
         {
             PrintRiders(battles);
@@ -70,20 +75,6 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
         if (IsWanted("time"))
         {
             PrintTime();
-        }
-
-        if (parts.Contains("mirror"))
-        {
-            Console.WriteLine($"The same army on both sides, {battles} battles for each number, won in percent: 3 and 8 squads without spells, 8 with them");
-            foreach (BattlePlan? plan in plans)
-            {
-                Console.WriteLine($"{plan?.Name ?? "drawn",-40}" + string.Concat((((int, bool)[])[(3, false), (8, false), (8, true)]).Select(size => $"{Mirror(size.Item1, battles, plan, size.Item2),8:F1}")));
-            }
-        }
-
-        if (parts.Contains("why"))
-        {
-            CaptainProbe.Print(content, troops, _champion, battles);
         }
 
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
@@ -153,14 +144,28 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
         return (100.0 * results.Count(result => result > 0) / results.Length, 100.0 * results.Count(result => result < 0) / results.Length, margins.Average() / 100);
     }
 
-    private double Mirror(int size, int battles, BattlePlan? plan, bool spells)
+    /// <summary>With the same army on both sides only the captains decide, so this shows best which of them is the better one.</summary>
+    private void PrintSame(int battles, BattlePlan?[] plans)
+    {
+        int[] sizes = [3, 8, 12];
+        Console.WriteLine($"The same against captains with the same army, from {battles} battles for each number. In percent, and a battle without a winner counts half.");
+        Console.WriteLine($"{string.Empty,-38}" + string.Concat(sizes.Select(size => $" |{$"{size} squads",11}{"no spells",11}")));
+        foreach (BattlePlan? plan in plans)
+        {
+            Console.WriteLine($"{plan?.Name ?? "drawn by lot",-38}" + string.Concat(sizes.Select(size => $" |{WithSame(size, battles, plan, hasSpells: true),10:F1}%{WithSame(size, battles, plan, hasSpells: false),10:F1}%")));
+        }
+
+        Console.WriteLine();
+    }
+
+    private double WithSame(int size, int battles, BattlePlan? plan, bool hasSpells)
     {
         int[] results = new int[battles];
         Parallel.For(0, battles, Threads, number =>
         {
-            Rng rng = Rng.ForPurpose(9, "mirror", (size * 100_000) + (number / 2));
+            Rng rng = Rng.ForPurpose(9, "same", (size * 100_000) + (number / 2));
             UnitDef[] army = [_champion, .. Enumerable.Range(1, size - 1).Select(_ => troops[rng.Next(troops.Count)])];
-            SquadSetup[] setups = spells ? Setups(army) : [.. Duels.Setups(army)];
+            SquadSetup[] setups = hasSpells ? Setups(army) : [.. Duels.Setups(army)];
             int side = number % 2;
             Battle battle = Begin(side, setups, setups, number / 2);
             Play(battle, side, new BattleAi(side, plan: plan), Former(1 - side));

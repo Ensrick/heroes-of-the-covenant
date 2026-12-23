@@ -84,6 +84,7 @@ public sealed class BattleSquad
     private readonly int _meleeAttack;
     private readonly int _rangedAttack;
     private readonly int _impact;
+    private readonly int _worth;
     private readonly SquadChange _lasting;
     private readonly IReadOnlyDictionary<string, int> _resistance;
     private BattlePoint? _centre;
@@ -100,7 +101,7 @@ public sealed class BattleSquad
         Spells = setup.Spells ?? [];
         _lasting = SquadChange.Sum(setup.Changes ?? []);
         _resistance = setup.Resistance ?? new Dictionary<string, int>();
-        Worth = Combat.WorthOf(rules, Unit, Level);
+        _worth = Combat.WorthOf(rules, Unit, Level);
         CanFlee = setup.CanFlee;
         MaximumHealth = AtLevel(Unit.Health);
         StrengthAtStart = Combat.StrengthOf(rules, Unit, Level, setup.FigureHealth.Sum());
@@ -201,14 +202,11 @@ public sealed class BattleSquad
 
     public bool IsActive => !HasEscaped && FigureList.Exists(figure => figure.IsAlive);
 
-    /// <summary>What it is worth when nobody of it is hurt.</summary>
-    internal int Worth { get; }
-
     /// <summary>What it was worth when the battle began, with the wounds that it had already.</summary>
     public int StrengthAtStart { get; }
 
     /// <summary>What it is worth with the wounds that it has now, see <see cref="Combat.StrengthOf"/>.</summary>
-    public int Strength => FixedMath.MulDiv(Worth, FigureList.Sum(figure => Math.Max(0, figure.Health)), (long)MaximumHealth * Unit.Figures);
+    public int Strength => FixedMath.MulDiv(_worth, FigureList.Sum(figure => Math.Max(0, figure.Health)), (long)MaximumHealth * Unit.Figures);
 
     internal List<(SpellDef Spell, int EndsAt)> ChangeList { get; } = [];
 

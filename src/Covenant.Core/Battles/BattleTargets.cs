@@ -4,8 +4,8 @@ using Covenant.Core.Numerics;
 namespace Covenant.Core.Battles;
 
 /// <summary>
-/// Whom the squads of one side go for: whoever costs the enemy the most gold in the least time, and hurts them least meanwhile.
-/// Nobody runs after somebody whom they cannot catch. It is drawn up anew each time that the captains think.
+/// Whom the squads of one side go for: whoever does the most harm and is the soonest gone, with the way to them. Nobody runs after
+/// somebody whom they cannot catch. It is drawn up anew each time that the captains think.
 /// </summary>
 internal sealed class BattleTargets
 {
@@ -47,17 +47,17 @@ internal sealed class BattleTargets
 
     /// <summary>What the others of the side who go for each squad are worth, and what damage they do to it every second.</summary>
     private readonly long[] _after;
-    private readonly long[] _harm;
+    private readonly long[] _blows;
     private readonly int[] _whims;
 
     /// <summary>For squads who look after shooters: whom they protect, and from whom.</summary>
     private readonly Dictionary<BattleSquad, (BattleSquad Protected, BattleSquad Riders)> _guards = [];
 
-    /// <param name="Worth">See <see cref="Battle.WorthOfLiving"/>.</param>
+    /// <param name="Harm">See <see cref="Battle.HarmOf"/>.</param>
     /// <param name="Shoots">Whether it shoots as long as nobody is close.</param>
     /// <param name="IsBusy">Whether it fights hand to hand.</param>
     /// <param name="IsHeld">Whether it stays where it is, because it fights, waits or has nowhere to go.</param>
-    private readonly record struct Look(long Worth, long Health, bool Shoots, bool IsBusy, bool IsHeld);
+    private readonly record struct Look(long Harm, long Health, bool Shoots, bool IsBusy, bool IsHeld);
 
     /// <param name="squads">All of the side who go on fighting.</param>
     /// <param name="dice">For the whims of the captain. They have to be the same each time.</param>
@@ -76,7 +76,7 @@ internal sealed class BattleTargets
         }
 
         _after = new long[_looks.Length];
-        _harm = new long[_looks.Length];
+        _blows = new long[_looks.Length];
         foreach (BattleSquad squad in _ours.Where(squad => squad.Order.Kind == OrderKind.Attack))
         {
             Join(squad, squad.Order.TargetSquad, 1);
@@ -115,7 +115,7 @@ internal sealed class BattleTargets
         if (_battle.Squads[target].IsActive)
         {
             _after[target] += sign * squad.Strength;
-            _harm[target] += sign * _battle.DamagePerSecond(squad, _battle.Squads[target], _looks[squad.Index].Shoots);
+            _blows[target] += sign * _battle.DamagePerSecond(squad, _battle.Squads[target], _looks[squad.Index].Shoots);
         }
     }
 
@@ -159,7 +159,10 @@ internal sealed class BattleTargets
     private SquadOrder Fallback(BattleSquad squad) =>
         _enemies.Where(enemy => _looks[enemy.Index].Shoots).MinBy(enemy => squad.Centre.SquaredDistanceTo(enemy.Centre)) is { } shooters ? SquadOrder.AttackSquad(shooters.Index) : SquadOrder.Hold;
 
-    /// <summary>Gold that the enemy loses for every second of an attack and of the way to it, and more for whatever else speaks for it. 0 for nobody whom the squad can catch.</summary>
+    /// <summary>
+    /// How much good it does to go for somebody: the harm that they do no longer, for every second until they are gone, and less the
+    /// longer the way is. 0 for nobody whom the squad can catch.
+    /// </summary>
     /// <param name="longer">How much longer the way is than the straight one.</param>
     private long ScoreOf(BattleSquad squad, BattleSquad enemy, long longer)
     {
@@ -175,23 +178,22 @@ internal sealed class BattleTargets
         long time = way * 1000 / Math.Max(1, squad.Speed);
 
         // Whoever has fallen before the squad arrives needs no more enemies.
-        if (_harm[enemy.Index] * time / 1000 >= other.Health)
+        if (_blows[enemy.Index] * time / 1000 >= other.Health)
         {
             return 0;
         }
 
-        long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Worth / other.Health * _plan.Patience / (_plan.Patience + time);
+        long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Harm / other.Health * _plan.Patience / (_plan.Patience + time);
+        score = other.Shoots ? score * _plan.Shooters / FixedMath.Whole : score;
         if (!own.Shoots)
         {
             score = HasCover(enemy) ? score * Covered / FixedMath.Whole : score;
             score = squad.Unit.Charge is not null && enemy.Unit.Braces && !other.IsBusy ? score / 2 : score;
         }
 
-        score = other.Shoots ? score * _plan.Shooters / FixedMath.Whole : score;
         bool isAtIt = squad.Order == SquadOrder.AttackSquad(enemy.Index) || (squad.Order.Kind == OrderKind.Move && longer > 0);
-        long after = _after[enemy.Index];
-        score = after > (long)enemy.Strength * Enough && !isAtIt ? score / 2 : after > 0 ? score * _plan.Together / FixedMath.Whole : score;
-        score = isAtIt ? score * _plan.Stay / FixedMath.Whole : score;
+        score = isAtIt ? score * _plan.Stay / FixedMath.Whole : _after[enemy.Index] > (long)enemy.Strength * Enough ? score / 2 : score;
+        score = _after[enemy.Index] > 0 ? score * _plan.Together / FixedMath.Whole : score;
         return score * _whims[enemy.Index] / FixedMath.Whole;
     }
 

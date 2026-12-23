@@ -1418,6 +1418,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         GridPoint field = (await OpenTilesNear(session.Truth, capital.Position)).First();
         Arrange(session, () => army.Position = field);
         Meet(session, strong: rival, weak: army);
+
+        // Hurt so badly that they fall before they can leave the battle.
+        Arrange(session, () => army.Squads[0].FigureHealth[0] = 100);
         await SendToArmy(rival.Position);
         await Choose("Automatic");
         Check(player.Lord is null && !session.HumanArmies.Any() && !session.IsOver, "the game goes on without the lord, and even without an army");
