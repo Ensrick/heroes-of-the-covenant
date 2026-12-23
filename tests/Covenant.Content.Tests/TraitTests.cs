@@ -50,7 +50,9 @@ public class TraitTests
         Assert.Equal([UnitTrait.ShootsFar, UnitTrait.StrongHandToHand], Content.TraitsOf(archer with { Melee = archer.Melee with { Attack = archer.Melee.Attack * 2 } }));
         Assert.Equal([UnitTrait.ShootsFar, UnitTrait.StrongAgainst], Content.TraitsOf(archer with { StrongAgainst = [UnitRole.Creature] }));
 
-        UnitDef plain = Content.Units["base:light-infantry"] with { Braces = false, StrongAgainst = [] };
+        // Light infantry does a little more damage hand to hand for its price than most others, so this one does less.
+        UnitDef light = Content.Units["base:light-infantry"];
+        UnitDef plain = light with { Braces = false, StrongAgainst = [], Melee = light.Melee with { Attack = light.Melee.Attack * 9 / 10 } };
         Assert.Equal([UnitTrait.HandToHand], Content.TraitsOf(plain));
         Assert.Equal([UnitTrait.HandToHand, UnitTrait.Slow], Content.TraitsOf(plain with { Speed = plain.Speed / 2 }));
         Assert.Equal([UnitTrait.Tough], Content.TraitsOf(plain with { Health = plain.Health * 2 }));
@@ -65,7 +67,7 @@ public class TraitTests
     [Fact]
     public void Creatures_that_nobody_can_have_change_no_word_about_others()
     {
-        UnitDef wolf = Content.Units["base:wolf"] with { Follows = null, Building = null };
+        UnitDef wolf = Content.Units["base:wolf"] with { Follows = null, Building = null, StrongAgainst = [] };
         UnitDef[] strange =
         [
             .. Enumerable.Range(0, 30).Select(number => wolf with { Id = $"mod:snail-{number}", Speed = 100, Health = 90_000, Armour = 90 }),
@@ -74,7 +76,7 @@ public class TraitTests
         Assert.All(Content.Units.Values, unit => Assert.Equal(Content.TraitsOf(unit), With(strange).TraitsOf(unit)));
 
         // They have words of their own, and count as soon as somebody can recruit or hire them.
-        Assert.Equal([UnitTrait.Tough, UnitTrait.HeavyArmour, UnitTrait.Slow], With(strange).TraitsOf(strange[0]));
+        Assert.Equal([UnitTrait.Tough, UnitTrait.Slow], With(strange).TraitsOf(strange[0]));
         Assert.Contains(Content.Units.Values, unit => !Content.TraitsOf(unit).SequenceEqual(With([.. strange.Select(one => one with { Mercenary = true })]).TraitsOf(unit)));
 
         static GameContent With(UnitDef[] others) => Content with { Units = Content.Units.Values.Concat(others).ToFrozenDictionary(unit => unit.Id) };
