@@ -57,16 +57,20 @@ public sealed partial record GameContent
     {
         bool isCaptain = IsCaptainOf(owner, unit);
         LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
-        if (owner is null || !(unit.Conventional || isCaptain))
+        Grip? grip = unit.GripFor(owner) ?? (isCaptain && HasChoice(unit) ? owner!.Grip : null);
+        if (grip == Grip.BothHands)
+        {
+            return look with { Shield = ShieldShape.None, Great = true };
+        }
+
+        if (grip is null && (owner is null || !(unit.Conventional || isCaptain) || look.Shield == ShieldShape.None))
         {
             return look;
         }
 
-        bool hasChoice = HasChoice(unit);
-        ShieldShape shield = Cultures[owner.Culture].Shield ?? (look.Shield == ShieldShape.None ? ShieldShape.Round : look.Shield);
-        return hasChoice && owner.Grip == Grip.BothHands ? look with { Shield = ShieldShape.None, Great = true }
-            : hasChoice || look.Shield != ShieldShape.None ? look with { Shield = shield }
-            : look;
+        // Whoever fights behind a shield has one to see, whatever the unit file says about its look.
+        ShieldShape usual = look.Shield == ShieldShape.None ? ShieldShape.Round : look.Shield;
+        return look with { Shield = owner is null ? usual : Cultures[owner.Culture].Shield ?? usual, Great = false };
     }
 
     private static bool IsCaptainOf(FactionDef? owner, UnitDef unit) => owner is not null && unit is { Role: UnitRole.Champion, Race: null };
