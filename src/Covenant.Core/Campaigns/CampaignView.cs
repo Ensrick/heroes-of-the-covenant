@@ -515,7 +515,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what better
     /// weapons and armour add to that. Prices are measured in battles, so this tells who should win.
     /// </summary>
-    public int StrengthOf(IEnumerable<Squad> squads) => squads.Sum(squad => WorthLeftOf([squad]) + StrengthOfKit(squad));
+    public int StrengthOf(IReadOnlyCollection<Squad> squads) => WorthLeftOf(squads) + squads.Sum(StrengthOfKit);
 
     /// <summary>Share of its experience that a squad keeps. A lord gets more than everybody else.</summary>
     public int ExperienceShareOf(int owner, Squad squad) =>

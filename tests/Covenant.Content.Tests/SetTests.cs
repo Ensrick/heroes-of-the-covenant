@@ -200,6 +200,28 @@ public sealed class SetTests : IDisposable
         Assert.Equal((new Kit(1), new Kit(3)), (archers.Kit, riders.Kit));
     }
 
+    /// <summary>A set goes where its squad goes. Those who stay behind cannot reach it any more, not even after a game was loaded.</summary>
+    [Fact]
+    public void Whoever_marches_off_takes_a_new_set_along()
+    {
+        Campaign campaign = Start(Woods, Always, squads: [Captain, Archers, Riders]);
+        Assert.Single(FoundIn(Attack(campaign)));
+        campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 1000);
+        campaign = Reload(campaign, Always);
+        Army army = campaign.State.Armies[0];
+        (Squad archers, Squad riders) = (army.Squads[1], army.Squads[2]);
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(Lair.X, Lair.Y + 2), [riders.Id])).IsDone);
+        Assert.DoesNotContain(riders, army.Squads);
+        NewSet set = Assert.Single(campaign.ViewOf(0).NewSetsOf(0));
+        Assert.Equal([riders], campaign.TakersOf(0, set));
+        Assert.Equal("refusal.cannot-use-set", campaign.Execute(new GiveSet(riders.Id, archers.Id)).Refusal);
+
+        campaign = Reload(campaign, Always);
+        campaign.Execute(new EndTurn());
+        Assert.Equal(new Kit(1), campaign.FindSquad(riders.Id)!.Kit);
+        Assert.Null(campaign.FindSquad(archers.Id)!.Kit);
+    }
+
     [Fact]
     public void If_the_one_who_was_to_wear_it_falls_in_the_same_turn_somebody_else_takes_it()
     {

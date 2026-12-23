@@ -54,6 +54,18 @@ public sealed class PictureTests : IDisposable
         Assert.Equal(new SpriteKey(Light), Shown(content, Dwarf, dwarves with { Grip = Grip.Shield }));
     }
 
+    /// <summary>What a squad has found counts, and not what its faction and its type carry otherwise. Whoever has no choice always looks the same.</summary>
+    [Fact]
+    public void Pictures_follow_what_a_squad_has_found()
+    {
+        SpriteKey usual = new(Light, Grip: Grip.BothHands, Weapon: WeaponShape.Spear);
+        SpriteKey found = new(Light, Grip: Grip.Shield, Weapon: WeaponShape.Axe);
+        GameContent content = With(usual, found, new SpriteKey("base:archer"));
+        Assert.Equal(usual, Shown(content, Light, Norse));
+        Assert.Equal(found, Shown(content, Light, Norse, new Kit(1, WeaponShape.Axe, Grip.Shield)));
+        Assert.Equal(new SpriteKey("base:archer"), Shown(content, "base:archer", Norse, new Kit(3)));
+    }
+
     [Fact]
     public void Captains_follow_the_choice_of_their_faction_and_people_of_nobody_have_shields()
     {
@@ -104,8 +116,8 @@ public sealed class PictureTests : IDisposable
     };
 
     /// <summary>Which record shows somebody, or null if the game draws them.</summary>
-    private static SpriteKey? Shown(GameContent content, string unit, FactionDef? owner) =>
-        content.PicturesOf(content.Units[unit], owner) is { Sprites: var made } ? new SpriteKey(made.Unit, made.Culture, made.Grip, made.Weapon) : null;
+    private static SpriteKey? Shown(GameContent content, string unit, FactionDef? owner, Kit? kit = null) =>
+        content.PicturesOf(content.Units[unit], owner, kit) is { Sprites: var made } ? new SpriteKey(made.Unit, made.Culture, made.Grip, made.Weapon) : null;
 
     private static string Record(string unit, string? more = null)
     {
