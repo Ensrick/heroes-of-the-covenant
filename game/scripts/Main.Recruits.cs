@@ -66,6 +66,6 @@ public partial class Main
 
         BuildingDef next = StillToBuild(unit, town)[0];
         _townScreen.PointAt(next);
-        Say(next == goal ? $"Build the {goal.Name} for the {unit.Name}." : $"The {unit.Name} needs the {goal.Name}. Build the {next.Name} first.");
+        Say(ConstructionText.LeftOf(_session.View, town, next) is { } left ? $"The {unit.Name} needs the {goal.Name}. Being built: {next.Name}, {left}." : next == goal ? $"Build the {goal.Name} for the {unit.Name}." : $"The {unit.Name} needs the {goal.Name}. Build the {next.Name} first.");
     }
 }

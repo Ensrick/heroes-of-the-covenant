@@ -189,24 +189,24 @@ public sealed class ContentTests : IDisposable
         "places.json",
         """
         [{ "id": "mod:mill", "name": "Mill", "kind": "village", "tier": 1, "ceiling": 1, "workplaces": 5, "lootMinimum": 0, "lootMaximum": 0,
-           "grows": { "into": "base:nowhere", "followers": 100, "price": 10 }, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+           "grows": { "into": "base:nowhere", "followers": 100, "price": 10, "turns": 5 }, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
         "mod:mill: cannot grow into 'base:nowhere'")]
     [InlineData(
         "places.json",
         """
         [{ "id": "mod:mill", "name": "Mill", "kind": "village", "tier": 1, "ceiling": 1, "workplaces": 5, "lootMinimum": 0, "lootMaximum": 0,
-           "grows": { "into": "base:smithing-village", "followers": 100, "price": 10 }, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+           "grows": { "into": "base:smithing-village", "followers": 100, "price": 10, "turns": 5 }, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
         "mod:mill: cannot grow into 'base:smithing-village'")]
     [InlineData(
         "places.json",
         """
         [{ "id": "mod:mill", "name": "Mill", "kind": "village", "tier": 1, "ceiling": 1, "workplaces": 5, "lootMinimum": 0, "lootMaximum": 0,
-           "grows": { "into": "base:town", "followers": 0, "price": 10 }, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+           "grows": { "into": "base:town", "followers": 0, "price": 10, "turns": 5 }, "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
         "mod:mill: grows.followers is 0, outside")]
-    [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "mod:none", "tier": 1, "price": 10 }]""", "mod:hut: unknown district 'mod:none'")]
+    [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "mod:none", "tier": 1, "price": 10, "turns": 1 }]""", "mod:hut: unknown district 'mod:none'")]
     [InlineData(
         "units/heroes.json",
         """
@@ -251,10 +251,17 @@ public sealed class ContentTests : IDisposable
            "strongAgainst": [], "look": { "size": 2100000000 }, "glyph": "Gi" }]
         """,
         "mod:giant: look.size is 2100000000, outside")]
-    [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 6, "price": 10 }]""", "mod:hut: tier is 6, outside")]
+    [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 6, "price": 10, "turns": 1 }]""", "mod:hut: tier is 6, outside")]
+    [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10 }]""", "'turns'")]
+    [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 0 }]""", "mod:hut: turns is 0, outside")]
+    [InlineData("buildings.json", """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 21 }]""", "mod:hut: turns is 21, outside")]
     [InlineData(
         "buildings.json",
-        """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "after": "base:mint" }]""",
+        """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 2, "price": 150, "turns": 2, "after": "base:counting-house" }]""",
+        "mod:hut: costs twice as much as what it extends or more, so 'turns' must be at least 3.")]
+    [InlineData(
+        "buildings.json",
+        """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 1, "after": "base:mint" }]""",
         "mod:hut: can only extend a building of a lower tier in the same district, and 'base:mint' is none.")]
     [InlineData(
         "places.json",
@@ -545,8 +552,8 @@ public sealed class ContentTests : IDisposable
     {
         WritePack();
         Write("buildings.json", """
-            [{ "id": "mod:academy", "name": "Academy", "district": "base:mages-guild", "tier": 2, "price": 50, "after": "base:mages-tower" },
-             { "id": "mod:kennels", "name": "Kennels", "district": "base:warriors-guild", "tier": 1, "price": 50 }]
+            [{ "id": "mod:academy", "name": "Academy", "district": "base:mages-guild", "tier": 2, "price": 50, "turns": 2, "after": "base:mages-tower" },
+             { "id": "mod:kennels", "name": "Kennels", "district": "base:warriors-guild", "tier": 1, "price": 50, "turns": 2 }]
             """);
         foreach (GameContent content in (GameContent[])[ContentLoader.Load(Folders.BaseContent), ContentLoader.Load(Folders.BaseContent, _folder)])
         {

@@ -42,7 +42,7 @@ internal sealed partial class SmokeTest
         BuildingGain gain = campaign.GainOf(town, house);
         string words = Find<Button>(main.TownScreen).OfType<BuildingCard>().Single(card => card.Text == house.Name).Words;
         Check(gain.Net <= 0 ? words.EndsWith($"+{house.IncomePerWorker} gold per turn for every new worker", StringComparison.Ordinal)
-            : words.EndsWith($"+{gain.Net} gold per turn now, +{house.IncomePerWorker} for every new worker", StringComparison.Ordinal),
+            : words.EndsWith($"+{gain.Net} gold per turn, +{house.IncomePerWorker} for every new worker", StringComparison.Ordinal),
             $"the card of '{house.Name}' says what it brings now and later, not \"{words}\"");
     }
 

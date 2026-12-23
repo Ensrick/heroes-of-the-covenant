@@ -16,20 +16,17 @@ public class BuildingTests
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
     [Fact]
-    public void A_town_builds_one_thing_per_turn_and_it_stands_at_once()
+    public void A_building_pays_as_soon_as_it_stands_and_can_be_extended_then()
     {
         Campaign campaign = WithTowns();
         (Site site, Player player) = (campaign.State.Sites[0], campaign.State.Players[0]);
         BuildingDef house = Content.Buildings[House];
         int income = campaign.IncomeOf(site);
-        Assert.Equal([new BuildingFinished(0, site.Id, House)], campaign.Execute(new ConstructBuilding(site.Id, House)).Events);
+        Refuse(campaign, "refusal.nothing-to-build", Vaults);
+        CampaignTests.Raise(campaign, site, House);
         Assert.Equal((1000 - house.Price, income + (site.Followers * house.IncomePerWorker)), (player.Gold, campaign.IncomeOf(site)));
-        Refuse(campaign, "refusal.has-built", Vaults);
-        Refuse(campaign, "refusal.has-built", "base:brewery");
-
-        CampaignTests.PlayRound(campaign);
         Refuse(campaign, "refusal.nothing-to-build", House);
-        Assert.True(campaign.Execute(new ConstructBuilding(site.Id, Vaults)).IsDone);
+        CampaignTests.Raise(campaign, site, Vaults);
         Assert.Equal([.. Content.Places["base:capital"].Buildings!, House, Vaults], site.Buildings);
     }
 
@@ -74,7 +71,7 @@ public class BuildingTests
     {
         Campaign campaign = WithTowns();
         Site site = campaign.State.Sites[0];
-        campaign.Execute(new ConstructBuilding(site.Id, House));
+        CampaignTests.Raise(campaign, site, House);
         (int ours, int theirs) = (campaign.IncomeOf(0) - campaign.IncomeOf(site), campaign.IncomeOf(1));
         campaign.Execute(new EndTurn());
         (campaign.State.Players[1].Gold, campaign.State.Armies[1].Position) = (1000, new GridPoint(4, 14));
@@ -85,7 +82,7 @@ public class BuildingTests
         Assert.Equal(site.Followers, campaign.WorkAt(site).Sum(industry => industry.Workers));
         Assert.Equal((ours, theirs + campaign.IncomeOf(site)), (campaign.IncomeOf(0), campaign.IncomeOf(1)));
 
-        // It can build there at once, even if the old owner already has this turn.
+        // It can go on building there at once.
         Assert.True(campaign.Execute(new ConstructBuilding(site.Id, Vaults)).IsDone);
     }
 
@@ -219,7 +216,7 @@ public class BuildingTests
     {
         Campaign campaign = WithTowns();
         campaign.State.Sites.ForEach(site => site.Buildings.Clear());
-        BuildingFinished first = CampaignAi.PlayTurn(campaign).OfType<BuildingFinished>().First();
+        BuildingBegan first = CampaignAi.PlayTurn(campaign).OfType<BuildingBegan>().First();
         Assert.Contains(Content.Units.Values, unit => unit.Building is { } own && Content.WayTo(Content.Buildings[own]).Any(step => step.Id == first.Building));
     }
 
@@ -242,7 +239,7 @@ public class BuildingTests
                 FactionDef people = Map("base:capital").Starts[0].Faction with { Culture = culture };
                 Campaign campaign = WithTowns(people: people, content: Content with { Rules = Content.Rules with { Opponent = opponent } }, seed: seed);
                 campaign.State.Armies.Where(army => army.Owner == 1).SelectMany(army => army.Squads).ToList().ForEach(squad => squad.Level = 60);
-                for (int step = 0; step < 60 && campaign.State.Turn <= 14 && campaign.State.Winner is null; step++)
+                for (int step = 0; step < 90 && campaign.State.Turn <= 20 && campaign.State.Winner is null; step++)
                 {
                     if (campaign.State.ActivePlayer == 1)
                     {
@@ -288,7 +285,7 @@ public class BuildingTests
         campaign.State.Armies.Where(army => army.Owner == 1).SelectMany(army => army.Squads).ToList().ForEach(squad => squad.Level = 60);
         List<string> roots = [];
         int built = 0;
-        for (int step = 0; step < 200 && campaign.State.Turn <= 40 && campaign.State.Winner is null; step++)
+        for (int step = 0; step < 200 && campaign.State.Turn <= 60 && campaign.State.Winner is null; step++)
         {
             if (campaign.State.ActivePlayer == 1)
             {
@@ -320,7 +317,7 @@ public class BuildingTests
         Campaign campaign = WithTowns(content: Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole } } });
         campaign.State.Sites.ForEach(site => site.Buildings.RemoveAll(building => building != "base:barracks"));
         IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, building => building.Training > 0);
-        Assert.Equal(["base:drill-ground"], events.OfType<BuildingFinished>().Select(built => built.Building));
+        Assert.Equal(["base:drill-ground"], events.OfType<BuildingBegan>().Select(built => built.Building));
     }
 
     [Fact]
@@ -328,14 +325,14 @@ public class BuildingTests
     {
         MapFile map = Map("base:capital");
         Campaign campaign = WithTowns();
-        campaign.Execute(new ConstructBuilding("first", House));
+        CampaignTests.Raise(campaign, campaign.State.Sites[0], House);
         string file = Path.Combine(Path.GetTempPath(), $"covenant-{Guid.NewGuid():N}.json");
         try
         {
             SaveFile.Write(file, map, campaign.State);
             Campaign loaded = SaveFile.Load(file, Content).Campaign;
             Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
-            Assert.Equal("refusal.has-built", loaded.Execute(new ConstructBuilding("first", Vaults)).Refusal);
+            Assert.True(loaded.Execute(new ConstructBuilding("first", Vaults)).IsDone);
 
             foreach (string spoiled in (string[])[House, "test:nothing"])
             {

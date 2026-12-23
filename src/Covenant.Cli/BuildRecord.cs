@@ -63,16 +63,17 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
             switch (happened)
             {
                 case BuildingFinished finished:
+                    // It stands when the turn of its owner begins, which may be the first of the next round.
                     Built[finished.Player]++;
-                    Note(First.Building, finished.Player);
+                    Note(First.Building, finished.Player, campaign.State.Turn);
                     if (content.Buildings[finished.Building] is { Pays: true } building && content.WayTo(building).Count > 2)
                     {
-                        Note(First.LastOfAnIndustry, finished.Player);
+                        Note(First.LastOfAnIndustry, finished.Player, campaign.State.Turn);
                     }
 
                     break;
                 case SettlementGrew grown:
-                    Note(First.Growth, grown.Player);
+                    Note(First.Growth, grown.Player, campaign.State.Turn);
                     break;
                 case SquadRecruited recruited when content.Units[recruited.Unit] is { Building: { } needed } unit:
                     if (!unit.TakesFollower)
@@ -106,9 +107,7 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
 
         int gold = campaign.State.Players[mover].Gold;
         Unused[mover] = (Unused[mover].Gold + gold, Unused[mover].Turns + 1);
-
-        // As long as a building stands at once, nothing is ever under way.
-        const int underWay = 0;
+        int underWay = campaign.State.Sites.Where(site => site.Owner == mover).Sum(site => site.UnderWay.Count);
         MostUnderWay[mover] = Math.Max(MostUnderWay[mover], underWay);
         int moment = Array.IndexOf(Moments, turn);
         if (moment < 0)
@@ -124,6 +123,6 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
                 campaign.IncomeOf(player));
         }
 
-        void Note(First first, int player) => Firsts[first][player] = Firsts[first][player] == 0 ? turn : Firsts[first][player];
+        void Note(First first, int player, int? when = null) => Firsts[first][player] = Firsts[first][player] == 0 ? when ?? turn : Firsts[first][player];
     }
 }

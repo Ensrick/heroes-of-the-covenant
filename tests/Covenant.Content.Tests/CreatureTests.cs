@@ -93,7 +93,7 @@ public class CreatureTests
         string[] wanted = [.. Circles.SelectMany(circle => CreaturesOf(leader, circle))];
         while (!called.IsSupersetOf(wanted))
         {
-            Assert.True(campaign.State.Turn < 60, $"only {string.Join(" and ", called)} came until turn {campaign.State.Turn}");
+            Assert.True(campaign.State.Turn < 90, $"only {string.Join(" and ", called)} came until turn {campaign.State.Turn}");
             if (campaign.State.ActivePlayer == 1)
             {
                 campaign.Execute(new EndTurn());

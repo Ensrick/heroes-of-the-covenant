@@ -16,6 +16,9 @@ internal enum TurnRowKind
     /// <summary>Something that can still be done in this turn.</summary>
     Order,
 
+    /// <summary>Something that goes on by itself, and when it is done.</summary>
+    UnderWay,
+
     /// <summary>How the game is won. It always stays in sight.</summary>
     Victory,
 

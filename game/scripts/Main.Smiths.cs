@@ -140,7 +140,7 @@ public partial class Main
         yield return new TurnRow(
             TurnRowKind.Goal,
             "Better weapons and armour",
-            $"Smiths make them for squads that stand at the same place. The {first.Name} costs {EffectText.Gold(first.Price)} gold.\nA click opens the {_session.Content.Districts[first.District].Name} of {town.Name}.",
+            $"Smiths make them for squads that stand at the same place. The {first.Name} costs {EffectText.Gold(first.Price)} gold and takes {ConstructionText.Turns(first.Turns)}.\nA click opens the {_session.Content.Districts[first.District].Name} of {town.Name}.",
             () =>
             {
                 OpenPlace(town);
@@ -148,7 +148,7 @@ public partial class Main
                 _townScreen.PointAt(first);
             })
         {
-            Detail = $"Build: {first.Name}",
+            Detail = ConstructionText.LeftOf(view, town, first) is { } left ? $"{first.Name}: {left}" : $"Build: {first.Name}",
         };
     }
 

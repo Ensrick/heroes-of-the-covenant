@@ -97,6 +97,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         bool IsCount(int number, int least) => number >= least && number <= MostFollowers;
         bool IsSite(string id) => state.Sites.Count(site => site.Id == id) == 1;
 
+        // Whatever it is, nobody can have waited for it from before the game began, or has to wait until long after it.
+        bool IsBuilding(Site site) => site.UnderWay.DistinctBy(work => work.Building).Count() == site.UnderWay.Count
+            && site.UnderWay.TrueForAll(work => work.Begun >= 0 && work.Begun <= state.Turn && work.Stands > work.Begun && work.Stands <= state.Turn + BuildingDef.MostTurns && work.Paid >= 0
+                && (work.Building is { } building ? campaign.Content.Buildings.ContainsKey(building) && !site.Buildings.Contains(building)
+                    : campaign.Content.Places.TryGetValue(site.Place, out PlaceDef? place) && place.Grows is not null));
+
         // Players remember places as they were, but nobody who lives there ever changes.
         IEnumerable<Site> towns = state.Sites.Concat(state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site));
         foreach (string problem in state.Players.Select(player => player.Faction).Concat(towns.Select(site => site.People).OfType<FactionDef>())
@@ -218,6 +224,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         if (sites.Exists(site => !site.Buildings.TrueForAll(campaign.Content.Buildings.ContainsKey) || site.Buildings.Distinct().Count() < site.Buildings.Count))
         {
             yield return "a town has the same building twice, or one that no loaded pack provides.";
+        }
+
+        if (sites.Exists(site => !IsBuilding(site)))
+        {
+            yield return "a town builds something that stands already, that no loaded pack provides, or that takes an impossible time.";
         }
 
         string[] carried = [.. state.Travellers.Select(traveller => traveller.Artifact).OfType<string>()];

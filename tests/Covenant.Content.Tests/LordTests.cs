@@ -174,7 +174,7 @@ public class LordTests
         SquadRecruited recruited = Assert.IsType<SquadRecruited>(CampaignAi.Step(campaign)[0]);
         Assert.Equal(UnitRole.Champion, Content.Units[recruited.Unit].Role);
         Assert.Equal(new LordPromoted(1, recruited.Squad), CampaignAi.Step(campaign)[0]);
-        Assert.IsType<BuildingFinished>(CampaignAi.Step(campaign)[0]);
+        Assert.IsType<BuildingBegan>(CampaignAi.Step(campaign)[0]);
     }
 
     private static Campaign AgainstOgres(params MapSite[] sites) => AgainstOgres(sites, "order");

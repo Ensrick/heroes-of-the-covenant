@@ -13,6 +13,7 @@ internal static class BuildingText
     public static IReadOnlyList<string> Of(PlayerView campaign, Site town, BuildingDef building)
     {
         bool isBuilt = town.Buildings.Contains(building.Id);
+        bool isUnderWay = town.UnderWay.Exists(work => work.Building == building.Id);
         string fresh = isBuilt ? string.Empty : "New ";
         bool isForVillages = campaign.IsForVillages(town);
         string where = isForVillages ? " in your villages" : string.Empty;
@@ -24,6 +25,8 @@ internal static class BuildingText
         bool isNews = known.Length == 0;
         (bool IsPresent, string Text)[] effects =
         [
+            // The first line of every other card says it already. Whoever plans what comes later needs it as well.
+            (!isBuilt && !isUnderWay && !campaign.OffersAt(town).Contains(building), ConstructionText.CostOf(building.Price, building.Turns)),
             (troops.Length > 0 && (isNews || !isForVillages), Capital($"{fresh}recruits{where}: {Few(troops)}")),
             (heroes.Length > 0, Capital($"{fresh}champion{where}: {Few(heroes)}")),
             (spells.Length > 0 && isNews, Capital($"{fresh}spells: {Few(spells)}")),
@@ -36,13 +39,13 @@ internal static class BuildingText
             (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)} per turn"),
         ];
         string[] lines = [.. effects.Where(effect => effect.IsPresent).Select(effect => effect.Text)];
-        if (lines.Length > 0)
+        if (Array.Exists(effects[1..], effect => effect.IsPresent))
         {
             return lines;
         }
 
         string[] here = [.. campaign.BuildingsFor(town).Where(other => other.After == building.Id).Select(other => other.Name)];
-        return [here.Length > 0 ? $"Needed for {Few(here)}"
+        return [.. lines, here.Length > 0 ? $"Needed for {Few(here)}"
             : $"Needed in larger towns, for {Few([.. campaign.Content.Buildings.Values.Where(other => other.After == building.Id).Select(other => other.Name).Order(StringComparer.Ordinal)])}"];
     }
 
@@ -50,7 +53,8 @@ internal static class BuildingText
     public static string Explain(PlayerView campaign, Site town, BuildingDef building)
     {
         // What stands already is part of the income, and what waits for another building would bring something else once that stands.
-        int change = campaign.OffersAt(town).Contains(building) ? campaign.GainOf(town, building).Net : 0;
+        bool isOffered = campaign.OffersAt(town).Contains(building);
+        int change = isOffered ? campaign.GainOf(town, building).Net : 0;
         bool isForVillages = campaign.IsForVillages(town);
         string where = isForVillages ? " in your villages" : string.Empty;
         string[] troops = NamesOf(campaign.UnlockedBy(town, building));
@@ -68,7 +72,8 @@ internal static class BuildingText
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
             (known.Length > 0, $"You have its {known} already, because another town of yours has one"),
             (building.Needs != default, $"-{EffectText.Amounts(0, building.Needs)} per turn"),
-            (change != 0, $"You would have {Math.Abs(change)} gold {(change > 0 ? "more" : "less")} per turn right now"),
+            (change != 0, $"If it stood already, you would have {Math.Abs(change)} gold {(change > 0 ? "more" : "less")} per turn"),
+            (isOffered, $"It costs {EffectText.Gold(building.Price)} gold now, and stands in {ConstructionText.Turns(building.Turns)}"),
         ];
         return string.Join('\n', effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
     }
@@ -86,8 +91,8 @@ internal static class BuildingText
             : building.Mana > 0 ? SignShape.Mana : null;
 
     /// <summary>
-    /// What followers make in a building: what comes of it now, and what everyone adds who comes later. Nobody can work in one
-    /// that waits for another one, so it only says what a worker would make there.
+    /// What followers make in a building: what would come of it at once, and what everyone adds who comes later. Nobody can work in
+    /// one that is not offered now, so it only says what a worker would make there.
     /// </summary>
     private static string Pay(PlayerView campaign, Site town, BuildingDef building, bool isBuilt)
     {
@@ -111,7 +116,7 @@ internal static class BuildingText
         string now = isMixed || gold > 0 ? EffectText.Amounts(Math.Max(0, gain.Net), default) : EffectText.Amounts(0, MoreOf(gain.Yields, goods));
         string later = isMixed ? each : each.Split(' ')[0];
         return now.Length == 0 ? $"+{each} per turn for every new worker"
-            : $"+{now} per turn now" + (gain.FreePlaces > 0 ? $", +{later} for every new worker" : string.Empty);
+            : $"+{now} per turn" + (gain.FreePlaces > 0 ? $", +{later} for every new worker" : string.Empty);
     }
 
     /// <summary>What there is more of, as far as it is one of these goods.</summary>

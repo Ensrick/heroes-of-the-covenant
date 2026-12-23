@@ -19,6 +19,7 @@
   "mostAvoidance": 6000,
   "armyMaximumSquads": 12,
   "heroTraining": 1,
+  "refund": 5000,
   "lord": { "experience": 2500, "relief": 1500 },
   "skills": { "ranks": 2, "ownRanks": 3 },
   "startingArmy": [
@@ -85,7 +86,7 @@
     "siteOdds": 16000,
     "rivalOdds": 9000,
     "plannedTurns": 10,
-    "payback": 8,
+    "payback": 14,
     "buildingOdds": 7000,
     "patience": 20,
     "latestPatience": 35,

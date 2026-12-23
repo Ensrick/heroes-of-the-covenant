@@ -252,7 +252,7 @@ public class SightTests
         {
             site.Loot += 100;
             site.Recruited++;
-            site.HasBuilt = true;
+            site.UnderWay.Add(new Construction(null, 1, 99, 0));
             if (!view.IsInSight(site.Position))
             {
                 (site.Owner, site.EmptyUntil) = (1, 99);

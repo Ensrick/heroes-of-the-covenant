@@ -174,13 +174,14 @@ public partial class Main
 
         List<BuildingDef> way = StillToBuild(first, town);
         BuildingDef next = way[0];
+        string? left = ConstructionText.LeftOf(view, town, next);
         string district = _session.Content.Districts[goal.District].Name;
         return new TurnRow(
             TurnRowKind.Goal,
             "Call magical creatures",
             $"A temple alone calls nobody. The {first.Name} joins you there once the {goal.Name} stands in a town of yours."
                 + (next == goal ? string.Empty : $" The {next.Name} has to stand first.")
-                + $" It costs {EffectText.Gold(next.Price)} gold.\nA click opens the {district} of {town.Name}.",
+                + (left is null ? $" It costs {EffectText.Gold(next.Price)} gold and takes {ConstructionText.Turns(next.Turns)}." : $" It is being built, {left}.") + $"\nA click opens the {district} of {town.Name}.",
             () =>
             {
                 OpenPlace(town);
@@ -188,7 +189,8 @@ public partial class Main
                 _townScreen.PointAt(next);
             })
         {
-            Detail = next == goal ? $"Build: {goal.Name}" : $"{next.Name}, {(way.Count == 2 ? "then" : "later")} {goal.Name}",
+            Detail = next == goal ? left is null ? $"Build: {goal.Name}" : $"{goal.Name}: {left}"
+                : $"{next.Name}{(left is null ? string.Empty : $" ({left})")}, {(way.Count == 2 ? "then" : "later")} {goal.Name}",
         };
     }
 
@@ -197,7 +199,11 @@ public partial class Main
     {
         BuildingDef? building = BuildingFor(unit);
         string district = _session.Content.Districts[building?.District ?? unit.District!].Name;
-        return $"needs {building?.Name ?? $"the {district}"}"
+
+        // Another town can have it only for creatures, who come to a temple.
+        Site[] towns = _session.View.PlaceOf(place).HasGuilds ? [place] : [.. _session.HumanPlaces];
+        string? left = building is null ? null : towns.Select(town => ConstructionText.LeftOf(_session.View, town, building)).FirstOrDefault(left => left is not null);
+        return $"needs {building?.Name ?? $"the {district}"}{(left is null ? string.Empty : $", {left}")}"
             + (_session.View.PlaceOf(place).Kind != PlaceKind.Temple ? string.Empty : building is null ? "\nin a town of yours" : $"\nin a town of yours ({district})");
     }
 

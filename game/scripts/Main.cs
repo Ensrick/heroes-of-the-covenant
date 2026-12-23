@@ -521,6 +521,7 @@ public partial class Main : Node
         _arrivals.Clear();
         _heard.Clear();
         _told.Clear();
+        _restful.Clear();
         _isWatching = false;
         _arrival = null;
         _knowsTheEnd = false;
@@ -1407,19 +1408,29 @@ public partial class Main : Node
     private void Build(Site place, BuildingDef building)
     {
         CommandResult result = _session.Execute(new ConstructBuilding(place.Id, building.Id));
-        Say(result.IsDone ? $"New at {place.Name}: {building.Name}." : Text(result.Refusal!));
+        Say(result.IsDone ? $"{place.Name} builds: {building.Name}, {ConstructionText.Left(building.Turns)}." : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();
     }
 
     private void Grow(Site place)
     {
-        // A place that is only called by its kind gets another name with it.
-        string name = place.Name;
         CommandResult result = _session.Execute(new GrowSettlement(place.Id));
-        Say(result.IsDone ? $"{name} is a {_session.View.PlaceOf(place).Name.ToLowerInvariant()} now." : Text(result.Refusal!));
+        Say(result.IsDone ? $"{place.Name} begins to grow, {ConstructionText.Left(_session.View.PlaceOf(place).Grows!.Turns)}." : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();
+    }
+
+    /// <summary>Nobody loses gold by a click that they did not mean, so the game asks first.</summary>
+    private void AskToCallOff(Site place, Construction work)
+    {
+        string name = ConstructionText.NameOf(_session.View, place, work);
+        _dialog.Ask($"Call off: {name}?", $"It has {ConstructionText.Left(_session.View.TurnsLeft(work))}. {ConstructionText.Refund(_session.View, work)}", Nothing, ("Go on building", Nothing), ("Call it off", () =>
+        {
+            CommandResult result = _session.Execute(new CallOffBuilding(place.Id, work.Building));
+            Say(result.IsDone ? $"{place.Name} no longer builds: {name}." : Text(result.Refusal!));
+            RefreshStatus();
+        }));
     }
 
     private void KeepEveryone(Site place, bool everyone)
@@ -1530,7 +1541,7 @@ public partial class Main : Node
     }
 
     private bool CanBuildAt(Site site) =>
-        !site.HasBuilt && _session.View.OffersAt(site).Any(building => building.Price <= _session.View.State.Players[_session.HumanPlayer].Gold);
+        _session.View.OffersAt(site).Any(building => building.Price <= _session.View.State.Players[_session.HumanPlayer].Gold);
 
     /// <param name="who">Who of them counts. Everybody without it.</param>
     private bool CanRecruitAt(Site site, Func<UnitDef, bool>? who = null)
@@ -2171,6 +2182,12 @@ public partial class Main : Node
             case SiteTaken taken when taken.From == _session.HumanPlayer && _session.View.PlaceOf(SiteNamed(taken.Site)).Kind != PlaceKind.Lair:
                 _news.Add(new News($"{_session.NameOf(taken.To)} took {SiteNamed(taken.Site).Name}.", SiteNamed(taken.Site).Position));
                 break;
+            case BuildingFinished finished when finished.Player == _session.HumanPlayer:
+                TellOfBuilding(finished);
+                break;
+            case SettlementGrew grown when grown.Player == _session.HumanPlayer:
+                TellOfGrowth(grown);
+                break;
             case LairFilled filled when filled.From == _session.HumanPlayer:
                 _news.Add(new News($"New creatures: {SiteNamed(filled.Site).Name}.", SiteNamed(filled.Site).Position));
                 break;
@@ -2679,7 +2696,7 @@ public partial class Main : Node
         _ways.Visible = _followers.Visible;
         _build.Visible = _build.GetParent<Control>().Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
         _build.Text = place.Kind == PlaceKind.Village ? "Enter village" : "Enter town";
-        _build.TooltipText = site.HasBuilt ? "It can build again next turn." : string.Empty;
+        _build.TooltipText = site.UnderWay.Count > 0 ? $"Being built: {ConstructionText.Listed(campaign, site)}." : string.Empty;
         RefreshPeople(site);
         _placePanel.Show(
             campaign,
@@ -2724,8 +2741,8 @@ public partial class Main : Node
         "refusal.has-lord" => "You have a lord already.",
         "refusal.cannot-learn" => "Only a champion of your own can learn.",
         "refusal.nothing-to-learn" => "They have nothing to learn now.",
-        "refusal.has-built" => "This place has already built something this turn.",
-        "refusal.cannot-grow" => "This place stays as large as it is.",
+        "refusal.not-under-way" => "Nobody builds that here.",
+        "refusal.cannot-grow" => "This place cannot grow now.",
         "refusal.nobody-leaves" => "Followers only leave villages by themselves.",
         "refusal.unknown-place" => "You do not know that place.",
         "refusal.nobody-lives-there" => "Nobody can live there.",
@@ -2917,6 +2934,7 @@ public partial class Main : Node
             PersonOf = (unit, owner) => PersonOf(unit, owner),
             Build = Build,
             Grow = Grow,
+            CallOff = AskToCallOff,
             KeepEveryone = KeepEveryone,
             RecruitsOf = town => RecruitsFor(town, _townScreen.Refresh),
             Assign = AssignWork,

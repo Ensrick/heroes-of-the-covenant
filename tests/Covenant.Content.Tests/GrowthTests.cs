@@ -23,7 +23,7 @@ public sealed class GrowthTests : IDisposable
         {
             Assert.Equal((1, 10, false), (place.Ceiling, place.Workplaces, place.HasGuilds));
             GrowthDef growth = Assert.IsType<GrowthDef>(place.Grows);
-            Assert.Equal((100, 1000), (growth.Followers, growth.Price));
+            Assert.Equal((100, 1000, 12), (growth.Followers, growth.Price, growth.Turns));
             Assert.True(Content.Places[growth.Into] is { Kind: PlaceKind.Town, HasGuilds: true, Workplaces: 25 });
         }
     }
@@ -44,7 +44,7 @@ public sealed class GrowthTests : IDisposable
         // It still recruits whom the guilds of the realm train, and raises no guards of its own.
         string[] before = [.. campaign.RecruitableTroops(village).Select(unit => unit.Id)];
         int perTurn = campaign.NetIncomeOf(0);
-        Assert.True(campaign.Execute(new ConstructBuilding(village.Id, House)).IsDone);
+        CampaignTests.Raise(campaign, village, House);
         Assert.Equal(before, campaign.RecruitableTroops(village).Select(unit => unit.Id));
         Assert.Empty(campaign.GuardsFrom(village));
         Assert.Equal(perTurn + 10, campaign.NetIncomeOf(0));
@@ -101,6 +101,8 @@ public sealed class GrowthTests : IDisposable
         MapFile map = Map();
         (Campaign campaign, Site village, _) = WithVillage(followers: 100, map with { Sites = [map.Sites[0] with { Name = name }, map.Sites[1]] });
         Assert.True(campaign.Execute(new GrowSettlement(village.Id)).IsDone);
+        Assert.Equal(name, village.Name);
+        FinishTheTown(campaign, village);
         Assert.Equal(then, village.Name);
     }
 
@@ -127,18 +129,18 @@ public sealed class GrowthTests : IDisposable
         int gold = campaign.State.Players[0].Gold;
         int guards = village.Guards.Count;
 
-        CommandResult result = campaign.Execute(new GrowSettlement(village.Id));
-        Assert.Equal([new SettlementGrew(0, village.Id, "base:village", "base:town")], result.Events);
-        Assert.Equal(("base:town", 100, gold - 1000, guards), (village.Place, village.Followers, campaign.State.Players[0].Gold, village.Guards.Count));
+        Assert.True(campaign.Execute(new GrowSettlement(village.Id)).IsDone);
+        Assert.Equal(("base:village", gold - 1000), (village.Place, campaign.State.Players[0].Gold));
+        Assert.Contains(new SettlementGrew(0, village.Id, "base:village", "base:town"), FinishTheTown(campaign, village));
+        Assert.Equal(("base:town", guards), (village.Place, village.Guards.Count));
+        Assert.True(village.Followers >= 100);
         Assert.Equal([House], village.Buildings);
-        Assert.Equal((ruler, true, false), (village.People, village.HasBuilt, village.KeepsEveryone));
+        Assert.Equal((ruler, false), (village.People, village.KeepsEveryone));
         Assert.Equal(25, campaign.WorkAt(village)[0].Workers);
 
         // It needs guilds of its own from now on, and it keeps its people whoever takes it.
-        Assert.Equal("refusal.has-built", campaign.Execute(new ConstructBuilding(village.Id, "base:barracks")).Refusal);
         Assert.Empty(campaign.RecruitableTroops(village));
-        CampaignTests.PlayRound(campaign);
-        Assert.True(campaign.Execute(new ConstructBuilding(village.Id, "base:barracks")).IsDone);
+        CampaignTests.Raise(campaign, village, "base:barracks");
         Assert.NotEmpty(campaign.RecruitableTroops(village));
         village.Owner = 1;
         Assert.Equal(ruler, campaign.PeopleOf(village));
@@ -147,13 +149,18 @@ public sealed class GrowthTests : IDisposable
     [Theory]
     [InlineData("village", 99, 1000, false, "refusal.not-enough-followers")]
     [InlineData("village", 100, 999, false, "refusal.no-gold")]
-    [InlineData("village", 100, 1000, true, "refusal.has-built")]
+    [InlineData("village", 100, 1000, true, "refusal.cannot-grow")]
     [InlineData("capital", 100, 1000, false, "refusal.cannot-grow")]
     [InlineData("nowhere", 100, 1000, false, "refusal.not-your-place")]
-    public void A_step_that_nobody_can_take_is_refused(string place, int followers, int gold, bool hasBuilt, string reason)
+    public void A_step_that_nobody_can_take_is_refused(string place, int followers, int gold, bool isGrowing, string reason)
     {
         (Campaign campaign, Site village, Site capital) = WithVillage(followers);
-        (capital.Followers, village.HasBuilt, campaign.State.Players[0].Gold) = (followers, hasBuilt, gold);
+        (capital.Followers, campaign.State.Players[0].Gold) = (followers, gold);
+        if (isGrowing)
+        {
+            village.UnderWay.Add(new Construction(null, 1, 13, 1000));
+        }
+
         ulong before = campaign.State.Hash();
         Assert.Equal(reason, campaign.Execute(new GrowSettlement(place)).Refusal);
         Assert.Equal(before, campaign.State.Hash());
@@ -167,6 +174,7 @@ public sealed class GrowthTests : IDisposable
         Assert.True(campaign.Execute(new KeepFollowers(village.Id, true)).IsDone);
         Assert.True(Saved().KeepsEveryone);
         Assert.True(campaign.Execute(new GrowSettlement(village.Id)).IsDone);
+        FinishTheTown(campaign, village);
         Site saved = Saved();
         Assert.Equal(("base:town", campaign.State.Players[0].Faction.Id), (saved.Place, saved.People?.Id));
 
@@ -178,6 +186,14 @@ public sealed class GrowthTests : IDisposable
             Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
             return loaded.State.Sites.Single(site => site.Id == village.Id);
         }
+    }
+
+    /// <summary>Lets the town stand at the beginning of the next turn.</summary>
+    private static List<CampaignEvent> FinishTheTown(Campaign campaign, Site village)
+    {
+        Construction growing = Assert.Single(village.UnderWay);
+        village.UnderWay[0] = growing with { Stands = campaign.State.Turn + 1 };
+        return CampaignTests.PlayRound(campaign);
     }
 
     private static MapFile Map() => CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 28) with

@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Covenant.Core.Campaigns;
 
 namespace Covenant.Content;
 
@@ -24,7 +25,7 @@ public static class ContentJson
         ReadCommentHandling = JsonCommentHandling.Skip,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveOutUsualValues } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveOutUsualValues, ReadOldSaves } },
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         WriteIndented = true,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
@@ -45,6 +46,20 @@ public static class ContentJson
             {
                 property.ShouldSerialize = (_, value) => !Equals(value, parameter.DefaultValue);
             }
+        }
+    }
+
+    /// <summary>
+    /// Until buildings took turns, every place could build once in each of them, and a save said whether it had. Nobody counts
+    /// that any more, but whoever has such a save can go on with it: whatever stood there stands.
+    /// </summary>
+    private static void ReadOldSaves(JsonTypeInfo type)
+    {
+        if (type.Type == typeof(Site))
+        {
+            JsonPropertyInfo hasBuilt = type.CreateJsonPropertyInfo(typeof(bool), "hasBuilt");
+            hasBuilt.Set = (_, _) => { };
+            type.Properties.Add(hasBuilt);
         }
     }
 
