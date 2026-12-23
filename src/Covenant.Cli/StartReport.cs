@@ -127,6 +127,11 @@ internal sealed class StartReport(GameContent content, IReadOnlyList<MapFile> ma
         List<Close>[] found = new List<Close>[rows.Length];
         Parallel.For(0, rows.Length, Threads, row => found[row] = Look(lands[rows[row].Land].For(rows[row].People).StartCampaign(content, 1, humanStart: 0), battles, out lines[row]));
         string head = $"| {"away",4} {"worth",6} {"captains",18} {"careless",18}";
+        foreach (string line in Branches.About(content))
+        {
+            Console.WriteLine(line);
+        }
+
         Console.WriteLine($"{"people",-24}{"world",-24}{"army",6}{"cheap",7}{"costly",7}{"hopeless",9} | {"temple",-55}| {"dangerous lair",-55}");
         Console.WriteLine($"{string.Empty,-84} {head,-57}{head}");
         for (int row = 0; row < rows.Length; row++)
