@@ -12,6 +12,10 @@ namespace Covenant.Game;
 /// </summary>
 public sealed class GameSession
 {
+    /// <summary>Whoever reads the content while it is being read already waits for it.</summary>
+    private static readonly Lock Reading = new();
+    private static (string Folder, GameContent Content)? _read;
+
     /// <summary>How many entries of their journal the player has been told.</summary>
     private int _told;
 
@@ -89,7 +93,22 @@ public sealed class GameSession
     /// <summary>What the places of the rivals pay, in percent of what they would pay the player.</summary>
     public int IncomeOfRivals => View.State.Players.Where((_, number) => number != HumanPlayer).Max(player => player.Income) / 100;
 
-    public static GameContent LoadContent() => ContentLoader.Load(ContentLoader.PacksIn(ContentFolder));
+    /// <summary>
+    /// All packs. They are read only once, because that takes a while and nothing can change them in the game. Broken ones are
+    /// read again until they are repaired.
+    /// </summary>
+    public static GameContent LoadContent()
+    {
+        lock (Reading)
+        {
+            if (_read is not { } read || read.Folder != ContentFolder)
+            {
+                _read = read = (ContentFolder, ContentLoader.Load(ContentLoader.PacksIn(ContentFolder)));
+            }
+
+            return read.Content;
+        }
+    }
 
     /// <summary>The maps that come with the game and its mods.</summary>
     public static IReadOnlyList<MapFile> LoadMaps(GameContent content) => MapFile.LoadAll(content, ContentLoader.PacksIn(ContentFolder));

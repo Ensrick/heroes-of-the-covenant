@@ -66,8 +66,9 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "buildings.json"), buildings, building => building.Id, [], problems);
             Collect(Path.Combine(folder, "spells.json"), spells, spell => spell.Id, [], problems);
             Collect(Path.Combine(folder, "artifacts.json"), artifacts, artifact => artifact.Id, [], problems);
-            CollectSounds(folder, sounds, problems);
-            SpriteFiles.Collect(folder, sprites, problems);
+            PackFiles files = new(folder);
+            CollectSounds(folder, files, sounds, problems);
+            SpriteFiles.Collect(folder, files, sprites, problems);
             string unitFolder = Path.Combine(folder, "units");
             if (Directory.Exists(unitFolder))
             {
@@ -186,7 +187,7 @@ public static partial class ContentLoader
     private static partial Regex IdPattern();
 
     /// <summary>Sounds have no ids. A pack replaces those of the packs before it that belong to the same thing.</summary>
-    private static void CollectSounds(string pack, Dictionary<SoundCue, SoundDef> into, List<string> problems)
+    private static void CollectSounds(string pack, PackFiles files, Dictionary<SoundCue, SoundDef> into, List<string> problems)
     {
         string list = Path.Combine(pack, "sounds.json");
         HashSet<SoundCue> seen = [];
@@ -208,30 +209,9 @@ public static partial class ContentLoader
                 problems.Add($"{name}: volume must be from 1 to 100, not {sound.Volume}.");
             }
 
-            problems.AddRange(sound.Files.Where(file => FileIn(pack, file, ".ogg") is null).Select(file => $"{name}: '{file}' is not an .ogg file in this pack."));
-            into[sound.Cue] = sound with { Files = [.. sound.Files.Select(file => FileIn(pack, file, ".ogg")).OfType<string>()] };
+            problems.AddRange(sound.Files.Where(file => files.Find(file, ".ogg") is null).Select(file => $"{name}: '{file}' is not an .ogg file in this pack."));
+            into[sound.Cue] = sound with { Files = [.. sound.Files.Select(file => files.Find(file, ".ogg")).OfType<string>()] };
         }
-    }
-
-    /// <summary>
-    /// The whole path of a file that a pack names, or null if it has no such file. A pack comes from anybody, so it cannot make
-    /// the game read files outside of its own folder. The name has to be written exactly like the file, with '/' between folders,
-    /// or a pack would work on one system and not on another.
-    /// </summary>
-    internal static string? FileIn(string pack, string file, string extension)
-    {
-        string path = Path.GetFullPath(pack);
-        foreach (string part in file.Split('/'))
-        {
-            if (!Directory.Exists(path) || !Directory.EnumerateFileSystemEntries(path).Any(entry => Path.GetFileName(entry) == part))
-            {
-                return null;
-            }
-
-            path = Path.Combine(path, part);
-        }
-
-        return path.EndsWith(extension, StringComparison.Ordinal) && File.Exists(path) ? path : null;
     }
 
     /// <param name="seen">Ids already used in this pack. Only a later pack may replace a record.</param>

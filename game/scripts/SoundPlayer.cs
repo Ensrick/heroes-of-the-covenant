@@ -62,8 +62,7 @@ internal sealed partial class SoundPlayer : Node
     /// <summary>Gives everything back, because the engine looks for forgotten sounds when it closes.</summary>
     public override void _ExitTree()
     {
-        Silence();
-        _sounds.Clear();
+        Unload();
         foreach (AudioStreamOggVorbis? file in _files.Values)
         {
             file?.Dispose();
@@ -100,8 +99,7 @@ internal sealed partial class SoundPlayer : Node
     /// <summary>Takes the sounds of these packs from now on.</summary>
     public void Load(GameContent content)
     {
-        Silence();
-        _sounds.Clear();
+        Unload();
         foreach (SoundDef sound in content.Sounds.Values)
         {
             foreach (string file in sound.Files.Where(file => !_files.ContainsKey(file)))
@@ -141,6 +139,13 @@ internal sealed partial class SoundPlayer : Node
         voice.Position = at ?? GetViewport().GetVisibleRect().GetCenter();
         voice.Play();
         Played++;
+    }
+
+    /// <summary>Silence that lasts, because there is nothing left to play.</summary>
+    public void Unload()
+    {
+        Silence();
+        _sounds.Clear();
     }
 
     public void Silence()

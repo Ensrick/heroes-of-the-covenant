@@ -20,6 +20,7 @@ public readonly record struct Choice(string Text, Action? Pressed, string Hint =
 /// <summary>
 /// A question in front of the game. While it is open it takes every click and every key press except saving
 /// and loading, and F1 on the first screen, so nothing can happen behind it. Only the arrow keys still move the camera, for a look around.
+/// While the game loads something, it takes those keys, too.
 /// </summary>
 public partial class Dialog : Control
 {
@@ -76,6 +77,12 @@ public partial class Dialog : Control
     private Action? _onEnter;
     private Action? _onRepeat;
 
+    /// <summary>What runs beside the game, and what comes after it. Null while nobody has to wait.</summary>
+    private (Task Work, Action Then)? _load;
+
+    /// <summary>How many pictures have been drawn since it began.</summary>
+    private int _waited;
+
     /// <summary>Whether there is enough room for all the air that a window should have.</summary>
     private bool _isWide;
 
@@ -89,6 +96,9 @@ public partial class Dialog : Control
 
     /// <summary>The visible part. The dialog itself covers the whole screen.</summary>
     public Control Panel => _panel;
+
+    /// <summary>Whether something is being made or read. The player can only wait for it.</summary>
+    internal bool IsLoading => _load is not null;
 
     /// <summary>Whether it is still getting dark behind it.</summary>
     internal bool IsOpening => Visible && _darkness != Darkest;
@@ -116,6 +126,14 @@ public partial class Dialog : Control
         {
             _darkness = darkness;
             QueueRedraw();
+        }
+
+        // What comes next can take a moment too, and nothing is drawn meanwhile. So the player has to see the sign before that.
+        if (_load is { Work.IsCompleted: true } load && ++_waited > 2)
+        {
+            _load = null;
+            Hide();
+            load.Then();
         }
     }
 
@@ -459,7 +477,21 @@ public partial class Dialog : Control
 
     /// <summary>Content, maps and saves can be broken. That is told on the screen, and can be tried again once the file is repaired.</summary>
     /// <param name="back">Null on the start screen, which has nothing behind it.</param>
-    public void Try<T>(string failure, Func<T> create, Action<T> goOn, Action? back)
+    public void Try<T>(string failure, Func<T> create, Action<T> goOn, Action? back) => Finish(failure, create, goOn, () => Try(failure, create, goOn, back), back);
+
+    /// <summary>The same for what takes a while. A sign says so meanwhile, and nobody can do anything else.</summary>
+    /// <param name="what">What the player is waiting for.</param>
+    /// <param name="prepare">Gives back what runs beside the game. That must not touch anything on the screen.</param>
+    public void Load<T>(string what, string failure, Func<Func<T>> prepare, Action<T> goOn, Action? back)
+    {
+        Task<T> work = Task.Run(prepare());
+        ProgressBar bar = new() { Indeterminate = true, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 14) };
+        Ask(what, string.Empty, onEscape: null, bar);
+        _waited = 0;
+        _load = (work, () => Finish(failure, () => work.GetAwaiter().GetResult(), goOn, () => Load(what, failure, prepare, goOn, back), back));
+    }
+
+    private void Finish<T>(string failure, Func<T> create, Action<T> goOn, Action again, Action? back)
     {
         T created;
         try
@@ -473,7 +505,7 @@ public partial class Dialog : Control
                 failure,
                 FirstOf(error.Message.Split(System.Environment.NewLine)),
                 back,
-                ("Try again", () => Try(failure, create, goOn, back)),
+                ("Try again", again),
                 back is null ? (Quit, () => GetTree().Quit()) : ("Back", back));
             return;
         }
@@ -487,7 +519,7 @@ public partial class Dialog : Control
 
     public override void _UnhandledKeyInput(InputEvent @event)
     {
-        if (!Visible || @event.IsActionPressed("quick_save") || @event.IsActionPressed("quick_load") || (_isTitle && @event is InputEventKey { PhysicalKeycode: Key.F1 }))
+        if (!Visible || (!IsLoading && (@event.IsActionPressed("quick_save") || @event.IsActionPressed("quick_load") || (_isTitle && @event is InputEventKey { PhysicalKeycode: Key.F1 }))))
         {
             return;
         }

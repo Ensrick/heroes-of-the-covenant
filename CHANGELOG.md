@@ -414,3 +414,7 @@ and maps carry their own format versions.
 - When an army that you have sent comes to a place, the map says so, and what can be done there. Where a merchant or
   mercenaries stay, their window opens by itself. The list at the left tells which armies have come to a place by
   themselves.
+- The game has an icon, and a sign that shows while it opens a saved game or makes a world. Large content packs are read
+  in less than a quarter of the time, and content that has been read once is not read again until the game ends.
+- When another program moves the window while the game fills the screen, all of it still shows, and going back to a
+  window gives it the usual frame.

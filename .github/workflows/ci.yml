@@ -180,3 +180,10 @@ jobs:
           $output = & ./game/HeroesOfTheCovenant.exe --headless '--' --smoke-test 2>&1 | Out-String
           Write-Host $output
           if ($LASTEXITCODE -ne 0) { throw "The Windows build failed with exit code $LASTEXITCODE." }
+      - name: Let another program move its window
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $output = & ./game/HeroesOfTheCovenant.exe --rendering-driver dummy --audio-driver Dummy '--' --window-test 2>&1 | Out-String
+          Write-Host $output
+          if ($LASTEXITCODE -ne 0) { throw "The window of the Windows build failed with exit code $LASTEXITCODE." }

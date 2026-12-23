@@ -11,4 +11,5 @@
    well the strength of an army says who wins. For spells use `spells`, with a number of battles behind it and the names
    of spells, elements or faiths if you want only those.
 4. Change one thing at a time, usually by 10% or less: first price, then health, then attack.
-5. Say in the pull request what felt wrong and what the table showed.
+5. To see it in the game, start the program again. It reads the content only once.
+6. Say in the pull request what felt wrong and what the table showed.
