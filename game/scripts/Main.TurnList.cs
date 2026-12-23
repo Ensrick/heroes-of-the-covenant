@@ -117,13 +117,14 @@ public partial class Main
         RefreshStatus();
     }
 
-    /// <summary>At the left below the top bar, as far as the small map and the panels at the bottom leave room.</summary>
+    /// <summary>At the left below the top bar, as far as the small map and the panels at the bottom leave room. One that is beside the list takes none.</summary>
     private Rect2 AreaForTurnList()
     {
         const float Margin = 8;
         Rect2 area = AreaBelowTopBar().Grow(-Margin);
         float right = _overview.IsVisibleInTree() ? _overview.Position.X - Margin : area.End.X;
-        float bottom = new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree()).Select(bar => bar.Position.Y - Margin).Append(area.End.Y).Min();
+        float side = area.Position.X + _turnList.LeastWidth;
+        float bottom = new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree() && bar.Position.X < side + Margin).Select(bar => bar.Position.Y - Margin).Append(area.End.Y).Min();
         return new Rect2(area.Position, Math.Max(0, right - area.Position.X), Math.Max(0, bottom - area.Position.Y));
     }
 

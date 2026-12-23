@@ -295,7 +295,8 @@ The numbers are in `lord` of `content/base/rules.json`.
 - Every champion has a specialization, one of the six skills. They know its first rank from the day they join, and only
   they can reach its third.
 - A choice can wait as long as you like. A line in the list at the left and a plus on the card of the champion say that
-  there is one, and the end of a turn does not ask about it. What has been learned stays.
+  there is one, and the end of a turn does not ask about it. What has been learned stays. Skills that would bring the
+  army nothing now are less bright, and can be chosen all the same.
 - Whoever sees a champion sees their skills.
 
 | Skill | What each rank does | What it is good for |
@@ -312,8 +313,8 @@ The numbers are in `lord` of `content/base/rules.json`.
   have as theirs. So the first six of a player are all different. You see it when they join, and not before you hire
   them.
 - Champions who join at a higher level, like recruits of a good guild and captives, bring all their choices with them.
-- The strength of an army does not count skills, just as it does not count artifacts. What the game expects of a battle
-  does count both.
+- The strength of an army does not count skills, unlike artifacts and mana. What the game expects of a battle does count
+  them.
 
 The skills are in `content/base/skills.json`, and how many ranks there are in `skills` of `content/base/rules.json`. How
 much each is worth is told under [Balance](balance.md#skills).

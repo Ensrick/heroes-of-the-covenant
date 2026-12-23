@@ -134,7 +134,8 @@ weapons and armour look is left to the art of the finished game, and until then 
   list at the left. If two squads have found something in the same turn, they swap.
 - They put the set on when the turn ends, and it stays with them until they fall. What they wore before is gone, and no
   part of an army has to be managed. If nobody would be better off with a set, nobody hears of it.
-- If a squad falls before it has put on its new set, somebody else in the army takes it.
+- If a squad falls before it has put on its new set, somebody else in the army takes it. The same happens when it finds
+  an even better one first.
 - Infantry gets the weapons of the set, or the nearest ones that its race and its type can use, and the shields or the
   great weapons that belong to them. Everybody else with a set keeps the look of what they had.
 - Goblins, bandits, outlaw archers and wolf riders are people and take sets like the nine types. Champions do not, and

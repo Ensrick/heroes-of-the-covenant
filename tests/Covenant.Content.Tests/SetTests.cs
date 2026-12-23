@@ -200,6 +200,18 @@ public sealed class SetTests : IDisposable
         Assert.Equal((new Kit(1), new Kit(3)), (archers.Kit, riders.Kit));
     }
 
+    /// <summary>The best of three sets goes to whoever gains the most, and what they were going to wear to the other one, who only had the least of them.</summary>
+    [Fact]
+    public void Of_three_sets_two_squads_keep_the_better_ones()
+    {
+        Campaign campaign = Start(Keep, Always, squads: [Captain, Archers, Riders]);
+        (Squad archers, Squad riders) = (campaign.State.Armies[0].Squads[1], campaign.State.Armies[0].Squads[2]);
+        campaign.State.Players[0].NewSets.AddRange([new NewSet(archers.Id, new Kit(1)), new NewSet(riders.Id, new Kit(2))]);
+        Assert.Equal(riders.Id, Assert.Single(FoundIn(Attack(campaign))).Squad);
+        campaign.Execute(new EndTurn());
+        Assert.Equal((new Kit(2), new Kit(3)), (archers.Kit, riders.Kit));
+    }
+
     /// <summary>A set goes where its squad goes. Those who stay behind cannot reach it any more, not even after a game was loaded.</summary>
     [Fact]
     public void Whoever_marches_off_takes_a_new_set_along()
