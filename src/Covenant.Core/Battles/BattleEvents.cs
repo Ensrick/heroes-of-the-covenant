@@ -10,7 +10,7 @@ public enum HitKind
     Blow,
     Shot,
 
-    /// <summary>Ridden down by a charge.</summary>
+    /// <summary>Ridden down by a charge, or run down by a large creature.</summary>
     Impact,
 
     /// <summary>A charge that ended on a ready spear.</summary>
@@ -33,6 +33,9 @@ public sealed record FigureAvoided(int Figure, int ByFigure, HitKind Kind, bool 
 
 /// <summary>The force of a hit was too much for the poise of a figure. From a heavy stagger on, that interrupts it.</summary>
 public sealed record FigureStaggered(int Figure, int ByFigure, Stagger Stagger) : BattleEvent;
+
+/// <summary>A large creature gathers itself, and will crash through those around it in a moment.</summary>
+public sealed record CrashBegun(int Figure) : BattleEvent;
 
 public sealed record FigureDied(int Figure, int Squad) : BattleEvent;
 

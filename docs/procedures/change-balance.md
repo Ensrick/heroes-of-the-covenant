@@ -8,7 +8,8 @@
    `peoples` if you changed a culture or a race, and `wilderness` if you changed lairs or guards. All of them can run on
    GitHub instead of your own computer: start the workflow "Simulate" on your branch. Numbers of the computer player are
    compared with `opponents`, in the same way, and those of a level of difficulty with `beginner`. `strength` tells how
-   well the strength of an army says who wins. For spells use `spells`, with a number of battles behind it and the names
+   well the strength of an army says who wins. `giants` shows how many squads each large creature is a match for, and what
+   it is worth, within a minute. For spells use `spells`, with a number of battles behind it and the names
    of spells, elements or faiths if you want only those. For the skills of champions use `skills`, with a number of games
    and, if you want only some of its parts, their names: `duels`, `levels`, `none`, `only`, `never`, `own`, `pace` and
    `rush`.

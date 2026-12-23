@@ -189,6 +189,8 @@ internal sealed class BattleTargets
             score = squad.Unit.Charge is not null && enemy.Unit.Braces && !other.IsBusy ? score / 2 : score;
         }
 
+        score = _plan.MindsSwings ? SwingSense.Weigh(_battle, squad, enemy, own.Shoots, score) : score;
+
         // Whoever will have fallen before the squad arrives needs no more enemies, as long as there is anybody else.
         score = _blows[enemy.Index] * time / 1000 >= other.Health ? score / 100 : score;
         score = IsAfter(squad.Order, enemy.Index) ? score * _plan.Stay / FixedMath.Whole : _after[enemy.Index] > (long)enemy.Strength * Enough ? score / 2 : score;

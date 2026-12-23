@@ -115,7 +115,7 @@ public sealed class BattleSquad
         AverageRoll = Combat.AverageRoll(rules, CriticalChance);
         _meleeAttack = AtLevel(Unit.Melee.Attack);
         _rangedAttack = AtLevel(Unit.Ranged?.Attack ?? 0);
-        _impact = AtLevel(Unit.Charge?.Impact ?? 0);
+        _impact = AtLevel(Unit.Charge?.Impact ?? Unit.Crash?.Impact ?? 0);
 
         int AtLevel(int value) => Combat.AtLevel(rules, Unit, value, Level);
     }
@@ -371,8 +371,8 @@ public sealed class BattleFigure
     /// <summary>Set when a rock got between the figure and its place. From then on it goes to the destination itself.</summary>
     internal bool IsCutOff { get; set; }
 
-    /// <summary>The last step of a rider, without pushes from others.</summary>
-    internal (int X, int Y) Heading { get; set; }
+    /// <summary>The last step of a rider, without pushes from others, or the direction in which a large creature crashes through a crowd.</summary>
+    public (int X, int Y) Heading { get; internal set; }
 
     /// <summary>Everyone whom a rider has hit in its present charge.</summary>
     internal List<int> Trampled { get; } = [];
@@ -391,4 +391,7 @@ public sealed class BattleFigure
 
     /// <summary>How long it has kept its place.</summary>
     internal int StandingMs { get; set; }
+
+    /// <summary>How far it is with breaking out of a crowd. Null for everybody who cannot do that.</summary>
+    public BattleCrash? Crash { get; internal init; }
 }

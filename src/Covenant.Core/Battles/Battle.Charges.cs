@@ -87,7 +87,7 @@ public sealed partial class Battle
     /// <returns>Whether the rider has enough momentum left to ride on.</returns>
     private bool RideDown(BattleSquad squad, BattleFigure rider, BattlePoint[] before)
     {
-        if (squad.Unit.Charge is not { } charge || !IsCharging(rider) || RunsIntoSpear(squad, rider, before))
+        if (squad.Unit.Charge is not { } charge || !IsCharging(rider) || RunsIntoSpear(squad, rider, before, MomentumShare(rider)))
         {
             return false;
         }
@@ -128,7 +128,8 @@ public sealed partial class Battle
     /// The rider stops at the length of the spear and pays for its own momentum. The spearman is busy with
     /// this rider from then on, so every spear stops only one.
     /// </summary>
-    private bool RunsIntoSpear(BattleSquad squad, BattleFigure rider, BattlePoint[] before)
+    /// <param name="share">Its momentum, as a share of a full charge.</param>
+    private bool RunsIntoSpear(BattleSquad squad, BattleFigure rider, BattlePoint[] before, int share)
     {
         BattlePoint from = before[rider.Id];
         foreach (BattleSquad others in _squads)
@@ -144,7 +145,7 @@ public sealed partial class Battle
                 BattlePoint at = before[spearman.Id];
                 if (spearman.IsBraced && from.SquaredDistanceTo(at) <= touch * touch && IsAhead(rider, from, at))
                 {
-                    int strength = FixedMath.ApplyBasisPoints(_rules.Charge.BraceDamage, MomentumShare(rider));
+                    int strength = FixedMath.ApplyBasisPoints(_rules.Charge.BraceDamage, share);
                     _hits.Add(new PendingHit(spearman.Id, rider.Id, FixedMath.ApplyBasisPoints(others.MeleeAttack, strength), HitKind.Spear));
                     spearman.Interruptions = 0;
                     spearman.IsBraced = false;

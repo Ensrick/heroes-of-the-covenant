@@ -15,6 +15,9 @@
   down. Resistance uses up the momentum, until they fight on from the saddle.
 - Shooters and skirmishers have only so many shots, and can be told to shoot or to fight hand to hand, see
   [Shooting or hand to hand](#shooting-or-hand-to-hand).
+- Giants and creatures as large swing at several enemies at once and knock them around. It takes many units to bring one
+  down, and it is good against smaller, weaker units. When they group up and surround it, it can crash through them like
+  cavalry, or swing and hit many of them, and knock them everywhere, see [Large creatures](#large-creatures).
 
 **Decided, not built yet**
 
@@ -80,7 +83,8 @@
 - While the battle is paused, there is a frame around the field and a line at its top that says so. Another one says when
   the battle has stopped by itself.
 - You command whole squads. Each figure moves, fights and dies on its own.
-- Damage beyond a kill carries over to the next figure of the squad.
+- Damage beyond a kill carries over to the next figure of the squad, but not from a charge or from a
+  [large creature](#large-creatures), who hit everybody in their way by themselves.
 - Archers without shots fight hand to hand.
 - A squad without orders waits. It goes for enemies that come within 6 tiles, or that hurt it from farther away.
 - A squad told to hold never leaves its place and fights only what is in reach. Only a charge, or a blow that throws
@@ -180,7 +184,7 @@
 **Decided, not built yet**
 
 - A longer reach, blows that hit several at once, and the force to throw somebody back belong to single attacks. So far
-  every unit has only one.
+  every unit has only one. For [large creatures](#large-creatures) that one hits several.
 
 **Provisional**, and how it works until then
 
@@ -358,7 +362,59 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - Bodies only slow whoever was sent somewhere and never stop them. So squads never jam, friends pass each other,
   everybody arrives, and whoever is surrounded can still retreat.
 - Charges and whatever [force](#force-and-poise) does to somebody stay as they are: riders ride people down, and giants
-  throw them. Riders who wait behind friends gather no momentum, so they do not begin a charge on the spot.
+  throw them and [crash through them](#large-creatures). Riders who wait behind friends gather no momentum, so they do
+  not begin a charge on the spot.
+
+### Large creatures
+
+**Decided**
+
+- One swing hits everybody of the enemy within an arc in front of the creature and within its reach: the one that it
+  aims at in full, and the others for a part of it. Each of them has a roll and a force of their own, so small ones fly
+  and heavy ones stagger. They are thrown away from the creature, and not all in one direction or onto one heap. Friends
+  are not hit.
+- When several lighter enemies hem it in, it gathers itself and crashes through them as cavalry does: a short run to
+  where it hits the most and comes free, or towards the enemy that it is after. Whoever stands in the way and is light
+  enough is knocked aside or down and hurt. Then it turns and fights on.
+- It does not do that all the time, and everybody can see it coming. What stops cavalry stops it, too: spears set
+  against a charge, and bodies as heavy as its own.
+- It does not leave a squad that was told to hold its place. With an order to go somewhere it breaks out that way.
+- It takes many units to bring one down, and it is good against smaller, weaker units. But its blows are heavy and not
+  floaty, and nobody lies on the ground for good.
+
+**Provisional**. `covenant giants` measures what all of this does, see [Balance](balance.md#large-creatures).
+
+- The numbers are `sweep` in `melee`, and `crash`, of the units. A club sweeps widest, and a guardian of stone hits fewer,
+  but harder. What the others get is a share of the damage and of the force:
+
+  | | Arc | One swing hits at most | The others get | A run hurts by | Length of a run | Pause | Enemies who hem it in |
+  |---|---|---|---|---|---|---|---|
+  | Giants | 200° | 6 | 50% | 400 | 3.5 tiles | 15 s | 4 |
+  | Fire giants | 130° | 4 | 50% | 300 | 3 tiles | 16 s | 4 |
+  | Cave trolls | 140° | 4 | 50% | 300 | 3 tiles | 16 s | 4 |
+  | Ogres | 130° | 4 | 50% | 300 | 3 tiles | 15 s | 4 |
+  | Marble guardians | 90° | 3 | 80% | 300 | 2.5 tiles | 18 s | 4 |
+  | Walking trees | 180° | 5 | 50% | 300 | 2 tiles | 20 s | 5 |
+
+- Swings and runs belong to creatures of 300 kg and more who go on foot. Riders, and beasts who charge, keep their
+  charge.
+- The arc is as wide on both sides of the one that the creature aims at. Whoever is closest is hit first, until the most
+  that one swing can hit are.
+- Nothing is left of a blow for somebody who was not hit, however much more it does than was needed. So troops who stand
+  far apart lose one with a swing, and those who press together several.
+- Whoever a swing or a run kills flies as far as somebody who lives would, and is in nobody's way.
+- It has had enough after a second and a half in which so many enemies who weigh less than two thirds of it can strike
+  at it. Then it leans forward for a moment, strikes nobody and stays where it is. Whatever throws it back in that
+  moment stops it.
+- It looks in 16 directions. Everybody in the way counts two, and everybody who stands around the place where the run
+  would end one less. Of two that are as good it takes the one towards the enemy that it is after. It never runs for
+  fewer than two enemies, into a rock, over the edge of the field, or where somebody stands who is not much lighter.
+- It hits everybody whom it touches on the way once, with the damage in the table and the force of a full charge. They
+  go to the sides, and everybody takes some of the way that is left, as from the
+  [momentum of riders](#charges). Then it cannot do it again for the pause in the table.
+- With an order of the player to go somewhere it does not wait until it has had enough, and one enemy in the way is
+  enough. It goes there, or a little to one side of it, or not at all.
+- It strikes as soon as it is through, so a crash costs it one blow at the most.
 
 ## Charges
 
@@ -576,6 +632,10 @@ one of the player. Captains give this order too, in automatic battles and agains
 - Fast squads ride around whoever stands in the way of somebody better, when there is room. Slow ones fight what is
   before them.
 - While enemy riders within 8 tiles of its archers are free to come for them, one squad stays with those.
+- Light troops only feed a [large creature](#large-creatures) that swings at several of them, so they go for its friends
+  while there are any. Archers and heavy troops go for it sooner than they do, but everybody takes it last, because it
+  takes so long to bring one down. Once it is alone, all of them come together. Its own large creatures go where many
+  light enemies stand close to each other.
 - A squad changes its target only for one that is twice as good. Who has set out around one side of somebody stays on
   that side as long as it is free, and nobody walks out of a fight hand to hand to go around somebody else.
 - Not all captains are the same. The seed of the battle says which of three sorts leads a side: one likes to go for
