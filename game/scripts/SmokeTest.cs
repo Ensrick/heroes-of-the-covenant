@@ -87,6 +87,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightWithPictures();
         await LookAtAllCreatures();
         await LookAtEveryField();
+        await LookAtEveryWeapon();
         await FightWithEverybody(string.Empty);
         await AttackAndWin();
         await RecruitAndJoin();
@@ -1755,12 +1756,13 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(Land!.GetItemText(Land.Selected) == "Any" && Land.ItemCount == GameSession.LoadContent().Landscapes.Count + 1, "luck chooses the land of a random world, unless the player does");
         Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse", "Shields");
         await NextFrames();
-        Check(WordsInDialog().Any(text => text.Contains("Your infantry carries shields: they have 20 more armour and do 15% less damage with blows.", StringComparison.Ordinal)), "the window says what shields mean");
+        Check(WordsInDialog().Any(text => text.Contains("Shields: your infantry have 20 more armour and do 15% less damage with blows.", StringComparison.Ordinal)), "the window says what shields mean");
         await Photograph("own-faction-shields");
         Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse", "Both hands");
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
+        CheckChoices(except: string.Empty);
         IReadOnlyList<Control> explained = Summary().Explained;
         Check(explained.Count == 5 + GameSession.LoadContent().CreaturesOf(Summary().Faction!).Count + 6, "the window shows the first army, and every creature and every spell of the faction");
         await RestMouseOn(explained[5]);
@@ -1914,6 +1916,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(
             main.Dialog.GetGlobalRect().Encloses(panel) && Lists.All(list => list.GetGlobalRect() is var box && box.Position.X >= panel.Position.X && box.End.X <= panel.End.X),
             "even the largest text leaves room for all lists of a faction beside each other");
+        CheckChoices(except: "Culture");
         await Choose("Back");
         MapFolder folder = new(GameSession.OwnMaps, GameSession.LoadContent());
         for (int number = 1; number <= 12; number++)

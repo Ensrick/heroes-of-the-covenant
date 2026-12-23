@@ -1,0 +1,98 @@
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>What everybody carries, and whether one sees it.</summary>
+internal sealed partial class SmokeTest
+{
+    private static readonly WeaponShape[] ForBlows =
+        [WeaponShape.Sword, WeaponShape.Spear, WeaponShape.Axe, WeaponShape.Mace, WeaponShape.Hammer, WeaponShape.Dagger, WeaponShape.Club];
+
+    private static readonly WeaponShape[] ForShots = [WeaponShape.Bow, WeaponShape.Crossbow, WeaponShape.Javelin, WeaponShape.ThrowingAxe];
+
+    /// <summary>Whoever puts a faction together can read every choice in its list.</summary>
+    /// <param name="except">What the list is called that has no room for its longest names.</param>
+    private void CheckChoices(string except)
+    {
+        // The lists for the number of rivals and how hard they are stand between those of the player and those of the rivals.
+        int count = FactionPicks.Names.Count;
+        foreach ((int number, OptionButton list) in Lists.Where((_, place) => place < count || place >= count + 2).Index().Where(list => FactionPicks.Names[list.Index % count] != except))
+        {
+            Font font = list.GetThemeFont("font");
+            float used = list.GetThemeStylebox("normal").GetMinimumSize().X + list.GetThemeIcon("arrow").GetWidth() + list.GetThemeConstant("h_separation");
+            float needed = Enumerable.Range(0, list.ItemCount).Max(entry => font.GetStringSize(list.GetItemText(entry), fontSize: list.GetThemeFontSize("font_size")).X);
+            Check(needed <= list.Size.X - used, $"all of \"{FactionPicks.Names[number % count]}\" can be read, which needs {needed} of {list.Size.X - used} points");
+        }
+    }
+
+    /// <summary>
+    /// All weapons, both ways to fight and every race, side by side. An axe has to be an axe, and nobody may take people with
+    /// shields for people who fight with both hands.
+    /// </summary>
+    private async Task LookAtEveryWeapon()
+    {
+        GameContent content = GameSession.LoadContent();
+        (Color gold, Color red) = (new Color("e3c35b"), new Color("c8503c"));
+        FactionDef usual = content.ReadyMadeFactions()[0];
+        CultureDef[] cultures = [.. content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal)];
+        RaceDef[] races = [.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
+        UnitDef[] types = [.. content.Units.Values.Where(unit => unit.Conventional && races.Any(race => race.Traits is null && race.Id == unit.Race)).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+        UnitDef[] captains = [.. content.Units.Values.Where(unit => unit is { Role: UnitRole.Champion, Race: null }).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
+
+        // At the size of a battle, from four sides: at rest, at rest, with a blow that has just landed, and while they throw.
+        await Show("figures-in-battle", 1, [.. races.Index().SelectMany(race => Enum.GetValues<Grip>().Select(grip => new FigureSheet.Row(
+            $"{race.Item.Name}, {KitText.NameOf(grip).ToLowerInvariant()}",
+            [.. types.Where(type => type.Arms is { Hands: true }).SelectMany(type => Enumerable.Range(0, 5).Select(view => (
+                LookOf(race.Index, type, grip), new FigurePose { Facing = 0.4f + (view * Mathf.Tau / 5), Strike = view == 2 ? 1 : 0, Swing = view == 2 ? 1 : 0, Shoots = view == 4, Aim = view == 4 ? 1 : 0 }, grip == Grip.Shield ? gold : red)))])))]);
+
+        await Show("figures-weapons", 1.3f, [.. Enum.GetValues<Grip>().SelectMany(grip => ((int[])[0, -1]).Select(strike => new FigureSheet.Row(
+            $"{KitText.NameOf(grip)}, {(strike == 0 ? "at rest" : "before and after a blow")}",
+            [.. ForBlows.SelectMany((weapon, number) => Enumerable.Range(0, 2).Select(view => (
+                new LookDef(Weapon: weapon, Shield: grip == Grip.Shield ? (ShieldShape)(1 + (number % 3)) : ShieldShape.None, Great: grip == Grip.BothHands && weapon.HasFamily(), Helmet: true),
+                new FigurePose { Facing = strike == 0 ? 0.6f + (2.2f * view) : 0.3f, Strike = strike == 0 ? 0 : view == 0 ? -1 : 1, Swing = strike != 0 && view == 1 ? 0.6f : 0 }, grip == Grip.Shield ? gold : red)))])))]);
+
+        await Show("figures-shots", 1.6f, [.. ((bool[])[false, true]).Select(isAiming => new FigureSheet.Row(
+            isAiming ? "Ready to shoot" : "At rest",
+            [.. ForShots.SelectMany(weapon => Enumerable.Range(0, 4).Select(view => (
+                new LookDef(Weapon: WeaponShape.Sword, Shot: weapon, Shield: weapon.IsThrown() && view < 2 ? ShieldShape.Round : ShieldShape.None, Great: weapon.IsThrown() && view >= 2),
+                new FigurePose { Facing = 0.5f + (view % 2 * 2.4f), Shoots = true, Aim = isAiming ? 1 : 0 }, view < 2 ? gold : red)))]))]);
+
+        await Show("figures-peoples", 1.3f, [.. races.Index().Select(race => new FigureSheet.Row(
+            $"{race.Item.Name}, {cultures[race.Index % cultures.Length].Name}",
+            [.. types.Concat(captains).Select(unit => (LookOf(race.Index, unit, race.Index == 1 ? Grip.BothHands : Grip.Shield), new FigurePose { Facing = 0.8f, Shoots = unit.Ranged is not null }, race.Index == 1 ? red : gold))]))]);
+
+        // Great weapons rise above the heads, so one sees them in a crowd as well.
+        Brush brush = new();
+        FigureModel model = new(brush);
+        foreach (WeaponShape weapon in ForBlows.Where(weapon => weapon.HasFamily()))
+        {
+            float free = Reach(new LookDef());
+            Check(Reach(new LookDef(Weapon: weapon, Great: true)) > free + 12, $"a great {weapon} rises above the head of whoever carries it");
+            Check(Reach(new LookDef(Weapon: weapon, Great: true)) > Reach(new LookDef(Weapon: weapon)), $"a great {weapon} is larger than one for one hand");
+        }
+
+        // How far it reaches up on the screen.
+        float Reach(LookDef look)
+        {
+            brush.Clear();
+            model.Draw(look, new FigurePose { Facing = 0.6f }, Vector2.Zero, gold);
+            return -brush.BoundsOf((0, brush.Mark)).Position.Y;
+        }
+
+        LookDef LookOf(int race, UnitDef type, Grip grip)
+        {
+            FactionDef faction = usual with { Culture = cultures[race % cultures.Length].Id, Races = [races[race].Id, races[race].Id, races[race].Id], Grip = grip };
+            return content.LookOf(content.Units[content.VersionFor(faction, type.Id)], faction);
+        }
+
+        async Task Show(string name, float zoom, FigureSheet.Row[] rows)
+        {
+            CanvasLayer above = new() { Layer = 100 };
+            above.AddChild(new FigureSheet(rows, zoom));
+            main.AddChild(above);
+            await Photograph(name);
+            above.QueueFree();
+        }
+    }
+}

@@ -374,3 +374,7 @@ and maps carry their own format versions.
 - Whoever puts a faction together chooses how its infantry fights. Shields give 20 more armour, and blows do 15% less
   damage. With both hands it hits harder. The window before a game says so, the explanation of every squad tells what it
   carries, and maps, saves and the editor keep the choice. Order has shields, and Chaos fights with both hands.
+- One sees in battle, on the cards and before a game what everybody carries. Shields have the shape of the culture, and
+  whoever fights with both hands has a great weapon that rises above the heads. Dwarves fight with axes, shoot with
+  crossbows and throw small axes, and elves have pointed ears and long fair hair. Lords and heroes carry what their
+  infantry carries. Packs can say which weapons their races use, and what the shields of a culture look like.

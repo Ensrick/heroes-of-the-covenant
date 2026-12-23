@@ -24,9 +24,13 @@ internal sealed class BattleEffects(Brush brush)
     private const float NextBlowSeconds = 0.12f;
     private const float TellingSeconds = 2;
 
-    /// <summary>How long arrows and javelins are, in tiles.</summary>
+    /// <summary>How long arrows, javelins and the bolts of crossbows are, in tiles.</summary>
     private const float ArrowLength = 0.6f;
     private const float JavelinLength = 0.95f;
+    private const float BoltLength = 0.45f;
+
+    /// <summary>How many times a throwing axe turns over in a second.</summary>
+    private const float TurnsOfAnAxe = 2.5f;
     private const float TrailLength = 0.7f;
 
     /// <summary>How high above the ground a shot begins, and how high it hits.</summary>
@@ -40,7 +44,7 @@ internal sealed class BattleEffects(Brush brush)
 
     private readonly List<Burst> _bursts = [];
     private readonly List<Shot> _shots = [];
-    private readonly List<(Vector2 Tip, Vector2 Way, bool IsJavelin)> _inTheGround = [];
+    private readonly List<(Vector2 Tip, Vector2 Way, WeaponShape From)> _inTheGround = [];
     private readonly List<SpellPainter.Miracle> _spells = [];
     private readonly SpellPainter _painter = new(brush);
     private readonly List<Telling> _tellings = [];
@@ -95,7 +99,8 @@ internal sealed class BattleEffects(Brush brush)
 
     /// <param name="victim">Who will be hit, wherever they go until then. Null for a shot that misses.</param>
     /// <param name="to">Where it goes, in tiles.</param>
-    public void Shoot(Vector2 from, Vector2 to, BattleActor? victim, double seconds, bool isJavelin) => _shots.Add(new Shot(from, to, victim, 0, seconds, isJavelin));
+    /// <param name="weapon">What it comes from, or what is thrown.</param>
+    public void Shoot(Vector2 from, Vector2 to, BattleActor? victim, double seconds, WeaponShape weapon) => _shots.Add(new Shot(from, to, victim, 0, seconds, weapon));
 
     /// <param name="middles">Of the squads that it reaches, in tiles.</param>
     /// <param name="feet">Where everybody stands whom it reaches.</param>
@@ -129,7 +134,7 @@ internal sealed class BattleEffects(Brush brush)
                 _shots.RemoveAt(index);
                 if (shot.Victim is null)
                 {
-                    _inTheGround.Add((shot.To, (shot.To - shot.From).Normalized(), shot.IsJavelin));
+                    _inTheGround.Add((shot.To, (shot.To - shot.From).Normalized(), shot.Weapon));
                 }
             }
         }
@@ -166,10 +171,18 @@ internal sealed class BattleEffects(Brush brush)
     /// <summary>What lies on the ground, below everybody.</summary>
     public void DrawBelow()
     {
-        foreach ((Vector2 tip, Vector2 way, bool isJavelin) in _inTheGround)
+        foreach ((Vector2 tip, Vector2 way, WeaponShape weapon) in _inTheGround)
         {
+            bool isJavelin = weapon == WeaponShape.Javelin;
             Vector2 back = tip - (way * (isJavelin ? 0.45f : 0.26f));
             brush.Quad(View(tip, 0), View(tip + new Vector2(0.03f, -0.03f), 0), View(back + new Vector2(0.3f, -0.05f), 0), View(back + new Vector2(0.25f, 0), 0), new Color(0, 0, 0, 0.3f), new Color(0, 0, 0, 0));
+            if (weapon == WeaponShape.ThrowingAxe)
+            {
+                Vector2 haft = (View(back, 0.4f) - View(tip, 0)).Normalized();
+                Axe(View(tip, 0.06f) + (haft * 9), -haft, way.X - way.Y < 0 ? 1 : -1);
+                continue;
+            }
+
             Arrow(View(back, isJavelin ? 0.62f : 0.42f), View(tip, 0), isJavelin, isInTheGround: true);
         }
 
@@ -275,13 +288,18 @@ internal sealed class BattleEffects(Brush brush)
         }
     }
 
-    /// <summary>An arrow or a javelin flies in an arc, with its shadow below it and a trail behind it.</summary>
+    /// <summary>Whatever is shot or thrown flies in an arc, with its shadow below it and a trail behind it.</summary>
     private void Draw(Shot shot)
     {
         float distance = Math.Max(0.1f, shot.From.DistanceTo(shot.To));
         float end = shot.Victim is null ? 0 : ShotTo;
         float part = (float)(shot.Age / shot.Life);
-        float length = (shot.IsJavelin ? JavelinLength : ArrowLength) / distance;
+        float length = shot.Weapon switch
+        {
+            WeaponShape.Javelin => JavelinLength,
+            WeaponShape.Crossbow or WeaponShape.ThrowingAxe => BoltLength,
+            _ => ArrowLength,
+        } / distance;
         float half = Math.Max(1, 0.8f * Pixel);
         Vector2 aside = OnTheGround(part) - OnTheGround(part - length);
         aside = aside.Normalized().Orthogonal() * half * 1.3f;
@@ -296,7 +314,14 @@ internal sealed class BattleEffects(Brush brush)
             brush.Quad(near - wide, near + wide, far + wide, far - wide, Pale(step), Pale(step + 1));
         }
 
-        Arrow(At(part - length), At(part), shot.IsJavelin, isInTheGround: false);
+        if (shot.Weapon == WeaponShape.ThrowingAxe)
+        {
+            int side = At(1).X < At(0).X ? -1 : 1;
+            Axe(At(part - (length / 2)), Vector2.Up.Rotated((float)shot.Age * TurnsOfAnAxe * Mathf.Tau * side), side);
+            return;
+        }
+
+        Arrow(At(part - length), At(part), shot.Weapon == WeaponShape.Javelin, isInTheGround: false);
 
         Vector2 OnTheGround(float along) => View(shot.From.Lerp(shot.To, Math.Clamp(along, 0, 1)), 0);
 
@@ -347,6 +372,24 @@ internal sealed class BattleEffects(Brush brush)
         void Stripe(Vector2 from, Vector2 to, float wide, Color paint) => brush.Quad(from - (aside * wide), from + (aside * wide), to + (aside * wide), to - (aside * wide), paint, paint);
     }
 
+    /// <summary>A small axe for throwing.</summary>
+    /// <param name="up">From the end of the haft to the head.</param>
+    /// <param name="side">On which side of it the edge is: 1 or -1.</param>
+    private void Axe(Vector2 middle, Vector2 up, int side)
+    {
+        Vector2 aside = up.Orthogonal() * -side;
+        float dark = Math.Max(0.9f, 0.8f * Pixel);
+        Vector2 head = middle + (up * 9);
+        brush.Ray(middle - (up * (13 + dark)), middle + (up * (13 + dark)), 1.6f + dark, 1.6f + dark, Edge, Edge);
+        Head(dark, Edge);
+        brush.Ray(middle - (up * 13), middle + (up * 13), 1.6f, 1.6f, Shaft, Shaft);
+        Head(0, Steel);
+
+        void Head(float wider, Color paint) => brush.Quad(
+            head - (up * (2.5f + wider)) - (aside * (2 + wider)), head + (up * (2.5f + wider)) - (aside * (2 + wider)),
+            head + (up * (8 + wider)) + (aside * (10 + wider)), head - (up * (8 + wider)) + (aside * (10 + wider)), paint, paint);
+    }
+
     private static Vector2 View(Vector2 tile, float above) => Ground.ToView(tile.X, tile.Y, above);
 
     /// <summary>From 0 to almost 1, and always the same for the same numbers.</summary>
@@ -358,5 +401,5 @@ internal sealed class BattleEffects(Brush brush)
     /// <param name="At">In tiles, from the feet of the victim if there is one.</param>
     private readonly record struct Burst(BurstKind Kind, Vector3 At, Vector2 Way, BattleActor? Victim, int Seed, float Age);
 
-    private readonly record struct Shot(Vector2 From, Vector2 To, BattleActor? Victim, double Age, double Life, bool IsJavelin);
+    private readonly record struct Shot(Vector2 From, Vector2 To, BattleActor? Victim, double Age, double Life, WeaponShape Weapon);
 }

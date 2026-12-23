@@ -30,16 +30,17 @@ internal static class KitText
     /// <param name="isYours">Whether the reader leads it, or somebody else.</param>
     public static string Describe(GameContent content, FactionDef faction, bool isYours)
     {
-        string whose = isYours ? "Your" : "Their";
+        string whose = isYours ? "your" : "their";
         return content.Rules.Equipment.Shield is not { } shield ? string.Empty
-            : faction.Grip == Grip.Shield ? $"{whose} infantry carries shields: they {EffectText.Does(shield)}."
-            : $"{whose} infantry fights with both hands. Behind shields they would {EffectText.Does(shield)}.";
+            : faction.Grip == Grip.Shield ? $"Shields: {whose} infantry {EffectText.Does(shield)}."
+            : $"Both hands: behind shields {whose} infantry would {EffectText.Does(shield)}.";
     }
 
     private static string Several(WeaponShape weapon) => weapon switch
     {
         WeaponShape.None => "weapons",
         WeaponShape.Staff => "staves",
+        WeaponShape.ThrowingAxe => "throwing axes",
         _ => $"{weapon.ToString().ToLowerInvariant()}s",
     };
 

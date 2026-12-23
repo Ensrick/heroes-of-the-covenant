@@ -21,10 +21,10 @@ internal sealed class FactionPicks
     private static readonly int[] Dependence = [0, 1, Culture, 2, 3, 4, Fighting];
 
     /// <summary>Wide enough for whatever they say, so that all rows have the same columns.</summary>
-    private static readonly int[] Widths = [84, 84, 92, 92, 92, 172, 118];
+    private static readonly int[] Widths = [84, 84, 92, 92, 92, 184, 124];
 
     /// <summary>With large text there is no room for the whole name of every culture. The list and its explanation still have it.</summary>
-    private const int NarrowCulture = 118;
+    private const int NarrowCulture = 110;
 
     private readonly GameContent _content;
     private readonly bool _canStayOpen;
@@ -120,7 +120,7 @@ internal sealed partial class FactionTable : GridContainer
     private const int HeadingSize = 13;
 
     /// <summary>With less room than this in the whole window, the columns stand closer together.</summary>
-    private const int LeastWidth = 900;
+    private const int LeastWidth = 960;
 
     private readonly List<(Label Name, FactionPicks Picks)> _rows = [];
     private bool _isNarrow;
