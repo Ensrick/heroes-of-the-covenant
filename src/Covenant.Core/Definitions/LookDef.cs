@@ -29,13 +29,26 @@ public enum WeaponShape
     Staff,
     Bow,
     Javelin,
+
+    /// <summary>A heavy head of metal, with ribs.</summary>
+    Mace,
+    Hammer,
+    Crossbow,
+
+    /// <summary>A small axe for throwing.</summary>
+    ThrowingAxe,
 }
 
 public enum ShieldShape
 {
     None,
     Round,
+
+    /// <summary>Straight above and pointed below.</summary>
     Tall,
+
+    /// <summary>From the shoulder down to the knee, and round at both ends.</summary>
+    Oval,
 }
 
 /// <summary>
@@ -54,6 +67,9 @@ public enum ShieldShape
 /// <param name="Armoured">Whether metal covers its shoulders, arms and legs, and the head of its mount.</param>
 /// <param name="Horn">One on the forehead of an animal, two on the head or helmet of a person.</param>
 /// <param name="Mane">Around the head of an animal. For a person it is a beard.</param>
+/// <param name="Great">Whether its weapon is one of the large ones for both hands. Then it cannot have a shield.</param>
+/// <param name="Ears">Whether a person has long pointed ears.</param>
+/// <param name="LongHair">Whether the hair of a person falls over the shoulders, also from under a helmet.</param>
 public sealed record LookDef(
     BodyShape Body = BodyShape.Person,
     WeaponShape Weapon = WeaponShape.None,
@@ -65,13 +81,18 @@ public sealed record LookDef(
     string Skin = "d8a47f",
     string? Cloth = null,
     string Hide = "7a5a3c",
-    string Hair = "4a3526",
+    string Hair = LookDef.UsualHair,
     bool Helmet = false,
     bool Armoured = false,
     bool Cape = false,
     bool Horn = false,
-    bool Mane = false)
+    bool Mane = false,
+    bool Great = false,
+    bool Ears = false,
+    bool LongHair = false)
 {
+    public const string UsualHair = "4a3526";
+
     /// <summary>For units of packs that say nothing about it.</summary>
     public static LookDef Of(UnitRole role) => role switch
     {

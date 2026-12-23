@@ -146,6 +146,7 @@ public sealed class CampaignState
     {
         hash.Add(faction.Faith);
         hash.Add(faction.Culture);
+        hash.Add((int)faction.Grip);
         foreach (string race in faction.Races)
         {
             hash.Add(race);

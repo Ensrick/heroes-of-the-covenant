@@ -6,10 +6,14 @@ namespace Covenant.Content;
 /// <param name="Element">One element of its faith.</param>
 /// <param name="OtherElement">The other one. Their order does not matter.</param>
 /// <param name="Races">All picks, the leading race first.</param>
-public sealed record FactionWish(string? Element, string? OtherElement, string? Culture, IReadOnlyList<string?> Races)
+/// <param name="Grip">How their infantry fights. It says nothing about who they are, so everybody can have either.</param>
+public sealed record FactionWish(string? Element, string? OtherElement, string? Culture, IReadOnlyList<string?> Races, Grip? Grip = null)
 {
     /// <summary>Stands in a line for whatever is open.</summary>
     private const string Nobody = "-";
+
+    /// <summary>The place in the line of what comes after two elements, a culture and the races.</summary>
+    private const int AfterRaces = 3 + FactionDef.RacePicks;
 
     /// <summary>Leaves everything open.</summary>
     public static FactionWish Any { get; } = new(null, null, null, new string?[FactionDef.RacePicks]);
@@ -18,17 +22,17 @@ public sealed record FactionWish(string? Element, string? OtherElement, string? 
     public static FactionWish For(GameContent content, FactionDef faction)
     {
         IReadOnlyList<string> elements = content.Faiths[faction.Faith].Elements;
-        return new FactionWish(elements[0], elements[1], faction.Culture, faction.Races);
+        return new FactionWish(elements[0], elements[1], faction.Culture, faction.Races, faction.Grip);
     }
 
     /// <summary>Reads what <see cref="ToString"/> wrote. Whatever is missing stays open.</summary>
     public static FactionWish Parse(string text)
     {
-        string?[] parts = [.. text.Split(' ').Select(part => part is Nobody or "" ? null : part).Concat(new string?[3 + FactionDef.RacePicks])];
-        return new FactionWish(parts[0], parts[1], parts[2], parts[3..(3 + FactionDef.RacePicks)]);
+        string?[] parts = [.. text.Split(' ').Select(part => part is Nobody or "" ? null : part).Concat(new string?[AfterRaces + 1])];
+        return new FactionWish(parts[0], parts[1], parts[2], parts[3..AfterRaces], Enum.TryParse(parts[AfterRaces], out Grip grip) && Enum.IsDefined(grip) ? grip : null);
     }
 
-    /// <summary>Whether nothing is left open.</summary>
+    /// <summary>Whether it is clear who they are.</summary>
     public bool IsComplete => Element is not null && OtherElement is not null && Culture is not null && Races.All(race => race is not null);
 
     /// <summary>Whether there are any people like that.</summary>
@@ -40,7 +44,7 @@ public sealed record FactionWish(string? Element, string? OtherElement, string? 
         IsCulture(faction.Culture) && Races.Zip(faction.Races).All(pick => pick.First is null || pick.First == pick.Second) && IsFaith(content.Faiths[faction.Faith]);
 
     /// <summary>All of it in one line.</summary>
-    public override string ToString() => string.Join(' ', ((string?[])[Element, OtherElement, Culture, .. Races]).Select(part => part ?? Nobody));
+    public override string ToString() => string.Join(' ', ((string?[])[Element, OtherElement, Culture, .. Races, Grip?.ToString()]).Select(part => part ?? Nobody));
 
     private bool IsCulture(string culture) => Culture is null || Culture == culture;
 

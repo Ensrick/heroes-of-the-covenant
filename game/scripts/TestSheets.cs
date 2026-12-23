@@ -7,7 +7,8 @@ namespace Covenant.Game;
 
 /// <summary>
 /// Paints a content pack with pictures for the smoke test: a simple soldier in blue with a spear, a shield and a white stripe that
-/// points where it looks. So the test needs no art, and its photographs still show whether everything is where it should be.
+/// points where it looks. Whoever fights with both hands has a longer spear, a red stripe and no shield. So the test needs no
+/// art, and its photographs still show whether everything is where it should be.
 /// Every second view is a pressed sheet, in which four by four pixels have one colour.
 /// </summary>
 internal static class TestSheets
@@ -21,7 +22,8 @@ internal static class TestSheets
     private static readonly Color Wood = new("7a5030");
     private static readonly Color Steel = new("b0b4bc");
 
-    public static void Paint(string pack, IEnumerable<string> units)
+    /// <param name="free">Those of the units who have other pictures when they fight with both hands.</param>
+    public static void Paint(string pack, IEnumerable<string> units, IEnumerable<string> free)
     {
         Directory.CreateDirectory(pack);
         SpriteMotion[] motions =
@@ -35,23 +37,33 @@ internal static class TestSheets
             Motion(SpriteAction.Rise, frames: 8),
             Motion(SpriteAction.Die, frames: 8, contact: 5),
         ];
+        SpriteMotion[] others =
+        [
+            Motion(SpriteAction.Idle, frames: 1, isFree: true),
+            Motion(SpriteAction.Walk, frames: 6, stride: 970, isFree: true),
+            Motion(SpriteAction.Attack, frames: 6, contact: 3, isFree: true),
+            Motion(SpriteAction.Die, frames: 4, contact: 3, isFree: true),
+        ];
         File.WriteAllText(Path.Combine(pack, "pack.json"), JsonSerializer.Serialize(new PackInfo("painted", "Painted", "1.0.0"), ContentJson.Options));
-        File.WriteAllText(Path.Combine(pack, "sprites.json"), JsonSerializer.Serialize(units.Select(unit => new SpriteDef(unit, FramesPerSecond: 12, Scale: 1, motions)), ContentJson.Options));
+        File.WriteAllText(Path.Combine(pack, "sprites.json"), JsonSerializer.Serialize(
+            units.Select(unit => new SpriteDef(unit, FramesPerSecond: 12, Scale: 1, motions))
+                .Concat(free.Select(unit => new SpriteDef(unit, FramesPerSecond: 12, Scale: 1, others, Grip: Grip.BothHands))),
+            ContentJson.Options));
 
-        SpriteMotion Motion(SpriteAction action, int frames, int contact = 0, int stride = 0) =>
-            new(action, frames, [.. Enumerable.Range(0, 8).Select(view => Sheet(pack, action, frames, view))], contact, stride);
+        SpriteMotion Motion(SpriteAction action, int frames, int contact = 0, int stride = 0, bool isFree = false) =>
+            new(action, frames, [.. Enumerable.Range(0, 8).Select(view => Sheet(pack, action, frames, view, isFree))], contact, stride);
     }
 
-    private static SpriteSheet Sheet(string pack, SpriteAction action, int frames, int view)
+    private static SpriteSheet Sheet(string pack, SpriteAction action, int frames, int view, bool isFree)
     {
         bool isPressed = view % 2 == 1;
-        string file = $"{action}-{view}{(isPressed ? ".dds" : ".png")}";
+        string file = $"{(isFree ? "free-" : string.Empty)}{action}-{view}{(isPressed ? ".dds" : ".png")}";
         using Image image = Image.CreateEmpty(Width * Columns, Height * Mathf.CeilToInt(frames / (float)Columns), useMipmaps: false, Image.Format.Rgba8);
         Vector2 ahead = Vector2.FromAngle(view * Mathf.Tau / 8);
         for (int frame = 0; frame < frames; frame++)
         {
             Vector2 corner = new Vector2(frame % Columns, frame / Columns) * new Vector2(Width, Height);
-            Soldier(image, corner + Feet, ahead, action, (float)frame / Math.Max(1, frames - 1));
+            Soldier(image, corner + Feet, ahead, action, (float)frame / Math.Max(1, frames - 1), isFree);
         }
 
         if (isPressed)
@@ -113,8 +125,9 @@ internal static class TestSheets
     }
 
     /// <param name="part">How much of the motion is over.</param>
-    private static void Soldier(Image image, Vector2 feet, Vector2 ahead, SpriteAction action, float part)
+    private static void Soldier(Image image, Vector2 feet, Vector2 ahead, SpriteAction action, float part, bool isFree)
     {
+        float reach = isFree ? 1.4f : 1;
         float lies = action switch { SpriteAction.Die => part, SpriteAction.Rise => 1 - part, SpriteAction.Stagger => 0.4f * (1 - part), _ => 0 };
         float swing = action is SpriteAction.Walk or SpriteAction.Run ? 0.35f * Mathf.Sin(part * Mathf.Tau) : 0;
         float thrust = action == SpriteAction.Attack ? 0.6f * Mathf.Sin(part * Mathf.Pi) : 0;
@@ -124,7 +137,7 @@ internal static class TestSheets
 
         // Those parts that are further away come first.
         bool showsShield = Ground.ToView(-aside.X, -aside.Y).Y > 0;
-        if (!showsShield)
+        if (!showsShield && !isFree)
         {
             Shield();
         }
@@ -133,12 +146,12 @@ internal static class TestSheets
         Line(hip, new Vector3(-ahead.X * swing, -ahead.Y * swing, 0.05f), 5, Wood);
         Line(hip, head - new Vector3(0, 0, 0.2f), 11, Cloth);
         Line(head, head, 9, Skin);
-        Line(head, head + (new Vector3(ahead.X, ahead.Y, 0) * 0.3f), 2, Colors.White);
+        Line(head, head + (new Vector3(ahead.X, ahead.Y, 0) * 0.3f), 2, isFree ? Colors.Red : Colors.White);
         Vector3 hand = hip + new Vector3(aside.X, aside.Y, 0.25f);
         Vector3 way = new Vector3(ahead.X, ahead.Y, 0.5f * (1 - thrust)).Normalized();
-        Line(hand + (way * (thrust - 0.8f)), hand + (way * (thrust + 1)), 2, Wood);
-        Line(hand + (way * (thrust + 1)), hand + (way * (thrust + 1.15f)), 3, Steel);
-        if (showsShield)
+        Line(hand + (way * (thrust - 0.8f)), hand + (way * (thrust + reach)), 2, Wood);
+        Line(hand + (way * (thrust + reach)), hand + (way * (thrust + reach + 0.15f)), 3, Steel);
+        if (showsShield && !isFree)
         {
             Shield();
         }

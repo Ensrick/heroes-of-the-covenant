@@ -228,7 +228,7 @@ public sealed class ContentTests : IDisposable
         """,
         "mod:squire: color 'pink' must be six hex digits.",
         "mod:squire: look.mount must be an animal.",
-        "mod:squire: look.weapon is for hand to hand. A bow or a javelin belongs to look.shot.",
+        "mod:squire: look.weapon is for hand to hand. What shoots or is thrown belongs to look.shot.",
         "mod:squire: look.shot belongs to units that shoot.")]
     [InlineData(
         "units/giant.json",
@@ -398,19 +398,15 @@ public sealed class ContentTests : IDisposable
         Assert.Equal(3, content.Sprites.Count);
 
         UnitDef human = content.Units["base:light-infantry"];
-        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, "base:norse")]), content.PicturesOf(human, "base:norse"));
-        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, null)]), content.PicturesOf(human, "base:celtic"));
-        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, null)]), content.PicturesOf(human, culture: null));
+        FactionDef dwarves = new("mod:dwarves", "Dwarves", "ffffff", "base:order", "base:norse", ["base:dwarf", "base:dwarf", "base:dwarf"]);
+        Assert.Equal(new UnitPictures(content.Sprites[new SpriteKey(human.Id, "base:norse")]), content.PicturesOf(human, dwarves));
+        Assert.Equal(new UnitPictures(content.Sprites[new SpriteKey(human.Id)]), content.PicturesOf(human, dwarves with { Culture = "base:celtic" }));
+        Assert.Equal(new UnitPictures(content.Sprites[new SpriteKey(human.Id)]), content.PicturesOf(human, owner: null));
 
         UnitDef dwarf = content.Units["base:dwarf-light-infantry"];
-        Assert.Equal(new UnitPictures(content.Sprites[(human.Id, "base:norse")], Width: 9750, Height: 7800), content.PicturesOf(dwarf, "base:norse"));
-        Assert.Equal(new UnitPictures(content.Sprites[("base:elf-light-infantry", null)]), content.PicturesOf(content.Units["base:elf-light-infantry"], "base:norse"));
-        FactionDef dwarves = new("mod:dwarves", "Dwarves", "ffffff", "base:order", "base:norse", ["base:dwarf", "base:dwarf", "base:dwarf"]);
-        Assert.Equal(content.PicturesOf(dwarf, "base:norse"), content.PicturesOf(dwarf, dwarves));
-        Assert.Null(content.PicturesOf(content.Units["base:captain"], dwarves));
-        Assert.Null(content.PicturesOf(content.Units["base:archer"], "base:norse"));
-        Assert.Null(content.PicturesOf(content.Units["base:dwarf-archer"], "base:norse"));
-        Assert.Null(content.PicturesOf(content.Units["base:wolf"], "base:norse"));
+        Assert.Equal(new UnitPictures(content.Sprites[new SpriteKey(human.Id, "base:norse")], Width: 9750, Height: 7800), content.PicturesOf(dwarf, dwarves));
+        Assert.Equal(new UnitPictures(content.Sprites[new SpriteKey("base:elf-light-infantry")]), content.PicturesOf(content.Units["base:elf-light-infantry"], dwarves));
+        Assert.All((string[])["base:captain", "base:archer", "base:dwarf-archer", "base:wolf"], unit => Assert.Null(content.PicturesOf(content.Units[unit], dwarves)));
 
         Write("sprites.json", norse.Replace("base:norse", "base:nobody", StringComparison.Ordinal));
         Assert.Equal(["sprites.json: unknown culture 'base:nobody'."], Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder)).Problems);
@@ -564,7 +560,7 @@ public sealed class ContentTests : IDisposable
         {
             LookDef[] looks = [.. content.Races.Values.Select(race => content.Units[race.VersionOf(type.Id)].Look!)];
             Assert.Equal(looks.Length, looks.Select(look => look.Size).Distinct().Count());
-            Assert.All(looks, look => Assert.Equal((type.Look!.Weapon, type.Look.Shield, type.Look.Mount), (look.Weapon, look.Shield, look.Mount)));
+            Assert.All(looks, look => Assert.Equal((type.Look!.Shield, type.Look.Mount), (look.Shield, look.Mount)));
         }
     }
 

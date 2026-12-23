@@ -135,7 +135,7 @@ public class FactionsTests
         UnitDef captain = Content.Units["base:captain"];
         FactionDef dwarves = Create("base:order", "base:earth", "base:norse", "base:dwarf");
         FactionDef humans = Create("base:order", "base:earth", "base:norse", "base:human");
-        Assert.Equal(captain.Look, Content.LookOf(captain, humans));
+        Assert.Equal(captain.Look! with { Shield = Content.Cultures[humans.Culture].Shield!.Value }, Content.LookOf(captain, humans));
         Assert.Equal(captain.Look, Content.LookOf(captain, owner: null));
         LookDef dwarf = Content.LookOf(captain, dwarves);
         Assert.True(dwarf.Size < captain.Look!.Size && dwarf.Girth > captain.Look.Girth && dwarf.Mane, "a dwarf is smaller and broader, and has a beard");

@@ -76,6 +76,12 @@ public sealed class MapEditor(GameContent content, MapFile map)
     {
         if (StartAt(point) is { } there && IsTheirs(there))
         {
+            if (there.Faction.Grip != faction.Grip)
+            {
+                BeginStep();
+                Change(Map with { Starts = [.. Map.Starts.Select(start => IsTheirs(start) ? Moved(start) : start)] });
+            }
+
             return;
         }
 
@@ -86,9 +92,12 @@ public sealed class MapEditor(GameContent content, MapFile map)
         Change(others with
         {
             Starts = others.Starts.Any(IsTheirs)
-                ? [.. others.Starts.Select(start => IsTheirs(start) ? start with { X = point.X, Y = point.Y } : start)]
+                ? [.. others.Starts.Select(start => IsTheirs(start) ? Moved(start) : start)]
                 : [.. others.Starts, new MapStart(faction, point.X, point.Y, content.StartingArmyOf(faction))],
         });
+
+        // The same people can carry other things now.
+        MapStart Moved(MapStart start) => start with { X = point.X, Y = point.Y, Faction = start.Faction with { Grip = faction.Grip } };
 
         bool IsTheirs(MapStart start) => start.Faction.IsSamePeopleAs(faction);
     }

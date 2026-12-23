@@ -36,6 +36,7 @@ public partial class CampaignView
         [
             .. ArtifactsOf(squads).Select(artifact => artifact.Army).Concat(ArtifactsOf([squad]).Select(artifact => artifact.Bearer)).OfType<SquadChange>(),
             .. owner == Player.Nobody ? [] : Content.ChangesOf(State.Players[owner].Faction, Content.Units[squad.Unit]),
+            .. Content.KitChangesOf(Content.Units[squad.Unit], owner == Player.Nobody ? null : State.Players[owner].Faction),
         ];
     }
 }

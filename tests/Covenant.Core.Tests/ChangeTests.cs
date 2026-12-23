@@ -18,9 +18,24 @@ public class ChangeTests
     [Fact]
     public void Several_changes_add_up()
     {
-        SquadChange[] changes = [new(Speed: 500, Attack: 300, Interval: -400), new(Attack: -100, Armour: 5, Range: 1000), new(Interval: 100, Armour: -2)];
-        Assert.Equal(new SquadChange(Speed: 500, Attack: 200, Armour: 3, Interval: -300, Range: 1000), SquadChange.Sum(changes));
+        SquadChange[] changes = [new(Speed: 500, Attack: 300, Interval: -400, Blows: 100), new(Attack: -100, Armour: 5, Range: 1000), new(Interval: 100, Armour: -2, Blows: -700)];
+        Assert.Equal(new SquadChange(Speed: 500, Attack: 200, Armour: 3, Interval: -300, Range: 1000, Blows: -600), SquadChange.Sum(changes));
         Assert.Equal(new SquadChange(), SquadChange.Sum([]));
+    }
+
+    /// <summary>A shield is in the way of a weapon, but not of a throw.</summary>
+    [Fact]
+    public void What_only_concerns_blows_leaves_shots_as_they_are_and_adds_up_with_the_rest()
+    {
+        UnitDef strong = Archers with { Melee = Archers.Melee with { Attack = 1000 }, Ranged = Archers.Ranged! with { Attack = 1000 } };
+        BattleSquad squad = Start(strong, [new SquadChange(Blows: -2000)]).Squads[0];
+        Assert.Equal((800, 1000), (squad.MeleeAttack, squad.RangedAttack));
+        BattleSquad both = Start(strong, [new SquadChange(Blows: -2000), new SquadChange(Attack: 1000)]).Squads[0];
+        Assert.Equal((900, 1100), (both.MeleeAttack, both.RangedAttack));
+
+        // 1000 more of 800 is more than of 1000. What is on top of the attack says so.
+        Assert.Equal(new SquadChange(Attack: 1000, Blows: 250), squad.EffectOf(new SquadChange(Attack: 1000)));
+        Assert.Equal(new SquadChange(Blows: 1250), squad.EffectOf(new SquadChange(Blows: 1000)));
     }
 
     [Fact]
