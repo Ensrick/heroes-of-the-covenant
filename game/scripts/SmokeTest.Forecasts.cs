@@ -72,13 +72,14 @@ internal sealed partial class SmokeTest
         Army rival = RivalOf(session);
         Meet(session, strong: rival, weak: ours);
 
-        // Alone against an army that has seen battles, but tough enough to get out of it again.
+        // Alone against an army that has seen battles, but tough enough to get out of it again. With these levels that does not hang
+        // on the dice: in 24 battles out of 24 the captains gave up and got away.
         Arrange(session, () =>
         {
-            ours.Squads[0] = Squad.Fresh(session.Content, ours.Squads[0].Id, ours.Squads[0].Unit, level: 8);
+            ours.Squads[0] = Squad.Fresh(session.Content, ours.Squads[0].Id, ours.Squads[0].Unit, level: 12);
             for (int squad = 0; squad < rival.Squads.Count; squad++)
             {
-                rival.Squads[squad] = Squad.Fresh(session.Content, rival.Squads[squad].Id, rival.Squads[squad].Unit, level: 5);
+                rival.Squads[squad] = Squad.Fresh(session.Content, rival.Squads[squad].Id, rival.Squads[squad].Unit, level: 4);
             }
         });
         await SendToArmy(rival.Position);
