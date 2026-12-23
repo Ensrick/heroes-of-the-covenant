@@ -95,6 +95,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ArriveAtPlaces();
         await ZoomAllTheWayOut();
         await FindTheMenu();
+        await ClickOnTheFirstArmy();
         await WatchTheRival();
         await LeaveAtBadMoments();
         await MarchOnByItself();

@@ -60,6 +60,17 @@ internal sealed partial class SmokeTest
         });
     }
 
+    /// <summary>What the panel of an army and the line at the top say to somebody who has just clicked on it.</summary>
+    private async Task ClickOnTheFirstArmy()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await NextFrames();
+        await ClickOnArmy(session.HumanArmies.Single().Position);
+        Check(main.Message == "Right-click a place to march there.", $"a click on an army says how it marches, not \"{main.Message}\"");
+        await Photograph("army-chosen");
+    }
+
     private void CheckTheMenuButton(string text)
     {
         Rect2 screen = main.GetViewport().GetVisibleRect();

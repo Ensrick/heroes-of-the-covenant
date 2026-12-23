@@ -831,12 +831,7 @@ public partial class Main : Node
     private void Select(Army army)
     {
         Selected = army;
-        string[] hints =
-        [
-            army.Squads.Count > 1 ? "Click on squads below that should stay behind." : string.Empty,
-            _session.HumanArmies.Count() > 1 ? "Right-click another army of yours to join it." : string.Empty,
-        ];
-        Say(string.Join(' ', hints).Trim());
+        Say($"Right-click a place to march there.{(_session.HumanArmies.Count() > 1 ? " Right-click another army of yours to join it." : string.Empty)}");
         ShowGoal();
     }
 
