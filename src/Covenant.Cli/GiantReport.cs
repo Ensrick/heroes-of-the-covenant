@@ -35,10 +35,13 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
     /// <param name="Thrown">How many of those it threw back, knocked down or flung away.</param>
     /// <param name="Down">How many of those lay on the ground afterwards.</param>
     /// <param name="Most">The most that one swing hit.</param>
-    private record struct Deeds(long Ticks, long Swings, long Hits, long Thrown, long Down, long Killed, int Most)
+    /// <param name="Crashes">How often it broke out of the crowd.</param>
+    /// <param name="Run">How many it ran down on the way.</param>
+    private record struct Deeds(long Ticks, long Swings, long Hits, long Thrown, long Down, long Killed, int Most, long Crashes, long Run)
     {
         public static Deeds operator +(Deeds one, Deeds other) => new(
-            one.Ticks + other.Ticks, one.Swings + other.Swings, one.Hits + other.Hits, one.Thrown + other.Thrown, one.Down + other.Down, one.Killed + other.Killed, Math.Max(one.Most, other.Most));
+            one.Ticks + other.Ticks, one.Swings + other.Swings, one.Hits + other.Hits, one.Thrown + other.Thrown, one.Down + other.Down, one.Killed + other.Killed, Math.Max(one.Most, other.Most),
+            one.Crashes + other.Crashes, one.Run + other.Run);
     }
 
     public void Print(int battles, IReadOnlyList<string> parts)
@@ -52,6 +55,11 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
         if (IsWanted("crowd"))
         {
             PrintCrowd(battles);
+        }
+
+        if (IsWanted("worth"))
+        {
+            PrintWorth(battles);
         }
 
         if (IsWanted("armies"))
@@ -95,7 +103,7 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
     private void PrintCrowd(int battles)
     {
         Console.WriteLine($"What one figure does in a minute while {Crowd} or more enemies can reach it, against 3 squads, from {battles} battles each");
-        Console.WriteLine($"{"creature",-24}{"against",-18}{"swings",8}{"hits",8}{"a swing",9}{"most",6}{"thrown",8}{"down",7}{"killed",8}{"surrounded",12}");
+        Console.WriteLine($"{"creature",-24}{"against",-18}{"swings",8}{"hits",8}{"a swing",9}{"most",6}{"thrown",8}{"down",7}{"killed",8}{"crashes",9}{"run down",10}{"surrounded",12}");
         foreach (UnitDef unit in _large)
         {
             foreach (UnitDef enemy in Enemies.Take(3).Select(id => content.Units[$"base:{id}"]))
@@ -104,7 +112,7 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
                 Parallel.For(0, battles, Threads, number => all[number] = Watch(unit, enemy, number));
                 Deeds sum = all.Aggregate((one, other) => one + other);
                 Console.WriteLine($"{unit.Id,-24}{enemy.Name,-18}{InAMinute(sum.Swings),8:F1}{InAMinute(sum.Hits),8:F1}{(double)sum.Hits / Math.Max(1, sum.Swings),9:F2}{sum.Most,6}"
-                    + $"{InAMinute(sum.Thrown),8:F1}{InAMinute(sum.Down),7:F1}{InAMinute(sum.Killed),8:F1}{(double)sum.Ticks / Battle.TicksPerSecond / battles,10:F0} s");
+                    + $"{InAMinute(sum.Thrown),8:F1}{InAMinute(sum.Down),7:F1}{InAMinute(sum.Killed),8:F1}{InAMinute(sum.Crashes),9:F1}{InAMinute(sum.Run),10:F1}{(double)sum.Ticks / Battle.TicksPerSecond / battles,10:F0} s");
 
                 double InAMinute(long count) => count * 60.0 * Battle.TicksPerSecond / Math.Max(1, sum.Ticks);
             }
@@ -129,13 +137,22 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
             bool[] isSurrounded = [.. battle.Figures.Select(figure => figure.IsAlive && battle.SquadOf(figure.Id).Side == side && IsSurrounded(battle, figure))];
             IReadOnlyList<BattleEvent> happened = battle.Step();
             deeds.Ticks += isSurrounded.Count(one => one);
-            foreach (int figure in isSurrounded.Index().Where(one => one.Item).Select(one => one.Index))
+            foreach (int figure in battle.Figures.Where(figure => battle.SquadOf(figure.Id).Side == side).Select(figure => figure.Id))
             {
-                int hits = happened.OfType<FigureHit>().Where(hit => hit.ByFigure == figure).Select(hit => hit.Figure).Distinct().Count();
-                bool swings = hits > 0 || happened.Any(one => one is BlowMissed missed && missed.ByFigure == figure) || happened.Any(one => one is FigureAvoided avoided && avoided.ByFigure == figure);
+                // It is hardly surrounded any more while it breaks out, but it does that because it was.
+                FigureHit[] hits = [.. happened.OfType<FigureHit>().Where(hit => hit.ByFigure == figure)];
+                deeds.Run += hits.Count(hit => hit.Kind == HitKind.Impact);
+                deeds.Crashes += happened.Count(one => one is CrashBegun crash && crash.Figure == figure);
+                if (!isSurrounded[figure])
+                {
+                    continue;
+                }
+
+                int struck = hits.Where(hit => hit.Kind == HitKind.Blow).Select(hit => hit.Figure).Distinct().Count();
+                bool swings = struck > 0 || happened.Any(one => one is BlowMissed missed && missed.ByFigure == figure) || happened.Any(one => one is FigureAvoided avoided && avoided.ByFigure == figure);
                 Stagger[] staggers = [.. happened.OfType<FigureStaggered>().Where(one => one.ByFigure == figure).Select(one => one.Stagger)];
                 deeds += new Deeds(
-                    0, swings ? 1 : 0, hits, staggers.Count(stagger => stagger >= Stagger.ThrownBack), staggers.Count(stagger => stagger >= Stagger.KnockedDown), KilledBy(happened, figure), hits);
+                    0, swings ? 1 : 0, struck, staggers.Count(stagger => stagger >= Stagger.ThrownBack), staggers.Count(stagger => stagger >= Stagger.KnockedDown), KilledBy(happened, figure), struck, 0, 0);
             }
         }
 
@@ -166,6 +183,22 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
         }
 
         return killed;
+    }
+
+    /// <summary>The same as in the balance report, only for these, so that it takes seconds and not minutes to find a price.</summary>
+    private void PrintWorth(int battles)
+    {
+        int edge = Appraiser.EdgeOfTenPercent(content.Rules, troops, battles, seed: 1);
+        int[] worth = new int[_large.Length];
+        Parallel.For(0, _large.Length, Threads, row => worth[row] = Appraiser.WorthOf(content.Rules, _large[row], troops, battles, edge, seed: 1));
+        Console.WriteLine($"What they are worth in mixed armies of the same price, from {battles} battles each. The value is the first estimate from the numbers alone.");
+        Console.WriteLine($"{"creature",-24}{"value",7}{"price",7}{"worth",7}{"off",7}");
+        foreach ((int row, UnitDef unit) in _large.Index())
+        {
+            Console.WriteLine($"{unit.Id,-24}{PointValue.Of(content.Rules, unit),7}{unit.Price,7}{worth[row],7}{100.0 * (worth[row] - unit.Price) / unit.Price,6:F0}%");
+        }
+
+        Console.WriteLine();
     }
 
     /// <summary>Two armies of the same price, and only one of them has the creature.</summary>

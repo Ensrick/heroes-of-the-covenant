@@ -28,7 +28,9 @@ public static class PointValue
     {
         long time = rules.Pricing.Seconds * 1000L;
         long blow = FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, unit.Melee.Attack, level), unit.Melee.Accuracy);
-        long damage = (long)Combat.AtLevel(rules, unit, unit.Charge?.Impact ?? 0, level) * rules.Pricing.Collisions;
+        blow = blow * WhomASwingHits(rules, unit) / FixedMath.Whole;
+        long damage = ((long)Combat.AtLevel(rules, unit, unit.Charge?.Impact ?? 0, level) * rules.Pricing.Collisions)
+            + FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, unit.Crash?.Impact ?? 0, level), rules.Pricing.Crashes);
         if (unit.Ranged is { } ranged)
         {
             long shot = FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, ranged.Attack, level), ranged.Accuracy);
@@ -42,4 +44,8 @@ public static class PointValue
 
         return damage + (blow * time / unit.Melee.IntervalMs);
     }
+
+    /// <summary>How many whole blows one swing does in the typical battle, in basis points. It is one for everybody who hits only their victim.</summary>
+    public static int WhomASwingHits(GameRules rules, UnitDef unit) => unit.Melee.Sweep is not { } sweep ? FixedMath.Whole
+        : FixedMath.Whole + ((sweep.Targets - 1) * FixedMath.ApplyBasisPoints(sweep.Share, rules.Pricing.Swept));
 }

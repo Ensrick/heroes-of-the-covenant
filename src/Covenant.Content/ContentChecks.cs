@@ -540,6 +540,7 @@ internal static class ContentChecks
         .. InRange(unit.Id, "mass", unit.Mass, 1, 100_000),
         .. unit.Ranged is { } ranged ? CheckRanged(unit.Id, ranged) : [],
         .. unit.Charge is { } charge ? CheckCharge(unit.Id, charge) : [],
+        .. LargeCreatureChecks.Of(unit),
         .. InRange(unit.Id, "mana", unit.Mana, 0, 10_000),
         .. unit.Mana > 0 && unit.Figures > 1 ? (string[])[$"{unit.Id}: a caster fights alone, not in a squad of {unit.Figures}."] : [],
         .. unit.Glyph.Length is 1 or 2 ? (string[])[] : [$"{unit.Id}: glyph must be one or two letters."],

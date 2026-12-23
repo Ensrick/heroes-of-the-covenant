@@ -62,8 +62,8 @@
     "role": "creature",
     "building": "base:larger-circle",
     "takesFollower": false,
-    "price": 230,
-    "needs": { "crystal": 11 },
+    "price": 265,
+    "needs": { "crystal": 13 },
     "figures": 1,
     "health": 15600,
     "armour": 60,
@@ -74,7 +74,20 @@
       "reach": 600,
       "force": 1500,
       "accuracy": 9000,
-      "offence": 30
+      "offence": 30,
+      "sweep": {
+        "arc": 90,
+        "targets": 3,
+        "share": 8000
+      }
+    },
+    "crash": {
+      "impact": 300,
+      "run": 2500,
+      "speed": 4000,
+      "leanMs": 800,
+      "pauseMs": 18000,
+      "enemies": 4
     },
     "ranged": null,
     "speed": 1500,
@@ -100,19 +113,32 @@
     "role": "creature",
     "building": "base:larger-circle",
     "takesFollower": false,
-    "price": 205,
-    "needs": { "food": 10, "drink": 6, "crystal": 4 },
+    "price": 245,
+    "needs": { "food": 10, "drink": 6, "crystal": 6 },
     "figures": 1,
     "health": 14400,
     "armour": 50,
     "defence": 30,
     "melee": {
-      "attack": 678,
+      "attack": 670,
       "intervalMs": 2000,
       "reach": 600,
       "force": 5000,
       "accuracy": 9000,
-      "offence": 30
+      "offence": 30,
+      "sweep": {
+        "arc": 130,
+        "targets": 4,
+        "share": 5000
+      }
+    },
+    "crash": {
+      "impact": 300,
+      "run": 3000,
+      "speed": 4500,
+      "leanMs": 600,
+      "pauseMs": 15000,
+      "enemies": 4
     },
     "ranged": null,
     "speed": 1700,
@@ -133,19 +159,32 @@
     "role": "creature",
     "building": "base:great-circle",
     "takesFollower": false,
-    "price": 240,
-    "needs": { "food": 10, "drink": 5, "crystal": 7 },
+    "price": 275,
+    "needs": { "food": 10, "drink": 5, "crystal": 9 },
     "figures": 1,
     "health": 20400,
     "armour": 30,
     "defence": 40,
     "melee": {
-      "attack": 711,
+      "attack": 700,
       "intervalMs": 2100,
       "reach": 600,
       "force": 4000,
       "accuracy": 9000,
-      "offence": 30
+      "offence": 30,
+      "sweep": {
+        "arc": 140,
+        "targets": 4,
+        "share": 5000
+      }
+    },
+    "crash": {
+      "impact": 300,
+      "run": 3000,
+      "speed": 4500,
+      "leanMs": 600,
+      "pauseMs": 16000,
+      "enemies": 4
     },
     "ranged": null,
     "speed": 1500,
@@ -275,19 +314,32 @@
     "role": "creature",
     "building": "base:great-circle",
     "takesFollower": false,
-    "price": 300,
-    "needs": { "food": 10, "drink": 7, "crystal": 8 },
+    "price": 400,
+    "needs": { "food": 10, "drink": 7, "crystal": 13 },
     "figures": 1,
-    "health": 21000,
+    "health": 24000,
     "armour": 0,
     "defence": 40,
     "melee": {
-      "attack": 1500,
+      "attack": 1300,
       "intervalMs": 2800,
       "reach": 1000,
       "force": 6000,
       "accuracy": 9000,
-      "offence": 30
+      "offence": 30,
+      "sweep": {
+        "arc": 200,
+        "targets": 6,
+        "share": 5000
+      }
+    },
+    "crash": {
+      "impact": 400,
+      "run": 3500,
+      "speed": 5000,
+      "leanMs": 700,
+      "pauseMs": 15000,
+      "enemies": 4
     },
     "ranged": null,
     "speed": 2000,
@@ -405,19 +457,32 @@
     "role": "creature",
     "building": "base:larger-circle",
     "takesFollower": false,
-    "price": 220,
-    "needs": { "crystal": 11 },
+    "price": 260,
+    "needs": { "crystal": 13 },
     "figures": 1,
     "health": 30000,
     "armour": 20,
     "defence": 50,
     "melee": {
-      "attack": 789,
+      "attack": 650,
       "intervalMs": 2600,
       "reach": 900,
       "force": 2500,
       "accuracy": 9000,
-      "offence": 30
+      "offence": 30,
+      "sweep": {
+        "arc": 180,
+        "targets": 5,
+        "share": 5000
+      }
+    },
+    "crash": {
+      "impact": 300,
+      "run": 2000,
+      "speed": 3000,
+      "leanMs": 1000,
+      "pauseMs": 20000,
+      "enemies": 5
     },
     "ranged": null,
     "speed": 1000,
@@ -672,19 +737,32 @@
     "role": "creature",
     "building": "base:larger-circle",
     "takesFollower": false,
-    "price": 315,
-    "needs": { "food": 10, "drink": 6, "crystal": 10 },
+    "price": 350,
+    "needs": { "food": 10, "drink": 6, "crystal": 12 },
     "figures": 2,
     "health": 7200,
     "armour": 10,
     "defence": 30,
     "melee": {
-      "attack": 867,
+      "attack": 850,
       "intervalMs": 1900,
       "reach": 700,
       "force": 3000,
       "accuracy": 9000,
-      "offence": 30
+      "offence": 30,
+      "sweep": {
+        "arc": 130,
+        "targets": 4,
+        "share": 5000
+      }
+    },
+    "crash": {
+      "impact": 300,
+      "run": 3000,
+      "speed": 5000,
+      "leanMs": 600,
+      "pauseMs": 16000,
+      "enemies": 4
     },
     "ranged": null,
     "speed": 2100,

@@ -191,5 +191,6 @@ public static class Appraiser
         Melee = unit.Melee with { Attack = change(unit.Melee.Attack) },
         Ranged = unit.Ranged is { } ranged ? ranged with { Attack = change(ranged.Attack) } : null,
         Charge = unit.Charge is { } charge ? charge with { Impact = change(charge.Impact) } : null,
+        Crash = unit.Crash is { } crash ? crash with { Impact = change(crash.Impact) } : null,
     };
 }

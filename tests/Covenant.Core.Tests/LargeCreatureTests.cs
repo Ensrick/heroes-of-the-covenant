@@ -1,0 +1,370 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Core.Tests;
+
+/// <summary>
+/// Large creatures as in docs/design/battles.md: one swing hits everybody in front of them, and whoever hems them in is run down.
+/// The dice here are always the same, so a blow does exactly what it says, and most of the fighters hardly ever fall.
+/// </summary>
+public class LargeCreatureTests
+{
+    private static readonly SweepDef Sweep = new(Arc: 180, Targets: 5, Share: 6000);
+    private static readonly CrashDef Crash = new(Impact: 100, Run: 3000, Speed: 5000, LeanMs: 600, PauseMs: 8000, Enemies: 4);
+
+    private static readonly GameRules Rules = BattleTests.Rules with { RollMinimum = FixedMath.Whole, RollMaximum = FixedMath.Whole, CriticalChance = 0 };
+
+    /// <summary>It only swings. Tests of the other thing give it that.</summary>
+    private static readonly UnitDef Giant = BattleTests.Unit("giant", 1, 1_000_000, 0, 1000, 2000) with
+    {
+        Role = UnitRole.Creature,
+        Mass = 700,
+        Radius = 800,
+        Melee = new MeleeDef(1000, 2000, 900, 6000, Sweep: Sweep),
+    };
+
+    private static readonly UnitDef Runner = Giant with { Melee = Giant.Melee with { Sweep = null }, Crash = Crash };
+    private static readonly UnitDef Footmen = BattleTests.Unit("footmen", 6, 100_000, 0, 5, 1200) with { Melee = new MeleeDef(5, 1200, 700) };
+    private static readonly UnitDef Boulders = Footmen with { Id = "test:boulders", Mass = 1500 };
+
+    [Fact]
+    public void A_cosine_is_right_without_floating_point()
+    {
+        for (int degrees = 0; degrees <= 180; degrees++)
+        {
+            Assert.InRange(Angles.Cosine(degrees) - (FixedMath.Whole * Math.Cos(degrees * Math.PI / 180)), -17, 17);
+        }
+
+        Assert.Equal((FixedMath.Whole, 0, -FixedMath.Whole), (Angles.Cosine(0), Angles.Cosine(90), Angles.Cosine(180)));
+    }
+
+    /// <summary>
+    /// The one that it aims at gets all of it and the others their share. They all stand in the arc and in reach, and nobody who is
+    /// closer was left out.
+    /// </summary>
+    [Theory]
+    [InlineData(60, 3)]
+    [InlineData(180, 5)]
+    [InlineData(360, 12)]
+    public void A_swing_hits_the_closest_ones_within_its_arc_and_nobody_else(int arc, int targets)
+    {
+        UnitDef giant = Giant with { Melee = Giant.Melee with { Sweep = Sweep with { Arc = arc, Targets = targets } } };
+        Battle battle = Surround(giant, Footmen, Footmen, Footmen);
+        List<int> counts = [];
+        foreach (Swing swing in Watch(battle, seconds: 30))
+        {
+            BattlePoint from = swing.Before[0];
+            int reach = giant.Melee.Reach + giant.Radius + Footmen.Radius;
+            int[] inReach = [.. battle.Figures.Skip(1).Select(figure => figure.Id).Where(id => Distance(swing.Before[id], from) <= reach && AngleBetween(swing.Before[swing.Aim], swing.Before[id], from) <= arc / 2.0)
+                .OrderBy(id => id == swing.Aim ? 0 : 1).ThenBy(id => Distance(swing.Before[id], from))];
+            counts.Add(swing.Hits.Count);
+            Assert.InRange(swing.Hits.Count, 1, targets);
+            Assert.Equal(inReach.Take(targets).Order(), swing.Hits.Select(hit => hit.Figure).Order());
+            Assert.All(swing.Hits, hit => Assert.Equal(hit.Figure == swing.Aim ? 1000 : 600, hit.Damage));
+        }
+
+        Assert.True(counts.Count > 10, $"{counts.Count} swings");
+        Assert.True(counts.Max() >= Math.Min(targets, 5), $"{counts.Max()} at most");
+    }
+
+    [Fact]
+    public void Without_a_sweep_a_blow_hits_one()
+    {
+        Battle battle = Surround(Giant with { Melee = Giant.Melee with { Sweep = null } }, Footmen, Footmen);
+        Assert.All(Watch(battle, seconds: 20), swing => Assert.Single(swing.Hits));
+    }
+
+    [Fact]
+    public void Friends_who_stand_beside_it_are_not_hit()
+    {
+        Battle battle = LeadByHandTests.Start([Giant, Footmen], [Footmen, Footmen], At(15, 13), At(16, 13), At(19, 12), At(19, 14));
+        Array.ForEach([2, 3], squad => LeadByHandTests.Give(battle, squad, SquadOrder.AttackSquad(1)));
+        List<Swing> swings = Watch(battle, seconds: 20);
+        Assert.Contains(swings, swing => swing.Hits.Count > 1);
+        Assert.All(swings.SelectMany(swing => swing.Hits), hit => Assert.Equal(Battle.Defender, battle.SquadOf(hit.Figure).Side));
+    }
+
+    /// <summary>A lone strong figure once killed somebody at the other end of a squad with what was left of a blow. A swing only hits whom it touches.</summary>
+    [Fact]
+    public void Nothing_of_a_swing_carries_over_to_somebody_out_of_reach()
+    {
+        Battle battle = Surround(Giant with { Melee = Giant.Melee with { Attack = 10_000 } }, Footmen with { Health = 100 }, Footmen with { Health = 100 });
+        int reach = Giant.Melee.Reach + Giant.Radius + Footmen.Radius;
+        List<Swing> swings = Watch(battle, seconds: 20);
+        Assert.True(swings.Count >= 3);
+        Assert.All(swings, swing => Assert.All(swing.Hits, hit => Assert.InRange(Distance(swing.Before[hit.Figure], swing.Before[0]), 0, reach)));
+        Assert.All(swings, swing => Assert.InRange(swing.Hits.Count, 1, Sweep.Targets));
+    }
+
+    /// <summary>The same swing throws the small ones and hardly shakes those who are heavier than the giant.</summary>
+    [Fact]
+    public void Small_ones_fly_from_a_swing_and_heavy_ones_do_not()
+    {
+        Battle battle = Surround(Giant, Footmen, Boulders);
+        FigureStaggered[] staggers = [.. Run(battle, 30).OfType<FigureStaggered>().Where(one => one.ByFigure == 0)];
+        Stagger[] light = [.. staggers.Where(one => battle.SquadOf(one.Figure).Unit == Footmen).Select(one => one.Stagger)];
+        Assert.Contains(Stagger.Flung, light);
+        Assert.All(light, stagger => Assert.True(stagger >= Stagger.ThrownBack));
+        Assert.All(staggers.Where(one => battle.SquadOf(one.Figure).Unit == Boulders), one => Assert.True(one.Stagger <= Stagger.Light, $"{one.Stagger}"));
+    }
+
+    /// <summary>Everybody flies away from the creature, so they go in different directions and do not end up in one place.</summary>
+    [Fact]
+    public void Those_whom_a_swing_throws_fly_away_from_it_and_not_onto_one_heap()
+    {
+        Battle battle = Surround(Giant, Footmen, Footmen, Footmen);
+        int several = 0;
+        for (int number = 0; number < 10; number++)
+        {
+            BattlePoint[] before = [];
+            int[] thrown = [];
+            while (thrown.Length == 0)
+            {
+                before = [.. battle.Figures.Select(figure => figure.Position)];
+                thrown = [.. battle.Step().OfType<FigureStaggered>().Where(one => one.ByFigure == 0 && one.Stagger >= Stagger.ThrownBack).Select(one => one.Figure)];
+            }
+
+            Run(battle, ticks: 8);
+            several += thrown.Length > 1 ? 1 : 0;
+            foreach (int figure in thrown)
+            {
+                BattlePoint at = battle.Figures[figure].Position;
+                Assert.InRange(Distance(at, before[0]) - Distance(before[figure], before[0]), 300, 1500);
+                Assert.InRange(AngleBetween(at, before[figure], before[0]), 0, 35);
+                Assert.All(thrown.Where(other => other != figure), other => Assert.True(Distance(at, battle.Figures[other].Position) > Footmen.Radius, "Two of them lie in one place."));
+            }
+        }
+
+        Assert.True(several >= 5);
+    }
+
+    [Fact]
+    public void The_dead_fly_as_well_and_are_in_nobodys_way()
+    {
+        Battle battle = Surround(Giant with { Melee = Giant.Melee with { Attack = 10_000 } }, Footmen with { Health = 100 }, Footmen with { Health = 100 });
+        BattlePoint[] before = [];
+        int[] dead = [];
+        while (dead.Length == 0)
+        {
+            before = [.. battle.Figures.Select(figure => figure.Position)];
+            dead = [.. battle.Step().OfType<FigureDied>().Select(one => one.Figure)];
+        }
+
+        Run(battle, ticks: 20);
+        Assert.All(dead, figure => Assert.InRange(Distance(battle.Figures[figure].Position, before[figure]), 500, 1300));
+        BattlePoint[] after = [.. battle.Figures.Select(figure => figure.Position)];
+        Run(battle, ticks: 20);
+        Assert.All(dead, figure => Assert.Equal(after[figure], battle.Figures[figure].Position));
+    }
+
+    /// <summary>However many swings reach them, everybody is on their feet for a good part of the time, and strikes back.</summary>
+    [Fact]
+    public void Nobody_lies_on_the_ground_for_good()
+    {
+        Battle battle = Surround(Giant with { Crash = Crash }, Footmen, Footmen, Footmen);
+        PoiseRules poise = Rules.Poise;
+        Dictionary<int, int> fallen = [];
+        int[] down = new int[battle.Figures.Count];
+        int[] blows = new int[battle.Figures.Count];
+        const int Ticks = 60 * Battle.TicksPerSecond;
+        for (int tick = 0; tick < Ticks; tick++)
+        {
+            foreach (BattleEvent happened in battle.Step())
+            {
+                if (happened is FigureStaggered { Figure: int figure, Stagger: >= Stagger.KnockedDown })
+                {
+                    Assert.True((tick - fallen.GetValueOrDefault(figure, -100_000)) * Battle.TickMs >= poise.DownMs + poise.SteadyMs);
+                    fallen[figure] = tick;
+                }
+                else if (happened is FigureHit { Kind: HitKind.Blow } hit)
+                {
+                    blows[hit.ByFigure]++;
+                }
+            }
+
+            foreach (BattleFigure figure in battle.Figures)
+            {
+                down[figure.Id] += figure.DownMs > 0 ? 1 : 0;
+            }
+        }
+
+        Assert.True(fallen.Count > 10);
+        Assert.All(down.Skip(1), ticks => Assert.InRange(ticks * 100 / Ticks, 0, 35));
+        Assert.True(blows.Skip(1).Count(count => count > 5) > 12);
+    }
+
+    /// <summary>
+    /// It strikes at them for a moment, leans into it where it stands, and runs. Whoever is in the way is hit once and thrown to the
+    /// side. Then it needs its pause.
+    /// </summary>
+    [Fact]
+    public void Whoever_is_hemmed_in_crashes_out_and_not_all_the_time()
+    {
+        Battle battle = Surround(Runner, Footmen, Footmen, Footmen);
+        BattleFigure giant = battle.Figures[0];
+        List<int> begun = [];
+        List<int> victims = [];
+        BattlePoint start = default;
+        for (int tick = 0; tick < 60 * Battle.TicksPerSecond; tick++)
+        {
+            bool isLeaning = giant.Crash!.IsLeaning;
+            (bool wasRunning, BattlePoint from) = (giant.Crash.IsRunning, giant.Position);
+            IReadOnlyList<BattleEvent> events = battle.Step();
+            if (events.OfType<CrashBegun>().Any())
+            {
+                begun.Add(tick);
+                (start, victims) = (giant.Position, []);
+            }
+
+            if (isLeaning)
+            {
+                Assert.Equal(from, giant.Position);
+                Assert.DoesNotContain(events, one => one is FigureHit { ByFigure: 0 });
+            }
+
+            int[] hit = [.. events.OfType<FigureHit>().Where(one => one is { ByFigure: 0, Kind: HitKind.Impact }).Select(one => one.Figure)];
+            Assert.True(hit.Length == 0 || wasRunning);
+            Assert.Empty(victims.Intersect(hit));
+            victims.AddRange(hit);
+            if (wasRunning && !giant.Crash.IsRunning)
+            {
+                Assert.True(victims.Count >= 2, $"{victims.Count} run down");
+                Assert.InRange(Distance(giant.Position, start), Crash.Run / 2, Crash.Run + 100);
+            }
+        }
+
+        Assert.True(begun.Count >= 3);
+        Assert.All(begun.Zip(begun.Skip(1)), pair => Assert.True((pair.Second - pair.First) * Battle.TickMs >= Crash.PauseMs + Crash.LeanMs));
+    }
+
+    [Fact]
+    public void Whoever_was_told_to_hold_a_place_stays_there()
+    {
+        Battle battle = Surround(Runner, Footmen, Footmen, Footmen);
+        LeadByHandTests.Give(battle, 0, SquadOrder.Hold);
+        BattlePoint place = battle.Figures[0].Position;
+        Assert.DoesNotContain(Run(battle, 30), one => one is CrashBegun);
+        Assert.Equal(place, battle.Figures[0].Position);
+    }
+
+    [Fact]
+    public void Nobody_crashes_into_bodies_as_heavy_as_their_own()
+    {
+        Assert.DoesNotContain(Run(Surround(Runner, Boulders, Boulders), 30), one => one is CrashBegun);
+        Assert.DoesNotContain(Run(Surround(Runner, Footmen with { Figures = 3 }), 30), one => one is CrashBegun);
+    }
+
+    /// <summary>The player sends it to the other side of those who stand around it, and it takes the straight way.</summary>
+    [Theory]
+    [InlineData(30, 13)]
+    [InlineData(18, 24)]
+    [InlineData(4, 4)]
+    public void An_order_to_go_somewhere_breaks_out_in_that_direction(int x, int y)
+    {
+        Battle battle = Surround(Runner, Footmen, Footmen, Footmen);
+        BattlePoint start = battle.Figures[0].Position;
+        LeadByHandTests.Give(battle, 0, SquadOrder.MoveTo(At(x, y)));
+        List<BattleEvent> events = Run(battle, 2);
+        Assert.Single(events.OfType<CrashBegun>());
+        Assert.Contains(events, one => one is FigureHit { ByFigure: 0, Kind: HitKind.Impact });
+        Assert.True(Distance(battle.Figures[0].Position, start) > Crash.Run * 2 / 3);
+        Assert.InRange(AngleBetween(battle.Figures[0].Position, At(x, y), start), 0, 35);
+    }
+
+    /// <summary>Those in front are run down, and those behind them stand ready with their spears. Without spears they are run down, too.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Spears_that_stand_ready_end_a_crash(bool braces)
+    {
+        UnitDef spears = Footmen with { Id = "test:spears", Braces = braces };
+        Battle battle = LeadByHandTests.Start([Runner], [Footmen with { Figures = 4 }, spears], At(15, 13), At(17, 13), At(19, 13));
+        LeadByHandTests.Give(battle, 0, SquadOrder.MoveTo(At(30, 13)));
+        List<BattleEvent> events = Run(battle, 2);
+        Assert.Contains(events, one => one is FigureHit { ByFigure: 0, Kind: HitKind.Impact });
+        Assert.Equal(braces, events.Any(one => one is FigureHit { Figure: 0, Kind: HitKind.Spear }));
+        Assert.Equal(!braces, events.Any(one => one is FigureHit { ByFigure: 0, Kind: HitKind.Impact } hit && battle.SquadOf(hit.Figure).Unit == spears));
+    }
+
+    /// <summary>CI runs this on Windows and Linux. The number changes with the rules for large creatures, and with those for everybody.</summary>
+    [Fact]
+    public void Every_machine_computes_the_same_battle_with_a_giant()
+    {
+        UnitDef giant = Giant with { Health = 12_000, Crash = Crash };
+        Battle first = Fight();
+        Assert.Equal(first.Hash(), Fight().Hash());
+        Assert.Equal(1UL, first.Hash());
+
+        Battle Fight()
+        {
+            UnitDef weak = Footmen with { Health = 900, Melee = Footmen.Melee with { Attack = 120, Accuracy = 9000 } };
+            Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([giant, BattleTests.Riders]), BattleTests.Setups([weak, weak, BattleTests.Archers, giant]), new Rng(42));
+            BattleAi.PlayOut(battle);
+            return battle;
+        }
+    }
+
+    /// <summary>One swing of the giant.</summary>
+    /// <param name="Before">Where everybody was.</param>
+    /// <param name="Aim">The one that it was after.</param>
+    private sealed record Swing(BattlePoint[] Before, int Aim, List<FigureHit> Hits);
+
+    private static List<Swing> Watch(Battle battle, int seconds)
+    {
+        List<Swing> swings = [];
+        for (int tick = 0; tick < seconds * Battle.TicksPerSecond && !battle.IsOver; tick++)
+        {
+            BattlePoint[] before = [.. battle.Figures.Select(figure => figure.Position)];
+            List<FigureHit> hits = [.. battle.Step().OfType<FigureHit>().Where(hit => hit is { ByFigure: 0, Kind: HitKind.Blow })];
+            if (hits.Count > 0)
+            {
+                swings.Add(new Swing(before, battle.Figures[0].Victim, hits));
+            }
+        }
+
+        return swings;
+    }
+
+    /// <summary>The creature stands in the middle of the field, and up to three squads come for it until they are all around it.</summary>
+    private static Battle Surround(UnitDef giant, params UnitDef[] enemies)
+    {
+        BattlePoint[] places = [At(24, 13), At(22, 7), At(22, 19)];
+        Battle battle = new(Rules, BattleTests.Open(), BattleTests.Setups([giant]), BattleTests.Setups(enemies), new Rng(3));
+        LeadByHandTests.Send(battle, [(0, At(18, 13)), .. enemies.Select((_, index) => (index + 1, places[index]))]);
+        for (int squad = 1; squad <= enemies.Length; squad++)
+        {
+            LeadByHandTests.Give(battle, squad, SquadOrder.AttackSquad(0));
+        }
+
+        LeadByHandTests.Give(battle, 0, SquadOrder.AttackSquad(1));
+        while (battle.Figures.Skip(1).Count(figure => Distance(figure.Position, battle.Figures[0].Position) < giant.Radius + (2 * Footmen.Radius) + Footmen.Melee.Reach) < Math.Min(4, battle.Figures.Count - 1))
+        {
+            battle.Step();
+        }
+
+        return battle;
+    }
+
+    private static List<BattleEvent> Run(Battle battle, int seconds = 0, int ticks = 0)
+    {
+        List<BattleEvent> events = [];
+        for (int tick = 0; tick < (seconds * Battle.TicksPerSecond) + ticks; tick++)
+        {
+            events.AddRange(battle.Step());
+        }
+
+        return events;
+    }
+
+    private static BattlePoint At(int x, int y) => new(x * BattlePoint.Tile, y * BattlePoint.Tile);
+
+    private static double Distance(BattlePoint one, BattlePoint other) => Math.Sqrt(one.SquaredDistanceTo(other));
+
+    /// <summary>In degrees, seen from a third point.</summary>
+    private static double AngleBetween(BattlePoint one, BattlePoint other, BattlePoint from)
+    {
+        double turn = Math.Abs(Math.Atan2(one.Y - from.Y, one.X - from.X) - Math.Atan2(other.Y - from.Y, other.X - from.X)) * 180 / Math.PI;
+        return Math.Min(turn, 360 - turn);
+    }
+}

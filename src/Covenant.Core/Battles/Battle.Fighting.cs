@@ -22,6 +22,7 @@ public sealed partial class Battle
                 figure.Cooldown += squad.MeleeInterval;
                 figure.Interruptions = 0;
                 _hits.Add(new PendingHit(figure.Id, figure.Victim, squad.MeleeAttack, HitKind.Blow));
+                SwingAt(squad, figure, before);
             }
 
             return true;
@@ -103,7 +104,7 @@ public sealed partial class Battle
         return best;
     }
 
-    /// <summary>Damage per second that a figure does to its victim at the moment, after armour. 0 if it has nobody to fight.</summary>
+    /// <summary>Damage per second that a figure does to its victim at the moment, after armour, and with a wide swing to those beside it. 0 if it has nobody to fight.</summary>
     public long DamagePerSecond(BattleFigure figure)
     {
         if (!figure.IsAlive || figure.Victim < 0)
@@ -112,7 +113,8 @@ public sealed partial class Battle
         }
 
         BattleSquad squad = _squadOfFigure[figure.Id];
-        return DamageOfOne(squad, _squadOfFigure[figure.Victim], squad.Unit.Ranged is not null && !squad.FightsHandToHand && !IsInReach(figure, _figures[figure.Victim]));
+        long damage = DamageOfOne(squad, _squadOfFigure[figure.Victim], squad.Unit.Ranged is not null && !squad.FightsHandToHand && !IsInReach(figure, _figures[figure.Victim]));
+        return squad.Unit.Melee.Sweep is null ? damage : damage * WhomASwingHits(squad.Unit) / FixedMath.Whole;
     }
 
     /// <summary>The same for one figure of a squad, whoever it fights.</summary>
@@ -190,9 +192,9 @@ public sealed partial class Battle
 
             // Damage beyond a kill carries over to the squad. Without this, overkill would make
             // single strong figures much weaker than their price against swarms. Riders hit everyone
-            // in their way separately, so theirs does not.
-            bool isImpact = hit.Kind == HitKind.Impact;
-            BattleFigure? victim = _figures[hit.At].IsAlive ? _figures[hit.At] : isImpact ? null : target.FigureList.Find(figure => figure.IsAlive);
+            // in their way separately, and so do large creatures with a swing, so theirs does not.
+            bool isForOne = hit.Kind == HitKind.Impact || StrikesEverybody(attacker);
+            BattleFigure? victim = _figures[hit.At].IsAlive ? _figures[hit.At] : isForOne ? null : target.FigureList.Find(figure => figure.IsAlive);
             BattleFigure? struck = victim;
             while (victim is not null && damage > 0)
             {
@@ -205,7 +207,7 @@ public sealed partial class Battle
                 {
                     target.ForgetCentre();
                     _events.Add(new FigureDied(victim.Id, target.Index));
-                    victim = isImpact ? null : target.FigureList.Find(figure => figure.IsAlive);
+                    victim = isForOne ? null : target.FigureList.Find(figure => figure.IsAlive);
                 }
             }
 
@@ -214,6 +216,10 @@ public sealed partial class Battle
             {
                 React(hit, struck);
             }
+            else if (struck is not null && StrikesEverybody(attacker))
+            {
+                Hurl(hit, struck);
+            }
         }
 
         _hits.Clear();
@@ -221,6 +227,6 @@ public sealed partial class Battle
 
     private readonly record struct Projectile(int By, int At, int Attack, int LandsAt, bool WillHit);
 
-    /// <param name="Momentum">Share of a full charge behind it, for riders only.</param>
-    private readonly record struct PendingHit(int By, int At, int Attack, HitKind Kind, int Momentum = 0);
+    /// <param name="Share">Share of its full force behind it. It is less for riders without full momentum, and for those whom a wide swing hits beside its victim.</param>
+    private readonly record struct PendingHit(int By, int At, int Attack, HitKind Kind, int Share = FixedMath.Whole);
 }
