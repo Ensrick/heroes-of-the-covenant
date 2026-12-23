@@ -194,7 +194,9 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     {
         Stopwatch watch = Stopwatch.StartNew();
         Console.WriteLine($"{games} random worlds for every row, in which something is different for one player. They take turns in that.");
-        Console.WriteLine("The first rows show how much a level of difficulty changes. It should decide most games, but not all.");
+        Console.WriteLine("Every row plays the same worlds, so all of them share the same luck. Where nothing is different, that is all there is.");
+        PrintDuels("nothing different", RandomWorld, new Handicap());
+        Console.WriteLine("The next rows show how much a level of difficulty changes. It should decide most games, but not all.");
         foreach (DifficultyDef level in _content.Rules.Difficulties.Where(level => !level.IsFair))
         {
             PrintDuels($"level {level.Name}", RandomWorld, new Handicap(Income: level.Income, RivalOdds: level.RivalOdds));
