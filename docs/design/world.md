@@ -61,8 +61,8 @@
   army, or heal the wounded faster. Nothing happens there by itself, so it also says when nothing is left to do. It goes
   away with the next order. The list at the left tells which armies have come to a place by themselves at the end of the
   turn.
-- An army has at most 12 squads, and the slowest of them sets its pace. **Decided, not built yet**: there is no such limit,
-  see [Battlefields](battles.md#battlefields).
+- An army has at most 12 squads, and the slowest of them sets its pace. **Decided, not built yet**: there is no such
+  limit, see [Battlefields](battles.md#battlefields).
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
   battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
   something, it stops, and the turn does not end yet. Loading a game forgets the marks.

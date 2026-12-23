@@ -19,8 +19,8 @@
 **Decided, not built yet**
 
 - What squads carry decides little of their strength, see [Equipment](equipment.md).
-- The player always stands at the bottom of the field, armies have no largest size, and places let only so many in at once,
-  see [Battlefields](#battlefields).
+- The player always stands at the bottom of the field, armies have no largest size, and places let only so many in at
+  once, see [Battlefields](#battlefields).
 - Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
 
 **Provisional**
@@ -112,9 +112,9 @@
 - Both armies begin close to each other, so that a battle begins soon.
 - An army can be as large as its player can feed and pay. In the open, everybody fights, and the size of the field depends
   on the size of the armies.
-- A battle at a temple, city, town, village or lair has a field of a set size, with a set number of **slots** for each side.
-  One squad or one champion takes one slot. The smallest lairs, like caves, have 4, and nothing has fewer. A city has the
-  most, about 30.
+- A battle at a temple, city, town, village or lair has a field of a set size, with a set number of **slots** for each
+  side. One squad or one champion takes one slot. The smallest lairs, like caves, have 4, and nothing has fewer. A city
+  has the most, about 30.
 - When a slot is free because everybody in it has fallen, the next of the army comes in as a reinforcement, over the edge
   of the field on its own side. They come in the order in which the army is arranged, so the player can arrange it.
 

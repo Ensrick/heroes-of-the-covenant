@@ -49,5 +49,5 @@ smiths, out of lairs and from merchants. What is decided about steps 14 to 23 is
 [Equipment](design/equipment.md).
 
 Later: more factions, sieges with walls to fight on, diplomacy, music, final art and final sounds. The sounds of now are
-free ones that stand in for them. How windows, letters and colours look is part of the art, too. It waits for examples from
-the designer, and what is there now only stands in for it.
+free ones that stand in for them. How windows, letters and colours look is part of the art, too. It waits for examples
+from the designer, and what is there now only stands in for it.
