@@ -12,7 +12,7 @@ namespace Covenant.Core.Battles;
 /// <param name="Aside">How far to one side of the enemy the line goes. Dice decide to which one, or whether it goes straight at them.</param>
 /// <param name="GoesToMeet">Whether a defender goes to meet the enemy at once, and does not wait for them.</param>
 public sealed record BattlePlan(
-    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Whim = 1_500, int Stay = 20_000, int Aside = 4 * BattlePoint.Tile, bool GoesToMeet = false)
+    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Whim = 1_500, int Stay = 20_000, int Aside = 2 * BattlePoint.Tile, bool GoesToMeet = false)
 {
     /// <summary>The seed of a battle gives each side one of them. They are about equally good, so that nobody has luck with their captain.</summary>
     public static IReadOnlyList<BattlePlan> All { get; } =

@@ -462,7 +462,7 @@ one of the player. Captains give this order too, in automatic battles and agains
 - A squad changes its target only for one that is twice as good.
 - Not all captains are the same. The seed of the battle says which of three sorts leads a side: one likes to go for
   shooters, one finishes one squad after the other, and one takes the closest first, and goes to meet an attacker
-  instead of waiting. It also says whether the line goes straight at the enemy or 4 tiles to one side, and which enemies
+  instead of waiting. It also says whether the line goes straight at the enemy or 2 tiles to one side, and which enemies
   a captain likes a little more or less than others. All sorts are about equally good, and the same battle always has
   the same captains. A forecast is made of battles with all sorts of them.
 - It keeps its squads together until one of them has an enemy within 8 tiles. Then everybody fights. Until then they go

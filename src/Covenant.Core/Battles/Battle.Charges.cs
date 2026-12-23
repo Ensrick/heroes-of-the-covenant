@@ -28,6 +28,13 @@ public sealed partial class Battle
                 && IsAhead(rider, rider.Position, centre)));
     }
 
+    /// <summary>Whether most of a squad go straight towards another one.</summary>
+    internal static bool IsComingFor(BattleSquad riders, BattleSquad squad)
+    {
+        BattlePoint centre = squad.Centre;
+        return riders.FigureList.Count(rider => rider.IsAlive && IsAhead(rider, rider.Position, centre)) * 2 > riders.FigureList.Count(rider => rider.IsAlive);
+    }
+
     /// <summary>A spearman who has kept his place for a moment and is not busy with anyone else.</summary>
     private bool IsReadyForCharge(BattleFigure figure) =>
         _squadOfFigure[figure.Id].Unit.Braces && figure.IsAlive && figure.Victim < 0 && figure.StandingMs >= _rules.Charge.BraceMs;

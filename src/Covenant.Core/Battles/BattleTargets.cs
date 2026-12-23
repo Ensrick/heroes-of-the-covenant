@@ -200,7 +200,7 @@ internal sealed class BattleTargets
 
     /// <summary>Whether somebody can stay out of the reach of a squad for as long as they like, and means to do that.</summary>
     private bool KeepsAway(BattleSquad enemy, BattleSquad squad) =>
-        (long)enemy.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster && !_looks[enemy.Index].IsHeld && (_looks[enemy.Index].Shoots || enemy.Quarry != squad.Index);
+        (long)enemy.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster && !_looks[enemy.Index].IsHeld && (_looks[enemy.Index].Shoots || !Battle.IsComingFor(enemy, squad));
 
     /// <summary>Shooters only stop to shoot.</summary>
     private static bool Stands(BattleSquad squad, bool shoots) => !shoots && squad.FigureList.TrueForAll(figure => !figure.IsAlive || figure.StandingMs >= StandingMs);
