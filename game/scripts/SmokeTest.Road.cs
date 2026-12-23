@@ -1,0 +1,147 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+using Godot;
+
+namespace Covenant.Game;
+
+internal sealed partial class SmokeTest
+{
+    /// <summary>
+    /// The army of the player goes to mercenaries on the road and hires all of them there. Then it goes after a merchant who
+    /// does not wait, and buys from them.
+    /// </summary>
+    /// <param name="pictures">What the names of the pictures begin with.</param>
+    private async Task DealOnTheRoad(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        CampaignState state = campaign.State;
+        Player player = state.Players[session.HumanPlayer];
+        Army army = session.HumanArmies.Single();
+        Traveller band = state.Travellers.First(traveller => traveller.Kind == TravellerKind.Mercenaries);
+        Traveller merchant = state.Travellers.First(traveller => traveller.Kind == TravellerKind.Merchant && traveller.Artifact is not null);
+        GridPoint road = await FindARoad(session, army);
+        Arrange(session, () =>
+        {
+            player.Gold = 2000;
+            (band.Goal, band.Position, band.Until) = (null, road, state.Turn + 5);
+            band.Squads.Clear();
+            band.Squads.AddRange(((string[])["base:bandit", "base:goblin", "base:wolf-rider"]).Select(unit => Squad.Fresh(session.Content, state.TakeId(), unit, level: 2)));
+        });
+
+        // From afar, the map says who they are and what it takes.
+        await ClickOnTravellers(road);
+        Check(!main.Dialog.Visible && main.Message == "Mercenaries are there." && main.World.Answer is { Title: "Too far away to deal with them", Detail: "Right-click to send the army there" },
+            $"a click from afar says why nobody can be hired, not \"{main.Message}\" and \"{main.World.Answer}\"");
+        await Photograph(pictures + "road-far");
+
+        // The first right-click shows the way, and the second one goes there.
+        await ClickOnTravellers(road, MouseButton.Right);
+        Check(main.World.Plan?.Path.Destination == road && main.World.GoalNote is not null, "a right-click on them shows the way");
+        await ClickOnTravellers(road, MouseButton.Right);
+        await WaitUntil(() => main.Dialog.Visible);
+        Squad rider = band.Squads[2];
+        int price = campaign.WorthOf(rider);
+        Check(SaidInDialog("Travellers on the road") && ButtonNamed("Wolf Rider, level 2").Text.Contains($"\n{price} gold, ", StringComparison.Ordinal)
+            && WordsInDialog().Any(words => words.Contains("Mercenaries are here: Bandit, Goblin, Wolf Rider. They go on when your turn ends.", StringComparison.Ordinal)),
+            $"whoever comes to them sees who can be hired, not \"{string.Join(" | ", WordsInDialog())}\"");
+        await Photograph(pictures + "road-mercenaries");
+
+        // The window opens again as long as somebody is left.
+        await Choose("Wolf Rider, level 2");
+        Check(player.Gold == 2000 - price && army.Squads.Contains(rider) && band.Squads.Count == 2 && main.Message == "Hired: Wolf Rider.", $"a mercenary joins the army on the road, not \"{main.Message}\"");
+        Check(main.Dialog.Visible && !ButtonsNamed("Wolf Rider, level 2").Any() && ButtonNamed("Goblin, level 2").IsVisibleInTree(), "the others can still be hired");
+        await Choose("Back");
+        CheckNewsInTheList("Mercenaries on the road", "Beside your lord's army");
+        await Photograph(pictures + "road-beside");
+
+        // Whoever has too little gold, or no room, reads why.
+        Arrange(session, () => player.Gold = 5);
+        await ClickOnTravellers(band.Position);
+        Check(ButtonNamed("Bandit, level 2").Disabled && ButtonNamed("Goblin, level 2").Disabled, "nobody comes along without gold");
+        await Photograph(pictures + "road-too-dear");
+        await Press(Key.Escape);
+        int before = army.Squads.Count;
+        Arrange(session, () =>
+        {
+            player.Gold = 2000;
+            while (campaign.HasRoom(army))
+            {
+                army.Squads.Add(Squad.Fresh(session.Content, state.TakeId(), "base:light-infantry", level: 1));
+            }
+        });
+        await ClickOnTravellers(band.Position, MouseButton.Right);
+        Check(ButtonNamed("Bandit, level 2").Disabled && WordsInDialog().Any(words => words.Contains("There is no room for anyone else in this army.", StringComparison.Ordinal)),
+            $"the window says that the army is full, not \"{string.Join(" | ", WordsInDialog())}\"");
+        await Press(Key.Escape);
+        Arrange(session, () => army.Squads.RemoveRange(before, army.Squads.Count - before));
+
+        // Nobody is left of them in the end, and others come from far away.
+        await Pick("Mercenaries on the road");
+        await Choose("Bandit, level 2");
+        await Choose("Goblin, level 2");
+        Check(!main.Dialog.Visible && army.Squads.Count == before + 2 && band.Position != road && session.View.TravellersWith(army).Count == 0, "with the last one the whole band has joined");
+
+        await GoAfterAMerchant(session, army, merchant, pictures);
+    }
+
+    /// <summary>The army is too tired to reach the merchant in this turn. The merchant walks on, the goal goes along, and they meet.</summary>
+    private async Task GoAfterAMerchant(GameSession session, Army army, Traveller merchant, string pictures)
+    {
+        CampaignState state = session.Truth.State;
+        Player player = state.Players[session.HumanPlayer];
+        ArtifactDef artifact = session.Content.Artifacts[merchant.Artifact!];
+        GridPoint road = await FindARoad(session, army);
+        Kit axes = new(2, WeaponShape.Axe, Grip.BothHands);
+        Arrange(session, () =>
+        {
+            army.Squads.ForEach(squad => squad.Movement = 0);
+            (merchant.Host, merchant.Goal, merchant.Position, merchant.Until) = (session.HumanPlayer, session.HumanPlaces.Single().Id, road, state.Turn + 3);
+            merchant.Sets.Clear();
+            merchant.Sets.Add(axes);
+        });
+        await ClickOnTravellers(road, MouseButton.Right);
+        await ClickOnTravellers(road, MouseButton.Right);
+        Check(!main.Dialog.Visible && main.World.Plan?.Path.Destination == road && main.World.IsUnderWay, "the way to them stays marked when it is too long for this turn");
+        await Photograph(pictures + "road-goal");
+        for (int turn = 0; turn < 9 && !main.Dialog.Visible; turn++)
+        {
+            await Press(Key.Enter);
+            await WaitUntil(() => main.IsPlayersTurn || main.Dialog.Visible);
+            Check(main.Dialog.Visible || main.World.Plan?.Path.Destination == merchant.Position, $"the goal goes along with the merchant to {merchant.Position}, and is not at {main.World.Plan?.Path.Destination}");
+        }
+
+        Check(SaidInDialog("Travellers on the road") && session.View.TravellersWith(army).Count > 0 && merchant.Position != road, "the army catches up with the merchant, who has gone on, and the window opens by itself");
+        Check(ButtonNamed(artifact.Name).TooltipText.EndsWith("A champion in your army here takes it", StringComparison.Ordinal), "it says who takes an artifact on the road");
+        await Photograph(pictures + "road-merchant");
+        int gold = player.Gold;
+        await Choose(artifact.Name);
+        Check(player.Gold == gold - artifact.Price && state.Artifacts.Single(bought => bought.Id == artifact.Id).Bearer == player.Lord && main.Message == $"Bought: {artifact.Name}. A champion of the army here carries it now.",
+            $"a champion of the army takes the artifact at once, not \"{main.Message}\"");
+        await Choose("Weapons and armour, +2");
+        Check(session.View.NewSetsOf(session.HumanPlayer).Single().Set == axes && merchant.Sets.Count == 0, "the merchant sells weapons on the road, too");
+        await Choose($"Better trade for {session.Content.Rules.Travellers.TradeTurns} turns");
+        Check(player.TradeDeal == session.Content.Rules.Travellers.TradeTurns && main.Dialog.Visible, "and better trade");
+        await Choose("Back");
+        await Photograph(pictures + "road-bought");
+    }
+
+    /// <summary>A tile without a place nearby that an army reaches in one turn, but not in one or two steps.</summary>
+    private async Task<GridPoint> FindARoad(GameSession session, Army army)
+    {
+        Torus grid = session.Truth.Map.Grid;
+        return (await OpenTilesNear(session.Truth, army.Position)).First(tile => grid.StepsBetween(tile, army.Position) > 2
+            && !session.Truth.State.Sites.Exists(site => grid.StepsBetween(site.Position, tile) <= 1)
+            && session.View.PlanTravel(army, tile) is { } plan && plan.Path.TotalCost <= session.View.FullMovement(army.Squads));
+    }
+
+    private async Task ClickOnTravellers(GridPoint tile, MouseButton with = MouseButton.Left)
+    {
+        await LookAt(tile);
+        await Click(main.World.TravellerOnScreen(tile), with);
+        await WaitUntil(() => !main.IsArriving);
+    }
+}

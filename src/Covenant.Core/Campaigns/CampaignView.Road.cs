@@ -28,6 +28,9 @@ public partial class CampaignView
     /// <summary>The merchants from whom an army can buy on the road.</summary>
     public IReadOnlyList<Traveller> MerchantsWith(Army army) => [.. TravellersWith(army).Where(traveller => traveller.Kind == TravellerKind.Merchant)];
 
+    /// <summary>What <see cref="NetIncomeOf(int)"/> of a player would be if one more squad had joined an army on the road.</summary>
+    public int NetIncomeWith(int player, Squad joining) => RealmOf(player, TradeRulesOf(player), NeedsOf(player) + NeedsOf(player, joining)).Net;
+
     /// <summary>Whether another squad fits into an army.</summary>
     public bool HasRoom(Army army) => army.Squads.Count < Content.Rules.ArmyMaximumSquads;
 

@@ -35,6 +35,8 @@ internal sealed partial class SmokeTest
                 (guest.Host, guest.Site, guest.Goal, guest.Position, guest.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, state.Turn + 3);
             }
 
+            merchant.Sets.Clear();
+            band.Squads.Clear();
             merchant.Sets.AddRange([great, new Kit(2, WeaponShape.Spear, Grip.Shield)]);
             band.Squads.AddRange(((string[])["base:bandit", "base:goblin", "base:wolf-rider"]).Select(unit => Squad.Fresh(session.Content, state.TakeId(), unit, level: 1)));
         });

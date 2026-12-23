@@ -517,6 +517,7 @@ public partial class Main : Node
         _place = session.HumanPlaces.FirstOrDefault()?.Id;
         _isPaid = true;
         _goals.Clear();
+        _sought.Clear();
         _news.Clear();
         _arrivals.Clear();
         _heard.Clear();
@@ -636,6 +637,7 @@ public partial class Main : Node
         }
         else
         {
+            int? met = _isNewTurn ? FollowTravellers() : null;
             if (Selected is { } army)
             {
                 _world.Show(army.Position);
@@ -661,6 +663,10 @@ public partial class Main : Node
 
             Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}" : string.Join(' ', [$"Turn {state.Turn}.", .. news.Select(item => item.Sentence)]));
             RefreshTurnList();
+            if (met is { } arrived)
+            {
+                Meet(_session.View.FindArmy(arrived)!, isFollowed: false);
+            }
         }
     }
 
@@ -788,6 +794,7 @@ public partial class Main : Node
         _world.Plan = null;
         _world.Pointed = _world.Pointed == tile ? null : _world.Pointed;
         string found = string.Empty;
+        bool isSelected = Selected?.Position == tile;
         if (view.ArmyAt(tile) is { } army)
         {
             if (army.Owner == _session.HumanPlayer)
@@ -803,6 +810,7 @@ public partial class Main : Node
         }
 
         Say($"{found} {EffectText.PassersThere(view.TravellersOn(tile))}".Trim());
+        LookAtTravellers(tile, hasSelected: !isSelected && Selected?.Position == tile);
     }
 
     /// <summary>A right click shows the way of the selected army. A second one on the same tile sends it there.</summary>
@@ -811,6 +819,10 @@ public partial class Main : Node
         if (Selected is not { } army)
         {
             Say(_session.HumanArmies.Any() ? "Select an army first: click it, or press Tab." : string.Empty);
+        }
+        else if (_session.View.TravellersWith(army).Any(traveller => traveller.Position == tile) && (tile == army.Position || _session.View.ArmyAt(tile) is null))
+        {
+            AskOnTheRoad(army.Id);
         }
         else if (tile == army.Position)
         {
@@ -1266,20 +1278,23 @@ public partial class Main : Node
     /// </summary>
     private void AskAboutTravellers()
     {
-        if (Place is not { } place || _isWatching)
+        if (Place is { } place && !_isWatching)
         {
-            return;
+            DealWith(MeetingAt(place));
         }
+    }
 
+    private void DealWith(Meeting meeting)
+    {
         const int LettersOnWares = 32;
         PlayerView campaign = _session.View;
         int player = _session.HumanPlayer;
         int gold = campaign.State.Players[player].Gold;
         int deal = campaign.State.Players[player].TradeDeal;
         TravellerRules rules = _session.Content.Rules.Travellers;
-        bool hasRoom = campaign.CanGatherAt(place);
-        Squad[] mercenaries = [.. campaign.MercenariesAt(place)];
-        Traveller[] merchants = [.. campaign.MerchantsAt(place)];
+        bool hasRoom = meeting.NoRoom.Length == 0;
+        Squad[] mercenaries = [.. meeting.Mercenaries];
+        Traveller[] merchants = [.. meeting.Merchants];
         List<Choice> wares = [.. merchants.Select(merchant => merchant.Artifact).OfType<string>().Select(id => _session.Content.Artifacts[id]).Select(Sell)];
         if (merchants.Length > 0)
         {
@@ -1287,67 +1302,68 @@ public partial class Main : Node
                 ? new Choice($"Better trade\nfor {deal} more {(deal == 1 ? "turn" : "turns")}", null, "You trade at better prices already.", Look: ChoiceState.NotNow)
                 : new Choice(
                     $"Better trade for {rules.TradeTurns} turns\n{rules.TradePrice} gold, {Change(campaign.NetIncomeWithDeal(player))} per turn\nYour goods bring more gold",
-                    rules.TradePrice > gold ? null : () => BuyTrade(place),
+                    rules.TradePrice > gold ? null : () => BuyTrade(meeting),
                     $"Whatever goods are left over bring more gold, and what is missing costs less: the first {rules.Trade.SurplusStep} left over and the first {rules.Trade.ShortageStep} missing are worth a gold piece each. Food is always worth {rules.Trade.FoodPrice / 100}% of that.",
                     Look: ChoiceState.NotNow,
                     IsTooDear: rules.TradePrice > gold));
         }
 
         _dialog.Ask(
-            $"Travellers: {place.Name}",
-            $"You have {EffectText.Gold(gold)} gold. " + string.Join(' ', EffectText.Travellers(_session.Content, campaign.TravellersAt(place)))
-                + (mercenaries.Length > 0 && !hasRoom ? " There is no room for anyone else here." : string.Empty)
-                + (AboutSmiths(place) is { Length: > 0 } smiths ? $" {smiths}." : string.Empty),
+            meeting.Title,
+            $"You have {EffectText.Gold(gold)} gold. " + string.Join(' ', EffectText.Travellers(_session.Content, meeting.Travellers))
+                + (mercenaries.Length > 0 && !hasRoom ? $" {meeting.NoRoom}" : string.Empty)
+                + (meeting.About.Length > 0 ? $" {meeting.About}" : string.Empty),
             Nothing,
-            [.. ((Choice[][])[[.. mercenaries.Select(Hire)], [.. wares], [.. SetsForSale(place)]]).Where(column => column.Length > 0)],
+            [.. ((Choice[][])[[.. mercenaries.Select(Hire)], [.. wares], [.. SetsForSale(meeting)]]).Where(column => column.Length > 0)],
             ("Back", Nothing));
 
         Choice Hire(Squad squad)
         {
             UnitDef unit = _session.Content.Units[squad.Unit];
-            (int price, int change) = (campaign.WorthOf(squad), ChangeOnTheMarch(campaign.NetIncomeOnTheMarch(place, squad)));
+            (int onTheMarch, int now) = meeting.Income(squad);
+            (int price, int change) = (campaign.WorthOf(squad), ChangeOnTheMarch(onTheMarch));
             return new Choice(
                 $"{unit.Name}, level {squad.Level}\n{PriceAndUpkeep(price, change)}\n{UnitText.GoodForInLines(_session.Content, unit)}",
-                price > gold || !hasRoom ? null : () => HireMercenary(place, squad),
-                Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + "\nTakes no follower. Joins the army here, or forms a new one" + AboutUpkeep(change, campaign.NetIncomeOf(place, squad)),
+                price > gold || !hasRoom ? null : () => HireMercenary(meeting, squad),
+                Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + $"\nTakes no follower. {meeting.Joins.Squad}" + AboutUpkeep(change, now),
                 PersonOf(unit),
                 IsTooDear: price > gold);
         }
 
         Choice Sell(ArtifactDef artifact) =>
-            new($"{artifact.Name}\n{artifact.Price} gold\n{Capitalized(Widgets.Wrapped(EffectText.EffectOf(artifact), LettersOnWares))}", artifact.Price > gold ? null : () => BuyArtifact(place, artifact),
-                $"{EffectText.Describe(artifact)}\nWaits here for a champion of yours", Look: ChoiceState.NotNow, IsTooDear: artifact.Price > gold);
+            new($"{artifact.Name}\n{artifact.Price} gold\n{Capitalized(Widgets.Wrapped(EffectText.EffectOf(artifact), LettersOnWares))}{(meeting.NoBearer.Length > 0 ? $"\n{meeting.NoBearer}" : string.Empty)}",
+                artifact.Price > gold || meeting.NoBearer.Length > 0 ? null : () => BuyArtifact(meeting, artifact), $"{EffectText.Describe(artifact)}\n{meeting.Joins.Artifact}", Look: ChoiceState.NotNow, IsTooDear: artifact.Price > gold);
     }
 
-    private void HireMercenary(Site place, Squad squad)
+    private void HireMercenary(Meeting meeting, Squad squad)
     {
-        CommandResult result = _session.Execute(new HireMercenary(place.Id, squad.Id));
+        CommandResult result = _session.Execute(meeting.Hire(squad));
         if (result.IsDone)
         {
             Selected = _session.View.FindArmy(result.Events.OfType<MercenaryHired>().Single().Army);
         }
 
-        Say(result.IsDone ? $"Hired at {place.Name}: {_session.Content.Units[squad.Unit].Name}." : Text(result.Refusal!));
+        Say(result.IsDone ? $"Hired: {_session.Content.Units[squad.Unit].Name}." : Text(result.Refusal!));
         RefreshStatus();
-        SeeWhatHappened();
+        SeeWhatHappened(meeting.Again);
     }
 
-    private void BuyArtifact(Site place, ArtifactDef artifact)
+    private void BuyArtifact(Meeting meeting, ArtifactDef artifact)
     {
-        CommandResult result = _session.Execute(new BuyArtifact(place.Id, artifact.Id));
+        CommandResult result = _session.Execute(meeting.BuyArtifact(artifact));
         Say(!result.IsDone ? Text(result.Refusal!)
             : result.Events.OfType<ArtifactTaken>().Any() ? $"Bought: {artifact.Name}. A champion of the army here carries it now."
-            : $"Bought: {artifact.Name}. It waits at {place.Name} until a champion of yours comes.");
+            : $"Bought: {artifact.Name}. It waits here until a champion of yours comes.");
         RefreshStatus();
-        SeeWhatHappened();
+        SeeWhatHappened(meeting.Again);
     }
 
-    private void BuyTrade(Site place)
+    private void BuyTrade(Meeting meeting)
     {
-        CommandResult result = _session.Execute(new BuyTrade(place.Id));
+        CommandResult result = _session.Execute(meeting.BuyTrade);
         Say(result.Events.OfType<TradeImproved>().FirstOrDefault() is { } improved ? $"You trade at better prices for {improved.Turns} turns." : Text(result.Refusal!));
         RefreshStatus();
-        SeeWhatHappened();
+        SeeWhatHappened(meeting.Again);
     }
 
     /// <param name="show">Shows the followers again.</param>
@@ -1457,7 +1473,7 @@ public partial class Main : Node
         if (result.Refusal == TooFar && _staying.Count == 0)
         {
             // It has marched as far as it can, and goes on when the turn ends.
-            _goals[army.Id] = tile;
+            SetGoal(army.Id, tile);
             ShowGoal();
         }
 
@@ -1476,7 +1492,7 @@ public partial class Main : Node
             : string.Empty;
         if (stop.Length == 0 && _session.View.State.Pending is null && Selected.Position != tile)
         {
-            _goals[Selected.Id] = tile;
+            SetGoal(Selected.Id, tile);
             ShowGoal();
         }
 
@@ -1500,6 +1516,12 @@ public partial class Main : Node
     private void Visit(GridPoint tile, bool isNew)
     {
         PlayerView view = _session.View;
+        if (Selected is { } army && HasMet(army, tile))
+        {
+            Meet(army, isFollowed: true);
+            return;
+        }
+
         if (Selected?.Position != tile || view.SiteAt(tile) is not { } place)
         {
             return;
@@ -2109,7 +2131,14 @@ public partial class Main : Node
         }
 
         RefreshWorld();
-        SeeWhatHappened();
+        SeeWhatHappened(() =>
+        {
+            // Before those whom it has reached go on, the player can deal with them.
+            if (_session.View.FindArmy(id) is { } arrived && HasMet(arrived, goal))
+            {
+                Meet(arrived, isFollowed: false);
+            }
+        });
         return news.Length == 0 && !_dialog.Visible && !IsArriving;
     }
 
@@ -2739,6 +2768,7 @@ public partial class Main : Node
         "refusal.no-mercenary" => "These mercenaries are not here to be hired.",
         "refusal.not-for-sale" => "Nobody here sells that.",
         "refusal.no-merchant" => "No merchant is here.",
+        "refusal.no-champion-here" => "No champion in this army can carry it.",
         "refusal.has-deal" => "You trade at better prices already.",
         "refusal.set-is-gone" => "Somebody wears them already.",
         "refusal.cannot-use-set" => "They would not be better off with these.",
