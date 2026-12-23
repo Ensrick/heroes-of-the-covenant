@@ -174,8 +174,6 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         void Approach(ref float value, float goal, float perSecond) => value = Mathf.MoveToward(value, goal, perSecond * seconds);
     }
 
-    public static Vector2 TileOf(BattlePoint point) => new Vector2(point.X, point.Y) / BattlePoint.Tile;
-
     private bool IsInReach(BattleFigure victim, BattleSquad others)
     {
         long reach = squad.Unit.Melee.Reach + squad.Unit.Radius + others.Unit.Radius;

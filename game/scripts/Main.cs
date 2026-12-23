@@ -1669,6 +1669,7 @@ public partial class Main : Node
             Owners = owners,
             FreeArea = AreaBetweenBars,
             SeenArea = () => AreaBetweenBars() with { End = new Vector2(_topBar.Size.X, _battleBar.Position.Y) },
+            IsEnemyAtTheRight = FieldTurn.IsAtTheRight(WayToEnemy()),
             LandAround = LandAround,
             Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
             Houses = view.SiteAt(place)?.Houses ?? default,
@@ -1689,6 +1690,12 @@ public partial class Main : Node
         _retreat.TooltipText = _retreat.Disabled ? NoWayOut : HasGuards(side) ? GuardsAreLost : string.Empty;
         RefreshBattleBar();
         Say(BattleHint);
+
+        GridPoint WayToEnemy()
+        {
+            GridPoint attacker = view.FindArmy(view.State.Pending!.AttackingArmy)!.Position;
+            return side == Battle.Attacker ? view.Map.Grid.Delta(attacker, place) : view.Map.Grid.Delta(place, attacker);
+        }
 
         Land LandAround(int x, int y)
         {

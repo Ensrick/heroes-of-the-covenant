@@ -11,9 +11,11 @@ namespace Covenant.Game;
 /// <param name="shownAt">What the map shows at a point of the field.</param>
 /// <param name="here">What the ground of the field is.</param>
 /// <param name="place">Whose people defend it, or null for a fight in the open.</param>
-/// <param name="gate">Where the way from the place meets the field.</param>
+/// <param name="gate">Where the way from the place meets the field. That is always at the edge at the upper right, or at the end of it.</param>
+/// <param name="attackers">Where those start who have come from elsewhere, see <see cref="FieldTurn.EndOf"/>.</param>
+/// <param name="shown">Where a tile of this field is shown.</param>
 /// <param name="seed">Any number. Two places of the same kind look different.</param>
-internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector2, Land> shownAt, Land here, PlaceShape? place, Vector2 gate, uint seed)
+internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector2, Land> shownAt, Land here, PlaceShape? place, Vector2 gate, Vector2I attackers, Func<Vector2, Vector2> shown, uint seed)
 {
     private static readonly Color Earth = new("8a7352");
     private static readonly Color Mud = new("6b5a44");
@@ -40,6 +42,12 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
 
     /// <summary>The middle of the field, a little nearer to the place. Most fights take place around it.</summary>
     private Vector2 Heart => whole.GetCenter() + new Vector2(whole.Size.X * 0.04f, 0);
+
+    /// <summary>
+    /// The field for which the things that belong to a place were laid out. On a larger or smaller one they lie farther from each
+    /// other or closer together, and tilled land is larger or smaller too.
+    /// </summary>
+    private static readonly Vector2 Usual = new(40, 26);
 
     /// <summary>Whether flowers grow there. Where beasts, soldiers or miners live, they do not.</summary>
     private bool IsKind => place is not (PlaceShape.Cave or PlaceShape.Mine or PlaceShape.Camp or PlaceShape.Fort);
@@ -146,7 +154,7 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
     {
         (float from, float to) = (Part(seed, 1), Part(seed, 2));
         Way(
-            [new(whole.Position.X - 1, whole.Size.Y * (0.2f + (0.6f * from))), Heart + new Vector2(-6, (6 * to) - 3), Heart + new Vector2(5, 3 - (6 * from)), new(whole.End.X + 1, whole.Size.Y * (0.2f + (0.6f * to)))],
+            [new(whole.Position.X - 1, whole.Size.Y * (0.2f + (0.6f * from))), Near(-6, (6 * to) - 3), Near(5, 3 - (6 * from)), new(whole.End.X + 1, whole.Size.Y * (0.2f + (0.6f * to)))],
             0.42f, Earth.Lerp(here.Color, 0.3f), hasRuts: false);
     }
 
@@ -155,29 +163,30 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
     private void BeforeTheTown()
     {
         // The road from the gate leads down to where the others came from.
-        float end = whole.Size.Y * (0.42f + (0.3f * Part(seed, 1)));
-        Vector2[] road = [gate + new Vector2(0, -1), gate + new Vector2(0, 4), Heart + new Vector2(2.5f, -2), Heart + new Vector2(-6, (end - Heart.Y) * 0.5f), new(whole.Position.X - 1, end)];
+        Vector2 end = Exit(0.42f + (0.3f * Part(seed, 1)));
+        Vector2[] road = [gate + new Vector2(0, -1), gate + new Vector2(0, 4), Down(-2.5f, -2), Down(6, 0).Lerp(end, 0.2f), end];
         Worn(Heart, 5.5f, 5, 31);
         Worn(gate + new Vector2(0, 3), 4, 4, 32);
         Way(road, 1.5f, Earth, hasRuts: true);
-        Vector2 paved = Heart + new Vector2(1, -1);
+        Vector2 paved = Near(1, -1);
+        float left = Math.Min(gate.X, paved.X) - 6;
         Paving(
-            new Rect2(gate.X - 13, whole.Position.Y, 17, 17), Cobble, new Vector2(0.72f, 0.56f),
-            at => 1.25f - (at.DistanceTo(paved) / 7.5f) + Math.Max(0, 1 - (Math.Abs(at.X - gate.X) / 2.4f)) - (0.5f * Noise(at, 33)));
+            new Rect2(left, whole.Position.Y, Math.Max(gate.X, paved.X) + 6 - left, paved.Y + 6), Cobble, new Vector2(0.72f, 0.56f),
+            at => 1.25f - (at.DistanceTo(paved) / 7.5f) + Math.Max(0, 1 - (AwayFromTheWay(at, paved) / 2.4f)) - (0.5f * Noise(at, 33)));
         bool isLeft = seed % 2 == 0;
-        Plot(new Rect2(isLeft ? 3 : 8, 1.6f, 9.5f, 4.6f), isAlongX: true, CropOf(2), 34);
-        Plot(new Rect2(isLeft ? 5 : 11, whole.End.Y - 6, 10, 4.6f), isAlongX: isLeft, CropOf(5), 35);
-        Plot(new Rect2(whole.End.X - 8.5f, isLeft ? whole.End.Y - 8 : 3, 7, 6), isAlongX: !isLeft, CropOf(7), 36);
+        Plot(Share(isLeft ? 3 : 8, 1.6f, 9.5f, 4.6f), isAlongX: true, CropOf(2), 34);
+        Plot(Share(isLeft ? 5 : 11, 20, 10, 4.6f), isAlongX: isLeft, CropOf(5), 35);
+        Plot(Share(31.5f, isLeft ? 18 : 3, 7, 6), isAlongX: !isLeft, CropOf(7), 36);
     }
 
     private void BesideTheVillage()
     {
         bool isLeft = seed % 2 == 0;
-        Plot(isLeft ? new Rect2(9, 2, 11.5f, 8.4f) : new Rect2(12, whole.End.Y - 10, 12.5f, 8), isAlongX: seed % 3 != 0, CropOf(2), 41);
-        Plot(isLeft ? new Rect2(24, whole.End.Y - 9, 11, 7) : new Rect2(5.5f, 2.4f, 12, 7), isAlongX: seed % 3 == 0, CropOf(5), 42);
-        Worn(Heart + new Vector2(1, 0), 4.2f, 5, 43);
-        Way([gate + new Vector2(0, -1), gate + new Vector2(-0.6f, 5), Heart + new Vector2(1, 0), Heart + new Vector2(-9, 2.5f), new(whole.Position.X - 1, whole.Size.Y * 0.62f)], 0.9f, Earth, hasRuts: true);
-        Way([Heart + new Vector2(1, 0), Heart + new Vector2(3.5f, 6), new(whole.End.X * (isLeft ? 0.5f : 0.78f), whole.End.Y + 1)], 0.6f, Earth, hasRuts: false);
+        Plot(isLeft ? Share(9, 2, 11.5f, 8.4f) : Share(12, 16, 12.5f, 8), isAlongX: seed % 3 != 0, CropOf(2), 41);
+        Plot(isLeft ? Share(24, 17, 11, 7) : Share(5.5f, 2.4f, 12, 7), isAlongX: seed % 3 == 0, CropOf(5), 42);
+        Worn(Near(1, 0), 4.2f, 5, 43);
+        Way([gate + new Vector2(0, -1), gate + new Vector2(-0.6f, 5), Near(1, 0), Down(9, 2.5f), Exit(0.62f)], 0.9f, Earth, hasRuts: true);
+        Way([Near(1, 0), Near(3.5f, 6), new(whole.End.X * (isLeft ? 0.5f : 0.78f), whole.End.Y + 1)], 0.6f, Earth, hasRuts: false);
     }
 
     private void FarmLand()
@@ -191,18 +200,18 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
             Plot(new Rect2(from + moved, half - (gap * 2)), isAlongX: (number + (seed % 2)) % 2 == 0, (Crop)((number + (number / 2) + seed) % 3), 50 + number);
         }
 
-        Way([gate + new Vector2(0, -1), gate + new Vector2(-1, 5), Heart + new Vector2(-1, 0.5f), new(whole.Position.X - 1, whole.GetCenter().Y + 0.5f)], 0.75f, Earth, hasRuts: true);
+        Way([gate + new Vector2(0, -1), gate + new Vector2(-1, 5), Near(-1, 0.5f), Exit(0.52f)], 0.75f, Earth, hasRuts: true);
     }
 
     private void Grazing()
     {
         // Beasts have worn the grass away where they stand together, and on the ways between.
-        Vector2 first = Heart + new Vector2(-7 + (4 * Part(seed, 1)), -3 + (5 * Part(seed, 2)));
-        Vector2 second = Heart + new Vector2(5 + (4 * Part(seed, 3)), 5 - (4 * Part(seed, 4)));
+        Vector2 first = Near(-7 + (4 * Part(seed, 1)), -3 + (5 * Part(seed, 2)));
+        Vector2 second = Near(5 + (4 * Part(seed, 3)), 5 - (4 * Part(seed, 4)));
         Worn(first, 3.6f, 6, 61);
         Worn(second, 3, 6, 62);
-        Way([gate + new Vector2(0, -1), gate + new Vector2(-2, 5), first, new(whole.Position.X - 1, first.Y + 3)], 0.6f, Earth, hasRuts: false);
-        Way([first, Heart + new Vector2(0, 1), second, new(whole.End.X * 0.8f, whole.End.Y + 1)], 0.5f, Earth, hasRuts: false);
+        Way([gate + new Vector2(0, -1), gate + new Vector2(-2, 5), first, Exit(0.6f)], 0.6f, Earth, hasRuts: false);
+        Way([first, Near(0, 1), second, new(whole.End.X * 0.8f, whole.End.Y + 1)], 0.5f, Earth, hasRuts: false);
         foreach ((Vector2 middle, int number) in ((Vector2, int)[])[(first, 63), (second, 64)])
         {
             for (int print = 0; print < 26; print++)
@@ -234,19 +243,19 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
         for (int number = 0; number < 4; number++)
         {
             uint chance = LandPainter.HashOf(number, (int)(seed % 911) + 72);
-            Net(Heart + (new Vector2(-11 + (7 * number), (number % 2 == 0 ? -5 : 5) + (3 * Part(chance, 1))) * new Vector2(1, 0.9f)), chance);
+            Net(Near(-11 + (7 * number), 0.9f * ((number % 2 == 0 ? -5 : 5) + (3 * Part(chance, 1)))), chance);
         }
 
-        Way([gate + new Vector2(0, -1), gate + new Vector2(-2, 6), Heart + new Vector2(-3, 1), new(whole.Position.X - 1, whole.Size.Y * 0.5f)], 0.7f, Sand, hasRuts: false);
+        Way([gate + new Vector2(0, -1), gate + new Vector2(-2, 6), Down(3, 1), Exit(0.5f)], 0.7f, Sand, hasRuts: false);
     }
 
     private void RowsOfVines()
     {
         bool isAlongX = seed % 2 == 0;
         float middle = whole.GetCenter().Y + ((Part(seed, 1) - 0.5f) * 4);
-        Plot(new Rect2(3, 1.5f, whole.Size.X * 0.42f, middle - 3), isAlongX, Crop.Vines, 81);
+        Plot(new Rect2(whole.Size.X * 0.07f, 1.5f, whole.Size.X * 0.42f, middle - 3), isAlongX, Crop.Vines, 81);
         Plot(new Rect2(whole.Size.X * 0.54f, 2.5f, whole.Size.X * 0.4f, middle - 4), isAlongX: !isAlongX, Crop.Vines, 82);
-        Plot(new Rect2(6, middle + 1.6f, whole.Size.X * 0.36f, whole.End.Y - middle - 3), isAlongX: !isAlongX, seed % 3 == 0 ? Crop.Nothing : Crop.Vines, 83);
+        Plot(new Rect2(whole.Size.X * 0.12f, middle + 1.6f, whole.Size.X * 0.36f, whole.End.Y - middle - 3), isAlongX: !isAlongX, seed % 3 == 0 ? Crop.Nothing : Crop.Vines, 83);
         Plot(new Rect2(whole.Size.X * 0.56f, middle + 1.2f, whole.Size.X * 0.36f, whole.End.Y - middle - 3), isAlongX, Crop.Vines, 84);
         Way([gate + new Vector2(0, -1), new(whole.Size.X * 0.5f, 6), new(whole.Size.X * 0.49f, middle - 1), new(whole.Position.X - 1, middle + 0.5f)], 0.8f, Earth, hasRuts: true);
         Way([new(whole.Size.X * 0.49f, middle - 1), new(whole.Size.X * 0.5f, whole.End.Y + 1)], 0.6f, Earth, hasRuts: false);
@@ -256,14 +265,14 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
     {
         Worn(gate + new Vector2(0, 3), 5, 6, 91);
         Worn(Heart, 4.5f, 6, 92);
-        Worn(Heart + new Vector2(-8, 4), 3, 4, 93);
-        Vector2[] line = [gate + new Vector2(0, -1), gate + new Vector2(0, 6), Heart + new Vector2(2, 1 + (4 * Part(seed, 1))), Heart + new Vector2(-7, 3), Heart + new Vector2(-9.5f, 3.4f)];
+        Worn(Near(-8, 4), 3, 4, 93);
+        Vector2[] line = [gate + new Vector2(0, -1), gate + new Vector2(0, 6), Near(2, 1 + (4 * Part(seed, 1))), Near(-7, 3), Near(-9.5f, 3.4f)];
         Way(line, 1, new Color("7d7364"), hasRuts: false);
         Rails(Curve(line));
         for (int heap = 0; heap < 5; heap++)
         {
             uint chance = LandPainter.HashOf(heap, (int)(seed % 911) + 94);
-            Vector2 at = Heart + new Vector2((Part(chance, 1) - 0.5f) * 22, (Part(chance, 2) - 0.5f) * 18);
+            Vector2 at = Near((Part(chance, 1) - 0.5f) * 22, (Part(chance, 2) - 0.5f) * 18);
             Soft(at, 1.8f, new Color(new Color("77706a"), 0.55f), chance);
             for (int stone = 0; stone < 4; stone++)
             {
@@ -275,7 +284,7 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
     private void HolyFloor()
     {
         Color stone = Marble.Lerp(here.Color, 0.16f);
-        Vector2 middle = new(gate.X - 6, whole.GetCenter().Y + ((Part(seed, 1) - 0.5f) * 4));
+        Vector2 middle = Near(0, (Part(seed, 1) - 0.5f) * 4);
         switch (seed % 3)
         {
             case 0:
@@ -316,7 +325,10 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
                 break;
         }
 
-        Paving(new Rect2(gate.X - 1.9f, whole.Position.Y, 3.8f, middle.Y + 1), stone, new Vector2(0.95f, 1.05f), at => 1.2f - (0.55f * Noise(at, 105)));
+        float from = Math.Min(gate.X, middle.X) - 1.9f;
+        Paving(
+            new Rect2(from, whole.Position.Y, Math.Max(gate.X, middle.X) + 1.9f - from, middle.Y + 1), stone, new Vector2(0.95f, 1.05f),
+            at => AwayFromTheWay(at, middle) < 1.9f ? 1.2f - (0.55f * Noise(at, 105)) : 0);
     }
 
     private void CampGround()
@@ -326,19 +338,19 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
         for (int fire = 0; fire < fires; fire++)
         {
             uint chance = LandPainter.HashOf(fire, (int)(seed % 911) + 111);
-            Vector2 at = Heart + new Vector2(7 - (8 * fire) + (3 * Part(chance, 1)), ((fire % 2 == 0 ? -1 : 1) * (2.5f + (3 * Part(chance, 2)))));
+            Vector2 at = Near(7 - (8 * fire) + (3 * Part(chance, 1)), ((fire % 2 == 0 ? -1 : 1) * (2.5f + (3 * Part(chance, 2)))));
             Worn(at, 4.2f, 9, 112 + fire);
             Way([last, (last + at) / 2 + new Vector2(1, 1), at], 0.7f, Earth, hasRuts: false);
             Ashes(at, chance);
             last = at;
         }
 
-        Way([last, new(whole.Position.X - 1, last.Y + 3)], 0.55f, Earth, hasRuts: false);
+        Way([last, Exit(0.6f)], 0.55f, Earth, hasRuts: false);
         for (int bed = 0; bed < 6; bed++)
         {
             // Where somebody has slept, the grass lies flat.
             uint chance = LandPainter.HashOf(bed, (int)(seed % 911) + 118);
-            Vector2 at = Heart + new Vector2((Part(chance, 1) - 0.5f) * 26, (Part(chance, 2) - 0.5f) * 19);
+            Vector2 at = Near((Part(chance, 1) - 0.5f) * 26, (Part(chance, 2) - 0.5f) * 19);
             Soft(at, 1.4f, new Color(Straw, 0.45f), chance);
             Straws(at, chance, 18);
         }
@@ -346,7 +358,7 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
 
     private void OldGraves()
     {
-        Vector2 middle = Heart + new Vector2(1 + (3 * Part(seed, 1)), (Part(seed, 2) - 0.5f) * 5);
+        Vector2 middle = Near(1 + (3 * Part(seed, 1)), (Part(seed, 2) - 0.5f) * 5);
         Soft(middle, 7.4f, new Color(new Color("a8a276"), 0.5f), seed);
         Soft(middle, 3.6f, new Color(new Color("6e6a50"), 0.45f), seed + 1);
         int stones = 13 + (int)(seed % 5);
@@ -377,16 +389,16 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
     {
         Worn(gate + new Vector2(0, 3), 4.6f, 6, 131);
         Worn(Heart, 4.2f, 6, 132);
-        Way([gate + new Vector2(0, -1), gate + new Vector2(-0.5f, 5), Heart + new Vector2(1, 1), Heart + new Vector2(-9, -1 + (5 * Part(seed, 1))), new(whole.Position.X - 1, whole.Size.Y * (0.35f + (0.3f * Part(seed, 2))))], 1.4f, Mud, hasRuts: true);
+        Way([gate + new Vector2(0, -1), gate + new Vector2(-0.5f, 5), Near(1, 1), Down(9, -1 + (5 * Part(seed, 1))), Exit(0.35f + (0.3f * Part(seed, 2)))], 1.4f, Mud, hasRuts: true);
         for (int plank = 0; plank < 7; plank++)
         {
             uint chance = LandPainter.HashOf(plank, (int)(seed % 911) + 133);
-            Vector2 at = Heart + new Vector2((Part(chance, 1) - 0.5f) * 24, (Part(chance, 2) - 0.5f) * 18);
+            Vector2 at = Near((Part(chance, 1) - 0.5f) * 24, (Part(chance, 2) - 0.5f) * 18);
             Plank(at, Part(chance, 3) * Mathf.Pi, 1.1f + (0.7f * Part(chance, 4)));
             Plank(at + new Vector2(0.35f, 0.2f), (Part(chance, 3) * Mathf.Pi) + 0.35f, 0.9f);
         }
 
-        Puddle(Heart + new Vector2(-5, 2.5f), 1.1f, seed);
+        Puddle(Near(-5, 2.5f), 1.1f, seed);
         Puddle(gate + new Vector2(2.6f, 6), 0.9f, seed + 5);
     }
 
@@ -396,8 +408,8 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
         Color bare = here.Color.Lerp(new Color("54483c"), 0.8f);
         Soft(gate + new Vector2(0, 1), 7.5f, new Color(bare, 0.75f), seed);
         Soft(gate + new Vector2(-2.5f, 6), 6, new Color(bare, 0.6f), seed + 1);
-        Soft(Heart + new Vector2(1, 0), 6.4f, new Color(bare, 0.5f), seed + 2);
-        Soft(Heart + new Vector2(-8, 3), 4.4f, new Color(bare, 0.4f), seed + 3);
+        Soft(Near(1, 0), 6.4f, new Color(bare, 0.5f), seed + 2);
+        Soft(Near(-8, 3), 4.4f, new Color(bare, 0.4f), seed + 3);
         for (int stone = 0; stone < 9; stone++)
         {
             uint chance = LandPainter.HashOf(stone, (int)(seed % 911) + 141);
@@ -405,11 +417,11 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
         }
 
         Bones(gate + new Vector2(-3.5f, 5.5f), seed, size: 3);
-        Bones(Heart + new Vector2(-9, 4.5f), seed + 9, size: 2.4f);
+        Bones(Near(-9, 4.5f), seed + 9, size: 2.4f);
         for (int heap = 0; heap < 3; heap++)
         {
             uint chance = LandPainter.HashOf(heap, (int)(seed % 911) + 142);
-            Vector2 at = Heart + new Vector2(8 - (7 * heap) + (2 * Part(chance, 1)), (heap % 2 == 0 ? -3.5f : 4) + (2 * Part(chance, 2)));
+            Vector2 at = Near(8 - (7 * heap) + (2 * Part(chance, 1)), (heap % 2 == 0 ? -3.5f : 4) + (2 * Part(chance, 2)));
             for (int bone = 0; bone < 5; bone++)
             {
                 Bones(at + (Vector2.FromAngle(bone * 1.3f) * (0.4f + (0.14f * bone))), LandPainter.HashOf(bone, heap + 143));
@@ -607,7 +619,32 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
         float Value(int x, int y) => LandPainter.HashOf(((int)cell.X + x) * 31, (((int)cell.Y + y) * 57) + number) % 997 / 997f;
     }
 
-    private static Vector2 View(Vector2 at) => Ground.ToView(at.X, at.Y);
+    private Vector2 View(Vector2 at) => shown(at) is var tile ? Ground.ToView(tile.X, tile.Y) : default;
+
+    /// <summary>A part of the usual field, on this one.</summary>
+    private Rect2 Share(float x, float y, float wide, float deep) => new(whole.Position + (new Vector2(x, y) / Usual * whole.Size), new Vector2(wide, deep) / Usual * whole.Size);
+
+    /// <summary>So far from the middle of the field. On a small one everything lies closer together.</summary>
+    private Vector2 Near(float x, float y) => Heart + (new Vector2(x, y) * (whole.Size / Usual).Min(Vector2.One));
+
+    /// <summary>The same, but so far towards the others, and so far to one side of the way there.</summary>
+    private Vector2 Down(float ahead, float aside)
+    {
+        Vector2 way = ((Vector2)Towards).Normalized();
+        Vector2 from = (way * ahead) - (way.Orthogonal() * aside);
+        return Near(from.X, from.Y);
+    }
+
+    /// <summary>How far a point is from the straight line between the gate and another one.</summary>
+    private float AwayFromTheWay(Vector2 at, Vector2 to) => at.DistanceTo(Geometry2D.GetClosestPointToSegment(at, gate, to));
+
+    /// <summary>Where the way from the place leaves the field, down to where the others came from.</summary>
+    /// <param name="part">From 0 to 1, along the edge.</param>
+    private Vector2 Exit(float part) => Towards.Y == 0 ? new Vector2(whole.Position.X - 1, whole.Size.Y * part)
+        : new Vector2(whole.Size.X * (Towards.X == 0 ? part : 0.7f + (0.3f * part)), whole.End.Y + 1);
+
+    /// <summary>The ways lead to the end of the others, or to the edge on the left where that is the upper end.</summary>
+    private Vector2I Towards => attackers.Y > 0 ? attackers : new Vector2I(-1, 0);
 
     /// <summary>The same colour, as far as it can be seen here.</summary>
     private Color Seen(Color color) => new(color, color.A * _clear);

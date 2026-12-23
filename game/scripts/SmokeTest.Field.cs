@@ -18,16 +18,77 @@ internal sealed partial class SmokeTest
         TerrainDef[] others = [.. lands.Where(terrain => terrain.Shape is LandShape.Trees or LandShape.Hills)];
         (string Name, PlaceShape? Place, TerrainDef Land)[] kinds =
             [.. Enum.GetValues<PlaceShape>().Select(place => ($"{place}", (PlaceShape?)place, meadow)), .. lands.Select(land => (land.Name, (PlaceShape?)null, land))];
-        List<(string Name, Brush Ground)> grounds = [];
+        List<(string Name, Vector2 Size, Brush Ground)> grounds = [];
         List<string> covered = [];
+        FieldTurn usual = TurnOf(8, FieldLayout.Sides, Battle.Attacker, isEnemyAtTheRight: true);
         foreach ((string name, PlaceShape? place, TerrainDef land) in kinds)
         {
-            BattleGround field = FieldOf(place, land, seed: 5);
-            Brush ground = field.Paint(new Color("4179c4"));
-            grounds.Add((name, ground));
-            for (int y = 0; y <= FieldSheet.Tiles.Y; y += 4)
+            Brush ground = Look(name, place, land, usual);
+            grounds.Add((name, usual.Size, ground));
+            Check(ground.Mark != FieldOf(place, land, seed: 6, usual).Paint(new Color("4179c4")).Mark, $"two battlefields of the kind {name} are not the same");
+        }
+
+        // Wherever the defenders start, on the smallest fields and on large ones.
+        (string Name, FieldLayout Layout, int Side, bool IsRight)[] ways =
+        [
+            ("Attack to the right", FieldLayout.Sides, Battle.Attacker, true),
+            ("Attack to the left", FieldLayout.Sides, Battle.Attacker, false),
+            ("Attack straight ahead", FieldLayout.Corners, Battle.Attacker, false),
+            ("Defence to the right", FieldLayout.Sides, Battle.Defender, true),
+            ("Defence to the left", FieldLayout.Sides, Battle.Defender, false),
+            ("Defence straight ahead", FieldLayout.Corners, Battle.Defender, false),
+        ];
+        foreach (PlaceShape place in Enum.GetValues<PlaceShape>())
+        {
+            foreach ((string name, FieldLayout layout, int side, bool isRight) in ways)
             {
-                for (int x = 0; x <= FieldSheet.Tiles.X; x += 4)
+                Look($"{place}, 1 squad, {name}", place, meadow, TurnOf(1, layout, side, isRight));
+                Look($"{place}, 30 squads, {name}", place, meadow, TurnOf(30, layout, side, isRight));
+            }
+        }
+
+        // Where the last picture has room, it shows that two places of a kind look different.
+        foreach (PlaceShape place in (PlaceShape[])[PlaceShape.Temple, PlaceShape.Village, PlaceShape.Castle, PlaceShape.Cave, PlaceShape.Fort])
+        {
+            if (grounds.Count % FieldSheet.OnOne != 0)
+            {
+                grounds.Add(($"{place}, another one", usual.Size, FieldOf(place, meadow, seed: 7, usual).Paint(new Color("4179c4"))));
+            }
+        }
+
+        Check(covered.Count == 0, $"nothing beside a field covers any of its tiles, as in {string.Join("; ", covered)}");
+        Check(grounds[0].Ground.Mark == FieldOf(kinds[0].Place, kinds[0].Land, seed: 5, usual).Paint(new Color("4179c4")).Mark, "but the same battlefield always is");
+        foreach ((int number, (string Name, Vector2 Size, Brush Ground)[] some) in grounds.Chunk(FieldSheet.OnOne).Index())
+        {
+            await PhotographFields($"battlefields-{number + 1}", some);
+        }
+
+        foreach ((PlaceShape place, int squads) in ((PlaceShape, int)[])[(PlaceShape.Town, 8), (PlaceShape.Village, 2)])
+        {
+            await PhotographFields($"battlefields-{place}-from-everywhere".ToLowerInvariant(), [.. ways.Select(way =>
+            {
+                FieldTurn turn = TurnOf(squads, way.Layout, way.Side, way.IsRight);
+                return (way.Name, turn.Size, FieldOf(place, meadow, seed: 5, turn).Paint(new Color("4179c4")));
+            })]);
+        }
+
+        async Task PhotographFields(string name, (string Name, Vector2 Size, Brush Ground)[] fields)
+        {
+            CanvasLayer above = new() { Layer = 100 };
+            above.AddChild(new FieldSheet(fields));
+            main.AddChild(above);
+            await Photograph(name);
+            above.QueueFree();
+        }
+
+        // A battlefield, after a search for whatever covers it.
+        Brush Look(string name, PlaceShape? place, TerrainDef land, FieldTurn turn)
+        {
+            BattleGround field = FieldOf(place, land, seed: 5, turn);
+            Brush ground = field.Paint(new Color("4179c4"));
+            for (int y = 0; y <= turn.Size.Y; y += 4)
+            {
+                for (int x = 0; x <= turn.Size.X; x += 4)
                 {
                     if (ground.Covers(Ground.ToView(x, y), field.Standing))
                     {
@@ -36,36 +97,22 @@ internal sealed partial class SmokeTest
                 }
             }
 
-            Check(ground.Mark != FieldOf(place, land, seed: 6).Paint(new Color("4179c4")).Mark, $"two battlefields of the kind {name} are not the same");
+            return ground;
         }
 
-        // Where the last picture has room, it shows that two places of a kind look different.
-        foreach (PlaceShape place in (PlaceShape[])[PlaceShape.Temple, PlaceShape.Village, PlaceShape.Castle, PlaceShape.Cave, PlaceShape.Fort])
+        static FieldTurn TurnOf(int squads, FieldLayout layout, int side, bool isEnemyAtTheRight)
         {
-            if (grounds.Count % FieldSheet.OnOne != 0)
-            {
-                grounds.Add(($"{place}, another one", FieldOf(place, meadow, seed: 7).Paint(new Color("4179c4"))));
-            }
-        }
-
-        Check(covered.Count == 0, $"nothing beside a field covers any of its tiles, as in {string.Join("; ", covered)}");
-        Check(grounds[0].Ground.Mark == FieldOf(kinds[0].Place, kinds[0].Land, seed: 5).Paint(new Color("4179c4")).Mark, "but the same battlefield always is");
-        foreach ((int number, (string Name, Brush Ground)[] some) in grounds.Chunk(FieldSheet.OnOne).Index())
-        {
-            CanvasLayer above = new() { Layer = 100 };
-            above.AddChild(new FieldSheet(some));
-            main.AddChild(above);
-            await Photograph($"battlefields-{number + 1}");
-            above.QueueFree();
+            GridPoint size = Formation.SizeFor(squads, layout);
+            return new FieldTurn(new Arena(size.X, size.Y, layout: layout), side, isEnemyAtTheRight);
         }
 
         // A piece of land of one kind, with some woods and hills farther away.
-        BattleGround FieldOf(PlaceShape? place, TerrainDef land, int seed) => new((int)FieldSheet.Tiles.X, (int)FieldSheet.Tiles.Y, (x, y) =>
+        BattleGround FieldOf(PlaceShape? place, TerrainDef land, int seed, FieldTurn turn) => new(turn.Size, (x, y) =>
         {
             uint chance = LandPainter.HashOf(x + (seed * 1000), y);
             TerrainDef there = Math.Abs(x) + Math.Abs(y) > 3 && chance % 6 == 0 && others.Length > 0 ? others[chance / 6 % others.Length] : land;
             return new Land(new Color(there.Color), there.Shape, chance);
-        }, place, (HouseShape)(seed % 3));
+        }, place, (HouseShape)(seed % 3), turn.EndOf(Battle.Defender));
     }
 
     /// <summary>
@@ -127,12 +174,10 @@ internal sealed partial class SmokeTest
         CampaignState state = session.Truth.State;
         List<Squad> army = session.HumanArmies.Single().Squads;
         List<Squad> guards = session.Truth.SiteAt(state.Pending!.Target)!.Guards;
-        string[] units = ["base:light-infantry", "base:archer", "base:light-cavalry", "base:bandit"];
-        string[] known = [.. units.Where(session.Content.Units.ContainsKey)];
         Arrange(session, () =>
         {
-            Fill(army);
-            Fill(guards);
+            Gather(session, army, session.Content.Rules.ArmyMaximumSquads);
+            Gather(session, guards, session.Content.Rules.ArmyMaximumSquads);
         });
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
@@ -175,14 +220,6 @@ internal sealed partial class SmokeTest
         await RunUntil(view, () => view.Battle.IsOver);
         await WaitUntil(() => main.CurrentBattle is null);
         await Choose("Continue");
-
-        void Fill(List<Squad> squads)
-        {
-            while (squads.Count < session.Content.Rules.ArmyMaximumSquads)
-            {
-                squads.Add(Squad.Fresh(session.Content, state.TakeId(), known[squads.Count % known.Length], level: 1 + (squads.Count % 3)));
-            }
-        }
     }
 
     /// <summary>A banner is drawn over everybody. So a click on it means its squad, whoever stands behind it.</summary>
