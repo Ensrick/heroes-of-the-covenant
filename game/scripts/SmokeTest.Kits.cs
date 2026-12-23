@@ -28,6 +28,18 @@ internal sealed partial class SmokeTest
         }
     }
 
+    /// <summary>The window before a game says of dwarves with both hands what they carry, and the same words stand in every explanation of a squad.</summary>
+    private async Task ReadWhatTheyCarry()
+    {
+        Control infantry = Summary().Explained[1];
+        Check(infantry.TooltipText.Contains("Carries: great axes for both hands", StringComparison.Ordinal), $"one reads what the infantry carries, not \"{infantry.TooltipText}\"");
+        await RestMouseOn(infantry);
+        await Photograph("what-they-carry");
+        GameContent content = GameSession.LoadContent();
+        string line = KitText.Describe(content, content.Units["base:dwarf-skirmisher"], Summary().Faction! with { Grip = Grip.Shield });
+        Check(line == "Carries: axes, shields and throwing axes (+20 armour, -15% damage of blows)", $"and what a shield is good for, not \"{line}\"");
+    }
+
     /// <summary>A pack can have other pictures for those who fight with both hands, and one sees them as soon as somebody chooses that.</summary>
     private async Task ChooseBetweenPictures()
     {

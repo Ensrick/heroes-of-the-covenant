@@ -1764,6 +1764,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
         CheckChoices(except: string.Empty);
+        await ReadWhatTheyCarry();
         IReadOnlyList<Control> explained = Summary().Explained;
         Check(explained.Count == 5 + GameSession.LoadContent().CreaturesOf(Summary().Faction!).Count + 6, "the window shows the first army, and every creature and every spell of the faction");
         await RestMouseOn(explained[5]);
