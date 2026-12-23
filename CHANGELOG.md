@@ -225,6 +225,11 @@ and maps carry their own format versions.
   of nine to twelve. The field is as large as the armies need, with room at both wings and behind them. Before, forty
   squads had to stand on top of each other.
 - Fair Wind gives 17 armour instead of 14, because a shorter way makes its speed worth less, and Shelter 26 instead of 33.
+- At places, only so many squads of each side fight at once, and the field is only as large as they need: 4 in the
+  smallest lairs, 6 to 12 in larger ones, at hamlets, villages and temples, 20 in towns and 30 in capitals. The others
+  wait. When a squad has fallen or left, the next one of the army comes in over its own edge of the field, for both
+  sides, and joins its friends. If everybody retreats, nobody else comes in. The map and the window before a battle say
+  how many fight at once, who begins and who waits, and a line above the cards says how many still wait and who is next.
 
 ### Added
 

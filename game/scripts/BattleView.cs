@@ -259,10 +259,8 @@ public partial class BattleView : Node2D
         _turn = _orders.Turn = new FieldTurn(battle.Arena, side, IsEnemyAtTheRight);
         _previous = [.. battle.Figures.Select(figure => figure.Position)];
         _healthBefore = [.. battle.Figures.Select(figure => figure.Health)];
-        _actors = [.. battle.Figures.Select(figure => new BattleActor(
-            figure, battle.SquadOf(figure.Id), _turn.TileOf(figure.Position), _turn.FacingOf(battle.SquadOf(figure.Id).Side),
-            LookOf(battle.SquadOf(figure.Id)), PicturesOf(battle.SquadOf(figure.Id))))];
-        if (Array.Exists(_actors, actor => actor.Sprite is not null))
+        _actors = [.. battle.Figures.Select(ActorOf)];
+        if (Array.Exists(_actors, actor => actor.Sprite is not null) || HasSpritesInReserve)
         {
             _sprites = new BattleSprites();
             foreach (SpritePlayer sprite in SpritePlayers)
@@ -281,10 +279,6 @@ public partial class BattleView : Node2D
         SelectAll();
         ShowEveryone();
     }
-
-    private LookDef LookOf(BattleSquad squad) => Session.Content.LookOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), Kits.GetValueOrDefault(squad.SquadId));
-
-    private UnitPictures? PicturesOf(BattleSquad squad) => Session.Content.PicturesOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), Kits.GetValueOrDefault(squad.SquadId));
 
     public override void _Ready()
     {
@@ -672,7 +666,7 @@ public partial class BattleView : Node2D
             return;
         }
 
-        shown = shown.Merge(all);
+        shown = Opened(shown, shown.Merge(all), seconds);
         Rect2 goal = WithRoom(all);
         float needed = OwnZoom(shown) / OwnZoom(goal);
         _isClosing = needed < (_isClosing ? StopClosing : BeginToClose);
@@ -1454,6 +1448,9 @@ public partial class BattleView : Node2D
                     break;
                 case FigureDied died:
                     Sound(DeathOf(_actors[died.Figure].Look), died.Figure);
+                    break;
+                case SquadArrived arrived:
+                    Welcome(Battle.Squads[arrived.Squad]);
                     break;
                 case BattleEnded ended:
                     End(ended.Outcome);

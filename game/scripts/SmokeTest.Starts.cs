@@ -22,8 +22,8 @@ internal sealed partial class SmokeTest
         await AttackFrom("start-enemy-left", new GridPoint(-1, 1), squads: 8);
         await AttackFrom("start-enemy-straight-ahead", new GridPoint(1, 1), squads: 8);
         await AttackFrom("start-two-squads", new GridPoint(0, 1), squads: 2);
-        await AttackFrom("start-forty-squads", new GridPoint(1, -1), squads: 40);
-        await AttackFrom("start-forty-squads-straight-ahead", new GridPoint(1, 1), squads: 40);
+        await MeetInTheOpen("start-forty-squads", new GridPoint(1, -1), squads: 40);
+        await MeetInTheOpen("start-forty-squads-straight-ahead", new GridPoint(1, 1), squads: 40);
         await DefendTheCapital();
     }
 
@@ -85,6 +85,33 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => !main.IsArriving && main.Dialog.Visible);
         await Choose("Fight");
         await LookAtTheStart(picture, Battle.Attacker, way);
+    }
+
+    /// <summary>Attacks an army that stands where everybody can fight at once.</summary>
+    /// <param name="way">From one army to the other.</param>
+    /// <param name="squads">On either side.</param>
+    private async Task MeetInTheOpen(string picture, GridPoint way, int squads)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        Campaign campaign = session.Truth;
+        Army army = session.HumanArmies.Single();
+        Army rival = RivalOf(session);
+        Arrange(session, () =>
+        {
+            army.Position = campaign.Map.Grid.TilesWithin(army.Position, 12 * Torus.StraightStep).OrderBy(tile => campaign.Map.Grid.Distance(tile, army.Position))
+                .First(tile => IsOpen(tile) && campaign.Map.CanStep(tile, way) && IsOpen(campaign.Map.Grid.Offset(tile, way)));
+            rival.Position = campaign.Map.Grid.Offset(army.Position, way);
+            Gather(session, army.Squads, squads);
+            Gather(session, rival.Squads, squads);
+        });
+        await SendToArmy(rival.Position);
+        Check(campaign.State.Pending?.Target == rival.Position, $"the army at {army.Position} attacks the one at {rival.Position}, not \"{main.Message}\"");
+        await Choose("Fight");
+        await LookAtTheStart(picture, Battle.Attacker, way);
+        Check(main.CurrentBattle!.Battle.Squads.Count == 2 * squads && !main.Reserves.Ours.Visible, "in the open everybody fights at once");
+
+        bool IsOpen(GridPoint tile) => campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null;
     }
 
     /// <summary>Whoever is attacked in a place stands at the lower end too, and the place is beside the field and hides nobody.</summary>

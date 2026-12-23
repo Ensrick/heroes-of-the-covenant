@@ -9,13 +9,29 @@ internal sealed record Fighter(SquadLeft Before, Func<SquadLeft, (SquadState Sta
 
 /// <summary>One side of a battle as it was before the first blow, to compare with what is left at the end.</summary>
 /// <param name="Name">How the player calls this side.</param>
-internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter> Squads)
+/// <param name="Squads">In the order in which they fight.</param>
+/// <param name="Slots">How many of them fight at once. Null where everybody does.</param>
+internal sealed record Fighters(string Name, int Strength, IReadOnlyList<Fighter> Squads, int? Slots)
 {
     /// <summary>The most cards beside each other.</summary>
     private const int Columns = 7;
 
-    /// <summary>Who fights, before it begins.</summary>
-    public Control Show() => Show($"{Name}: strength {Strength}", Squads.Select(fighter => fighter.Show(fighter.Before)));
+    /// <summary>Whether not everybody fights from the beginning.</summary>
+    public bool HasReserve => Slots < Squads.Count;
+
+    /// <summary>Who fights, before it begins, and who waits for a slot.</summary>
+    public Control Show()
+    {
+        (SquadState, string)[] squads = [.. Squads.Select(fighter => fighter.Show(fighter.Before))];
+        if (Slots is not { } slots || !HasReserve)
+        {
+            return Show($"{Name}: strength {Strength}", squads);
+        }
+
+        VBoxContainer both = Show($"{Name}: strength {Strength}. {slots} at once, and these begin:", squads.Take(slots));
+        both.AddChild(Show("Then in this order:", squads.Skip(slots)));
+        return both;
+    }
 
     /// <summary>What has become of them. Whoever is lost lies in the dark, under a cross.</summary>
     /// <param name="left">What is left of the squads of both sides.</param>

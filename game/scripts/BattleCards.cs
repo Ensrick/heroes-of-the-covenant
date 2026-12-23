@@ -16,6 +16,9 @@ internal sealed partial class BattleCards : Control
     private readonly List<Card> _cards = [];
     private BattleView? _view;
 
+    /// <summary>How many squads of the battle, on either side, it has looked at.</summary>
+    private int _seen;
+
     /// <param name="isOurs">Whether it shows the side of the player, at the left. The others stand at the right.</param>
     public BattleCards(bool isOurs)
     {
@@ -36,7 +39,7 @@ internal sealed partial class BattleCards : Control
     /// <summary>For the test: where the cards have their numbers and signs.</summary>
     internal IEnumerable<Rect2> Signs => _cards.Select(card => card.Signs);
 
-    /// <summary>How many squads that side has brought.</summary>
+    /// <summary>How many squads that side has brought, or as many as can fight at once.</summary>
     public int Count => _cards.Count;
 
     /// <summary>Shows how the squads are now.</summary>
@@ -52,14 +55,18 @@ internal sealed partial class BattleCards : Control
             }
 
             _cards.Clear();
-            foreach (BattleSquad squad in view.Battle.Squads.Where(squad => (squad.Side == view.Side) == _isOurs))
-            {
-                Card card = new(view, squad, Describe);
-                _cards.Add(card);
-                AddChild(card);
-            }
-
+            _seen = 0;
             Show();
+        }
+
+        // More of them can come while the battle goes on. Each takes the place of somebody who has fallen or left.
+        for (; _seen < view.Battle.Squads.Count; _seen++)
+        {
+            BattleSquad squad = view.Battle.Squads[_seen];
+            if ((squad.Side == view.Side) == _isOurs)
+            {
+                Put(new Card(view, squad, Describe));
+            }
         }
 
         // The card under the mouse lies on top of its neighbours, so that all of it can be seen.
@@ -74,6 +81,22 @@ internal sealed partial class BattleCards : Control
                 MoveChild(card, place);
             }
         }
+    }
+
+    private void Put(Card card)
+    {
+        if (_cards.FindIndex(other => !other.Squad.IsActive) is >= 0 and int place)
+        {
+            RemoveChild(_cards[place]);
+            _cards[place].QueueFree();
+            _cards[place] = card;
+        }
+        else
+        {
+            _cards.Add(card);
+        }
+
+        AddChild(card);
     }
 
     /// <summary>Puts the cards at the outer end of the room that they have, one after the other, in one row or several.</summary>

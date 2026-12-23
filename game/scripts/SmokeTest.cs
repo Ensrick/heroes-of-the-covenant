@@ -108,6 +108,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightShieldsWithBothHands();
         await FightWithEverybody(string.Empty);
         await StartAtTheLowerEnd();
+        await FightInADen(string.Empty);
+        await FightForACapital(string.Empty);
         await StandAloneAgainstMany();
         await LeadByHand();
         await WaitForNobody();
@@ -146,6 +148,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await TakeOverAFastBattle();
         await Choose("Continue");
         await FightWithEverybody("large-");
+        await FightInADen("large-");
+        await FightForACapital("large-");
     }
 
     private async Task ChooseNothingYet()
