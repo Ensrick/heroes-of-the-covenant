@@ -230,6 +230,7 @@ and maps carry their own format versions.
   wait. When a squad has fallen or left, the next one of the army comes in over its own edge of the field, for both
   sides, and joins its friends. If everybody retreats, nobody else comes in. The map and the window before a battle say
   how many fight at once, who begins and who waits, and a line above the cards says how many still wait and who is next.
+  Computer players let their strongest squads stand first, and know that those who wait count for less.
 
 ### Added
 

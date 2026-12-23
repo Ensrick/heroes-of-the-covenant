@@ -158,6 +158,9 @@
   army that defended a place leaves with it if it has a way out, and is lost otherwise. Guards of the place are lost
   with it.
 - What champions do for their whole army counts from the beginning, even while they wait.
+- In the armies of computer players the strongest squads stand first. Creatures and guards keep the order in which they
+  came. How strong an army is at a place, for whoever decides whether to go there, counts those who wait
+  [for less](balance.md#where-only-some-fight-at-once).
 - Slots of each place, `slots` in `content/base/places.json`:
 
   | Place | Slots |
