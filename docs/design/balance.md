@@ -283,8 +283,8 @@ in random worlds.
 Nobody has to buy any of it. Whoever never does, `gearAfter=99` in the report of the
 [computer player](#the-computer-player), won 388 of 800 games and lost 381 against somebody who does. Prices hardly
 matter for that: when smiths asked four fifths of today, it was 377 and 391, and with half of it 379 and 393. So better
-weapons are one good use for gold among others. They are worth the most to an army with 12 squads, which has no room for
-more: if all of them have +1, that counts like half a squad more, but needs nothing every turn.
+weapons are one good use for gold among others. They are worth the most to a large army: if all of 12 squads have +1,
+that counts like half a squad more, but needs nothing every turn.
 
 ## Spells
 
@@ -771,8 +771,8 @@ none would be somewhat harder to beat, but all of them would look alike.
 Since squads come first, as below, it wants them in four of five purchases, which again makes three or four a game.
 
 New troops cost what they are worth, so a building for them only makes an army stronger once no more squads fit into it.
-Before, the computer drew lots between buildings and squads from the first turn on. 300 games in each world against
-that one, which called 3 to 4 creatures a game:
+Back then twelve were the most, and the computer still wants no more. Before, the computer drew lots between buildings
+and squads from the first turn on. 300 games in each world against that one, which called 3 to 4 creatures a game:
 
 | Until its army has this many squads, they come first | won and lost, First Steps | in random worlds | its creatures |
 |---|---|---|---|
