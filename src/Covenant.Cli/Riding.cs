@@ -47,10 +47,11 @@ internal static class Riding
     }
 
     /// <summary>
-    /// Waits with the others until the lines have met. Then the riders strike at shooters and at those who are busy with somebody
-    /// else, leave as soon as somebody strikes back at them hand to hand, and come again with a new run-up.
+    /// What somebody does who leads riders with care. They wait with the others until the lines have met, ride around the enemies
+    /// to their shooters, and strike at them. Then they fall in the backs of those who are busy. When more enemies turn on them than
+    /// they can take, they leave and come again with a new run-up.
     /// </summary>
-    public static void StrikeAndLeave(Battle battle, BattleSquad riders)
+    public static void StrikeTheWeak(Battle battle, BattleSquad riders)
     {
         bool hasBegun = battle.Squads.Any(squad => squad != riders && squad.Side == riders.Side && IsStruck(battle, squad, null));
         if (battle.Tick % LookTicks != 0 || !hasBegun)
@@ -59,19 +60,43 @@ internal static class Riding
         }
 
         BattleSquad[] enemies = Enemies(battle, riders);
-        if (IsStruck(battle, riders, squad => squad.Unit.Role != UnitRole.Missile) || (riders.Order.Kind == OrderKind.Move && riders.Figures.Any(figure => figure.IsAlive && figure.Momentum > 0)))
+        bool isLeaving = riders.Order.Kind == OrderKind.Move && enemies.Any(enemy => enemy.Quarry == riders.Index && enemy.Centre.SquaredDistanceTo(riders.Centre) < 36L * BattlePoint.Tile * BattlePoint.Tile);
+        if (isLeaving || enemies.Where(enemy => IsStruck(battle, riders, squad => squad == enemy) && enemy.Unit.Role != UnitRole.Missile).Sum(enemy => enemy.Strength) * 4 > riders.Strength * 5)
         {
             BattlePoint refuge = Around(battle, riders.Centre, 8 * BattlePoint.Tile).MaxBy(point => enemies.Min(enemy => point.SquaredDistanceTo(enemy.Centre)));
             Tell(battle, riders, riders.Order.Kind == OrderKind.Move ? riders.Order : SquadOrder.MoveTo(refuge));
             return;
         }
 
-        BattleSquad? target = enemies.Where(enemy => enemy.Unit.Role == UnitRole.Missile || IsStruck(battle, enemy, null))
-            .MinBy(enemy => enemy.Centre.SquaredDistanceTo(riders.Centre) * (enemy.Unit.Role == UnitRole.Missile ? 1 : 2));
+        BattleSquad? target = enemies.Where(enemy => enemy.Unit.Role == UnitRole.Missile).MinBy(enemy => enemy.Centre.SquaredDistanceTo(riders.Centre))
+            ?? enemies.Where(enemy => IsStruck(battle, enemy, null)).MinBy(enemy => enemy.Centre.SquaredDistanceTo(riders.Centre));
         if (target is not null)
         {
-            Tell(battle, riders, SquadOrder.AttackSquad(target.Index));
+            Tell(battle, riders, Corner(battle, riders, target, enemies) is { } corner ? SquadOrder.MoveTo(corner) : SquadOrder.AttackSquad(target.Index));
         }
+    }
+
+    /// <summary>A point above or below all enemies who fight hand to hand, beside the target. Null when nobody stands between it and the riders.</summary>
+    private static BattlePoint? Corner(Battle battle, BattleSquad riders, BattleSquad target, BattleSquad[] enemies)
+    {
+        (BattlePoint from, BattlePoint to) = (riders.Centre, target.Centre);
+        double length = Math.Max(1, Math.Sqrt(from.SquaredDistanceTo(to)));
+        BattleSquad[] fighters = [.. enemies.Where(enemy => enemy != target && enemy.Unit.Role != UnitRole.Missile)];
+        bool isBarred = fighters.Any(enemy =>
+        {
+            double along = (((double)(enemy.Centre.X - from.X) * (to.X - from.X)) + ((double)(enemy.Centre.Y - from.Y) * (to.Y - from.Y))) / length;
+            double across = (((double)(enemy.Centre.X - from.X) * (to.Y - from.Y)) - ((double)(enemy.Centre.Y - from.Y) * (to.X - from.X))) / length;
+            return along > 0 && along < length && Math.Abs(across) < 3 * BattlePoint.Tile;
+        });
+        if (!isBarred)
+        {
+            return null;
+        }
+
+        int above = fighters.Min(enemy => enemy.Centre.Y) - (4 * BattlePoint.Tile);
+        int below = fighters.Max(enemy => enemy.Centre.Y) + (4 * BattlePoint.Tile);
+        BattlePoint corner = battle.Arena.Clamp(new BattlePoint(to.X, Math.Abs(from.Y - above) + Math.Abs(to.Y - above) < Math.Abs(from.Y - below) + Math.Abs(to.Y - below) ? above : below));
+        return corner.SquaredDistanceTo(from) < 4L * BattlePoint.Tile * BattlePoint.Tile ? null : corner;
     }
 
     /// <summary>Between the closest two figures of two squads, from edge to edge.</summary>

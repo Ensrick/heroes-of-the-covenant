@@ -66,8 +66,8 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
 
         long share = HasFought(battle) ? ShareOf(battle) : long.MaxValue;
         BattleSquad[] ours = [.. battle.Squads.Where(squad => squad.Side == side && IsFighting(squad))];
-        BattleLine line = new(battle, side, ours);
-        BattleTargets? targets = choice is null && line.IsOpen ? new(battle, side, plan ?? new BattlePlan(), ours) : null;
+        BattleTargets? targets = choice is null ? new(battle, side, plan ?? new BattlePlan(), ours) : null;
+        BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true);
         foreach (BattleSquad squad in battle.Squads)
         {
             if (squad.Side != side || !IsFighting(squad))
@@ -179,7 +179,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
             return SquadOrder.Guard;
         }
 
-        if (squad.Order.Kind == OrderKind.Move && (targets is null || (squad.HasShotsLeft && !squad.FightsHandToHand)))
+        if (squad.Order.Kind == OrderKind.Move && (choice is not null || !line.IsOpen || (squad.HasShotsLeft && !squad.FightsHandToHand)))
         {
             return squad.Order;
         }

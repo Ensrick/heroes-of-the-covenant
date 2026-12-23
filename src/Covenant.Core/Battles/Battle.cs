@@ -23,7 +23,7 @@ public sealed partial class Battle
     private const int FormationSpacing = 900;
 
     /// <summary>Nobody keeps in step with others any more once an enemy is this close.</summary>
-    private const int NearRadius = 8 * BattlePoint.Tile;
+    internal const int NearRadius = 8 * BattlePoint.Tile;
 
     /// <summary>
     /// Whoever was told to attack somebody first fights those who are this close, unless the way that is left to the target is

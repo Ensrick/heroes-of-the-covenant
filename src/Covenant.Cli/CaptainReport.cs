@@ -39,6 +39,11 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
     /// <param name="Squads">How many squads that is.</param>
     private readonly record struct Ride(int Won, int Lost, int Followed, double Squads, int Seconds);
 
+    /// <param name="Lead">Leads the riders. Without it the captain does.</param>
+    /// <param name="OthersWait">Whether the rest of the army stays where it is until an enemy is near.</param>
+    /// <param name="IsThere">Whether there are any riders at all.</param>
+    private sealed record Way(string Name, Action<Battle, BattleSquad>? Lead = null, bool OthersWait = false, bool IsThere = true);
+
     public void Print(int battles, IReadOnlyList<string> options)
     {
         Stopwatch watch = Stopwatch.StartNew();
@@ -134,19 +139,27 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
     private void PrintRiders(int battles)
     {
         int pairs = Math.Max(1, battles / 2);
-        (string Name, Action<Battle, BattleSquad>? Lead)[] ways = [("led by the captain", null), ("led in circles", Riding.Circle), ("strike and leave", Riding.StrikeAndLeave), ("not there", null)];
+        Way[] ways =
+        [
+            new("led by the captain"),
+            new("in circles", Riding.Circle),
+            new("in circles, others wait", Riding.Circle, OthersWait: true),
+            new("strike the weak", Riding.StrikeTheWeak),
+            new("others wait", OthersWait: true),
+            new("not there", IsThere: false),
+        ];
         (string Name, Func<int, BattleAi> Captain)[] captains = [("go for the closest", Former), ("choose", Present)];
         int[] sizes = [4, 8];
         Console.WriteLine($"One squad of riders among 4 or 8 squads against an army that is worth as much as all of them, from {pairs * 2} battles for each number. In percent: won, lost,");
         Console.WriteLine("and what the enemies are worth who follow the riders and cannot catch them, in percent of the riders. Then how many squads that is, and how many seconds a battle takes.");
-        Console.WriteLine($"{"Captains of both sides",-24}{"riders",-18}{"",-20}" + string.Concat(sizes.Select(size => $" |{$"{size} squads",10}{"lost",6}{"follow",8}{"squads",8}{"time",6}")));
+        Console.WriteLine($"{"Captains of both sides",-24}{"riders",-18}{"",-25}" + string.Concat(sizes.Select(size => $" |{$"{size} squads",10}{"lost",6}{"follow",8}{"squads",8}{"time",6}")));
         foreach ((string captain, Func<int, BattleAi> captainOf) in captains)
         {
             foreach (UnitDef riders in _mounted.Where(unit => unit.Price < 300))
             {
-                foreach ((string way, Action<Battle, BattleSquad>? lead) in ways)
+                foreach (Way way in ways)
                 {
-                    Console.WriteLine($"{captain,-24}{riders.Name,-18}{way,-20}" + string.Concat(sizes.Select(size => Ridden(riders, size, pairs, captainOf, lead, isThere: way != "not there"))
+                    Console.WriteLine($"{captain,-24}{riders.Name,-18}{way.Name,-25}" + string.Concat(sizes.Select(size => Ridden(riders, size, pairs, captainOf, way))
                         .Select(ride => $" |{ride.Won,9}%{ride.Lost,5}%{ride.Followed,7}%{ride.Squads,8:F1}{ride.Seconds,4} s")));
                 }
             }
@@ -155,7 +168,7 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
         Console.WriteLine();
     }
 
-    private Ride Ridden(UnitDef riders, int size, int pairs, Func<int, BattleAi> captainOf, Action<Battle, BattleSquad>? lead, bool isThere)
+    private Ride Ridden(UnitDef riders, int size, int pairs, Func<int, BattleAi> captainOf, Way way)
     {
         Battle[] played = new Battle[pairs * 2];
         long[] followed = new long[played.Length];
@@ -165,21 +178,28 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
             (int pair, int swap) = Math.DivRem(number, 2);
             Rng rng = Rng.ForPurpose(3, riders.Id, (size * 100_000) + pair);
             UnitDef[] rest = [.. Enumerable.Range(0, size - 2).Select(_ => troops[rng.Next(troops.Count)])];
-            SquadSetup[] ours = Setups([.. isThere ? [riders] : Array.Empty<UnitDef>(), _champion, .. rest]);
+            SquadSetup[] ours = Setups([.. way.IsThere ? [riders] : Array.Empty<UnitDef>(), _champion, .. rest]);
             SquadSetup[] theirs = Setups([_champion, .. DrawWorth(troops, rest.Sum(unit => unit.Price) + riders.Price, rng)]);
             Battle battle = Begin(swap, ours, theirs, pair);
             BattleSquad led = battle.Squads.First(squad => squad.Side == swap);
             long worth = 0;
             int ticks = 0;
             int count = 0;
+            bool waits = way.OthersWait;
             Play(battle, swap, captainOf(swap), captainOf(1 - swap), now =>
             {
-                if (lead is not null && led.IsActive)
+                waits = waits && !now.Squads.Any(squad => squad.Side == swap && squad != led && now.IsNear(squad));
+                foreach (BattleSquad squad in now.Squads.Where(squad => waits && squad.Side == swap && squad.IsActive && squad.Order.Kind != OrderKind.Guard))
                 {
-                    lead(now, led);
+                    now.Give(new BattleCommand(swap, squad.Index, SquadOrder.Guard));
                 }
 
-                if (isThere && led.IsActive && now.Tick % Battle.TicksPerSecond == 0 && now.Squads.Any(squad => squad.Side == swap && now.IsNear(squad)))
+                if (way.Lead is not null && led.IsActive)
+                {
+                    way.Lead(now, led);
+                }
+
+                if (way.IsThere && led.IsActive && now.Tick % Battle.TicksPerSecond == 0 && now.Squads.Any(squad => squad.Side == swap && now.IsNear(squad)))
                 {
                     BattleSquad[] after = [.. now.Squads.Where(squad => squad.Side != swap && squad.IsActive && squad.Quarry == led.Index && !squad.HasShotsLeft
                         && squad.Speed * 5 / 4 < led.Speed && Riding.GapBetween(squad, led) > Touch)];

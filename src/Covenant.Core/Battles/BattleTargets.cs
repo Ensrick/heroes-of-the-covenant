@@ -106,6 +106,13 @@ internal sealed class BattleTargets
         return order;
     }
 
+    /// <summary>Whether an enemy keeps away from all who fight hand to hand and on foot.</summary>
+    public bool Teases(BattleSquad enemy)
+    {
+        BattleSquad[] foot = Array.FindAll(_ours, squad => !_looks[squad.Index].Shoots && squad.Unit.Role != UnitRole.Cavalry);
+        return foot.Length > 0 && Array.TrueForAll(foot, squad => KeepsAway(enemy, squad));
+    }
+
     private void Join(BattleSquad squad, int target, int sign)
     {
         if (_battle.Squads[target].IsActive)
@@ -302,7 +309,9 @@ internal sealed class BattleTargets
                 continue;
             }
 
-            BattleSquad? soft = _ours.Where(squad => _looks[squad.Index].Shoots && !_looks[squad.Index].IsBusy && (long)riders.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster)
+            // Whoever has set out for somebody else is no danger to them now.
+            BattleSquad? soft = _ours.Where(squad => _looks[squad.Index].Shoots && !_looks[squad.Index].IsBusy && (riders.Quarry < 0 || riders.Quarry == squad.Index)
+                    && (long)riders.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster)
                 .MinBy(squad => squad.Centre.SquaredDistanceTo(riders.Centre));
             if (soft is null || soft.Centre.SquaredDistanceTo(riders.Centre) > (long)Threat * Threat)
             {
