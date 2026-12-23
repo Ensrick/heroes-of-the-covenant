@@ -154,26 +154,27 @@ working titles.
 - Creatures differ in what they do in a fight, and cost what they are worth there, see [Balance](balance.md). The one of
   the faith should do something that the two of the culture do not. So the medieval Europeans, who have unicorns, have
   no water horses, and the Norse, who have wolves, no fire hounds.
+- [Large creatures](battles.md#large-creatures) on foot strike several enemies at once and break out of a crowd.
 
 | Culture | Summoning circle | Great circle |
 |---|---|---|
-| Celtic | Boars, who charge and then hold their own | Giants, whose rare blows throw people through the air |
-| Norse | Wolves, many and quick | Cave Trolls, slow and tough |
+| Celtic | Boars, who charge and then hold their own | Giants, whose rare swings are the widest and throw whole groups through the air |
+| Norse | Wolves, many and quick | Cave Trolls, slow and tough, who strike several at once |
 | Medieval European | Lions, few and strong | Unicorns, fast, with a hard charge |
 
 | Larger circle | Faiths of every culture | Faiths of some cultures | Why them | In a fight |
 |---|---|---|---|---|
-| Marble Guardians | Order | Celtic and medieval European: Earth, Order and Earth, Death and Order | Stone that was given a shape and a duty. With Death and Order it watches over graves | slow, heavy, hard to hurt |
+| Marble Guardians | Order | Celtic and medieval European: Earth, Order and Earth, Death and Order | Stone that was given a shape and a duty. With Death and Order it watches over graves | slow, heavy, hard to hurt, with narrow, hard swings |
 | Valkyries | | Norse: Death and Order, Order and Air | They bring the fallen to their hall with honour | hold a line and stop a charge |
 | Sun Riders | Life and Fire, Life and Order, Life and Air | Celtic and medieval European: Order and Air | The sun, its warmth, its light in the sky and its steady course | throw a few hard spears, and charge when those are gone |
-| Walking Trees | Life, Life and Earth, Life and Chaos, Earth and Water | | What grows, and what nobody keeps from growing | the slowest and the toughest |
+| Walking Trees | Life, Life and Earth, Life and Chaos, Earth and Water | | What grows, and what nobody keeps from growing | the slowest and the toughest, whose branches sweep wide |
 | Ghosts | Death, Life and Death, Death and Water | | Neither alive nor gone, and those whom the sea has kept | half of all blows go through them, and nothing throws them |
 | Skeletons | Death and Chaos, Death and Earth | | The dead called up out of the ground | eight of them, weak one by one |
 | Demons | Chaos and Fire, Order and Chaos | | Fire without a law, or bound by a contract | strong and quick, and no blow stops them |
-| Ogres | Chaos, Chaos and Earth | | Raw force | slow, and throw people around |
+| Ogres | Chaos, Chaos and Earth | | Raw force | slow, and throw several people around at once |
 | Wild Hunters | Air, Chaos and Air, Death and Air, Air and Earth | | The hunt that rides with the storm, over hills and with the dead | riders who shoot |
 | Fire Hounds | | Celtic and medieval European: Fire, Air and Fire, Death and Fire | Flames that run, with the wind or over a pyre | fast, fierce, and soon dead |
-| Fire Giants | | Norse: Fire, Air and Fire, Death and Fire, Earth and Fire | They come from a land of fire | two of them, who hit hard and fall sooner than a troll |
+| Fire Giants | | Norse: Fire, Air and Fire, Death and Fire, Earth and Fire | They come from a land of fire | two of them, who swing hard and fall sooner than a troll |
 | Living Armour | Order and Fire, Fire and Water | Celtic and medieval European: Earth and Fire. Norse: Earth, Order and Earth | What a forge makes out of ore, fire and water. In the north the best smiths live under the hills | slow, with the hardest armour, but archers can keep away from it |
 | Water Horses | | Celtic and Norse: Water, Chaos and Water, Air and Water | Rivers and waves that nobody tames | fast, ride through everybody, but bite weakly |
 | Water Spirits | Life and Water, Order and Water | Medieval European: Water, Chaos and Water, Air and Water | The soul of a spring, a river or the sea | hurt little, but throw people back or off their feet |
