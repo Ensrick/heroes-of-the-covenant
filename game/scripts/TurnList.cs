@@ -92,6 +92,9 @@ internal sealed partial class TurnList : PanelContainer
     /// <summary>The part of the screen that no other panel needs.</summary>
     public required Func<Rect2> FreeArea { get; init; }
 
+    /// <summary>How wide it is at least.</summary>
+    public float LeastWidth => RowWidth + GetThemeStylebox("panel").GetMinimumSize().X;
+
     /// <summary>Whether it makes room for something else. Afterwards it is as it was, folded or not.</summary>
     public bool IsAway
     {
