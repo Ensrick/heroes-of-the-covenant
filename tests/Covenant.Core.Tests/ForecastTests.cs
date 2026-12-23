@@ -29,7 +29,7 @@ public class ForecastTests
     [Fact]
     public void Nobody_is_sure_of_a_battle_between_equals()
     {
-        Forecast forecast = Between(4, 4).Foresee(Battle.Attacker, lord: null, seed: 1, 30);
+        Forecast forecast = Between(4, 4).Foresee(Battle.Attacker, lord: null, seed: 1, 90);
         Assert.Equal(Outlook.Open, forecast.Outlook);
         Assert.Equal(0, forecast.LordFalls);
     }

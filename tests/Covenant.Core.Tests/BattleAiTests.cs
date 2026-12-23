@@ -194,11 +194,11 @@ public class BattleAiTests
         Assert.InRange(battle.Squads.Take(2).Sum(squad => squad.Strength), 1, 200 * 2 / 3);
     }
 
-    /// <summary>Everybody goes for them, so they do not wait for the others.</summary>
+    /// <summary>Everybody goes for them, because they strike as hard as a squad. So they do not wait for the others.</summary>
     [Fact]
     public void Wounded_champions_leave_first()
     {
-        UnitDef champion = Heavy with { Id = "champion", Role = UnitRole.Champion, Figures = 1, Price = 50 };
+        UnitDef champion = Heavy with { Id = "champion", Role = UnitRole.Champion, Figures = 1, Price = 50, Melee = Heavy.Melee with { Attack = 4 * Heavy.Melee.Attack } };
         Battle battle = new(BattleTests.Rules, BattleTests.Open(), Fleeing(champion, champion, Heavy, Heavy, Heavy, Heavy), BattleTests.Setups([Heavy, Heavy, Heavy, Heavy, Heavy, Heavy]), new Rng(1));
         PlayWhile(battle, () => battle.Squads.Take(6).All(squad => squad.Order.Kind != OrderKind.Retreat));
         BattleSquad[] leaving = [.. battle.Squads.Where(squad => squad.Order.Kind == OrderKind.Retreat)];
