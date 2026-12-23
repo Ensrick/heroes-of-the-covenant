@@ -271,6 +271,23 @@ CI fails when both are more than 2% away from what they count for. It did when a
 twentieth of the squad: an army that much better than +2 leads by 6.7%. So a step costs only 3% of the squad now. The 1.3%
 were found in the same battles that check them, so another draw of armies could say something slightly different.
 
+In whole games nobody wins more or less because of smiths or temples, as far as 1600 random worlds can tell. The handicaps
+report lets one of two equal computers go without them, and in one row nothing is different at all:
+
+| The one with the handicap | Won | Lost |
+|---|---|---|
+| Nothing different | 816 | 718 |
+| Has no smiths | 824 | 717 |
+| Consecrates nothing | 823 | 715 |
+
+All rows play the same worlds, so they share the same luck, and here it favours whoever has the handicap. So a row has
+to be compared with the first one, and not with one half: otherwise it would look as if smiths and temples did harm. A
+difference of five games in a hundred would show.
+
+A computer had 1.3 squads consecrated in each of these games. When it asked a temple only on days on which its army
+stayed anyway, that was 0.4, and whoever consecrated nothing won 814 games and lost 720. So the days that it spends
+there do not show either, and it goes on asking whenever the army stands there.
+
 ## Spells
 
 The mana of a spell is the gold that one cast of it is worth. The same report measures it: two equal armies fight, and

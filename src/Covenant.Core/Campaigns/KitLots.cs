@@ -47,9 +47,9 @@ internal static class KitLots
 
     /// <summary>
     /// The squad that the smiths equip next, the dearest first, while the leading army of the player stands where they work, and
-    /// after all of them the one whose things the temple consecrates next. Everybody goes on fighting as they do. It costs the army the rest of its march, so it only begins with it when the gold
-    /// is enough for at least half of those who could get something better. If somebody has to stay anyway, every single one is
-    /// worth it.
+    /// after all of them the one whose things the temple consecrates next. Everybody goes on fighting as they do. It costs the
+    /// army the rest of its march, so it only begins with it when the gold is enough for at least half of those who could get
+    /// something better. If somebody has to stay anyway, every single one is worth it.
     /// </summary>
     /// <returns>Null when nobody can be equipped, or it is not worth the time.</returns>
     private static CampaignCommand? ChooseGear(CampaignView campaign, int player, Army leading, Site site)
