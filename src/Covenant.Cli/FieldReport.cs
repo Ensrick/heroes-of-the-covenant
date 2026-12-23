@@ -30,6 +30,7 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
         Stopwatch watch = Stopwatch.StartNew();
         PrintBeginnings(battles, sizes);
         PrintKinds(battles);
+        PrintRetreats(battles);
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
@@ -89,6 +90,46 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
         Console.WriteLine();
 
         UnitDef[] Of(UnitRole role) => [.. troops.Where(unit => unit.Role == role)];
+    }
+
+    /// <summary>Whoever loses can leave the field, if the way back is not too far and the enemy not too close.</summary>
+    private void PrintRetreats(int battles)
+    {
+        Console.WriteLine($"What is left of an army that loses and may flee, about {UsualSquads} squads and a champion against others drawn by lot, from {battles} battles for each number.");
+        Console.WriteLine("Its strength in percent, and after that how many of 100 champions live.");
+        Console.WriteLine($"{"",-26}{"sides",10}{"corners",12}");
+        foreach ((string name, int share) in new[] { ("an equal army", 100), ("half as strong", 50) })
+        {
+            (int[] sides, int[] corners) = (LeftAfter(share, battles, FieldLayout.Sides), LeftAfter(share, battles, FieldLayout.Corners));
+            Console.WriteLine($"{name,-26}{$"{sides[0]} {sides[1]}",10}{$"{corners[0]} {corners[1]}",12}");
+        }
+
+        Console.WriteLine();
+    }
+
+    /// <param name="share">What the first army costs, as a part of the second one, in percent.</param>
+    /// <returns>The health that the losers keep and how many of their champions live, both in percent.</returns>
+    private int[] LeftAfter(int share, int battles, FieldLayout layout)
+    {
+        UnitDef champion = content.Units.Values.Where(unit => unit.Role == UnitRole.Champion).MinBy(unit => unit.Id, StringComparer.Ordinal)!;
+        (long Kept, long Full, bool LivesChampion)[] losers = new (long, long, bool)[battles];
+        Parallel.For(0, battles, Threads, number =>
+        {
+            Rng rng = Rng.ForPurpose(3, "retreats", number);
+            const int Gold = UsualSquads * UsualPrice;
+            SquadSetup[][] armies = [Draw(Gold * share / 100), Draw(Gold)];
+            int first = number % 2;
+            Arena arena = ArenaFactory.Create(Rng.ForPurpose(4, "arena", number), armies.Max(army => army.Length), layout, gap);
+            Battle battle = new(content.Rules, arena, armies[first], armies[1 - first], Rng.ForPurpose(4, "battle", number));
+            BattleAi.PlayOut(battle);
+            BattleSquad[] lost = [.. battle.Squads.Where(squad => squad.Side == (battle.Outcome == BattleOutcome.AttackerWins ? Battle.Defender : Battle.Attacker))];
+            losers[number] = (
+                lost.Sum(squad => squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health))), lost.Sum(squad => (long)squad.MaximumHealth * squad.Figures.Count),
+                lost.First(squad => squad.Unit == champion).Figures.Any(figure => figure.IsAlive));
+
+            SquadSetup[] Draw(int gold) => [.. Duels.Setups([champion, .. DrawWorth(troops, gold, rng)]).Select(setup => setup with { CanFlee = true })];
+        });
+        return [(int)(losers.Sum(army => army.Kept) * 100 / losers.Sum(army => army.Full)), losers.Count(army => army.LivesChampion) * 100 / battles];
     }
 
     private double MarginOf(UnitDef[][] kinds, int battles, FieldLayout layout)

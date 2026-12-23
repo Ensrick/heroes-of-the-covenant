@@ -177,33 +177,43 @@ public class BodyTests
 
     /// <summary>
     /// Whoever is held up by friends in a fight does not gather a run on the spot. Riders who did began one charge after another
-    /// into the backs of their own side.
+    /// into the backs of their own side. So whoever charges has really ridden, and at least for half of the way that begins a charge.
     /// </summary>
     [Fact]
     public void Riders_do_not_begin_a_charge_behind_friends_who_fight()
     {
         const int Battles = 10;
+        int leastRun = FixedMath.ApplyBasisPoints(BattleTests.Riders.Charge!.RunUp, BattleTests.Rules.Charge.Least);
         UnitDef men = BattleTests.Unit("men", 6, 5000, 0, 80, 1200) with { Melee = new MeleeDef(80, 1200, 450) };
         int begun = 0;
+        int onTheSpot = 0;
         for (int seed = 1; seed <= Battles; seed++)
         {
             Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([.. Enumerable.Repeat(BattleTests.Riders, 6)]), BattleTests.Setups([men, men]), new Rng((ulong)seed));
             BattleAi attacker = new(Battle.Attacker);
             BattleAi defender = new(Battle.Defender);
+            long[] ridden = new long[battle.Figures.Count];
             while (!battle.IsOver)
             {
                 attacker.Act(battle);
                 defender.Act(battle);
                 (BattlePoint Position, bool IsCharging)[] before = [.. battle.Figures.Select(figure => (figure.Position, battle.IsCharging(figure)))];
                 battle.Step();
-                begun += battle.Figures.Count(rider => rider.IsAlive && !before[rider.Id].IsCharging && battle.IsCharging(rider)
-                    && battle.SquadOf(rider.Id).Side == Battle.Attacker
-                    && battle.Figures.Any(friend => friend.Id != rider.Id && friend.IsAlive && friend.Victim >= 0 && friend.Position == before[friend.Id].Position
-                        && battle.SquadOf(friend.Id).Side == Battle.Attacker && Distance(friend.Position, before[rider.Id].Position) < BattleTests.Riders.Radius * 9 / 5));
+                foreach (BattleFigure rider in battle.Figures.Where(figure => battle.SquadOf(figure.Id).Side == Battle.Attacker))
+                {
+                    ridden[rider.Id] = rider.Momentum == 0 ? 0 : ridden[rider.Id] + Distance(before[rider.Id].Position, rider.Position);
+                    if (rider.IsAlive && !before[rider.Id].IsCharging && battle.IsCharging(rider))
+                    {
+                        begun++;
+                        onTheSpot += ridden[rider.Id] < leastRun / 2 ? 1 : 0;
+                    }
+                }
             }
         }
 
-        Assert.InRange(begun, 0, Battles);
+        // Without the rule it was 195 of 680 charges, and with it 4 of 418.
+        Assert.True(begun > 100);
+        Assert.InRange(onTheSpot, 0, Battles);
     }
 
     /// <summary>Friends pass each other. A giant shoulders a man aside on his way, and a man walks around a giant.</summary>

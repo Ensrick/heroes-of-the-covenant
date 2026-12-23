@@ -26,7 +26,7 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>What the player sees and clicks on is what the battle means, however the field is turned.</summary>
-    private void CheckEveryTurn()
+    private static void CheckEveryTurn()
     {
         foreach ((FieldLayout layout, int side, bool isRight) in ((FieldLayout, int, bool)[])
             [(FieldLayout.Sides, 0, false), (FieldLayout.Sides, 0, true), (FieldLayout.Sides, 1, false), (FieldLayout.Sides, 1, true), (FieldLayout.Corners, 0, true), (FieldLayout.Corners, 1, false)])
