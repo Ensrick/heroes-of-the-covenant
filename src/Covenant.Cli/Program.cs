@@ -23,7 +23,8 @@ const string Usage = """
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
     covenant campaigns [games] [packs]           Let them play many, and report how often they fight and who wins.
                                                  "only=none,villages" plays only the rows that have one of these words,
-                                                 for more games in less time.
+                                                 for more games in less time. With "with:patience=20,rivalOdds=8000"
+                                                 everybody decides by these numbers. Both work for the next three, too.
     covenant handicaps [games] [packs]           The same for two players of whom one has another income, all artifacts,
                                                  or fewer buildings to choose from.
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures, their races or
@@ -329,9 +330,11 @@ static int Play(string file, string[] options)
 static int PlayMany(string[] options, Action<CampaignReport> print)
 {
     const string Only = "only=";
+    const string With = "with:";
     string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
-    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))];
-    print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words));
+    string? change = options.FirstOrDefault(option => option.StartsWith(With, StringComparison.Ordinal))?[With.Length..];
+    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal) && !option.StartsWith(With, StringComparison.Ordinal))];
+    print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words, change));
     return 0;
 }
 

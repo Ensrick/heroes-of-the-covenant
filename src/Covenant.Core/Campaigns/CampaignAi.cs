@@ -239,7 +239,11 @@ public static class CampaignAi
         if (projects.Length > 0 && !needsSquads && (dice.Chance(rules.BuildingOdds) || nobodyJoins))
         {
             Project project = projects[dice.Next(projects.Length)];
-            price = project.Building.Price;
+
+            // As long as the army is small, there has to be enough left for whoever can join in the next turn.
+            int saved = lacksCreatures || leading?.Squads.Count >= rules.SquadsFirst ? 0
+                : places.Where(site => campaign.RecruitsLeftAt(site) == 0).SelectMany(site => campaign.TroopsReadyAt(site).Where(unit => unit.Role != UnitRole.Champion).Select(unit => campaign.PriceAt(site, unit))).DefaultIfEmpty().Max();
+            price = project.Building.Price + saved;
 
             // Whatever is under way only pays once it stands, and until then nobody should count on it.
             perTurn = Math.Min(campaign.NetIncomeOf(player), campaign.NetIncomeOnceBuilt(project.Town, project.Building));
