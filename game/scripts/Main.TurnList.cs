@@ -44,7 +44,6 @@ public partial class Main
     private IEnumerable<TurnRow> Orders()
     {
         PlayerView view = _session.View;
-        int gold = view.State.Players[_session.HumanPlayer].Gold;
         foreach (Army army in _session.HumanArmies.Where(IsIdle))
         {
             yield return new TurnRow(TurnRowKind.Order, $"Move: {NameOf(army)}", "This army can still go somewhere. Press S if it should stay where it is.", () => ShowArmy(army));
@@ -52,7 +51,7 @@ public partial class Main
 
         foreach (Site site in _session.HumanPlaces)
         {
-            if (!site.HasBuilt && view.OffersAt(site).Any(building => building.Price <= gold))
+            if (CanBuildAt(site))
             {
                 yield return new TurnRow(TurnRowKind.Order, $"Build: {site.Name}", "You have the gold for a new building here. Each place builds once per turn.", () =>
                 {
@@ -61,7 +60,7 @@ public partial class Main
                 });
             }
 
-            if (view.RecruitsLeftAt(site) > 0 && view.CanGatherAt(site) && view.TroopsReadyAt(site).Any(unit => view.PriceAt(site, unit) <= gold))
+            if (CanRecruitAt(site))
             {
                 yield return new TurnRow(TurnRowKind.Order, $"Recruit: {site.Name}", "Somebody here would join you for the gold that you have.", () =>
                 {

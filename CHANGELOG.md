@@ -398,3 +398,6 @@ and maps carry their own format versions.
 - A report measures how far simple ways to lead a battle by hand get against the computer.
 - When you attack and then only wait, a line over the field warns you before the battle ends undecided, and the window
   after it says why nobody has won.
+- When an army that you have sent comes to a place, the map says so, and what can be done there. Where a merchant or
+  mercenaries stay, their window opens by itself. The list at the left tells which armies have come to a place by
+  themselves.

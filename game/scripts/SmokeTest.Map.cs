@@ -107,9 +107,9 @@ internal sealed partial class SmokeTest
         await MoveMouse(main.World.ToScreen(blocked), by: Vector2.One, held: 0);
         Check(Pointer.Shape == Input.CursorShape.Forbidden, "the mouse shows where nobody can go");
         await ClickOn(blocked, with: MouseButton.Right);
-        Check(main.World.Plan is null && main.World.Refusal?.Title == "No way there", "an order that nobody can follow is answered where it was given");
+        Check(main.World.Plan is null && main.World.Answer?.Title == "No way there", "an order that nobody can follow is answered where it was given");
         await Photograph("no-way");
-        await WaitUntil(() => main.World.Refusal is null);
+        await WaitUntil(() => main.World.Answer is null);
 
         // Far into land that nobody has seen, with the whole way on the screen.
         GridPoint afar = view.Map.Grid.TilesWithin(army.Position, 40 * Torus.StraightStep)
@@ -235,6 +235,80 @@ internal sealed partial class SmokeTest
             Check(main.IsArriving && !main.Dialog.Visible && !main.IsPlayersTurn, "the player sees the army walk before a window covers the map");
             return fresh.Truth.State;
         }
+    }
+
+    /// <summary>
+    /// Whoever sends an army to a place sees that it has come there, and what can be done. Where travellers stay, their window
+    /// opens by itself. An army that comes to a place by itself at the end of a turn is in the list at the left.
+    /// </summary>
+    private async Task ArriveAtPlaces()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        Site capital = session.HumanPlaces.Single();
+        Army army = session.HumanArmies.Single();
+        Site hamlet = campaign.State.Sites.Where(site => campaign.PlaceOf(site).Kind == PlaceKind.Hamlet)
+            .MinBy(site => campaign.Map.Grid.Distance(site.Position, capital.Position))!;
+        Arrange(session, () =>
+        {
+            hamlet.Guards.Clear();
+            army.Position = StepsFrom(campaign, hamlet.Position).First();
+        });
+        await LookAt(hamlet.Position);
+        await ClickOn(hamlet.Position, with: MouseButton.Right);
+        await ClickOn(hamlet.Position, with: MouseButton.Right);
+        Check(main.World.Answer is null || !main.World.IsMarching, "nobody has arrived who is still on the way");
+        await WaitUntil(() => !main.World.IsMarching);
+        Check(hamlet.Owner == session.HumanPlayer && main.World.Answer is { } taken && taken.Title == $"{hamlet.Name} is yours" && taken.Detail.Length > 0,
+            $"the map says that the hamlet belongs to the player now, not \"{main.World.Answer}\"");
+        await Photograph("arrived-hamlet");
+
+        // Away and back again, this time with wounded soldiers and to their capital.
+        Arrange(session, () =>
+        {
+            army.Position = StepsFrom(campaign, capital.Position).First();
+            army.Squads[^1].FigureHealth[0] /= 2;
+        });
+        await LookAt(capital.Position);
+        await SendTo(capital.Position);
+        await WaitUntil(() => !main.World.IsMarching);
+        Check(main.World.Answer is { Title: "Your army has arrived" } home && home.Detail.Contains("build", StringComparison.Ordinal) && home.Detail.EndsWith("Your wounded heal faster here", StringComparison.Ordinal),
+            $"the map says what there is to do at the capital, not \"{main.World.Answer}\"");
+        await Photograph("arrived-home");
+        await WaitUntil(() => main.World.Answer is null);
+
+        Traveller merchant = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Merchant && traveller.Artifact is not null);
+        Arrange(session, () =>
+        {
+            army.Position = StepsFrom(campaign, capital.Position).First();
+            (merchant.Host, merchant.Site, merchant.Goal, merchant.Position, merchant.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, campaign.State.Turn + 3);
+        });
+        await SendTo(capital.Position);
+        await WaitUntil(() => main.Dialog.Visible);
+        Check(SaidInDialog($"Travellers: {capital.Name}"), $"whoever comes to a merchant sees what they sell, not \"{string.Join(" | ", WordsInDialog())}\"");
+        await Photograph("arrived-merchant");
+        await Choose("Back");
+
+        // The way is longer than this turn allows, so the army comes home by itself.
+        Arrange(session, () =>
+        {
+            army.Position = StepsFrom(campaign, capital.Position).First();
+            foreach (Squad squad in army.Squads)
+            {
+                squad.Movement = 0;
+            }
+        });
+        await SendTo(capital.Position);
+        Check(!main.Dialog.Visible && army.Position != capital.Position, "nobody has arrived who cannot go any farther in this turn");
+        while (army.Position != capital.Position)
+        {
+            await EndTurn();
+        }
+
+        Check(main.TurnList.Rows.Any(row => row.Text == $"Arrived at {capital.Name}: your lord's army."),
+            $"the list tells who has arrived by themselves, not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
     }
 
     /// <summary>The list at the left says what is left to do. A click on a row goes there, and what is done leaves the list.</summary>
