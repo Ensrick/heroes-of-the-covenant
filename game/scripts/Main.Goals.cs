@@ -35,13 +35,16 @@ public partial class Main
                 .. outside.Where(ours => IsInReach(ours.Position)).OrderByDescending(IsOfLord).Select(ours => IsOfLord(ours) ? NameOf(ours) : $"your army ({NameOf(ours)})"),
                 .. places.Where(site => IsInReach(site.Position)).Select(site => site.Name),
             ];
+            // They may have buildings that give more mana, and that the player has not seen.
+            (int now, int then) = (view.StrengthOf(army.Squads), view.StrengthWhenRested(army));
             yield return new TurnRow(
                 TurnRowKind.Danger,
                 $"Army of {_session.NameOf(army.Owner)} in sight",
-                targets.Length > 0 ? $"It could attack {EffectText.Listed(targets)} in its next turn." : "It is too far away to attack you in its next turn.",
+                targets.Length == 0 ? "It is too far away to attack you in its next turn."
+                    : $"It could attack {EffectText.Listed(targets)} in its next turn." + (then > now ? $" It will have its mana back by then, and a strength of at least {then}." : string.Empty),
                 () => _world.Show(army.Position))
             {
-                Detail = Against(view.StrengthOf(army.Squads)),
+                Detail = Against(now),
             };
         }
     }

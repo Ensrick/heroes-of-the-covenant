@@ -73,7 +73,8 @@
     the last of them. The click then leads to new land again,
   - and with several rivals, how many of them are left.
 - An army of a rival in sight comes before everything else, with both strengths. The explanation of the line says which
-  of your places it could attack in its next turn.
+  of your armies and places it could attack in its next turn, and what strength it will
+  have again by then if it has spent mana.
 - Places that the captains would take at little cost come after that. If they know of none, the next goal is to grow
   strong for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says
   nothing.
