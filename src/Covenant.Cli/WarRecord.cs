@@ -10,7 +10,7 @@ namespace Covenant.Cli;
 /// It counts what squads are worth without mana and artifacts, whatever the players themselves go by, so that its numbers stay
 /// the same when that changes.
 /// </remarks>
-internal sealed class Chronicle(GameContent content, int players)
+internal sealed class WarRecord(GameContent content, int players)
 {
     /// <summary>An army that is worth this much is one of the great ones, and an attack with it is one in force.</summary>
     private const int Great = 1200;

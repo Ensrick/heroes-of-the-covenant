@@ -46,10 +46,10 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="Called">Squads that each player called by magic.</param>
     /// <param name="Own">Recruits of each player who need a building that nobody has from the beginning.</param>
     /// <param name="Clashes">All battles between two players.</param>
-    /// <param name="Defeats">See <see cref="Chronicle.Defeats"/>.</param>
+    /// <param name="Defeats">See <see cref="WarRecord.Defeats"/>.</param>
     private readonly record struct Result(
         int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own,
-        IReadOnlyList<Chronicle.Clash> Clashes, Chronicle.Defeat[] Defeats);
+        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats);
 
     public void Print()
     {
@@ -195,13 +195,13 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         double clashes = results.Average(result => result.Clashes.Count);
         double uneven = results.Average(result => result.Clashes.Count(clash => clash.Attacking == 1 || clash.Defending == 1));
         double alone = results.Average(result => result.Clashes.Count(clash => clash.IsAlone));
-        (Chronicle.Defeat Defeat, bool IsOurs)[] defeats = [.. results.Index().SelectMany(result => result.Item.Defeats.Select(defeat => (defeat, defeat.Player == result.Index / 2 % 2)))];
+        (WarRecord.Defeat Defeat, bool IsOurs)[] defeats = [.. results.Index().SelectMany(result => result.Item.Defeats.Select(defeat => (defeat, defeat.Player == result.Index / 2 % 2)))];
         Console.WriteLine($"{"",-46}{clashes:F1} battles between them, {uneven:F1} with a side of one squad, {alone:F1} with an army of one squad, attacks of single squads {AttacksAlone(isOurs: true)} and {AttacksAlone(isOurs: false)}, "
             + $"came back after a great defeat {Returned(isOurs: true)} and {Returned(isOurs: false)}");
 
         string AttacksAlone(bool isOurs)
         {
-            Chronicle.Clash[] attacks = [.. results.Index().SelectMany(result => result.Item.Clashes.Where(clash => clash.Attacking == 1 && (clash.Attacker == result.Index / 2 % 2) == isOurs))];
+            WarRecord.Clash[] attacks = [.. results.Index().SelectMany(result => result.Item.Clashes.Where(clash => clash.Attacking == 1 && (clash.Attacker == result.Index / 2 % 2) == isOurs))];
             return $"{attacks.Length / (double)games:F1} (lost {attacks.Count(clash => clash.IsLost) / (double)games:F2})";
         }
 
@@ -278,7 +278,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         // Both see to the same state, but they decide by different numbers.
         Campaign changed = handicap.Content is { } content ? new Campaign(content, campaign.Map, state) : campaign;
         Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count] };
-        Chronicle chronicle = new(_content, state.Players.Count);
+        WarRecord war = new(_content, state.Players.Count);
         while (state.Winner is null && state.Turn <= LastTurn)
         {
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
@@ -303,7 +303,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             List<CampaignEvent> events = [];
             while (state.Winner is null && state.ActivePlayer == mover)
             {
-                chronicle.Watch(campaign);
+                war.Watch(campaign);
                 events.AddRange(mover == handicapped ? CampaignAi.Step(changed, handicap.Builds) : CampaignAi.Step(campaign));
             }
 
@@ -336,7 +336,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         }
 
         string? faction = state.Winner is { } winner and not Player.Nobody ? state.Players[winner].Faction.Name : null;
-        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn, Clashes = chronicle.Clashes, Defeats = [.. chronicle.Defeats()] };
+        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn, Clashes = war.Clashes, Defeats = [.. war.Defeats()] };
     }
 
     /// <summary>

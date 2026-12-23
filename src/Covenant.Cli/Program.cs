@@ -28,7 +28,8 @@ const string Usage = """
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
     covenant beginner [games] [changes] ...      Let somebody who plays by simple rules play against a computer player on every
-                                                 level, or against ones like income=7000,rivalOdds=14000.
+                                                 level, or against ones like income=7000,rivalOdds=14000. With from=1000 it
+                                                 is in other worlds.
     covenant strength [games] [changes] ...      Report how well the strength of two armies tells who wins, as it is and with
                                                  changes like mana=9000.
     covenant forecasts [games] [battles] ...     Report how often the captains are right who play a battle ahead so many
