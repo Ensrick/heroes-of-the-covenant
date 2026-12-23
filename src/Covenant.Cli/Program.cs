@@ -22,7 +22,8 @@ const string Usage = """
                                                  far the first two players are from each other.
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
     covenant campaigns [games] [packs]           Let them play many, and report how often they fight, who wins, and what
-                                                 buildings are worth.
+                                                 buildings are worth. "only=none,building" plays only the rows that have
+                                                 one of these words, for more games in less time.
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures or their races.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
@@ -298,13 +299,16 @@ static int Play(string file, string[] options)
 
 static int PlayMany(string[] options, Action<CampaignReport> print)
 {
-    print(new CampaignReport(OrAll([.. options.Skip(1)]), options.Length > 0 ? int.Parse(options[0]) : 100));
+    const string Only = "only=";
+    string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
+    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))];
+    print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words));
     return 0;
 }
 
 static int PlayOpponents(int games, string[] changes)
 {
-    new CampaignReport(OrAll(), games).PrintOpponents(changes);
+    new CampaignReport(OrAll(), games, []).PrintOpponents(changes);
     return 0;
 }
 

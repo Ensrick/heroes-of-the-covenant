@@ -11,7 +11,8 @@ using Covenant.Core.World;
 namespace Covenant.Cli;
 
 /// <summary>Plays many whole campaigns without a human and sums up how the computer does in them.</summary>
-internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
+/// <param name="words">Only rows with one of these words are played. Without any it is all of them.</param>
+internal sealed class CampaignReport(IReadOnlyList<string> packs, int games, IReadOnlyList<string> words)
 {
     private const int LastTurn = 60;
 
@@ -184,8 +185,15 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
     private bool BringsTroops(BuildingDef building) => _content.Units.Values.Any(unit => unit.Building == building.Id);
 
+    private bool IsWanted(string row) => words.Count == 0 || words.Any(word => row.Contains(word, StringComparison.OrdinalIgnoreCase));
+
     private void PrintDuels(string name, Func<int, MapFile> worldOf, Handicap handicap)
     {
+        if (!IsWanted(name))
+        {
+            return;
+        }
+
         Result[] results = Play(worldOf, handicap, (_, game) => game / 2 % 2);
         int won = results.Where((result, game) => result.Winner == game / 2 % 2).Count();
         int open = results.Count(result => result.Winner is null);
@@ -206,6 +214,11 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
         void PrintGames(string title, Handicap handicap, FactionDef? handicapped)
         {
+            if (!IsWanted(title))
+            {
+                return;
+            }
+
             Result[] results = Play(worldOf, handicap, (map, _) => map.Starts.ToList().FindIndex(start => start.Faction == handicapped));
             Result[] met = [.. results.Where(result => result.FirstBattle > 0)];
             string winners = string.Join(", ", factions.Select(faction => $"{faction.Name} {results.Count(result => result.Faction == faction.Name)}"));
