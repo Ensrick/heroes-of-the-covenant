@@ -230,10 +230,10 @@ strength of the army:
 | 110 to 150% | 24% | 35% |
 | more | 3% | 38% |
 
-It takes a twentieth of a second for each place on the first turn and a fifth on turn 40. In a world of 16 players an army on turn 40 knows of 31 places with somebody to fight,
-and all of them take 6.1 seconds on one thread. The game uses up to four in the background and begins with what the mouse
-points at, and asking takes the game itself up to 7 thousandths of a second. On the first turn there are 10 places, and
-0.5 seconds.
+It takes a twentieth of a second for each place on the first turn and a fifth on turn 40. In a world of 16 players an
+army on turn 40 knows of 31 places with somebody to fight, and all of them take 6.1 seconds on one thread. The game uses
+up to four in the background and begins with what the mouse points at, and asking takes the game itself up to 7
+thousandths of a second. On the first turn there are 10 places, and 0.5 seconds.
 
 ## What a retreat saves
 
