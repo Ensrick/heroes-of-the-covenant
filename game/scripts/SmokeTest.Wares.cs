@@ -58,7 +58,7 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "wares");
         await Click(CenterOf(sets[0]));
         NewSet bought = session.View.NewSetsOf(session.HumanPlayer).Single();
-        Check(player.Gold == 500 - 60 && bought.Set == great && session.View.FindSquad(bought.Squad)!.Unit == "base:heavy-cavalry" && merchant.Sets.Count == 1 && main.Message == "Bought: a set, +2. Your Heavy Cavalry puts it on when the turn ends.",
+        Check(player.Gold == 500 - 60 && bought.Set == great && session.View.FindSquad(bought.Squad)!.Unit == "base:heavy-cavalry" && merchant.Sets.Count == 1 && main.Message == "Bought: weapons and armour, +2. Your Heavy Cavalry puts them on when the turn ends.",
             $"a click buys it for whoever gains the most: \"{main.Message}\"");
         Check(main.TurnList.Rows.Any(row => row.Text == "New weapons +2: Heavy Cavalry"), "and the list tells it until the turn ends");
         await Photograph(pictures + "ware-bought");
@@ -73,6 +73,6 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "ware-too-dear");
         await Press(Key.Escape);
 
-        Button[] Sets() => [.. ButtonsNamed("Set for a squad, +2")];
+        Button[] Sets() => [.. ButtonsNamed("Weapons and armour, +2")];
     }
 }

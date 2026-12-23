@@ -39,7 +39,7 @@ internal static class SmithText
             null => $"+{now} to +{craft}: {offer.Price} gold",
             "refusal.nothing-better" => $"+{now}, as good as it gets here",
             "refusal.has-new-set" => "gets better things this turn",
-            _ => "has marched too far today",
+            _ => "too tired today, try next turn",
         };
         string way = unit.GripFor(faction, squad.Kit) is { } usual && offer.Refusal is null ? $"\n{KitText.NameOf(grip ?? usual).ToLowerInvariant()}, weapon by lot" : string.Empty;
         return $"{unit.Name}, level {squad.Level}\n{change}{way}";

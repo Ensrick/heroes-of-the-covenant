@@ -2672,7 +2672,7 @@ public partial class Main : Node
 
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
         _ways.Visible = _followers.Visible;
-        _build.Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
+        _build.Visible = _build.GetParent<Control>().Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
         _build.Text = place.Kind == PlaceKind.Village ? "Enter village" : "Enter town";
         _build.TooltipText = site.HasBuilt ? "It can build again next turn." : string.Empty;
         RefreshPeople(site);
@@ -2851,9 +2851,15 @@ public partial class Main : Node
             + "guard, and the turn in which they arrive. A frame marks a place whose own followers come to guard it.\n"
             + "Those whom you send away to others belong to nobody on the way, so they do not show.";
         _theirPeople = Widgets.Button(string.Empty, () => AskAboutPeople(Place!.Owner));
-        placeColumn.AddChild(_build);
+
+        // What is done in the town, side by side. With large text one more line would leave no room for the list above it.
+        HBoxContainer inTown = new();
+        _build.SizeFlagsHorizontal = _equip.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        inTown.AddChild(_build);
+        inTown.AddChild(_equip);
+        placeColumn.AddChild(inTown);
         placeColumn.AddChild(_theirPeople);
-        foreach (Button button in (Button[])[_recruit, _followers, _equip, _travellers, _ways])
+        foreach (Button button in (Button[])[_recruit, _followers, _travellers, _ways])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             placeButtons.AddChild(button);

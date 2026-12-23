@@ -78,10 +78,10 @@ public partial class Main
             string things = $"{Capitalized(KitText.NameOf(offer.Set))}, {(taker is not null ? $"for your {taker.Name}" : offer.Refusal == "refusal.no-army-here" ? "for an army that stands here" : "but nobody in your army needs them")}";
             string about = $"{SetPicker.TitleFor(offer.Set.Craft)}, for a whole squad.\n";
             return new Choice(
-                $"Set for a squad, +{offer.Set.Craft}\n{offer.Price} gold\n{Widgets.Wrapped(things, Letters)}",
+                $"Weapons and armour, +{offer.Set.Craft}\n{offer.Price} gold\n{Widgets.Wrapped(things, Letters)}",
                 offer.Refusal is null && !isTooDear ? () => BuySet(place, offer) : null,
                 about + (taker is null ? Text(offer.Refusal!)
-                    : $"{HintFor(offer.Taker!, offer.Set)}\nThey put it on when the turn ends. Until then you can give it to others, from the list at the left."),
+                    : $"{HintFor(offer.Taker!, offer.Set)}\nThey put them on when the turn ends. Until then you can give them to others, from the list at the left."),
                 taker is null ? null : PersonOf(taker, player, content.Fit(offer.Set, taker)),
                 ChoiceState.NotNow,
                 isTooDear);
@@ -92,7 +92,7 @@ public partial class Main
     {
         CommandResult result = _session.Execute(new BuySet(place.Id, offer.Number));
         Say(result.Events.OfType<SetBought>().FirstOrDefault() is { } bought
-            ? $"Bought: a set, +{bought.Set.Craft}. Your {_session.Content.Units[_session.View.FindSquad(bought.Squad)!.Unit].Name} puts it on when the turn ends."
+            ? $"Bought: weapons and armour, +{bought.Set.Craft}. Your {_session.Content.Units[_session.View.FindSquad(bought.Squad)!.Unit].Name} puts them on when the turn ends."
             : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();

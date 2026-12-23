@@ -117,7 +117,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         Check(!SmithRows().Any(), "nobody is led to smiths who cannot do anything today");
         await ClickEquip();
-        Check(!Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Equip ", StringComparison.Ordinal)) && ButtonNamed("Ranger, level 1").Text.Contains("has marched too far today", StringComparison.Ordinal), "the window says why nobody can be equipped now");
+        Check(!Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Equip ", StringComparison.Ordinal)) && ButtonNamed("Ranger, level 1").Text.Contains("too tired today, try next turn", StringComparison.Ordinal), "the window says why nobody can be equipped now");
         await Photograph(pictures + "smiths-too-tired");
         await Press(Key.Escape);
 
