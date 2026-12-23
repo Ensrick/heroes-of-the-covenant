@@ -248,6 +248,26 @@ The computer weighs guards by the same strength, and in 60 games on each world i
 as before: 9.2 against 9.2 in the first ten turns on First Steps, 8.0 against 8.0 in random worlds, and 4.3 against 4.4
 there in the ten after that.
 
+All of this was measured before there were [critical hits](#critical-hits), captains who
+[choose whom they fight](#captains-who-choose) and the mixed guards of the [first fights](#first-fights). With them 800
+battles each still agree with the prices: ogres are worth 230, walking trees 232, cave trolls 244, marble guardians 243,
+giants 326 and fire giants 338. In whole armies the side that has one of them wins 46 to 53 of 100. Swings hit as many as
+before. These are the lairs as they are now, from 1,000 battles each:
+
+| Lair | Guards | Strength | First army, 910 gold | With three more squads, 1,405 gold |
+|---|---|---|---|---|
+| Great Temple | 1 ogre, 1 goblin, 1 outlaw archer | 485 | wins always, 57 | always, 84 |
+| Ogre den | 2 ogres, 1 goblin | 620 | 88%, 20 | always, 68 |
+| Ogre den | 1 ogre, 1 goblin, 2 outlaw archers | 585 | always, 51 | always, 80 |
+| Ogre den | 1 ogre, 2 goblins, 1 outlaw archer | 635 | always, 42 | always, 77 |
+| Troll cave | 1 cave troll, 1 goblin, 2 outlaw archers | 605 | always, 45 | always, 78 |
+| Troll cave | 1 cave troll, 2 goblins, 1 outlaw archer | 655 | 99%, 37 | always, 75 |
+| Troll cave | 1 cave troll, 3 wolves | 600 | always, 40 | always, 79 |
+| Giants' ring | 2 giants, 1 ogre | 865 | never, -56 | always, 35 |
+| Giants' ring | 1 giant, 3 boars | 975 | 1%, -56 | always, 47 |
+| Sunken crypt | 3 restless dead, 2 cave trolls | 840 | never, -29 | always, 51 |
+| Sunken crypt | 2 ghosts, 1 restless dead, 1 cave troll | 835 | 24%, -14 | always, 65 |
+
 ## Cultures and races
 
 What a [culture](factions.md#culture) and a second and third pick of a [race](factions.md#race) change has no price. So
