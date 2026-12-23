@@ -93,6 +93,12 @@ public sealed class CampaignState
                 AddKit(hash, set.Set);
             }
 
+            foreach (FallenHero fallen in player.Fallen)
+            {
+                hash.Add(fallen.Turn);
+                AddSquads(hash, [fallen.Hero]);
+            }
+
             foreach (JournalEntry entry in player.Journal)
             {
                 hash.Add(entry.Turn);
@@ -273,6 +279,9 @@ public sealed class Player
     /// <summary>Weapons and armour that the player has found in this turn, and who puts them on when it ends. Nobody else knows.</summary>
     public List<NewSet> NewSets { get; init; } = [];
 
+    /// <summary>The champions whom the player has lost in battle, the oldest first, so that somebody can bring them back one day. Nobody else knows.</summary>
+    public List<FallenHero> Fallen { get; init; } = [];
+
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
     public List<JournalEntry> Journal { get; init; } = [];
 
@@ -284,6 +293,11 @@ public sealed class Player
 /// <param name="Squad">Id of the squad that will.</param>
 /// <param name="Set">As it was found. What it is in the hands of that squad says <see cref="GameContent.Fit"/>.</param>
 public sealed record NewSet(int Squad, Kit Set);
+
+/// <summary>A champion who has fallen.</summary>
+/// <param name="Turn">When that was.</param>
+/// <param name="Hero">Who they were in their last battle, with their level, skills and equipment. Nobody of them is alive.</param>
+public sealed record FallenHero(int Turn, Squad Hero);
 
 /// <param name="Event">Id of a <see cref="MapEvent"/>.</param>
 public sealed record JournalEntry(int Turn, string Event);

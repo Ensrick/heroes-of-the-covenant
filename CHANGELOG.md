@@ -266,6 +266,8 @@ and maps carry their own format versions.
 
 ### Added
 
+- The game remembers every hero whom you lose, with their level and skills, so that healers can bring them back in a later
+  build. That works for games that you play now, too, for everybody who falls from this build on.
 - Hamlets: fields with a mill, pastures, fishing huts, vineyards and mines around every start, under weak guards. Their
   flour, grapes and ore go to the closest settlement of whoever holds them, where a town counts for three times as much as
   a village. There they become food, drink, gold, armaments and crystal once the building for it stands. The panel of a

@@ -273,6 +273,13 @@ ground costs 50 of them, and a diagonal one 71.
 - Whoever is lord learns faster, needs nothing for themselves, and their troops need 15% less. All of that comes with the
   position, so it goes to the next lord too.
 - There are no specializations only for lords.
+- Healers will bring fallen heroes back one day, as heroes and not as lords. Not built yet.
+
+**Built**
+
+- The game remembers every hero whom a player loses, with their level, skills and equipment, and the turn. That goes for
+  those who fall on the field and for those whose beaten army had nowhere to go. Rivals do not learn of it, and whoever is
+  out of the game is forgotten.
 
 **Provisional**
 

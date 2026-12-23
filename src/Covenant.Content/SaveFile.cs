@@ -257,7 +257,9 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         }
 
         List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Guards), .. state.Travellers.SelectMany(traveller => traveller.Squads)];
-        foreach (Squad squad in squads.Concat(remembered.SelectMany(site => site.Guards)).Concat(passed.SelectMany(army => army.Squads)))
+        FallenHero[] fallen = [.. state.Players.SelectMany(player => player.Fallen)];
+        Squad[] dead = [.. fallen.Select(entry => entry.Hero)];
+        foreach (Squad squad in squads.Concat(remembered.SelectMany(site => site.Guards)).Concat(passed.SelectMany(army => army.Squads)).Concat(dead))
         {
             if (!campaign.Content.Units.TryGetValue(squad.Unit, out UnitDef? unit))
             {
@@ -279,6 +281,13 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             {
                 yield return $"squad {squad.Id} carries weapons and armour that it cannot have.";
             }
+            else if (Array.IndexOf(dead, squad) >= 0)
+            {
+                if (unit.Role != UnitRole.Champion || squad.FigureHealth.Count > 0 || !HasPossibleLevel(squad))
+                {
+                    yield return $"squad {squad.Id} is remembered as a fallen champion, which it cannot be.";
+                }
+            }
             else if (!IsAlive(squad, unit, campaign.Content.Rules))
             {
                 yield return $"squad {squad.Id} has an impossible level, size, health or mana.";
@@ -291,7 +300,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "a player has found weapons and armour that cannot exist, or that nobody can put on.";
         }
 
-        int[] ids = [.. state.Armies.Select(army => army.Id), .. squads.Select(squad => squad.Id)];
+        if (Array.Exists(fallen, entry => entry.Turn < 1 || entry.Turn > state.Turn))
+        {
+            yield return "a champion has fallen in a turn that has not come yet.";
+        }
+
+        int[] ids = [.. state.Armies.Select(army => army.Id), .. squads.Select(squad => squad.Id), .. dead.Select(squad => squad.Id)];
         if (ids.Distinct().Count() < ids.Length || ids.Any(id => id >= state.NextId))
         {
             yield return "two squads or armies have the same id, or will have.";
@@ -314,9 +328,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     private static bool IsWorn(Kit kit, UnitDef unit, GameContent content) =>
         (kit.Craft > 0 || kit.Blessing > 0) && IsPossible(kit, content) && unit.Arms is { } arms && (arms.Hands || (kit.Weapon is null && kit.Grip is null));
 
+    private static bool HasPossibleLevel(Squad squad) => squad.Level is >= 1 and <= Combat.MaximumLevel && squad.Mana is >= 0 and <= Combat.MostMana;
+
     private static bool IsAlive(Squad squad, UnitDef unit, GameRules rules)
     {
-        if (squad.Level is < 1 or > Combat.MaximumLevel || squad.FigureHealth.Count is 0 or > UnitDef.MaximumFigures || squad.Mana is < 0 or > Combat.MostMana)
+        if (!HasPossibleLevel(squad) || squad.FigureHealth.Count is 0 or > UnitDef.MaximumFigures)
         {
             return false;
         }
