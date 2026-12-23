@@ -208,6 +208,7 @@ internal sealed partial class FigureModel(Brush brush)
         _ahead = Vector2.FromAngle(pose.Facing);
         _tilt = pose.Fall * Mathf.Pi / 2;
         (_size, _girth, _lift, _lean) = (Share(look.Size), Share(look.Girth), 0, 0);
+        _craft = look.Craft;
         _fallsAside = look.Mount is not null || look.Body != BodyShape.Person;
     }
 
@@ -320,7 +321,8 @@ internal sealed partial class FigureModel(Brush brush)
 
         // A crest of hair or metal covers the top and the back, and leaves the face free.
         Vector3 crown = head + new Vector3(-0.055f, 0, 0.05f);
-        Part(crown - new Vector3(0.02f, 0, 0), () => Add(look.Helmet ? Metal : hair, 14, Still(crown, look.Helmet ? 0.13f : 0.115f)));
+        Color helmet = _craft >= MasterlyMade ? Gilt : Metal;
+        Part(crown - new Vector3(0.02f, 0, 0), () => Add(look.Helmet ? helmet : hair, 14, Still(crown, look.Helmet ? 0.13f : 0.115f)));
         if (look.Horn)
         {
             for (int horn = -1; horn <= 1; horn += 2)

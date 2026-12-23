@@ -21,6 +21,7 @@ internal sealed partial class SquadCard : Button
     private const int FontSize = 13;
     private const float Inset = 4;
     private static readonly Color Gold = new("f2c94c");
+    private static readonly Color Silver = new("dfe6ee");
     private static readonly Color ManaColor = new("5b8def");
     private static readonly Vector2[] Crown = [new(-7, 0), new(-8.5f, -8), new(-3.5f, -4), new(0, -10), new(3.5f, -4), new(8.5f, -8), new(7, 0)];
     private readonly PortraitPainter _painter = new();
@@ -69,6 +70,9 @@ internal sealed partial class SquadCard : Button
     /// <summary>Whether letters and signs become larger together with the card.</summary>
     public bool IsGrowing { get; init; }
 
+    /// <summary>Whether it stays bright when it is not chosen, because nobody is left out by that.</summary>
+    public bool StaysLit { get; init; }
+
     /// <summary>How much larger everything on it is than on a card of the usual size.</summary>
     public float Scaling => IsGrowing ? Math.Max(0.8f, Math.Min(Size.X / CustomMinimumSize.X, Size.Y / CustomMinimumSize.Y)) : 1;
 
@@ -113,7 +117,7 @@ internal sealed partial class SquadCard : Button
         float crown = _squad.IsLord && _squad.Person.Look.Shield != ShieldShape.None ? 6 * scale : 0;
         _painter.Paint(_squad.Person, new Rect2(clear.Position + new Vector2(0, crown), clear.Size - new Vector2(0, bars + 1 + crown)), (_isLarge ? 0.54f : 0.4f) * scale);
         _painter.DrawOn(this);
-        if (_isChoice && !ButtonPressed)
+        if (_isChoice && !ButtonPressed && !StaysLit)
         {
             // Whoever stays behind stands in the dark.
             DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.6f));
@@ -149,6 +153,12 @@ internal sealed partial class SquadCard : Button
         if (_squad.Level > 1)
         {
             Write($"{_squad.Level}", new Vector2(clear.Position.X, clear.Position.Y + (10 * scale)), HorizontalAlignment.Right, Gold, scale);
+        }
+
+        // Better weapons and armour than usual. Only champions can be lords, and those never carry any, so nothing lies under the crown.
+        if (_squad.Person.Look.Craft > 0)
+        {
+            Write($"+{_squad.Person.Look.Craft}", new Vector2(clear.Position.X, clear.Position.Y + (10 * scale)), HorizontalAlignment.Left, Silver, scale);
         }
 
         if (_squad.IsLord)

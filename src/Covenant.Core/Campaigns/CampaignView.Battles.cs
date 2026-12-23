@@ -41,6 +41,6 @@ public partial class CampaignView
         .. benefits.Where(benefit => benefit.Shoots is null || benefit.Shoots == Content.Units[squad.Unit].Ranged is not null).Select(benefit => benefit.Army).OfType<SquadChange>(),
         .. BenefitsOf([squad]).Select(benefit => benefit.Bearer).OfType<SquadChange>(),
         .. owner == Player.Nobody ? [] : Content.ChangesOf(State.Players[owner].Faction, Content.Units[squad.Unit]),
-        .. Content.KitChangesOf(Content.Units[squad.Unit], owner == Player.Nobody ? null : State.Players[owner].Faction),
+        .. Content.KitChangesOf(Content.Units[squad.Unit], owner == Player.Nobody ? null : State.Players[owner].Faction, squad.Kit),
     ];
 }

@@ -117,6 +117,10 @@ public sealed partial class Campaign
                     Site lair = State.Sites.Single(site => site.Id == freed.Site);
                     chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CaptiveFreed, [Named(player, lair)], Units: [Content.Units[freed.Unit].Name]));
                     break;
+
+                case SetFound found when found.Player == player:
+                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.SetFound, [Named(player, State.Sites.Single(site => site.Id == found.Site))], Craft: found.Set.Craft));
+                    break;
             }
         }
     }

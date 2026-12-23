@@ -123,6 +123,7 @@
       "missile"
     ],
     "look": { "weapon": "sword", "mount": "horse", "hide": "8a6440", "helmet": true },
+    "arms": {},
     "glyph": "Lc",
     "conventional": true
   },
@@ -162,6 +163,7 @@
     "march": 1000,
     "strongAgainst": [],
     "look": { "weapon": "sword", "shot": "bow", "mount": "horse", "hide": "a88a62" },
+    "arms": {},
     "glyph": "Ma",
     "conventional": true
   },
@@ -194,6 +196,7 @@
     "march": 850,
     "strongAgainst": [],
     "look": { "weapon": "lance", "shield": "tall", "mount": "horse", "hide": "4b3a2c", "helmet": true, "armoured": true },
+    "arms": {},
     "glyph": "Hc",
     "conventional": true
   },
@@ -227,6 +230,7 @@
     "march": 650,
     "strongAgainst": [],
     "look": { "weapon": "dagger", "shot": "bow" },
+    "arms": {},
     "glyph": "Ar",
     "conventional": true
   },
@@ -260,6 +264,7 @@
     "march": 600,
     "strongAgainst": [],
     "look": { "weapon": "sword", "shot": "bow", "helmet": true, "armoured": true },
+    "arms": {},
     "glyph": "Aa",
     "conventional": true
   },
@@ -293,6 +298,7 @@
     "march": 750,
     "strongAgainst": [],
     "look": { "weapon": "sword", "shot": "bow", "cape": true },
+    "arms": {},
     "glyph": "Ra",
     "conventional": true,
     "stealthy": true

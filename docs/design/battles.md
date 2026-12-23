@@ -401,7 +401,8 @@ automatic battles, and the prices that they measure, stay as they were.
 **Provisional**. The swords on the world map, the plates there and the window before a battle say how it should end.
 
 - The captains play the battle ahead, nine times, with captains on both sides, and say what came of it. So they count
-  everything that counts in a battle: who beats whom, wounds, levels, spells, artifacts, skills and peoples.
+  everything that counts in a battle: who beats whom, wounds, levels, spells, artifacts, skills, peoples and what
+  squads carry.
 - They know what the player knows, and no more. Guards are those that the player saw last, even if they have
   [grown stronger](world.md#lairs-and-roaming-creatures) since, and spells that a rival has learned somewhere out of
   sight are missing. Their battlefields and dice are not those of the real battle, so nobody can find out beforehand how

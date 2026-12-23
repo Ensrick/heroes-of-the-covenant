@@ -18,7 +18,8 @@ internal static class EffectText
     /// own, and the other numbers do not count that.
     /// </param>
     /// <param name="skills">What a champion knows, see <see cref="SkillText.About"/>. The numbers do not count that either.</param>
-    public static string Describe(GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "")
+    /// <param name="kit">What it carries instead of the usual things, or null.</param>
+    public static string Describe(GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "", Kit? kit = null)
     {
         GameRules rules = content.Rules;
         bool isOne = unit.Figures == 1;
@@ -43,7 +44,7 @@ internal static class EffectText
             (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells"),
-            (unit.GripFor(owner) is not null, KitText.Describe(content, unit, owner)),
+            (unit.GripFor(owner) is not null || kit is not null, KitText.Describe(content, unit, owner, kit)),
             (people != new SquadChange(), $"Culture and races: {Describe(people)}"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
             (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),

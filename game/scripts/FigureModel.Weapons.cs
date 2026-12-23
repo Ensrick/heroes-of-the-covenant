@@ -14,6 +14,18 @@ internal sealed partial class FigureModel
 
     private static readonly Color Steel = new("d3d9df");
     private static readonly Color Brass = new("c99b3f");
+    private static readonly Color Gilt = new("f0c04a");
+
+    /// <summary>For the rim of a shield, which may be yellow itself.</summary>
+    private static readonly Color OldGold = new("b9821f");
+
+    /// <summary>One sees by the edges of a weapon and by the rim of a shield that both are finely made, and by the helmet, too, that nobody has better ones.</summary>
+    private const int FinelyMade = 2;
+    private const int MasterlyMade = 3;
+
+    private int _craft;
+
+    private Color Edge => _craft >= FinelyMade ? Gilt : Steel;
 
     private static bool IsThrust(WeaponShape weapon) => weapon is WeaponShape.Spear or WeaponShape.Lance;
 
@@ -167,7 +179,7 @@ internal sealed partial class FigureModel
         void Blade(float length, float wide, float guard, float hilt) => Part(hand + (along * length / 2), () =>
         {
             Add(Leather, 6, Body(At(-hilt, 0), 0.027f), Body(hand, 0.027f));
-            Add(Steel, 8, Body(At(0.05f, -wide), 0.008f), Body(At(0.05f, wide), 0.008f), Body(At(length * 0.8f, -wide * 0.8f), 0.008f), Body(At(length * 0.8f, wide * 0.8f), 0.008f), Body(At(length, 0), 0.006f));
+            Add(Edge, 8, Body(At(0.05f, -wide), 0.008f), Body(At(0.05f, wide), 0.008f), Body(At(length * 0.8f, -wide * 0.8f), 0.008f), Body(At(length * 0.8f, wide * 0.8f), 0.008f), Body(At(length, 0), 0.006f));
             Add(Brass, 6, Body(At(0.04f, -guard), 0.024f), Body(At(0.04f, guard), 0.024f));
             Add(Brass, 8, Body(At(-hilt - 0.02f, 0), 0.036f));
         });
@@ -177,7 +189,7 @@ internal sealed partial class FigureModel
         void Pole(float from, float to, float tip, float wide) => Part(hand + (along * (from + to) / 2), () =>
         {
             Add(Wood, 6, Body(At(from, 0), 0.022f), Body(At(to, 0), 0.022f));
-            Add(Steel, 8, Body(At(to, 0), 0.018f), Body(At(to + (tip * 0.35f), -wide), 0.006f), Body(At(to + (tip * 0.35f), wide), 0.006f), Body(At(to + tip, 0), 0.006f));
+            Add(Edge, 8, Body(At(to, 0), 0.018f), Body(At(to + (tip * 0.35f), -wide), 0.006f), Body(At(to + (tip * 0.35f), wide), 0.006f), Body(At(to + tip, 0), 0.006f));
         });
 
         // Narrow at the haft and wide at its bright, round edge.
@@ -190,7 +202,7 @@ internal sealed partial class FigureModel
                 Add(
                     Metal.Darkened(0.12f), 12, Body(On(far, half * -0.3f, 0), 0.01f), Body(On(far, half * 0.3f, 0), 0.01f), Body(On(far, half * -0.85f, deep), 0.01f), Body(On(far, half * 0.85f, deep), 0.01f));
                 Add(
-                    Steel, 16, Body(On(far, -half, deep * 0.95f), 0.006f), Body(On(far, half, deep * 0.95f), 0.006f), Body(On(far, half * -0.55f, deep * 1.33f), 0.006f), Body(On(far, half * 0.55f, deep * 1.33f), 0.006f),
+                    Edge, 16, Body(On(far, -half, deep * 0.95f), 0.006f), Body(On(far, half, deep * 0.95f), 0.006f), Body(On(far, half * -0.55f, deep * 1.33f), 0.006f), Body(On(far, half * 0.55f, deep * 1.33f), 0.006f),
                     Body(On(far, 0, deep * 1.45f), 0.006f));
             }
 
@@ -208,7 +220,7 @@ internal sealed partial class FigureModel
             {
                 (float up, float aside) = MathF.SinCos(rib * Mathf.Pi / 3);
                 (up, aside) = (up * 0.155f * size, aside * 0.155f * size);
-                Add(Steel, 6, Body(On(far, -up, -aside), 0.022f * size), Body(On(far, up, aside), 0.022f * size));
+                Add(Edge, 6, Body(On(far, -up, -aside), 0.022f * size), Body(On(far, up, aside), 0.022f * size));
             }
 
             Add(Metal.Darkened(0.3f), 12, Body(At(far, 0), 0.098f * size));
@@ -220,8 +232,8 @@ internal sealed partial class FigureModel
             float half = 0.085f * size;
             float reach = 0.2f * size;
             Block(-reach, reach, half, Metal.Darkened(0.35f));
-            Block(-reach - (0.02f * size), -reach + (0.045f * size), half * 1.2f, Steel);
-            Block(reach - (0.045f * size), reach + (0.02f * size), half * 1.2f, Steel);
+            Block(-reach - (0.02f * size), -reach + (0.045f * size), half * 1.2f, Edge);
+            Block(reach - (0.045f * size), reach + (0.02f * size), half * 1.2f, Edge);
 
             void Block(float from, float to, float high, Color color) =>
                 Add(color, 12, Body(On(far, -high, from), 0.01f), Body(On(far, high, from), 0.01f), Body(On(far, -high, to), 0.01f), Body(On(far, high, to), 0.01f));
@@ -242,9 +254,10 @@ internal sealed partial class FigureModel
         {
             Add(Bowstring, 4, Body(top, 0.006f), Body(nock, 0.006f));
             Add(Bowstring, 4, Body(nock, 0.006f), Body(bottom, 0.006f));
-            Add(Wood, 6, Body(top, 0.018f), Body(upper, 0.03f));
+            Color limb = _craft >= FinelyMade ? Gilt : Wood;
+            Add(limb, 6, Body(top, 0.018f), Body(upper, 0.03f));
             Add(Wood, 6, Body(upper, 0.03f), Body(lower, 0.03f));
-            Add(Wood, 6, Body(lower, 0.03f), Body(bottom, 0.018f));
+            Add(limb, 6, Body(lower, 0.03f), Body(bottom, 0.018f));
             if (_pose.Aim > 0.3f)
             {
                 Add(Bowstring, 4, Body(nock, 0.01f), Body(grip + new Vector3(0.2f, 0, 0.02f), 0.01f));
@@ -272,7 +285,7 @@ internal sealed partial class FigureModel
             {
                 Vector3 end = front + (across * 0.3f * side) - (along * 0.12f);
                 Add(Bowstring, 4, Body(end, 0.007f), Body(nock, 0.007f));
-                Add(Metal.Darkened(0.2f), 6, Body(front, 0.034f), Body(end, 0.018f));
+                Add(_craft >= FinelyMade ? Gilt : Metal.Darkened(0.2f), 6, Body(front, 0.034f), Body(end, 0.018f));
             }
 
             if (_pose.Aim > 0.3f)
@@ -288,7 +301,7 @@ internal sealed partial class FigureModel
         Vector3 ahead = new(0.94f, -0.35f, 0);
         Vector3 across = new(-0.35f, -0.94f, 0);
         Vector3 up = Vector3.Back;
-        Color rim = Metal.Darkened(0.15f);
+        Color rim = _craft >= FinelyMade ? OldGold : Metal.Darkened(0.15f);
         Color mark = color.Lightened(0.55f);
         Part(centre + new Vector3(0.1f, -0.05f, 0), () =>
         {

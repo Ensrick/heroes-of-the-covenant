@@ -53,6 +53,24 @@ strongest creature there. Without `captives`, or for a tier that is not in it, n
 "captives": [{ "tier": 4, "odds": 5000, "units": ["marsh:heron-knight"] }]
 ```
 
+### Better weapons and armour in lairs
+
+`equipment` in `rules.json` also says how much better weapons and armour can be, and where they lie:
+
+```json
+"equipment": {
+  "step": { "attack": 500, "armour": 5 },
+  "best": 3,
+  "sets": [{ "tier": 4, "odds": 5000, "least": 2, "most": 3 }]
+}
+```
+
+`step` is what +1 changes about a squad, with the [same numbers as for customs](#what-cultures-and-races-change), and +2
+is twice that. `best` is the highest step there is. `sets` says for each tier of danger how often a lair holds
+a set for a whole squad, in basis points, and how good it is. Without `sets`, or for a tier that is not in it, there never
+is one. Only units with `arms` in their record take sets. Those of `"arms": {}` just get better, and those of
+`"arms": { "hands": true }` also change their weapons and their shields.
+
 ### How far things are
 
 Distances in the world are counted in movement points, and a step over open ground costs 50 of them. So a `march` of 650

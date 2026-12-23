@@ -15,12 +15,18 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
 {
     private const int LastTurn = 60;
 
+    /// <summary>Up to this turn whatever somebody finds counts as found early.</summary>
+    private const int Early = 20;
+
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
     private readonly GameContent _content = ContentLoader.Load(packs);
 
     /// <summary>Nobody waits in any lair for a player with it.</summary>
     private Handicap WithoutCaptives => new(Content: _content with { Rules = _content.Rules with { Captives = [] } });
+
+    /// <summary>No weapons and armour lie in any lair for a player with it.</summary>
+    private Handicap WithoutSets => new(Content: _content with { Rules = _content.Rules with { Equipment = _content.Rules.Equipment with { Sets = [] } } });
 
     /// <summary>What is different for one of the players.</summary>
     /// <param name="IsIdle">The player only ends the turn.</param>
@@ -57,10 +63,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Homeless">The first turn on which one of the players had no town, or 0.</param>
     /// <param name="Freed">Captives whom each player freed from lairs.</param>
     /// <param name="Strong">Lairs in which somebody can be held captive whose creatures the players have beaten.</param>
+    /// <param name="Sets">Weapons and armour for a whole squad that each player has found.</param>
+    /// <param name="EarlySets">How many of those up to turn <see cref="Early"/>.</param>
     /// <param name="Clashes">All battles between two players.</param>
     /// <param name="Defeats">See <see cref="WarRecord.Defeats"/>.</param>
     private readonly record struct Result(
-        int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless, int[] Freed, int Strong,
+        int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless, int[] Freed, int Strong, int[] Sets, int[] EarlySets,
         IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats);
 
     public void Print()
@@ -70,8 +78,9 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games. \"Recruits\" and \"hired\" mercenaries are squads.");
         Console.WriteLine("\"Deals\" are better trade and \"bought\" artifacts, both from merchants. \"Hungry\" are turns that somebody began without enough food and gold. \"Visits\" of mercenaries and merchants are for each player, in the order in which they move.");
         Console.WriteLine("The \"chase\" are the turns from the first time that somebody has no town until the end. \"Strong\" are the lairs that all players together have cleared where somebody can be held captive, and \"freed\" the captives.");
+        Console.WriteLine($"\"Sets\" are weapons and armour for a whole squad that one player has found, up to turn {Early} and in the whole game.");
         Console.WriteLine(
-            $"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"hired",7}{"strong",8}{"freed",7}{"deals",7}{"bought",8}{"hungry",8}{"visits",12}{"ends on turn",14}{"chase",12}   won by");
+            $"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"hired",7}{"strong",8}{"freed",7}{"sets",12}{"deals",7}{"bought",8}{"hungry",8}{"visits",12}{"ends on turn",14}{"chase",12}   won by");
         foreach (MapFile map in MapFile.LoadAll(_content, packs))
         {
             PrintWorld(map.Name, [.. map.Starts.Select(start => start.Faction)], Mirrored(map));
@@ -185,6 +194,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
 
         PrintDuels("all artifacts", RandomWorld, new Handicap(HasArtifacts: true));
         PrintDuels("frees no captives", RandomWorld, WithoutCaptives);
+        PrintDuels("finds no sets", RandomWorld, WithoutSets);
         Console.WriteLine("Nothing new in a district: if they win about half of the games, it is worth its price, but nobody has to have it.");
         PrintDuels("no new building", RandomWorld, new Handicap(Builds: _ => false));
         foreach (DistrictDef district in _content.Districts.Values.OrderBy(district => district.Id, StringComparer.Ordinal))
@@ -225,8 +235,10 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         double theirOwn = results.Index().Average(result => result.Item.Own[1 - (result.Index / 2 % 2)]);
         double freed = results.Index().Average(result => result.Item.Freed[result.Index / 2 % 2]);
         double theyFreed = results.Index().Average(result => result.Item.Freed[1 - (result.Index / 2 % 2)]);
+        double sets = results.Index().Average(result => result.Item.Sets[result.Index / 2 % 2]);
+        double theirSets = results.Index().Average(result => result.Item.Sets[1 - (result.Index / 2 % 2)]);
         Console.WriteLine($"{name,-46}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}, chase of {Chase(results)} turns, creatures called {ours:F1} and {theirs:F1}, "
-            + $"troops that nobody has at first {ourOwn:F1} and {theirOwn:F1}, captives freed {freed:F2} and {theyFreed:F2}");
+            + $"troops that nobody has at first {ourOwn:F1} and {theirOwn:F1}, captives freed {freed:F2} and {theyFreed:F2}, sets {sets:F2} and {theirSets:F2}");
 
         // Who attacks alone, or loses most of a great army, plays badly, whoever wins in the end.
         double clashes = results.Average(result => result.Clashes.Count);
@@ -249,6 +261,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     {
         PrintGames("none", new Handicap(), null);
         PrintGames("nobody frees captives", WithoutCaptives, null);
+        PrintGames("nobody finds sets", WithoutSets, null);
         foreach (FactionDef faction in factions)
         {
             PrintGames($"{faction.Name} is idle", new Handicap(IsIdle: true), faction);
@@ -269,7 +282,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             Console.WriteLine(
                 $"{name,-14}{title,-25}{$"{met.Length * 100 / games}%",12}{Spread(met.Select(result => result.FirstBattle), ""),13}"
                 + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Raids),7:F1}{results.Average(result => result.Recruits),10:F1}"
-                + $"{results.Average(result => result.Hired),7:F1}{results.Average(result => result.Strong),8:F2}{results.Average(result => result.Freed.Sum()),7:F2}{results.Average(result => result.Deals),7:F1}{results.Average(result => result.Bought),8:F1}{results.Average(result => result.Hungry),8:F1}{Visits(results),12}"
+                + $"{results.Average(result => result.Hired),7:F1}{results.Average(result => result.Strong),8:F2}{results.Average(result => result.Freed.Sum()),7:F2}{Sets(results),12}{results.Average(result => result.Deals),7:F1}{results.Average(result => result.Bought),8:F1}{results.Average(result => result.Hungry),8:F1}{Visits(results),12}"
                 + $"{Spread(results.Select(result => result.End), ""),14}{Chase(results),12}   {winners}, open {results.Count(result => result.Winner is null)}, whoever moves first {results.Count(result => result.Winner == 0)}");
         }
     }
@@ -326,7 +339,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         // Both see to the same state, but they decide by different numbers.
         Campaign changed = handicap.Content is { } content ? new Campaign(content, campaign.Map, state) : campaign;
         campaign = handicapped < 0 ? changed : campaign;
-        Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count], Freed = new int[state.Players.Count] };
+        Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count], Freed = new int[state.Players.Count], Sets = new int[state.Players.Count], EarlySets = new int[state.Players.Count] };
         WarRecord war = new(_content, state.Players.Count);
         while (state.Winner is null && state.Turn <= LastTurn)
         {
@@ -379,6 +392,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
                 result.Freed[captive.Player]++;
             }
 
+            foreach (SetFound set in events.OfType<SetFound>())
+            {
+                result.Sets[set.Player]++;
+                result.EarlySets[set.Player] += turn <= Early ? 1 : 0;
+            }
+
             foreach (TravellerArrived arrival in events.OfType<TravellerArrived>())
             {
                 result.Visits[arrival.Player]++;
@@ -423,6 +442,9 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <summary>How often travellers came to each player on average, like "5.1/4.9" for two players.</summary>
     private static string Visits(Result[] results) =>
         string.Join('/', Enumerable.Range(0, results.Min(result => result.Visits.Length)).Select(player => $"{results.Average(result => result.Visits[player]):F1}"));
+
+    /// <summary>How many sets one player has found early and in the whole game, like "1.2, 2.0".</summary>
+    private static string Sets(Result[] results) => $"{results.Average(result => result.EarlySets.Average()):F2}, {results.Average(result => result.Sets.Average()):F2}";
 
     /// <summary>How many turns it took to beat somebody who had no town any more. Games that did not end count up to the last turn.</summary>
     private static string Chase(Result[] results) => Spread(results.Where(result => result.Homeless > 0).Select(result => result.End - result.Homeless), "");

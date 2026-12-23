@@ -131,8 +131,9 @@ public sealed record UnitDef(
 
     /// <summary>How a squad of it holds its weapons: as its faction has chosen, or behind shields if it fights for nobody.</summary>
     /// <param name="owner">Null for nobody.</param>
+    /// <param name="kit">What the squad carries instead of the usual things, or null.</param>
     /// <returns>Null for everybody who has no choice.</returns>
-    public Grip? GripFor(FactionDef? owner) => Arms is { Hands: true } ? owner?.Grip ?? Grip.Shield : null;
+    public Grip? GripFor(FactionDef? owner, Kit? kit = null) => Arms is { Hands: true } ? kit?.Grip ?? owner?.Grip ?? Grip.Shield : null;
 
     /// <summary>Whether a faction can recruit it at all.</summary>
     public bool IsFor(FactionDef faction) => Race is not null ? faction.Races.Contains(Race) : Follows?.Any(allegiance => allegiance.Fits(faction)) == true;

@@ -5,15 +5,19 @@ using Covenant.Core.Numerics;
 
 namespace Covenant.Cli;
 
-/// <summary>Whether it is as good to carry shields as to fight with both hands, which are the numbers of the unit files.</summary>
+/// <summary>
+/// Whether it is as good to carry shields as to fight with both hands, which are the numbers of the unit files, and whether better
+/// weapons and armour are worth in battle what they count for the strength of an army.
+/// </summary>
 internal static class KitReport
 {
+    private const int Battles = 800;
+
     /// <summary>Gold that every type with this choice is worth behind shields, and how strong whole armies are that have them.</summary>
     /// <param name="troops">The conventional types as they are in the unit files.</param>
     /// <param name="edge">See <see cref="Appraiser.EdgeOfTenPercent"/>.</param>
     public static void Print(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
     {
-        const int Battles = 800;
         const int PriceTolerance = 10;
         const int Tolerance = 200;
         if (content.Rules.Equipment.Shield is not { } shield)
@@ -38,20 +42,62 @@ internal static class KitReport
             }
         }
 
-        // The culture and the races shall not matter here.
-        GameContent plain = content with
-        {
-            Cultures = content.Cultures.Values.Select(culture => culture with { Customs = null }).ToFrozenDictionary(culture => culture.Id),
-            Races = content.Races.Values.Select(race => race with { Deeper = null }).ToFrozenDictionary(race => race.Id),
-        };
-        string standard = content.Races.Values.Single(race => race.Traits is null).Id;
-        FactionDef people = content.ReadyMadeFactions()[0] with { Races = [standard, standard, standard], Grip = Grip.Shield };
-        int lead = Appraiser.LeadOf(plain, people, troops, Battles, edge, seed: 1);
+        int lead = Appraiser.LeadOf(WithoutCustoms(content), PeopleWith(content, Grip.Shield), troops, Battles, edge, seed: 1);
         Console.WriteLine($"An army whose infantry has shields is {lead / 100m:F1}% better than the same one with both hands, from {Battles} battles.");
         if (Math.Abs(lead) > Tolerance)
         {
             problems.Add($"Shields and both hands are not worth the same: shields give {lead / 100m:F1}%.");
         }
+    }
+
+    /// <summary>How strong whole armies are whose weapons and armour are all better made, and how much stronger the game takes them for.</summary>
+    /// <param name="troops">The conventional types as they are in the unit files.</param>
+    /// <param name="edge">See <see cref="Appraiser.EdgeOfTenPercent"/>.</param>
+    public static void PrintCraft(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
+    {
+        const int Tolerance = 200;
+        GameContent plain = WithoutCustoms(content);
+        FactionDef people = PeopleWith(content, Grip.BothHands);
+
+        // Everybody in the same army costs about as much, so the usual gain of a type is that of the army.
+        int[] counted = [.. Enumerable.Range(1, content.Rules.Equipment.Best).Select(craft => (int)troops.Average(type => Combat.GainFrom(type, SquadChange.Sum(content.CraftOf(new Kit(craft))))))];
+        int[] leads = new int[counted.Length];
+        int[] expected = new int[counted.Length];
+        Parallel.For(0, 2 * counted.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
+        {
+            int step = row / 2;
+            if (row % 2 == 0)
+            {
+                leads[step] = Appraiser.LeadOf(plain, people, troops, Battles, edge, seed: 1, new Kit(step + 1));
+            }
+            else
+            {
+                expected[step] = Appraiser.LeadOfBetter(content.Rules, troops, counted[step], Battles, edge, seed: 1);
+            }
+        });
+        Console.WriteLine($"Better weapons and armour for a whole army, from {Battles} battles each. They should lead by as much as an army whose figures are all better by what the strength counts for them.");
+        Console.WriteLine($"{"everybody has",-15}{"leads by",10}{"counts for",12}{"which leads by",16}");
+        for (int step = 0; step < leads.Length; step++)
+        {
+            Console.WriteLine($"{$"+{step + 1}",-15}{leads[step] / 100m,9:F1}%{counted[step] / 100m,11:F1}%{expected[step] / 100m,15:F1}%");
+            if (Math.Abs(leads[step] - expected[step]) > Tolerance)
+            {
+                problems.Add($"Weapons and armour of +{step + 1} count for {counted[step] / 100m:F1}% more strength. An army that much better leads by {expected[step] / 100m:F1}%, but they lead by {leads[step] / 100m:F1}%.");
+            }
+        }
+    }
+
+    /// <summary>The culture and the races shall not matter here.</summary>
+    private static GameContent WithoutCustoms(GameContent content) => content with
+    {
+        Cultures = content.Cultures.Values.Select(culture => culture with { Customs = null }).ToFrozenDictionary(culture => culture.Id),
+        Races = content.Races.Values.Select(race => race with { Deeper = null }).ToFrozenDictionary(race => race.Id),
+    };
+
+    private static FactionDef PeopleWith(GameContent content, Grip grip)
+    {
+        string standard = content.Races.Values.Single(race => race.Traits is null).Id;
+        return content.ReadyMadeFactions()[0] with { Races = [standard, standard, standard], Grip = grip };
     }
 
     /// <summary>The same type as if the change were in its file.</summary>
