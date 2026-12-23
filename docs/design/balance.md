@@ -551,25 +551,25 @@ are battles won out of 400, so they are off by less than 5.
 | The player | 3 squads | 5 squads | 8 squads | before: 3 | 5 | 8 |
 |---|---|---|---|---|---|---|
 | uses "Automatic" | 50% | 50% | 50% | 50% | 50% | 50% |
-| advances into the middle of the enemies | 38% | 40% | 37% | 51% | 46% | 47% |
-| sends each squad at the closest enemy | 33% | 14% | 10% | 29% | 18% | 16% |
-| sends everybody at the same enemy | 43% | 37% | 34% | 49% | 47% | 34% |
-| walks into the middle of the enemies | 1% | 0% | 1% | 0% | 1% | 1% |
-| waits until they are close, then uses "Automatic" | 35% | 44% | 42% | 30% | 41% | 40% |
-| gives no order at all | 21% | 17% | 18% | 17% | 21% | 20% |
+| advances into the middle of the enemies | 36% | 38% | 39% | 51% | 46% | 47% |
+| sends each squad at the closest enemy | 27% | 13% | 12% | 29% | 18% | 16% |
+| sends everybody at the same enemy | 34% | 32% | 29% | 49% | 47% | 34% |
+| walks into the middle of the enemies | 2% | 0% | 0% | 0% | 1% | 1% |
+| waits until they are close, then uses "Automatic" | 32% | 37% | 43% | 30% | 41% | 40% |
+| gives no order at all | 22% | 14% | 15% | 17% | 21% | 20% |
 
 "Before" is the same report before captains [chose whom they fight](#captains-who-choose), when each squad went for
-whoever was closest. Then a player who advanced and did nothing else was about as good as they were. Now that wins two
-battles in five. Who sends squads one by one still loses, because they arrive one by one. When the computer sent its
-squads in one after the other, too, the best that a player could do was to wait for them, and that won 83% with eight
-squads.
+whoever was closest. Then a player who advanced and did nothing else was about as good as they were. Now that wins less
+than two battles in five. Who sends squads one by one still loses, because they arrive one by one. When the computer
+sent its squads in one after the other, too, the best that a player could do was to wait for them, and that won 83% with
+eight squads.
 
-In both columns champions choose their spells alone. Without that a player who never casts wins at most 4% of these
+In both columns champions choose their spells alone. Without that a player who never casts wins at most 6% of these
 battles whatever else they do, because the other side does cast.
 
 Whoever attacks and only waits rarely wins, because the defenders wait too. Of these battles about 60% end undecided with
 three squads, 40% with five and a third with eight, and then the attacker withdraws. Whoever waits as the defender wins
-nearly as often as the captains do.
+46%, 42% and 52%, where the captains win 58%, 56% and 52%.
 
 ## Captains who choose
 
@@ -583,12 +583,12 @@ fights twice with the sides swapped. From 800 battles for each number, which cha
 
 | Won against the captains of before | 2 to 4 squads | 6 to 8 | 12 |
 |---|---|---|---|
-| both armies drawn by lot | 61% | 64% | 65% |
-| infantry and archers against riders, or the other way around | 61% | 64% | 71% |
-| creatures against people, or the other way around | 56% | 68% | 73% |
-| the same army on both sides | 65% | 73% | 73% |
+| both armies drawn by lot | 61% | 64% | 67% |
+| infantry and archers against riders, or the other way around | 61% | 68% | 76% |
+| creatures against people, or the other way around | 57% | 70% | 75% |
+| the same army on both sides | 63% | 74% | 75% |
 
-The last row is for 3, 8 and 12 squads. Without spells it is 57%, 71% and 76%.
+The last row is for 3, 8 and 12 squads. Without spells it is 63%, 75% and 78%.
 
 **Riders in circles.** The report then gives one side a squad of riders among 4 or 8 squads, and a simple rule leads it.
 "In circles" rides around the enemy, always out of reach. "Bound" is what the enemies are worth who follow the riders
@@ -596,34 +596,34 @@ although they cannot catch them, in percent of the riders:
 
 | 8 squads, 800 battles | won before | bound before | won now | bound now |
 |---|---|---|---|---|
-| light cavalry, led by the captain | 55% | 1% | 50% | 3% |
-| light cavalry in circles | 31% | 110% | 30% | 3% |
-| light cavalry in circles, while the others wait | 15% | 64% | 19% | 9% |
-| light cavalry that strikes the weakest from behind | 50% | 5% | 45% | 2% |
-| no light cavalry at all, and nothing instead | 4% | 0% | 3% | 0% |
-| mounted archers, led by the captain | 49% | 6% | 51% | 3% |
-| mounted archers in circles | 45% | 82% | 40% | 4% |
-| mounted archers in circles, while the others wait | 39% | 55% | 37% | 2% |
-| mounted archers that strike the weakest from behind | 48% | 10% | 49% | 4% |
+| light cavalry, led by the captain | 52% | 1% | 49% | 3% |
+| light cavalry in circles | 30% | 108% | 27% | 4% |
+| light cavalry in circles, while the others wait | 14% | 66% | 19% | 9% |
+| light cavalry that strikes the weakest from behind | 45% | 6% | 45% | 2% |
+| no light cavalry at all, and nothing instead | 3% | 0% | 2% | 0% |
+| mounted archers, led by the captain | 51% | 6% | 54% | 2% |
+| mounted archers in circles | 45% | 82% | 39% | 3% |
+| mounted archers in circles, while the others wait | 41% | 53% | 39% | 2% |
+| mounted archers that strike the weakest from behind | 48% | 10% | 50% | 4% |
 
 - So one squad of riders no longer leads around as much of an army as it is worth itself, or more. With 4 squads light
-  cavalry bound 89% before and binds 3% now, and mounted archers 40% and 7%.
+  cavalry bound 86% before and binds 3% now, and mounted archers 40% and 6%.
 - Riders are still worth their price to whoever leads them well. An army that lacks them loses nearly always, and simple
   strikes at the weakest come within 5 of 100 of what the captain does. None of these rules beats the captain. A person
   who looks at the battle may, but no report can show that.
-- Fewer enemies follow, but that does not make circles a good plan. With 8 squads light cavalry in circles wins 30% where
-  it won 31%, and mounted archers 40% where they won 45%. With 4 squads it is 27% instead of 16%, and 33% instead of 38%.
+- Fewer enemies follow, but that does not make circles a good plan. With 8 squads light cavalry in circles wins 27% where
+  it won 30%, and mounted archers 39% where they won 45%. With 4 squads it is 26% instead of 16%, and 33% instead of 39%.
 
-**Changing their minds.** A squad finds another target 2.0 times in a minute and not 1.3 times, and 0.8 times instead of
+**Changing their minds.** A squad finds another target 1.6 times in a minute and not 1.2 times, and 0.6 times instead of
 0.3 it goes back to the one before. Changes because somebody has fallen or got away do not count.
 
-**Less predictable.** When the same two armies meet again, 59% of the squads go for the same enemy first. It was 75%.
+**Less predictable.** When the same two armies meet again, 60% of the squads go for the same enemy first. It was 76%.
 The three sorts of captains are about equally good: they win 66%, 64% and 65% of 7,200 battles each against the captains
 of before.
 
-**Time.** A battle of 8 against 8 squads takes 22 thousandths of a second instead of 19, and a forecast from nine of them
-194 instead of 168. A single step of it takes as long as before, 17 millionths of a second, but the battles last 62
-seconds instead of 55.
+**Time.** On a computer of GitHub a battle of 8 against 8 squads takes 34 thousandths of a second instead of 33, and a
+forecast from nine of them 307 instead of 296. A single step of it takes as long as before, 28 millionths of a second, but
+the battles last 61 seconds instead of 58, and those of 12 squads 71 instead of 62.
 
 ## Whole campaigns
 
