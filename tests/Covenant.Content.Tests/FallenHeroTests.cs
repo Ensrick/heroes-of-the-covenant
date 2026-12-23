@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -98,7 +99,7 @@ public sealed class FallenHeroTests : IDisposable
         foreach ((Action<Player> spoil, string problem) in ((Action<Player>, string)[])
         [
             (player => player.Fallen[0].Hero.FigureHealth.Add(1), "is remembered as a fallen champion, which it cannot be"),
-            (player => player.Fallen[0].Hero.Level = 99, "is remembered as a fallen champion, which it cannot be"),
+            (player => player.Fallen[0].Hero.Level = Combat.MaximumLevel + 1, "is remembered as a fallen champion, which it cannot be"),
             (player => player.Fallen[0] = new FallenHero(1, Dead(Riders, id: 1)), "is remembered as a fallen champion, which it cannot be"),
             (player => player.Fallen[0] = new FallenHero(1, Dead("base:nobody", id: 1)), "no loaded pack provides the unit 'base:nobody'"),
             (player => player.Fallen[0] = new FallenHero(99, player.Fallen[0].Hero), "has fallen in a turn that has not come yet"),
