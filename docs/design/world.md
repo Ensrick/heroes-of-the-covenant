@@ -99,8 +99,8 @@
   of an army. A place that was taken without a fight is told in the same words, and the end of a turn waits for them.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. It begins below the top line, if there is enough
-  room. Before and after a battle and before a turn ends, the list, the small map and the panel of the army are away as
-  long as the window is open. All other windows stand in the middle, and the game is darker behind them.
+  room. The small map is away as long as the window is open. So are the list and the panel of the army before and after
+  a battle, and before a turn ends. All other windows stand in the middle, and the game is darker behind them.
 - The explanation of a squad, or of anything else in the panel of an army or a place, opens beside that panel.
 - The answer that the Enter key gives has a bright frame. Whatever leads back or out of the game is small and in the last
   row of a window.

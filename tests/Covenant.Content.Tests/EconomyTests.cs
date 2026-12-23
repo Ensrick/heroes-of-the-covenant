@@ -311,10 +311,9 @@ public class EconomyTests
         return campaign;
     }
 
-    /// <summary>The first player has 100,000 gold and a capital.</summary>
     /// <summary>
     /// The card of somebody who can join says what the squad costs every turn on the march. That is the same whether the armies
-    /// of the player are at home or not, and it comes true once the squad marches.
+    /// of the player are at home or not, and it comes true once the squad marches in an army of its own.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -343,6 +342,7 @@ public class EconomyTests
         int Foresee() => isGuard ? campaign.NetIncomeOnTheMarch(capital, guard) : campaign.NetIncomeOnTheMarch(capital, infantry);
     }
 
+    /// <summary>The first player has 100,000 gold and a capital.</summary>
     private static Campaign WithCapital(GameContent content)
     {
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 28);

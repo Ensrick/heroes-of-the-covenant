@@ -103,6 +103,15 @@ internal sealed partial class SmokeTest
         await Photograph("end-turn-with-much-to-do");
         CheckItCoversNothing();
         await Press(Key.Escape);
+        await WithTheLargestText(async () =>
+        {
+            await Press(Key.Space);
+            await Photograph("large-end-turn");
+            CheckItCoversNothing();
+            CheckIsInSight(session.HumanArmies.Single().Position, "the army that can still move");
+            Check(Find<Button>(main.Dialog.Panel).All(button => main.GetViewport().GetVisibleRect().Encloses(button.GetGlobalRect())), "all answers are on the screen with large text too");
+            await Press(Key.Escape);
+        });
         Settings.AsksBeforeEndTurn = asked;
     }
 
@@ -203,6 +212,9 @@ internal sealed partial class SmokeTest
             Settings.InterfaceScale = by;
             window.EmitSignal(Viewport.SignalName.SizeChanged);
             await NextFrames();
+
+            // The last click can lie at the edge of a screen that has fewer points now, and there the mouse moves the map.
+            await MoveMouse(main.GetViewport().GetVisibleRect().GetCenter(), by: Vector2.One, held: 0);
         }
     }
 }
