@@ -51,6 +51,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             Do(new PromoteLord(heir.Id));
         }
 
+        Learn();
         Buy();
         if (Leading() is { } leading)
         {
@@ -77,6 +78,18 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             Buy();
             SendGuards();
             Do(new EndTurn());
+        }
+    }
+
+    /// <summary>The list of what is left to do names every champion who can learn something. They take what stands first in the window.</summary>
+    private void Learn()
+    {
+        foreach (Squad champion in campaign.ChampionsOf(player).OrderBy(squad => squad.Id).ToArray())
+        {
+            for (int choices = campaign.ChoicesLeft(champion); choices > 0; choices--)
+            {
+                Do(new LearnSkill(champion.Id, campaign.LearnableBy(champion)[0].Id));
+            }
         }
     }
 
