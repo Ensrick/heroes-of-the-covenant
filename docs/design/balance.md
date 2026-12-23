@@ -300,17 +300,21 @@ but not in the first turns. It does in 95 to 100 of 100, around turn 32.
 
 Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
 times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
-the older ones. The report with 100 games per row says that little has changed:
+the older ones. These are the newest, since the computer keeps its [line](battles.md#how-the-computer-leads-squads) and
+prices moved with that. "Before" is the report of the rules just before. A row has 100 games, and 400 where it says so:
 
-- Between equals, Order and Chaos win 42 games each on First Steps, and 33 and 43 on random worlds. Half of these games
-  end by turn 35 and 44.
-- The computer beats a rival who only ends the turn in 97 to 100 of 100 games.
-- A player with the income of the easy level wins 18 and loses 66, with that of the hard level 79 and 11, and with all
-  artifacts 78 and 20.
-- Whoever builds nothing new wins 39 and loses 41. Doing without the mages' guild or the treasury costs the most, 31 and
-  32 won and 47 and 48 lost.
-- Beginning with the barracks or the stables wins 50, with the mages' tower 44, and with the archery range still the most,
-  56.
+- Between equals, Order and Chaos win 201 and 146 of 400 on First Steps, and 187 and 171 on random worlds. Before it was
+  34 and 43, and 47 and 38, of 100. Half of these games end by turn 40.
+- Whoever moves first wins 388 of the 705 decided games between equals, or 55%. Before it was 76 of 162. Players also
+  meet earlier, half of them by turn 19 and 21 instead of 22 and 24.
+- The computer beats a rival who only ends the turn in 99 or 100 of 100 games, as before.
+- A player with the income of the easy level wins 27 and loses 64, before 15 and 72. With that of the hard level it is 86
+  and 9, before 78 and 12, and with all artifacts 80 and 16, before 82 and 17.
+- Whoever builds nothing new wins 193 of 400 and loses 157, before 37 and 51 of 100. That is more than the 40 of 100
+  that it should be, so buildings pay off too little now. Whoever does without the warriors' guild wins 210 of 400 and
+  loses 158, so it is hardly worth its price. Doing without the mages' guild costs the most, 40 won and 43 lost.
+- Beginning with the barracks wins 55, with the mages' tower 63, with the archery range 64 and with the stables 73.
+  Before it was 58, 65, 69 and 69.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -368,7 +372,8 @@ Chaos has no villages on First Steps: 8.3 and 8.9. Whoever moves second won 45 o
 alone often makes such a difference in a hundred games.
 
 CI prints both tables for every pull request, and the one with [cultures and races](#cultures-and-races) too. A hundred
-games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100.
+games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100. With changes
+like `only=none,building` it plays only the rows that have one of these words, which takes less time.
 
 ## The computer player
 
