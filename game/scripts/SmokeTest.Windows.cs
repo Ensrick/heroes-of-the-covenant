@@ -198,12 +198,18 @@ internal sealed partial class SmokeTest
     {
         Check(main.TurnList.Rows.Any(row => row.Text == text), $"the list has a line \"{text}\", not only \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\", and the top line says \"{main.Message}\"");
 
-        // With a lot of news and the largest text it can be among those that the last line only counts.
-        if (!Find<Button>(main.TurnList).Any(button => button.Text == text))
+        // With the largest text the list can be folded away, and with a lot of news the last line can stand for the rest of it.
+        foreach (string way in (string[])["To do: ", "and "])
         {
-            await Click(Find<Button>(main.TurnList).Single(button => button.Text.StartsWith("and ", StringComparison.Ordinal)).GetGlobalRect().GetCenter());
+            if (!Find<Button>(main.TurnList).Any(button => button.Text == text)
+                && Find<Button>(main.TurnList).SingleOrDefault(button => button.Text.StartsWith(way, StringComparison.Ordinal)) is { } more)
+            {
+                await Click(more.GetGlobalRect().GetCenter());
+            }
         }
 
+        string[] shown = [.. Find<Button>(main.TurnList).Select(button => button.Text)];
+        Check(shown.Contains(text), $"the player can read the line \"{text}\" in the list, not only \"{string.Join(" | ", shown)}\"");
         Button row = Find<Button>(main.TurnList).Single(button => button.Text == text);
         Label below = Find<Label>(row).Single();
         float room = row.Size.X - row.GetThemeStylebox("normal").GetMinimumSize().X;
