@@ -176,13 +176,17 @@ public partial class WorldView
         }
 
         string who = view.ArmyAt(tile) is { } army ? Session.NameOf(army.Owner) : "Guards";
-        string[] detail = [StrengthOfAttack is { } ours ? $"{(Selected is null ? "Your strongest army: strength" : "Your strength")} {ours}" : string.Empty, WhenSeen()];
+
+        // Whoever is probably stronger by now is not worth a comparison, and the plate stays narrow enough for the largest text.
+        string[] detail = [HaveGrown() || StrengthOfAttack is not { } ours ? string.Empty : $"{(Selected is null ? "Your strongest army: strength" : "Your strength")} {ours}", WhenSeen()];
         return new MapNote(
-            $"{who}: strength {view.StrengthOf(view.DefendersAt(tile))}", Banner.ColorOf(DangerAt(tile)), string.Join('\n', detail.Where(part => part.Length > 0)),
+            $"{who}: strength {view.StrengthOf(view.DefendersAt(tile))}", Banner.ColorOf(DangerAt(tile)), string.Join(". ", detail.Where(part => part.Length > 0)),
             StrengthOfAttack is null ? string.Empty : ForecastText.Describe(ForecastAt(tile)));
 
         string WhenSeen() => view.IsInSight(tile) || view.SiteAt(tile) is not { } place ? string.Empty
-            : $"Seen on turn {view.SeenOn(place)}" + (view.HaveGrownSince(place, view.SeenOn(place)) ? ", probably stronger now" : string.Empty);
+            : $"Seen on turn {view.SeenOn(place)}" + (HaveGrown() ? ", probably stronger now" : string.Empty);
+
+        bool HaveGrown() => view.SiteAt(tile) is { } place && view.HaveGrownSince(place, view.SeenOn(place));
     }
 
     /// <summary>The path lies in front of buildings, and behind figures and names.</summary>
