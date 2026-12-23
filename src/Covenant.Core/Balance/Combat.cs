@@ -9,6 +9,9 @@ public static class Combat
     /// <summary>Nobody gets this far by fighting. It only keeps damaged files from breaking the numbers.</summary>
     public const int MaximumLevel = 1000;
 
+    /// <summary>Nobody has this much mana either. The strength of an army counts it, so a damaged file would break that number too.</summary>
+    public const int MostMana = 1_000_000;
+
     public static int AtLevel(GameRules rules, UnitDef unit, int value, int level)
     {
         int growth = unit.Role == UnitRole.Champion ? rules.ChampionGrowth : rules.TroopGrowth;
@@ -28,9 +31,10 @@ public static class Combat
 
     /// <summary>
     /// The share of its worth that a squad gains when it fights with a change, in basis points. The worth is the root of damage and
-    /// toughness together, as in <see cref="PointValue"/>, so each of them counts half.
+    /// toughness together, as in <see cref="PointValue"/>, so each of them counts half. Faster blows do as much more damage as
+    /// harder ones.
     /// </summary>
-    public static int GainFrom(UnitDef unit, SquadChange change) => (change.Attack + (change.Armour * FixedMath.Whole / (100 + unit.Armour))) / 2;
+    public static int GainFrom(UnitDef unit, SquadChange change) => (change.Attack - change.Interval + (change.Armour * FixedMath.Whole / (100 + unit.Armour))) / 2;
 
     /// <summary>Mana of a rested squad.</summary>
     /// <param name="lent">What the buildings of its realm give to everyone who has any.</param>

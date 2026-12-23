@@ -806,6 +806,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].Level = int.MaxValue), StringComparison.Ordinal);
         Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].FigureHealth.Clear()), StringComparison.Ordinal);
         Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].FigureHealth[0] = int.MaxValue), StringComparison.Ordinal);
+        Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].Mana = int.MaxValue), StringComparison.Ordinal);
         Assert.Contains("unknown faith, 'mod:none'", Problem(state => state.Armies[0].Squads[0] = new Squad { Id = 1, Unit = "base:wolf", Faith = "mod:none", FigureHealth = [100] }), StringComparison.Ordinal);
         Assert.Contains("same id", Problem(state => state.NextId = 1), StringComparison.Ordinal);
         Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(77, state.Sites[0].Position)), StringComparison.Ordinal);

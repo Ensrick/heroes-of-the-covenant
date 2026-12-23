@@ -55,6 +55,15 @@ public class StrengthTests
         }
     }
 
+    /// <summary>No artifact of the game makes blows faster, but one of another pack can.</summary>
+    [Fact]
+    public void Faster_blows_count_like_harder_ones()
+    {
+        UnitDef unit = Content.Units["base:heavy-infantry"];
+        Assert.Equal(500, Combat.GainFrom(unit, new SquadChange(Attack: 1000)));
+        Assert.Equal(500, Combat.GainFrom(unit, new SquadChange(Interval: -1000)));
+    }
+
     /// <summary>A lord who casts all spells has lost nothing, so nobody learns from that.</summary>
     [Fact]
     public void Spent_mana_brings_no_experience()
