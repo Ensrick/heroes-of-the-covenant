@@ -694,14 +694,10 @@ public partial class Main : Node
     }
 
     /// <summary>The open question stands aside, and what it is about comes into the middle of the land that shows beside it.</summary>
-    /// <param name="isAlone">Whether everything makes room that nobody can use meanwhile. The panel of the place stays, at the left.</param>
+    /// <param name="isAlone">Whether everything makes room that nobody can use meanwhile. Only the panel of the place stays, at the left.</param>
     private void KeepInView(GridPoint place, bool isAlone = false)
     {
-        if (isAlone)
-        {
-            MakeRoomForTheWindow();
-        }
-
+        MakeRoomForTheWindow(isAlone);
         Vector2 screen = GetViewport().GetVisibleRect().Size;
         float across = _world.ToScreen(place).X;
         _dialog.StandAside(isOnTheLeft: !isAlone && across > screen.X * 0.55f && across < screen.X, () => _topBar.Size.Y, beside =>

@@ -253,8 +253,10 @@ internal sealed partial class SmokeTest
         GameSession session = NewGame("Order");
         main.StartSession(session);
         await Photograph("large-lesson");
+        Check(!main.Overview.Visible, "the small map does not cover the place of which the text speaks");
         Check(Find<Button>(main.Dialog).All(button => main.GetViewport().GetVisibleRect().Encloses(button.GetGlobalRect())), "both answers are on the screen");
         await Press(Key.Enter);
+        Check(main.Overview.Visible, "and it is back afterwards");
         Settings.Explains = false;
         await Press(Key.F1);
         await Choose(HowToPlay.Title);

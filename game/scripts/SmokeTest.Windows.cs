@@ -102,6 +102,12 @@ internal sealed partial class SmokeTest
         Check(open.Length > 5 && WordsInDialog().Contains(expected), $"the window says \"{expected}\", not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("end-turn-with-much-to-do");
         CheckItCoversNothing();
+        await WithTheLargestText(async () =>
+        {
+            await Photograph("large-end-turn");
+            CheckItCoversNothing();
+            Check(Find<Button>(main.Dialog.Panel).All(button => main.GetViewport().GetVisibleRect().Encloses(button.GetGlobalRect())), "all answers are on the screen with large text too");
+        });
         await Press(Key.Escape);
         Settings.AsksBeforeEndTurn = asked;
     }
