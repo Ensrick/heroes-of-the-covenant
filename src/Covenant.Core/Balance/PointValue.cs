@@ -27,11 +27,11 @@ public static class PointValue
     private static long DamageInBattle(GameRules rules, UnitDef unit, int level)
     {
         long time = rules.Pricing.Seconds * 1000L;
-        long blow = FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, unit.Melee.Attack, level), unit.Melee.Accuracy);
+        long blow = Average(unit.Melee.Attack, unit.Melee.Accuracy);
         long damage = (long)Combat.AtLevel(rules, unit, unit.Charge?.Impact ?? 0, level) * rules.Pricing.Collisions;
         if (unit.Ranged is { } ranged)
         {
-            long shot = FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, ranged.Attack, level), ranged.Accuracy);
+            long shot = Average(ranged.Attack, ranged.Accuracy);
             long supply = (long)ranged.Shots * ranged.IntervalMs;
             long early = Math.Min(supply, Math.Max(0, ranged.Range - unit.Melee.Reach) * 1000L / rules.Pricing.ClosingSpeed);
             bool prefersShots = shot * unit.Melee.IntervalMs > blow * ranged.IntervalMs;
@@ -41,5 +41,11 @@ public static class PointValue
         }
 
         return damage + (blow * time / unit.Melee.IntervalMs);
+
+        // Everybody lands a critical hit now and then, so only a better or worse chance than the usual one changes what somebody
+        // is worth.
+        int Average(int attack, int accuracy) => FixedMath.MulDiv(
+            FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, attack, level), accuracy),
+            Combat.AverageRoll(rules, Combat.CriticalChanceOf(rules, unit)), Combat.AverageRoll(rules, rules.CriticalChance));
     }
 }

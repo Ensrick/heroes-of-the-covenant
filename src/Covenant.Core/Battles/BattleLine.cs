@@ -1,3 +1,4 @@
+using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Battles;
@@ -23,8 +24,16 @@ internal sealed class BattleLine
     /// <summary>A squad stays on its way as long as it ends this close to where it should.</summary>
     private const int CloseEnough = 2 * BattlePoint.Tile;
 
+    /// <summary>
+    /// Whoever sees riders within this distance who only tease holds their place or goes on. It is so much more than what makes
+    /// somebody on guard run after them that they cannot come that close before the captain thinks again.
+    /// </summary>
+    private const int Teased = 10 * BattlePoint.Tile;
+
+    /// <summary>All enemies, or only those who cannot keep away if there are any.</summary>
     private readonly BattleSquad[] _enemies;
-    private readonly bool _isOpen;
+    private readonly BattleSquad[] _teasers;
+    private readonly BattleSquad[] _line;
     private readonly bool _letsThemCome;
 
     /// <summary>
@@ -40,35 +49,51 @@ internal sealed class BattleLine
     private readonly BattleSquad? _slowest;
     private readonly long _wayOfSlowest;
 
-    /// <param name="squads">All of the side who go on fighting.</param>
-    public BattleLine(Battle battle, int side, IEnumerable<BattleSquad> squads)
+    /// <param name="line">All of the side who go on fighting.</param>
+    /// <param name="teases">Whether an enemy rides around before them without coming to fight. Nobody gives up the line for that.</param>
+    /// <param name="aside">How far beside the enemy they go, to have more squads on one wing than the enemy.</param>
+    /// <param name="goesToMeet">See <see cref="BattlePlan"/>.</param>
+    public BattleLine(Battle battle, int side, BattleSquad[] line, Predicate<BattleSquad> teases, int aside, bool goesToMeet)
     {
-        _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive)];
-        BattleSquad[] line = [.. squads];
-        _isOpen = _enemies.Length == 0 || line.Length == 0 || Array.Exists(line, battle.IsNear);
-        if (_isOpen)
+        _line = line;
+        BattleSquad[] enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive)];
+        _teasers = Array.FindAll(enemies, teases);
+        _enemies = _teasers.Length == enemies.Length ? enemies : [.. enemies.Except(_teasers)];
+        IsOpen = _enemies.Length == 0 || line.Length == 0 || Array.Exists(line, squad => WayToEnemy(squad) < Battle.NearRadius);
+        if (IsOpen)
         {
             return;
         }
 
         BattleSquad first = line.MinBy(WayToEnemy)!;
         BattleSquad met = ClosestTo(first);
-        _way = (met.Centre.X - first.Centre.X, met.Centre.Y - first.Centre.Y);
-        _letsThemCome = side == Battle.Defender && WayToEnemy(first) > Welcome && !IsOutshot(battle, side);
+        _way = (met.Centre.X - first.Centre.X, met.Centre.Y - first.Centre.Y + aside);
+        _letsThemCome = side == Battle.Defender && !goesToMeet && WayToEnemy(first) > Welcome && !IsOutshot(battle, side);
         _slowest = line.Where(squad => !Shoots(squad)).OrderBy(squad => squad.Speed).ThenByDescending(WayToEnemy).FirstOrDefault();
         _wayOfSlowest = _slowest is null ? 0 : WayToEnemy(_slowest);
         _isApart = IsFarAhead(first);
     }
 
+    /// <summary>Whether an enemy is near one of them. Then everybody fights.</summary>
+    public bool IsOpen { get; }
+
     /// <summary>What a squad does to stay in line. Null once an enemy is near one of them, because then everybody fights.</summary>
     public SquadOrder? OrderFor(BattleSquad squad)
     {
-        if (_isOpen)
+        if (IsOpen)
         {
             return null;
         }
 
-        if (_letsThemCome || IsFarAhead(squad))
+        bool waits = _letsThemCome || IsFarAhead(squad);
+        if (!Shoots(squad) && Array.Find(_teasers, rider => IsNear(squad, rider)) is { } teaser)
+        {
+            // Riders of the side drive them away from those on foot. Everybody else goes on with what they were about.
+            bool drives = (long)squad.Speed * 5 / 4 >= teaser.Speed && Array.Exists(_line, foot => foot.Unit.Role != UnitRole.Cavalry && IsNear(foot, teaser));
+            return drives ? SquadOrder.AttackSquad(teaser.Index) : waits ? SquadOrder.Hold : SquadOrder.AttackSquad(ClosestTo(squad).Index);
+        }
+
+        if (waits)
         {
             return SquadOrder.Guard;
         }
@@ -79,6 +104,8 @@ internal sealed class BattleLine
 
     /// <summary>How fast a squad goes in line: as fast as the slowest. 0 for as fast as it can.</summary>
     public int PaceOf(BattleSquad squad) => _slowest is null || squad.Speed <= _slowest.Speed ? 0 : _slowest.Speed;
+
+    private static bool IsNear(BattleSquad squad, BattleSquad enemy) => squad.Centre.SquaredDistanceTo(enemy.Centre) < (long)Teased * Teased;
 
     private bool IsFarAhead(BattleSquad squad) => WayToEnemy(squad) + FarAhead < _wayOfSlowest;
 
@@ -102,7 +129,7 @@ internal sealed class BattleLine
 
         // In a second.
         static long DamageOf(BattleSquad squad) =>
-            squad.Figures.Count(figure => figure.IsAlive && figure.ShotsLeft > 0) * (long)squad.RangedAttack * 1000 / squad.RangedInterval * squad.Unit.Ranged!.Accuracy / FixedMath.Whole;
+            squad.Figures.Count(figure => figure.IsAlive && figure.ShotsLeft > 0) * (long)squad.RangedAttack * 1000 / squad.RangedInterval * squad.Unit.Ranged!.Accuracy / FixedMath.Whole * squad.AverageRoll / FixedMath.Whole;
     }
 
     private static bool Shoots(BattleSquad squad) => squad.HasShotsLeft && !squad.FightsHandToHand;

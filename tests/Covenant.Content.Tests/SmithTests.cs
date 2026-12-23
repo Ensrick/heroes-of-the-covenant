@@ -44,21 +44,22 @@ public sealed class SmithTests : IDisposable
         CommandResult result = campaign.Execute(new ForgeKit("home", archers.Id));
         Assert.Equal(buildings == 0 ? "refusal.no-smith" : null, result.Refusal);
         Assert.Equal(buildings == 0 ? null : new Kit(buildings), archers.Kit);
-        Assert.Equal(1000 - (9 * buildings), campaign.State.Players[0].Gold);
+        Assert.Equal(1000 - (StepFor(Archers) * buildings), campaign.State.Players[0].Gold);
     }
 
     [Theory]
-    [InlineData(Archers, 9)]
-    [InlineData(Light, 11)]
-    [InlineData(Skirmisher, 15)]
-    [InlineData("base:mounted-archer", 16)]
-    [InlineData("base:armoured-archer", 17)]
-    [InlineData("base:light-cavalry", 21)]
-    [InlineData("base:ranger", 22)]
-    [InlineData(Heavy, 31)]
-    [InlineData(Riders, 40)]
-    public void A_step_costs_a_tenth_of_the_squad(string unit, int price)
+    [InlineData(Archers)]
+    [InlineData(Light)]
+    [InlineData(Skirmisher)]
+    [InlineData("base:mounted-archer")]
+    [InlineData("base:armoured-archer")]
+    [InlineData("base:light-cavalry")]
+    [InlineData("base:ranger")]
+    [InlineData(Heavy)]
+    [InlineData(Riders)]
+    public void A_step_costs_a_tenth_of_the_squad(string unit)
     {
+        int price = StepFor(unit);
         Campaign campaign = Start(3, [Captain, unit]);
         Squad squad = campaign.State.Armies[0].Squads[1];
         Site home = campaign.State.Sites[0];
@@ -151,14 +152,14 @@ public sealed class SmithTests : IDisposable
         Site home = campaign.State.Sites[0];
         (Squad heavy, Squad archers) = (campaign.State.Armies[0].Squads[1], campaign.State.Armies[0].Squads[2]);
         Assert.Equal(Grip.Shield, campaign.State.Players[0].Faction.Grip);
-        Assert.Equal([31, 31, 31], ((Grip?[])[null, Grip.Shield, Grip.BothHands]).Select(grip => campaign.SmithOfferFor(heavy, home, grip).Price));
+        Assert.Equal(Enumerable.Repeat(StepFor(Heavy), 3), ((Grip?[])[null, Grip.Shield, Grip.BothHands]).Select(grip => campaign.SmithOfferFor(heavy, home, grip).Price));
 
         Assert.True(campaign.Execute(new ForgeKit("home", heavy.Id)).IsDone);
         Assert.Equal((1, Grip.Shield), (heavy.Kit!.Craft, heavy.Kit.Grip));
         CampaignTests.PlayRound(campaign);
         Assert.Equal("refusal.nothing-better", campaign.SmithOfferFor(heavy, home).Refusal);
         Assert.Equal("refusal.nothing-better", campaign.SmithOfferFor(heavy, home, Grip.Shield).Refusal);
-        Assert.Equal(31, campaign.SmithOfferFor(heavy, home, Grip.BothHands).Price);
+        Assert.Equal(StepFor(Heavy), campaign.SmithOfferFor(heavy, home, Grip.BothHands).Price);
 
         // Better things than the smiths can make stay as good as they are.
         heavy.Kit = heavy.Kit with { Craft = 3 };
@@ -258,11 +259,12 @@ public sealed class SmithTests : IDisposable
     {
         Campaign campaign = Start(1, [Captain, Light, Riders, Archers, Heavy]);
         IReadOnlyList<SmithOffer> offers = campaign.SmithOffersAt(campaign.State.Sites[0]);
-        Assert.Equal([0, 11, 40, 9, 31], offers.Select(offer => offer.Price));
-        Assert.Equal([Light, Archers], For(50));
-        Assert.Equal([Light, Riders], For(51));
-        Assert.Equal([Light, Riders, Archers, Heavy], For(91));
-        Assert.Empty(For(8));
+        (int light, int riders, int archers, int heavy) = (StepFor(Light), StepFor(Riders), StepFor(Archers), StepFor(Heavy));
+        Assert.Equal([0, light, riders, archers, heavy], offers.Select(offer => offer.Price));
+        Assert.Equal([Light, Archers], For(light + riders - 1));
+        Assert.Equal([Light, Riders], For(light + riders));
+        Assert.Equal([Light, Riders, Archers, Heavy], For(light + riders + archers + heavy));
+        Assert.Empty(For(archers - 1));
 
         IEnumerable<string> For(int gold) => CampaignView.Affordable(offers, gold).Select(offer => offer.Squad.Unit);
     }
@@ -350,6 +352,9 @@ public sealed class SmithTests : IDisposable
             File.WriteAllText(Path.Combine(_folder, file), own);
         }
     }
+
+    /// <summary>What one step costs for a squad of level 1: a tenth of its price, rounded.</summary>
+    private static int StepFor(string unit) => (Content.Units[unit].Price + 5) / 10;
 
     /// <summary>The army of a player stands at its capital, in which so many buildings of the smiths stand. The player has 1000 gold.</summary>
     private static Campaign Start(int smiths, IReadOnlyList<string> squads)

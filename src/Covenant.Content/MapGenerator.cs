@@ -78,7 +78,7 @@ public static class MapGenerator
         (PlaceKind.Lair, 1, 400, 900),
         (PlaceKind.Lair, 2, 600, 1200),
         (PlaceKind.Lair, 2, 700, 1400),
-        (PlaceKind.Lair, 3, 1000, 1900),
+        (PlaceKind.Lair, 3, 800, 1100),
         (PlaceKind.Lair, 3, 1200, 2200),
         (PlaceKind.Lair, 4, 1500, 2800),
     ];

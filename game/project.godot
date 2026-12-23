@@ -19,6 +19,12 @@ boot_splash/image="res://splash.png"
 boot_splash/stretch_mode=0
 config/icon="res://icon.svg"
 
+[debug]
+
+; The exported game keeps the logs of its last 20 starts, apart from those of tests that run the project in Godot itself.
+file_logging/log_path.template="user://logs/game.log"
+file_logging/max_log_files.template=20
+
 [display]
 
 window/size/viewport_width=1600

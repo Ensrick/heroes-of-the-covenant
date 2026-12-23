@@ -163,7 +163,7 @@ public static class Appraiser
     }
 
     /// <summary>Random squads for an amount of gold. They come as close to it as the prices allow.</summary>
-    private static List<UnitDef> Draw(IReadOnlyList<UnitDef> units, int gold, Rng rng)
+    public static List<UnitDef> Draw(IReadOnlyList<UnitDef> units, int gold, Rng rng)
     {
         for (int tolerance = gold / 50; ; tolerance++)
         {

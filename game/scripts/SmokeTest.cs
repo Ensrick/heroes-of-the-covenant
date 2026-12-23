@@ -102,6 +102,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await MarchOnByItself();
         await FightWithPictures();
         await LookAtAllCreatures();
+        await TeaseAnArmy();
         await LookAtEveryField();
         await LookAtEveryWeapon();
         await FightShieldsWithBothHands();
@@ -2095,9 +2096,16 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FindASet("large-");
         await EquipAnArmy("large-");
         await BuyASet("large-");
-        await WalkIntoBattle("large-world");
+        await WalkIntoBattle("large-world", isElusive: true);
         await Photograph("large-offer");
         CheckAllOfItShows();
+        string ways = WordsInDialog().Single(words => words.StartsWith("Automatic: ", StringComparison.Ordinal)).ReplaceLineEndings(" ");
+        string[] seen = [.. Find<Label>(main.Dialog).Select(label => label.Text)];
+        Check(!seen.Any(words => words.StartsWith("Automatic: ", StringComparison.Ordinal)) && seen.Any(words => words.Contains("of blows and shots miss", StringComparison.Ordinal)),
+            $"a warning about the guards needs the room of what never changes, and the window says \"{string.Join(" | ", seen)}\"");
+        await RestMouseOn(ButtonNamed("Fight"));
+        await RestMouseOn(ButtonNamed("Automatic"));
+        Check(ways.Contains(ButtonNamed("Fight").TooltipText.ReplaceLineEndings(" "), StringComparison.Ordinal) && ways.Contains(ButtonNamed("Automatic").TooltipText[1..], StringComparison.Ordinal), $"the buttons still say \"{ways}\"");
         CheckItCoversNothing(leavesTheLine: true);
         await Choose("Fight");
         await Photograph("large-battle");
@@ -2223,9 +2231,22 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private IEnumerable<string> WordsInDialog() => main.Dialog.FindChildren("*", nameof(Label), recursive: true, owned: false).OfType<Label>().Select(label => label.Text);
 
     /// <summary>Walks to the nearest site, turn by turn, until its guards have to be fought.</summary>
-    private async Task<GameSession> WalkIntoBattle(string picture)
+    /// <param name="isElusive">Whether somebody stands there whom half of all blows miss, instead of whomever chance has picked.</param>
+    private async Task<GameSession> WalkIntoBattle(string picture, bool isElusive = false)
     {
         GameSession session = NewGame("Order");
+        if (isElusive)
+        {
+            Site temple = TempleOf(session);
+            GameContent content = session.Content;
+            IReadOnlyList<SquadSpec> few = session.Truth.PlaceOf(temple).OtherGuards!.First(guards => guards.Any(guard => content.Units[guard.Unit].Avoidance >= 5000));
+            Arrange(session, () =>
+            {
+                temple.Guards.Clear();
+                temple.Guards.AddRange(few.Select(guard => Squad.Fresh(content, session.Truth.State.TakeId(), guard.Unit, guard.Level)));
+            });
+        }
+
         main.StartSession(session);
         CampaignState state = session.Truth.State;
         GridPoint target = TempleOf(session).Position;
@@ -2575,6 +2596,18 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("blows");
         await RunUntil(view, () => view.Effects.ShotsInTheAir >= 2);
         await Photograph("arrows");
+        await RunUntil(view, () => view.Effects.Spikes.Any(spike => spike.Age is > 0.05f and < 0.3f));
+        await Photograph("critical");
+
+        // Three at once on the same enemy, and one can still read all of them.
+        int[] standing = [.. view.Battle.Figures.Where(figure => figure.IsAlive).Select(figure => figure.Id)];
+        for (int blow = 0; blow < 3; blow++)
+        {
+            view.ShowCritical(standing[0], 200 + blow);
+        }
+
+        Rect2[] numbers = [.. view.Effects.Spikes.TakeLast(3).Select(view.RoomOf)];
+        Check(numbers.Length == 3 && !numbers[0].Intersects(numbers[1]) && !numbers[0].Intersects(numbers[2]) && !numbers[1].Intersects(numbers[2]), "the damage of three critical hits on the same enemy stands side by side");
         Settings.BattleSpeed = before;
     }
 

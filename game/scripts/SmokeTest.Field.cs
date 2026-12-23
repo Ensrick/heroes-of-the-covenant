@@ -79,6 +79,7 @@ internal sealed partial class SmokeTest
         BattleFigure[] figures = [.. view.Battle.Figures];
         (Vector2 Drawn, Vector2 Real)[] last = [.. figures.Select(view.PlaceOf)];
         (int moved, int frames, int until) = (0, 0, view.Battle.Tick + (6 * Battle.TicksPerSecond));
+        (double farDrawn, double farReal) = (0, 0);
         ulong shown = Engine.GetProcessFrames();
         await RunUntil(view, () =>
         {
@@ -96,24 +97,34 @@ internal sealed partial class SmokeTest
                 moved += aside.Length() > 0.05f ? 1 : 0;
             }
 
+            AddHowFarApart();
             (last, frames, shown) = (now, frames + (isNext ? 1 : 0), Engine.GetProcessFrames());
             return view.Battle.IsOver || view.Battle.Tick > until;
         });
         Settings.BattleSpeed = before;
         Check(frames > 30, $"enough pictures follow each other, {frames}");
         Check(moved > 0, $"some of those who fight are drawn a little aside, in {frames} pictures");
-        (float real, float drawn) = (Closest(place => place.Real), Closest(place => place.Drawn));
-        Check(drawn > real, $"on the screen people of different sides are farther apart, {drawn} and not {real}");
+        Check(farDrawn > farReal, $"on the screen people of different sides are farther apart, {farDrawn / farReal:P0} of what they were");
         await Photograph("melee");
 
-        // How far the nearest enemy is on the screen, for everybody who has one close by.
-        float Closest(Func<(Vector2 Drawn, Vector2 Real), Vector2> which)
+        // How far away the nearest enemy of everybody who has one close by is on the screen, and how far they would be if nobody was moved.
+        void AddHowFarApart()
         {
             BattleFigure[] alive = [.. figures.Where(figure => figure.IsAlive && !view.Battle.SquadOf(figure.Id).HasEscaped)];
-            return alive.Select(one => alive.Where(other => view.Battle.SquadOf(other.Id).Side != view.Battle.SquadOf(one.Id).Side)
-                .Select(other => Ground.ToView(which(view.PlaceOf(one)).X, which(view.PlaceOf(one)).Y).DistanceTo(Ground.ToView(which(view.PlaceOf(other)).X, which(view.PlaceOf(other)).Y)))
-                .DefaultIfEmpty(1000).Min()).Where(far => far < 90).DefaultIfEmpty(0).Average();
+            foreach (BattleFigure one in alive)
+            {
+                (float drawn, float real) = (float.MaxValue, float.MaxValue);
+                foreach (BattleFigure other in alive.Where(other => view.Battle.SquadOf(other.Id).Side != view.Battle.SquadOf(one.Id).Side))
+                {
+                    drawn = Math.Min(drawn, OnTheScreen(view.PlaceOf(one).Drawn, view.PlaceOf(other).Drawn));
+                    real = Math.Min(real, OnTheScreen(view.PlaceOf(one).Real, view.PlaceOf(other).Real));
+                }
+
+                (farDrawn, farReal) = real < 90 ? (farDrawn + drawn, farReal + real) : (farDrawn, farReal);
+            }
         }
+
+        static float OnTheScreen(Vector2 one, Vector2 other) => Ground.ToView(one.X, one.Y).DistanceTo(Ground.ToView(other.X, other.Y));
     }
 
     /// <summary>

@@ -925,6 +925,12 @@ public partial class BattleView : Node2D
             }
         }
 
+        // What a spell has done stays readable if it comes up where such a number stands.
+        foreach (BattleEffects.Spike spike in _effects.Spikes)
+        {
+            DrawSpike(spike);
+        }
+
         foreach (BattleEffects.Telling telling in _effects.Tellings)
         {
             DrawTelling(telling);
@@ -1066,6 +1072,51 @@ public partial class BattleView : Node2D
     }
 
     private static float WidthOf(string text, int size) => ThemeDB.FallbackFont.GetStringSize(text, fontSize: size).X;
+    /// <summary>The damage of a critical hit, above whom it has hit.</summary>
+    private void DrawSpike(BattleEffects.Spike spike)
+    {
+        Font font = ThemeDB.FallbackFont;
+        (float rise, float strength) = BattleEffects.ShapeOf(spike);
+        Vector2 at = RoomOf(spike).Position + new Vector2(0, TellingSize + (Rise * (1 - rise)));
+        _marks.DrawStringOutline(font, at, TextOf(spike.Damage), fontSize: TellingSize, size: 6, modulate: new Color(0, 0, 0, strength));
+        _marks.DrawString(font, at, TextOf(spike.Damage), fontSize: TellingSize, modulate: new Color(Colors.Gold, strength));
+    }
+
+    /// <summary>The damage of a critical hit stands where nothing else does.</summary>
+    internal void ShowCritical(int figure, int damage) =>
+        _effects.Tell(_actors[figure], damage, FreePlaceFor(BattleEffects.HeadOf(_actors[figure]), damage));
+
+    private static string TextOf(int damage) => $"{damage}!";
+
+    /// <summary>All of the screen that the damage of a critical hit covers until it is gone.</summary>
+    internal Rect2 RoomOf(BattleEffects.Spike spike)
+    {
+        float wide = ThemeDB.FallbackFont.GetStringSize(TextOf(spike.Damage), fontSize: TellingSize).X;
+        Vector2 at = KeepInside(ToScreen(spike.At) + spike.Aside, wide / 2);
+        return new Rect2(at - new Vector2(wide / 2, TellingSize + Rise + 2), new Vector2(wide, TellingSize + Rise));
+    }
+
+    /// <summary>In a close fight several critical hits land next to each other. Each new number stands beside or above those that are still there.</summary>
+    private Vector2 FreePlaceFor(Vector3 head, int damage)
+    {
+        Rect2[] taken = [.. _effects.Spikes.Select(RoomOf), .. _captions.Rooms];
+        Vector2 step = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0)).Size + new Vector2(8, 0);
+        for (int row = 0; row < 3; row++)
+        {
+            // Farther away it would seem to belong to somebody else.
+            foreach (int column in (int[])[0, 1, -1])
+            {
+                Vector2 aside = new(column * step.X, -row * step.Y);
+                Rect2 room = RoomOf(new BattleEffects.Spike(head, damage, aside, 0));
+                if (!taken.Any(other => other.Intersects(room)))
+                {
+                    return aside;
+                }
+            }
+        }
+
+        return Vector2.Zero;
+    }
 
     /// <summary>The left end of the line on which it stands in the beginning.</summary>
     private Vector2 PlaceOf(BattleEffects.Telling telling)
@@ -1398,6 +1449,12 @@ public partial class BattleView : Node2D
                     if (hit.Kind != HitKind.Spell)
                     {
                         _effects.Hurt(_actors[hit.Figure], PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At);
+                        if (hit.IsCritical)
+                        {
+                            ShowCritical(hit.Figure, hit.Damage);
+                            Sound(SoundCue.Critical, hit.Figure);
+                        }
+
                         Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);
                     }
 

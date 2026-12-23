@@ -19,6 +19,9 @@
 **Decided, not built yet**
 
 - What squads carry decides little of their strength, see [Equipment](equipment.md).
+- The player always stands at the bottom of the field, armies have no largest size, and places let only so many in at
+  once, see [Battlefields](#battlefields).
+- Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
 
 **Provisional**
 
@@ -99,6 +102,61 @@
 - With weapons, no faith has a built-in advantage over another. Against spells, each of them has its own small
   [resistances](#resistance).
 
+## Battlefields
+
+**Decided, not built yet**
+
+- The player always begins at the bottom of the field as they see it, whoever attacks whom. The field is a diamond, and
+  their army stands in one of three ways: at the lowest corner, along the lower right side, or along the lower left side.
+  The enemy stands opposite.
+- Both armies begin close to each other, so that a battle begins soon.
+- An army can be as large as its player can feed and pay. In the open, everybody fights, and the size of the field depends
+  on the size of the armies.
+- A battle at a temple, city, town, village or lair has a field of a set size, with a set number of **slots** for each
+  side. One squad or one champion takes one slot. The smallest lairs, like caves, have 4, and nothing has fewer. A city
+  has the most, about 30.
+- When a slot is free because everybody in it has fallen, the next of the army comes in as a reinforcement, over the edge
+  of the field on its own side. They come in the order in which the army is arranged, so the player can arrange it.
+
+**Provisional**
+
+- Which of the three ways it is follows from where the armies stand on the map: whoever has the enemy above them on the
+  screen begins at the lowest corner, and otherwise on the side that fits best.
+- Both sides have the same number of slots, also those who defend a place.
+- Whoever has left the field alive frees their slot, too, but does not come back in the same battle.
+- Slots of each place, `slots` in `content/base/places.json`:
+
+  | Place | Slots |
+  |---|---|
+  | Dens, caves and other lairs of tier 1 | 4 |
+  | Lairs of tier 2 | 6 |
+  | Hamlets | 6 |
+  | Lairs of tier 3 | 8 |
+  | Villages | 10 |
+  | Lairs of tier 4 | 12 |
+  | Great Temples | 12 |
+  | Smaller towns | 20 |
+  | Capitals and cities | 30 |
+
+**Open**
+
+- Walls and gates to fight for in a siege.
+
+## Who learns from a battle
+
+**Decided, not built yet**
+
+- Only squads and champions who were on the field learn from a battle. It does not matter what they did there, and
+  whether they killed anybody.
+- Experience is shared among them. So a small army learns faster than a large one.
+- But all of them together learn more, the more of them there were. A champion who beats somebody alone gets more than
+  each of twelve squads would, and less than all twelve and the champion together.
+
+**Provisional**
+
+- All get the same share, except that a lord and factions of several races learn at [their own pace](factions.md).
+- Whoever has fallen for good learns nothing, and their share is lost.
+
 ## Blows and shots
 
 **Decided**
@@ -115,6 +173,9 @@
 - Defence is something else. Large creatures above all take less damage because of what they are. Offence goes through
   it: the damage that gets through armour is multiplied by 100 / (100 + the defence above the offence of the weapon). So
   offence as high as the defence, or higher, does full damage, and only the defence above it counts.
+- Every unit has a chance of its own to land a critical hit, with blows and with shots. A critical hit does several times
+  the damage. It is as plain as that: it does not matter how healthy the victim is, and nobody has to press anything.
+  Everybody sees and hears it.
 
 **Decided, not built yet**
 
@@ -124,9 +185,30 @@
 **Provisional**, and how it works until then
 
 - Damage = attack x 100 / (100 + armour) x 100 / (100 + defence above the offence), times 1.25 against a role the unit
-  is strong against, times a roll between 80% and 120%. One hit in twenty is critical and does 175%. So each point of
-  armour makes a figure last 1% longer, and 100 points halve the damage. Armour counts up to 100, so that it never takes
-  away more than half, also with spells, artifacts and skills.
+  is strong against, times a roll between 80% and 120%. So each point of armour makes a figure last 1% longer, and 100
+  points halve the damage. Armour counts up to 100, so that it never takes away more than half, also with spells,
+  artifacts and skills.
+- A critical hit does three times the damage, without the roll. `criticalDamage` in `content/base/rules.json` says so,
+  and `criticalChance` of each unit how many of its hits that land are critical. Whose file says nothing has the usual
+  chance, the `criticalChance` of the rules.
+
+  | Critical hits | Who |
+  |---|---|
+  | 25% | rogue |
+  | 15% | ranger, bandit, wolf, lion, wild hunter, valkyrie |
+  | 10% | captain, warlord, warrior, skirmisher, light cavalry, outlaw archer, goblin, wolf rider, ghost, demon, unicorn, boar, fire hound |
+  | 5% | light and heavy infantry, archers of all kinds, heavy cavalry, mage, and all other creatures |
+  | 2% | ogre, cave troll, giant, fire giant, marble guardian, walking tree, whose blows are heavy enough |
+
+- Whoever lands many of them does less with each other hit, so that on average everybody hurts as much as with the few
+  critical hits of 175% that all had before. So critical hits change how sure anybody can be, not who is stronger, see
+  [Balance](balance.md#critical-hits). They can fell a soldier in one blow, but no champion with full health: the worst
+  of them, by a giant, takes less than two thirds of the health of a mage.
+- A critical hit throws nobody farther than the same blow without it, because force comes from the weight of who strikes.
+  Charges, spears against a charge and spells are never critical. Before, they could be, so charges and spells do 3.75%
+  more now, and on average as much as then.
+- The damage in gold letters above the victim and a louder blow show a critical hit, a stand-in until its look is
+  designed. The window of a unit says how often it lands one, and its card says "often critical" from 20% on.
 - Blows land 90% of the time, for everyone so far. They do a ninth more damage than when they always landed, so that on
   average they hurt as much as before. How often a shot lands depends on the shooter, and it is the same at every
   distance. A blow or a shot that misses does nothing. `accuracy` of `melee` and of `ranged` of each unit says how often
@@ -434,10 +516,15 @@ automatic battles, and the prices that they measure, stay as they were.
   that one goes.
 - If a side wins all nine battles, they expect a victory. If it wins seven or eight, they expect one "probably", and the
   same goes for defeats. Everything between that can go either way.
-- Behind it stands what the end that came most often costs: how many squads are lost, or how many get away. If the lord
-  of the player fell in any of the nine, they say that they could fall, and in most of them, that they would.
-- One sword is a victory that leaves at least 70% of the strength of the army. Two swords are one that costs more, or
-  nothing certain, three a defeat. Swords and words come from the same nine battles, so they always agree.
+- Behind it stands what the end that came most often costs. No battle costs the same as the last one, so of a victory
+  they say what can go wrong too: "some losses, with bad luck a whole squad", or "1 to 3 of 5 squads lost". That is the
+  worst of the nine. Of a defeat they say how many get away. If the lord of the player fell in any of the nine, they say
+  that they could fall, and in most of them, that they would.
+- One sword is a victory that leaves at least 70% of the strength of the army, even in the worst of the nine. Two swords
+  are one that can cost more, or nothing certain, three a defeat. Swords and words come from the same nine battles, so
+  they always agree.
+- If at least a quarter of the strength of the enemy hardly ever gets hit, like ghosts, the window before a battle and
+  the panel of the place say so in one line, and that spells do not miss.
 - The captains think in the background, and first about what the mouse points at. They remember what they have found out
   until somebody is hurt, comes or goes. If the same two sides are still there, the old swords stay until then.
 - They do not know how the player leads. Whoever leads well does better than they say. [How far simple orders
@@ -473,22 +560,42 @@ one of the player. Captains give this order too, in automatic battles and agains
 
 - At the start archers stand behind everyone else. In each line the slowest squads take the middle and the fastest the
   wings. The same goes for the squads of a player.
-- It attacks whoever is near and easy to beat, and stays with a target once chosen.
+- Each squad goes for whoever does the most harm and is the soonest gone, with the way to them. So a hurt squad comes
+  before a fresh one, a weak and dangerous one before a tough one, and a close one before a far one. Somebody who has
+  others beside them counts less than somebody alone.
+- Nobody runs after somebody whom they cannot catch: whoever is more than a quarter faster, unless that one comes
+  straight at them, stands, stands in a fight, or has nowhere to go. Riders who only ride around before an army neither
+  stop its line nor break it, not even when somebody strikes at them as they pass. Archers shoot at them, and riders of
+  its own drive them away. Whoever can catch nobody goes for shooters all the same, because those cannot shoot while
+  they ride away, and otherwise waits.
+- Several squads go for the same enemy together, but not everybody after the same one. Nobody sets out for an enemy who
+  will have fallen before they arrive, as long as there is anybody else.
+- Fast squads ride around whoever stands in the way of somebody better, when there is room. Slow ones fight what is
+  before them.
+- While enemy riders within 8 tiles of its archers are free to come for them, one squad stays with those.
+- A squad changes its target only for one that is twice as good. Who has set out around one side of somebody stays on
+  that side as long as it is free, and nobody walks out of a fight hand to hand to go around somebody else.
+- Not all captains are the same. The seed of the battle says which of three sorts leads a side: one likes to go for
+  shooters, one finishes one squad after the other, and one takes the closest first, and goes to meet an attacker
+  instead of waiting. It also says whether the line goes straight at the enemy or 2 tiles to one side, and which enemies
+  a captain likes a little more or less than others. All sorts are about equally good, and the same battle always has
+  the same captains. A forecast is made of battles with all sorts of them.
 - It keeps its squads together until one of them has an enemy within 8 tiles. Then everybody fights. Until then they go
   side by side as they stand, as fast as the slowest of those who fight hand to hand, and whoever is more than 4 tiles
   closer to the enemy than that squad waits for it. As long as somebody waits, those behind take the shortest way to the
   enemy, because beside a squad that stands still they would march past them. Archers go with the others, on foot and
   mounted: alone in front they would have the whole enemy army after them.
-- Defenders let the attacker come, because whoever walks arrives one after the other. They go to meet them once somebody
-  is within 14 tiles, so that their riders are not caught standing, and at once if the archers of the attacker shoot
-  farther or do more damage in the same time.
+- Most defenders let the attacker come, because whoever walks arrives one after the other. They go to meet them once
+  somebody is within 14 tiles, so that their riders are not caught standing, and at once if the archers of the attacker
+  shoot farther or do more damage in the same time.
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
   a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
   it. It keeps its mana when nothing is worth it.
 - A change of speed only counts for squads on their way: what they gain or lose in time, as a part of what they are
   worth. So the computer hurries its own before they meet the enemy, slows those who come, and leaves those who stand or
   fight.
-- Mounted archers ride away from slower enemies who come within 4 tiles, turn, and shoot again. They stop doing that
-  when there is no room, or when riders as fast as they are come after them.
+- Mounted archers ride away from slower enemies who come for them and are within 4 tiles, turn once nobody follows them
+  and nobody is within 6 tiles, and shoot again. They stop doing that when there is no room, or when riders as fast as
+  they are come after them, and they do not ride away from enemies who fight somebody else or leave the field.
 - It [gives up](#when-captains-give-up) a battle that is as good as lost.
 - It does not tell shooters to [fight hand to hand](#shooting-or-hand-to-hand) yet.

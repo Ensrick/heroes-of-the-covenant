@@ -24,6 +24,10 @@ internal sealed class BattleEffects(Brush brush)
     private const float NextBlowSeconds = 0.12f;
     private const float TellingSeconds = 2;
 
+    /// <summary>How long the damage of a critical hit can be read, and of how many at once.</summary>
+    private const float SpikeSeconds = 1;
+    private const int MostSpikes = 12;
+
     /// <summary>How long arrows, javelins and the bolts of crossbows are, in tiles.</summary>
     private const float ArrowLength = 0.6f;
     private const float JavelinLength = 0.95f;
@@ -48,6 +52,7 @@ internal sealed class BattleEffects(Brush brush)
     private readonly List<SpellPainter.Miracle> _spells = [];
     private readonly SpellPainter _painter = new(brush);
     private readonly List<Telling> _tellings = [];
+    private readonly List<Spike> _spikes = [];
     private int _seed;
 
     private enum BurstKind
@@ -81,12 +86,30 @@ internal sealed class BattleEffects(Brush brush)
     /// <summary>What the last spells have done, in words.</summary>
     public IEnumerable<Telling> Tellings => _tellings;
 
+    /// <summary>What the last critical hits have done.</summary>
+    public IEnumerable<Spike> Spikes => _spikes;
+
     /// <summary>Whom a spell would reach: gold for spells that help and violet for those that hurt or weaken, like their buttons.</summary>
     public static Color ColorOf(SpellDef spell) => spell.Target == SpellTarget.Friend ? Colors.Gold : Colors.MediumPurple.Lightened(0.15f);
 
     /// <param name="at">Where the blow has landed, in tiles from the feet of the victim.</param>
     /// <param name="way">Where it went, on the ground.</param>
     public void Hurt(BattleActor victim, Vector3 at, Vector2 way) => Add(victim.Look.Armoured ? BurstKind.Sparks : BurstKind.Wound, at, way, victim);
+
+    /// <summary>
+    /// A blow or a shot that does several times its damage. Nobody should miss that, so its damage stands above the victim, in the
+    /// letters of a spell. That is a stand-in until somebody has designed how a critical hit looks.
+    /// </summary>
+    /// <param name="aside">How far from the victim its damage has to stand so that it covers nothing else, on the screen.</param>
+    public void Tell(BattleActor victim, int damage, Vector2 aside)
+    {
+        if (_spikes.Count >= MostSpikes)
+        {
+            _spikes.RemoveAt(0);
+        }
+
+        _spikes.Add(new Spike(HeadOf(victim), damage, aside, 0));
+    }
 
     /// <param name="at">Where it has met the blow, in tiles from its feet.</param>
     public void Parry(BattleActor victim, Vector3 at) => Add(BurstKind.Parry, at, default, victim);
@@ -163,10 +186,26 @@ internal sealed class BattleEffects(Brush brush)
         }
 
         _tellings.RemoveAll(telling => telling.Age >= TellingSeconds);
+        for (int index = 0; index < _spikes.Count; index++)
+        {
+            _spikes[index] = _spikes[index] with { Age = _spikes[index].Age + (float)player };
+        }
+
+        _spikes.RemoveAll(spike => spike.Age >= SpikeSeconds);
     }
 
     /// <summary>From 0 to 1. A text rises a little and fades at its end.</summary>
     public static (float Rise, float Strength) ShapeOf(Telling telling) => (telling.Age / TellingSeconds, Math.Clamp((TellingSeconds - telling.Age) / 0.4f, 0, 1));
+
+    /// <summary>Where the damage of a critical hit stands, in tiles.</summary>
+    public static Vector3 HeadOf(BattleActor victim) => new(victim.At.X, victim.At.Y, FigureModel.HeightOf(victim.Look));
+
+    /// <summary>From 0 to 1. A number leaps up, stays, and fades at its end.</summary>
+    public static (float Rise, float Strength) ShapeOf(Spike spike)
+    {
+        float left = 1 - (spike.Age / SpikeSeconds);
+        return (1 - (left * left * left), Math.Clamp(left / 0.3f, 0, 1));
+    }
 
     /// <summary>What lies on the ground, below everybody.</summary>
     public void DrawBelow()
@@ -397,6 +436,11 @@ internal sealed class BattleEffects(Brush brush)
 
     /// <param name="Age">Seconds since it was said.</param>
     internal readonly record struct Telling(BattleSquad Squad, Vector2 At, string Text, Color Color, float Age);
+
+    /// <param name="At">Above the head of the victim when it was hit, in tiles.</param>
+    /// <param name="Aside">How far from there it stands on the screen.</param>
+    /// <param name="Age">Seconds since then.</param>
+    internal readonly record struct Spike(Vector3 At, int Damage, Vector2 Aside, float Age);
 
     /// <param name="At">In tiles, from the feet of the victim if there is one.</param>
     private readonly record struct Burst(BurstKind Kind, Vector3 At, Vector2 Way, BattleActor? Victim, int Seed, float Age);

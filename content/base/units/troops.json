@@ -9,8 +9,9 @@
     "figures": 6,
     "health": 1150,
     "armour": 5,
+    "criticalChance": 500,
     "melee": {
-      "attack": 70,
+      "attack": 66,
       "intervalMs": 1150,
       "reach": 700,
       "accuracy": 9000
@@ -39,14 +40,15 @@
     "figures": 5,
     "health": 1800,
     "armour": 15,
+    "criticalChance": 1000,
     "melee": {
-      "attack": 128,
+      "attack": 111,
       "intervalMs": 1200,
       "reach": 450,
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 220,
+      "attack": 190,
       "intervalMs": 2200,
       "range": 4500,
       "shots": 4,
@@ -68,13 +70,14 @@
     "name": "Heavy Infantry",
     "role": "infantry",
     "building": "base:heavy-armoury",
-    "price": 310,
+    "price": 315,
     "needs": { "food": 4, "drink": 4, "armaments": 11 },
     "figures": 4,
     "health": 4050,
     "armour": 60,
+    "criticalChance": 500,
     "melee": {
-      "attack": 289,
+      "attack": 273,
       "intervalMs": 1450,
       "reach": 450,
       "accuracy": 9000,
@@ -98,13 +101,14 @@
     "name": "Light Cavalry",
     "role": "cavalry",
     "building": "base:stables",
-    "price": 205,
-    "needs": { "food": 8, "drink": 5, "armaments": 5 },
+    "price": 220,
+    "needs": { "food": 8, "drink": 5, "armaments": 6 },
     "figures": 4,
     "health": 2775,
     "armour": 15,
+    "criticalChance": 1000,
     "melee": {
-      "attack": 183,
+      "attack": 158,
       "intervalMs": 1150,
       "reach": 400,
       "force": 1000,
@@ -113,7 +117,7 @@
     "ranged": null,
     "charge": {
       "runUp": 3500,
-      "impact": 300
+      "impact": 310
     },
     "speed": 3400,
     "radius": 500,
@@ -137,15 +141,16 @@
     "figures": 4,
     "health": 2850,
     "armour": 5,
+    "criticalChance": 500,
     "melee": {
-      "attack": 106,
+      "attack": 100,
       "intervalMs": 1200,
       "reach": 400,
       "force": 1000,
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 288,
+      "attack": 272,
       "intervalMs": 2300,
       "range": 6500,
       "shots": 30,
@@ -155,7 +160,7 @@
     },
     "charge": {
       "runUp": 3500,
-      "impact": 225
+      "impact": 235
     },
     "speed": 3300,
     "radius": 500,
@@ -177,8 +182,9 @@
     "figures": 3,
     "health": 4950,
     "armour": 55,
+    "criticalChance": 500,
     "melee": {
-      "attack": 356,
+      "attack": 336,
       "intervalMs": 1450,
       "reach": 450,
       "force": 800,
@@ -188,7 +194,7 @@
     "ranged": null,
     "charge": {
       "runUp": 5500,
-      "impact": 960
+      "impact": 995
     },
     "speed": 2800,
     "radius": 500,
@@ -210,14 +216,15 @@
     "figures": 5,
     "health": 1200,
     "armour": 0,
+    "criticalChance": 500,
     "melee": {
-      "attack": 56,
+      "attack": 53,
       "intervalMs": 1250,
       "reach": 450,
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 138,
+      "attack": 130,
       "intervalMs": 2000,
       "range": 8000,
       "shots": 60,
@@ -244,14 +251,15 @@
     "figures": 4,
     "health": 3000,
     "armour": 45,
+    "criticalChance": 500,
     "melee": {
-      "attack": 150,
+      "attack": 141,
       "intervalMs": 1250,
       "reach": 450,
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 250,
+      "attack": 236,
       "intervalMs": 2100,
       "range": 8000,
       "shots": 60,
@@ -278,14 +286,15 @@
     "figures": 4,
     "health": 2250,
     "armour": 15,
+    "criticalChance": 1500,
     "melee": {
-      "attack": 156,
+      "attack": 125,
       "intervalMs": 1150,
       "reach": 450,
       "accuracy": 9000
     },
     "ranged": {
-      "attack": 300,
+      "attack": 239,
       "intervalMs": 1900,
       "range": 10000,
       "shots": 60,

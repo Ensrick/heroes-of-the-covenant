@@ -23,7 +23,7 @@
     "range": 8000,
     "target": "foe",
     "durationMs": 25000,
-    "change": { "speed": -8000, "armour": -42 }
+    "change": { "speed": -8000, "armour": -30 }
   },
   {
     "id": "base:shelter",
@@ -37,7 +37,7 @@
     "target": "friend",
     "radius": 5000,
     "durationMs": 20000,
-    "change": { "armour": 27 }
+    "change": { "armour": 31 }
   },
   {
     "id": "base:thorns",
@@ -50,7 +50,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 3500,
-    "damage": 2100,
+    "damage": 1710,
     "durationMs": 20000,
     "change": { "speed": -6000 }
   },
@@ -92,7 +92,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 2350,
+    "damage": 2440,
     "durationMs": 20000,
     "change": { "attack": -3500 }
   },
@@ -119,7 +119,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 1000,
+    "damage": 1040,
     "durationMs": 30000,
     "change": { "armour": -32 }
   },
@@ -133,9 +133,9 @@
     "castMs": 1500,
     "range": 8000,
     "target": "foe",
-    "damage": 2300,
+    "damage": 1040,
     "durationMs": 20000,
-    "change": { "speed": -8000, "attack": -4000 }
+    "change": { "speed": -8000, "attack": -3000 }
   },
   {
     "id": "base:last-stand",
@@ -148,7 +148,7 @@
     "range": 8000,
     "target": "friend",
     "durationMs": 25000,
-    "change": { "attack": 3500, "armour": 25 }
+    "change": { "attack": 4000, "armour": 30 }
   },
   {
     "id": "base:plague",
@@ -161,7 +161,7 @@
     "range": 9000,
     "target": "foe",
     "radius": 4500,
-    "damage": 1000,
+    "damage": 830,
     "durationMs": 20000,
     "change": { "attack": -2000, "armour": -25 }
   },
@@ -174,7 +174,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 3100
+    "damage": 3270
   },
   {
     "id": "base:mend",
@@ -212,7 +212,7 @@
     "range": 8000,
     "target": "foe",
     "durationMs": 30000,
-    "change": { "speed": -8000, "attack": -6000 }
+    "change": { "speed": -8000, "attack": -1000 }
   },
   {
     "id": "base:rally",
@@ -239,7 +239,7 @@
     "range": 9000,
     "target": "foe",
     "radius": 3500,
-    "damage": 3600
+    "damage": 3740
   },
   {
     "id": "base:wild-bolt",
@@ -250,7 +250,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 3100
+    "damage": 3270
   },
   {
     "id": "base:frenzy",
@@ -263,7 +263,7 @@
     "range": 8000,
     "target": "friend",
     "durationMs": 22000,
-    "change": { "attack": 6500, "armour": -25 }
+    "change": { "attack": 10000, "armour": -25 }
   },
   {
     "id": "base:rust",
@@ -276,7 +276,7 @@
     "range": 8000,
     "target": "foe",
     "durationMs": 33000,
-    "change": { "armour": -45 }
+    "change": { "armour": -50 }
   },
   {
     "id": "base:panic",
@@ -317,7 +317,7 @@
     "range": 9000,
     "target": "foe",
     "radius": 3500,
-    "damage": 3600
+    "damage": 3740
   },
   {
     "id": "base:sky-bolt",
@@ -328,7 +328,7 @@
     "castMs": 300,
     "range": 13000,
     "target": "foe",
-    "damage": 2750
+    "damage": 3160
   },
   {
     "id": "base:swift-wind",
@@ -369,7 +369,7 @@
     "target": "friend",
     "radius": 7000,
     "durationMs": 25000,
-    "change": { "speed": 5000, "armour": 18 }
+    "change": { "speed": 5000, "armour": 14 }
   },
   {
     "id": "base:squall",
@@ -382,7 +382,7 @@
     "range": 12000,
     "target": "foe",
     "radius": 3000,
-    "damage": 800,
+    "damage": 520,
     "durationMs": 8000,
     "change": { "speed": -6000, "attack": -4000 }
   },
@@ -397,7 +397,7 @@
     "range": 15000,
     "target": "foe",
     "radius": 6000,
-    "damage": 2000
+    "damage": 2080
   },
   {
     "id": "base:boulder",
@@ -408,7 +408,7 @@
     "castMs": 3000,
     "range": 5000,
     "target": "foe",
-    "damage": 2300,
+    "damage": 2700,
     "durationMs": 6000,
     "change": { "speed": -7000, "attack": -7000 }
   },
@@ -423,7 +423,7 @@
     "range": 6000,
     "target": "friend",
     "durationMs": 45000,
-    "change": { "speed": -4000, "armour": 100 }
+    "change": { "speed": -4000, "armour": 105 }
   },
   {
     "id": "base:mud",
@@ -437,7 +437,7 @@
     "target": "foe",
     "radius": 4500,
     "durationMs": 25000,
-    "change": { "speed": -7000, "armour": -18 }
+    "change": { "speed": -7000, "armour": -10 }
   },
   {
     "id": "base:stand-firm",
@@ -451,7 +451,7 @@
     "target": "friend",
     "radius": 5000,
     "durationMs": 18000,
-    "change": { "speed": -3000, "armour": 28 }
+    "change": { "speed": -3000, "armour": 46 }
   },
   {
     "id": "base:tremor",
@@ -464,7 +464,7 @@
     "range": 7000,
     "target": "foe",
     "radius": 4000,
-    "damage": 1100,
+    "damage": 670,
     "durationMs": 12000,
     "change": { "attack": -3000 }
   },
@@ -479,7 +479,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 5500,
-    "damage": 2250,
+    "damage": 1920,
     "durationMs": 15000,
     "change": { "armour": -25 }
   },
@@ -492,7 +492,7 @@
     "castMs": 1500,
     "range": 3000,
     "target": "foe",
-    "damage": 2800
+    "damage": 3270
   },
   {
     "id": "base:kindle",
@@ -505,7 +505,7 @@
     "range": 8000,
     "target": "friend",
     "durationMs": 15000,
-    "change": { "attack": 6300 }
+    "change": { "attack": 7000 }
   },
   {
     "id": "base:fire-burst",
@@ -518,7 +518,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 2000,
-    "damage": 3200
+    "damage": 3320
   },
   {
     "id": "base:white-heat",
@@ -530,7 +530,7 @@
     "castMs": 1500,
     "range": 8000,
     "target": "foe",
-    "damage": 5200
+    "damage": 5400
   },
   {
     "id": "base:blaze",
@@ -544,7 +544,7 @@
     "target": "friend",
     "radius": 4000,
     "durationMs": 15000,
-    "change": { "attack": 4400 }
+    "change": { "attack": 4200 }
   },
   {
     "id": "base:fire-rain",
@@ -557,7 +557,7 @@
     "range": 7000,
     "target": "foe",
     "radius": 2500,
-    "damage": 5400
+    "damage": 5600
   },
   {
     "id": "base:frost",
@@ -568,7 +568,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 2950,
+    "damage": 3060,
     "durationMs": 15000,
     "change": { "speed": -6000 }
   },
@@ -582,7 +582,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "friend",
-    "healing": 3600,
+    "healing": 4200,
     "durationMs": 25000,
     "change": { "speed": 4000 }
   },
@@ -598,7 +598,7 @@
     "target": "foe",
     "radius": 3500,
     "durationMs": 15000,
-    "change": { "speed": -6000, "attack": -3800 }
+    "change": { "speed": -6000, "attack": -2900 }
   },
   {
     "id": "base:spring-rain",
@@ -611,7 +611,7 @@
     "range": 8000,
     "target": "friend",
     "radius": 5500,
-    "healing": 1450
+    "healing": 1800
   },
   {
     "id": "base:freeze",
@@ -638,7 +638,7 @@
     "range": 9000,
     "target": "foe",
     "radius": 5000,
-    "damage": 2500,
+    "damage": 2180,
     "durationMs": 20000,
     "change": { "speed": -7000 }
   }

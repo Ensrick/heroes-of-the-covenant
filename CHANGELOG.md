@@ -213,13 +213,43 @@ and maps carry their own format versions.
 - A crowd no longer pushes a lone fighter across the field. Whoever comes makes room for whoever stands and fights, and
   only somebody much heavier shoulders others aside. A fighter among many enemies gives ground step by step. Friends who
   find no room in a fight walk around those who fight, or wait behind them, and no longer stand inside of each other.
-- Four spells fit their mana better: Grave Hands does 15% more damage, Smite and Wild Bolt 9% more, and Boulder 15% less.
 - Celtic troops do 5% more damage instead of 6%, so that no culture is better than the others.
+- The computer chooses better whom it fights. It no longer runs after riders whom it cannot catch, and goes for squads
+  that are hurt, alone or dangerous, together and by way of an open wing. One squad stays with its archers while your
+  riders are near them. Mounted archers only ride away from those who come for them. Not all captains fight alike, so
+  the next battle may go differently. The same holds for your squads when you leave them to "Automatic".
+- Prices follow how much squads are worth against captains who choose. Whoever is tough and slow is left for last now,
+  so walking trees, ogres, cave trolls and marble guardians cost less, and lions, fire hounds, wolves, giants, skeletons
+  and living armour a little less. Light cavalry, heavy infantry, goblins, wolf riders and water horses cost a little
+  more. All spells keep their mana, and many of them do more or less for it: Bind takes a tenth of the damage of a squad
+  instead of more than half.
 - Every build keeps its .NET files beside the program, so two builds can run at the same time. Before, all of them shared
   one folder, and a build that started could delete files of another one that ran.
 - A saved game no longer gets lost when another one takes its place, or when a new build cannot read it. The game keeps
   copies of the last five in the folder `older` beside the saves, and also copies both saves when a new build starts for
   the first time. `covenant save <file>` checks if a save can be loaded and played on.
+- The game keeps the logs of its last 20 starts as `game.log`, apart from the logs of tests that run in Godot itself.
+- Every unit now has a chance of its own to land a critical hit, with blows and with shots: 5% for soldiers in rows, 10
+  to 15% for hunters and duellists, 25% for the rogue and 2% for giants. A critical hit does three times the damage
+  instead of 175%, and everybody sees the damage in gold above the victim and hears a louder blow. All other hits
+  do a little less, so that on average everybody is as strong as before. The number stands in the window of the unit.
+  Units of a content pack can say `criticalChance`. Without it they have the usual 5%, and their hits do 6% more on
+  average than before, unless their attacks are lowered, too. Charges and spells are no longer critical, so theirs do
+  4% less, unless they are raised.
+- The first fights are a threat. The guards of a Great Temple and of the lairs of the second tier are mixed now, like a
+  ghost with skeletons or an ogre with goblins and archers, and worth about half of the army that you begin with. Your
+  captains still win there and lose a fifth of their strength, but whoever runs at them without a plan loses twice as
+  much. Hamlets, villages and the smallest lairs stay as easy as they were.
+- One dangerous lair with a rich loot now lies close to every start, about two thirds as strong as your first army.
+  Lairs of the second and third tier hold a little more gold.
+- Guards of nobody gain a level every 6 turns instead of every 8, and those far away from every start begin with a higher
+  one.
+- Your captains no longer say as if they knew it what a battle costs. They name what can go wrong too, like "some losses,
+  with bad luck a whole squad" or "1 to 3 of 5 squads lost", and one sword stands only for a victory that stays cheap
+  even then. If half of all blows miss somebody there, like a ghost, one line says so.
+- On the easy level, places pay a rival 30% of what they pay you, no longer 40%, because all of this made the game harder.
+- Where the largest text leaves no room for it, the window before a battle no longer says what its buttons do. They say it
+  themselves when the mouse rests on them.
 
 ### Added
 

@@ -22,14 +22,14 @@ public class ForecastTests
         Assert.InRange(ours.Strength, 8000, FixedMath.Whole);
 
         Forecast theirs = encounter.Foresee(Battle.Defender, lord: 100, seed: 1, Battles);
-        Assert.Equal(new Forecast(Battles, 0, Battles, Squads: 1, Left: 0, Strength: 0, LordFalls: Battles), theirs);
+        Assert.Equal(new Forecast(Battles, 0, Battles, Squads: 1, Left: 0, Strength: 0, LordFalls: Battles, default, default), theirs);
         Assert.Equal(Outlook.Defeat, theirs.Outlook);
     }
 
     [Fact]
     public void Nobody_is_sure_of_a_battle_between_equals()
     {
-        Forecast forecast = Between(4, 4).Foresee(Battle.Attacker, lord: null, seed: 1, 30);
+        Forecast forecast = Between(4, 4).Foresee(Battle.Attacker, lord: null, seed: 1, 90);
         Assert.Equal(Outlook.Open, forecast.Outlook);
         Assert.Equal(0, forecast.LordFalls);
     }
@@ -61,16 +61,16 @@ public class ForecastTests
     [InlineData(0, 9, Outlook.Defeat)]
     [InlineData(0, 0, Outlook.Open)]
     public void An_outlook_is_as_sure_as_the_battles_were(int won, int lost, Outlook outlook) =>
-        Assert.Equal(outlook, new Forecast(9, won, lost, 1, 0, 0, 0).Outlook);
+        Assert.Equal(outlook, new Forecast(9, won, lost, 1, 0, 0, 0, default, default).Outlook);
 
-    /// <summary>An average of victories and defeats would be true of neither.</summary>
+    /// <summary>An average of victories and defeats would be true of neither. The worst and the best of these ends are there as well, because nobody can be sure of the average.</summary>
     [Fact]
     public void What_is_left_is_that_of_the_most_common_end()
     {
         Ending victory = new(1, Squads: 5, Left: 4, Strength: 6000, HasLordFallen: false);
         Ending defeat = new(-1, Squads: 5, Left: 0, Strength: 0, HasLordFallen: true);
-        Assert.Equal(new Forecast(3, 2, 1, 5, Left: 350, Strength: 5500, LordFalls: 1), Forecast.Of([victory, victory with { Left = 3, Strength = 5000 }, defeat]));
-        Assert.Equal(new Forecast(3, 1, 2, 5, Left: 0, Strength: 0, LordFalls: 2), Forecast.Of([victory, defeat, defeat]));
+        Assert.Equal(new Forecast(3, 2, 1, 5, Left: 350, Strength: 5500, LordFalls: 1, new Span(3, 4), new Span(5000, 6000)), Forecast.Of([victory, victory with { Left = 3, Strength = 5000 }, defeat]));
+        Assert.Equal(new Forecast(3, 1, 2, 5, Left: 0, Strength: 0, LordFalls: 2, default, default), Forecast.Of([victory, defeat, defeat]));
     }
 
     /// <summary>Whoever leaves the field is only there afterwards if their side has won, or if they have somewhere to go.</summary>

@@ -32,7 +32,8 @@ const string Usage = """
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000.
     covenant beginner [games] [changes] ...      Let somebody who plays by simple rules play against a computer player on every
                                                  level, or against ones like income=7000,rivalOdds=14000. With from=1000 it
-                                                 is in other worlds.
+                                                 is in other worlds, and with wild=62 they attack guards up to 62% as strong
+                                                 as their army.
     covenant strength [games] [changes] ...      Report how well the strength of two armies tells who wins, as it is and with
                                                  changes like mana=9000.
     covenant wilderness [games] [change] ...     Report how many places of nobody are a match for the armies of players as
@@ -46,7 +47,16 @@ const string Usage = """
     covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
                                                  how often computer players choose them. The parts are duels, levels, none,
                                                  only, never, own, pace and rush. Without any it is all, which takes hours.
+    covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever
+                                                 is closest ("against", and "same" for the same army on both sides), what riders are
+                                                 worth who ride in circles before them ("riders"), how often they change their
+                                                 minds ("habits"), and how long that takes ("time"). Without any part it is all.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
+    covenant fights [battles]                    Report what the places around a start cost the army that everybody begins
+                                                 with, how much one battle differs from the next, and how good shooters
+                                                 behind infantry are.
+    covenant starts [battles] [games] [worlds]   Report what peoples that differ a lot find around their start on every map
+                                                 and in random worlds, and how their first turns go.
 
     covenant save <file> [pack] ...              Check that a saved game can be loaded, and let computer players go on with it
                                                  for a turn. The file stays as it is.
@@ -75,9 +85,12 @@ try
         ["forecasts", .. string[] rest] => Foresee(rest),
         ["orders", .. string[] rest] => LeadByHand(rest),
         ["skills", .. string[] rest] => PlayWithSkills(rest),
+        ["captains", .. string[] rest] => TestCaptains(rest),
         ["scale", .. string[] rest] => Scale(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
         ["save", string file, .. string[] packs] => GoOnWith(file, OrAll(packs)),
+        ["fights", .. string[] rest] => Fights(rest),
+        ["starts", .. string[] rest] => Starts(rest),
         _ => Fail(Usage),
     };
 }
@@ -403,9 +416,33 @@ static int Crowds(string[] options)
     return 0;
 }
 
+static int TestCaptains(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new CaptainReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 800, [.. options.Skip(1)]);
+    return 0;
+}
+
 static int Scale(string[] options)
 {
     new ScaleReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 30)
         .Print(options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [2, 4, 8, 16, 32]);
+    return 0;
+}
+
+static int Fights(string[] options)
+{
+    IReadOnlyList<string> packs = OrAll();
+    GameContent content = ContentLoader.Load(packs);
+    new FightReport(content, MapFile.LoadAll(content, packs)[0]).Print(options.Length > 0 ? int.Parse(options[0]) : 200);
+    return 0;
+}
+
+static int Starts(string[] options)
+{
+    IReadOnlyList<string> packs = OrAll();
+    GameContent content = ContentLoader.Load(packs);
+    int[] numbers = [.. options.Select(int.Parse)];
+    new StartReport(content, MapFile.LoadAll(content, packs)).Print(numbers.ElementAtOrDefault(0) is > 0 and int battles ? battles : 40, numbers.ElementAtOrDefault(1) is > 0 and int games ? games : 40, numbers.ElementAtOrDefault(2) is > 0 and int worlds ? worlds : 10);
     return 0;
 }

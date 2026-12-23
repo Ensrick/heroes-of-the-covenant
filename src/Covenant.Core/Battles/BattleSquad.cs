@@ -28,6 +28,7 @@ public enum OrderKind
     Advance,
 }
 
+/// <param name="TargetSquad">Whom an attack or a spell is for, or for whom captains send a squad around others. Otherwise -1.</param>
 /// <param name="Spell">Place in <see cref="BattleSquad.Spells"/>, or -1.</param>
 public readonly record struct SquadOrder(OrderKind Kind, int TargetSquad = -1, BattlePoint Destination = default, int Spell = -1)
 {
@@ -106,6 +107,8 @@ public sealed class BattleSquad
         MaximumHealth = AtLevel(Unit.Health);
         StrengthAtStart = Combat.StrengthOf(rules, Unit, Level, setup.FigureHealth.Sum());
         Poise = Combat.Poise(rules, Unit, MaximumHealth);
+        CriticalChance = Combat.CriticalChanceOf(rules, Unit);
+        AverageRoll = Combat.AverageRoll(rules, CriticalChance);
         _meleeAttack = AtLevel(Unit.Melee.Attack);
         _rangedAttack = AtLevel(Unit.Ranged?.Attack ?? 0);
         _impact = AtLevel(Unit.Charge?.Impact ?? 0);
@@ -127,6 +130,12 @@ public sealed class BattleSquad
 
     /// <summary>What keeps each of its figures on its feet. See <see cref="Combat.Poise"/>.</summary>
     public long Poise { get; }
+
+    /// <summary>Chance that one of its blows or shots that lands is a critical hit, in basis points.</summary>
+    public int CriticalChance { get; }
+
+    /// <summary>What its blows and shots do on average, see <see cref="Combat.AverageRoll"/>.</summary>
+    internal int AverageRoll { get; }
 
     public int MeleeAttack => WithChanges(_meleeAttack, change => change.Attack + change.Blows);
 

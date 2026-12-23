@@ -36,6 +36,9 @@ public enum SoundCue
     Defeat,
     Blow,
     BlowOnArmour,
+
+    /// <summary>A critical hit. It is heard together with the blow.</summary>
+    Critical,
     Parry,
     Miss,
     Shot,
