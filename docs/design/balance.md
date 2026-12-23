@@ -169,8 +169,9 @@ worth the same. The balance report measures how much gold the infantry is worth 
 - In whole campaigns it is the other way round. `peoples 400` lets Order and Chaos take turns in who has shields, because
   nobody can meet their own people. Whoever has them wins 169 games and loses 197, and 34 stay open. That is 46% of the
   decided games, and chance often makes it 47%.
-- One point less damage makes a shield worth about 0.6% less for a whole army. So both reports would have to agree
-  before anybody changes the 15%.
+- One point more or less damage changes little. With 13% less damage of blows an army behind shields is 1.6% better,
+  with 15% it is 1.2%, and with 17% still 0.9%, from 4,800 battles each. So both reports would have to agree before
+  anybody changes the 15%.
 - The computer does not choose. A rival has whichever way to fight somebody picked for it, or chance.
 
 ## Spells
