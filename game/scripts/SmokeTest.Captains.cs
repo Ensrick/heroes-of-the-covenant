@@ -33,25 +33,29 @@ internal sealed partial class SmokeTest
             Ride();
             around += IsAmongThem() ? 1 : 0;
             followed.UnionWith(foot.Where(squad => squad.IsActive && squad.Quarry == riders.Index).Select(_ => view.Battle.Tick));
-            return view.Battle.IsOver || (IsAmongThem() && foot.Any(squad => squad.Figures.Any(figure => figure.IsAlive && figure.Victim >= 0)));
+            return view.Battle.IsOver || (IsAmongThem() && HaveMetTheOthers());
         });
         Check(around > 0 && !view.Battle.IsOver && riders.IsActive, "the riders have gone around before the enemies until those have met the others");
         Check(followed.Count < Battle.TicksPerSecond, $"nobody on foot runs after them for as long as a second, but on the ticks {string.Join(", ", followed)}");
         await Photograph("tease");
 
-        bool IsAmongThem() => foot.Any(squad => squad.IsActive && squad.Centre.SquaredDistanceTo(riders.Centre) < 64L * BattlePoint.Tile * BattlePoint.Tile);
+        bool IsAmongThem() => foot.Any(squad => squad.IsActive && squad.Centre.SquaredDistanceTo(riders.Centre) < 100L * BattlePoint.Tile * BattlePoint.Tile);
 
-        // Around whoever is closest: above them, at their right, below them and at their left, always on to the next.
+        bool HaveMetTheOthers() => foot.Any(squad => squad.Figures.Any(figure => figure.IsAlive && figure.Victim >= 0 && view.Battle.SquadOf(figure.Victim) != riders));
+
+        // Around all of them: above them, at their right, below them and at their left, always on to the next.
         void Ride()
         {
+            BattlePoint[] theirs = [.. foot.Where(squad => squad.IsActive).Select(squad => squad.Centre)];
             bool isOnTheWay = riders.Order.Kind == OrderKind.Move && riders.Centre.SquaredDistanceTo(riders.Order.Destination) > 4L * BattlePoint.Tile * BattlePoint.Tile;
-            if (isOnTheWay || foot.Where(squad => squad.IsActive).MinBy(squad => squad.Centre.SquaredDistanceTo(riders.Centre)) is not { } closest)
+            if (isOnTheWay || theirs.Length == 0)
             {
                 return;
             }
 
+            (int x, int y) = ((int)theirs.Average(centre => centre.X), (int)theirs.Average(centre => centre.Y));
             BattlePoint[] stations = [.. Torus.Directions.Take(Torus.StraightDirections)
-                .Select(way => view.Battle.Arena.Clamp(new BattlePoint(closest.Centre.X + (way.X * 7 * BattlePoint.Tile), closest.Centre.Y + (way.Y * 7 * BattlePoint.Tile))))];
+                .Select(way => view.Battle.Arena.Clamp(new BattlePoint(x + (way.X * 9 * BattlePoint.Tile), y + (way.Y * 9 * BattlePoint.Tile))))];
             int here = stations.Index().MinBy(station => station.Item.SquaredDistanceTo(riders.Centre)).Index;
             view.Battle.Give(new BattleCommand(view.Side, riders.Index, SquadOrder.MoveTo(stations[(here + 1) % stations.Length])));
         }
