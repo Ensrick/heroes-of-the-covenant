@@ -16,6 +16,11 @@ public sealed partial class Battle
     internal long DamagePerSecond(BattleSquad squad, BattleSquad others, bool shoots) =>
         squad.FigureList.Count(figure => figure.IsAlive && (!shoots || figure.ShotsLeft > 0)) * DamageOfOne(squad, others, shoots);
 
+    /// <summary>Damage per second that everybody of a squad together does to somebody without armour.</summary>
+    internal static long HarmOf(BattleSquad squad, bool shoots) => squad.FigureList.Count(figure => figure.IsAlive) * (shoots
+        ? (long)squad.RangedAttack * 1000 * squad.Unit.Ranged!.Accuracy / FixedMath.Whole / squad.RangedInterval
+        : (long)squad.MeleeAttack * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.MeleeInterval);
+
     /// <summary>What the fighters of a squad who are left are worth, with the mana that they have. Wounds do not count, because the wounded strike as hard.</summary>
     internal long WorthOfLiving(BattleSquad squad, bool magic = true) =>
         ((long)squad.Worth * squad.FigureList.Count(figure => figure.IsAlive) / squad.Unit.Figures) + (squad.Spells.Count == 0 || !magic ? 0 : Combat.MagicOf(_rules, squad.Unit, squad.Level, squad.Mana));

@@ -74,10 +74,10 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
 
         if (parts.Contains("mirror"))
         {
-            Console.WriteLine($"The same army on both sides, {battles} battles for each number, won in percent: 3, 8 and 12 squads without spells, then with them");
+            Console.WriteLine($"The same army on both sides, {battles} battles for each number, won in percent: 3 and 8 squads without spells, 8 with them");
             foreach (BattlePlan? plan in plans)
             {
-                Console.WriteLine($"{plan?.Name ?? "drawn",-40}" + string.Concat(((bool[])[false, true]).SelectMany(spells => ((int[])[3, 8, 12]).Select(size => $"{Mirror(size, battles, plan, spells),8:F1}"))));
+                Console.WriteLine($"{plan?.Name ?? "drawn",-40}" + string.Concat((((int, bool)[])[(3, false), (8, false), (8, true)]).Select(size => $"{Mirror(size.Item1, battles, plan, size.Item2),8:F1}")));
             }
         }
 

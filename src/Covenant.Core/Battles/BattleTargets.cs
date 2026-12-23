@@ -45,6 +45,7 @@ internal sealed class BattleTargets
     /// <summary>What the others of the side who go for each squad are worth, and what damage they do to it every second.</summary>
     private readonly long[] _after;
     private readonly long[] _harm;
+    private readonly int[] _fighters;
     private readonly int[] _whims;
 
     /// <summary>For squads who look after shooters: whom they protect, and from whom.</summary>
@@ -69,11 +70,12 @@ internal sealed class BattleTargets
             bool shoots = squad.HasShotsLeft && !squad.FightsHandToHand;
             bool isBusy = inMelee[squad.Index];
             _looks[squad.Index] = new Look(
-                battle.WorthOfLiving(squad, plan.Magic > 0), squad.FigureList.Sum(figure => (long)Math.Max(0, figure.Health)), shoots, isBusy, isBusy || Stands(squad, shoots) || (squad.Side != side && IsCornered(squad)));
+                plan.Harm > 0 ? Battle.HarmOf(squad, shoots) + (plan.Harm - 1) * (battle.WorthOfLiving(squad) - battle.WorthOfLiving(squad, false)) : battle.WorthOfLiving(squad, plan.Magic > 0), squad.FigureList.Sum(figure => (long)Math.Max(0, figure.Health)), shoots, isBusy, isBusy || Stands(squad, shoots) || (squad.Side != side && IsCornered(squad)));
         }
 
         _after = new long[_looks.Length];
         _harm = new long[_looks.Length];
+        _fighters = new int[_looks.Length];
         foreach (BattleSquad squad in _ours.Where(squad => squad.Order.Kind == OrderKind.Attack))
         {
             Join(squad, squad.Order.TargetSquad, 1);
@@ -115,9 +117,12 @@ internal sealed class BattleTargets
         if (_battle.Squads[target].IsActive)
         {
             _after[target] += sign * squad.Strength;
+            _fighters[target] += _looks[squad.Index].Shoots ? 0 : sign * Living(squad);
             _harm[target] += sign * _battle.DamagePerSecond(squad, _battle.Squads[target], _looks[squad.Index].Shoots);
         }
     }
+
+    private static int Living(BattleSquad squad) => squad.FigureList.Count(figure => figure.IsAlive);
 
     private SquadOrder Best(BattleSquad squad)
     {
@@ -180,31 +185,26 @@ internal sealed class BattleTargets
             return 0;
         }
 
-        // In gold per 1000 seconds.
-        long gain = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Worth / other.Health;
-        long score = gain * _plan.Patience / (_plan.Patience + time);
+        long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Worth / other.Health * _plan.Patience / (_plan.Patience + time);
         if (!own.Shoots)
         {
-            long loss = 0;
-            foreach (BattleSquad striker in _enemies)
-            {
-                if (striker == enemy || (!_looks[striker.Index].IsBusy && !_looks[striker.Index].Shoots && striker.Centre.SquaredDistanceTo(enemy.Centre) < (long)Beside * Beside))
-                {
-                    loss += _battle.DamagePerSecond(striker, squad, shoots: false) * 1000 * own.Worth / own.Health;
-                }
-            }
-
-            score = score * (FixedMath.Whole - _plan.Risk + (_plan.Risk * 2 * gain / Math.Max(1, gain + loss))) / FixedMath.Whole;
+            score = HasCover(enemy) ? score * _plan.Cover / FixedMath.Whole : score;
             score = squad.Unit.Charge is not null && enemy.Unit.Braces && !other.IsBusy ? score / _plan.Brace : score;
         }
 
         score = other.Shoots || enemy.Spells.Count > 0 ? score * _plan.Soft / FixedMath.Whole : score;
         long after = _after[enemy.Index];
-        bool isAtIt = squad.Order == SquadOrder.AttackSquad(enemy.Index) || (squad.Order.Kind == OrderKind.Move && longer > 0);
-        score = after > other.Worth * Enough && !isAtIt ? score / 2 : after > 0 ? score * _plan.Together / FixedMath.Whole : score;
+        int room = _plan.Room * (Living(enemy) + 1);
+        int own4 = Living(squad);
+        score = _plan.Room > 0 && !own.Shoots && room - _fighters[enemy.Index] < own4 ? score * Math.Max(1, room - _fighters[enemy.Index]) / own4 : score;
+        score = _plan.Room == 0 && after > _battle.WorthOfLiving(enemy) * Enough && !isAtIt ? score / 2 : after > 0 ? score * _plan.Together / FixedMath.Whole : score;
         score = isAtIt ? score * (own.IsBusy ? _plan.Busy : _plan.Stay) / FixedMath.Whole : score;
         return score * _whims[enemy.Index] / FixedMath.Whole;
     }
+
+    /// <summary>Whether others who are free to fight stand beside a squad.</summary>
+    private bool HasCover(BattleSquad enemy) => Array.Exists(
+        _enemies, other => other != enemy && !_looks[other.Index].IsBusy && !_looks[other.Index].Shoots && other.Centre.SquaredDistanceTo(enemy.Centre) < (long)Beside * Beside);
 
     /// <summary>Whether somebody can stay out of the reach of a squad for as long as they like, and means to do that.</summary>
     private bool KeepsAway(BattleSquad enemy, BattleSquad squad) =>
@@ -310,7 +310,7 @@ internal sealed class BattleTargets
             BattleSquad? soft = _ours.Where(squad => _looks[squad.Index].Shoots && !_looks[squad.Index].IsBusy && (riders.Quarry < 0 || riders.Quarry == squad.Index)
                     && (long)riders.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster)
                 .MinBy(squad => squad.Centre.SquaredDistanceTo(riders.Centre));
-            if (soft is null || soft.Centre.SquaredDistanceTo(riders.Centre) > (long)Threat * Threat)
+            if (soft is null || soft.Centre.SquaredDistanceTo(riders.Centre) > (long)_plan.Threat * _plan.Threat)
             {
                 continue;
             }
