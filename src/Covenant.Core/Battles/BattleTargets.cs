@@ -251,7 +251,7 @@ internal sealed class BattleTargets
         long wayX = to.X - from.X;
         long wayY = to.Y - from.Y;
         long length = Math.Max(1, FixedMath.Sqrt((wayX * wayX) + (wayY * wayY)));
-        (long left, long leftAlong, long right, long rightAlong) = (0, 0, 0, 0);
+        List<(long Across, long Along)> between = [];
         foreach (BattleSquad enemy in _enemies)
         {
             if (enemy == goal || _looks[enemy.Index].Shoots)
@@ -266,19 +266,17 @@ internal sealed class BattleTargets
 
             long along = (((enemy.Centre.X - from.X) * wayX) + ((enemy.Centre.Y - from.Y) * wayY)) / length;
             long across = (((enemy.Centre.X - from.X) * wayY) - ((enemy.Centre.Y - from.Y) * wayX)) / length;
-            if (along <= 0 || along >= length)
+            if (along > 0 && along < length)
             {
-                continue;
+                between.Add((across, along));
             }
-
-            (left, leftAlong) = across < left ? (across, along) : (left, leftAlong);
-            (right, rightAlong) = across > right ? (across, along) : (right, rightAlong);
         }
 
         BattlePoint? best = null;
         long shortest = long.MaxValue;
-        foreach ((long across, long along) in ((long, long)[])[(left - Around, leftAlong == 0 ? rightAlong : leftAlong), (right + Around, rightAlong == 0 ? leftAlong : rightAlong)])
+        foreach ((bool isLeft, (long outermost, long along)) in ((bool, (long, long))[])[(true, between.Min()), (false, between.Max())])
         {
+            long across = isLeft ? outermost - Around : outermost + Around;
             BattlePoint corner = new((int)(from.X + (((along * wayX) + (across * wayY)) / length)), (int)(from.Y + (((along * wayY) - (across * wayX)) / length)));
             long way = from.SquaredDistanceTo(corner) + corner.SquaredDistanceTo(to);
             if (way < shortest && _battle.Arena.IsOpen(corner) && !IsBlocked(squad, from, corner, goal) && !IsBlocked(squad, corner, to, goal))

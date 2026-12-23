@@ -41,7 +41,7 @@ internal sealed partial class SmokeTest
 
         bool IsAmongThem() => foot.Any(squad => squad.IsActive && squad.Centre.SquaredDistanceTo(riders.Centre) < 64L * BattlePoint.Tile * BattlePoint.Tile);
 
-        // Six tiles away from whoever is closest, now on this side and now on that one.
+        // Six tiles away from whoever is closest, for three seconds on each side.
         void Ride()
         {
             if (foot.Where(squad => squad.IsActive).MinBy(squad => squad.Centre.SquaredDistanceTo(riders.Centre)) is not { } closest)
@@ -49,7 +49,7 @@ internal sealed partial class SmokeTest
                 return;
             }
 
-            (int x, int y) = Torus.Directions[view.Battle.Tick / Battle.TicksPerSecond % Torus.StraightDirections];
+            (int x, int y) = Torus.Directions[view.Battle.Tick / (3 * Battle.TicksPerSecond) % Torus.StraightDirections];
             BattlePoint goal = view.Battle.Arena.Clamp(new BattlePoint(closest.Centre.X + (x * 6 * BattlePoint.Tile), closest.Centre.Y + (y * 6 * BattlePoint.Tile)));
             view.Battle.Give(new BattleCommand(view.Side, riders.Index, SquadOrder.MoveTo(goal)));
         }

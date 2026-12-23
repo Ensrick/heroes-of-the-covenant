@@ -11,6 +11,8 @@ public class BattleTargetsTests
     /// <summary>They stand a lot, so that a fight lasts as long as a test needs it.</summary>
     private static readonly UnitDef Foot = BattleTests.Unit("foot", 4, 20_000, 25, 150, 1250);
 
+    private static readonly UnitDef Wall = Foot with { Id = "test:wall", Armour = 150 };
+
     private static readonly UnitDef Riders = BattleTests.Riders with { Health = 20_000 };
 
     private static readonly UnitDef Bows = Foot with
@@ -113,7 +115,7 @@ public class BattleTargetsTests
     {
         foreach (BattlePlan plan in BattlePlan.All)
         {
-            Battle battle = LeadByHandTests.Start([Riders], [Foot, Bows], At(14, 13), At(20, 13), At(27, 13));
+            Battle battle = LeadByHandTests.Start([Riders], [Wall, Bows], At(14, 13), At(20, 13), At(27, 13));
             LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
             Lead(battle, plan, seconds: 15, () =>
             {
@@ -243,9 +245,12 @@ public class BattleTargetsTests
     private static void Tease(Battle battle, int riders)
     {
         const int Distance = 8 * BattlePoint.Tile;
+
+        // As long as they need from one side to the next.
+        const int Side = 4 * Battle.TicksPerSecond;
         if (battle.Tick % (Battle.TicksPerSecond / 2) == 0)
         {
-            (int x, int y) = Torus.Directions[battle.Tick / Battle.TicksPerSecond % Torus.StraightDirections];
+            (int x, int y) = Torus.Directions[battle.Tick / Side % Torus.StraightDirections];
             BattlePoint[] squads = [.. battle.Squads.Where(squad => squad.Side == Battle.Attacker).Select(squad => squad.Centre)];
             BattlePoint goal = new((int)squads.Average(centre => centre.X) + (x * Distance), (int)squads.Average(centre => centre.Y) + (y * Distance));
             LeadByHandTests.Give(battle, riders, SquadOrder.MoveTo(battle.Arena.Clamp(goal)));
