@@ -415,12 +415,14 @@ the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wi
 [keep their line](battles.md#how-the-computer-leads-squads), 200 games for each row of the first report and 100 for each
 of the second say:
 
-- Between equals, with 400 games on each world, Order wins 415 of 800 games and Chaos 323, and 62 are still open on turn
-  60. It is 212 to 159 on First Steps and 203 to 164 in random worlds. Half of these games end by turn 36 and 38.
-- That is not the map: with the two sides exchanged on First Steps, Order still won 196 and lost 170, and with only their
-  armies exchanged 237 and 137. It is not the spells either, 388 to 342 when each has those of the other, and not the
-  creatures, 425 to 310. It fits their cultures: medieval Europeans, like Order, beat the Norse, like Chaos,
-  [just as often](#cultures-and-races). What it is about these cultures is not known yet.
+- Between equals, with 400 games on each world, Order wins 393 of 800 games and Chaos 330, and 77 are still open on turn
+  60. It is 203 to 152 on First Steps and 190 to 178 in random worlds. Half of these games end by turn 34 and 33. Whoever
+  moves first wins 366 and loses 357.
+- That is not the map: before the computer filled its army first, when Order won 415 and lost 323, it still won 196 and
+  lost 170 with the two sides exchanged on First Steps, and 237 and 137 with only their armies exchanged. It is not the
+  spells either, 388 to 342 when each has those of the other, and not the creatures, 425 to 310. It fits their cultures:
+  medieval Europeans, like Order, beat the Norse, like Chaos, [just as often](#cultures-and-races). What it is about
+  these cultures is not known yet.
 - The computer beats a rival who only ends the turn in 196 to 200 of 200 games.
 - A player with the income of the hard level wins 64 of 100 and loses 25, and with all artifacts 76 and 23. The easy
   level has a [report of its own](#a-beginner-on-every-level).
