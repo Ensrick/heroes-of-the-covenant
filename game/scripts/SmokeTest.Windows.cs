@@ -97,16 +97,19 @@ internal sealed partial class SmokeTest
         });
         await ClickOnArmy(session.HumanArmies.Single().Position);
 
-        // The mouse rests on a place, and the map moves below it when the window opens.
+        // The mouse rests on a place. The map does not move for the menu, so only the window can end what is said there.
         await MoveMouse(main.World.ToScreen(TempleOf(session).Position, above: 28), by: Vector2.One, held: 0);
         await WaitUntil(() => main.World.HoverNote is not null);
+        await Press(Key.Escape);
+        Check(main.Dialog.Visible && main.World.HoverNote is null, "nothing is said about a place behind the menu, even if the mouse has not moved");
+        await Press(Key.Escape);
+        Check(!main.Dialog.Visible, "Esc closes the menu again");
         string[] open = [.. main.TurnList.Rows.Where(row => row.Kind == TurnRowKind.Order).Select(row => row.Text)];
         await Press(Key.Space);
         string expected = string.Join('\n', ["Still open this turn:", .. open[..4], $"and {open.Length - 4} more"]);
         Check(open.Length > 5 && WordsInDialog().Contains(expected), $"the window says \"{expected}\", not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("end-turn-with-much-to-do");
         CheckItCoversNothing();
-        Check(main.World.HoverNote is null, "nothing is said about a place that the mouse has left without a move");
         await Press(Key.Escape);
         await WithTheLargestText(async () =>
         {
