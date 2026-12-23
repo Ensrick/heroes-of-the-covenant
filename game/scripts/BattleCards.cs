@@ -33,6 +33,9 @@ internal sealed partial class BattleCards : Control
     /// <summary>For the test.</summary>
     internal IEnumerable<(BattleSquad Squad, Rect2 Box, bool IsMarked)> Cards => _cards.Select(card => (card.Squad, card.GetGlobalRect(), card.IsMarked));
 
+    /// <summary>For the test: where the cards have their numbers and signs.</summary>
+    internal IEnumerable<Rect2> Signs => _cards.Select(card => card.Signs);
+
     /// <summary>How many squads that side has brought.</summary>
     public int Count => _cards.Count;
 
@@ -99,6 +102,10 @@ internal sealed partial class BattleCards : Control
         {
             (int column, int row) = (number % layout.Columns, number / layout.Columns);
             _cards[number].Size = layout.Card;
+
+            // The next one in the row lies on top of it.
+            float covered = column == layout.Columns - 1 || number == _cards.Count - 1 ? 0 : Math.Max(0, layout.Card.X - step);
+            _cards[number].Covered = _isOurs ? (0, covered) : (covered, 0);
             _cards[number].Position = first + new Vector2(_isOurs ? column * step : width - layout.Card.X - (column * step), row * (layout.Card.Y + CardLayout.Gap));
         }
     }
@@ -136,6 +143,22 @@ internal sealed partial class BattleCards : Control
         public BattleSquad Squad { get; }
 
         public bool IsMarked => _marks.Frame is not null;
+
+        /// <summary>Where its numbers and signs are on the screen.</summary>
+        public Rect2 Signs => new(GlobalPosition + _card.Clear.Position, _card.Clear.Size);
+
+        /// <summary>How much of its left and of its right side lies under other cards.</summary>
+        public (float Left, float Right) Covered
+        {
+            set
+            {
+                if (_card.Covered != value)
+                {
+                    _card.Covered = value;
+                    _over.QueueRedraw();
+                }
+            }
+        }
 
         public void Refresh()
         {
@@ -219,7 +242,7 @@ internal sealed partial class BattleCards : Control
             if (_marks.Order != OrderKind.Guard)
             {
                 float scale = _card.Scaling;
-                _over.DrawSetTransform(Size - (new Vector2(11, 19) * scale), 0, new Vector2(scale, scale));
+                _over.DrawSetTransform(Size - new Vector2(_card.Covered.Right, 0) - (new Vector2(11, 19) * scale), 0, new Vector2(scale, scale));
                 _over.DrawCircle(Vector2.Zero, 8, Dark, antialiased: true);
                 DrawOrder(Vector2.Zero, BattleOrders.ColorOf(_marks.Order));
                 _over.DrawSetTransform(Vector2.Zero);
