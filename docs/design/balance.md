@@ -373,20 +373,23 @@ every game, but not in the first turns. It does in 95 to 100 of 100, around turn
 
 Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
 times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
-the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wilderness-stays), 200 games for each row
-of the first report and 100 for each of the second say:
+the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wilderness-stays) and armies
+[keep their line](battles.md#how-the-computer-leads-squads), 200 games for each row of the first report and 100 for each
+of the second say:
 
-- Between equals, Order wins 208 of 400 games and Chaos 155, and 37 are still open on turn 60. In the rows in which the
-  villages of one side pay nothing, which both have in turn, Order wins 386 of 800 and Chaos 325. So Order is a little
-  stronger. Half of the games between equals end by turn 38 on First Steps and by turn 40 in random worlds.
+- Between equals, Order wins 213 of 400 games and Chaos 151, and 36 are still open on turn 60. Most of the difference is
+  on First Steps, 113 to 70. In random worlds it is 100 to 81. In the rows in which the villages of one side pay
+  nothing, which both have in turn, Order wins 403 of 800 and Chaos 324. So Order is a little stronger. Half of the
+  games between equals end by turn 35, on First Steps and in random worlds.
 - The computer beats a rival who only ends the turn in 197 to 200 of 200 games.
-- A player with the income of the easy level wins 20 of 100 and loses 64, with that of the hard level 76 and 18, and with
+- A player with the income of the easy level wins 17 of 100 and loses 66, with that of the hard level 73 and 21, and with
   all artifacts 85 and 13.
-- Whoever builds nothing new wins 44 and loses 48. Hardly any single district is missed, but whoever leaves out the
-  warriors' guild wins 60 and loses 35.
-- Whoever begins with two buildings that belong together, and stays with them, wins 58 to 69 and loses 26 to 35,
-  whichever they are.
-- The last two points do not come from the guards. They were about the same before.
+- Whoever builds nothing new wins 36 and loses 55. No single district is a waste of gold: without the warriors' guild a
+  player wins 50 and loses 43. The mages' guild is missed the most, 34 and 55.
+- Whoever begins with two buildings that belong together, and stays with them, wins 53 to 68 and loses 25 to 44. The
+  barracks help the least and the stables the most.
+- Before armies kept their line and 15 prices changed, it was 44 and 48 without new buildings, and 60 and 35 without the
+  warriors' guild. A hundred games are right to about 5 of 100, so a part of that can be chance.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -447,7 +450,8 @@ alone often makes such a difference in a hundred games.
 "Simulate" played 200 games per row. In random worlds both players together clear 2.6 lairs of the third and fourth tier
 in a game and free 0.56 captives, about one in two games. These games do not end sooner or later than without captives:
 the middle of them ends on turn 38 in both rows, and 15 stay open instead of 10, a difference that chance makes easily.
-A player for whom nobody waits in any lair wins 94 and loses 96, while the other one frees 0.30 captives in a game.
+A player for whom nobody waits in any lair wins 94 and loses 96, while the other one frees 0.30 captives in a game. Since
+guards grow, both together clear 1.7 such lairs and free 0.36 captives, and without captives it is 44 and 47 of 100.
 
 On First Steps nobody was freed in any of these games. Only two lairs there are that strong, both hold an artifact at
 first, and the computer clears one of them in about every fourth game. So on that map somebody can only wait there after
