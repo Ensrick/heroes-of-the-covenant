@@ -212,6 +212,9 @@ internal sealed partial class SmokeTest
             Settings.InterfaceScale = by;
             window.EmitSignal(Viewport.SignalName.SizeChanged);
             await NextFrames();
+
+            // The last click can lie at the edge of a screen that has fewer points now, and there the mouse moves the map.
+            await MoveMouse(main.GetViewport().GetVisibleRect().GetCenter(), by: Vector2.One, held: 0);
         }
     }
 }
