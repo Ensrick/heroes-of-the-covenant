@@ -13,14 +13,14 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           for i in $(seq 1 100); do
-            gh api repos/$GITHUB_REPOSITORY/actions/runs/51386269996/artifacts --jq '.artifacts[].name' | grep -qx heroes-of-the-covenant-windows && break
+            gh api repos/$GITHUB_REPOSITORY/actions/runs/51387169035/artifacts --jq '.artifacts[].name' | grep -qx heroes-of-the-covenant-windows && break
             sleep 10
           done
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: heroes-of-the-covenant-windows
           path: game
-          run-id: 51386269996
+          run-id: 51387169035
           github-token: ${{ github.token }}
       - shell: pwsh
         timeout-minutes: 4
