@@ -26,6 +26,19 @@ public sealed partial class Campaign
         }
     }
 
+    /// <summary>
+    /// The armies of whoever moves first get what their champions do for a march. Everybody else gets it when their turn begins.
+    /// Only a new campaign needs this.
+    /// </summary>
+    public void SetOut()
+    {
+        foreach (Army army in State.Armies.Where(army => army.Owner == State.ActivePlayer))
+        {
+            int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.March);
+            army.Squads.ForEach(squad => squad.Movement += gained);
+        }
+    }
+
     private string? Learn(LearnSkill order)
     {
         if (State.ActivePlayer == Player.Nobody || ChampionsOf(State.ActivePlayer).FirstOrDefault(squad => squad.Id == order.Squad) is not { } champion)

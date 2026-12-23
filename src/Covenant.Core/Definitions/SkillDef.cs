@@ -6,31 +6,31 @@ namespace Covenant.Core.Definitions;
 /// </summary>
 public interface IBenefit
 {
-    string Name { get; }
+    public string Name { get; }
 
     /// <summary>Whom <see cref="Army"/> is for: only squads that can shoot, only those that cannot, or null for everybody.</summary>
-    bool? Shoots { get; }
+    public bool? Shoots { get; }
 
     /// <summary>What is different in battle about every squad in the army of the champion, as far as <see cref="Shoots"/> lets it.</summary>
-    SquadChange? Army { get; }
+    public SquadChange? Army { get; }
 
     /// <summary>What is different in battle about the champion alone.</summary>
-    SquadChange? Bearer { get; }
+    public SquadChange? Bearer { get; }
 
     /// <summary>Movement that the squads of the army have in addition every turn.</summary>
-    int March { get; }
+    public int March { get; }
 
     /// <summary>How much farther the army sees.</summary>
-    int Sight { get; }
+    public int Sight { get; }
 
     /// <summary>Share of full health that the squads of the army regain in addition every turn.</summary>
-    int Healing { get; }
+    public int Healing { get; }
 
     /// <summary>What the champion has in addition every turn, if they have any mana.</summary>
-    int Mana { get; }
+    public int Mana { get; }
 
     /// <summary>How much more gold the army finds in a place that it takes, in basis points of what is there.</summary>
-    int Loot { get; }
+    public int Loot { get; }
 }
 
 /// <summary>

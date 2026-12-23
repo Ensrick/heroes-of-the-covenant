@@ -32,14 +32,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             lair.EmptyUntil = State.Turn + Wild.DrawRefillTurns(this, lair);
         }
 
-        // Whoever moves first begins as rested as those who move later. Their armies get what helps them when their turn begins.
-        NameSpecializations();
-        foreach (Army army in State.Armies.Where(army => army.Owner == State.ActivePlayer))
-        {
-            int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.March);
-            army.Squads.ForEach(squad => squad.Movement += gained);
-        }
-
         for (int player = 0; player < State.Players.Count; player++)
         {
             foreach (Army army in State.Armies.Where(army => army.Owner == player))
