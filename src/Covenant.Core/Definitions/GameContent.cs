@@ -61,7 +61,7 @@ public sealed partial record GameContent
     {
         bool isCaptain = IsCaptainOf(owner, unit);
         LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
-        look = kit is null ? look : look with { Weapon = kit.Weapon ?? look.Weapon, Craft = kit.Craft };
+        look = kit is null ? look : look with { Weapon = kit.Weapon ?? look.Weapon, Craft = kit.Craft, Blessing = kit.Blessing, Glow = GlowOf(owner, kit) };
         Grip? grip = unit.GripFor(owner, kit) ?? (isCaptain && HasChoice(unit) ? owner!.Grip : null);
         if (grip == Grip.BothHands)
         {

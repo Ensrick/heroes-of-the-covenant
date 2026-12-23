@@ -58,6 +58,7 @@ public sealed record DistrictDef(string Id, string Name, DistrictShape Shape = D
 /// How many steps better its smiths make weapons and armour for squads that stand at this very place, on top of what the other
 /// buildings there add. See <see cref="EquipmentRules.Step"/>.
 /// </param>
+/// <param name="Blessing">How many steps more it consecrates weapons and armour, in the same way. See <see cref="EquipmentRules.Blessing"/>.</param>
 public sealed record BuildingDef(
     string Id,
     string Name,
@@ -71,7 +72,8 @@ public sealed record BuildingDef(
     int Training = 0,
     int Room = 0,
     int Mana = 0,
-    int Craft = 0)
+    int Craft = 0,
+    int Blessing = 0)
 {
     public const int HighestTier = 5;
 

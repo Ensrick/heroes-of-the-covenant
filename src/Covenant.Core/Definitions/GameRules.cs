@@ -292,6 +292,7 @@ public sealed record GarrisonRules(int Needs, int ArmyNeeds);
 /// <param name="Sets">Sets of weapons and armour for a whole squad that a merchant has to sell at every place.</param>
 /// <param name="SetPrice">The gold that such a set costs for every step above plain things.</param>
 /// <param name="SetTurns">After so many turns, and again after as many, the sets are one step better. At first they are +1.</param>
+/// <param name="BlessingPrice">The gold that every step costs on top by which a set is consecrated.</param>
 public sealed record TravellerRules(
     int Bands, int Merchants, int First, int Stay, int RoamLeast, int RoamMost, int March, int Squads, int TradeTurns, int TradePrice, TradeRules Trade,
-    int Sets = 0, int SetPrice = 25, int SetTurns = 12);
+    int Sets = 0, int SetPrice = 25, int SetTurns = 12, int BlessingPrice = 10);

@@ -62,15 +62,29 @@ public static class WeaponShapes
 /// <param name="Craft">How well they are made: the number of steps above plain things.</param>
 /// <param name="Weapon">What they fight with hand to hand. Null if that is what they always have.</param>
 /// <param name="Grip">Whether there are shields. Null for those who have no choice.</param>
-public sealed record Kit(int Craft, WeaponShape? Weapon = null, Grip? Grip = null);
+/// <param name="Blessing">How often they are consecrated, whoever has made them. The elements are those of the faith of whoever carries them.</param>
+public sealed record Kit(int Craft, WeaponShape? Weapon = null, Grip? Grip = null, int Blessing = 0);
 
 /// <summary>What the things that squads carry change in battle.</summary>
 /// <param name="Shield">What a shield changes about those who could fight with both hands instead. Null if it changes nothing.</param>
 /// <param name="Step">What every step of better made weapons and armour changes. Null if there are none.</param>
-/// <param name="Best">The most steps that there are.</param>
+/// <param name="Best">The most steps that there are, of craft and of consecration.</param>
 /// <param name="Sets">What the creatures of lairs guard, for every tier of danger where they guard any. Null for nowhere.</param>
 /// <param name="StepPrice">What smiths ask for one step, as a share of the price of the squad at its level, in basis points.</param>
-public sealed record EquipmentRules(SquadChange? Shield = null, SquadChange? Step = null, int Best = 0, IReadOnlyList<SetDef>? Sets = null, int StepPrice = 1000);
+/// <param name="Blessing">What a temple does for weapons and armour. Null if nothing can be consecrated.</param>
+public sealed record EquipmentRules(
+    SquadChange? Shield = null, SquadChange? Step = null, int Best = 0, IReadOnlyList<SetDef>? Sets = null, int StepPrice = 1000, BlessingDef? Blessing = null);
+
+/// <summary>What every step of consecration changes about the weapons and the armour of a squad, and what it costs.</summary>
+/// <param name="Attack">
+/// Damage of each of the two elements of a faith that blows, shots and throws do on top of their own, as a share of it in basis
+/// points. An element that the faith has twice counts twice. Armour helps against it, and so does resistance.
+/// </param>
+/// <param name="Resistance">Of what is harmful about any spell the armour spares its squad so much more, in basis points.</param>
+/// <param name="Worth">What it adds to the strength of a squad, as a share of its worth in basis points. The balance report measures it.</param>
+/// <param name="Price">What a temple asks, as a share of the price of the squad at its level, in basis points.</param>
+/// <param name="Odds">Chance that a set out of a lair or of a merchant is consecrated, as many steps as it is well made, in basis points.</param>
+public sealed record BlessingDef(int Attack, int Resistance, int Worth, int Price, int Odds = 0);
 
 /// <summary>Whether the lairs of one tier of danger hold weapons and armour for a whole squad, and how good they are.</summary>
 /// <param name="Tier">See <see cref="PlaceDef.Tier"/>.</param>

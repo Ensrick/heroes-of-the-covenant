@@ -71,9 +71,11 @@ public readonly record struct SpellChoice(int Side, int Squad, bool CastsAlone);
 /// <param name="Changes">What is different about the squad from the start to the end of the battle, or null.</param>
 /// <param name="Resistance">Element by element, see <see cref="GameContent.ResistanceOf"/>. Null for nobody who resists anything.</param>
 /// <param name="CanFlee">Whether it gets away when it leaves the field and its side loses. Captains only order a retreat for those who do.</param>
+/// <param name="Magic">What consecrated weapons add to its blows, shots and throws, element by element, see <see cref="GameContent.MagicOf"/>. Null for nothing.</param>
 public sealed record SquadSetup(
     int SquadId, UnitDef Unit, int Level, IReadOnlyList<int> FigureHealth, int Mana = 0, IReadOnlyList<SpellDef>? Spells = null,
-    IReadOnlyList<SquadChange>? Changes = null, IReadOnlyDictionary<string, int>? Resistance = null, bool CanFlee = false);
+    IReadOnlyList<SquadChange>? Changes = null, IReadOnlyDictionary<string, int>? Resistance = null, bool CanFlee = false,
+    IReadOnlyDictionary<string, int>? Magic = null);
 
 public sealed class BattleSquad
 {
@@ -87,6 +89,7 @@ public sealed class BattleSquad
     private readonly int _worth;
     private readonly SquadChange _lasting;
     private readonly IReadOnlyDictionary<string, int> _resistance;
+    private readonly KeyValuePair<string, int>[] _magic;
     private BattlePoint? _centre;
     private long? _spread;
 
@@ -101,6 +104,7 @@ public sealed class BattleSquad
         Spells = setup.Spells ?? [];
         _lasting = SquadChange.Sum(setup.Changes ?? []);
         _resistance = setup.Resistance ?? new Dictionary<string, int>();
+        _magic = [.. setup.Magic ?? new Dictionary<string, int>()];
         _worth = Combat.WorthOf(rules, Unit, Level);
         CanFlee = setup.CanFlee;
         MaximumHealth = AtLevel(Unit.Health);
@@ -132,6 +136,21 @@ public sealed class BattleSquad
 
     /// <summary>How much of what is harmful about a spell of this element the squad is spared, in basis points. Below 0 it suffers more.</summary>
     public int ResistanceTo(string element) => _resistance.GetValueOrDefault(element);
+
+    /// <summary>
+    /// What its consecrated weapons add to blows, shots and throws against somebody, as a share of the damage in basis points. Of
+    /// each element they are spared as much as of its spells.
+    /// </summary>
+    public int MagicAgainst(BattleSquad victims)
+    {
+        long sum = 0;
+        foreach ((string element, int share) in _magic)
+        {
+            sum += (long)share * (FixedMath.Whole - victims.ResistanceTo(element));
+        }
+
+        return FixedMath.MulDiv(sum, 1, FixedMath.Whole);
+    }
 
     public int RangedAttack => WithChanges(_rangedAttack, change => change.Attack);
 

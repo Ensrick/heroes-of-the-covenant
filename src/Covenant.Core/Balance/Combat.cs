@@ -72,9 +72,11 @@ public static class Combat
     /// <summary>Damage after armour and defence, before the random roll. Neither ever blocks a hit completely.</summary>
     /// <param name="offence">That of the weapon. Only the defence above it counts.</param>
     /// <param name="armour">That of the defender, with all that spells do to it.</param>
-    public static int ExpectedDamage(GameRules rules, int attack, int offence, UnitDef attacker, UnitDef defender, int armour)
+    /// <param name="magic">What consecrated weapons add against this defender, as a share of the attack in basis points, see <see cref="BlessingDef"/>.</param>
+    public static int ExpectedDamage(GameRules rules, int attack, int offence, UnitDef attacker, UnitDef defender, int armour, int magic = 0)
     {
-        int advantage = attacker.StrongAgainst.Contains(defender.Role) ? rules.AdvantageDamage : FixedMath.Whole;
+        // The magic is a share of the same blow, and all of it is rounded once at the end. A small share of a small blow would be lost otherwise.
+        int advantage = FixedMath.ApplyBasisPoints(attacker.StrongAgainst.Contains(defender.Role) ? rules.AdvantageDamage : FixedMath.Whole, FixedMath.Whole + magic);
         long defence = 100L + Math.Max(0, defender.Defence - offence);
         return Math.Max(1, FixedMath.MulDiv(attack, 100L * 100 * advantage, (100L + armour) * defence * FixedMath.Whole));
     }

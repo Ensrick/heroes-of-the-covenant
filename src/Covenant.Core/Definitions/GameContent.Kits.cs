@@ -23,6 +23,29 @@ public sealed partial record GameContent
     public IEnumerable<SquadChange> CraftOf(Kit? kit) => kit is not null && Rules.Equipment.Step is { } step ? Enumerable.Repeat(step, kit.Craft) : [];
 
     /// <summary>
+    /// What the consecrated weapons of a squad add to its blows, shots and throws, as a share of their damage in basis points,
+    /// element by element. An element that the faith has twice counts twice.
+    /// </summary>
+    /// <param name="owner">Whom it fights for, or null for nobody.</param>
+    /// <returns>Null for nothing.</returns>
+    public IReadOnlyDictionary<string, int>? MagicOf(FactionDef? owner, Kit? kit) =>
+        owner is not null && kit is { Blessing: > 0 } && Rules.Equipment.Blessing is { } blessing
+            ? Faiths[owner.Faith].Elements.GroupBy(element => element).ToDictionary(element => element.Key, element => element.Count() * kit.Blessing * blessing.Attack, StringComparer.Ordinal)
+            : null;
+
+    /// <summary>What a squad resists: the same as its whole faction, and with consecrated armour more of every element.</summary>
+    public IReadOnlyDictionary<string, int> ResistanceOf(FactionDef faction, Kit? kit)
+    {
+        IReadOnlyDictionary<string, int> usual = ResistanceOf(faction);
+        return kit is { Blessing: > 0 } && Rules.Equipment.Blessing is { } blessing
+            ? Elements.Keys.ToDictionary(element => element, element => Math.Min(usual.GetValueOrDefault(element) + (kit.Blessing * blessing.Resistance), Rules.Resistance.Most), StringComparer.Ordinal)
+            : usual;
+    }
+
+    /// <summary>Consecrated weapons shine in the colour of the first element of the faith.</summary>
+    private string? GlowOf(FactionDef? owner, Kit kit) => owner is not null && kit.Blessing > 0 ? Elements[Faiths[owner.Faith].Elements[0]].Color : null;
+
+    /// <summary>
     /// The families of weapons that a type of troops can fight with hand to hand, without those that it never uses. None for whoever
     /// belongs to no race, or to one of which the pack says nothing: they keep what they have.
     /// </summary>
@@ -30,6 +53,16 @@ public sealed partial record GameContent
         unit.Race is { } race && Races[race].Weapons is { } own
             ? [.. own.Blows.Select(family => family.Where(weapon => unit.Arms?.Never?.Contains(weapon) != true).ToArray()).Where(family => family.Length > 0)]
             : [];
+
+    /// <summary>
+    /// What a squad carries once it has put on a set. The better of both counts, for craft and for consecration alike. Its weapons
+    /// and its way to fight only change if the set is better made than what it has.
+    /// </summary>
+    /// <param name="now">What it carries until then instead of the usual things, or null.</param>
+    /// <returns>Null for whoever takes no such things.</returns>
+    public Kit? PutOn(Kit? now, Kit set, UnitDef unit) =>
+        Fit(set, unit) is not { } fitting ? null
+            : (fitting.Craft > (now?.Craft ?? 0) ? fitting : now ?? new Kit(0)) with { Blessing = Math.Max(now?.Blessing ?? 0, set.Blessing) };
 
     /// <summary>
     /// What a set becomes in the hands of a squad. It is always as well made. Whoever chooses between a shield and both hands gets
@@ -43,7 +76,7 @@ public sealed partial record GameContent
         {
             null => null,
             { Hands: true } arms => set with { Weapon = set.Weapon is { } weapon ? InTheHandsOf(arms, weapon) : null },
-            _ => new Kit(set.Craft),
+            _ => new Kit(set.Craft, Blessing: set.Blessing),
         };
 
         WeaponShape? InTheHandsOf(ArmsDef arms, WeaponShape weapon) =>
