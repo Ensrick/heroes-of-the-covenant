@@ -16,11 +16,17 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class SmokeTest(Main main, string? pictures)
 {
+    /// <summary>The options of the command line that ask for a test.</summary>
+    private const string OfTheGame = "--smoke-test";
+    private const string OfTheWindow = "--window-test";
     private const double TimeLimitSeconds = 60;
     private static readonly Vector2I SmallScreen = new(1366, 768);
 
     /// <summary>Everything that the test saves lies in here, and goes away at the end.</summary>
     private static readonly string Folder = Path.Combine(Path.GetTempPath(), $"covenant-test-{Guid.NewGuid()}");
+
+    /// <summary>Whether whoever started the program wants it to test itself.</summary>
+    public static bool IsWanted => OS.GetCmdlineUserArgs().Any(argument => argument is OfTheGame or OfTheWindow);
 
     /// <summary>Has to come before the first screen, which looks for the last game.</summary>
     public static void KeepAwayFromSaves()
@@ -43,7 +49,13 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 #pragma warning disable CA1031
         try
         {
-            await new SmokeTest(main, pictures).Play();
+            SmokeTest test = new(main, pictures);
+            await (OS.GetCmdlineUserArgs().Contains(OfTheWindow) ? test.MoveTheWindow() : test.Play());
+
+            // The engine mixes sounds on a thread of its own. If the game closes before that thread has let go of the last ones, the
+            // engine now and then logs an error about it, and the checks fail for no reason.
+            main.Sounds.Unload();
+            await main.ToSignal(main.GetTree().CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
             GD.Print("SMOKE TEST PASSED");
             main.GetTree().Quit(0);
         }
@@ -191,6 +203,26 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             Check(WordsInDialog().Contains("Loading failed") && WordsInDialog().Any(text => text.Contains(reason, StringComparison.Ordinal)), $"the player reads why the game cannot go on: {string.Join(" / ", WordsInDialog())}");
             await Choose("Back");
             Check(main.Session is null && ButtonNamed("First Steps").IsVisibleInTree(), "a save that cannot be loaded leads back to the choice");
+        }
+
+        await SeeItLoad();
+
+        // Nothing is told and nothing can be done until the game is there, and then the player reads that it is broken.
+        async Task SeeItLoad()
+        {
+            Tell(Key.F9);
+            Check(main.Dialog is { IsLoading: true, Visible: true } && WordsInDialog().SequenceEqual(["Loading the game"]), $"a sign says that the game is loading, not \"{string.Join(" / ", WordsInDialog())}\"");
+            foreach (Key key in (Key[])[Key.F9, Key.F5, Key.F1, Key.Escape, Key.Enter])
+            {
+                Tell(key);
+            }
+
+            await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
+            Check(main.Dialog.IsLoading && WordsInDialog().SequenceEqual(["Loading the game"]), "it stays until somebody can have seen it, and no key does anything meanwhile");
+            await SavePicture("loading");
+            await NextFrames();
+            Check(WordsInDialog().Contains("Loading failed"), "after that the game goes on");
+            await Choose("Back");
         }
 
         async Task ShowFirstScreenAgain()
@@ -2960,17 +2992,27 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
     private async Task Press(Key key, bool withAlt = false, bool withCtrl = false)
     {
+        Tell(key, withAlt, withCtrl);
+        await NextFrames();
+    }
+
+    /// <summary>Presses a key, and does not wait for what comes of it.</summary>
+    private void Tell(Key key, bool withAlt = false, bool withCtrl = false)
+    {
         foreach (bool isDown in (bool[])[true, false])
         {
             main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, AltPressed = withAlt, CtrlPressed = withCtrl, Pressed = isDown });
         }
-
-        await NextFrames();
     }
 
     /// <summary>Right after a change the layout is still the old one.</summary>
     private async Task NextFrames()
     {
+        while (main.Dialog.IsLoading)
+        {
+            await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
         for (int frame = 0; frame < 2; frame++)
         {
             await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -3007,6 +3049,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             }
         }
 
+        await SavePicture(name);
+    }
+
+    /// <summary>Takes the next picture as it is.</summary>
+    private async Task SavePicture(string name)
+    {
         if (pictures is null)
         {
             return;

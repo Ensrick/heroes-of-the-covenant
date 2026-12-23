@@ -13,4 +13,5 @@
    and, if you want only some of its parts, their names: `duels`, `levels`, `none`, `only`, `never`, `own`, `pace` and
    `rush`.
 4. Change one thing at a time, usually by 10% or less: first price, then health, then attack.
-5. Say in the pull request what felt wrong and what the table showed.
+5. To see it in the game, start the program again. It reads the content only once.
+6. Say in the pull request what felt wrong and what the table showed.
