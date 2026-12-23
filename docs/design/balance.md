@@ -234,9 +234,9 @@ of the champion, and the numbers in `opponent` say how much it cares for what do
 The computer gets less out of Healing than a player can, because it never waits until its wounds have healed. The strength
 of an army does not count skills.
 
-Games between equals end sooner with skills: half of them by turn 28 on First Steps and by turn 33 in random worlds,
-instead of turn 35 and 39, and 13 of 400 have no winner by turn 60, instead of 36. That leaves less time for buildings to
-pay back. The part `rush` lets one of the two never build anything, with 400 games per row:
+Games between equals end sooner with skills, says the part `pace`: half of them by turn 31 instead of turn 39 in a world
+without skills, and 18 of 400 have no winner by turn 60, instead of 33. That leaves less time for buildings to pay back.
+The part `rush` lets one of the two never build anything, with 400 games per row:
 
 | Skills in the world | Whoever never builds wins, of 100 decided games | Half of the games end by turn |
 |---|---|---|
