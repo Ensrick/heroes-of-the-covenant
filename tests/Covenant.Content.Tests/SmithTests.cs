@@ -44,18 +44,18 @@ public sealed class SmithTests : IDisposable
         CommandResult result = campaign.Execute(new ForgeKit("home", archers.Id));
         Assert.Equal(buildings == 0 ? "refusal.no-smith" : null, result.Refusal);
         Assert.Equal(buildings == 0 ? null : new Kit(buildings), archers.Kit);
-        Assert.Equal(1000 - (10 * buildings), campaign.State.Players[0].Gold);
+        Assert.Equal(1000 - (9 * buildings), campaign.State.Players[0].Gold);
     }
 
     [Theory]
-    [InlineData(Archers, 10)]
+    [InlineData(Archers, 9)]
     [InlineData(Light, 11)]
     [InlineData(Skirmisher, 15)]
-    [InlineData("base:mounted-archer", 18)]
-    [InlineData("base:armoured-archer", 18)]
-    [InlineData("base:light-cavalry", 19)]
-    [InlineData("base:ranger", 25)]
-    [InlineData(Heavy, 28)]
+    [InlineData("base:mounted-archer", 16)]
+    [InlineData("base:armoured-archer", 17)]
+    [InlineData("base:light-cavalry", 21)]
+    [InlineData("base:ranger", 22)]
+    [InlineData(Heavy, 31)]
     [InlineData(Riders, 40)]
     public void A_step_costs_a_tenth_of_the_squad(string unit, int price)
     {
@@ -151,14 +151,14 @@ public sealed class SmithTests : IDisposable
         Site home = campaign.State.Sites[0];
         (Squad heavy, Squad archers) = (campaign.State.Armies[0].Squads[1], campaign.State.Armies[0].Squads[2]);
         Assert.Equal(Grip.Shield, campaign.State.Players[0].Faction.Grip);
-        Assert.Equal([28, 28, 28], ((Grip?[])[null, Grip.Shield, Grip.BothHands]).Select(grip => campaign.SmithOfferFor(heavy, home, grip).Price));
+        Assert.Equal([31, 31, 31], ((Grip?[])[null, Grip.Shield, Grip.BothHands]).Select(grip => campaign.SmithOfferFor(heavy, home, grip).Price));
 
         Assert.True(campaign.Execute(new ForgeKit("home", heavy.Id)).IsDone);
         Assert.Equal((1, Grip.Shield), (heavy.Kit!.Craft, heavy.Kit.Grip));
         CampaignTests.PlayRound(campaign);
         Assert.Equal("refusal.nothing-better", campaign.SmithOfferFor(heavy, home).Refusal);
         Assert.Equal("refusal.nothing-better", campaign.SmithOfferFor(heavy, home, Grip.Shield).Refusal);
-        Assert.Equal(28, campaign.SmithOfferFor(heavy, home, Grip.BothHands).Price);
+        Assert.Equal(31, campaign.SmithOfferFor(heavy, home, Grip.BothHands).Price);
 
         // Better things than the smiths can make stay as good as they are.
         heavy.Kit = heavy.Kit with { Craft = 3 };
@@ -258,11 +258,11 @@ public sealed class SmithTests : IDisposable
     {
         Campaign campaign = Start(1, [Captain, Light, Riders, Archers, Heavy]);
         IReadOnlyList<SmithOffer> offers = campaign.SmithOffersAt(campaign.State.Sites[0]);
-        Assert.Equal([0, 11, 40, 10, 28], offers.Select(offer => offer.Price));
-        Assert.Equal([Light, Archers], For(49));
+        Assert.Equal([0, 11, 40, 9, 31], offers.Select(offer => offer.Price));
+        Assert.Equal([Light, Archers], For(50));
         Assert.Equal([Light, Riders], For(51));
-        Assert.Equal([Light, Riders, Archers, Heavy], For(89));
-        Assert.Empty(For(9));
+        Assert.Equal([Light, Riders, Archers, Heavy], For(91));
+        Assert.Empty(For(8));
 
         IEnumerable<string> For(int gold) => CampaignView.Affordable(offers, gold).Select(offer => offer.Squad.Unit);
     }
@@ -278,9 +278,13 @@ public sealed class SmithTests : IDisposable
         Assert.All(army.Squads.Where(squad => Content.Units[squad.Unit].Arms is not null && squad.Unit == Light), squad => Assert.Equal((1, campaign.State.Players[1].Faction.Grip), (squad.Kit!.Craft, squad.Kit.Grip!.Value)));
 
         // Only once: it does not come back for nothing, and goes on in the next turn.
-        campaign.Execute(new EndTurn());
-        Assert.Equal(1, campaign.State.ActivePlayer);
-        Assert.DoesNotContain(CampaignAi.PlayTurn(campaign), happened => happened is KitImproved improved && army.Squads.Exists(squad => squad.Id == improved.Squad && squad.Unit == Light));
+        int[] equipped = [.. army.Squads.Where(squad => squad.Kit is not null).Select(squad => squad.Id)];
+        while (campaign.State.ActivePlayer != 1)
+        {
+            campaign.Execute(new EndTurn());
+        }
+
+        Assert.DoesNotContain(CampaignAi.PlayTurn(campaign), happened => happened is KitImproved improved && equipped.Contains(improved.Squad));
     }
 
     [Fact]

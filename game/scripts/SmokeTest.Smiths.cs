@@ -70,7 +70,7 @@ internal sealed partial class SmokeTest
         Check(!Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Lion", StringComparison.Ordinal)), "nobody shows who takes no weapons");
         await Photograph(pictures + "smiths");
         await Click(CenterOf(ButtonNamed(all)));
-        Check(!main.Dialog.Visible && player.Gold == 5000 - 75 - price && army.Squads.Count(squad => squad.Kit?.Craft == 1) == 10 && !Offers().Any() && main.Message == "10 squads have well made weapons and armour now, +1.",
+        Check(!main.Dialog.Visible && player.Gold == 5000 - 75 - price && army.Squads.Count(squad => squad.Kit?.Craft == 1) == 10 && Offers().Length == 0 && main.Message == "10 squads have well made weapons and armour now, +1.",
             $"two clicks equip an army for {price} gold: \"{main.Message}\", {player.Gold} gold left");
         Check(!SmithRows().Any(), "afterwards the list does not lead there any more");
         await Photograph(pictures + "smiths-done");

@@ -128,13 +128,14 @@ and armour look is left to the art of the finished game, and until then the game
 
 | For one step at level 1 | Gold |
 |---|---|
-| Archer | 10 |
+| Archer | 9 |
 | Light infantry | 11 |
 | Skirmisher | 15 |
-| Mounted archer, armoured archer | 18 |
-| Light cavalry | 19 |
-| Ranger | 25 |
-| Heavy infantry | 28 |
+| Mounted archer | 16 |
+| Armoured archer | 17 |
+| Light cavalry | 21 |
+| Ranger | 22 |
+| Heavy infantry | 31 |
 | Heavy cavalry | 40 |
 
 - Infantry can go on fighting as it does, or change to shields or to both hands. After that its weapon is drawn by lot,
