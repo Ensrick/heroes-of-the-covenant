@@ -38,12 +38,13 @@ public sealed partial record GameContent
         LookDef before = type.Look ?? LookDef.Of(type.Role);
         return new UnitPictures(borrowed, Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Part(look.Size, before.Size));
 
-        // How somebody fights matters more than with what, and that more than where they come from.
+        // How somebody fights matters more than with what, and that more than where they come from. A bow or a javelin comes before
+        // the dagger beside it, because it is what one sees of them most of the time.
         SpriteDef? Find(string id)
         {
             foreach (Grip? holds in (ReadOnlySpan<Grip?>)[grip, null])
             {
-                foreach (WeaponShape? weapon in (ReadOnlySpan<WeaponShape?>)[look.Weapon, null])
+                foreach (WeaponShape? weapon in (ReadOnlySpan<WeaponShape?>)[look.Shot, look.Weapon, null])
                 {
                     if (Sprites.TryGetValue(new SpriteKey(id, owner?.Culture, holds, weapon), out SpriteDef? made) || Sprites.TryGetValue(new SpriteKey(id, null, holds, weapon), out made))
                     {
