@@ -520,8 +520,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>
     /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what better
-    /// weapons and armour, the mana that they have left and the artifacts of their champions add to that. Prices are measured in
-    /// battles, so this tells who should win.
+    /// weapons and armour, the mana that they have left, and the artifacts and skills of their champions add to that. Prices are
+    /// measured in battles, so this tells who should win.
     /// </summary>
     public int StrengthOf(IReadOnlyCollection<Squad> squads) => StrengthWith(squads, squad => squad.Mana);
 
@@ -533,20 +533,24 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     private int StrengthWith(IReadOnlyCollection<Squad> squads, Func<Squad, int> manaOf)
     {
-        int strength = WorthLeftOf(squads) + squads.Sum(StrengthOfKit)
-            + squads.Sum(squad => Content.Units[squad.Unit] is { Mana: > 0 } unit ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
-        foreach (Artifact artifact in State.Artifacts)
+        IReadOnlyList<IBenefit> benefits = BenefitsOf(squads);
+        return squads.Sum(squad =>
         {
-            if (artifact.Bearer is { } bearer && squads.FirstOrDefault(squad => squad.Id == bearer) is { } champion)
-            {
-                strength += GainFrom(Content.Artifacts[artifact.Id].Army, squads) + GainFrom(Content.Artifacts[artifact.Id].Bearer, [champion]);
-            }
+            UnitDef unit = Content.Units[squad.Unit];
+            int worth = WorthLeftOf([squad]);
+            return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad)
+                + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
+        });
+
+        int GainOf(Squad squad, UnitDef unit)
+        {
+            IReadOnlyList<IBenefit> own = BenefitsOf([squad]);
+            int carried = Combat.GainFrom(unit, SquadChange.Sum(HelpFor(unit, benefits.Where(IsCarried), own.Where(IsCarried))));
+            int all = Combat.GainFrom(unit, SquadChange.Sum(HelpFor(unit, benefits, own)));
+            return carried + FixedMath.ApplyBasisPoints(all - carried, Content.Rules.Pricing.Skills);
         }
 
-        return strength;
-
-        int GainFrom(SquadChange? change, IReadOnlyCollection<Squad> changed) => change is null ? 0
-            : changed.Sum(squad => FixedMath.ApplyBasisPoints(WorthLeftOf([squad]), Combat.GainFrom(Content.Units[squad.Unit], change)));
+        static bool IsCarried(IBenefit benefit) => benefit is ArtifactDef;
     }
 
     /// <summary>Share of its experience that a squad keeps. A lord gets more than everybody else.</summary>

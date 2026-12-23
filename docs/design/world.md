@@ -99,8 +99,8 @@
   of an army. A place that was taken without a fight is told in the same words, and the end of a turn waits for them.
 - A window that is about something on the map, like a battle, an event or an army that can still move, stands at one side
   of the screen, and the view moves until that place shows beside it. It begins below the top line, if there is enough
-  room. Before and after a battle and before a turn ends, the list, the small map and the panel of the army are away as
-  long as the window is open. All other windows stand in the middle, and the game is darker behind them.
+  room. The small map is away as long as the window is open. So are the list and the panel of the army before and after
+  a battle, and before a turn ends. All other windows stand in the middle, and the game is darker behind them.
 - The explanation of a squad, or of anything else in the panel of an army or a place, opens beside that panel.
 - The answer that the Enter key gives has a bright frame. Whatever leads back or out of the game is small and in the last
   row of a window.
@@ -313,8 +313,8 @@ The numbers are in `lord` of `content/base/rules.json`.
   have as theirs. So the first six of a player are all different. You see it when they join, and not before you hire
   them.
 - Champions who join at a higher level, like recruits of a good guild and captives, bring all their choices with them.
-- The strength of an army does not count skills, unlike artifacts and mana. What the game expects of a battle does count
-  them.
+- The strength of an army counts half of what skills do for a squad in battle, because a whole army gets
+  [less out of them](balance.md#strength). What only helps on the way does not make it stronger.
 
 The skills are in `content/base/skills.json`, and how many ranks there are in `skills` of `content/base/rules.json`. How
 much each is worth is told under [Balance](balance.md#skills).

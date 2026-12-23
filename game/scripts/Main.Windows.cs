@@ -74,21 +74,26 @@ public partial class Main
     }
 
     /// <summary>
-    /// The list, the small map, the panel of the army and the message are away as long as the open window. Nobody can use them
-    /// behind it, and they would cover what it is about, or lie half below it.
+    /// The small map is away as long as the open window, and so are the list, the panel of the army and the message if it stands
+    /// alone. Nobody can use them behind it, and they would cover what it is about, or lie half below it. An explanation can speak
+    /// of the list and of the message.
     /// </summary>
-    private void MakeRoomForTheWindow()
+    private void MakeRoomForTheWindow(bool isAlone)
     {
         Show(areAway: true);
         _dialog.PutBackAfterwards(() => Show(areAway: false));
 
         void Show(bool areAway)
         {
-            _overview.Visible = !areAway;
-            _worldBar.Visible = !areAway;
-            _turnList.IsAway = areAway;
-            _hasMadeRoom = areAway;
-            PlaceTheMessage();
+            // A message can come in a town too, where none of this shows.
+            _overview.Visible = !areAway && _world.Visible;
+            if (isAlone)
+            {
+                _worldBar.Visible = !areAway && _world.Visible;
+                _turnList.IsAway = areAway;
+                _hasMadeRoom = areAway;
+                PlaceTheMessage();
+            }
         }
     }
 

@@ -77,12 +77,13 @@ take turns and the picture comes first.
   for gold, a follower or the next turn, and last whoever needs a building. In each of these groups those who fight in
   the same way stand together, with the heroes last. Each of them is a card with their picture, the price and what the
   squad costs every turn on the march, or with what is missing, and with a few words about what they are good for, like
-  "Shoots far, weak hand to hand". On the march nobody saves anything, so that number is the same wherever the armies
-  are. The explanation also says what the squad changes right now. Whoever can only join in the next turn, or once there
-  is a follower, still shows the price. A gilt frame means that a click recruits at once, a price in red that there is
-  too little gold, and a dark picture that a building is missing. A click on a dark card opens the district and marks
-  the building, or the first one that has to stand before it. From the recruits of a village or a temple it leads into
-  the town that needs the fewest buildings for it. A town of several races shows one of them at a time.
+  "Shoots far, weak hand to hand". That number counts what everyone needs before a place or a lord of theirs saves
+  anything, so it is the same wherever the armies are. The explanation also says what the squad changes right now.
+  Whoever can only join in the next turn, or once there is a follower, still shows the price. A gilt frame means that a
+  click recruits at once, a price in red that there is too little gold, and a dark picture that a building is missing. A
+  click on a dark card opens the district and marks the building, or the first one that has to stand before it. From the
+  recruits of a village or a temple it leads into the town that needs the fewest buildings for it. A town of several
+  races shows one of them at a time.
 - **Work**: how many followers work in each industry, and what they make there. The player can change the number or let
   them go by themselves, see [Work](#work).
 - **Guards**: how many [followers](#followers) have nothing to do, the guards and how much room there is, like "3+1 of
