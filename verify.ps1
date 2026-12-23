@@ -16,7 +16,7 @@ try {
         & $env:GODOT --headless --path game --import | Out-Host
         # Show the output before judging it.
         $PSNativeCommandUseErrorActionPreference = $false
-        $output = & $env:GODOT --headless --path game '--' --smoke-test 2>&1 | Out-String
+        $output = & $env:GODOT --headless --verbose --path game '--' --smoke-test 2>&1 | Out-String
         Write-Host $output
         if ($output -notmatch 'SMOKE TEST PASSED' -or $output -match '(?m)^(SCRIPT )?ERROR:') {
             throw 'The smoke test failed or logged errors.'
