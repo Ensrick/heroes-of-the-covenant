@@ -194,6 +194,26 @@ public sealed class BranchTests : IDisposable
         static string Told(FactionDef faction) => $"{faction.Faith} {faction.Culture} {string.Join(' ', faction.Races)} {faction.Color} {faction.Grip}";
     }
 
+    /// <summary>The faith with the exception has more peoples to choose from. Everybody else in the same game stays who they were.</summary>
+    [Fact]
+    public void The_exception_changes_only_the_people_of_its_faith()
+    {
+        GameContent content = Marsh();
+        string exception = content.FaithOf(Life, Water)!.Id;
+        int theirs = 0;
+        for (ulong seed = 0; seed < 100; seed++)
+        {
+            foreach ((FactionDef before, FactionDef now) in Factions.ForGame(Base, 6, seed).Zip(Factions.ForGame(content, 6, seed)))
+            {
+                Assert.Equal((before.Faith, before.Culture, before.Grip), (now.Faith, now.Culture, now.Grip));
+                theirs += now.Faith == exception ? 1 : 0;
+                Assert.True(now.Faith == exception || now.Races.SequenceEqual(content.AsPlayed(before).Races), $"Seed {seed} brings {string.Join(", ", now.Races)} of {now.Faith}.");
+            }
+        }
+
+        Assert.InRange(theirs, 1, 40);
+    }
+
     /// <summary>Captives and the wares of merchants throw the same dice as well, although there is one more race.</summary>
     [Fact]
     public void Nothing_changes_for_a_game_without_anybody_of_the_branch()
