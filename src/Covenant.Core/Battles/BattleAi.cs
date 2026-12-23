@@ -17,7 +17,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
 {
     private const int ThinkTicks = Battle.TicksPerSecond / 2;
 
-    /// <summary>Fast shooters let nobody come closer than this, and get this much farther away at once.</summary>
+    /// <summary>Fast shooters let nobody come closer than this, and get this much farther away at once if somebody follows.</summary>
     private const int Danger = 4 * BattlePoint.Tile;
     private const int Flight = 7 * BattlePoint.Tile;
 
@@ -183,7 +183,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
             return SquadOrder.Guard;
         }
 
-        if (squad.Order.Kind == OrderKind.Move && (choice is not null || !line.IsOpen || (squad.HasShotsLeft && !squad.FightsHandToHand)))
+        if (squad.Order.Kind == OrderKind.Move && (choice is not null || !line.IsOpen || (squad.HasShotsLeft && !squad.FightsHandToHand && IsFollowed(battle, squad))))
         {
             return squad.Order;
         }
@@ -316,10 +316,15 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
         return time * speed / FixedMath.Whole;
     }
 
+    /// <summary>Whether shooters who run away still have to: somebody is too close to them, or comes after them.</summary>
+    private static bool IsFollowed(Battle battle, BattleSquad squad) => battle.Squads.Any(enemy => enemy.Side != squad.Side && IsFighting(enemy)
+        && squad.Centre.SquaredDistanceTo(enemy.Centre) is long distance
+        && (distance <= (long)Danger * Danger || (distance <= 4L * Danger * Danger && Battle.IsComingFor(enemy, squad))));
+
     /// <summary>
     /// Where shooters go when someone slower comes too close: the open side of the field from which they can
     /// shoot again. Null when there is no need, or no room. Shooters whom the player told to fight hand to hand
-    /// have no need.
+    /// have no need, and nobody runs away from enemies who leave.
     /// </summary>
     private static BattlePoint? Escape(Battle battle, BattleSquad squad)
     {
@@ -329,8 +334,12 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
         }
 
         BattlePoint centre = squad.Centre;
-        List<BattleSquad> enemies = [.. battle.Squads.Where(enemy => enemy.Side != squad.Side && enemy.IsActive)];
-        BattleSquad nearest = enemies.MinBy(enemy => centre.SquaredDistanceTo(enemy.Centre))!;
+        BattleSquad[] enemies = [.. battle.Squads.Where(enemy => enemy.Side != squad.Side && IsFighting(enemy))];
+        if (enemies.MinBy(enemy => centre.SquaredDistanceTo(enemy.Centre)) is not { } nearest)
+        {
+            return null;
+        }
+
         bool canBeCaught = nearest.Unit.Speed * 5 / 4 > squad.Unit.Speed;
         if (canBeCaught || centre.SquaredDistanceTo(nearest.Centre) > (long)Danger * Danger)
         {

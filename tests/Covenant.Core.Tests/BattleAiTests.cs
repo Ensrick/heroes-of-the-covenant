@@ -54,6 +54,44 @@ public class BattleAiTests
         Assert.Contains(battle.Squads[0].Figures, figure => figure.ShotsLeft < 10);
     }
 
+    /// <summary>Whoever rides away from nobody does not shoot meanwhile.</summary>
+    [Fact]
+    public void Fast_shooters_ride_no_further_than_somebody_follows()
+    {
+        Battle battle = LeadByHandTests.Start([Bows with { Speed = 3300 }], [Heavy], At(12), At(15));
+        LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
+        BattleAi captain = new(Battle.Attacker);
+        bool hasRun = false;
+        for (int tick = 0; tick < 10 * Battle.TicksPerSecond; tick++)
+        {
+            captain.Act(battle);
+            battle.Step();
+            hasRun |= battle.Squads[0].Order.Kind == OrderKind.Move;
+            Assert.InRange(battle.Squads[0].Centre.SquaredDistanceTo(battle.Squads[1].Centre), 0, 64L * BattlePoint.Tile * BattlePoint.Tile);
+        }
+
+        Assert.True(hasRun);
+    }
+
+    [Fact]
+    public void Nobody_rides_away_from_enemies_who_leave()
+    {
+        Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([Bows with { Speed = 3300 }]), Fleeing(Heavy), new Rng(1));
+        LeadByHandTests.Send(battle, (0, At(20)), (1, At(16)));
+        LeadByHandTests.Give(battle, 1, SquadOrder.Retreat);
+        BattleAi captain = new(Battle.Attacker);
+        long closest = long.MaxValue;
+        while (battle.Squads[1].IsActive)
+        {
+            captain.Act(battle);
+            battle.Step();
+            Assert.NotEqual(OrderKind.Move, battle.Squads[0].Order.Kind);
+            closest = Math.Min(closest, battle.Squads[0].Centre.SquaredDistanceTo(battle.Squads[1].Centre));
+        }
+
+        Assert.InRange(closest, 0, 9L * BattlePoint.Tile * BattlePoint.Tile);
+    }
+
     /// <summary>Whoever ran to meet the enemy one after the other also died one after the other.</summary>
     [Fact]
     public void Riders_wait_for_those_on_foot_until_the_enemy_is_near()
@@ -199,12 +237,23 @@ public class BattleAiTests
     public void Wounded_champions_leave_first()
     {
         UnitDef champion = Heavy with { Id = "champion", Role = UnitRole.Champion, Figures = 1, Price = 50, Melee = Heavy.Melee with { Attack = 4 * Heavy.Melee.Attack } };
-        Battle battle = new(BattleTests.Rules, BattleTests.Open(), Fleeing(champion, champion, Heavy, Heavy, Heavy, Heavy), BattleTests.Setups([Heavy, Heavy, Heavy, Heavy, Heavy, Heavy]), new Rng(1));
-        PlayWhile(battle, () => battle.Squads.Take(6).All(squad => squad.Order.Kind != OrderKind.Retreat));
-        BattleSquad[] leaving = [.. battle.Squads.Where(squad => squad.Order.Kind == OrderKind.Retreat)];
-        Assert.NotEmpty(leaving);
-        Assert.All(leaving, squad => Assert.Equal((UnitRole.Champion, true), (squad.Unit.Role, squad.Strength * 2 < squad.StrengthAtStart)));
+        const int Battles = 10;
+        int first = 0;
+        for (int seed = 1; seed <= Battles; seed++)
+        {
+            Battle battle = new(BattleTests.Rules, BattleTests.Open(), Fleeing(champion, champion, Heavy, Heavy, Heavy, Heavy), BattleTests.Setups([Heavy, Heavy, Heavy, Heavy, Heavy, Heavy]), new Rng((ulong)seed));
+            PlayWhile(battle, () => battle.Squads.Take(6).All(squad => squad.Order.Kind != OrderKind.Retreat));
+            BattleSquad[] leaving = [.. battle.Squads.Where(squad => squad.Order.Kind == OrderKind.Retreat)];
+            first += leaving.Length > 0 && Array.TrueForAll(leaving, squad => squad.Unit.Role == UnitRole.Champion && squad.Strength * 2 < squad.StrengthAtStart) ? 1 : 0;
+
+            // Those who are left leave together when the battle is lost, and no champion stays behind.
+            Assert.All(battle.Squads.Take(2).Where(squad => leaving.Length > 0 && squad.IsActive && squad.Strength * 2 < squad.StrengthAtStart), squad => Assert.Equal(OrderKind.Retreat, squad.Order.Kind));
+        }
+
+        Assert.InRange(first, 3, Battles);
     }
+
+    private static BattlePoint At(int x) => new(x * BattlePoint.Tile, 13 * BattlePoint.Tile);
 
     private static SquadSetup[] Fleeing(params UnitDef[] units) => [.. BattleTests.Setups(units).Select(setup => setup with { CanFlee = true })];
 

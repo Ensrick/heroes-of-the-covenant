@@ -544,7 +544,8 @@ one of the player. Captains give this order too, in automatic battles and agains
 - Fast squads ride around whoever stands in the way of somebody better, when there is room. Slow ones fight what is
   before them.
 - While enemy riders within 8 tiles of its archers are free to come for them, one squad stays with those.
-- A squad changes its target only for one that is twice as good.
+- A squad changes its target only for one that is twice as good. Who has set out around one side of somebody stays on
+  that side as long as it is free, and nobody walks out of a fight hand to hand to go around somebody else.
 - Not all captains are the same. The seed of the battle says which of three sorts leads a side: one likes to go for
   shooters, one finishes one squad after the other, and one takes the closest first, and goes to meet an attacker
   instead of waiting. It also says whether the line goes straight at the enemy or 2 tiles to one side, and which enemies
@@ -564,7 +565,8 @@ one of the player. Captains give this order too, in automatic battles and agains
 - A change of speed only counts for squads on their way: what they gain or lose in time, as a part of what they are
   worth. So the computer hurries its own before they meet the enemy, slows those who come, and leaves those who stand or
   fight.
-- Mounted archers ride away from slower enemies who come within 4 tiles, turn, and shoot again. They stop doing that
-  when there is no room, or when riders as fast as they are come after them.
+- Mounted archers ride away from slower enemies who come within 4 tiles, turn as soon as nobody follows them, and shoot
+  again. They stop doing that when there is no room, or when riders as fast as they are come after them, and they do not
+  ride away from enemies who leave the field.
 - It [gives up](#when-captains-give-up) a battle that is as good as lost.
 - It does not tell shooters to [fight hand to hand](#shooting-or-hand-to-hand) yet.
