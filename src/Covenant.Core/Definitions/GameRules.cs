@@ -222,14 +222,11 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// Smiths and merchants equip the leading army once it has this many squads. With fewer of them, only if nobody is there to
 /// join it, because another squad is worth more than better weapons for the same gold.
 /// </param>
-/// <param name="Projects">
-/// How many buildings that do not pay it has under way at once at most, but for one that leads to the creatures of its people.
-/// What stands only later helps no army now, so the rest of its gold goes into squads.
-/// </param>
+/// <param name="LatePayback">The same as <paramref name="Payback"/> once its leading army has <paramref name="SquadsFirst"/> squads, because then few more squads make it stronger.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
-    int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int Projects = 1);
+    int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int LatePayback = 20);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

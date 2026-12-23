@@ -239,7 +239,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.skillSight", rules.Opponent.SkillSight, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.skillLoot", rules.Opponent.SkillLoot, 0, 1000),
         .. InRange("rules", "opponent.gearAfter", rules.Opponent.GearAfter, 0, 1000),
-        .. InRange("rules", "opponent.projects", rules.Opponent.Projects, 0, 1000),
+        .. InRange("rules", "opponent.latePayback", rules.Opponent.LatePayback, 0, 1000),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)

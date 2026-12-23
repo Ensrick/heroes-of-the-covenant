@@ -176,7 +176,7 @@ public static class CampaignAi
         {
             projects = guilds;
         }
-        else if (ChooseInvestment(campaign, player, projects.Where(project => project.Building.Pays)) is { } investment)
+        else if (ChooseInvestment(campaign, player, projects.Where(project => project.Building.Pays), leading.Squads.Count >= rules.SquadsFirst ? rules.LatePayback : rules.Payback) is { } investment)
         {
             return investment;
         }
@@ -194,10 +194,6 @@ public static class CampaignAi
             if (wantsCreatures && !Array.Exists(underWay, LeadsToCreatures) && Array.Exists(projects, LeadsToCreatures))
             {
                 projects = Array.FindAll(projects, LeadsToCreatures);
-            }
-            else if (underWay.Count(project => !project.Building.Pays) >= rules.Projects)
-            {
-                projects = [];
             }
             else if (wantsOwn && !towns.SelectMany(campaign.RecruitableTroops).Any(IsOwn) && !Array.Exists(underWay, BringsTroops) && Array.Exists(projects, BringsTroops))
             {
@@ -341,7 +337,8 @@ public static class CampaignAi
     /// all of it. Nobody goes hungry for it: what is left of the gold still has to buy as much food as without it, and it has to
     /// last until the project stands. Followers with nothing to do elsewhere will come to work in it, so it counts them.
     /// </summary>
-    private static ConstructBuilding? ChooseInvestment(CampaignView campaign, int player, IEnumerable<Project> projects)
+    /// <param name="payback">Within how many turns from now it has to earn its price.</param>
+    private static ConstructBuilding? ChooseInvestment(CampaignView campaign, int player, IEnumerable<Project> projects, int payback)
     {
         Project[] offers = [.. projects.Where(project => project.Building.Price <= campaign.State.Players[player].Gold)];
         if (offers.Length == 0)
@@ -353,8 +350,8 @@ public static class CampaignAi
         int perTurn = Math.Min(0, campaign.NetIncomeOf(player));
         int hungry = campaign.HungerOf(player).Missing;
         int before = campaign.NetIncomeOnceBuilt(player);
-        return offers.Where(offer => campaign.Content.Rules.Opponent.Payback > offer.Building.Turns && gold - offer.Building.Price + (perTurn * offer.Building.Turns) >= 0)
-            .Select(offer => (Offer: offer, Earned: ((long)campaign.NetIncomeOnceBuilt(offer.Town, offer.Building) - before) * (campaign.Content.Rules.Opponent.Payback - offer.Building.Turns)))
+        return offers.Where(offer => payback > offer.Building.Turns && gold - offer.Building.Price + (perTurn * offer.Building.Turns) >= 0)
+            .Select(offer => (Offer: offer, Earned: ((long)campaign.NetIncomeOnceBuilt(offer.Town, offer.Building) - before) * (payback - offer.Building.Turns)))
             .Where(choice => choice.Earned >= choice.Offer.Building.Price)
             .OrderByDescending(choice => choice.Earned * FixedMath.Whole / choice.Offer.Building.Price)
             .Where(choice => campaign.HungerAfterPaying(player, choice.Offer.Building.Price).Missing <= hungry)

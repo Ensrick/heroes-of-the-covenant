@@ -333,20 +333,19 @@ public sealed class ConstructionTests : IDisposable
         Assert.InRange(capital.UnderWay.Count, 1, 2);
     }
 
-    /// <summary>What brings no gold helps no army before it stands, so most of the gold goes into squads meanwhile.</summary>
-    [Fact]
-    public void The_computer_begins_few_buildings_at_once_that_bring_no_gold()
+    /// <summary>The largest buildings pay late. While its army is small, squads are the better use of the gold.</summary>
+    [Theory]
+    [InlineData(9, false)]
+    [InlineData(10, true)]
+    public void The_computer_builds_what_pays_late_only_once_its_army_is_large(int squads, bool isBuilt)
     {
-        int MostUnderWay(int projects)
-        {
-            (Campaign campaign, Site capital, _) = WithVillage(WithOpponent(rules => rules with { Projects = projects, SquadsFirst = 0, BuildingOdds = FixedMath.Whole }));
-            CampaignAi.PlayTurn(campaign, building => !building.Pays);
-            return capital.UnderWay.Count;
-        }
-
-        Assert.Equal(0, MostUnderWay(0));
-        Assert.Equal(2, MostUnderWay(2));
-        Assert.InRange(MostUnderWay(100), 3, 100);
+        (Campaign campaign, Site capital, _) = WithVillage();
+        (capital.Followers, campaign.State.Players[0].Gold) = (60, 250);
+        capital.Buildings.AddRange(["base:counting-house", "base:vaults"]);
+        Army army = campaign.State.Armies.Single(army => army.Owner == 0);
+        army.Squads.AddRange(Enumerable.Range(army.Squads.Count, squads - army.Squads.Count).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:archer", level: 1)));
+        CampaignAi.PlayTurn(campaign, building => building.Id == "base:mint");
+        Assert.Equal(isBuilt, capital.UnderWay.Exists(work => work.Building == "base:mint"));
     }
 
     [Theory]
@@ -354,7 +353,7 @@ public sealed class ConstructionTests : IDisposable
     [InlineData(true)]
     public void The_computer_makes_more_room_for_guards_only_where_all_of_it_is_taken(bool isFull)
     {
-        (Campaign campaign, Site capital, _) = WithVillage(WithOpponent(rules => rules with { Projects = 100, SquadsFirst = 0, BuildingOdds = FixedMath.Whole }));
+        (Campaign campaign, Site capital, _) = WithVillage(WithOpponent(rules => rules with { SquadsFirst = 0, BuildingOdds = FixedMath.Whole }));
         if (isFull)
         {
             capital.Guards.AddRange(Enumerable.Range(0, campaign.FreeRoomAt(capital)).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:archer", level: 1)));
