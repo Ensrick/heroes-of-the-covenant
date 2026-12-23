@@ -88,7 +88,9 @@ internal sealed partial class SmokeTest
         await Photograph($"{pictures}squad-explained");
         await RestMouseOn(main.Squads.Last());
         CheckIsBeside(main.Squads.Last());
-        await LookAt(session.View.State.Sites.First(site => session.View.PlaceOf(site).Kind == PlaceKind.Temple && site.Guards.Count > 1));
+        Site temple = session.View.State.Sites.First(site => session.View.PlaceOf(site).Kind == PlaceKind.Temple && site.Guards.Count > 1);
+        await ClickOn(temple.Position);
+        Check(main.Place?.Id == temple.Id, "a click on a temple shows it");
         await RestMouseOn(main.PlacePanel.Cards.Last());
         CheckIsBeside(main.PlacePanel.Cards.Last());
         await Photograph($"{pictures}guard-explained");

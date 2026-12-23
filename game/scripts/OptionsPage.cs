@@ -8,6 +8,9 @@ internal sealed partial class OptionsPage : VBoxContainer
     private const double StepOfText = 0.25;
     private const int StepOfSound = 10;
 
+    /// <summary>As wide as a plus, other than the hyphen.</summary>
+    private const string Minus = "\u2212";
+
     /// <summary>Sizes that differ by less than that look the same.</summary>
     private const double Same = 0.001;
 
@@ -22,9 +25,9 @@ internal sealed partial class OptionsPage : VBoxContainer
     public OptionsPage(Action fitText, Func<double> largestText, Action toggleFullScreen)
     {
         (_fitText, _largestText) = (fitText, largestText);
-        Smaller = Step("-", "Smaller text", () => ChangeText(-StepOfText));
+        Smaller = Step(Minus, "Smaller text", () => ChangeText(-StepOfText));
         Larger = Step("+", "Larger text", () => ChangeText(StepOfText));
-        Quieter = Step("-", "Quieter", () => Settings.Volume -= StepOfSound);
+        Quieter = Step(Minus, "Quieter", () => Settings.Volume -= StepOfSound);
         Louder = Step("+", "Louder", () => Settings.Volume += StepOfSound);
         GridContainer steps = new() { Columns = 4 };
         foreach (Control part in (Control[])[About("Text size"), Smaller, _size, Larger, About("Sound"), Quieter, _volume, Louder])
