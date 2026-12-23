@@ -1529,7 +1529,8 @@ public partial class Main : Node
             string[] artifacts = [.. _session.View.ArtifactsOf([squad]).Select(artifact => artifact.Name)];
             return new Fighter(SquadLeft.Of(squad), now => (
                 StateOf(unit, now, owner, fullMana, isLord),
-                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord)) + (artifacts.Length == 0 ? string.Empty : $"\nCarries: {string.Join(", ", artifacts)}")));
+                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord))
+                    + (artifacts.Length == 0 ? string.Empty : $"\n{(now.Figures == 0 ? "Carried" : "Carries")}: {string.Join(", ", artifacts)}")));
         }
     }
 

@@ -1488,8 +1488,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.Dialog.Visible);
         await Photograph("attacked");
         string carries = $"\nCarries: {session.Content.Artifacts[trophy.Id].Name}";
-        Check(main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>().Count(card => card.TooltipText.Contains(carries, StringComparison.Ordinal)) == 1,
-            "the window before a battle tells who carries an artifact, because it counts for their strength");
+        SquadCard[] bearers = [.. main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>().Where(card => card.TooltipText.Contains(carries, StringComparison.Ordinal))];
+        Check(bearers.Length == 1, "the window before a battle tells who carries an artifact, because it counts for their strength");
+        await RestMouseOn(bearers[0]);
+        await Photograph("attacked-hint");
 
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
