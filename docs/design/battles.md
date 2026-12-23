@@ -365,7 +365,8 @@ automatic battles, and the prices that they measure, stay as they were.
 - Whoever ends up below zero is hurt more than others.
 - The sum ends at 80%.
 
-**Decided, not built yet**, because nobody has any of it yet
+**Decided.** Faith and [consecrated armour](equipment.md#consecration) are what gives any of it now, and the armour gives
+it against magic. Nothing gives it against the four forces of one kind yet, and nobody is immune.
 
 - Everyone has one resistance for each of the eight elements. It is the sum of all that they have:
 
@@ -390,6 +391,8 @@ automatic battles, and the prices that they measure, stay as they were.
   creatures resist nothing. For recruits of another people, such as those of a captured town, that is decided: they take
   the faith of the faction that they serve, see [Equipment](equipment.md).
 - So Order and Chaos, which are opposites, each hurt the other's squads a fifth more with their spells.
+- [Consecrated weapons](equipment.md#consecration) also do damage of an element, and resistance takes its share of that
+  part of a blow, a throw or a shot. The rest of it is steel, against which only armour helps.
 
 **Open**
 

@@ -57,10 +57,10 @@
 - **Decided.** When an army that the player has sent comes to a place, it shows. Where somebody can be dealt with at a
   place of the player, like [merchants or mercenaries](settlements.md#travellers), their window opens at once.
 - **Provisional.** At every other place a plate on the map says for six seconds that the army has arrived, or that the
-  place belongs to the player now, and what there is to do: build, recruit, have [smiths](equipment.md#smiths) equip the
-  army, or heal the wounded faster. Nothing happens there by itself, so it also says when nothing is left to do. It goes
-  away with the next order. The list at the left tells which armies have come to a place by themselves at the end of the
-  turn.
+  place belongs to the player now, and what there is to do: build, recruit, have [smiths](equipment.md#smiths) and
+  [temple](equipment.md#consecration) equip the army, or heal the wounded faster. Nothing happens there by itself, so it
+  also says when nothing is left to do. It goes away with the next order. The list at the left tells which armies have
+  come to a place by themselves at the end of the turn.
 - An army has at most 12 squads, and the slowest of them sets its pace.
 - A goal farther than one turn stays marked. When you end the turn, the army marches on by itself, but never into a
   battle. Squads that are told to stay do so, and if all of them are, the army waits and keeps its goal. If it meets
@@ -382,7 +382,7 @@ side wins clearly less often, so villages do matter.
 - Whoever beats the creatures in a lair gets its loot.
 - Loot is gold, artifacts for heroes, and sets of weapons and gear for the nine troop types, see
   [Sets from lairs](equipment.md#sets-from-lairs). Gold is the only resource that can be looted, see
-  [Plunder](economy.md#plunder). Enchanted sets are not built yet.
+  [Plunder](economy.md#plunder). Now and then such a set is [consecrated](equipment.md#consecration).
 - Now and then a hero or a squad joins as the reward of a lair, see [Captives](#captives).
 - Creatures move into an empty lair on a random day. If an army of a player is there on that day, they stay away and try
   again on another one. Nobody has to wait there all the time, and owning a lair does not keep them out.
@@ -535,6 +535,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   something, or when it has no march left. On the same terms it also comes back to its smiths, but only if at least half
   of its squads would get something better and it can be there in the same turn. Before it turns to smiths, it buys the
   [sets](equipment.md#sets-from-merchants) of a merchant at the same place, unless smiths would ask much less for them.
+  On the same terms a [temple](equipment.md#consecration) consecrates what they carry, after the smiths have done their
+  work. The army never comes back only for the temple.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within eight turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their

@@ -62,6 +62,7 @@ strongest creature there. Without `captives`, or for a tier that is not in it, n
   "step": { "attack": 500, "armour": 5 },
   "best": 3,
   "stepPrice": 1000,
+  "blessing": { "attack": 200, "resistance": 500, "worth": 130, "price": 300, "odds": 2500 },
   "sets": [{ "tier": 4, "odds": 5000, "least": 2, "most": 3 }]
 }
 ```
@@ -74,8 +75,15 @@ each tier of danger how often a lair holds a set for a whole squad, in basis poi
 or for a tier that is not in it, there never is one. Only units with `arms` in their record take either. Those of
 `"arms": {}` just get better, and those of `"arms": { "hands": true }` also change their weapons and their shields.
 
+`blessing` is what consecration does with every step, in basis points: `attack` is how much more damage of each of the two
+elements of a faith weapons do, `resistance` how much harm of any spell the armour spares its squad, `worth` how much the
+[strength](../design/balance.md#strength) of a squad counts for it, `price` what a temple asks, in the same way as
+`stepPrice`, and `odds` how often a set is consecrated, too. A building with `"blessing": 1` in its record consecrates one
+step more than what it extends. Without `blessing` in `rules.json`, nothing can be consecrated.
+
 `travellers` in `rules.json` says what merchants sell of it: `sets` is how many sets for a squad they bring to every
-place, `setPrice` what each step of one costs in gold, and `setTurns` after how many turns they are one step better.
+place, `setPrice` what each step of one costs in gold, `blessingPrice` what each step costs on top by which it is
+consecrated, and `setTurns` after how many turns they are one step better.
 Without `sets` they sell none.
 
 ### How far things are

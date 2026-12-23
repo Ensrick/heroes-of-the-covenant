@@ -254,6 +254,23 @@ matter for that: when smiths asked four fifths of today, it was 377 and 391, and
 weapons are one good use for gold among others. They are worth the most to an army with 12 squads, which has no room for
 more: if all of them have +1, that counts like half a squad more, but needs nothing every turn.
 
+## Consecrated weapons
+
+[Consecration](equipment.md#consecration) gives blows, throws and shots 4% more damage of the faith with every step, and
+spares 5% of the harm of spells. The strength of an army counts 1.3% more for each step. The balance report checks that
+like [better weapons](#better-weapons), in 800 battles for every number, with an army of Chaos against others who resist
+nothing. It measures them once without spells, and once with a Captain on both sides who casts those of Air:
+
+| Everybody has | Counts for the strength | An army that much better leads by | They lead by | They lead by, with spells |
+|---|---|---|---|---|
+| +1 | 1.3% | 2.8% | 2.4% | 2.2% |
+| +2 | 2.6% | 4.6% | 4.6% | 3.9% |
+| +3 | 3.9% | 6.0% | 6.2% | 5.4% |
+
+CI fails when both are more than 2% away from what they count for. It did when a step counted for 2.25% and cost a
+twentieth of the squad: an army that much better than +2 leads by 6.7%. So a step costs only 3% of the squad now. The 1.3%
+were found in the same battles that check them, so another draw of armies could say something slightly different.
+
 ## Spells
 
 The mana of a spell is the gold that one cast of it is worth. The same report measures it: two equal armies fight, and

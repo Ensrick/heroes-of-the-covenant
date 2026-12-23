@@ -156,7 +156,7 @@ workers. The computer lets none of its villages grow.
 
 | District | What stands there | What it is good for |
 |---|---|---|
-| Temple | the temple of the town, shrines, workshops for magic | crystal, healing armies with it, and consecrating weapons and armour (not built yet, see [Equipment](equipment.md)). It is neither the Great Temple nor the mages' guild |
+| Temple | the temple of the town, shrines, workshops for magic | crystal, healing armies with it, and [consecrating weapons and armour](equipment.md#consecration). It is neither the Great Temple nor the mages' guild |
 | Smithing | smiths who make weapons and armour | armaments |
 | Architects | sawmill, carpenters, stonemasons and their guild | wood and stone |
 | Provisions | market, baker, butcher, fishmonger, granary | food |
@@ -190,7 +190,7 @@ workers. The computer lets none of its villages grow.
   | Treasury | counting house, vaults, mint | 75, 150, 200 | 2, 1 and 1 gold per turn from every worker |
   | Brewing | brewery, cellars, great brewery | 75, 100, 150 | 2 drink per turn from every worker, each |
   | Smithing | smithy, weaponsmiths, armourers | 75, 100, 150 | 2 armaments per turn from every worker, each, and [better weapons and armour](equipment.md#smiths): +1, +2 and +3 |
-  | Temple | town temple, shrines, magic workshops | 75, 100, 150 | 2 crystal per turn from every worker, each |
+  | Temple | town temple, shrines, magic workshops | 75, 100, 150 | 2 crystal per turn from every worker, each, and [consecrated weapons and armour](equipment.md#consecration): +1, +2 and +3 |
   | Garrison | guardhouse, guards' quarters, larger quarters | 50, 100, 150 | room for 2 more squads of [guards](#garrisons) each |
 
 - The five districts where followers [work](#work) are its industries. Without workers they make nothing.
