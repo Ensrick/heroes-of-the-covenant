@@ -22,7 +22,10 @@ internal sealed partial class SmokeTest
             await Press(Key.F11);
             await Settle();
             Vector2I screen = DisplayServer.ScreenGetSize();
-            Check(Settings.IsFullScreen && Outside().Size == screen, $"F11 fills the screen of {screen}, not {Outside()}");
+
+            // The engine makes it a little taller than the screen, so that Windows does not take it for a game that wants the screen alone.
+            Check(Settings.IsFullScreen && Outside().Encloses(new Rect2I(Vector2I.Zero, screen)) && (Outside().Size - screen).Length() < 4,
+                $"F11 fills the screen of {screen}, not {Outside()}");
 
             // Larger than before, like on a larger screen.
             Rect2I wanted = new(30, 20, screen.X + 300, screen.Y + 200);
