@@ -410,7 +410,7 @@ and maps carry their own format versions.
   infantry carries. Packs can say which weapons their races use, and what the shields of a culture look like. Cards
   that lie on each other in battle still show every weapon and shield.
 - Packs can have different pictures of the same unit for those with shields, for those who fight with both hands and for
-  each weapon.
+  each weapon, also those for shots and throws.
 - When an army that you have sent comes to a place, the map says so, and what can be done there. Where a merchant or
   mercenaries stay, their window opens by itself. The list at the left tells which armies have come to a place by
   themselves.

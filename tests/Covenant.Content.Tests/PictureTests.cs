@@ -54,6 +54,19 @@ public sealed class PictureTests : IDisposable
         Assert.Equal(new SpriteKey(Light), Shown(content, Dwarf, dwarves with { Grip = Grip.Shield }));
     }
 
+    /// <summary>Dwarves shoot with crossbows and throw axes, and all others have bows and javelins.</summary>
+    [Fact]
+    public void Pictures_can_be_for_what_somebody_shoots_or_throws()
+    {
+        SpriteKey crossbows = new("base:archer", "base:norse", Weapon: WeaponShape.Crossbow);
+        SpriteKey daggers = new("base:archer", "base:norse", Weapon: WeaponShape.Dagger);
+        SpriteKey axes = new("base:skirmisher", Weapon: WeaponShape.ThrowingAxe);
+        GameContent content = With(crossbows, daggers, new SpriteKey("base:archer"), axes, new SpriteKey("base:skirmisher", "base:norse"));
+        FactionDef dwarves = Norse with { Races = ["base:dwarf", "base:dwarf", "base:dwarf"] };
+        Assert.Equal((crossbows, daggers), (Shown(content, "base:dwarf-archer", dwarves), Shown(content, "base:archer", Norse)));
+        Assert.Equal((axes, new SpriteKey("base:skirmisher", "base:norse")), (Shown(content, "base:dwarf-skirmisher", dwarves), Shown(content, "base:skirmisher", Norse)));
+    }
+
     [Fact]
     public void Captains_follow_the_choice_of_their_faction_and_people_of_nobody_have_shields()
     {
@@ -85,12 +98,12 @@ public sealed class PictureTests : IDisposable
     {
         Write(
             Record(Light, "\"grip\": \"shield\", \"weapon\": \"axe\""), Record(Light, "\"weapon\": \"axe\", \"grip\": \"shield\""), Record("base:archer", "\"grip\": \"shield\""),
-            Record("base:wolf", "\"grip\": \"bothHands\""), Record("base:archer", "\"weapon\": \"bow\""), Record("mod:nobody", "\"grip\": \"shield\""), Record("mod:nobody"));
+            Record("base:wolf", "\"grip\": \"bothHands\""), Record(Light, "\"weapon\": \"bow\""), Record("mod:nobody", "\"grip\": \"shield\""), Record("mod:nobody"));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Equal(
             [
-                "sprites.json: base:archer with bow: 'weapon' is what they fight with hand to hand.",
                 "sprites.json: base:archer with shield: nobody chooses between a shield and both hands for them, so there cannot be a 'grip'.",
+                "sprites.json: base:light-infantry with bow: they neither shoot nor throw anything.",
                 "sprites.json: base:light-infantry with shield and axe appears twice in this pack.",
                 "sprites.json: base:wolf with bothHands: nobody chooses between a shield and both hands for them, so there cannot be a 'grip'.",
                 "sprites.json: unknown unit 'mod:nobody'.",

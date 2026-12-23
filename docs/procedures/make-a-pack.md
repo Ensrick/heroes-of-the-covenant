@@ -338,7 +338,8 @@ for the same unit with `"culture": "base:norse"` shows the people of that cultur
 everybody else.
 
 **Shields, both hands and weapons.** A record can also say for which `grip` it is, `shield` or `bothHands`, and for which
-`weapon`, one of those for hand to hand in the table above. It is only used for squads that have all that it names. If
+`weapon`, one of those for hand to hand or for shots in the table above. What somebody shoots or throws comes before what
+they fight with hand to hand. A record is only used for squads that have all that it names. If
 several fit, a record with the right grip comes before one with the right weapon, and that one before one with the right
 culture. Without any of them the usual record is shown. Pictures of the race's own version always come before those of
 the type:
