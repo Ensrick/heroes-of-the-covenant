@@ -434,13 +434,14 @@ the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wi
 [keep their line](battles.md#how-the-computer-leads-squads), 200 games for each row of the first report and 100 for each
 of the second say:
 
-- Between equals, with 400 games on each world, Order wins 393 of 800 games and Chaos 330, and 77 are still open on turn
-  60. It is 203 to 152 on First Steps and 190 to 178 in random worlds. Half of these games end by turn 34 and 33. Whoever
-  moves first wins 366 and loses 357.
-- That is not the map: before the computer filled its army first, when Order won 415 and lost 323, it still won 196 and
-  lost 170 with the two sides exchanged on First Steps, and 237 and 137 with only their armies exchanged. It is not the
-  spells either, 388 to 342 when each has those of the other, and not the creatures, 425 to 310. It fitted their cultures:
-  medieval Europeans, like Order, beat the Norse, like Chaos, [just as often](#cultures-and-races) then.
+- Between equals, with 400 games on each world, Order wins 409 of 800 games and Chaos 324, and 67 are still open on turn
+  60. It is 206 to 155 on First Steps and 203 to 169 in random worlds. Half of these games end by turn 34 and 33. Whoever
+  moves first wins 355 and loses 378.
+- No single reason for that has turned up. When Order won 415 and lost 323, before the computer filled its army first, it
+  still won 196 and lost 170 with the two sides exchanged on First Steps, 237 and 137 there with only their armies
+  exchanged, 388 and 342 with the spells of the other, and 425 and 310 with their creatures. Their
+  [cultures](#cultures-and-races) are nearly even since, 404 to 352, and Order still wins as often as before. So it is
+  probably several small things together. Whoever plays First Steps begins as Order, so it makes the first game easier.
 - The computer beats a rival who only ends the turn in 196 to 200 of 200 games.
 - A player with the income of the hard level wins 64 of 100 and loses 25, and with all artifacts 76 and 23. The easy
   level has a [report of its own](#a-beginner-on-every-level).
