@@ -1806,7 +1806,7 @@ public partial class Main : Node
         }
     }
 
-    private void Load(string file) => _dialog.Load("Loading the game", "Loading failed", () => () => GameSession.Load(file), StartSession, GoOn);
+    private void Load(string file) => _dialog.Load<GameSession>("Loading the game", "Loading failed", () => () => GameSession.Load(file), StartSession, GoOn);
 
     /// <summary>Ends the turn, or asks first while armies could still do something that nobody has told them.</summary>
     private void EndTurn()
