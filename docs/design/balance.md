@@ -186,7 +186,9 @@ third is what 800 battles say, as in the report above:
 | Giants | 300 | 315 | 320 |
 | Fire giants | 315 | 345 | 344 |
 
-What they need every turn followed: one to two more crystal. The circles that call them cost what they did.
+In 2,000 battles for each of them between whole armies worth 1,400 gold, of which one has such a creature and the other
+spent the same gold on more troops, the side with it now wins 47 to 52 of 100. What they need every turn followed: one
+to two more crystal. The circles that call them cost what they did.
 
 In a small battle they are better than their price says, which is what they are worth in whole armies. So lairs with them
 became harder for a first army than the strength on the map tells, which only adds up prices. The forecast before a
@@ -209,6 +211,9 @@ in percent, from 400 battles each:
 The first army still beats every ogre den and nearly every troll cave, but one with two trolls costs it more than half of
 its health, and it loses 8 of 100 such battles. Two giants with an ogre are far too
 much for it, as they were.
+The computer weighs guards by the same strength, and in 60 games on each world it took as many places of nobody by force
+as before: 9.2 against 9.2 in the first ten turns on First Steps, 8.0 against 8.0 in random worlds, and 4.2 against 4.4
+there in the ten after that.
 
 ## Cultures and races
 
