@@ -2500,6 +2500,16 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("arrows");
         await RunUntil(view, () => view.Effects.Spikes.Any(spike => spike.Age is > 0.05f and < 0.3f));
         await Photograph("critical");
+
+        // Three at once on the same enemy, and one can still read all of them.
+        int[] standing = [.. view.Battle.Figures.Where(figure => figure.IsAlive).Select(figure => figure.Id)];
+        for (int blow = 0; blow < 3; blow++)
+        {
+            view.ShowCritical(standing[0], standing[^1], 200 + blow);
+        }
+
+        Rect2[] numbers = [.. view.Effects.Spikes.TakeLast(3).Select(view.RoomOf)];
+        Check(numbers.Length == 3 && !numbers[0].Intersects(numbers[1]) && !numbers[0].Intersects(numbers[2]) && !numbers[1].Intersects(numbers[2]), "the damage of three critical hits on the same enemy stands side by side");
         Settings.BattleSpeed = before;
     }
 

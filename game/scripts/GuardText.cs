@@ -21,7 +21,7 @@ internal static class GuardText
 
         UnitDef unit = campaign.Content.Units[few[0].Unit];
         int missed = MissedBy(unit);
-        return $"{unit.Name}: {(missed == FixedMath.Whole / 2 ? "half" : $"{missed / 100}%")} of all blows and shots miss them. Spells do not.";
+        return $"{unit.Name}: {(missed == FixedMath.Whole / 2 ? "half" : $"{missed / 100}%")} of blows and shots miss. Spells do not.";
 
         bool IsElusive(Squad squad) => MissedBy(campaign.Content.Units[squad.Unit]) >= Elusive;
 

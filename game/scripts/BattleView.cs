@@ -42,6 +42,7 @@ public partial class BattleView : Node2D
     /// <summary>What a spell has done stands in letters of this size, and rises so far until it is gone.</summary>
     private const int TellingSize = 17;
     private const float Rise = 16;
+    private const float SpikeRise = 24;
 
     /// <summary>From the upper edge of the field to the foot of the highest line of text.</summary>
     private const float FirstLine = 18;
@@ -913,14 +914,15 @@ public partial class BattleView : Node2D
             }
         }
 
-        foreach (BattleEffects.Telling telling in _effects.Tellings)
-        {
-            DrawTelling(telling);
-        }
-
+        // What a spell has done stays readable if it comes up where such a number stands.
         foreach (BattleEffects.Spike spike in _effects.Spikes)
         {
             DrawSpike(spike);
+        }
+
+        foreach (BattleEffects.Telling telling in _effects.Tellings)
+        {
+            DrawTelling(telling);
         }
 
         if (IsTooFar && OnCard is null)
@@ -1049,12 +1051,48 @@ public partial class BattleView : Node2D
     private void DrawSpike(BattleEffects.Spike spike)
     {
         Font font = ThemeDB.FallbackFont;
-        string text = $"{spike.Damage}!";
         (float rise, float strength) = BattleEffects.ShapeOf(spike);
-        float half = font.GetStringSize(text, fontSize: TellingSize).X / 2;
-        Vector2 at = KeepInside(ToScreen(spike.At) - new Vector2(0, 2 + (1.5f * Rise * rise)), half) - new Vector2(half, 0);
-        _marks.DrawStringOutline(font, at, text, fontSize: TellingSize, size: 6, modulate: new Color(0.16f, 0.07f, 0, strength));
-        _marks.DrawString(font, at, text, fontSize: TellingSize, modulate: new Color(1, 0.8f, 0.28f, strength));
+        Vector2 at = RoomOf(spike).Position + new Vector2(0, TellingSize + (SpikeRise * (1 - rise)));
+        _marks.DrawStringOutline(font, at, TextOf(spike.Damage), fontSize: TellingSize, size: 6, modulate: new Color(0.16f, 0.07f, 0, strength));
+        _marks.DrawString(font, at, TextOf(spike.Damage), fontSize: TellingSize, modulate: new Color(1, 0.8f, 0.28f, strength));
+    }
+
+    /// <summary>A flash, and its damage where nothing else stands.</summary>
+    internal void ShowCritical(int figure, int byFigure, int damage)
+    {
+        BattleActor victim = _actors[figure];
+        _effects.Strike(victim, PlaceOfBlow(figure, byFigure), victim.At - _actors[byFigure].At, damage, FreePlaceFor(BattleEffects.HeadOf(victim), damage));
+    }
+
+    private static string TextOf(int damage) => $"{damage}!";
+
+    /// <summary>All of the screen that the damage of a critical hit covers until it is gone.</summary>
+    internal Rect2 RoomOf(BattleEffects.Spike spike)
+    {
+        float wide = ThemeDB.FallbackFont.GetStringSize(TextOf(spike.Damage), fontSize: TellingSize).X;
+        Vector2 at = KeepInside(ToScreen(spike.At) + spike.Aside, wide / 2);
+        return new Rect2(at - new Vector2(wide / 2, TellingSize + SpikeRise + 2), new Vector2(wide, TellingSize + SpikeRise));
+    }
+
+    /// <summary>In a close fight several critical hits land next to each other. Each new number stands beside or above those that are still there.</summary>
+    private Vector2 FreePlaceFor(Vector3 head, int damage)
+    {
+        Rect2[] taken = [.. _effects.Spikes.Select(RoomOf), .. _effects.Tellings.Select(RoomOf)];
+        Vector2 step = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0)).Size + new Vector2(8, 0);
+        for (int row = 0; row < 3; row++)
+        {
+            foreach (int column in (int[])[0, 1, -1, 2, -2])
+            {
+                Vector2 aside = new(column * step.X, -row * step.Y);
+                Rect2 room = RoomOf(new BattleEffects.Spike(head, damage, aside, 0));
+                if (!taken.Any(other => other.Intersects(room)))
+                {
+                    return aside;
+                }
+            }
+        }
+
+        return Vector2.Zero;
     }
 
     /// <summary>The left end of the line on which it stands in the beginning.</summary>
@@ -1389,15 +1427,14 @@ public partial class BattleView : Node2D
                     _actors[hit.Figure].Suffer();
                     if (hit.Kind != HitKind.Spell)
                     {
-                        (Vector3 at, Vector2 way) = (PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At);
                         if (hit.IsCritical)
                         {
-                            _effects.Strike(_actors[hit.Figure], at, way, hit.Damage);
+                            ShowCritical(hit.Figure, hit.ByFigure, hit.Damage);
                             Sound(SoundCue.Critical, hit.Figure);
                         }
                         else
                         {
-                            _effects.Hurt(_actors[hit.Figure], at, way);
+                            _effects.Hurt(_actors[hit.Figure], PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At);
                         }
 
                         Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);
