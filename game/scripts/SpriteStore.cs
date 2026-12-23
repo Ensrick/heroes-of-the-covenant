@@ -1,4 +1,3 @@
-using Covenant.Core.Definitions;
 using Godot;
 
 namespace Covenant.Game;
@@ -6,7 +5,6 @@ namespace Covenant.Game;
 /// <summary>
 /// Loads the sheets of a battle in the background, because reading one takes longer than the game has for a frame. All sheets of
 /// a unit together can be larger than the memory of a graphics card, so those that nobody has needed for a while make room.
-/// Single frames can be kept for good: they are cut out as soon as their sheet has been read, and never make room for anything.
 /// </summary>
 /// <param name="room">How much memory the sheets may take, in bytes.</param>
 internal sealed class SpriteStore(long room) : IDisposable
@@ -23,12 +21,9 @@ internal sealed class SpriteStore(long room) : IDisposable
 
     private readonly Dictionary<string, Sheet> _sheets = [];
 
-    /// <summary>The frames that stay, by file and number.</summary>
-    private readonly Dictionary<(string File, int Frame), Kept> _kept = [];
-
     /// <summary>What to load next. The lowest number comes first, and is below zero for what somebody needs now.</summary>
     private readonly PriorityQueue<string, int> _waiting = new();
-    private readonly List<(string File, Task<Copies> Reading)> _reading = [];
+    private readonly List<(string File, Task<Image?> Reading)> _reading = [];
     private int _asked;
     private long _size;
 
@@ -59,12 +54,6 @@ internal sealed class SpriteStore(long room) : IDisposable
         return sheet.Texture;
     }
 
-    /// <summary>Whoever shows this frame may do so for the rest of the battle, so it stays once its sheet has been read.</summary>
-    public void Keep(SpriteSheet sheet, int frame) => _kept.TryAdd((sheet.File, frame), new Kept(sheet));
-
-    /// <summary>The picture of a frame that stays, or null if nobody has asked for that or nobody has read its sheet yet.</summary>
-    public Texture2D? FindKept(string file, int frame) => _kept.GetValueOrDefault((file, frame))?.Texture;
-
     /// <summary>Loads a sheet that will be needed soon. Those that are asked for first come first.</summary>
     public void Prepare(string file)
     {
@@ -80,20 +69,14 @@ internal sealed class SpriteStore(long room) : IDisposable
         int done = _reading.FindIndex(sheet => sheet.Reading.IsCompleted);
         if (done >= 0)
         {
-            (string file, Task<Copies> reading) = _reading[done];
+            (string file, Task<Image?> reading) = _reading[done];
             _reading.RemoveAt(done);
-            using Copies copies = reading.Result;
-            if (copies.Whole is { } image)
+            using Image? image = reading.Result;
+            if (image is not null)
             {
                 Sheet sheet = _sheets[file];
                 (sheet.Texture, sheet.Size, sheet.Used) = (ImageTexture.CreateFromImage(image), image.GetDataSize(), Time.GetTicksMsec());
                 _size += sheet.Size;
-            }
-
-            foreach ((Kept kept, Image? cut) in copies.Kept)
-            {
-                kept.Texture = cut is null ? null : ImageTexture.CreateFromImage(cut);
-                _size += cut?.GetDataSize() ?? 0;
             }
         }
 
@@ -104,8 +87,7 @@ internal sealed class SpriteStore(long room) : IDisposable
             if (_sheets.TryGetValue(next, out Sheet? sheet) && !sheet.IsRead)
             {
                 sheet.IsRead = true;
-                KeyValuePair<(string File, int Frame), Kept>[] missing = [.. _kept.Where(kept => kept.Key.File == next && kept.Value.Texture is null)];
-                _reading.Add((next, Task.Run(() => ReadAndCut(next, missing))));
+                _reading.Add((next, Task.Run(() => Read(next))));
             }
         }
 
@@ -121,9 +103,9 @@ internal sealed class SpriteStore(long room) : IDisposable
     public void Dispose()
     {
         // This takes a few hundredths of a second. The game may be about to end, and nobody may read a picture after that.
-        foreach ((_, Task<Copies> reading) in _reading)
+        foreach ((_, Task<Image?> reading) in _reading)
         {
-            reading.Result.Dispose();
+            reading.Result?.Dispose();
         }
 
         foreach (Sheet sheet in _sheets.Values)
@@ -131,12 +113,6 @@ internal sealed class SpriteStore(long room) : IDisposable
             sheet.Texture?.Dispose();
         }
 
-        foreach (Kept kept in _kept.Values)
-        {
-            kept.Texture?.Dispose();
-        }
-
-        _kept.Clear();
         _reading.Clear();
         _waiting.Clear();
         _sheets.Clear();
@@ -146,12 +122,6 @@ internal sealed class SpriteStore(long room) : IDisposable
     {
         _sheets[file] = new Sheet { Used = Time.GetTicksMsec(), IsUrgent = order < 0 };
         _waiting.Enqueue(file, order);
-    }
-
-    private static Copies ReadAndCut(string file, KeyValuePair<(string File, int Frame), Kept>[] missing)
-    {
-        Image? whole = Read(file);
-        return new Copies(whole, whole is null ? [] : [.. missing.Select(kept => (kept.Value, SheetPress.Cut(whole, SheetPress.PlaceOf(kept.Value.Sheet, kept.Key.Frame))))]);
     }
 
     /// <summary>Null for a file that is broken. The engine says so in the log. The colours are those times their opacity.</summary>
@@ -171,24 +141,6 @@ internal sealed class SpriteStore(long room) : IDisposable
         }
 
         return image;
-    }
-
-    /// <summary>What comes out of one file: the sheet, and those of its frames that stay.</summary>
-    private sealed record Copies(Image? Whole, (Kept Frame, Image? Cut)[] Kept) : IDisposable
-    {
-        public void Dispose()
-        {
-            Whole?.Dispose();
-            Array.ForEach(Kept, kept => kept.Cut?.Dispose());
-        }
-    }
-
-    /// <summary>A single frame that stays.</summary>
-    private sealed class Kept(SpriteSheet sheet)
-    {
-        public SpriteSheet Sheet => sheet;
-
-        public ImageTexture? Texture { get; set; }
     }
 
     private sealed class Sheet

@@ -82,11 +82,11 @@ internal sealed partial class SmokeTest
             return null;
         }
 
-        // In the first moment the sheet may not be there yet. Once it was, nothing else ever takes its place.
+        // Right after the battle has begun, their picture may not be there yet. Once it is, nothing else ever takes its place.
         SpriteMotion death = sprite.Sprites.Motions.First(motion => motion.Action == SpriteAction.Die);
         return LiesIn(seen) ? null
             : LiesIn(before) ? "something else shows them than before"
-            : view.HasSprites ? "their picture is there, and something else shows them"
+            : view.HasBodies ? "their picture is there, and something else shows them"
             : null;
 
         bool LiesIn(Appearance shown) => shown.Picture is { } picture && death.Views.Contains(picture.Sheet) && picture.Frame >= SpritePlayer.LandingOf(death);

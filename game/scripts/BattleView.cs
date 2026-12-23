@@ -261,10 +261,7 @@ public partial class BattleView : Node2D
         if (Array.Exists(_actors, actor => actor.Sprite is not null))
         {
             _sprites = new BattleSprites(RoomForSheets);
-            foreach (SpritePlayer sprite in SpritePlayers)
-            {
-                _sprites.Prepare(sprite);
-            }
+            _sprites.Prepare([.. SpritePlayers]);
         }
 
         _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell))];
@@ -1409,6 +1406,9 @@ public partial class BattleView : Node2D
 
     /// <summary>For the test: whether a sheet is in memory.</summary>
     internal bool HasSheet(SpriteSheet sheet) => _sprites is not null && _sprites.Has(sheet);
+
+    /// <summary>For the test: whether the pictures of everybody who can die are in memory.</summary>
+    internal bool HasBodies => _sprites is { HasBodies: true };
 
     /// <summary>For the test: everybody who has fallen for good.</summary>
     internal IEnumerable<BattleActor> Dead => _actors.Where(actor => actor.IsDead);
