@@ -669,7 +669,9 @@ so. The view of the ways of followers shows those who are on the way to stand gu
 - They go on when the turn ends. While the player sees them, the goal of the army goes along with them, and when it meets
   them at the end of a turn, the turn waits. When they are out of sight, the army goes to where they were last. When they
   have come to a place of somebody else, it stops, and the player hears why. An army that follows them never attacks
-  anybody or joins another army by that.
+  anybody or joins another army by that, and one that was told to stay does not follow anybody.
+- When they pass the tile of a place, a right-click there means the place, so that nobody is kept from entering or
+  attacking it.
 - A left click on them opens the window if an army stands with them. Otherwise the map says that they are too far away, or
   that at a place they only deal with its owner.
 - The world map shows a soldier without a ring for a band of mercenaries and somebody with a sack for a merchant,

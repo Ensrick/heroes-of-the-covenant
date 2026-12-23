@@ -678,9 +678,13 @@ Nobody gains from their place in the turn order, as far as 1,600 games can tell.
 first wins 756 of them and whoever moves second 819, and chance alone makes a difference of up to 80 in 19 of 20 such
 reports. In the first 800 games it is 363 to 427, and in the other 800 it is 393 to 392. With the numbers from before it
 was 398 to 398. Both begin 46 and 45% of their turns with mercenaries for hire, have 8.4 and 8.5 visits and hire 6.1 and
-6.2 squads. The ready-made Chaos wins more of these games than Order, 464 to 326 now and 448 to 348 before, so the
-longer stays did not bring that. With four players it is 20, 22, 12 and 25 of the 79 decided games, and 18, 20, 14 and
-17 of 69 before, which is chance as well.
+6.2 squads. The ready-made Chaos wins more of these games than Order: 59 of 100 now, 935 to 640, and 56 of 100 with the
+numbers from before, 448 to 348. Chance alone can make that difference, but 800 games are too few to be sure. With four
+players it is 20, 22, 12 and 25 of the 79 decided games, and 18, 20, 14 and 17 of 69 before, which is chance as well.
+
+Before armies could deal with anybody on the road, and before another band took the place of one that was hired, a
+computer player hired 3.2 squads in a game with two players and recruited 13.0. On the same 400 worlds it is 6.2 and
+11.4 now.
 
 A beginner who follows simple rules against one computer player hires 7.1 squads in a game instead of 4.2, and wins 46 of
 400 games instead of 42. Those games were played before and after all of it was built, on the same worlds.
