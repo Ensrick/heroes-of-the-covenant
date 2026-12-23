@@ -185,14 +185,13 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="OwnOdds">Chance that the next thing it draws has to do with the troops of its own branch that nobody has from the beginning, if it can: a building that brings the first of them, or one of them.</param>
 /// <param name="FavouredLots">How often a branch is in the draw for which the customs of its culture are made. Every other one is in it once.</param>
 /// <param name="LatestPatience">The longest patience that a player can have. Nobody has more than <paramref name="Patience"/> if this is less.</param>
-/// <param name="LairOdds">What <paramref name="SiteOdds"/> is for lairs, because they pay more than other places.</param>
 /// <param name="Reserve">
 /// Squads that find no room in the leading army gather at home until there are this many of them, and only take what nobody
 /// defends. Then they are an army of their own. With one of them, everybody sets out alone.
 /// </param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
-    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int LairOdds = 20_000, int Reserve = 1);
+    int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

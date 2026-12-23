@@ -472,10 +472,6 @@ won 345 and lost 319 against the same rival, and in a third of them 356 and 303.
 hardly more than luck can do, and a rival still brings four or five such squads. Whoever draws every branch as often,
 whatever the culture, won 333 and lost 333, so the favourite of a culture costs nothing.
 
-A rival attacks a lair when it is 1.6 times as strong. In 800 games, half of them in random worlds, whoever waited until
-it was twice as strong won 340 and lost 391 against that: 153 and 207 on First Steps, and as many as the other in random
-worlds. So the gold in there is worth the squads that a closer fight costs.
-
 Squads that find no room in the largest army used to wander the world one by one, until somebody met them. Now they
 gather at home first and only take what nobody defends. That costs strength as well, because meanwhile they beat nobody.
 Again in 800 games for each number, whoever let them set out alone won 366 and lost 285 against a rival whose squads
@@ -495,7 +491,7 @@ In one of ten games the chase still takes more than 27 and 20 turns.
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
-if a building may take 12 turns to pay for itself, or if being 1.5 times as strong is already enough against guards.
+or if a building may take 12 turns to pay for itself.
 
 There was a rule once that an army waits until its wounds have healed. Whoever waited for 95% of their strength lost 6 of
 10 games against someone who waited for 80%. Not waiting at all was just as good as that, so the rule is gone.

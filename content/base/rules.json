@@ -80,7 +80,6 @@
   },
   "opponent": {
     "siteOdds": 16000,
-    "lairOdds": 16000,
     "rivalOdds": 9000,
     "plannedTurns": 10,
     "payback": 8,

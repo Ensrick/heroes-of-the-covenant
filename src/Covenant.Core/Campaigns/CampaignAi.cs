@@ -552,23 +552,21 @@ public static class CampaignAi
     {
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
         {
-            yield return TargetAt(army.Position, army.Owner, campaign.DefendersAt(army.Position), isLair: false);
+            yield return TargetAt(army.Position, army.Owner, campaign.DefendersAt(army.Position));
         }
 
         // A lair that was emptied by someone else is not worth the way.
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
-            yield return TargetAt(site.Position, site.Owner, site.Guards, campaign.PlaceOf(site).Kind == PlaceKind.Lair);
+            yield return TargetAt(site.Position, site.Owner, site.Guards);
         }
 
-        // Fights with creatures bring gold, so they must not cost more than that. In lairs they may cost more, because there is
-        // more of it, although nobody knows how much. A rival has to be beaten in any case.
-        Target TargetAt(GridPoint position, int other, List<Squad> defenders, bool isLair)
+        // Fights with creatures bring gold, so they must not cost more than that. A rival has to be beaten in any case.
+        Target TargetAt(GridPoint position, int other, List<Squad> defenders)
         {
             OpponentRules rules = campaign.Content.Rules.Opponent;
-            int siteOdds = isLair ? rules.LairOdds : rules.SiteOdds;
-            return new Target(position, other, campaign.StrengthOf(defenders) * (long)(other == Player.Nobody ? siteOdds : campaign.State.Players[owner].RivalOdds ?? rules.RivalOdds));
+            return new Target(position, other, campaign.StrengthOf(defenders) * (long)(other == Player.Nobody ? rules.SiteOdds : campaign.State.Players[owner].RivalOdds ?? rules.RivalOdds));
         }
     }
 
