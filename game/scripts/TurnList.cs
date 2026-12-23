@@ -31,13 +31,16 @@ internal sealed record TurnRow(TurnRowKind Kind, string Text, string Hint, Actio
     /// <summary>Whether it stays in sight, however long the list is, and also while the list is folded away.</summary>
     public bool IsPinned => Kind is TurnRowKind.Danger or TurnRowKind.Victory;
 
+    /// <summary>Whether it can be done now. The first of them shows while the list is folded away, if there is room for it.</summary>
+    public bool IsToDo => Kind is TurnRowKind.Order;
+
     /// <summary>The same in one line. Its explanation says what the second one did.</summary>
     public TurnRow Shortened => Detail.Length == 0 ? this : this with { Detail = string.Empty, Hint = $"{Text}\n{Detail}\n{Hint}" };
 }
 
 /// <summary>
 /// What has happened, what is left to do in this turn, and what to do next, one row each. A click shows what a row is about. In a
-/// small window, or with large text, it is a single button until the player opens it.
+/// small window, or with large text, it is a single button with only the most important rows below it until the player opens it.
 /// </summary>
 internal sealed partial class TurnList : PanelContainer
 {
@@ -140,7 +143,7 @@ internal sealed partial class TurnList : PanelContainer
 
         // An army in sight and how to win can need more room than there is. Then their second lines go first.
         bool isShort = isClosed && _rows.Where(row => row.IsPinned).Sum(HeightOf) > room;
-        List<int> shown = [.. isClosed ? PinnedWithin(room, isShort) : RowsWithin(room)];
+        List<int> shown = [.. isClosed ? FoldedWithin(room, isShort) : RowsWithin(room)];
         foreach (int row in shown)
         {
             _lines.AddChild(new RowButton(isShort ? _rows[row].Shortened : _rows[row], () => _rows[row].Pressed?.Invoke(), () => _rows[row].Hide?.Invoke()));
@@ -178,6 +181,18 @@ internal sealed partial class TurnList : PanelContainer
         int most = MostRows - 1 - _rows.Count(row => row.IsPinned);
         int[] others = [.. Enumerable.Range(0, _rows.Count).Where(row => !_rows[row].IsPinned).Take(Math.Max(0, most)).TakeWhile(row => (left -= HeightOf(_rows[row])) >= 0)];
         return Enumerable.Range(0, _rows.Count).Where(row => _rows[row].IsPinned || others.Contains(row));
+    }
+
+    /// <summary>What shows while the list is folded away: what is pinned, and the first thing to do if there is still room for it.</summary>
+    /// <param name="isShort">Whether they show without their second lines.</param>
+    private IEnumerable<int> FoldedWithin(float room, bool isShort)
+    {
+        int[] pinned = [.. PinnedWithin(room, isShort)];
+        float left = room - pinned.Sum(HeightOfRow);
+        IEnumerable<int> next = Enumerable.Range(0, _rows.Count).Where(row => _rows[row].IsToDo).Take(1).Where(row => HeightOfRow(row) <= left);
+        return pinned.Concat(next).Order();
+
+        int HeightOfRow(int row) => HeightOf(isShort ? _rows[row].Shortened : _rows[row]);
     }
 
     /// <summary>What stays in sight while the list is folded away. If there is no room for all of it, how to win is worth the most.</summary>

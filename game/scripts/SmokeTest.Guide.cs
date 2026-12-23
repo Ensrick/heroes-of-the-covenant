@@ -282,7 +282,7 @@ internal sealed partial class SmokeTest
         await ClickOnArmy(home);
         await Photograph("large-danger");
         string[] shown = [.. Find<Button>(main.TurnList).Select(button => button.Text)];
-        Check(shown is [_, "Army of Chaos in sight", "Win: find Chaos"], $"a folded list still shows an army of a rival and how to win, not \"{string.Join(", ", shown)}\"");
+        Check(shown is [_, "Army of Chaos in sight", "Move: your lord's army", "Win: find Chaos"], $"a folded list still shows an army of a rival, what to do next and how to win, not \"{string.Join(", ", shown)}\"");
     }
 
     /// <summary>The top line says where the gold goes: what armies cost at home, and what they cost on the march.</summary>

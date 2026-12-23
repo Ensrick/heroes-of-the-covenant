@@ -71,7 +71,7 @@
   The place that is selected is at the bottom left.
 - A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, what is left to do
   in this turn, and what is worth doing next. A click on a line shows what it is about. In a small window it is folded
-  into one button.
+  into one button. Below it stand only an army of a rival, the first thing that is left to do, and how to win.
 - The first goal in that list is always how the game is won, and it stays in sight when the list is folded or too long:
   - as long as the player knows no place of a rival, to find them. A click shows the way to where an army would see the
     most new land for its way, and never leads into a battle,
@@ -257,8 +257,8 @@ ground costs 50 of them, and a diagonal one 71.
 - A lord gains a quarter more experience. Their troops are those who march with them in the same army.
 - The first champion of the army that a faction starts with is its lord. Without a champion it has none.
 - You can promote a champion whenever it is your turn, for nothing, but only while there is no lord.
-- Without a lord the list at the left begins with what leads to one: to choose a champion, or to recruit one first. After a
-  defeat that has cost the last champion, the window says so too.
+- Without a lord the list at the left begins with what leads to one: to choose a champion, or to recruit one first.
+  After a defeat that has cost the last champion, the window says so too.
 - A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
   a lord is only lost together with a battle.
 
