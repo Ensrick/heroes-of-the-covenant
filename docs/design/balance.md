@@ -271,9 +271,11 @@ So Archery is best where many can shoot and Protection where few can. A single c
 a small army. But Archery and Protection count once in an army, and Fighting helps every champion who knows it, so it is
 what a second one learns.
 
-The parts `levels`, `none`, `only`, `never` and `own` play whole games between two computer players in random
-worlds, up to turn 60. A lord is of level 2.7 on turn 10, 3.5 on turn 20 and 4.0 on turn 40, and each player chooses 5
-or 6 times in a game. With 400 games per row, one that is wrong by 5 of 100 is nothing unusual:
+The parts `levels`, `none`, `only`, `never` and `own` play whole games between two computer players in random worlds, up
+to turn 60. **The next two tables are older** than shields, great weapons and today's Logistics, which had two tiles for
+each rank then, and will be measured again after the next changes to battles. A lord is of level 2.7 on turn 10, 3.5 on
+turn 20 and 4.0 on turn 40, and each player chooses 5 or 6 times in a game. With 400 games per row, one that is wrong by
+5 of 100 is nothing unusual:
 
 | How many of 100 decided games are won by whoever | Archery | Fighting | Healing | Logistics | Protection | Scouting |
 |---|---|---|---|---|---|---|
@@ -283,8 +285,7 @@ or 6 times in a game. With 400 games per row, one that is wrong by 5 of 100 is n
 
 Whoever learns nothing at all wins 34, so what a player chooses can be felt, and does not decide a game. Four of the six
 by themselves are only a little better than that: their second rank is soon reached, and other champions add nothing to
-it. Logistics is the strongest, but who does without it still wins almost half. With three tiles for each rank instead
-of two, a lord of Logistics won 62 of 100 in 200 games.
+it. Logistics was the strongest by far, with two tiles for each rank, so it has one now.
 
 This is how often the computer chooses each skill, in percent. It draws lots, with more of them for what helps the army
 of the champion, and the numbers in `opponent` say how much it cares for what does not help in battle:
@@ -299,20 +300,20 @@ of the champion, and the numbers in `opponent` say how much it cares for what do
 The computer gets less out of Healing than a player can, because it never waits until its wounds have healed. The strength
 of an army does not count skills.
 
-Games between equals end sooner with skills, says the part `pace`: half of them by turn 31 instead of turn 39 in a world
-without skills, and 18 of 400 have no winner by turn 60, instead of 33. That leaves less time for buildings to pay back.
+Games between equals end sooner with skills, says the part `pace`: half of them by turn 29 instead of turn 33 in a world
+without skills, and 12 of 400 have no winner by turn 60, instead of 28. That leaves less time for buildings to pay back.
 The part `rush` lets one of the two never build anything, with 400 games per row:
 
 | Skills in the world | Whoever never builds wins, of 100 decided games | Half of the games end by turn |
 |---|---|---|
-| none | 50 | 37 |
-| all six | 62 | 30 |
-| just Logistics | 58 | 28 |
-| just Scouting | 55 | 29 |
-| just one of the others | 45 to 54 | 35 to 37 |
+| none | 39 | 34 |
+| all six | 44 | 29 |
+| just Logistics | 46 | 30 |
+| just Scouting | 47 | 28 |
+| just one of the others | 42 to 47 | 34 |
 
-So the computer hardly gets out of its buildings what they cost, even without skills, and with them it gets less. Most of
-that seems to come from the longer march, which ends games sooner.
+So the computer gets out of its buildings more than they cost, with skills a little less so. With two tiles for each rank
+of Logistics, whoever never builds won 47 with all six skills and 52 with Logistics alone, more than with any other.
 
 ## Strength
 

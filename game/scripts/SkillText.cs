@@ -49,9 +49,9 @@ internal static class SkillText
         [
             (skill.Bearer is not null, false, more + EffectText.Describe(skill.Bearer), alone),
             (skill.Army is not null, true, more + EffectText.Describe(skill.Army), skill.Army is { } forAll ? WhomItHelps(forAll) : string.Empty),
-            (skill.March > 0, true, $"{more}{Tiles(skill.March)} tiles farther per turn", $"{Tiles(march + skill.March)} instead of {Tiles(march)}, from next turn"),
+            (skill.March > 0, true, $"{EffectText.Farther(skill.March, rank > 0)} per turn", $"{Tiles(march + skill.March)} instead of {Tiles(march)}, from next turn"),
             (skill.Healing > 0, true, $"{(rank > 0 ? $"another {skill.Healing / 100}%" : $"{skill.Healing / 100}% more")} health per turn", $"{(healing + skill.Healing) / 100}% instead of {healing / 100}%"),
-            (skill.Sight > 0, true, $"sees {more}{Tiles(skill.Sight)} tiles farther", "than before"),
+            (skill.Sight > 0, true, $"sees {EffectText.Farther(skill.Sight, rank > 0)}", "than before"),
             (skill.Loot > 0, true, $"finds {more}{skill.Loot / 100}% more gold", "in places that you take"),
             (skill.Mana > 0, false, $"{more}+{skill.Mana} mana", alone),
         ];
