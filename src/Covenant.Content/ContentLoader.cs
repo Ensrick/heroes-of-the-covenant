@@ -67,15 +67,10 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "buildings.json"), buildings, building => building.Id, [], problems);
             Collect(Path.Combine(folder, "spells.json"), spells, spell => spell.Id, [], problems);
             Collect(Path.Combine(folder, "artifacts.json"), artifacts, artifact => artifact.Id, [], problems);
-<<<<<<< HEAD
             Collect(Path.Combine(folder, "skills.json"), skills, skill => skill.Id, [], problems);
-            CollectSounds(folder, sounds, problems);
-            SpriteFiles.Collect(folder, sprites, problems);
-=======
             PackFiles files = new(folder);
             CollectSounds(folder, files, sounds, problems);
             SpriteFiles.Collect(folder, files, sprites, problems);
->>>>>>> origin/main
             string unitFolder = Path.Combine(folder, "units");
             if (Directory.Exists(unitFolder))
             {

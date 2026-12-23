@@ -414,15 +414,12 @@ and maps carry their own format versions.
 - When an army that you have sent comes to a place, the map says so, and what can be done there. Where a merchant or
   mercenaries stay, their window opens by itself. The list at the left tells which armies have come to a place by
   themselves.
-<<<<<<< HEAD
 - Champions learn a skill with every new level: Fighting, Archery, Protection, Logistics, Scouting or Healing. The list at
   the left and a plus on the card say who can choose, and the choice can wait. Of each skill, only the best in an army
   counts. Every champion also has a specialization, one of the six, which they know from the day they join and can take
   one rank further. The computer chooses too. Saves from before still open, and their champions choose now what they
   could have learned until then.
-=======
 - The game has an icon, and a sign that shows while it opens a saved game or makes a world. Large content packs are read
   in less than a quarter of the time, and content that has been read once is not read again until the game ends.
 - When another program moves the window while the game fills the screen, all of it still shows, and going back to a
   window gives it the usual frame.
->>>>>>> origin/main
