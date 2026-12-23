@@ -23,7 +23,7 @@
     "range": 8000,
     "target": "foe",
     "durationMs": 25000,
-    "change": { "speed": -8000, "armour": -22 }
+    "change": { "speed": -8000, "armour": -30 }
   },
   {
     "id": "base:shelter",
@@ -37,7 +37,7 @@
     "target": "friend",
     "radius": 5000,
     "durationMs": 20000,
-    "change": { "armour": 29 }
+    "change": { "armour": 31 }
   },
   {
     "id": "base:thorns",
@@ -518,7 +518,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 2000,
-    "damage": 3530
+    "damage": 3320
   },
   {
     "id": "base:white-heat",
