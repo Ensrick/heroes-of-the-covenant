@@ -446,26 +446,26 @@ ten stays below and one in ten goes beyond:
 
 | Guards | worth | captains lose | the careless lose | and win |
 |---|---|---|---|---|
-| lairs of the first tier, on average | 26% | 6% (2 to 12) | 11% (6 to 20) | always |
-| hamlets | 17% | 5% (1 to 10) | 7% (1 to 17) | always |
-| villages | 24% | 6% (2 to 11) | 11% (6 to 18) | always |
+| lairs of the first tier, on average | 26% | 6% (2 to 12) | 10% (6 to 19) | always |
+| hamlets | 17% | 5% (1 to 10) | 7% (1 to 18) | always |
+| villages | 24% | 6% (2 to 10) | 11% (6 to 18) | always |
 | **temples** before | 36% | 14% (8 to 21) | 21% (16 to 31) | always |
-| **temples** now | 53% | 24% (16 to 33) | 45% (36 to 54) | always |
-| 2 bandits, goblin, outlaw archers | 52% | 27% (20 to 34) | 44% (38 to 52) | always |
-| ogre, goblin, outlaw archers | 52% | 24% (17 to 32) | 46% (37 to 56) | always |
-| ghost, skeleton, restless dead | 56% | 20% (14 to 27) | 48% (36 to 57) | always |
-| 2 skeletons, restless dead | 52% | 25% (16 to 34) | 41% (35 to 47) | always |
+| **temples** now | 53% | 24% (15 to 33) | 44% (36 to 53) | always |
+| 2 bandits, goblin, outlaw archers | 52% | 27% (20 to 35) | 44% (37 to 52) | always |
+| ogre, goblin, outlaw archers | 52% | 24% (17 to 32) | 45% (37 to 56) | always |
+| ghost, skeleton, restless dead | 56% | 19% (13 to 26) | 47% (36 to 56) | always |
+| 2 skeletons, restless dead | 52% | 25% (17 to 34) | 41% (36 to 47) | always |
 | **lairs of the second tier** before | 36% | 10% (5 to 16) | 20% (14 to 26) | always |
-| **lairs of the second tier** now | 51% | 21% (12 to 30) | 37% (29 to 46) | always |
+| **lairs of the second tier** now | 51% | 20% (12 to 29) | 36% (29 to 45) | always |
 | **lairs of the third tier** before | 60% | 34% (15 to 57) | 55% (26 to 100) | 87% |
-| **lairs of the third tier** now | 66% | 38% (25 to 54) | 69% (46 to 100) | 84% |
-| a smaller town | 90% | 81% (65 to 95) | everybody | never |
+| **lairs of the third tier** now | 66% | 38% (25 to 53) | 69% (46 to 100) | 84% |
+| a smaller town | 90% | 80% (65 to 94), and win 58% | everybody | never |
 
 - What the guards are worth says little about how hard they are. Mixed ones take away far more from whoever just runs at
-  them: an ogre with two goblins and archers beats seven careless armies of ten, and costs captains 45%. A troll with
-  three wolves is worth more, and costs captains 35% and the careless 59%.
+  them: an ogre with two goblins and archers beats two careless armies of three, and costs captains 44%. A troll with
+  three wolves is worth more, and costs captains 34% and the careless 57%.
 - Captains who send away squads that are nearly gone lose as much strength as the others, but fewer squads: at the
-  temples hardly any, instead of one in five battles.
+  temples hardly any, instead of one in ten battles.
 
 ## Critical hits
 
@@ -480,25 +480,25 @@ from the average. "Dice" is what remains of it on one and the same field:
 
 | Guards | health | won, before and now | strength lost | +- | dice | figures lost, and in one of ten battles more than |
 |---|---|---|---|---|---|---|
-| 3 restless dead | 100% | 100%, 100% | 15.0%, 14.8% | 2.1, 2.4 | 1.4, 1.9 | 1.5 (2), 1.4 (2) |
-| | 70% | 100%, 100% | 20.0%, 19.6% | 3.1, 3.4 | 2.0, 2.7 | 2.7 (4), 2.7 (4) |
-| | 40% | 100%, 100% | 35.1%, 34.6% | 5.8, 6.8 | 3.9, 4.8 | 6.3 (9), 6.3 (10) |
-| 2 goblins, 2 outlaw archers | 100% | 100%, 100% | 24.4%, 24.0% | 4.4, 4.2 | 2.0, 2.3 | 2.8 (5), 2.7 (5) |
-| | 70% | 100%, 100% | 36.5%, 35.8% | 8.8, 8.6 | 4.8, 5.1 | 7.5 (13), 7.1 (13) |
-| | 40% | 31%, 37% | 50.7%, 52.1% | 13.5, 13.6 | 10.6, 11.3 | 11.6 (16), 11.6 (16) |
-| 2 goblins, wolf riders, outlaw archers | 100% | 100%, 100% | 22.6%, 22.8% | 3.9, 4.2 | 2.1, 2.6 | 3.5 (6), 3.6 (6) |
-| | 70% | 100%, 100% | 33.0%, 33.0% | 7.3, 7.5 | 3.6, 4.4 | 6.9 (12), 7.0 (11) |
-| | 40% | 59%, 57% | 57.7%, 57.0% | 14.0, 14.3 | 9.5, 10.3 | 11.9 (16), 11.9 (16) |
-| cave troll, 3 wolves | 100% | 100%, 100% | 34.2%, 35.1% | 7.6, 8.8 | 4.4, 5.1 | 5.7 (9), 6.0 (10) |
-| | 70% | 96%, 96% | 49.7%, 50.7% | 13.0, 12.9 | 7.6, 8.5 | 9.3 (14), 9.4 (15) |
-| | 40% | 24%, 18% | 61.9%, 60.4% | 11.2, 11.0 | 7.2, 7.9 | 12.3 (17), 12.1 (16) |
+| 3 restless dead | 100% | 100%, 100% | 15.0%, 14.8% | 2.1, 2.4 | 1.4, 1.8 | 1.5 (2), 1.4 (2) |
+| | 70% | 100%, 100% | 20.0%, 19.7% | 3.1, 3.5 | 2.0, 2.7 | 2.7 (4), 2.7 (4) |
+| | 40% | 100%, 100% | 35.1%, 34.2% | 5.8, 6.8 | 3.9, 4.9 | 6.3 (9), 6.3 (10) |
+| 2 goblins, 2 outlaw archers | 100% | 100%, 100% | 24.4%, 23.6% | 4.4, 4.4 | 2.0, 2.2 | 2.8 (5), 2.6 (5) |
+| | 70% | 100%, 100% | 36.5%, 35.4% | 8.8, 8.8 | 4.8, 5.0 | 7.5 (13), 7.0 (13) |
+| | 40% | 31%, 42% | 50.7%, 52.1% | 13.5, 14.0 | 10.6, 11.0 | 11.6 (16), 11.6 (16) |
+| 2 goblins, wolf riders, outlaw archers | 100% | 100%, 100% | 22.6%, 22.5% | 3.9, 4.4 | 2.1, 2.6 | 3.5 (6), 3.5 (6) |
+| | 70% | 100%, 100% | 33.0%, 32.8% | 7.3, 7.6 | 3.6, 4.5 | 6.9 (12), 6.9 (12) |
+| | 40% | 59%, 58% | 57.7%, 56.5% | 14.0, 14.8 | 9.5, 9.7 | 11.9 (16), 11.9 (16) |
+| cave troll, 3 wolves | 100% | 100%, 100% | 34.2%, 34.5% | 7.6, 9.3 | 4.4, 5.2 | 5.7 (9), 6.0 (10) |
+| | 70% | 96%, 96% | 49.7%, 50.0% | 13.0, 13.0 | 7.6, 8.9 | 9.3 (14), 9.2 (14) |
+| | 40% | 24%, 24% | 61.9%, 61.3% | 11.2, 11.2 | 7.2, 8.1 | 12.3 (17), 12.2 (16) |
 
-- With the same field, dice decide more than before, by 6 to 35%, most of all for a healthy army. That is what critical
-  hits do.
+- With the same field, dice decide more than before, by 2 to 35% and by 17% on average. That is what critical hits do.
 - Over a whole battle hundreds of hits even out. Where everybody meets differs from battle to battle and counts for more
-  than the dice, so the sum of both has hardly changed. How hard the guards are and how healthy the army is counts most: a
-  fight against a strong enemy, or with a wounded army, is far less certain than an easy one.
-- No critical hit turns a battle. The shares of battles won differ by no more than chance allows.
+  than the dice, so both together have only grown by 8%. How hard the guards are and how healthy the army is counts
+  most: a fight against a strong enemy, or with a wounded army, is far less certain than an easy one.
+- Hardly any battle ends the other way because of them. The shares of battles won stay the same but for one: an army
+  with 40% of its health beats the goblins and archers in 42% of the battles instead of 31%.
 
 Spells and charges could be critical too before, for 3.75% of their damage. They do that much more now instead. Thorns
 do 14% more than before, because one cast was worth only 52 gold for its 60 mana even then. It is worth 54 now.
@@ -509,12 +509,12 @@ figures were 10% better, and chance alone makes about 1%:
 
 | Army | won, before and now | lead |
 |---|---|---|
-| light infantry and archers | 61%, 64% | 2.4%, 2.5% |
+| light infantry and archers | 61%, 62% | 2.4%, 2.4% |
 | light infantry and armoured archers | 82%, 82% | 4.9%, 5.0% |
-| heavy infantry and archers | 65%, 66% | 3.0%, 3.4% |
-| heavy infantry and armoured archers | 92%, 92% | 7.3%, 7.5% |
-| light infantry and rangers | 42%, 44% | -1.1%, -0.9% |
-| light infantry and mounted archers | 44%, 47% | -0.9%, -0.6% |
+| heavy infantry and archers | 65%, 66% | 3.0%, 3.2% |
+| heavy infantry and armoured archers | 92%, 92% | 7.3%, 7.6% |
+| light infantry and rangers | 42%, 42% | -1.1%, -1.3% |
+| light infantry and mounted archers | 44%, 45% | -0.9%, -0.8% |
 
 So armoured archers behind infantry were better than their price before, and still are, within the tenth that prices
 allow.
