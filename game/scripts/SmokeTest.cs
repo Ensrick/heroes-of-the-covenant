@@ -2594,6 +2594,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.H);
         Check(Array.TrueForAll(ours, squad => squad.Order == SquadOrder.Hold), "H tells them to hold their place");
         await Photograph("hold");
+        CheckShields(view);
         await Click(SpotOn(view, ours[^1]));
         await Click(EmptiestSpot(view), MouseButton.Right, withCtrl: true);
         Check(ours[^1].Order.Kind == OrderKind.Move && view.Answers == 1, "a right-click on the ground with Ctrl sends them there, and the ground answers");

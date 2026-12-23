@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
@@ -131,6 +132,16 @@ internal sealed partial class SmokeTest
     {
         Rect2[] rooms = [.. view.Written];
         Check(rooms.Length > 0 && rooms.Index().All(one => !rooms.Skip(one.Index + 1).Any(other => other.Intersects(one.Item))), $"no words above squads cover others, at {string.Join(", ", rooms)}");
+    }
+
+    /// <summary>The shield of a squad that holds its place touches its banner, whatever else is written above it.</summary>
+    private static void CheckShields(BattleView view)
+    {
+        foreach (BattleSquad squad in view.Battle.Squads.Where(squad => squad is { IsActive: true, Order.Kind: OrderKind.Hold } && view.SelectedSquads.Contains(squad.Index)))
+        {
+            Rect2 banner = view.BannerOf(squad)!.Value.Flag;
+            Check(view.Written.Any(room => room.Size == BattleView.ShieldSize && room.Intersects(banner.Grow(8))), $"the shield of {squad.Unit.Name} is right at its banner at {banner}, among {string.Join(", ", view.Written)}");
+        }
     }
 
     /// <summary>Words in the way of each other, or of a banner, move line by line, and only move back again where there is room to spare.</summary>
