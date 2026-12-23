@@ -101,10 +101,7 @@ internal sealed partial class SmokeTest
             army.Position = capital.Position;
             rival.Position = StepsFrom(campaign, capital.Position).First();
             Gather(session, army.Squads, Many - capital.Guards.Count);
-            while (rival.Squads.Count < Many)
-            {
-                rival.Squads.Add(Squad.Fresh(session.Content, campaign.State.TakeId(), rival.Squads.Count % 3 == 0 ? "base:heavy-cavalry" : "base:light-infantry", level: 5));
-            }
+            Gather(session, rival.Squads, Many);
         });
         await Press(Key.Enter);
         await WaitUntil(() => main.Dialog.Visible);
@@ -118,7 +115,8 @@ internal sealed partial class SmokeTest
         await Photograph($"{size}slots-capital-start");
         await Choose("Automatic");
         await RunUntil(view, () => battle.IsOver || battle.Waiting(view.Side).Count == 0);
-        Check(!battle.IsOver && battle.Squads.Count(squad => squad.IsActive && squad.Side == view.Side) <= 30, "never more than thirty of a side are on the field");
+        int fighting = battle.Squads.Count(squad => squad.IsActive && squad.Side == view.Side);
+        Check(!battle.IsOver && fighting <= 30, $"the last one comes in while the battle goes on, and never more than thirty of a side are there, not {fighting} after {battle.Tick / Battle.TicksPerSecond} s");
         Check(main.Reserves.Ours.Words == "Nobody waits any more", $"the player reads that everybody has come in, not \"{main.Reserves.Ours.Words}\"");
         await Photograph($"{size}slots-capital-fight");
         await RunUntil(view, () => battle.IsOver);

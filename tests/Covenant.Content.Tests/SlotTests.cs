@@ -128,7 +128,9 @@ public class SlotTests
     public void A_computer_knows_how_many_of_its_squads_fight_at_once(int slots, bool attacks)
     {
         GameContent content = Content with { Places = Content.Places.ToFrozenDictionary(place => place.Key, place => place.Value with { Slots = slots }) };
-        SquadSpec[] army = [.. Enumerable.Repeat(new SquadSpec("base:heavy-infantry", 2), 12)];
+
+        // One squad less than a full army, which looks for its rival first.
+        SquadSpec[] army = [.. Enumerable.Repeat(new SquadSpec("base:heavy-infantry", 2), content.Rules.ArmyMaximumSquads - 1)];
         MapFile map = CampaignTests.Duel(army, [new SquadSpec("base:goblin")], distance: 24) with
         {
             Sites = [new MapSite("den", "base:wolf-den", "Den", 5, 4, 0, [.. Enumerable.Repeat(new SquadSpec("base:wolf"), 4)])],
