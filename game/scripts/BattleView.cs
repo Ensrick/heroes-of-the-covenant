@@ -1042,7 +1042,7 @@ public partial class BattleView : Node2D
         Vector2 at = PlaceOf(telling);
 
         // All of the way up is taken from the beginning, so that nothing has to give way while it rises.
-        at += MakeRoom(Captions.PlateOf(at, WidthOf(telling.Text, TellingSize), TellingSize).GrowSide(Side.Top, Rise), telling.Squad, telling.Text);
+        at += MakeRoom(Captions.PlateOf(at, WidthOf(telling.Text, TellingSize), TellingSize).GrowSide(Godot.Side.Top, Rise), telling.Squad, telling.Text);
         at.Y = Math.Max(at.Y - (Rise * rise), Stage().Position.Y + FirstLine);
         Write(telling.Text, at, TellingSize, telling.Color, strength);
     }
