@@ -1328,7 +1328,7 @@ and the bold one 43 instead of 91. That is where somebody has to play better tha
 One reason is that the careful one only attacks guards who are up to half as strong as its army. Those of a temple are
 worth a little more now, so it has to wait for the first recruits. Before captains chose whom they fight, it won 211 games
 on the easy level and lost only 71 if it attacked guards up to 60%, so the temple at once, instead of 192 and 101. So
-waiting is no help: whoever follows their captains to the temple in the first turns does better.
+whoever follows their captains to the temple in the first turns does better there, and on the normal level no worse.
 
 A careful beginner should lose no more than a third of the games on the easy level. With 65% of the income for the rival
 they lost 127 of these 400 games, before guards grew stronger and before the computer kept its line in battle. With both
