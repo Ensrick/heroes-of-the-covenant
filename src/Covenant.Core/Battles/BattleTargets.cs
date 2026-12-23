@@ -193,6 +193,7 @@ internal sealed class BattleTargets
         }
 
         score = other.Shoots || enemy.Spells.Count > 0 ? score * _plan.Soft / FixedMath.Whole : score;
+        bool isAtIt = squad.Order == SquadOrder.AttackSquad(enemy.Index) || (squad.Order.Kind == OrderKind.Move && longer > 0);
         long after = _after[enemy.Index];
         int room = _plan.Room * (Living(enemy) + 1);
         int own4 = Living(squad);
