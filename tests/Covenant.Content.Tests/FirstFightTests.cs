@@ -18,7 +18,28 @@ public class FirstFightTests
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly MapFile FirstSteps = MapFile.LoadAll(Content, [Folders.BaseContent])[0];
 
-    /// <summary>A captain wins at the temple with whomever a game begins, but not for nothing. Whoever just runs at the guards loses far more.</summary>
+    /// <summary>
+    /// The faith decides with which army somebody begins. For each of them the guards of a temple are worth about half of it, and
+    /// never so much that a computer player would leave its own temple alone.
+    /// </summary>
+    [Fact]
+    public void The_first_temple_is_worth_half_of_the_army_of_every_faith()
+    {
+        PlaceDef temple = Content.Places.Values.Single(place => place.Kind == PlaceKind.Temple);
+        Campaign campaign = FirstSteps.StartCampaign(Content, seed: 1, humanStart: null);
+        Assert.All(Content.Faiths.Values, faith =>
+        {
+            int ours = campaign.StrengthOf(SquadsOf(faith.StartingArmy ?? Content.Rules.StartingArmy));
+            Assert.All((temple.OtherGuards ?? []).Prepend(temple.Guards), guards =>
+            {
+                int theirs = campaign.StrengthOf(SquadsOf(guards));
+                Assert.InRange(theirs * 100 / ours, 40, 62);
+                Assert.InRange((long)theirs * Content.Rules.Opponent.SiteOdds, 0, (long)ours * FixedMath.Whole);
+            });
+        });
+    }
+
+    /// <summary>On First Steps a captain wins at the temple, but not for nothing. Whoever just runs at the guards loses far more.</summary>
     [Fact]
     public void The_first_temple_costs_a_captain_something_and_the_careless_far_more()
     {
@@ -32,17 +53,14 @@ public class FirstFightTests
             foreach (IReadOnlyList<SquadSpec> guards in (temple.OtherGuards ?? []).Prepend(temple.Guards))
             {
                 site.Guards.Clear();
-                site.Guards.AddRange(guards.Select((squad, index) => Squad.Fresh(Content, 1_000_000 + index, squad.Unit, squad.Level)));
-                int share = campaign.StrengthOf(site.Guards) * 100 / campaign.StrengthOf(army.Squads);
-                Assert.InRange(share, 40, 62);
-
+                site.Guards.AddRange(SquadsOf(guards));
                 Encounter encounter = campaign.EncounterAt(site.Position, army.Squads, army.Owner);
                 Ending[] ends = [.. Fight(encounter, isCareless: false)];
                 led.AddRange(ends);
 
                 // No luck and no hill makes the same attack a disaster.
                 int most = FixedMath.Whole - ends.Select(ending => ending.Strength).Order().ElementAt(ends.Length / 10);
-                Assert.True(most <= LostBy([.. ends]) * 1.8 * FixedMath.Whole / 100, $"{most / 100}% lost against {string.Join(", ", guards)}, and {LostBy([.. ends]):F0}% on average");
+                Assert.True(most <= LostBy([.. ends]) * 1.6 * FixedMath.Whole / 100, $"{most / 100}% lost against {string.Join(", ", guards)}, and {LostBy([.. ends]):F0}% on average");
                 rushed.AddRange(Fight(new Encounter(Content.Rules, [.. encounter.Attackers.Select(squad => squad with { Spells = null })], encounter.Defenders), isCareless: true));
             }
         }
@@ -77,6 +95,8 @@ public class FirstFightTests
             });
         });
     }
+
+    private static List<Squad> SquadsOf(IEnumerable<SquadSpec> group) => [.. group.Select((squad, index) => Squad.Fresh(Content, 1_000_000 + index, squad.Unit, squad.Level))];
 
     private static IEnumerable<Ending> Fight(Encounter encounter, bool isCareless) => Enumerable.Range(0, BattlesPerGroup).Select(number =>
     {
