@@ -381,3 +381,7 @@ and maps carry their own format versions.
   that lie on each other in battle still show every weapon and shield.
 - Packs can have different pictures of the same unit for those with shields, for those who fight with both hands and for
   each weapon.
+- Lairs can hold weapons and armour for a whole squad, +1 to +3. Each step gives 5% more damage and 5 more armour, and the
+  strongest lairs hold the best. The squad that gains the most puts them on when the turn ends. One click gives them to
+  another one, in the window after the battle or from the list at the left. Cards show the +1 to +3, and from +2 on the
+  edges of weapons and shields are gilt.

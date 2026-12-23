@@ -40,8 +40,8 @@ food and gold. Followers work in the districts of towns and villages, by themsel
 a large village can become a town. Cities come later. Of step 18, there are hamlets, whose raw goods a settlement of
 their owner works up. Of step 20, mercenaries and merchants visit every player in turn, and the campaigns report counts
 the visits of each. Patrols and legendary creatures come later. Of step 23, there is the choice between shields and both
-hands, and each race has weapons of its own. What is decided about steps 14 to 23 is told under
-[Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
+hands, each race has weapons of its own, and lairs hold better ones for whole squads. What is decided about steps 14 to
+23 is told under [Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
 [Economy](design/economy.md#local-economies), [Starting conditions](design/starts.md) and
 [Equipment](design/equipment.md).
 
