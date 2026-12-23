@@ -104,6 +104,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// <summary>Everything from the first screen on. The other parts begin in a game, and none needs what happened in the one before it.</summary>
     private async Task PlayTheFirstTurns()
     {
+        main.StartSession(NewGame("Order"));
+        await NextFrames();
+        await PlayWithLargerText();
+
+        if (main.IsInsideTree())
+        {
+            return;
+        }
+
         await ChooseNothingYet();
         await MakeAMap();
         await LeadAFactionOfTheirOwn();

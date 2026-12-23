@@ -85,8 +85,23 @@ internal sealed partial class SmokeTest
         Check(main.TurnList.Rows.Any(row => row.Text == One) && main.Session!.View.ChoicesLeft(mage) == 1, "a choice waits from turn to turn");
         if (ButtonsNamed(One).Any())
         {
+            Button row = ButtonsNamed(One).First();
+            GD.Print($"DIAG before: row {row.GetGlobalRect()} list {main.TurnList.GetGlobalRect()} area {main.TurnList.FreeArea()} hover {main.GetViewport().GuiGetHoveredControl()} panels {string.Join(" / ", main.Panels.Select(panel => $"{panel.GetType().Name} {panel.GetGlobalRect()}"))}");
+            string Path(Control? control) => control is null ? "none" : $"{control.GetPath()} #{control.GetInstanceId()} {(control as Button)?.Text}";
+            GD.Print($"DIAG hover {Path(main.GetViewport().GuiGetHoveredControl())} row #{row.GetInstanceId()} arriving {main.IsArriving} dragging {main.GetViewport().GuiIsDragging()} disabled {row.Disabled} paused {main.GetTree().Paused} windows {string.Join(" / ", main.GetTree().Root.FindChildren("*", nameof(Window), recursive: true, owned: false).OfType<Window>().Where(window => window.Visible).Select(window => $"{window.GetPath()} {window.Position} {window.Size}"))}");
+            row.GuiInput += input => GD.Print($"DIAG row input {input.AsText()}");
+            row.ButtonDown += () => GD.Print("DIAG row down");
+            row.ButtonUp += () => GD.Print("DIAG row up");
+            row.Pressed += () => GD.Print("DIAG row pressed");
+            for (int frame = 0; frame < 8; frame++)
+            {
+                await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
+                GD.Print($"DIAG frame {frame}: same {GodotObject.IsInstanceValid(row) && row.IsInsideTree()} area {main.TurnList.FreeArea()}");
+            }
+
             await Pick(One);
-            Check(IsAskedAbout("Mage, level 2"), "the row in the list leads to the choice");
+            GD.Print($"DIAG after: dialog {main.Dialog.Visible} words {string.Join(" | ", WordsInDialog())} message {main.Message} same {GodotObject.IsInstanceValid(row) && row.IsInsideTree()} hover {main.GetViewport().GuiGetHoveredControl()} rows {string.Join(" | ", main.TurnList.Rows.Select(each => each.Text))}");
+            Check(IsAskedAbout("Mage, level 2"), $"the row in the list leads to the choice, not to \"{string.Join(" | ", WordsInDialog())}\", with \"{main.Message}\" above");
             await Press(Key.Escape);
         }
 
