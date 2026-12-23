@@ -418,6 +418,100 @@ Whoever attacks and only waits rarely wins any more, because the defenders wait 
 with three squads, and about 45% with more, and then the attacker withdraws. Whoever waits as the defender wins as often
 as the captains do.
 
+## First fights
+
+**Provisional**. The army that everybody begins with used to walk over all guards close to its start. Now these are the
+aims, and tests hold the first three (`FirstFightTests`):
+
+- The guards of a Great Temple are worth about half of the first army, 40 to 62%. Captains win there in at least nine of
+  ten battles, but lose 15 to 35% of the strength of the army. That is always about the same: in nine of ten battles less
+  than 1.8 times the average.
+- Somebody without any care loses at least half as much again there, and at least 35%. That is whoever sends their
+  champion ahead and every squad at whoever is closest, and casts no spell.
+- Within three turns of every start, on First Steps and in random worlds, lie at least four places worth up to 35% of the
+  first army, one of 40 to 60%, and one of 55 to 75% with at least 300 gold in it. Nobody has to attack that one early.
+- On the easy level a careful beginner loses no more than [a third of the games](#a-beginner-on-every-level).
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- fights 400
+```
+
+lets the first army of the eight faiths with a single element attack every group of guards of the first three tiers, 400
+battles for each group and each way to lead. "Strength lost" is in percent of the army, and in brackets what one battle in
+ten stays below and one in ten goes beyond:
+
+| Guards | worth | captains lose | the careless lose | and win |
+|---|---|---|---|---|
+| lairs of the first tier, on average | 26% | 6% (2 to 12) | 11% (6 to 20) | always |
+| hamlets | 17% | 5% (1 to 10) | 7% (1 to 17) | always |
+| villages | 24% | 6% (2 to 11) | 11% (6 to 18) | always |
+| **temples** before | 36% | 14% (8 to 21) | 21% (16 to 31) | always |
+| **temples** now | 53% | 24% (16 to 33) | 45% (36 to 54) | always |
+| 2 bandits, goblin, outlaw archers | 52% | 27% (20 to 34) | 44% (38 to 52) | always |
+| ogre, goblin, outlaw archers | 52% | 24% (17 to 32) | 46% (37 to 56) | always |
+| ghost, skeleton, restless dead | 56% | 20% (14 to 27) | 48% (36 to 57) | always |
+| 2 skeletons, restless dead | 52% | 25% (16 to 34) | 41% (35 to 47) | always |
+| **lairs of the second tier** before | 36% | 10% (5 to 16) | 20% (14 to 26) | always |
+| **lairs of the second tier** now | 51% | 21% (12 to 30) | 37% (29 to 46) | always |
+| **lairs of the third tier** before | 60% | 34% (15 to 57) | 55% (26 to 100) | 87% |
+| **lairs of the third tier** now | 66% | 38% (25 to 54) | 69% (46 to 100) | 84% |
+| a smaller town | 90% | 81% (65 to 95) | everybody | never |
+
+- What the guards are worth says little about how hard they are. Mixed ones take away far more from whoever just runs at
+  them: an ogre with two goblins and archers beats seven careless armies of ten, and costs captains 45%. A troll with
+  three wolves is worth more, and costs captains 35% and the careless 59%.
+- Captains who send away squads that are nearly gone lose as much strength as the others, but fewer squads: at the
+  temples hardly any, instead of one in five battles.
+
+## Critical hits
+
+Before, one hit in twenty was critical for everybody and did 175%. Now every unit has [its own
+chance](battles.md#blows-and-shots), and a critical hit does three times the damage. The other hits of everybody do so
+much less that all of them together hurt as before, which the [measured prices](#measured-prices) confirm. The aim is that
+nobody knows exactly what a battle costs. One hit may fell a soldier, but should not turn a battle.
+
+The report `fights` of the last section also fights the same battle again and again, 400 times, with captains and
+with an army that has all, 70% or 40% of its health. "+-" is the standard deviation: two battles of three are no farther
+from the average. "Dice" is what remains of it on one and the same field:
+
+| Guards | health | won, before and now | strength lost | +- | dice | figures lost, and in one of ten battles more than |
+|---|---|---|---|---|---|---|
+| 3 restless dead | 100% | 100%, 100% | 15.0%, 14.8% | 2.1, 2.4 | 1.4, 1.9 | 1.5 (2), 1.4 (2) |
+| | 70% | 100%, 100% | 20.0%, 19.6% | 3.1, 3.4 | 2.0, 2.7 | 2.7 (4), 2.7 (4) |
+| | 40% | 100%, 100% | 35.1%, 34.6% | 5.8, 6.8 | 3.9, 4.8 | 6.3 (9), 6.3 (10) |
+| 2 goblins, 2 outlaw archers | 100% | 100%, 100% | 24.4%, 24.0% | 4.4, 4.2 | 2.0, 2.3 | 2.8 (5), 2.7 (5) |
+| | 70% | 100%, 100% | 36.5%, 35.8% | 8.8, 8.6 | 4.8, 5.1 | 7.5 (13), 7.1 (13) |
+| | 40% | 31%, 37% | 50.7%, 52.1% | 13.5, 13.6 | 10.6, 11.3 | 11.6 (16), 11.6 (16) |
+| 2 goblins, wolf riders, outlaw archers | 100% | 100%, 100% | 22.6%, 22.8% | 3.9, 4.2 | 2.1, 2.6 | 3.5 (6), 3.6 (6) |
+| | 70% | 100%, 100% | 33.0%, 33.0% | 7.3, 7.5 | 3.6, 4.4 | 6.9 (12), 7.0 (11) |
+| | 40% | 59%, 57% | 57.7%, 57.0% | 14.0, 14.3 | 9.5, 10.3 | 11.9 (16), 11.9 (16) |
+| cave troll, 3 wolves | 100% | 100%, 100% | 34.2%, 35.1% | 7.6, 8.8 | 4.4, 5.1 | 5.7 (9), 6.0 (10) |
+| | 70% | 96%, 96% | 49.7%, 50.7% | 13.0, 12.9 | 7.6, 8.5 | 9.3 (14), 9.4 (15) |
+| | 40% | 24%, 18% | 61.9%, 60.4% | 11.2, 11.0 | 7.2, 7.9 | 12.3 (17), 12.1 (16) |
+
+- With the same field, dice decide more than before, by 6 to 35%, most of all for a healthy army. That is what critical
+  hits do.
+- Over a whole battle hundreds of hits even out. Where everybody meets differs from battle to battle and counts for more
+  than the dice, so the sum of both has hardly changed. How hard the guards are and how healthy the army is counts most: a
+  fight against a strong enemy, or with a wounded army, is far less certain than an easy one.
+- No critical hit turns a battle. The shares of battles won differ by no more than chance allows.
+
+Archers behind a wall of infantry gain nothing from them. The same report lets such armies fight 400 battles against
+armies of the same price, drawn by lot from the nine types of troops. A lead of 10% is as much as if all of their
+figures were 10% better, and chance alone makes about 1%:
+
+| Army | won, before and now | lead |
+|---|---|---|
+| light infantry and archers | 61%, 64% | 2.4%, 2.5% |
+| light infantry and armoured archers | 82%, 82% | 4.9%, 5.0% |
+| heavy infantry and archers | 65%, 66% | 3.0%, 3.4% |
+| heavy infantry and armoured archers | 92%, 92% | 7.3%, 7.5% |
+| light infantry and rangers | 42%, 44% | -1.1%, -0.9% |
+| light infantry and mounted archers | 44%, 47% | -0.9%, -0.6% |
+
+So armoured archers behind infantry were better than their price before, and still are, within the tenth that prices
+allow.
+
 ## Whole campaigns
 
 ```

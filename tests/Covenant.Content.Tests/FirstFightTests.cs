@@ -37,7 +37,12 @@ public class FirstFightTests
                 Assert.InRange(share, 40, 62);
 
                 Encounter encounter = campaign.EncounterAt(site.Position, army.Squads, army.Owner);
-                led.AddRange(Fight(encounter, isCareless: false));
+                Ending[] ends = [.. Fight(encounter, isCareless: false)];
+                led.AddRange(ends);
+
+                // No luck and no hill makes the same attack a disaster.
+                int most = FixedMath.Whole - ends.Select(ending => ending.Strength).Order().ElementAt(ends.Length / 10);
+                Assert.True(most <= LostBy([.. ends]) * 1.8 * FixedMath.Whole / 100, $"{most / 100}% lost against {string.Join(", ", guards)}, and {LostBy([.. ends]):F0}% on average");
                 rushed.AddRange(Fight(new Encounter(Content.Rules, [.. encounter.Attackers.Select(squad => squad with { Spells = null })], encounter.Defenders), isCareless: true));
             }
         }
