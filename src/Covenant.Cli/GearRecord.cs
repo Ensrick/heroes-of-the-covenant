@@ -1,0 +1,48 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+
+namespace Covenant.Cli;
+
+/// <summary>Who gets better weapons and armour from smiths in one campaign, and how many wear any later in the game.</summary>
+internal sealed class GearRecord(GameContent content, int players)
+{
+    /// <summary>On this turn it counts who wears something better. Most games still go on then, and armies are full.</summary>
+    public const int Late = 40;
+
+    /// <summary>Squads that the smiths of each player have equipped. Whoever comes twice counts twice.</summary>
+    public int[] Forged { get; } = new int[players];
+
+    /// <summary>Sets for a whole squad that each player has bought from merchants.</summary>
+    public int[] Bought { get; } = new int[players];
+
+    /// <summary>For each player on turn <see cref="Late"/>: how many squads wear something better, of all who could. Nobody if the game is over by then.</summary>
+    public (int Better, int All)[] Worn { get; } = new (int, int)[players];
+
+    /// <param name="turn">When these events happened.</param>
+    /// <param name="mover">Who has just had their turn.</param>
+    public void Watch(CampaignState state, int turn, int mover, IEnumerable<CampaignEvent> events)
+    {
+        foreach (KitImproved improved in events.OfType<KitImproved>())
+        {
+            Forged[improved.Player]++;
+        }
+
+        foreach (SetBought set in events.OfType<SetBought>())
+        {
+            Bought[set.Player]++;
+        }
+
+        if (turn == Late && mover != Player.Nobody)
+        {
+            Squad[] squads = [.. state.Armies.Where(army => army.Owner == mover).SelectMany(army => army.Squads).Where(squad => content.Units[squad.Unit].Arms is not null)];
+            Worn[mover] = (squads.Count(squad => squad.Kit is not null), squads.Length);
+        }
+    }
+
+    /// <summary>How many of all these squads wear something better, like "35%".</summary>
+    public static string Share(IEnumerable<(int Better, int All)> worn)
+    {
+        (int better, int all) = worn.Aggregate((Better: 0, All: 0), (sum, next) => (sum.Better + next.Better, sum.All + next.All));
+        return all == 0 ? "-" : $"{better * 100 / all}%";
+    }
+}

@@ -27,18 +27,7 @@ public sealed partial class Campaign
         }
 
         int craft = dice.Between(sets.Least, sets.Most);
-        Grip grip = dice.Next(2) == 0 ? Grip.Shield : Grip.BothHands;
-
-        // Some people have made it, whoever carries it later.
-        RaceWeapons[] makers = [.. Content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal).Select(race => race.Weapons).OfType<RaceWeapons>()];
-        if (makers.Length == 0)
-        {
-            return new Kit(craft, Grip: grip);
-        }
-
-        IReadOnlyList<IReadOnlyList<WeaponShape>> families = makers[dice.Next(makers.Length)].Blows;
-        IReadOnlyList<WeaponShape> family = families[dice.Next(families.Count)];
-        return new Kit(craft, family[dice.Next(family.Count)], grip);
+        return MakeSet(craft, DrawGrip(dice), dice);
     }
 
     /// <summary>Whoever gains the most takes a set that the army has found. If nobody would gain anything, nobody hears of it.</summary>

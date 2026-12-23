@@ -235,6 +235,25 @@ difference of ten games in a hundred, but not one of five:
 The computer takes a set as it comes, like a player who changes nothing. It does not look for lairs because of them,
 since nobody knows where they are.
 
+[Smiths](equipment.md#smiths) and [merchants](equipment.md#sets-from-merchants) sell the same for gold. In 400 games for
+each row of the campaigns report, one player had 1.6 squads equipped by smiths on First Steps and 1.1 in random worlds,
+and bought 0.6 and 0.3 sets from merchants. On turn 40, 27% and 26% of all squads that could wear something better did,
+and only 8% and 9% where nobody had smiths. That row ended on the same turns, 27 and 29 in the middle of the games, and
+Order and Chaos won as often: 214 and 165 on First Steps with smiths and 212 and 166 without, 224 and 162 and 227 and 162
+in random worlds.
+
+- Before the computer came back to smiths who were close, they equipped only 0.9 and 0.4 of its squads in 200 games
+  each. An army that wins is seldom at home.
+- When a merchant asked 30 gold for every step, and the computer only paid a quarter more than smiths would ask, it bought
+  0.06 and 0.07 sets. Now it is 25 gold, and it pays up to half more, because smiths are not everywhere and keep the army
+  for a day.
+
+Nobody has to buy any of it. Whoever never does, `gearAfter=99` in the report of the
+[computer player](#the-computer-player), won 388 of 800 games and lost 381 against somebody who does. Prices hardly
+matter for that: when smiths asked four fifths of today, it was 377 and 391, and with half of it 379 and 393. So better
+weapons are one good use for gold among others. They are worth the most to an army with 12 squads, which has no room for
+more: if all of them have +1, that counts like half a squad more, but needs nothing every turn.
+
 ## Spells
 
 The mana of a spell is the gold that one cast of it is worth. The same report measures it: two equal armies fight, and

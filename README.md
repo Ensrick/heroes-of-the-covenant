@@ -31,7 +31,7 @@ maps and mods, or to build something of your own. The story, art and music of th
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own: each has its own spells, creatures, customs and looks ([picture](docs/pictures/factions.webp)) |
 | Open set of content | 39 units, 48 spells, 40 buildings in 9 districts, 6 artifacts, 6 skills, 1 hand-made map, all with working names |
 | Magic | Champions cast the spells of their faith, 6 for each of the 36, which stand in until the designer decides |
-| Equipment | Factions fight with shields or with both hands, each race has weapons of its own, and lairs hold better ones for whole squads. Smiths, sets from merchants and the temple are planned |
+| Equipment | Factions fight with shields or with both hands, each race has weapons of its own, and better ones for whole squads come from smiths, out of lairs and from merchants. The temple is planned |
 | Artifacts | Works. They lie in the most dangerous lairs or are sold by merchants, and champions carry them |
 | Skills | Champions learn one of six with every level, and each has a specialization. All of it stands in until the designer decides |
 | Mods | Packs of JSON files add units, factions, spells and maps, or replace them ([how](docs/procedures/make-a-pack.md)) |

@@ -190,7 +190,7 @@ workers. The computer lets none of its villages grow.
   | Provisions | market, bakers, granary | 75, 100, 150 | 4 food per turn from every worker, each |
   | Treasury | counting house, vaults, mint | 75, 150, 200 | 2, 1 and 1 gold per turn from every worker |
   | Brewing | brewery, cellars, great brewery | 75, 100, 150 | 2 drink per turn from every worker, each |
-  | Smithing | smithy, weaponsmiths, armourers | 75, 100, 150 | 2 armaments per turn from every worker, each |
+  | Smithing | smithy, weaponsmiths, armourers | 75, 100, 150 | 2 armaments per turn from every worker, each, and [better weapons and armour](equipment.md#smiths): +1, +2 and +3 |
   | Temple | town temple, shrines, magic workshops | 75, 100, 150 | 2 crystal per turn from every worker, each |
   | Garrison | guardhouse, guards' quarters, larger quarters | 50, 100, 150 | room for 2 more squads of [guards](#garrisons) each |
 
@@ -662,6 +662,8 @@ so. The view of the ways of followers shows those who are on the way to stand gu
   about one or two squads: `price` in `content/base/artifacts.json`. A bought artifact waits at the place for a champion
   of the buyer, who takes it on coming there or on joining an army there. It goes with the place: whoever takes the
   place before that with a champion carries it off, like the artifact of a bearer who falls.
+- Every merchant brings two [sets of weapons and armour](equipment.md#sets-from-merchants) for a whole squad to every
+  place, for 25 to 75 gold each. Only an army that stands there can buy them.
 - Every merchant also sells better trade for 50 gold: for the next 10 payments the trade brackets of
   [Economy](economy.md#gold-and-goods) are twice as wide. It pays off for a player with a lot left over or missing, not
   for one whose goods are balanced. Nobody buys it again while it lasts. It belongs to the player, not to the place.

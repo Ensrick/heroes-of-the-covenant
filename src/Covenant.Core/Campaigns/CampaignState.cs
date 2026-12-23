@@ -141,6 +141,8 @@ public sealed class CampaignState
             hash.Add(traveller.Until);
             hash.Add(traveller.Artifact ?? string.Empty);
             AddSquads(hash, traveller.Squads);
+            hash.Add(traveller.Sets.Count);
+            traveller.Sets.ForEach(set => AddKit(hash, set));
         }
 
         Events.ForEach(planned => hash.Add(planned.Id));
@@ -604,6 +606,9 @@ public sealed class Traveller
 
     /// <summary>The artifact that a merchant sells, or null. Nobody else has it meanwhile.</summary>
     public string? Artifact { get; set; }
+
+    /// <summary>The weapons and armour for whole squads that a merchant sells while staying. Every stay brings others.</summary>
+    public List<Kit> Sets { get; init; } = [];
 
     /// <summary>What anyone who sees their tile sees: who they are and where, but not whom they visit, what they offer, or until when.</summary>
     internal Traveller AsSeen() => new() { Kind = Kind, Host = Player.Nobody, Position = Position, Until = 0 };

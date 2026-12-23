@@ -5,7 +5,7 @@ using Godot;
 
 namespace Covenant.Game;
 
-// How the player learns of weapons and armour for a whole squad that lay in a lair, and who puts them on. That happens by itself
+// How the player learns of weapons and armour for a whole squad, out of a lair or from a merchant, and who puts them on. That happens by itself
 // at the end of the turn, so all of this can be left alone.
 public partial class Main
 {
@@ -51,7 +51,7 @@ public partial class Main
             UnitDef taker = UnitOf(set);
             Squad now = _session.View.FindSquad(set.Squad)!;
             picker.Show(
-                [.. _session.View.TakersOf(player, set).Select(squad => new SetTaker(squad.Id, StateThen(squad), HintFor(squad)))],
+                [.. _session.View.TakersOf(player, set).Select(squad => new SetTaker(squad.Id, StateThen(squad), HintFor(squad, set.Set)))],
                 set.Squad,
                 $"{taker.Name}, from the end of this turn: {KitText.Compare(_session.Content, taker, _session.FactionOf(player), now.Kit, KitThen(now))}.");
         }
@@ -62,13 +62,52 @@ public partial class Main
 
         SquadState StateThen(Squad squad) =>
             StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), player, _session.View.FullMana(player, squad), IsLord(squad, player), KitThen(squad));
+    }
 
-        string HintFor(Squad squad)
+    /// <summary>The sets that merchants at a place sell, each with the squad that would take it.</summary>
+    private IEnumerable<Choice> SetsForSale(Site place)
+    {
+        const int Letters = 30;
+        PlayerView campaign = _session.View;
+        GameContent content = _session.Content;
+        int player = _session.HumanPlayer;
+        return campaign.SetOffersAt(place).Select(offer =>
         {
-            UnitDef unit = _session.Content.Units[squad.Unit];
-            FactionDef? faction = _session.FactionOf(player);
-            return $"{unit.Name}, level {squad.Level}\nNow: {KitText.ThingsOf(_session.Content, unit, faction, squad.Kit)}\nWith these: {KitText.Compare(_session.Content, unit, faction, squad.Kit, _session.Content.Fit(set.Set, unit))}";
-        }
+            UnitDef? taker = offer.Taker is { } squad ? content.Units[squad.Unit] : null;
+            bool isTooDear = offer.Refusal is null && offer.Price > campaign.State.Players[player].Gold;
+
+            // Only infantry fights with these weapons, or with what its race has instead. Riders and archers keep the kind that they have.
+            string things = KitText.NameOf(taker is { Arms.Hands: true } ? content.Fit(offer.Set, taker)! : offer.Set);
+            string what = taker is { Arms.Hands: false } ? $"for your {taker.Name}, or {things} for infantry"
+                : $"{things}, {(taker is not null ? $"for your {taker.Name}" : offer.Refusal == "refusal.no-army-here" ? "for an army that stands here" : "but nobody in your army needs them")}";
+            string about = $"{SetPicker.TitleFor(offer.Set.Craft)}, for a whole squad.\n";
+            return new Choice(
+                $"Weapons and armour, +{offer.Set.Craft}\n{offer.Price} gold\n{Widgets.Wrapped(Capitalized(what), Letters)}",
+                offer.Refusal is null && !isTooDear ? () => BuySet(place, offer) : null,
+                about + (taker is null ? Text(offer.Refusal!)
+                    : $"{HintFor(offer.Taker!, offer.Set)}\nThey put them on when the turn ends. Until then you can give them to others, from the list at the left."),
+                taker is null ? null : PersonOf(taker, player, content.Fit(offer.Set, taker)),
+                ChoiceState.NotNow,
+                isTooDear);
+        });
+    }
+
+    private void BuySet(Site place, SetOffer offer)
+    {
+        CommandResult result = _session.Execute(new BuySet(place.Id, offer.Number));
+        Say(result.Events.OfType<SetBought>().FirstOrDefault() is { } bought
+            ? $"Bought: weapons and armour, +{bought.Set.Craft}. Your {_session.Content.Units[_session.View.FindSquad(bought.Squad)!.Unit].Name} puts them on when the turn ends."
+            : Text(result.Refusal!));
+        RefreshStatus();
+        SeeWhatHappened();
+    }
+
+    /// <summary>What a squad has now, and what it would be like with a set.</summary>
+    private string HintFor(Squad squad, Kit set)
+    {
+        UnitDef unit = _session.Content.Units[squad.Unit];
+        FactionDef? faction = _session.FactionOf(_session.HumanPlayer);
+        return $"{unit.Name}, level {squad.Level}\nNow: {KitText.ThingsOf(_session.Content, unit, faction, squad.Kit)}\nWith these: {KitText.Compare(_session.Content, unit, faction, squad.Kit, _session.Content.Fit(set, unit))}";
     }
 
     private UnitDef UnitOf(NewSet set) => _session.Content.Units[_session.View.FindSquad(set.Squad)!.Unit];
