@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Definitions;
@@ -92,6 +93,10 @@ public sealed record LookDef(
     bool LongHair = false)
 {
     public const string UsualHair = "4a3526";
+
+    /// <summary>How well its weapons and its shield are made, see <see cref="Kit.Craft"/>. No unit is born with better ones, so files cannot say it.</summary>
+    [JsonIgnore]
+    public int Craft { get; init; }
 
     /// <summary>For units of packs that say nothing about it.</summary>
     public static LookDef Of(UnitRole role) => role switch

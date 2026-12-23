@@ -1,10 +1,14 @@
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Content;
 
 /// <summary>Finds mistakes in what a pack says about weapons, so that nobody ever stands there without one.</summary>
 internal static class KitChecks
 {
+    /// <summary>Far more than anybody could tell apart.</summary>
+    private const int MostSteps = 10;
+
     public static IEnumerable<string> Run(GameContent content) =>
     [
         .. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal).SelectMany(race => race.Weapons is { } weapons ? CheckRace(race.Id, weapons, content) : []),
@@ -15,6 +19,22 @@ internal static class KitChecks
         .. content.Sprites.Keys.Where(key => key.Weapon is { } weapon && (weapon.IsShot() || weapon.IsThrown())).Select(SpriteFiles.NameOf)
             .Order(StringComparer.Ordinal).Select(name => $"{name}: 'weapon' is what they fight with hand to hand."),
     ];
+
+    /// <summary>Better weapons and armour, and where they lie.</summary>
+    public static IEnumerable<string> CheckCraft(EquipmentRules rules)
+    {
+        IReadOnlyList<SetDef> all = rules.Sets ?? [];
+        return
+        [
+            .. ContentChecks.InRange("rules", "equipment.best", rules.Best, 0, MostSteps),
+            .. rules.Best > 0 && rules.Step is null ? (string[])["rules: equipment.best needs a 'step' that says what is better."] : [],
+            .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.tier", sets.Tier, 1, PlaceDef.HighestTier)),
+            .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.odds", sets.Odds, 0, FixedMath.Whole)),
+            .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.least", sets.Least, 1, sets.Most)),
+            .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.most", sets.Most, sets.Least, rules.Best)),
+            .. all.GroupBy(sets => sets.Tier).Where(same => same.Count() > 1).Select(same => $"rules: the sets of tier {same.Key} are listed twice."),
+        ];
+    }
 
     private static IEnumerable<string> CheckRace(string race, RaceWeapons weapons, GameContent content)
     {

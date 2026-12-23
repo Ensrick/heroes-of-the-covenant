@@ -102,6 +102,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 BuyTrade order => Deal(order),
                 DirectFollowers order => Direct(order),
                 AssignWorkers order => Assign(order),
+                GiveSet order => Give(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -591,10 +592,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         List<Squad> defenders = DefendersAt(pending.Target);
         int defender = OwnerAt(pending.Target);
         SquadSpec? captive = site is null || attacker.Owner == Player.Nobody ? null : CaptiveOf(site);
+        Kit? set = site is null || attacker.Owner == Player.Nobody ? null : SetOf(site);
 
         // Experience follows the worth of what the other side lost, whoever won and however it was fought.
-        int attackerStrength = StrengthOf(attacker.Squads);
-        int defenderStrength = StrengthOf(defenders);
+        int attackerWorth = WorthLeftOf(attacker.Squads);
+        int defenderWorth = WorthLeftOf(defenders);
         (ArmyForce attacking, ArmyForce defending) = (ForceOf(attacker.Squads), ForceOf(defenders));
         WriteBack(battle, Battle.Attacker, attacker.Squads);
         WriteBack(battle, Battle.Defender, defenders);
@@ -604,8 +606,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             group?.RemoveAll(squad => squad.FigureHealth.Count == 0);
         }
 
-        int attackerLosses = attackerStrength - StrengthOf(attacker.Squads);
-        int defenderLosses = defenderStrength - StrengthOf(defenders);
+        KeepNewSets(attacker);
+        int attackerLosses = attackerWorth - WorthLeftOf(attacker.Squads);
+        int defenderLosses = defenderWorth - WorthLeftOf(defenders);
         int attackerExperience = Reward(attacker.Owner, attacker.Squads, defenderLosses);
         int defenderExperience = Reward(defender, defenders, attackerLosses);
 
@@ -618,6 +621,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             if (captive is not null)
             {
                 Free(captive, site!);
+            }
+
+            if (set is not null)
+            {
+                Find(set, site!, attacker);
             }
         }
         else
@@ -783,6 +791,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     {
         Player fallen = State.Players[player];
         (fallen.IsDefeated, fallen.Lord, fallen.HasLostLord) = (true, null, true);
+        fallen.NewSets.Clear();
         _events.Add(new PlayerDefeated(player));
         Disband(player);
     }
@@ -828,6 +837,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     {
         if (State.ActivePlayer != Player.Nobody)
         {
+            PutOnSets(State.ActivePlayer);
             Station(State.ActivePlayer);
         }
 

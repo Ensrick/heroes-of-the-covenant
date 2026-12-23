@@ -1,3 +1,4 @@
+using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
@@ -41,6 +42,9 @@ public enum ChronicleKind
 
     /// <summary>The player freed somebody whom creatures held captive.</summary>
     CaptiveFreed,
+
+    /// <summary>The player found weapons and armour for a whole squad where creatures were beaten.</summary>
+    SetFound,
 }
 
 /// <summary>How strong an army is, or how strong one side came to a battle.</summary>
@@ -77,9 +81,10 @@ public sealed record ChronicleBattle(bool IsAttack, bool? IsWon, ArmyForce Ours,
 /// <param name="IsFirstTown">Whether the town is the one where its owner began.</param>
 /// <param name="IsAgain">Whether the player had the town and lost it before, or saw before how others took it.</param>
 /// <param name="IsOurDeed">Whether the player brought it about.</param>
+/// <param name="Craft">How well the weapons and armour were made that somebody found, see <see cref="Kit.Craft"/>.</param>
 public sealed record ChronicleEntry(
     int Turn, ChronicleKind Kind, IReadOnlyList<ChroniclePlace>? Places = null, int Who = Player.Nobody, IReadOnlyList<string>? Units = null, ChronicleBattle? Battle = null,
-    bool IsFirstTown = false, bool IsAgain = false, bool IsOurDeed = false)
+    bool IsFirstTown = false, bool IsAgain = false, bool IsOurDeed = false, int Craft = 0)
 {
     /// <summary>Whether it holds everything that a story of its kind needs. A save from strangers may lack something.</summary>
     public bool IsWhole => Places is not { Count: 0 } && Kind switch
@@ -227,6 +232,7 @@ public sealed class Chronicle
             hash.Add((int)entry.Kind);
             hash.Add(entry.Who);
             hash.Add((entry.IsFirstTown ? 1 : 0) + (entry.IsAgain ? 2 : 0) + (entry.IsOurDeed ? 4 : 0));
+            hash.Add(entry.Craft);
             foreach (ChroniclePlace place in entry.Places ?? [])
             {
                 hash.Add(place.Position.X);
@@ -297,7 +303,7 @@ public sealed class Chronicle
         ChronicleKind.VillageGrew or ChronicleKind.LordFollowed => 4,
         ChronicleKind.CreaturesCalled or ChronicleKind.Battle => 3,
         ChronicleKind.FirstHero or ChronicleKind.CaptiveFreed => 2,
-        ChronicleKind.PlacesLost or ChronicleKind.TownSeenTaken => 1,
+        ChronicleKind.PlacesLost or ChronicleKind.TownSeenTaken or ChronicleKind.SetFound => 1,
         _ => 0,
     };
 }

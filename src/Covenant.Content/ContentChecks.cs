@@ -284,6 +284,8 @@ internal static class ContentChecks
         .. InRange("rules", "charge.braceDamage", rules.Charge.BraceDamage, 0, 10 * FixedMath.Whole),
         .. CheckPoise(rules.Poise),
         .. CheckChange("rules", "equipment.shield", rules.Equipment.Shield),
+        .. CheckChange("rules", "equipment.step", rules.Equipment.Step),
+        .. KitChecks.CheckCraft(rules.Equipment),
         .. InRange("rules", "pricing.squads", rules.Pricing.Squads, 1, 20),
         .. InRange("rules", "pricing.seconds", rules.Pricing.Seconds, 1, 300),
         .. InRange("rules", "pricing.closingSpeed", rules.Pricing.ClosingSpeed, 500, 8000),

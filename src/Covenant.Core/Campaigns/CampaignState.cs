@@ -87,6 +87,12 @@ public sealed class CampaignState
             hash.Add(player.FameLeftOver);
             hash.Add(player.DirectsFollowers ? 1 : 0);
             hash.Add(player.TradeDeal);
+            foreach (NewSet set in player.NewSets)
+            {
+                hash.Add(set.Squad);
+                AddKit(hash, set.Set);
+            }
+
             foreach (JournalEntry entry in player.Journal)
             {
                 hash.Add(entry.Turn);
@@ -153,6 +159,13 @@ public sealed class CampaignState
         }
     }
 
+    private static void AddKit(StateHash hash, Kit? kit)
+    {
+        hash.Add(kit?.Craft ?? 0);
+        hash.Add((int?)kit?.Weapon ?? -1);
+        hash.Add((int?)kit?.Grip ?? -1);
+    }
+
     private static void AddArmy(StateHash hash, Army army)
     {
         hash.Add(army.Id);
@@ -202,6 +215,7 @@ public sealed class CampaignState
             hash.Add(squad.Experience);
             hash.Add(squad.Movement);
             hash.Add(squad.Mana);
+            AddKit(hash, squad.Kit);
             foreach (int health in squad.FigureHealth)
             {
                 hash.Add(health);
@@ -249,12 +263,20 @@ public sealed class Player
     /// <summary>For how many more turns the player trades at the better prices of a merchant. Nobody else knows.</summary>
     public int TradeDeal { get; set; }
 
+    /// <summary>Weapons and armour that the player has found in this turn, and who puts them on when it ends. Nobody else knows.</summary>
+    public List<NewSet> NewSets { get; init; } = [];
+
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
     public List<JournalEntry> Journal { get; init; } = [];
 
     /// <summary>The story of the game as the player lived it. It stays empty for the computer.</summary>
     public Chronicle Chronicle { get; init; } = new();
 }
+
+/// <summary>Weapons and armour for a whole squad that nobody has put on yet.</summary>
+/// <param name="Squad">Id of the squad that will.</param>
+/// <param name="Set">As it was found. What it is in the hands of that squad says <see cref="GameContent.Fit"/>.</param>
+public sealed record NewSet(int Squad, Kit Set);
 
 /// <param name="Event">Id of a <see cref="MapEvent"/>.</param>
 public sealed record JournalEntry(int Turn, string Event);
@@ -348,6 +370,9 @@ public sealed class Squad
     /// <summary>What a caster has left for spells. It returns every turn.</summary>
     public int Mana { get; set; }
 
+    /// <summary>What it carries instead of the usual things of its faction. Null for those. Whoever sees the squad sees it, too.</summary>
+    public Kit? Kit { get; set; }
+
     /// <summary>Health of each living figure.</summary>
     public required List<int> FigureHealth { get; init; }
 
@@ -360,6 +385,7 @@ public sealed class Squad
         Experience = Experience,
         Movement = Movement,
         Mana = Mana,
+        Kit = Kit,
         FigureHealth = [.. FigureHealth],
     };
 

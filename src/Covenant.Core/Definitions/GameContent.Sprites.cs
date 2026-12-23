@@ -12,15 +12,16 @@ public sealed partial record GameContent
     /// everyone who gets none.
     /// </summary>
     /// <param name="owner">Whom they serve, or null for nobody.</param>
-    public UnitPictures? PicturesOf(UnitDef unit, FactionDef? owner)
+    /// <param name="kit">What the squad carries instead of the usual things, or null.</param>
+    public UnitPictures? PicturesOf(UnitDef unit, FactionDef? owner, Kit? kit = null)
     {
         if (Sprites.Count == 0)
         {
             return null;
         }
 
-        LookDef look = LookOf(unit, owner);
-        Grip? grip = unit.GripFor(owner) ?? (HasChoice(unit) ? owner?.Grip : null);
+        LookDef look = LookOf(unit, owner, kit);
+        Grip? grip = unit.GripFor(owner, kit) ?? (HasChoice(unit) ? owner?.Grip : null);
         if (Find(unit.Id) is { } own)
         {
             // A captain has no pictures of their race, so they are only drawn as large as its people are.

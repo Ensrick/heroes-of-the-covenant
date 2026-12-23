@@ -23,6 +23,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     public Army? FindArmy(int id) => State.Armies.Find(army => army.Id == id);
 
+    /// <summary>A squad on the march. Those who guard a place are not among them.</summary>
+    public Squad? FindSquad(int id) => State.Armies.SelectMany(army => army.Squads).FirstOrDefault(squad => squad.Id == id);
+
     public Army? ArmyAt(GridPoint point) => State.Armies.Find(army => army.Position == point);
 
     public Site? SiteAt(GridPoint point) => State.Sites.Find(site => site.Position == point);
@@ -504,9 +507,15 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Price of a healthy squad of this level.</summary>
     public int WorthOf(Squad squad) => Combat.WorthOf(Content.Rules, Content.Units[squad.Unit], squad.Level);
 
-    /// <summary>What squads are worth with the wounds they have. Prices are measured in battles, so this tells who should win.</summary>
-    public int StrengthOf(IEnumerable<Squad> squads) =>
+    /// <summary>What squads are worth with the wounds they have. What one side loses of it in a battle is experience for the other.</summary>
+    public int WorthLeftOf(IEnumerable<Squad> squads) =>
         squads.Sum(squad => Combat.StrengthOf(Content.Rules, Content.Units[squad.Unit], squad.Level, squad.FigureHealth.Sum()));
+
+    /// <summary>
+    /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what better
+    /// weapons and armour add to that. Prices are measured in battles, so this tells who should win.
+    /// </summary>
+    public int StrengthOf(IEnumerable<Squad> squads) => squads.Sum(squad => WorthLeftOf([squad]) + StrengthOfKit(squad));
 
     /// <summary>Share of its experience that a squad keeps. A lord gets more than everybody else.</summary>
     public int ExperienceShareOf(int owner, Squad squad) =>
