@@ -21,10 +21,6 @@ public sealed partial class Battle
         ? (long)squad.RangedAttack * 1000 * squad.Unit.Ranged!.Accuracy / FixedMath.Whole / squad.RangedInterval
         : (long)squad.MeleeAttack * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.MeleeInterval);
 
-    /// <summary>What the fighters of a squad who are left are worth, with the mana that they have. Wounds do not count, because the wounded strike as hard.</summary>
-    internal long WorthOfLiving(BattleSquad squad, bool magic = true) =>
-        ((long)squad.Worth * squad.FigureList.Count(figure => figure.IsAlive) / squad.Unit.Figures) + (squad.Spells.Count == 0 || !magic ? 0 : Combat.MagicOf(_rules, squad.Unit, squad.Level, squad.Mana));
-
     /// <summary>
     /// Which squads fight hand to hand, by their index: those who have somebody in reach of their blows, and those whom somebody
     /// else strikes.
