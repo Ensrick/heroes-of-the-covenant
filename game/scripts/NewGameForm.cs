@@ -43,7 +43,7 @@ internal sealed partial class NewGameForm : VBoxContainer
     /// <param name="stills">Pictures of units, for the lord of the player.</param>
     public NewGameForm(GameContent content, MapFile? map, Choices? before, Stills stills)
     {
-        (_content, _map) = (content, map);
+        (_content, _map) = (content, map = map?.AsPlayed(content));
         _known = map is null ? content.ReadyMadeFactions() : [.. map.Starts.Select(start => start.Faction)];
         _wishes = before is not null ? [.. before.Wishes] : map is null ? Remembered(content) : [.. _known.Select(faction => FactionWish.For(content, faction))];
         IReadOnlyList<int> starts = map?.StartsForPlayers() ?? [0];

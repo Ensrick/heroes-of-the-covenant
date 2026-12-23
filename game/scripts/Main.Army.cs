@@ -17,7 +17,7 @@ public partial class Main
             bool canLearn = !_session.IsOver && _session.View.ChoicesLeft(squad) > 0;
             string about = SkillText.About(_session.View, squad) + (canLearn ? "\nCan learn a skill: click on the plus" : string.Empty);
             string now = Describe(unit, SquadLeft.Of(squad), player, IsLord(squad, player));
-            string hint = Explain(unit, squad.Level, player, _session.View.NeedsOf(player, squad), now, about, squad.Kit)
+            string hint = Explain(unit, squad.Level, player, _session.View.NeedsOf(player, squad), now, about, squad.Kit, squad.Faith)
                 + (squads.Count == 1 ? string.Empty
                     : (isMarching ? "\nA click leaves this squad behind." : "\nStays here when the army marches. A click takes it along.")
                         + $"\nNumber {number + 1} in the order of the army. Drag it to another place, or take it with a right-click.");

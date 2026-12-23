@@ -6,7 +6,8 @@ namespace Covenant.Game;
 
 /// <summary>
 /// The lists in which somebody puts together a faction: its faith from two elements, its three races, its culture and how its
-/// infantry fights. Whatever does not fit the choices before it can be read, but not chosen.
+/// infantry fights. Whatever does not fit the choices before it can be read, but not chosen. Only the races that are there under
+/// the chosen elements are listed at all.
 /// </summary>
 internal sealed class FactionPicks
 {
@@ -14,6 +15,7 @@ internal sealed class FactionPicks
     public static IReadOnlyList<string> Names { get; } = ["Faith 1", "Faith 2", "Primary race", "Secondary race", "Tertiary race", "Culture", "Fights with"];
 
     internal const string Open = "Any";
+    private const int FirstRace = 2;
     private const int Culture = 5;
     private const int Fighting = 6;
 
@@ -39,10 +41,9 @@ internal sealed class FactionPicks
     {
         (_content, _canStayOpen) = (content, canStayOpen);
         IEnumerable<(string Id, string Name)> elements = content.Elements.Values.Select(element => (element.Id, element.Name));
-        IEnumerable<(string Id, string Name)> races = content.Races.Values.Select(race => (race.Id, race.Name));
         IEnumerable<(string Id, string Name)> cultures = content.Cultures.Values.Select(culture => (culture.Id, culture.Name));
         (string? Id, string Name)[] grips = [.. Enum.GetValues<Grip>().Select(grip => ((string?)grip.ToString(), KitText.NameOf(grip)))];
-        (string? Id, string Name)[][] entries = [.. new[] { elements, elements, races, races, races, cultures }.Select(EntriesOf), [.. OrOpen(grips)]];
+        (string? Id, string Name)[][] entries = [.. new[] { elements, elements }.Select(EntriesOf), .. Enumerable.Repeat(RacesUnder([]), FactionDef.RacePicks), EntriesOf(cultures), [.. OrOpen(grips)]];
         _ids = [.. entries.Select(list => list.Select(entry => entry.Id).ToArray())];
         _lists = [.. entries.Select(list => Widgets.Choice(list.Select(entry => entry.Name), 0))];
         foreach ((int number, OptionButton list) in _lists.Index())
@@ -59,10 +60,6 @@ internal sealed class FactionPicks
 
         Show(chosen);
 
-        (string? Id, string Name)[] EntriesOf(IEnumerable<(string Id, string Name)> things) =>
-            [.. OrOpen(things.OrderBy(thing => thing.Name, StringComparer.Ordinal).Select(thing => ((string?)thing.Id, thing.Name)))];
-
-        IEnumerable<(string? Id, string Name)> OrOpen(IEnumerable<(string? Id, string Name)> all) => canStayOpen ? all.Prepend((null, Open)) : all;
     }
 
     public IReadOnlyList<OptionButton> Lists => _lists;
@@ -75,10 +72,18 @@ internal sealed class FactionPicks
     public void Show(FactionWish wish, bool isLocked = false)
     {
         string?[] chosen = [wish.Element, wish.OtherElement, .. wish.Races, wish.Culture, wish.Grip?.ToString()];
-        foreach ((int number, OptionButton list) in _lists.Index())
+        foreach (int number in Dependence)
         {
-            list.Select(Math.Max(0, Array.IndexOf(_ids[number], chosen[number])));
-            list.Disabled = isLocked;
+            if (number is >= FirstRace and < Culture)
+            {
+                Offer(number, chosen[number]);
+            }
+            else
+            {
+                _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], chosen[number])));
+            }
+
+            _lists[number].Disabled = isLocked;
         }
 
         Fit();
@@ -87,12 +92,46 @@ internal sealed class FactionPicks
     /// <summary>Makes the lists as narrow as they can be read, or as wide as usual.</summary>
     public void Squeeze(bool isNarrow) => _lists[Culture].CustomMinimumSize = new Vector2(isNarrow ? NarrowCulture : Widths[Culture], 0);
 
+    private string[] ElementsChosen => [.. Enumerable.Range(0, FirstRace).Select(number => _ids[number][_lists[number].Selected]).OfType<string>()];
+
+    /// <summary>Lists the races that are there under the elements chosen now.</summary>
+    /// <param name="wanted">The race to choose. If another one stands in for it, that one is chosen, and it comes back with the elements.</param>
+    private void Offer(int number, string? wanted)
+    {
+        string[] elements = ElementsChosen;
+        (string? Id, string Name)[] entries = RacesUnder(elements);
+        if (!entries.Select(entry => entry.Id).SequenceEqual(_ids[number]))
+        {
+            _ids[number] = [.. entries.Select(entry => entry.Id)];
+            _lists[number].Clear();
+            foreach ((_, string name) in entries)
+            {
+                _lists[number].AddItem(name);
+            }
+        }
+
+        _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], wanted is null ? null : _content.RaceIn(elements, wanted))));
+    }
+
+    private (string? Id, string Name)[] RacesUnder(IReadOnlyList<string> elements) =>
+        EntriesOf(_content.RacesFor(elements, _content.Families()).Select(race => (race, _content.Races[race].Name)));
+
+    private (string? Id, string Name)[] EntriesOf(IEnumerable<(string Id, string Name)> things) =>
+        [.. OrOpen(things.OrderBy(thing => thing.Name, StringComparer.Ordinal).Select(thing => ((string?)thing.Id, thing.Name)))];
+
+    private IEnumerable<(string? Id, string Name)> OrOpen(IEnumerable<(string? Id, string Name)> all) => _canStayOpen ? all.Prepend((null, Open)) : all;
+
     private void Fit()
     {
         string?[] chosen = new string?[_lists.Length];
         foreach (int number in Dependence)
         {
             OptionButton list = _lists[number];
+            if (number is >= FirstRace and < Culture)
+            {
+                Offer(number, _ids[number][list.Selected]);
+            }
+
             bool[] fits = [.. _ids[number].Select(id => WishOf([.. chosen.Select((other, place) => place == number ? id : other)]).IsPossible(_content))];
             for (int entry = 0; entry < fits.Length; entry++)
             {

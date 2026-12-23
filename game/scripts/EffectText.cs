@@ -19,7 +19,9 @@ internal static class EffectText
     /// </param>
     /// <param name="skills">What a champion knows, see <see cref="SkillText.About"/>. The numbers do not count that either.</param>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
-    public static string Describe(GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "", Kit? kit = null)
+    /// <param name="faith">That of the squad, or null if it is that of its faction.</param>
+    public static string Describe(
+        GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "", Kit? kit = null, string? faith = null)
     {
         GameRules rules = content.Rules;
         bool isOne = unit.Figures == 1;
@@ -27,9 +29,11 @@ internal static class EffectText
         SquadChange people = SquadChange.Sum(owner is null ? [] : content.ChangesOf(owner, unit));
         people = unit.Ranged is null ? people with { Range = 0 } : people;
         string introduction = UnitText.Introduce(content, unit);
+        PeopleWords? who = content.PeopleOf(unit, faith ?? owner?.Faith);
         (bool IsPresent, string Text)[] lines =
         [
             (true, introduction),
+            (who is not null, who is { Text.Length: > 0 } told ? $"{told.Title}: {told.Text}" : who?.Title ?? string.Empty),
             (true, $"Level {level}{now}"),
             (skills.Length > 0, skills),
             (true, $"{(isOne ? "One figure with" : $"{unit.Figures} figures, each with")} {AtLevel(unit.Health)} health"

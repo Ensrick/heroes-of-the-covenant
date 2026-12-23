@@ -122,14 +122,18 @@ public static class Factions
         return factions;
     }
 
-    /// <summary>All peoples that there can be, always in the same order. They have no name and no colour yet.</summary>
+    /// <summary>
+    /// All peoples that there can be, always in the same order. They have no name and no colour yet. A race that takes the place of
+    /// another has its place here, too. So the same dice bring the same peoples, but for that race.
+    /// </summary>
     private static IEnumerable<FactionDef> PeoplesOf(GameContent content) =>
-        from faith in content.Faiths.Keys.Order(StringComparer.Ordinal)
+        from faith in content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal)
         from culture in content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal)
-        from first in culture.Races
-        from second in culture.Races
-        from third in culture.Races
-        select new FactionDef(string.Empty, string.Empty, string.Empty, faith, culture.Id, [first, second, third]);
+        let races = content.RacesFor(faith, culture)
+        from first in races
+        from second in races
+        from third in races
+        select new FactionDef(string.Empty, string.Empty, string.Empty, faith.Id, culture.Id, [first, second, third]);
 
     /// <summary>The same people with a name and a colour that cannot be mistaken for those of the others.</summary>
     public static FactionDef Distinguish(GameContent content, FactionDef faction, IEnumerable<FactionDef> others)

@@ -61,7 +61,7 @@ public partial class Main
             _session.View.NewSetsOf(player).FirstOrDefault(other => other.Squad == squad.Id) is { } its ? _session.Content.PutOn(squad.Kit, its.Set, _session.Content.Units[squad.Unit]) : squad.Kit;
 
         SquadState StateThen(Squad squad) =>
-            StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), player, _session.View.FullMana(player, squad), IsLord(squad, player), KitThen(squad));
+            StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), player, _session.View.FullMana(player, squad), IsLord(squad, player), KitThen(squad), squad.Faith);
     }
 
     /// <summary>The sets that merchants at a place sell, each with the squad that would take it.</summary>
@@ -93,7 +93,7 @@ public partial class Main
                 offer.Refusal is null && !isTooDear ? () => BuySet(place, offer) : null,
                 about + (taker is null ? Text(offer.Refusal!)
                     : $"{HintFor(offer.Taker!, offer.Set)}\nThey put them on when the turn ends. Until then you can give them to others, from the list at the left."),
-                taker is null ? null : PersonOf(taker, player, content.PutOn(offer.Taker!.Kit, offer.Set, taker)),
+                taker is null ? null : PersonOf(taker, player, content.PutOn(offer.Taker!.Kit, offer.Set, taker), offer.Taker.Faith),
                 ChoiceState.NotNow,
                 isTooDear);
         });
@@ -119,7 +119,7 @@ public partial class Main
 
     private UnitDef UnitOf(NewSet set) => _session.Content.Units[_session.View.FindSquad(set.Squad)!.Unit];
 
-    /// <summary>What everybody in a battle carries instead of the usual things.</summary>
-    private Dictionary<int, Kit> KitsAt(PendingBattle battle) => _session.View.FindArmy(battle.AttackingArmy)!.Squads.Concat(_session.View.DefendersAt(battle.Target))
-        .Where(squad => squad.Kit is not null).ToDictionary(squad => squad.Id, squad => squad.Kit!);
+    /// <summary>Everybody in a battle.</summary>
+    private Dictionary<int, Squad> SquadsAt(PendingBattle battle) =>
+        _session.View.FindArmy(battle.AttackingArmy)!.Squads.Concat(_session.View.DefendersAt(battle.Target)).ToDictionary(squad => squad.Id);
 }

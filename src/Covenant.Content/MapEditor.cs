@@ -99,7 +99,8 @@ public sealed class MapEditor(GameContent content, MapFile map)
         // The same people can carry other things now.
         MapStart Moved(MapStart start) => start with { X = point.X, Y = point.Y, Faction = start.Faction with { Grip = faction.Grip } };
 
-        bool IsTheirs(MapStart start) => start.Faction.IsSamePeopleAs(faction);
+        // A start can still name the race that another one stands in for.
+        bool IsTheirs(MapStart start) => content.AsPlayed(start.Faction).IsSamePeopleAs(content.AsPlayed(faction));
     }
 
     /// <summary>Something to plan, which happens when an army comes close to a tile. The map does not have it before it is <see cref="Set(MapEvent)">set</see>.</summary>

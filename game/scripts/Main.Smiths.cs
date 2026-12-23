@@ -59,7 +59,7 @@ public partial class Main
                 SmithText.Describe(campaign, place, offer, grip, who),
                 offer.Refusal is null && !isTooDear ? () => Equip(place, [offer], grip, who, goesOn: true) : null,
                 SmithText.Explain(campaign, place, offer, grip),
-                PersonOf(content.Units[offer.Squad.Unit], _session.HumanPlayer, SmithText.KitFor(content, offer, grip)),
+                PersonOf(content.Units[offer.Squad.Unit], _session.HumanPlayer, SmithText.KitFor(content, offer, grip), offer.Squad.Faith),
                 IsTooDear: isTooDear);
         }
     }

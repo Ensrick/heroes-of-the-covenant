@@ -81,15 +81,23 @@ public sealed record MapFile(
     /// <param name="seed">Decides about whatever the wishes leave open.</param>
     public MapFile WithFactions(GameContent content, IReadOnlyList<FactionWish> wishes, ulong seed)
     {
-        FactionDef[] before = [.. Starts.Select(start => start.Faction)];
-        FactionWish[] all = [.. Starts.Zip(wishes, (start, wish) => start.Kind == StartKind.Open ? wish : FactionWish.For(content, start.Faction))];
-        MapFile map = this;
+        MapFile map = AsPlayed(content);
+        FactionDef[] before = [.. map.Starts.Select(start => start.Faction)];
+        FactionWish[] all = [.. map.Starts.Zip(wishes, (start, wish) => start.Kind == StartKind.Open ? wish : FactionWish.For(content, start.Faction))];
         foreach ((int start, FactionDef faction) in Factions.ForGame(content, all, before, seed).Index())
         {
             map = faction == before[start] ? map : map.WithFaction(content, start, faction);
         }
 
         return map;
+    }
+
+    /// <summary>The same map with those people on its starts who begin a new game there, see <see cref="GameContent.AsPlayed"/>.</summary>
+    /// <returns>The very same map if they are those who stand in the file.</returns>
+    public MapFile AsPlayed(GameContent content)
+    {
+        MapStart[] starts = [.. Starts.Select(start => start with { Faction = content.AsPlayed(start.Faction) })];
+        return starts.SequenceEqual(Starts) ? this : this with { Starts = starts };
     }
 
     /// <summary>The same map, but with another faction in one of its starts. Another people brings its own army.</summary>
@@ -136,7 +144,8 @@ public sealed record MapFile(
         problems.AddRange(unknown);
         if (unknown.Length == 0)
         {
-            problems.AddRange(Starts.Where((start, index) => Starts.Take(index).Any(earlier => earlier.Faction.IsSamePeopleAs(start.Faction)))
+            IReadOnlyList<MapStart> starts = AsPlayed(content).Starts;
+            problems.AddRange(starts.Where((start, index) => starts.Take(index).Any(earlier => earlier.Faction.IsSamePeopleAs(start.Faction)))
                 .Select(start => $"the faction '{start.Faction.Name}' is the same people as an earlier one."));
         }
 
@@ -195,7 +204,11 @@ public sealed record MapFile(
     /// <summary>Starts a new campaign on this map.</summary>
     /// <param name="humanStart">Number of the start that the human plays, or null to let the computer play everyone.</param>
     /// <param name="difficulty">Null for a fair game.</param>
-    public Campaign StartCampaign(GameContent content, ulong seed, int? humanStart, DifficultyDef? difficulty = null)
+    public Campaign StartCampaign(GameContent content, ulong seed, int? humanStart, DifficultyDef? difficulty = null) =>
+        AsPlayed(content).Begin(content, seed, humanStart, difficulty);
+
+    /// <summary>Its people already have the races that they play with.</summary>
+    private Campaign Begin(GameContent content, ulong seed, int? humanStart, DifficultyDef? difficulty)
     {
         WorldMap world = BuildWorld(content);
         CampaignState state = new() { Seed = seed, Starts = [.. Starts.Select(start => new GridPoint(start.X, start.Y))], Players = [], Armies = [], Sites = [], Events = [.. Events] };
