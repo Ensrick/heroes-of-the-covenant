@@ -152,6 +152,20 @@ internal static class Widgets
         return button;
     }
 
+    /// <summary>A button that is only as high as a line of text, for a bar that shall not grow with it.</summary>
+    public static Button LowButton(string text, Action pressed)
+    {
+        Button button = Button(text, pressed);
+        foreach (string state in (string[])["normal", "hover", "pressed", "hover_pressed", "disabled"])
+        {
+            StyleBox box = (StyleBox)ThemeDB.GetDefaultTheme().GetStylebox(state, nameof(Godot.Button)).Duplicate();
+            (box.ContentMarginTop, box.ContentMarginBottom) = (0, 0);
+            button.AddThemeStyleboxOverride(state, box);
+        }
+
+        return button;
+    }
+
     /// <summary>Something that the player can do. Its colours say whether that is possible now.</summary>
     /// <param name="choose">Gets what the button does when it is pressed.</param>
     public static ChoiceButton Button(Choice choice, Action<Action> choose)

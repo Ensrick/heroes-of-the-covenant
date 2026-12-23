@@ -597,7 +597,7 @@ public partial class Main : Node
             resume,
             new Choice("Load (F9)", canLoad ? Load : null, canLoad ? string.Empty : NothingToLoad),
             new Choice("Options", () => ShowOptions(GoOn)),
-            new Choice("Controls (F1)", () => ShowControls(GoOn)),
+            new Choice(HelpButton, () => ShowControls(GoOn)),
             new Choice(Dialog.Quit, Quit));
     }
 
@@ -1354,6 +1354,7 @@ public partial class Main : Node
 
         HideWorld();
         _townScreen.Show(town);
+        RefreshMenuButton();
         Say(string.Empty);
     }
 
@@ -2230,7 +2231,7 @@ public partial class Main : Node
                 $"The battle is paused.\n{LastSave}",
                 Nothing,
                 ("Back to the battle", Nothing),
-                ("Controls (F1)", () => ShowControls(OpenMenu)),
+                (HelpButton, () => ShowControls(OpenMenu)),
                 ("Options", () => ShowOptions(OpenMenu)),
                 (Dialog.Quit, Quit));
             return;
@@ -2264,7 +2265,7 @@ public partial class Main : Node
                 _session.IsOver ? ("Back to the end", ShowEnd) : ("Save (F5)", Save),
                 ("Load (F9)", Load),
                 ("New game", () => NewGame(Nothing)),
-                ("Controls (F1)", () => ShowControls(OpenMenu)),
+                (HelpButton, () => ShowControls(OpenMenu)),
                 ("Options", () => ShowOptions(OpenMenu)),
                 savesAtTheEnd ? (Dialog.SaveAndQuit, SaveAndQuit) : (Dialog.Quit, Quit),
             ]);
@@ -2280,7 +2281,7 @@ public partial class Main : Node
 
     private void ShowControls(Action back)
     {
-        _dialog.Ask("Controls", string.Empty, back, Controls.Show(isBattle: _battleView is not null), (HowToPlay.Title, ShowHowToPlay), ("Back", back));
+        _dialog.Ask("Help and controls", string.Empty, back, Controls.Show(isBattle: _battleView is not null), (HowToPlay.Title, ShowHowToPlay), ("Back", back));
         _dialog.AnswerByEnter(back);
 
         void ShowHowToPlay() => _dialog.Ask(HowToPlay.Title, string.Empty, Again, HowToPlay.Show(), ("Back", Again));
@@ -2465,6 +2466,7 @@ public partial class Main : Node
     {
         CampaignState state = _session.View.State;
         Player human = state.Players[_session.HumanPlayer];
+        RefreshMenuButton();
         _status.Text = $"Turn {state.Turn}";
         _people.Text = _session.NameOf(_session.HumanPlayer);
         RefreshGoods(human.Gold);
@@ -2722,13 +2724,14 @@ public partial class Main : Node
         _status = new Label();
         _people.Pressed += () => AskAboutPeople(_session.HumanPlayer);
         (_gold, _food, _drink, _armaments, _crystal, _fame) = (new(SignShape.Gold), new(SignShape.Food), new(SignShape.Drink), new(SignShape.Armaments), new(SignShape.Crystal), new(SignShape.Fame));
-        _chooseLord = Widgets.Button("Choose a lord", AskWhoShouldLead);
+        _chooseLord = Widgets.LowButton("Choose a lord", AskWhoShouldLead);
         foreach (Control control in (Control[])[_status, _people, _chooseLord, .. Stores, _fame, _message])
         {
+            control.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             topRow.AddChild(control);
         }
 
-        _topBar.AddChild(topRow);
+        _topBar.AddChild(BesideTheMenu(topRow));
 
         // The panels at the bottom may lie in front of it in a small window.
         _overview = new OverviewMap { FreeArea = AreaBelowTopBar };

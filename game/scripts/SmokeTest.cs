@@ -94,6 +94,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WatchAMarch();
         await ArriveAtPlaces();
         await ZoomAllTheWayOut();
+        await FindTheMenu();
         await WatchTheRival();
         await LeaveAtBadMoments();
         await MarchOnByItself();
@@ -244,7 +245,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Back");
         await Photograph("large-start");
         Rect2 screen = main.GetViewport().GetVisibleRect();
-        Check(((string[])["First Steps", "First Steps with other factions", "Random world", "Your own maps", "Load (F9)", "Options", "Controls (F1)", "Quit"]).All(name => screen.Encloses(ButtonNamed(name).GetGlobalRect())), "the whole first screen shows with the largest text");
+        Check(((string[])["First Steps", "First Steps with other factions", "Random world", "Your own maps", "Load (F9)", "Options", "Help and controls (F1)", "Quit"]).All(name => screen.Encloses(ButtonNamed(name).GetGlobalRect())), "the whole first screen shows with the largest text");
         Settings.InterfaceScale = 1;
         window.EmitSignal(Viewport.SignalName.SizeChanged);
         await NextFrames();
@@ -526,7 +527,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         await Press(Key.Escape);
         int played = main.Sounds.Played;
-        await Choose("Controls (F1)");
+        await Choose("Help and controls (F1)");
         Check(main.Sounds.Played > played, "a button can be heard");
         Check(WordsInDialog().Any(text => text.StartsWith("Show the path of the selected army", StringComparison.Ordinal)), "the menu shows the controls of the world map");
         await Photograph("controls");

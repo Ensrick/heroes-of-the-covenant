@@ -1,0 +1,86 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>The way to the menu, and what windows and the lines around them say.</summary>
+internal sealed partial class SmokeTest
+{
+    /// <summary>Whoever does not know the key finds the menu with the mouse, wherever they are. The button is always in the same corner.</summary>
+    private async Task FindTheMenu()
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await NextFrames();
+        CheckTheMenuButton("Menu (Esc)");
+        await Choose("Menu (Esc)");
+        Check(((string[])["Save (F5)", "Load (F9)", "Help and controls (F1)", "Options"]).All(entry => ButtonNamed(entry).IsVisibleInTree()), "the button leads to saving, help and options");
+        await Choose("Back");
+
+        await LookAt(session.HumanPlaces.Single());
+        await Choose("Enter town");
+        CheckTheMenuButton("Menu");
+        await Choose("Menu");
+        await Choose("Back");
+        Check(main.TownScreen.Town is not null, "in a town the button opens the menu, and the town stays open behind it");
+        await Press(Key.Escape);
+        Check(main.TownScreen.Town is null && !main.Dialog.Visible, "Esc leaves the town, so the button does not promise the menu there");
+        CheckTheMenuButton("Menu (Esc)");
+
+        Army rival = RivalOf(session);
+        Meet(session, strong: session.HumanArmies.Single(), weak: rival);
+        await SendToArmy(rival.Position);
+        await Choose("Fight");
+        BattleView view = main.CurrentBattle!;
+        await Press(Key.Space);
+        CheckTheMenuButton("Menu (Esc)");
+        await Choose("Menu (Esc)");
+        Check(view.IsPaused && ButtonsNamed("Back to the battle").Any(), "a battle waits behind its menu");
+        await Choose("Back to the battle");
+        await Choose("Automatic");
+        await Press(Key.Space);
+        await WaitUntil(() => view.ResultStrength == 1);
+        await Choose("Menu (Esc)");
+        await NextFrames();
+        Check(main.CurrentBattle is null && ButtonsNamed("Continue").Any(), "after the last blow the button goes on to the result, like Esc");
+        await Choose("Continue");
+
+        // With the largest text the message has a line of its own, and the button stays in the first one.
+        await WithTheLargestText(async () =>
+        {
+            GameSession large = NewGame("Order");
+            main.StartSession(large);
+            await NextFrames();
+            CheckTheMenuButton("Menu (Esc)");
+            await LookAt(large.HumanPlaces.Single());
+            await Choose("Enter town");
+            CheckTheMenuButton("Menu");
+            await Press(Key.Escape);
+        });
+    }
+
+    private void CheckTheMenuButton(string text)
+    {
+        Rect2 screen = main.GetViewport().GetVisibleRect();
+        Rect2 button = ButtonNamed(text).GetGlobalRect();
+        Check(screen.End.X - button.End.X < 20 && button.End.Y < 40, $"\"{text}\" is at the upper right of {screen}, not at {button}");
+    }
+
+    /// <summary>Does something with as much text as a window of this size can have, which leaves the least room for everything.</summary>
+    private async Task WithTheLargestText(Func<Task> look)
+    {
+        Window window = main.GetTree().Root;
+        double before = Settings.InterfaceScale;
+        await Scale(2.5);
+        await look();
+        await Scale(before);
+
+        async Task Scale(double by)
+        {
+            Settings.InterfaceScale = by;
+            window.EmitSignal(Viewport.SignalName.SizeChanged);
+            await NextFrames();
+        }
+    }
+}

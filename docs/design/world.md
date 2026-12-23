@@ -100,6 +100,8 @@
   of a world that drifts by. As soon as a game is saved, "Continue" comes first, says which one it is, and goes on with
   the newest save. Until then the first map says that it is the place to start. It
   [explains the game](events.md) and begins with one click. The next button leads to the window with every faction.
+- A button at the upper right opens the menu, on the map, in a town and in a battle. Saving, loading, the options, help
+  and the way out are behind it. Esc does the same, except in a town, which it leaves.
 - F1 shows what every key and mouse button does, and from there one page explains how to play in a few short paragraphs:
   how to win, what to do in a turn, how to take places, towns, gold and goods, followers, creatures and battles.
 - The game saves itself when a turn of the player begins and when it ends, and when they leave in the middle of one, for
