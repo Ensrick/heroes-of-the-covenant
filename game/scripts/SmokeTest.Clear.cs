@@ -177,6 +177,11 @@ internal sealed partial class SmokeTest
         (int volume, float size) = (Settings.Volume, window.ContentScaleFactor);
         Check(Options.Values == ($"{Mathf.RoundToInt(size * 100)}%", $"{volume}%"), $"the options say how large the text is and how loud the game, not {Options.Values}");
         Check(Options.Asks.ButtonPressed && !Options.Explains.ButtonPressed && Options.FullScreen.ButtonPressed == Settings.IsFullScreen, "every switch shows whether it is on");
+        Check(!Options.KeepsMouse.ButtonPressed, "the tests leave the mouse alone");
+        await Use(Options.KeepsMouse);
+        Check(Settings.KeepsMouse && Options.KeepsMouse.ButtonPressed, "one click keeps the mouse in the game");
+        await Use(Options.KeepsMouse);
+        Check(!Settings.KeepsMouse && !Options.KeepsMouse.ButtonPressed, "and the next lets it go");
         await Use(Options.Louder);
         Check(Settings.Volume == volume + 10 && Options.Values.Volume == $"{volume + 10}%", "sounds can be louder");
         while (!Options.Louder.Disabled)

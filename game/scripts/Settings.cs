@@ -50,6 +50,13 @@ public static class Settings
         set => Set("video", "full_screen", value);
     }
 
+    /// <summary>Whether the mouse stays inside of the game while it can move the view at an edge, in a window as well as on a full screen.</summary>
+    public static bool KeepsMouse
+    {
+        get => File.GetValue("video", "keeps_mouse", true).AsBool();
+        set => Set("video", "keeps_mouse", value);
+    }
+
     /// <summary>Whether the game asks before the player ends a turn in which armies of theirs could still move.</summary>
     public static bool AsksBeforeEndTurn
     {
@@ -99,6 +106,9 @@ public static class Settings
         File.Clear();
         InterfaceScale = 1;
         IsFullScreen = false;
+
+        // The computer that runs the tests may be in use. Only the test of the window turns it on.
+        KeepsMouse = false;
 
         // The tests end many turns on the map that explains the game, and turn both on where they look at them.
         AsksBeforeEndTurn = false;
