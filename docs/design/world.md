@@ -278,9 +278,9 @@ The numbers are in `lord` of `content/base/rules.json`.
 | Fighting | 30% more damage and 20 more armour for the champion alone, and for each champion who knows it | small armies, and a champion who leads from the front |
 | Archery | 30% more damage of every squad that can shoot, also hand to hand | an army of bows |
 | Protection | 15 more armour for every squad that cannot shoot, champions included. It never gets above 100, and does not help against spells | light troops, and long fights |
-| Logistics | the army goes three tiles farther every turn, from the next turn on | a large realm, and slow squads |
-| Scouting | the army sees four tiles farther and finds 15% more gold in places that it takes | the first turns, while there is much to find |
-| Healing | the army heals another 10% of its health every turn | one fight after the other, far from home |
+| Logistics | the army goes two tiles farther every turn, from the next turn on | a large realm, and slow squads |
+| Scouting | the army sees four tiles farther and finds 20% more gold in places that it takes | the first turns, while there is much to find |
+| Healing | the army heals another 15% of its health every turn, which is twice as much as without | one fight after the other, far from home |
 
 - Different skills add up with each other and with [artifacts](#artifacts), which work the same way.
 - The specialization of a champion is drawn when they join, among the skills that the fewest champions of the same player
