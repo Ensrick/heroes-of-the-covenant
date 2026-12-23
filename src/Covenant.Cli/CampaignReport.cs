@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Covenant.Content;
 using Covenant.Core.Balance;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -19,6 +20,9 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
     private readonly GameContent _content = ContentLoader.Load(packs);
 
+    /// <summary>Nobody waits in any lair for a player with it.</summary>
+    private Handicap WithoutCaptives => new(Content: _content with { Rules = _content.Rules with { Captives = [] } });
+
     /// <summary>What is different for one of the players.</summary>
     /// <param name="IsIdle">The player only ends the turn.</param>
     /// <param name="HasPoorVillages">The player's villages pay nothing.</param>
@@ -26,7 +30,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="RivalOdds">How strong the player wants to be against others, or null for the usual.</param>
     /// <param name="Builds">What the player is willing to build, or null for everything.</param>
     /// <param name="HasArtifacts">The player's lord carries all artifacts from the start.</param>
-    /// <param name="Content">The player decides by this content, or by the usual one if it is null.</param>
+    /// <param name="Content">The player acts by this content, or by the usual one if it is null. Where nobody has a handicap, everybody does.</param>
     /// <param name="Opening">What stands in the player's capital from the start, or null for the same as in all others.</param>
     /// <param name="HasNoVillages">The villages as close to the player's start as to any other, or closer, are not on the map.</param>
     private sealed record Handicap(
@@ -48,8 +52,10 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
     /// <param name="Called">Squads that each player called by magic.</param>
     /// <param name="Own">Recruits of each player who need a building that nobody has from the beginning.</param>
     /// <param name="Homeless">The first turn on which one of the players had no town, or 0.</param>
+    /// <param name="Freed">Captives whom each player freed from lairs.</param>
+    /// <param name="Strong">Lairs in which somebody can be held captive whose creatures the players have beaten.</param>
     private readonly record struct Result(
-        int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless);
+        int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless, int[] Freed, int Strong);
 
     public void Print()
     {
@@ -57,9 +63,9 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         Console.WriteLine($"{games} games on every world, up to turn {LastTurn}. One of the players may have a handicap. Who moves first changes with every game.");
         Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games. \"Recruits\" and \"hired\" mercenaries are squads.");
         Console.WriteLine("\"Deals\" are better trade and \"bought\" artifacts, both from merchants. \"Hungry\" are turns that somebody began without enough food and gold. \"Visits\" of mercenaries and merchants are for each player, in the order in which they move.");
-        Console.WriteLine("The \"chase\" are the turns from the first time that somebody has no town until the end.");
+        Console.WriteLine("The \"chase\" are the turns from the first time that somebody has no town until the end. \"Strong\" are the lairs that all players together have cleared where somebody can be held captive, and \"freed\" the captives.");
         Console.WriteLine(
-            $"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"hired",7}{"deals",7}{"bought",8}{"hungry",8}{"visits",12}{"ends on turn",14}{"chase",12}   won by");
+            $"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"hired",7}{"strong",8}{"freed",7}{"deals",7}{"bought",8}{"hungry",8}{"visits",12}{"ends on turn",14}{"chase",12}   won by");
         foreach (MapFile map in MapFile.LoadAll(_content, packs))
         {
             PrintWorld(map.Name, [.. map.Starts.Select(start => start.Faction)], Mirrored(map));
@@ -170,6 +176,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         }
 
         PrintDuels("all artifacts", RandomWorld, new Handicap(HasArtifacts: true));
+        PrintDuels("frees no captives", RandomWorld, WithoutCaptives);
         Console.WriteLine("Nothing new in a district: if they win about half of the games, it is worth its price, but nobody has to have it.");
         PrintDuels("no new building", RandomWorld, new Handicap(Builds: _ => false));
         foreach (DistrictDef district in _content.Districts.Values.OrderBy(district => district.Id, StringComparer.Ordinal))
@@ -201,13 +208,16 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
         double theirs = results.Index().Average(result => result.Item.Called[1 - (result.Index / 2 % 2)]);
         double ourOwn = results.Index().Average(result => result.Item.Own[result.Index / 2 % 2]);
         double theirOwn = results.Index().Average(result => result.Item.Own[1 - (result.Index / 2 % 2)]);
+        double freed = results.Index().Average(result => result.Item.Freed[result.Index / 2 % 2]);
+        double theyFreed = results.Index().Average(result => result.Item.Freed[1 - (result.Index / 2 % 2)]);
         Console.WriteLine($"{name,-46}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}, chase of {Chase(results)} turns, creatures called {ours:F1} and {theirs:F1}, "
-            + $"troops that nobody has at first {ourOwn:F1} and {theirOwn:F1}");
+            + $"troops that nobody has at first {ourOwn:F1} and {theirOwn:F1}, captives freed {freed:F2} and {theyFreed:F2}");
     }
 
     private void PrintWorld(string name, IReadOnlyList<FactionDef> factions, Func<int, MapFile> worldOf)
     {
         PrintGames("none", new Handicap(), null);
+        PrintGames("nobody frees captives", WithoutCaptives, null);
         foreach (FactionDef faction in factions)
         {
             PrintGames($"{faction.Name} is idle", new Handicap(IsIdle: true), faction);
@@ -223,7 +233,7 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
             Console.WriteLine(
                 $"{name,-14}{title,-25}{$"{met.Length * 100 / games}%",12}{Spread(met.Select(result => result.FirstBattle), ""),13}"
                 + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Raids),7:F1}{results.Average(result => result.Recruits),10:F1}"
-                + $"{results.Average(result => result.Hired),7:F1}{results.Average(result => result.Deals),7:F1}{results.Average(result => result.Bought),8:F1}{results.Average(result => result.Hungry),8:F1}{Visits(results),12}"
+                + $"{results.Average(result => result.Hired),7:F1}{results.Average(result => result.Strong),8:F2}{results.Average(result => result.Freed.Sum()),7:F2}{results.Average(result => result.Deals),7:F1}{results.Average(result => result.Bought),8:F1}{results.Average(result => result.Hungry),8:F1}{Visits(results),12}"
                 + $"{Spread(results.Select(result => result.End), ""),14}{Chase(results),12}   {winners}, open {results.Count(result => result.Winner is null)}, whoever moves first {results.Count(result => result.Winner == 0)}");
         }
     }
@@ -274,7 +284,8 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
 
         // Both see to the same state, but they decide by different numbers.
         Campaign changed = handicap.Content is { } content ? new Campaign(content, campaign.Map, state) : campaign;
-        Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count] };
+        campaign = handicapped < 0 ? changed : campaign;
+        Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count], Freed = new int[state.Players.Count] };
         while (state.Winner is null && state.Turn <= LastTurn)
         {
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
@@ -305,12 +316,19 @@ internal sealed class CampaignReport(IReadOnlyList<string> packs, int games)
                 Deals = result.Deals + events.OfType<TradeImproved>().Count(),
                 Bought = result.Bought + events.OfType<ArtifactBought>().Count(),
                 Hungry = result.Hungry + events.OfType<HungerStruck>().Count(),
+                Strong = result.Strong + events.OfType<BattleResolved>().Count(battle => battle is { Attacker: not Player.Nobody, Defender: Player.Nobody, Outcome: BattleOutcome.AttackerWins }
+                    && campaign.SiteAt(battle.Target) is { } lair && campaign.PlaceOf(lair) is { Kind: PlaceKind.Lair } place && _content.Rules.Captives.Any(captives => captives.Tier == place.Tier)),
             };
             if (mover != Player.Nobody)
             {
                 result.Called[mover] += events.OfType<SquadRecruited>().Count(recruited => !_content.Units[recruited.Unit].TakesFollower);
                 result.Own[mover] += events.OfType<SquadRecruited>().Count(recruited => _content.Units[recruited.Unit] is { TakesFollower: true, Building: { } building }
                     && !_content.Places.Values.Any(start => start.Buildings?.Contains(building) == true));
+            }
+
+            foreach (CaptiveFreed captive in events.OfType<CaptiveFreed>())
+            {
+                result.Freed[captive.Player]++;
             }
 
             foreach (TravellerArrived arrival in events.OfType<TravellerArrived>())

@@ -38,6 +38,9 @@ public enum ChronicleKind
 
     /// <summary>A village of the player became a town.</summary>
     VillageGrew,
+
+    /// <summary>The player freed somebody whom creatures held captive.</summary>
+    CaptiveFreed,
 }
 
 /// <summary>How strong an army is, or how strong one side came to a battle.</summary>
@@ -83,6 +86,7 @@ public sealed record ChronicleEntry(
     {
         ChronicleKind.Battle => Battle is not null && Places is not null,
         ChronicleKind.LordFollowed or ChronicleKind.CreaturesCalled or ChronicleKind.FirstHero => Units is { Count: > 0 },
+        ChronicleKind.CaptiveFreed => Units is { Count: > 0 } && Places is not null,
         ChronicleKind.LordFell or ChronicleKind.RivalLordFell or ChronicleKind.RivalOut => true,
         _ => Places is not null,
     };
@@ -292,7 +296,7 @@ public sealed class Chronicle
         ChronicleKind.TownLost or ChronicleKind.TownTaken => 5,
         ChronicleKind.VillageGrew or ChronicleKind.LordFollowed => 4,
         ChronicleKind.CreaturesCalled or ChronicleKind.Battle => 3,
-        ChronicleKind.FirstHero => 2,
+        ChronicleKind.FirstHero or ChronicleKind.CaptiveFreed => 2,
         ChronicleKind.PlacesLost or ChronicleKind.TownSeenTaken => 1,
         _ => 0,
     };

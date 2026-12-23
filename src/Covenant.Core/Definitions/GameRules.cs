@@ -68,6 +68,9 @@ public sealed record GameRules
 
     public required GarrisonRules Garrisons { get; init; }
 
+    /// <summary>Who can be held captive in lairs, for every tier of danger where anybody can.</summary>
+    public IReadOnlyList<CaptiveDef> Captives { get; init; } = [];
+
     public required TravellerRules Travellers { get; init; }
 
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>

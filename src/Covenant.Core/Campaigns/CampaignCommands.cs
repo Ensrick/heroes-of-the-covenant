@@ -195,6 +195,10 @@ public sealed record TravellerArrived(int Player, string Site, TravellerKind Kin
 /// <param name="Army">The army it belongs to now, which may be new.</param>
 public sealed record MercenaryHired(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;
 
+/// <summary>Somebody whom the creatures of a lair held captive joins the player who has beaten them.</summary>
+/// <param name="Army">The army they belong to now, which may be new.</param>
+public sealed record CaptiveFreed(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit, int Level) : CampaignEvent;
+
 /// <summary>A player has bought the artifact of a merchant. Unless a champion has taken it at once, it lies at the place.</summary>
 public sealed record ArtifactBought(int Player, string Site, string Artifact) : CampaignEvent;
 

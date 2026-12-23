@@ -35,6 +35,7 @@ internal static class ChronicleText
             ChronicleKind.RivalLordFell => entry.IsOurDeed ? $"You defeated the lord of {who}{Where(entry)}." : $"The lord of {who} fell.",
             ChronicleKind.RivalOut => entry.IsOurDeed ? $"You drove {who} out of the game." : $"{who} is out of the game.",
             ChronicleKind.CreaturesCalled => $"The {units} joined you for the first time{Where(entry)}.",
+            ChronicleKind.CaptiveFreed => $"You freed a captive{Where(entry)}: {units}.",
             ChronicleKind.FirstHero => $"The {units} joined you{Where(entry)}, the first champion whom you recruited.",
             _ => Capitalized($"{Places(entry)} grew into a town."),
         };

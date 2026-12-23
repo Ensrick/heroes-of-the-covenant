@@ -20,6 +20,7 @@ internal static class ContentChecks
         IEnumerable<string> problems = CheckRules(content.Rules)
             .Concat(content.Elements.Values.OrderBy(element => element.Id, StringComparer.Ordinal).SelectMany(element => CheckElement(element, content)))
             .Concat(CheckStartingArmy("rules", content.Rules.StartingArmy, content))
+            .Concat(CheckCaptives(content.Rules.Captives, content))
             .Concat(content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal).SelectMany(faith => CheckFaith(faith, content)))
             .Concat(content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal).SelectMany(culture => CheckCulture(culture, content)))
             .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
@@ -355,6 +356,15 @@ internal static class ContentChecks
     [
         .. InRange(id, "startingArmy", army.Count, 1, content.Rules.ArmyMaximumSquads),
         .. CheckSquads(id, army, content),
+    ];
+
+    private static IEnumerable<string> CheckCaptives(IReadOnlyList<CaptiveDef> captives, GameContent content) =>
+    [
+        .. captives.SelectMany(some => InRange("rules", "captives.tier", some.Tier, 1, PlaceDef.HighestTier)),
+        .. captives.SelectMany(some => InRange("rules", "captives.odds", some.Odds, 0, FixedMath.Whole)),
+        .. captives.Where(some => some.Units.Count == 0).Select(some => $"rules: captives of tier {some.Tier} need 'units'."),
+        .. captives.SelectMany(some => some.Units).Where(unit => !content.Units.ContainsKey(unit)).Select(unit => $"rules: unknown unit '{unit}' in captives."),
+        .. captives.GroupBy(some => some.Tier).Where(group => group.Count() > 1).Select(group => $"rules: the captives of tier {group.Key} are listed twice."),
     ];
 
     private static IEnumerable<string> CheckCulture(CultureDef culture, GameContent content) =>

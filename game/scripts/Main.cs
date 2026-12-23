@@ -1679,6 +1679,7 @@ public partial class Main : Node
         string[] news =
         [
             .. BattleNews.Describe(_session, result.Events, _fighters[0], _fighters[1], _paid),
+            .. DescribeCaptives(result),
             .. result.Events.Select(Rumour).OfType<string>(),
             BattleNews.WhatNow(_session, result.Events, _fighters[0]),
         ];
@@ -1692,8 +1693,11 @@ public partial class Main : Node
             .. DescribeFinds(result),
             .. FollowerNews.Describe(_session, result.Events),
         ];
-        IEnumerable<Control> sides = _fighters.Select(side => side.ShowWith(left));
-        _dialog.Ask(title, Joined(news), GoOn, Above(Joined(details) is { Length: > 0 } rest ? sides.Prepend(new Label { Text = rest, AutowrapMode = TextServer.AutowrapMode.WordSmart }) : sides), ("Continue", GoOn));
+
+        // Whoever is freed comes first, because nobody expects them.
+        IEnumerable<Control> rest = Joined(details) is { Length: > 0 } text ? [new Label { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart }] : [];
+        _dialog.Ask(title, Joined(news), GoOn, Above([.. CardsOfCaptives(result), .. rest, .. _fighters.Select(side => side.ShowWith(left))]), ("Continue", GoOn));
+        NoteCaptives(result);
         KeepInView(battle.Target);
 
         static string Joined(string[] lines) => string.Join('\n', lines.Where(line => line.Length > 0));
