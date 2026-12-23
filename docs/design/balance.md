@@ -172,8 +172,9 @@ makes a difference of 12:
 | three picks of elves | one of each race | 92 | 64 | 44 |
 | three picks of humans | one of each race | 84 | 69 | 47 |
 
-- No culture and no race is better than the others by more than chance allows. The rows of the cultures contain the
-  creatures that follow only some of them, and the branches of troops that some of them prefer, too.
+- In these games no culture and no race is better than the others by more than chance allows. With more games, medieval
+  Europeans are better than the Norse, as told below. The rows of the cultures contain the creatures that follow only
+  some of them, and the branches of troops that some of them prefer, too.
 - Three picks of one race win 259 of these 600 games against one of each, and lose 195. In 900 games before the guards
   of nobody [grew stronger](#how-dangerous-the-wilderness-stays) it was 429 and 366, and 485 and 295 while the computer
   drew one of all versions of its troops at once. A people of three races has three versions of every conventional type,
@@ -182,8 +183,9 @@ makes a difference of 12:
   Experience did not explain the old one either. When squads of three races kept all of theirs instead of 80%, one race
   won 487 games and lost 305, with the computer as it was before.
 - Since the computer keeps its line, 100 games for each row gave between 46 and 56 won and between 35 and 43 lost.
-  Medieval Europeans against Norse were the farthest apart, 56 to 35, but in the 800 battles of the balance report the
-  Norse are the better of the two. So that is mostly chance.
+  Medieval Europeans against Norse were the farthest apart, 56 to 35. With 800 games it is 422 and 332, which is more
+  than chance, while Celtic people and medieval Europeans are even, 374 and 385. In the battles of the balance report
+  the Norse are slightly the better of the two, so battles between equal armies do not show it.
 - Both sides of a game have the same faith, so they also have the same spells.
 
 ## Spells
@@ -417,7 +419,8 @@ of the second say:
   60. It is 212 to 159 on First Steps and 203 to 164 in random worlds. Half of these games end by turn 36 and 38.
 - That is not the map: with the two sides exchanged on First Steps, Order still won 196 and lost 170, and with only their
   armies exchanged 237 and 137. It is not the spells either, 388 to 342 when each has those of the other, and not the
-  creatures, 425 to 310. Nobody knows yet what it is.
+  creatures, 425 to 310. It fits their cultures: medieval Europeans, like Order, beat the Norse, like Chaos,
+  [just as often](#cultures-and-races). What it is about these cultures is not known yet.
 - The computer beats a rival who only ends the turn in 196 to 200 of 200 games.
 - A player with the income of the hard level wins 64 of 100 and loses 25, and with all artifacts 76 and 23. The easy
   level has a [report of its own](#a-beginner-on-every-level).
