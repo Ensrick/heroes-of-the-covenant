@@ -496,6 +496,10 @@ Before, all guards stayed as they were on the first turn, and only newcomers in 
   lairs, those of the third and fourth tier: both together 1.3 in a random game instead of 2.6. With room for three squads
   per tier it is 1.4, and with two 1.9, but then a grown army finds only half as many matches at the end.
 - Games do not take longer. After turn 40, 176 of these 400 games still went on, and 188 without the rule.
+- Both halves of the table were measured before armies [kept their line](battles.md#how-the-computer-leads-squads) and
+  before 15 prices changed with that. With both, the strongest army is worth 1,391, 1,901, 2,205 and 2,491 on First
+  Steps and finds 3.3, 1.7, 1.7 and 1.4 matches. In random worlds it is worth 1,538, 2,251, 2,447 and 2,627 and finds
+  3.0, 2.3, 3.2 and 3.1. After turn 40, 142 of 400 games still go on.
 
 ## The computer player
 
