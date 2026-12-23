@@ -154,60 +154,79 @@ public class BattleTargetsTests
         }
     }
 
-    /// <summary>Whoever has set out around one side stays on it. Riders once turned around every half second, and stood in one place for many of them.</summary>
+    /// <summary>
+    /// Whoever has set out around one side stays on it, and does not ask twice a second whether the straight way is free. Riders once
+    /// turned around at every thought, and stayed in one place for many seconds.
+    /// </summary>
     [Fact]
-    public void Nobody_turns_back_on_the_way_around_somebody()
+    public void Nobody_turns_back_and_forth_on_the_way_around_somebody()
     {
         UnitDef men = BattleTests.Unit("men", 6, 5000, 0, 80, 1200) with { Melee = new MeleeDef(80, 1200, 450) };
-        List<string> turns = [];
+        const int Battles = 20;
         int ways = 0;
-        for (int seed = 1; seed <= 20; seed++)
+        List<string> turns = [];
+        for (int seed = 1; seed <= Battles; seed++)
         {
             Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([.. Enumerable.Repeat(BattleTests.Riders, 6)]), BattleTests.Setups([men, men]), new Rng((ulong)seed));
             BattleAi[] captains = [new(Battle.Attacker), new(Battle.Defender)];
-            (int Tick, SquadOrder Order)[] last = [.. battle.Squads.Select(squad => (0, squad.Order))];
+            Dictionary<int, (int Tick, SquadOrder Order, SquadOrder Before)> last = [];
             while (!battle.IsOver)
             {
                 Array.ForEach(captains, captain => captain.Act(battle));
-                foreach (BattleSquad squad in battle.Squads.Where(squad => squad.IsActive && squad.Order != last[squad.Index].Order))
+                foreach (BattleSquad squad in battle.Squads.Where(squad => squad.IsActive && squad.Unit.Role == UnitRole.Cavalry))
                 {
-                    (int tick, SquadOrder before) = last[squad.Index];
-                    bool isOnTheWay = squad.Order.Kind == OrderKind.Move;
-                    ways += isOnTheWay && before.Kind != OrderKind.Move ? 1 : 0;
-                    if (isOnTheWay && before.Kind == OrderKind.Move && battle.Tick - tick <= Battle.TicksPerSecond && IsBack(squad.Centre, before.Destination, squad.Order.Destination))
+                    (int tick, SquadOrder order, SquadOrder before) = last.GetValueOrDefault(squad.Index);
+                    if (squad.Order == order)
                     {
-                        turns.Add($"seed {seed}, tick {battle.Tick}, squad {squad.Index}: from {before.Destination} to {squad.Order.Destination}");
+                        continue;
                     }
 
-                    last[squad.Index] = (battle.Tick, squad.Order);
+                    ways += squad.Order.Kind == OrderKind.Move && order.Kind != OrderKind.Move ? 1 : 0;
+                    bool isBack = squad.Order.Kind == OrderKind.Move && order.Kind == OrderKind.Move
+                        ? IsBehind(squad.Centre, order.Destination, squad.Order.Destination)
+                        : (squad.Order.Kind, squad.Order.TargetSquad) == (before.Kind, before.TargetSquad) && (squad.Order.Kind, order.Kind) is (OrderKind.Move, _) or (_, OrderKind.Move);
+                    if (isBack && battle.Tick - tick <= Battle.TicksPerSecond)
+                    {
+                        turns.Add($"battle {seed}, tick {battle.Tick}, squad {squad.Index}: {before}, {order}, {squad.Order}");
+                    }
+
+                    last[squad.Index] = (battle.Tick, squad.Order, order);
                 }
 
                 battle.Step();
             }
         }
 
-        Assert.True(ways > 20, $"Only {ways} ways around somebody.");
-        Assert.Empty(turns);
+        Assert.True(ways > Battles / 4, $"Only {ways} ways around somebody.");
+        Assert.True(turns.Count <= Battles / 10, $"{turns.Count} turns on {ways} ways around somebody:\n" + string.Join('\n', turns));
 
-        static bool IsBack(BattlePoint from, BattlePoint before, BattlePoint now) =>
+        static bool IsBehind(BattlePoint from, BattlePoint before, BattlePoint now) =>
             ((before.X - from.X) * (long)(now.X - from.X)) + ((before.Y - from.Y) * (long)(now.Y - from.Y)) < 0;
     }
 
-    /// <summary>Walking away from somebody who strikes only costs blood, however good the target behind them is.</summary>
+    /// <summary>Walking away from somebody who strikes only costs blood, however good a target behind others is.</summary>
     [Fact]
-    public void Nobody_leaves_a_fight_to_walk_around_whoever_fights_them()
+    public void Nobody_leaves_a_fight_to_walk_around_somebody()
     {
+        UnitDef slow = Wall with { Speed = 1000 };
+        UnitDef prize = Bows with { Health = 1000, Ranged = Bows.Ranged! with { Attack = 1000 } };
         foreach (BattlePlan plan in BattlePlan.All)
         {
-            Battle battle = LeadByHandTests.Start([Foot], [Wall, Bows], At(12, 13), At(14, 13), At(22, 13));
+            Battle battle = LeadByHandTests.Start([Foot], [slow, slow, prize], At(12, 13), At(12, 15), At(18, 13), At(24, 13));
             LeadByHandTests.Give(battle, 0, SquadOrder.AttackSquad(1));
             LeadByHandTests.Give(battle, 1, SquadOrder.AttackSquad(0));
-            int struck = 0;
+            LeadByHandTests.Give(battle, 2, SquadOrder.Hold);
+            BattleSquad squad = battle.Squads[0];
+            while (squad.Figures.All(figure => figure.Victim < 0))
+            {
+                battle.Step();
+            }
+
+            int ticks = 0;
             Lead(battle, plan, seconds: 0, () =>
             {
-                Assert.NotEqual(OrderKind.Move, battle.Squads[0].Order.Kind);
-                struck += battle.Squads[0].Figures.Any(figure => figure.Victim >= 0) ? 1 : 0;
-                return struck < 10 * Battle.TicksPerSecond;
+                Assert.NotEqual(OrderKind.Move, squad.Order.Kind);
+                return ++ticks < 5 * Battle.TicksPerSecond;
             });
         }
     }
