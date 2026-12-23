@@ -135,8 +135,17 @@ public class BattleAiTests
             return !battle.Squads.Take(2).Any(battle.IsNear);
         });
         Assert.False(battle.IsOver);
-        PlayWhile(battle, () => battle.Squads[0].Order.Kind != OrderKind.Move);
-        Assert.False(battle.IsOver);
+
+        // No captain would run after them, but a player may.
+        BattleAi captain = new(Battle.Attacker);
+        while (battle.Squads[0].Order.Kind != OrderKind.Move)
+        {
+            Assert.False(battle.IsOver);
+            battle.Give(new BattleCommand(Battle.Defender, 2, SquadOrder.AttackSquad(0)));
+            battle.Give(new BattleCommand(Battle.Defender, 3, SquadOrder.AttackSquad(0)));
+            captain.Act(battle);
+            battle.Step();
+        }
     }
 
     [Fact]

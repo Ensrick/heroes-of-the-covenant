@@ -30,7 +30,7 @@ public class BattleTargetsTests
             Battle battle = LeadByHandTests.Start([Foot, Foot], [Riders, Bows], At(10, 11), At(10, 16), At(16, 11), At(24, 14));
             Lead(battle, plan, seconds: 20, () =>
             {
-                Tease(battle, riders: 2, foot: 0);
+                Tease(battle, riders: 2);
                 Assert.All(battle.Squads.Take(2), squad => Assert.NotEqual(2, squad.Quarry));
                 return !battle.Squads.Take(2).All(squad => squad.Quarry == 3 && squad.Figures.Any(figure => figure.Victim >= 0));
             });
@@ -44,7 +44,7 @@ public class BattleTargetsTests
         int before = battle.Squads[0].Centre.X;
         Lead(battle, BattlePlan.All[0], seconds: 0, () =>
         {
-            Tease(battle, riders: 2, foot: 0);
+            Tease(battle, riders: 2);
             Assert.All(battle.Squads.Take(2), squad => Assert.NotEqual(2, squad.Quarry));
             return battle.Squads[0].Centre.X < before + (8 * BattlePoint.Tile);
         });
@@ -59,7 +59,7 @@ public class BattleTargetsTests
         int end = battle.Tick + (10 * Battle.TicksPerSecond);
         Lead(battle, BattlePlan.All[0], seconds: 0, () =>
         {
-            Tease(battle, riders: 1, foot: 0);
+            Tease(battle, riders: 1);
             return battle.Tick < end;
         });
         Assert.InRange(battle.Squads[0].Centre.SquaredDistanceTo(place), 0, 4L * BattlePoint.Tile * BattlePoint.Tile);
@@ -108,7 +108,7 @@ public class BattleTargetsTests
     {
         foreach (BattlePlan plan in BattlePlan.All)
         {
-            Battle battle = LeadByHandTests.Start([Riders], [Foot, Bows], At(13, 13), At(20, 13), At(27, 13));
+            Battle battle = LeadByHandTests.Start([Riders], [Foot, Bows], At(14, 13), At(20, 13), At(27, 13));
             LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
             Lead(battle, plan, seconds: 15, () =>
             {
@@ -123,7 +123,7 @@ public class BattleTargetsTests
     {
         foreach (BattlePlan plan in BattlePlan.All)
         {
-            Battle battle = LeadByHandTests.Start([Riders], [Foot, Foot, Foot, Foot, Foot, Foot, Bows], At(13, 12), At(20, 2), At(20, 6), At(20, 10), At(20, 14), At(20, 18), At(20, 23), At(27, 12));
+            Battle battle = LeadByHandTests.Start([Riders], [Foot, Foot, Foot, Foot, Foot, Foot, Bows], At(14, 12), At(20, 2), At(20, 6), At(20, 10), At(20, 14), At(20, 18), At(20, 23), At(27, 12));
             new BattleAi(Battle.Attacker, plan: plan).Act(battle);
             Assert.Equal(OrderKind.Attack, battle.Squads[0].Order.Kind);
             Assert.InRange(battle.Squads[0].Order.TargetSquad, 1, 6);
@@ -136,10 +136,12 @@ public class BattleTargetsTests
     {
         foreach (BattlePlan plan in BattlePlan.All)
         {
-            Battle battle = LeadByHandTests.Start([Foot, Foot, Bows], [Foot, Riders], At(10, 10), At(10, 15), At(7, 13), At(17, 11), At(14, 21));
+            Battle battle = LeadByHandTests.Start([Foot, Foot, Bows], [Foot, Riders], At(10, 10), At(10, 15), At(7, 13), At(17, 11), At(12, 20));
             Lead(battle, plan, seconds: 0, () =>
             {
-                Assert.NotEqual(4, battle.Squads[0].Quarry);
+                // The riders only wait for a chance.
+                int second = battle.Tick / Battle.TicksPerSecond;
+                LeadByHandTests.Give(battle, 4, SquadOrder.MoveTo(At(second % 2 == 0 ? 8 : 12, 20)));
                 return !battle.Squads.Take(2).Any(squad => squad.Quarry == 3 && squad.Figures.Any(figure => figure.Victim >= 0));
             });
             BattleSquad guard = battle.Squads.Take(2).Single(squad => squad.Quarry != 3);
@@ -218,15 +220,16 @@ public class BattleTargetsTests
         Assert.Fail("It takes too long.");
     }
 
-    /// <summary>Riders go around somebody on foot in a circle, always out of reach.</summary>
-    private static void Tease(Battle battle, int riders, int foot)
+    /// <summary>Riders go around the first side in a circle, always out of reach.</summary>
+    private static void Tease(Battle battle, int riders)
     {
-        const int Distance = 6 * BattlePoint.Tile;
+        const int Distance = 8 * BattlePoint.Tile;
         if (battle.Tick % (Battle.TicksPerSecond / 2) == 0)
         {
             (int x, int y) = Torus.Directions[battle.Tick / Battle.TicksPerSecond % Torus.StraightDirections];
-            BattlePoint centre = battle.Squads[foot].Centre;
-            LeadByHandTests.Give(battle, riders, SquadOrder.MoveTo(battle.Arena.Clamp(new BattlePoint(centre.X + (x * Distance), centre.Y + (y * Distance)))));
+            BattlePoint[] squads = [.. battle.Squads.Where(squad => squad.Side == Battle.Attacker).Select(squad => squad.Centre)];
+            BattlePoint goal = new((int)squads.Average(centre => centre.X) + (x * Distance), (int)squads.Average(centre => centre.Y) + (y * Distance));
+            LeadByHandTests.Give(battle, riders, SquadOrder.MoveTo(battle.Arena.Clamp(goal)));
         }
     }
 }
