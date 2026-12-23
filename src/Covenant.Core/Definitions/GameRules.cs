@@ -298,4 +298,4 @@ public sealed record GarrisonRules(int Needs, int ArmyNeeds);
 /// <param name="SetTurns">After so many turns, and again after as many, the sets are one step better. At first they are +1.</param>
 public sealed record TravellerRules(
     int Bands, int Merchants, int First, int Stay, int RoamLeast, int RoamMost, int March, int Squads, int TradeTurns, int TradePrice, TradeRules Trade,
-    int Sets = 0, int SetPrice = 30, int SetTurns = 12);
+    int Sets = 0, int SetPrice = 25, int SetTurns = 12);

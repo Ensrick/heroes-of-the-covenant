@@ -56,7 +56,7 @@ public partial class Main
                 SmithText.Describe(content, offer, human.Faction, craft, grip),
                 offer.Refusal is null && !isTooDear ? () => Equip(place, [offer], grip, goesOn: true) : null,
                 SmithText.Explain(content, offer, human.Faction, craft, grip),
-                PersonOf(content.Units[offer.Squad.Unit], _session.HumanPlayer, offer.Squad.Kit),
+                PersonOf(content.Units[offer.Squad.Unit], _session.HumanPlayer, SmithText.KitFor(content, offer, grip)),
                 IsTooDear: isTooDear);
         }
     }
@@ -157,9 +157,9 @@ public partial class Main
     {
         PlayerView view = _session.View;
         IReadOnlyList<SmithOffer> offers = view.SmithOffersAt(place);
-        int craft = view.CraftAt(place);
-        return CampaignView.Affordable(offers, view.State.Players[_session.HumanPlayer].Gold).Count > 0 ? $"Smiths can equip your army, up to +{craft}"
-            : offers.Any(offer => offer.Refusal == "refusal.too-tired") ? $"Smiths can equip your army next turn, up to +{craft}"
+        (int craft, int gold) = (view.CraftAt(place), view.State.Players[_session.HumanPlayer].Gold);
+        return CampaignView.Affordable(offers, gold).Count > 0 ? $"Smiths can equip your army, up to +{craft}"
+            : offers.Any(offer => offer.Refusal == "refusal.too-tired" && view.StepPriceOf(offer.Squad) <= gold) ? $"Smiths can equip your army next turn, up to +{craft}"
             : string.Empty;
     }
 }

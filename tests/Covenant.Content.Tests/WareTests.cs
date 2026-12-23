@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
@@ -139,6 +140,51 @@ public sealed class WareTests : IDisposable
         Traveller seen = Assert.Single(campaign.ViewOf(1).State.Travellers);
         Assert.Equal(campaign.State.Sites[0].Position, seen.Position);
         Assert.Empty(seen.Sets);
+    }
+
+    /// <summary>A merchant stays when others take the place, and deals with whoever it belongs to.</summary>
+    [Fact]
+    public void Whoever_takes_the_place_can_buy_there()
+    {
+        Campaign campaign = Visited([Captain, Heavy], Swords);
+        (Site west, Army army) = (campaign.State.Sites[0], campaign.State.Armies[1]);
+        campaign.State.Armies[0].Position = new GridPoint(10, 4);
+        (west.Owner, army.Position) = (1, west.Position);
+        campaign.State.Players[1].Gold = 100;
+        Assert.Empty(campaign.ViewOf(0).State.Travellers.SelectMany(traveller => traveller.Sets));
+        Assert.Equal("refusal.not-your-place", campaign.Execute(new BuySet(West.Id, 0)).Refusal);
+
+        campaign.Execute(new EndTurn());
+        Assert.Equal(1, campaign.State.ActivePlayer);
+        int taker = Assert.Single(campaign.ViewOf(1).SetOffersAt(west)).Taker!.Id;
+        Assert.Contains(army.Squads, squad => squad.Id == taker);
+        Assert.True(campaign.Execute(new BuySet(West.Id, 0)).IsDone);
+        Assert.Equal((new NewSet(taker, Swords), 0), (Assert.Single(campaign.State.Players[1].NewSets), campaign.State.Players[0].NewSets.Count));
+    }
+
+    /// <summary>Whoever goes on with an older game finds a merchant with nothing of the kind, and the next one brings some.</summary>
+    [Fact]
+    public void A_save_from_before_merchants_had_sets_goes_on()
+    {
+        Campaign campaign = Visited([Captain, Heavy], Swords, Axes);
+        string file = Save(campaign);
+        JsonNode save = JsonNode.Parse(File.ReadAllText(file))!;
+        foreach (JsonNode? traveller in save["state"]!["travellers"]!.AsArray())
+        {
+            Assert.True(traveller!.AsObject().Remove("sets"));
+        }
+
+        File.WriteAllText(file, save.ToJsonString());
+        Campaign older = SaveFile.Load(file, Content).Campaign;
+        Assert.Empty(older.SetOffersAt(older.State.Sites[0]));
+        Traveller merchant = older.MerchantsAt(older.State.Sites[0]).Single();
+        merchant.Until = older.State.Turn + 1;
+        for (int round = 0; round < 30 && merchant.Sets.Count == 0; round++)
+        {
+            CampaignTests.PlayRound(older);
+        }
+
+        Assert.Equal(Rules.Sets, merchant.Sets.Count);
     }
 
     [Fact]

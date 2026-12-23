@@ -41,7 +41,8 @@ internal static class SmithText
             "refusal.has-new-set" => "gets a new set today",
             _ => "tired until next turn",
         };
-        string way = unit.GripFor(faction, squad.Kit) is { } usual && offer.Refusal is null ? $"\n{KitText.NameOf(grip ?? usual).ToLowerInvariant()}, any weapon" : string.Empty;
+        string way = unit.GripFor(faction, squad.Kit) is { } usual && offer.Refusal is null
+            ? $"\n{KitText.NameOf(grip ?? usual).ToLowerInvariant()}{(WeaponsOf(content, unit).Length > 1 ? ", weapon by lot" : string.Empty)}" : string.Empty;
         return $"{unit.Name}, level {squad.Level}\n{change}{way}";
     }
 
@@ -57,10 +58,14 @@ internal static class SmithText
 
         Kit then = new(Math.Max(craft, squad.Kit?.Craft ?? 0), Grip: grip ?? unit.GripFor(faction, squad.Kit));
         string change = KitText.Changes(content, unit, faction, squad.Kit, then);
-        WeaponShape[] weapons = [.. content.FamiliesOf(unit).SelectMany(family => family)];
+        WeaponShape[] weapons = WeaponsOf(content, unit);
         return $"{now}\nChange: {(change.Length > 0 ? change : "as strong as before")}"
             + (then.Grip is not null && weapons.Length > 1 ? $"\nWhich weapons they get is drawn by lot, from {EffectText.Listed([.. weapons.Select(KitText.Several)])}. All are equally good." : string.Empty);
     }
+
+    /// <summary>What a squad looks like in the window: with what it carries, but in the way to fight that the player has chosen for the infantry.</summary>
+    public static Kit? KitFor(GameContent content, SmithOffer offer, Grip? grip) =>
+        grip is not null && offer.Refusal is null && content.Units[offer.Squad.Unit].Arms is { Hands: true } ? (offer.Squad.Kit ?? new Kit(0)) with { Grip = grip } : offer.Squad.Kit;
 
     /// <summary>What the smiths have made, for the line at the top.</summary>
     public static string Tell(GameContent content, FactionDef faction, IReadOnlyList<(Squad Squad, Kit Kit)> equipped)
@@ -76,4 +81,7 @@ internal static class SmithText
         return equipped.All(squad => squad.Kit.Craft == best) ? $"{equipped.Count} squads have {KitText.Made(best)} weapons and armour now, +{best}."
             : $"{equipped.Count} squads have better weapons and armour now, up to +{best}.";
     }
+
+    /// <summary>All weapons that the smiths can draw for a squad. None if it keeps the kind that it has.</summary>
+    private static WeaponShape[] WeaponsOf(GameContent content, UnitDef unit) => [.. content.FamiliesOf(unit).SelectMany(family => family)];
 }

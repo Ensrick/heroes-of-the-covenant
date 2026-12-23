@@ -165,7 +165,7 @@ internal static class EffectText
             TravellerKind.Merchant => $"A merchant stays until turn {traveller.Until - 1}, with " + Listed(
             [
                 .. traveller.Artifact is { } artifact ? (string[])[$"the {content.Artifacts[artifact].Name}"] : [],
-                .. traveller.Sets.Count > 0 ? (string[])["weapons and armour"] : [],
+                .. traveller.Sets.Count > 0 ? (string[])["better weapons"] : [],
                 "better trade",
             ]) + ".",
             _ => string.Empty,
