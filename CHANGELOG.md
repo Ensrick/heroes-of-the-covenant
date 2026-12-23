@@ -215,6 +215,11 @@ and maps carry their own format versions.
   find no room in a fight walk around those who fight, or wait behind them, and no longer stand inside of each other.
 - Four spells fit their mana better: Grave Hands does 15% more damage, Smite and Wild Bolt 9% more, and Boulder 15% less.
 - Celtic troops do 5% more damage instead of 6%, so that no culture is better than the others.
+- Every building takes turns: small upgrades 1 or 2, the first of a district 3 to 5, large upgrades 6, and the last of
+  every branch 8 to 10. You pay when one begins, and can have as many under way as you have the gold for, in towns and
+  villages. Before, a place built one thing per turn, and it stood at once. A village takes 12 turns to become a town.
+- Computer players count the turns until something stands, have several buildings under way, and keep enough gold for
+  food meanwhile. Once their army is large, they build what pays later, too.
 
 ### Added
 
@@ -449,3 +454,6 @@ and maps carry their own format versions.
   25 gold a step. The window says who in the army there would take them.
 - A button at the upper right opens the menu with saving, options and help. A ring on the map marks the place of which
   an explanation speaks.
+- Everything that is being built says how long it still takes: in the town, in its picture, and in the list on the map for
+  all your places. The news say when it stands, and a click on them leads there. Another click on a building under way
+  calls it off. In the same turn all of the gold comes back, and later half of it.

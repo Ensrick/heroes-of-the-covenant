@@ -59,7 +59,7 @@ The numbers are in `trade` of `content/base/rules.json`.
   building of the brewing, smithing or temple district each of them makes 2 units per turn, and 1 more with each of the
   two others. The treasury does the same for gold. In provisions it is twice as much food, because food is worth half as
   much. So a counting house pays for itself in 8 turns with 5 followers who had nothing to do before, and in 2 turns
-  with 25. Goods take longer once there is more of them than the realm needs.
+  with 25, once the 3 turns until it stands are over. Goods take longer once there is more of them than the realm needs.
 - A place makes what the table says without anybody working there. That lasts until all raw goods come from
   [hamlets](#hamlets). The villages already make less of their own good than before there were any.
 - In random worlds every player finds one village of each kind.

@@ -124,21 +124,22 @@ A little later the designer added:
 
 **Provisional**
 
-- A building is paid for when it begins. One that takes 3 turns stands when the third turn after that begins, right after
-  the places of its owner have paid. From then on it does whatever it does: followers come to work in it, troops can join,
-  there is room for guards, casters have its mana, smiths work, and the picture shows it. Nothing of that comes sooner,
-  and nobody walks to a workplace that is not there yet.
+- A building is paid for when it begins. One that takes 3 turns stands when the third turn after that begins, right
+  after the places of its owner have paid. From then on it does whatever it does: followers come to work in it, troops
+  can join, there is room for guards, casters have its mana, smiths work, and the picture shows it. Nothing of that
+  comes sooner, and nobody walks to a workplace that is not there yet.
 - What extends another building can begin only when that one stands.
 - Whoever takes a place gets what is being built there, and it goes on. Nobody else can see it from outside.
-- A building can be called off. In the turn in which it began all of the gold comes back, and later
-  50% of it. Whoever took the place and did not pay for it gets nothing.
+- A building can be called off. In the turn in which it began all of the gold comes back, and later 50% of it. Whoever
+  took the place and did not pay for it gets nothing.
 - Villages follow the same rules. The step from a village to a town takes 12 turns, longer than any building, because it
   is the largest thing that can be built so far. Until then the village goes on as it is.
 - An upgrade that costs at least twice as much as what it extends never takes fewer turns than that. The game refuses
   content in which one does, or in which something takes no turns or more than 20.
 - Every card says how many turns a building takes beside its price, like "75 gold, 3 turns", also the card of one that
   still waits for another. While it is being built, its card, a small sign on its plot and a line below the name of the
-  town say how long it still takes. One more click on it asks whether to call it off.
+  town say how long it still takes. One more click on it asks whether to call it off. Whoever waits for it says on their
+  card in how many turns they can join.
 - The list at the left of the map has a line for every place where something is being built, with all of it and when it
   stands. When something is finished, the news of the turn says so, and a click leads to it.
 - That list only asks the player to build where nothing is under way and there is gold for something. A right-click puts
@@ -221,13 +222,13 @@ workers. The computer lets none of its villages grow.
 
 **Provisional**
 
-- A village can build the first building of every industry and nothing else. It has no guilds, so it still
-  recruits whom the guilds of the realm train.
+- A village can build the first building of every industry and nothing else. It has no guilds, so it still recruits whom
+  the guilds of the realm train.
 - Followers who work in a village stay there. All others leave for a town as before, unless the player lets the village
   grow. Then nobody leaves it by themselves, and the player can send more people there.
-- The step counts those who live there and uses up nobody. It costs 1,000 gold and [takes 12 turns](#building-takes-time).
-  All buildings stay. What the village made by itself ends, and the town makes what every town does: a crystal
-  village that grows brings no crystal of its own any more. The button says what changes.
+- The step counts those who live there and uses up nobody. It costs 1,000 gold and [takes 12
+  turns](#building-takes-time). All buildings stay. What the village made by itself ends, and the town makes what every
+  town does: a crystal village that grows brings no crystal of its own any more. The button says what changes.
 - The new town belongs to the people of the player who let it grow, and [keeps them](#captured-towns) whoever takes it. It
   has no guilds yet. So it recruits nobody until it has built one, although the village did.
 - New followers only come to villages. Whoever turns their last village into a town gets nobody any more.
@@ -267,8 +268,7 @@ workers. The computer lets none of its villages grow.
 - Each building has a tier of its own. A town can buy anything up to the highest tier that it has room for, in any order,
   unless the building extends another one. That one belongs to the same district and has a lower tier.
 - A town buys as many buildings at once as there is gold for, and [each takes its time](#building-takes-time). Each one
-  stands only once in a town. Nothing
-  destroys it: whoever takes the town gets its buildings too.
+  stands only once in a town. Nothing destroys it: whoever takes the town gets its buildings too.
 - Capitals and smaller towns begin with barracks and an archery range. That stands in for the basic districts of the
   [usual start](starts.md) until starts can be chosen.
 - What helps the whole realm counts once, however many towns have it: mana, spells, and what villages and temples
