@@ -116,7 +116,7 @@
     "ranged": null,
     "charge": {
       "runUp": 4000,
-      "impact": 525
+      "impact": 545
     },
     "speed": 3300,
     "radius": 500,

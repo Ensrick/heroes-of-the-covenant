@@ -117,7 +117,7 @@
     "ranged": null,
     "charge": {
       "runUp": 3500,
-      "impact": 300
+      "impact": 310
     },
     "speed": 3400,
     "radius": 500,
@@ -159,7 +159,7 @@
     },
     "charge": {
       "runUp": 3500,
-      "impact": 225
+      "impact": 235
     },
     "speed": 3300,
     "radius": 500,
@@ -192,7 +192,7 @@
     "ranged": null,
     "charge": {
       "runUp": 5500,
-      "impact": 960
+      "impact": 995
     },
     "speed": 2800,
     "radius": 500,

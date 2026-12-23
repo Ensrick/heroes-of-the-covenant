@@ -234,7 +234,7 @@
     "glyph": "Un",
     "charge": {
       "runUp": 4500,
-      "impact": 1050
+      "impact": 1090
     },
     "follows": [
       {
@@ -264,7 +264,7 @@
     "ranged": null,
     "charge": {
       "runUp": 3500,
-      "impact": 570
+      "impact": 590
     },
     "speed": 2900,
     "radius": 450,
@@ -478,7 +478,7 @@
     },
     "charge": {
       "runUp": 5000,
-      "impact": 600
+      "impact": 620
     },
     "speed": 3000,
     "radius": 500,
@@ -517,7 +517,7 @@
     "ranged": null,
     "charge": {
       "runUp": 3500,
-      "impact": 930
+      "impact": 965
     },
     "speed": 3600,
     "radius": 500,
@@ -565,7 +565,7 @@
     },
     "charge": {
       "runUp": 3500,
-      "impact": 225
+      "impact": 235
     },
     "speed": 3500,
     "radius": 500,
