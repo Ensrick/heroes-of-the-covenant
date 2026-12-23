@@ -38,7 +38,7 @@ public partial class Main
     }
 
     /// <summary>How strong those are who are left of one side after a battle, or null when nobody is, or when the player does not see all of them any more.</summary>
-    private int? StrengthNow(Fighters side, IReadOnlyDictionary<int, SquadLeft> left)
+    private int? StrengthNow(Fighters side, Dictionary<int, SquadLeft> left)
     {
         HashSet<int> alive = [.. side.Squads.Select(fighter => fighter.Before.Squad).Where(squad => left[squad].Figures > 0)];
         CampaignState state = _session.View.State;

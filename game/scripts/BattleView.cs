@@ -871,7 +871,7 @@ public partial class BattleView : Node2D
         float wide = 34;
         Vector2 at = Ground.ToView(actor.At.X, actor.At.Y, FigureModel.HeightOf(actor.Look) + 0.12f) - new Vector2(wide / 2, 0);
         _brush.Bar(new Rect2(at - new Vector2(1, 1), new Vector2(wide + 2, 6)), new Color(Colors.Black, Fading));
-        _brush.Bar(new Rect2(at, new Vector2(wide * health, 4)), new Color(health > 0.5f ? Colors.LimeGreen : health > 0.25f ? Colors.Orange : Colors.Red, Fading));
+        _brush.Bar(new Rect2(at, new Vector2(SquadCard.FilledOf(wide, health), 4)), new Color(health > 0.5f ? Colors.LimeGreen : health > 0.25f ? Colors.Orange : Colors.Red, Fading));
     }
 
     /// <summary>Text and signs that are as large at every distance.</summary>
