@@ -8,6 +8,9 @@ namespace Covenant.Game;
 /// <summary>Says in words what champions know, and what they could learn next.</summary>
 internal static class SkillText
 {
+    /// <summary>What a skill says that only counts for squads of a kind that the army does not have.</summary>
+    private const string Nobody = "for nobody in this army";
+
     /// <summary>Like "Archery 2, Logistics 1". Empty when nobody among them knows anything.</summary>
     public static string Listed(CampaignView campaign, IReadOnlyCollection<Squad> squads) =>
         string.Join(", ", campaign.SkillsOf(squads).Select(known => $"{known.Skill.Name} {known.Rank}"));
@@ -31,8 +34,10 @@ internal static class SkillText
     /// The next rank of a skill, as it stands on a button: its name, what it adds, and for whom or instead of what. If somebody
     /// else in the army knows as much already, it says that instead, because the army would gain nothing.
     /// </summary>
-    public static string Offer(CampaignView campaign, Army army, Squad champion, SkillDef skill)
+    /// <param name="helps">Whether anybody in this army would gain something now.</param>
+    public static string Offer(CampaignView campaign, Army army, Squad champion, SkillDef skill, out bool helps)
     {
+        helps = false;
         GameContent content = campaign.Content;
         int rank = campaign.RankOf(champion, skill.Id);
         string own = champion.Specialization == skill.Id ? " (specialization)" : string.Empty;
@@ -57,6 +62,7 @@ internal static class SkillText
         ];
         Squad? other = army.Squads.Find(squad => squad.Id != champion.Id && campaign.RankOf(squad, skill.Id) > rank);
         (string Effect, string Compared)[] effects = [.. all.Where(effect => effect.IsPresent && !(effect.IsForArmy && other is not null)).Select(effect => (effect.Effect, effect.Compared))];
+        helps = effects.Any(effect => effect.Compared != Nobody);
         string[] lines = effects.Length switch
         {
             0 => ["nothing new for this army", $"the {content.Units[other!.Unit].Name} here knows it already"],
@@ -73,7 +79,7 @@ internal static class SkillText
                 (skill.Shoots is null || skill.Shoots == content.Units[squad.Unit].Ranged is not null)
                 && (change != new SquadChange(Armour: change.Armour)
                     || content.Units[squad.Unit].Armour + campaign.ChangesFor(squad, benefits, army.Owner).Sum(known => known.Armour) < Combat.MostArmour));
-            return helped == 0 ? "for nobody in this army"
+            return helped == 0 ? Nobody
                 : skill.Shoots is not { } shoots ? "for the whole army"
                 : $"for {helped} of {army.Squads.Count} squads, which {(shoots ? "can" : "cannot")} shoot";
         }

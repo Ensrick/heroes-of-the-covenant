@@ -45,7 +45,7 @@ internal sealed partial class SmokeTest
         await ClickOnPlus(squads.IndexOf(lord));
         Check(IsAskedAbout("Captain, level 3") && CardOf(lord).ButtonPressed, "the plus on a card asks what the champion shall learn, and nobody stays behind for it");
         ChoiceButton[] offered = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>()];
-        Check(offered.Length == session.Content.Skills.Count && offered.All(button => button.State == ChoiceState.Now && button.LeastWidth <= button.Size.X), "every skill is there to choose, and its words fit");
+        Check(offered.Length == session.Content.Skills.Count && offered.All(button => !button.Disabled && button.LeastWidth <= button.Size.X), "every skill is there to choose, and its words fit");
         await Photograph(pictures + "choose-skill");
         await Choose("Later");
         Check(!main.Dialog.Visible && session.View.ChoicesLeft(lord) == 2 && main.TurnList.Rows.Any(row => row.Text == Both), "whoever puts it off keeps the choice");
@@ -55,6 +55,7 @@ internal sealed partial class SmokeTest
         Check(lord.Skills is ["base:archery"] && IsAskedAbout("Captain, level 3") && ButtonsNamed("Archery 2").Any(), "after one choice the next one follows");
         await Choose("Logistics 2 (specialization)");
         Check(IsAskedAbout("Mage, level 2") && ButtonNamed("Archery 1").Text.EndsWith("the Captain here knows it already", StringComparison.Ordinal), $"the next champion follows, and reads what the army would not gain, not \"{ButtonNamed("Archery 1").Text}\"");
+        Check(ButtonNamed("Archery 1") is ChoiceButton { State: ChoiceState.NotNow, Disabled: false } && ButtonNamed("Protection 1") is ChoiceButton { State: ChoiceState.Now }, "what brings the army nothing is less bright, and can still be chosen");
         await Photograph(pictures + "choose-second-skill");
 
         // A pack can bring a skill that helps the champion alone in another way. Then it does not matter who else knows it.
@@ -62,8 +63,8 @@ internal sealed partial class SmokeTest
         CampaignView other = new(session.Content with { Skills = new[] { calm }.ToFrozenDictionary(skill => skill.Id) }, session.View.Map, session.View.State);
         List<Squad> two = [Squad.Fresh(other.Content, 1, "base:captain", level: 2), Squad.Fresh(other.Content, 2, "base:mage", level: 2)];
         two[0].Skills.Add(calm.Id);
-        string offer = SkillText.Offer(other, new Army { Id = 0, Owner = session.HumanPlayer, Position = default, Squads = two }, two[1], calm);
-        Check(offer == "Calm 1\n+30 mana\nfor the Mage alone", $"mana is for whoever learns it, not \"{offer}\"");
+        string offer = SkillText.Offer(other, new Army { Id = 0, Owner = session.HumanPlayer, Position = default, Squads = two }, two[1], calm, out bool helps);
+        Check(helps && offer == "Calm 1\n+30 mana\nfor the Mage alone", $"mana is for whoever learns it, not \"{offer}\"");
         await Press(Key.Escape);
         Check(main.Message == "Your Captain knows Logistics 2 now.", $"the top line says what has been learned, not \"{main.Message}\"");
         const string Best = "Skills: Archery 1, Healing 1, Logistics 2";
