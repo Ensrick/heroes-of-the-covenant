@@ -23,7 +23,7 @@
   {
     "id": "base:logistics",
     "name": "Logistics",
-    "march": 100
+    "march": 50
   },
   {
     "id": "base:protection",

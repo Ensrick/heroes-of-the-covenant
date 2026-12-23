@@ -316,8 +316,8 @@ internal static class EffectText
         [
             (benefit.Army is not null, benefit.Shoots is { } shoots ? $"squads that {(shoots ? "can" : "cannot")} shoot {Does(army)}" : $"{Describe(army)} for the whole army"),
             (benefit.Bearer is not null, Describe(SquadChange.Sum(Enumerable.Repeat(benefit.Bearer ?? new SquadChange(), ranks))) + bearer),
-            (benefit.March > 0, $"the army goes {Tiles(ranks * benefit.March)} tiles farther"),
-            (benefit.Sight > 0, $"the army sees {Tiles(ranks * benefit.Sight)} tiles farther"),
+            (benefit.March > 0, $"the army goes {Farther(ranks * benefit.March)}"),
+            (benefit.Sight > 0, $"the army sees {Farther(ranks * benefit.Sight)}"),
             (benefit.Healing > 0, $"the army heals {ranks * benefit.Healing / 100}% more per turn"),
             (benefit.Mana > 0, $"+{ranks * benefit.Mana} mana"),
             (benefit.Loot > 0, $"finds {ranks * benefit.Loot / 100}% more gold in places that it takes"),
@@ -362,6 +362,12 @@ internal static class EffectText
 
     /// <summary>Tiles on the battlefield and seconds are counted in thousandths.</summary>
     private static string Tenths(int thousandths) => Number(thousandths / 1000f);
+
+    /// <summary>Like "4 tiles farther".</summary>
+    /// <param name="isMore">If it comes on top of something, like "another tile farther".</param>
+    public static string Farther(int points, bool isMore = false) => points == Torus.StraightStep
+        ? $"{(isMore ? "another" : "1")} tile farther"
+        : $"{(isMore ? "another " : string.Empty)}{Tiles(points)} tiles farther";
 
     /// <summary>So many tiles of open ground on the world map.</summary>
     private static string Tiles(int points) => Number((float)points / Torus.StraightStep);
