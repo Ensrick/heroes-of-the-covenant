@@ -18,12 +18,44 @@ what is there. It cannot contain code.
 
    An id is the name of the pack, a colon and a name, all in lower case. Files in the folders `units` and `maps` may have
    any name, but maps end with `.map.json`.
-3. To change something that exists, copy its whole record and keep the id, like `base:archer`. The last pack with an id
-   wins. `rules.json` holds the numbers of the game itself, and a pack can only replace all of it.
+3. To change something that exists, keep its id, like `base:archer`, and write what is different as in
+   [Like another one](#like-another-one). The last pack with an id wins. `rules.json` holds the numbers of the game
+   itself, and a pack can only replace all of it.
 4. Check the pack: `dotnet run --project src/Covenant.Cli -c Release -- validate` names every mistake. `balance` shows
    what your units and spells are worth, and `campaigns` lets the computer play with them.
 5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
    names.
+
+### Like another one
+
+A record with `like` is the same as another one except for what it writes itself. This file in `units` adds a boar that
+is harder to kill:
+
+```json
+[{
+  "id": "marsh:reed-boar", "like": "base:boar", "name": "Reed Boar", "glyph": "Rb", "price": 230, "health": 3500,
+  "melee": { "attack": 210 }, "look": { "skin": "4a5a3c" }
+}]
+```
+
+It strikes as often as the boar of the open set, eats as much and is as fast. If those numbers change one day, its own
+change with them. With the id of an existing record, `like` changes that one and keeps the rest. This `places.json` lets
+the new boars live in boar woods, too:
+
+```json
+[{ "id": "base:boar-wood", "like": "base:boar-wood", "otherGuards": ["...", [{ "unit": "marsh:reed-boar" }]] }]
+```
+
+- It works in every file whose records have an id, except for maps. The model comes from the open set, from a pack
+  before yours or from further up in your own, and it can be like another one itself. The version of a troop that a race
+  has, like `base:dwarf-light-infantry`, cannot be a model.
+- What is in braces comes together field by field, like `melee` above. A list takes the place of the whole other list.
+  If its first entry is `"..."`, it keeps the entries of the model and adds yours at the end.
+- `null` takes a field away, so that it is as usual: `"needs": null` for somebody who needs nothing. Something that
+  always has to be written, like `ranged`, is `null` then, as for all who do not shoot.
+- A new unit never takes over who can recruit it, which is `follows`, `building`, `district`, `mercenary` and
+  `conventional`. Write what you want of that. It also needs a `glyph` of its own.
+- `validate` prints what each new record keeps, so you can see if you have forgotten something, like a name.
 
 ### What champions can learn
 
@@ -183,8 +215,8 @@ A spell names every faith that knows it, in `spells.json`:
 - `target` is `foe` or `friend`. With a `radius` it also reaches all others of that side who are this close to the
   target.
 - `damage` and `healing` work at once, and `change` for `durationMs`. A spell can do several of them.
-- A new faith knows nothing until spells name it. To let it have a spell that exists, copy the whole record of the
-  spell, keep its id, and add your faith to the list.
+- A new faith knows nothing until spells name it. This lets it have a spell that exists:
+  `{ "id": "base:frost", "like": "base:frost", "faiths": ["...", "marsh:mist"] }`.
 
 `spells 800 marsh:bog` shows what a cast of it is worth, which should be its mana. With the id of a faith it shows what
 all of its spells are worth together.

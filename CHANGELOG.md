@@ -509,3 +509,5 @@ and maps carry their own format versions.
   number on the cards of squads shows it. One in four sets out of lairs and from merchants is consecrated as well.
 - A report measures how fast armies of all sizes gain levels, alone in the wilderness and in whole games, and whether any
   trick is faster.
+- A record of a pack can be like another one with `like`, and then it only writes what is different: a new creature that
+  is a stronger boar, or a lair of the open set with one more group of guards. `validate` prints what each new one keeps.

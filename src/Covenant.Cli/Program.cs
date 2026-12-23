@@ -121,8 +121,13 @@ static IReadOnlyList<string> OrAll(params string[] packs) => packs.Length > 0 ? 
 
 static int Validate(IReadOnlyList<string> packs)
 {
-    GameContent content = ContentLoader.Load(packs);
+    GameContent content = ContentLoader.Load(packs, out IReadOnlyList<string> kept);
     int maps = MapFile.LoadAll(content, packs).Count;
+    foreach (string line in kept)
+    {
+        Console.WriteLine(line);
+    }
+
     Console.WriteLine($"OK: {content.ReadyMadeFactions().Count} ready-made factions, {content.Units.Count} units, {content.Terrains.Count} terrains, {maps} maps.");
     return 0;
 }
