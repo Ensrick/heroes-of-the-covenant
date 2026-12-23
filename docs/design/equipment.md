@@ -1,7 +1,8 @@
 # Equipment
 
 What the squads of the nine [troop types](factions.md#troops) carry, how it gets better, and what the temple adds to
-it. The choice between a shield and both hands is built, and everybody can see it. Better weapons are not built yet. How
+it. The choice between a shield and both hands is built, and everybody can see it. Of better weapons, there are
+[sets that lie in lairs](#sets-from-lairs). Craftsmanship, merchants with sets and the temple are not built yet. How
 weapons and armour look is left to the art of the finished game, and until then the game draws them itself.
 
 ## Shields or both hands
@@ -78,7 +79,7 @@ weapons and armour look is left to the art of the finished game, and until then 
 
 ## Better weapons
 
-**Decided, not built yet**
+**Decided.** Of this, only loot is built, without enchantments.
 
 - **Craftsmanship** makes weapons better. First the squad chooses between a shield and both hands, then one family that
   its race may use is drawn for it. The look of its weapons may change, but its role, its throwing and what the temple
@@ -108,3 +109,38 @@ weapons and armour look is left to the art of the finished game, and until then 
 - How long a squad has to wait between two upgrades, and where craftsmanship is bought.
 - If a squad whose weapons are better made than a set of loot can take over the enchantment alone.
 - If both throws and blows get the bonus of consecration, and what armour does against its magic.
+
+### Sets from lairs
+
+**Provisional**
+
+- Weapons and armour are plain, or +1, +2 or +3 for a whole squad: well made, finely made and masterly made. Each step
+  gives 5% more damage and 5 more armour. So heavy infantry still has more armour than anybody else with the same step.
+- Whoever beats the creatures of a lair can find such a set. The more dangerous the lair, the better it is:
+
+| Tier of the lair | How often there is a set | How good it is |
+|---|---|---|
+| 1 | in one of three | +1 |
+| 2 | in one of three | +1 or +2 |
+| 3 | in one of two | +2 |
+| 4 | always | +3 |
+
+- None lies where there is an artifact or a [captive](world.md#captives). Nobody knows of it before, neither the player
+  nor the computer. What it is depends on the lair and on the creatures that moved in, so waiting or loading a saved
+  game changes nothing.
+- One squad of the army that has won takes the set, by itself: whoever gains the most by it. Those who would have to
+  change between a shield and both hands for it come last, because their faction has chosen how they fight. The player
+  can give the set to another squad of the same army with one click, in the window after the battle or later from the
+  list at the left. If two squads have found something in the same turn, they swap.
+- They put the set on when the turn ends, and it stays with them until they fall. What they wore before is gone, and no
+  part of an army has to be managed. If nobody would be better off with a set, nobody hears of it.
+- If a squad falls before it has put on its new set, somebody else in the army takes it.
+- Infantry gets the weapons of the set, or the nearest ones that its race and its type can use, and the shields or the
+  great weapons that belong to them. Everybody else with a set keeps the look of what they had.
+- Goblins, bandits, outlaw archers and wolf riders are people and take sets like the nine types. Champions do not, and
+  neither do creatures or the dead.
+- Everybody who sees an army sees what its squads wear: "+2" on their cards, gilt edges on weapons and shields from +2
+  on, and with +3 a gilt helmet as well. Only its owner knows of a set that nobody has put on yet.
+- The [strength](balance.md#strength) of an army counts what it wears. The experience that others get for beating it does
+  not.
+- The numbers are `step`, `best` and `sets` under `equipment` in `content/base/rules.json`.

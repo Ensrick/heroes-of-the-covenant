@@ -208,6 +208,30 @@ worth the same. The balance report measures how much gold the infantry is worth 
   with 15% it is 1.2%, and with 17% still 0.9%, from 4,800 battles each. So there is no reason to change the 15%.
 - The computer does not choose. A rival has whichever way to fight somebody picked for it, or chance.
 
+## Better weapons
+
+[Sets from lairs](equipment.md#sets-from-lairs) give 5% more damage and 5 more armour with every step. The balance report
+lets whole armies in which everybody has the same step fight armies with plain weapons, 800 battles each. The strength
+of an army counts half of what is added to the damage, and half of how much longer somebody lives with the armour:
+
+| Everybody has | Better in battle | Counts for the strength |
+|---|---|---|
+| +1 | 5.8% | 4.6% |
+| +2 | 9.3% | 9.1% |
+| +3 | 11.4% | 13.7% |
+
+CI fails when the two are more than 3% apart.
+
+In campaigns one player finds 1.3 sets by turn 20 on First Steps and 1.7 in random worlds, and 1.5 and 1.9 in a whole
+game, from 200 games each. They are good to have and decide no games:
+
+- A player who never finds any wins 96 and loses 84 of 200 games against one who finds 2.0. That is chance.
+- With sets, Order wins 99 and Chaos 79 of 200 games on First Steps, and without any it is 103 and 77. In random worlds
+  it is 101 and 72 with them, and 102 and 71 without. The middle of the games ends on the same turn, give or take one.
+
+The computer takes a set as it comes, like a player who changes nothing. It does not look for lairs because of them,
+since nobody knows where they are.
+
 ## Spells
 
 The mana of a spell is the gold that one cast of it is worth. The same report measures it: two equal armies fight, and
@@ -316,9 +340,9 @@ that seems to come from the longer march, which ends games sooner.
 
 ## Strength
 
-The strength of an army is the price of its squads, raised by their level as in battle and lowered by their wounds, and
-what the mana that they have left and the artifacts of their champions add to that. The computer decides by it, and the
-player sees it before a battle. **Provisional**:
+The strength of an army is the price of its squads, raised by their level and by [better weapons](#better-weapons) as in
+battle and lowered by their wounds, and what the mana that they have left and the artifacts of their champions add to
+that. The computer decides by it, and the player sees it before a battle. **Provisional**:
 
 - Every point of mana counts 0.7 gold, and more with the level of its caster, because spells grow with it. So all the
   mana of a champion of level 1 counts 84, about as much as another squad of light infantry, and with the library, the

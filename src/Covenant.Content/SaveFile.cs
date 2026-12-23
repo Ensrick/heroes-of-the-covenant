@@ -269,10 +269,20 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             {
                 yield return $"squad {squad.Id} has skills, and only champions learn any.";
             }
+            else if (squad.Kit is { } kit && !IsWorn(kit, unit, campaign.Content))
+            {
+                yield return $"squad {squad.Id} carries weapons and armour that it cannot have.";
+            }
             else if (!IsAlive(squad, unit, campaign.Content.Rules))
             {
                 yield return $"squad {squad.Id} has an impossible level, size, health or mana.";
             }
+        }
+
+        if (state.Players.Index().Any(player => player.Item.NewSets.Exists(set => !IsMade(set.Set, campaign.Content)
+            || !state.Armies.Exists(army => army.Owner == player.Index && army.Squads.Exists(squad => squad.Id == set.Squad)))))
+        {
+            yield return "a player has found weapons and armour that cannot exist, or that nobody can put on.";
         }
 
         int[] ids = [.. state.Armies.Select(army => army.Id), .. squads.Select(squad => squad.Id)];
@@ -287,6 +297,13 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "the battle that is waiting has no attacker or no defender.";
         }
     }
+
+    /// <summary>Whether a kit is better than plain things, and as good as they can be made. Only the weapons of races are ever found.</summary>
+    private static bool IsMade(Kit kit, GameContent content) => kit.Craft >= 1 && kit.Craft <= content.Rules.Equipment.Best && kit.Weapon?.HasFamily() != false;
+
+    /// <summary>Not every pack has the same races and types. So a weapon that a squad could not take today is no reason to lose the game.</summary>
+    private static bool IsWorn(Kit kit, UnitDef unit, GameContent content) =>
+        IsMade(kit, content) && unit.Arms is { } arms && (arms.Hands || (kit.Weapon is null && kit.Grip is null));
 
     private static bool IsAlive(Squad squad, UnitDef unit, GameRules rules)
     {

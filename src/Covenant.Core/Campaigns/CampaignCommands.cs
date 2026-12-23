@@ -1,4 +1,5 @@
 using Covenant.Core.Battles;
+using Covenant.Core.Definitions;
 using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
@@ -89,6 +90,13 @@ public sealed record AssignWorkers(string Site, string District, int? Workers) :
 /// </summary>
 /// <param name="ByHand">Whether the player sends all of them on their own from now on.</param>
 public sealed record DirectFollowers(bool ByHand) : CampaignCommand;
+
+/// <summary>
+/// Gives weapons and armour that the player has found in this turn to another squad of the same army. Whoever has them when the
+/// turn ends puts them on. If the other one has found something as well, the two swap.
+/// </summary>
+/// <param name="From">Id of the squad that would put them on now.</param>
+public sealed record GiveSet(int From, int To) : CampaignCommand;
 
 public sealed record EndTurn : CampaignCommand;
 
@@ -202,6 +210,11 @@ public sealed record MercenaryHired(int Player, string Site, int Army, GridPoint
 /// <summary>Somebody whom the creatures of a lair held captive joins the player who has beaten them.</summary>
 /// <param name="Army">The army they belong to now, which may be new.</param>
 public sealed record CaptiveFreed(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit, int Level) : CampaignEvent;
+
+/// <summary>A player has found weapons and armour for a whole squad where creatures were beaten.</summary>
+/// <param name="Squad">Id of the squad that puts them on when the turn ends, unless the player gives them to another one.</param>
+/// <param name="Set">See <see cref="NewSet.Set"/>.</param>
+public sealed record SetFound(int Player, string Site, int Squad, Kit Set) : CampaignEvent;
 
 /// <summary>A player has bought the artifact of a merchant. Unless a champion has taken it at once, it lies at the place.</summary>
 public sealed record ArtifactBought(int Player, string Site, string Artifact) : CampaignEvent;

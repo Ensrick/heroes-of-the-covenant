@@ -23,6 +23,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     public Army? FindArmy(int id) => State.Armies.Find(army => army.Id == id);
 
+    /// <summary>A squad on the march. Those who guard a place are not among them.</summary>
+    public Squad? FindSquad(int id) => State.Armies.SelectMany(army => army.Squads).FirstOrDefault(squad => squad.Id == id);
+
     public Army? ArmyAt(GridPoint point) => State.Armies.Find(army => army.Position == point);
 
     public Site? SiteAt(GridPoint point) => State.Sites.Find(site => site.Position == point);
@@ -509,9 +512,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         squads.Sum(squad => Combat.StrengthOf(Content.Rules, Content.Units[squad.Unit], squad.Level, squad.FigureHealth.Sum()));
 
     /// <summary>
-    /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what the
-    /// mana that they have left and the artifacts of their champions add to that. Prices are measured in battles, so this tells
-    /// who should win.
+    /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what better
+    /// weapons and armour, the mana that they have left and the artifacts of their champions add to that. Prices are measured in
+    /// battles, so this tells who should win.
     /// </summary>
     public int StrengthOf(IReadOnlyCollection<Squad> squads) => StrengthWith(squads, squad => squad.Mana);
 
@@ -523,7 +526,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     private int StrengthWith(IReadOnlyCollection<Squad> squads, Func<Squad, int> manaOf)
     {
-        int strength = WorthLeftOf(squads)
+        int strength = WorthLeftOf(squads) + squads.Sum(StrengthOfKit)
             + squads.Sum(squad => Content.Units[squad.Unit] is { Mana: > 0 } unit ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
         foreach (Artifact artifact in State.Artifacts)
         {

@@ -159,8 +159,8 @@
   nobody but rangers is only seen from two tiles away.
 - You can send an army into unknown land. It looks for a way around whatever it discovers, as far as it can still walk
   that turn.
-- Nobody can tell from outside how much loot a lair holds, whether somebody is held captive there, or when it fills
-  again.
+- Nobody can tell from outside how much loot a lair holds, whether somebody is held captive there or better weapons lie
+  there, or when it fills again.
 - In a battle everyone sees everything.
 
 The numbers are in `content/base/rules.json` and `content/base/places.json`. They are movement points: a step on open
@@ -367,6 +367,7 @@ side wins clearly less often, so villages do matter.
 - Lairs stay for the whole game, and no new ones appear. Some are empty at first, so that there is not too much to fear.
 - Whoever beats the creatures in a lair gets its loot.
 - Now and then a hero or a squad joins as the reward of a lair, see [Captives](#captives).
+- Now and then there are better weapons and armour for a whole squad, see [Equipment](equipment.md#sets-from-lairs).
 - Creatures move into an empty lair on a random day. If an army of a player is there on that day, they stay away and try
   again on another one. Nobody has to wait there all the time, and owning a lair does not keep them out.
 - Creatures are weaker near the starts and stronger farther out. All who come later in the game are stronger, too.

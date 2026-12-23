@@ -145,6 +145,7 @@ static int Balance(IReadOnlyList<string> packs)
     CompareRaces(content, troops, edge, problems);
     ComparePeoples(content, troops, edge, problems);
     KitReport.Print(content, troops, edge, problems);
+    KitReport.PrintCraft(content, troops, edge, problems);
     new SpellReport(content, troops, edge).Print(SpellBattles, FaithBattles, [], problems);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
