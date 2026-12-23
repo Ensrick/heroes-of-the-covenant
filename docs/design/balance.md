@@ -294,22 +294,20 @@ every game, but not in the first turns. It does in 95 to 100 of 100, around turn
 
 Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
 times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
-the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wilderness-stays), the reports with 200
-games per row say:
+the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wilderness-stays), 200 games for each row
+of the first report and 100 for each of the second say:
 
-- Between equals, Order wins 170 of 400 games and Chaos 122, and 108 are still open on turn 60. In the rows with a
-  handicap, which both have in turn, Order wins 599 of 1,600 and Chaos 562, so Order is a little stronger at most. Half
-  of the games between equals end by turn 50 and 51.
-- The computer beats a rival who only ends the turn in 194 to 200 of 200 games.
-- A player with the income of the easy level wins 22 and loses 117, with that of the hard level 150 and 31, and with all
-  artifacts 175 and 13.
-- Whoever builds nothing new wins 92 and loses 71, so a computer gets less out of its buildings than they cost. Hardly
-  any single district is missed. Whoever leaves out the warriors' guild even wins 120 and loses 44.
-- Whoever begins with two buildings that belong together, and stays with them, wins 114 to 139 and loses 38 to 48,
+- Between equals, Order wins 208 of 400 games and Chaos 155, and 37 are still open on turn 60. In the rows in which the
+  villages of one side pay nothing, which both have in turn, Order wins 386 of 800 and Chaos 325. So Order is a little
+  stronger. Half of the games between equals end by turn 38 on First Steps and by turn 40 in random worlds.
+- The computer beats a rival who only ends the turn in 197 to 200 of 200 games.
+- A player with the income of the easy level wins 20 of 100 and loses 64, with that of the hard level 76 and 18, and with
+  all artifacts 85 and 13.
+- Whoever builds nothing new wins 44 and loses 48. Hardly any single district is missed, but whoever leaves out the
+  warriors' guild wins 60 and loses 35.
+- Whoever begins with two buildings that belong together, and stays with them, wins 58 to 69 and loses 26 to 35,
   whichever they are.
-- The last two points do not come from the guards. In 100 games for each row without that rule, with computers that
-  decided a little differently, it was 41 and 36 without new buildings, 59 and 31 without the warriors' guild, and 61 to
-  71 won and 19 to 24 lost with one branch only.
+- The last two points do not come from the guards. They were about the same before.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -409,12 +407,15 @@ Before, all guards stayed as they were on the first turn, and only newcomers in 
   dangerous places, two of them towns, so there are about two at most.
 - Something weaker is always there as well, above all hamlets, villages and lairs of the first tier. After 40 turns the
   strongest group in any of those is still worth no more than two thirds of the army that everybody begins with.
-- When they only grew after every 10 turns, there were 1.9 matches on turn 20 in random worlds instead of 2.7.
+- When they only grew after every 10 turns, there were fewer matches on turn 20 in random worlds, 1.9 instead of 2.7 with
+  the rivals of that time.
+- With room for three squads per tier instead of four, there are 2.7 and 2.2 matches on turns 30 and 40 in random worlds
+  instead of 3.0 and 3.5, and with two squads 2.2 and 1.8. When only levels grow, it is 1.2 and 0.8.
 - Computers still find as much to beat as before. That player takes 9, 4 and 1 places by force in the first three times
-  ten turns on First Steps, and 8, 5 and 2 in random worlds, with and without the rule.
-- Games do not take longer. In the report of [whole campaigns](#whole-campaigns), nobody had won by turn 60 in 604 of
-  the 2,000 games in which both sides play, and now in 547 of them. Each computer player recruits one or two squads more
-  in a game than before.
+  ten turns on First Steps, and 8, 5 and 2 in random worlds, with and without the rule. But they beat fewer dangerous
+  lairs, those of the third and fourth tier: both together 1.3 in a random game instead of 2.6. That hardly depends on
+  how many squads there is room for, with three per tier it is 1.4.
+- Games do not take longer. After turn 40, 176 of these 400 games still went on, and 188 without the rule.
 
 ## The computer player
 
@@ -554,7 +555,7 @@ that again when heroes learn skills.
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
   has not found them.
-- In 14 of 100 games between computer players on First Steps, and in 10 of 100 in random worlds, nobody has won by turn
+- In 17 of 200 games between computer players on First Steps, and in 20 of 200 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.
