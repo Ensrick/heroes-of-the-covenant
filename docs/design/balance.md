@@ -202,7 +202,8 @@ worth the same. The balance report measures how much gold the infantry is worth 
 - A whole army, drawn from all nine types, is 1.7% better if its infantry has shields. These numbers come from 800
   battles each. CI fails when it is more than 2%, or when troops with shields are worth 10% more or less than they cost.
 - In whole campaigns both are even. `peoples 400` lets Order and Chaos take turns in who has shields, because nobody can
-  meet their own people. Whoever has them wins 179 games and loses 185, and 36 stay open.
+  meet their own people. Whoever has them wins 179 games and loses 185, and 36 stay open. Before the last changes of
+  prices it was 753 and 717 in 1,600 games.
 - One point more or less damage changes little. With 13% less damage of blows an army behind shields is 1.6% better,
   with 15% it is 1.2%, and with 17% still 0.9%, from 4,800 battles each. So there is no reason to change the 15%.
 - The computer does not choose. A rival has whichever way to fight somebody picked for it, or chance.
