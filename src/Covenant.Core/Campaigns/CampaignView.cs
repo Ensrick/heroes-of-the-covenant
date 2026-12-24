@@ -509,8 +509,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>
     /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what better
-    /// weapons and armour, the mana that they have left, and the artifacts and skills of their champions add to that. Prices are
-    /// measured in battles, so this tells who should win.
+    /// weapons and armour, the faith that they carry in them, the mana that they have left, and the artifacts and skills of their
+    /// champions add to that. Prices are measured in battles, so this tells who should win.
     /// </summary>
     public int StrengthOf(IReadOnlyCollection<Squad> squads) => StrengthWith(squads, squad => squad.Mana);
 
@@ -527,7 +527,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         {
             UnitDef unit = Content.Units[squad.Unit];
             int worth = WorthLeftOf([squad]);
-            return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad)
+            return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad) + StrengthOfGift(squad, unit, worth)
                 + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
         });
 
@@ -542,13 +542,30 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         static bool IsCarried(IBenefit benefit) => benefit is ArtifactDef;
     }
 
-    /// <summary>Share of its experience that a squad keeps. A lord gets more than everybody else.</summary>
+    /// <summary>What a squad gains in battle by the elements that its race carries in it. Guards and bands that serve nobody have no faith, so they gain nothing.</summary>
+    /// <param name="worth">What it is worth with its wounds.</param>
+    private int StrengthOfGift(Squad squad, UnitDef unit, int worth)
+    {
+        return unit.Gift is { Worth: > 0 } gift && !IsOfNobody() ? FixedMath.ApplyBasisPoints(worth, gift.Worth) : 0;
+
+        // Whoever asks how strong somebody is does not say whom they serve. Only few races have something to look it up for.
+        bool IsOfNobody() => State.Sites.Exists(site => site.Owner == Player.Nobody && site.Guards.Exists(guard => guard.Id == squad.Id))
+            || State.Armies.Exists(army => army.Owner == Player.Nobody && army.Squads.Exists(other => other.Id == squad.Id));
+    }
+
+    /// <summary>
+    /// Share of its experience that a squad keeps. A lord gets more than everybody else, and other champions all of it. Only ordinary
+    /// squads depend on how many races their people are of, and on the pace of their own.
+    /// </summary>
     public int ExperienceShareOf(int owner, Squad squad) =>
         owner != Player.Nobody && squad.Id == State.Players[owner].Lord ? FixedMath.Whole + Content.Rules.Lord.Experience
             : Content.Units[squad.Unit].Role == UnitRole.Champion ? FixedMath.Whole
-            : ExperienceShareOf(owner);
+            : FixedMath.ApplyBasisPoints(ExperienceShareOf(owner), Content.LearningOf(Content.Units[squad.Unit]));
 
-    /// <summary>Share of their experience that a player's ordinary squads keep. The more races a faction mixes, the slower they learn.</summary>
+    /// <summary>
+    /// Share of their experience that a player's ordinary squads keep. The more races a faction mixes, the slower they learn. A race can
+    /// learn more slowly than that, see <see cref="GameContent.LearningOf"/>.
+    /// </summary>
     public int ExperienceShareOf(int owner) =>
         owner == Player.Nobody ? FixedMath.Whole : Content.Rules.ExperienceByRaces[State.Players[owner].Faction.RaceCount - 1];
 

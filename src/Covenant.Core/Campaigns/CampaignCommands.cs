@@ -173,7 +173,7 @@ public sealed record ArtifactTaken(int Player, string Artifact, int Squad) : Cam
 /// <param name="Defender">Player who was attacked, or <see cref="Player.Nobody"/>.</param>
 /// <param name="AttackerExperience">
 /// The share in the experience that each squad of the attacker had who was on the field, or 0 when none of them is left. Ordinary
-/// squads keep <see cref="CampaignView.ExperienceShareOf(int)"/> of it.
+/// squads keep <see cref="CampaignView.ExperienceShareOf(int, Squad)"/> of it.
 /// </param>
 /// <param name="Loot">Gold found by the attacker.</param>
 /// <param name="Left">What is left of every squad that fought, first of the attacker's. An army that got away is left too, but not guards who did.</param>
