@@ -174,6 +174,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FindASet(string.Empty);
         await EquipAnArmy(string.Empty);
         await ConsecrateAnArmy(string.Empty);
+        await HaveHealersHelp(string.Empty);
         await BuyASet(string.Empty);
         await SeeALairGrow();
         await SeeALairWithRoomForOne();
@@ -2217,6 +2218,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FindASet("large-");
         await EquipAnArmy("large-");
         await ConsecrateAnArmy("large-");
+        await HaveHealersHelp("large-");
         await BuyASet("large-");
         await DealOnTheRoad("large-");
         await WalkIntoBattle("large-world", LetNobodyBeHitEasily);

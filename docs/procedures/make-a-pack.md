@@ -145,6 +145,23 @@ place, `setPrice` what each step of one costs in gold, `blessingPrice` what each
 consecrated, and `setTurns` after how many turns they are one step better.
 Without `sets` they sell none.
 
+### Healers
+
+Healers work wherever a building has `healing` in its record in `buildings.json`: how much of its health they give an army
+that stands there, once in a turn, in basis points. With several such buildings in one town it adds up. `healers` in
+`rules.json` says what they ask:
+
+```json
+"healers": { "price": 1000, "perLevel": 100 }
+```
+
+`price` is what they ask for healing, in basis points of what the wounds are worth, and `perLevel` how much gold every
+level above the first adds to the price of a champion whom they bring back. The rest of that price is the one of the
+unit. Without `healers` the game takes the numbers above. Without a building that has `healing` nobody comes back. In
+`opponent`, `healAt` is how much of the worth of an army has to be lost to wounds before the computer has it healed, in
+basis points, `healersAfter` the least level of a fallen champion for whom it builds healers, and `heroPremium` how much
+it pays for one: at 10000 as much gold as their strength is worth, and at 15000 half as much again.
+
 ### How far things are
 
 Distances in the world are counted in movement points, and a step over open ground costs 50 of them. So a `march` of 650
@@ -211,9 +228,9 @@ place that has no room for what it needs. Two more things are refused:
 - A building without workers in a district whose `main` has none either, which is a guild, if it needs a building in which
   followers work. That also counts if something else would be enough, or if only something that it needs asks for it.
 - A building that does nothing, unless something that does something needs it. A building does something with
-  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `craft` or `blessing`, if a unit or a spell names it in
-  `building`, or with `training` if the building of any unit is in its district. `paths` alone are not enough as long as
-  nobody can learn that way.
+  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `craft`, `blessing` or `healing`, if a unit or a spell names it
+  in `building`, or with `training` if the building of any unit is in its district. `paths` alone are not enough as long
+  as nobody can learn that way.
 
 The guilds of the open set have a `main` since December 2026: `base:warriors-hall`, `base:thieves-hall` and
 `base:mages-tower`. Your pack does not have to change for that. A building that it adds to one of these guilds waits for
