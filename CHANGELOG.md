@@ -314,6 +314,8 @@ and maps carry their own format versions.
 - For packs: `crafts` in a building says how much better things of each kind are made there, instead of `craft`, and
   every kind has its own `price` under `steps` in `rules.json`, instead of one `stepPrice`. A pack with the older words
   is refused.
+- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since battles
+  have reserves, that player got them all the same.
 
 ### Added
 
@@ -649,3 +651,5 @@ and maps carry their own format versions.
   say what it makes better.
 - The reports about campaigns say which workshops players have when, what they are paid for, and how games go without each
   of them.
+- `covenant prices` tells what a unit gains by better weapons, armour, bows or arrows, like `bow=2`, and the reports about
+  campaigns can play with other numbers of the equipment, like `with:steps.bow.price=200`.

@@ -490,12 +490,12 @@ worth the same. The balance report measures how much gold the infantry is worth 
 
 ## Better weapons
 
-Better weapons, armour, bows and arrows count for the strength of an army by what they add to it. Whoever only rides
-does nothing with a better aim, and an archer little with a better knife. So each kind counts for the share of the
-damage that it betters, a charge, shots or blows, and half of all that is added to the damage counts, as before, and
-half of how much longer a squad lives with its armour. An archer counts as half to three quarters a shooter, because in
-a battle neither all of the time passes at a distance nor all of it hand to hand. That gives, in percent of what a squad
-is worth:
+Better weapons, armour, bows and arrows count for the strength of an army by what they add to it: half of all that is
+added to the damage, and half of how much longer a squad lives with its armour. Each kind only counts for the share of
+the damage that it betters. Whoever only rides does nothing with a better aim. Whoever has arrows for a whole battle
+does nearly all of the damage with them, so a better knife hardly counts there. Whoever charges or throws first strikes
+less of the time than others, and only gets half as much out of better blows. More range counts half as much as more
+damage, and more arrows only for those who would run out of them. That gives, in percent of what a squad is worth:
 
 | All steps together | Weaponsmith | Armourer | Bowyer | Fletcher | All four |
 |---|---|---|---|---|---|
@@ -509,23 +509,41 @@ is worth:
 | Armoured archers | 0, 0, 1 | 3, 7, 10 | 7, 14, 20 | 7, 13, 19 | 18, 35, 51 |
 | Rangers | 0, 0, 1 | 4, 8, 12 | 6, 10, 12 | 7, 13, 19 | 18, 32, 46 |
 
-These come from the formula and not from battles yet. Everything below was measured before there were
-[workshops](equipment.md#workshops), when one step of anything gave 5% more damage and 5 more armour, and is about what
-counted then.
+The formula comes from battles. For every type of troops, 1,600 of them say how much more it is worth in an army when it
+has two steps of one kind and nobody else has any. A few percent are luck:
 
-[Sets from lairs](equipment.md#sets-from-lairs) gave 5% more damage and 5 more armour with every step. The strength of an
-army counts half of what is added to the damage, and half of how much longer somebody lives with the armour. The balance
-report checks that in 800 battles each. It lets whole armies in which everybody has the same step fight armies with plain
-weapons, and then armies whose health and damage are higher by just what the strength counts:
+| +2 makes it worth more by | Weapons | Armour | Bows | Arrows |
+|---|---|---|---|---|
+| Light infantry | 11% | 7% | | |
+| Skirmishers | 6% | 9% | 7% | 9% |
+| Heavy infantry | 17% | 3% | | |
+| Light cavalry | 5% | 16% | | |
+| Mounted archers | 1% | 8% | 16% | 18% |
+| Heavy cavalry | 7% | 8% | | |
+| Archers | 0% | 9% | 12% | 13% |
+| Armoured archers | 2% | 4% | 17% | 21% |
+| Rangers | 1% | 7% | 10% | 15% |
+
+So a Weaponsmith is there for infantry, and archers have next to nothing of better weapons at their side. Before that the
+formula let a weapon count for twice as much and a bow for three quarters. The balance report found that. It lets whole
+armies in which everybody has the same step fight armies with plain things, in 800 battles each, and then armies whose
+health and damage are higher by just what the strength counts:
 
 | Everybody has | Counts for the strength | An army that much better leads by | They lead by |
 |---|---|---|---|
-| +1 | 4.6% | 6.0% | 6.0% |
-| +2 | 9.1% | 9.7% | 9.4% |
-| +3 | 13.7% | 11.7% | 11.6% |
+| weapons +1, +2, +3 | 2.7%, 5.2%, 7.7% | 3.6%, 6.6%, 8.6% | 3.4%, 6.1%, 7.8% |
+| armour | 4.1%, 8.0%, 11.7% | 5.5%, 8.8%, 11.0% | 5.4%, 8.9%, 11.0% |
+| bows | 3.3%, 6.2%, 8.7% | 4.7%, 7.6%, 9.3% | 4.2%, 6.7%, 8.2% |
+| arrows | 3.5%, 6.9%, 10.0% | 5.0%, 8.1%, 10.1% | 5.0%, 8.0%, 9.7% |
+| all of it | 13.8%, 26.9%, 39.8% | 11.8%, 15.5%, 17.7% | 11.7%, 15.5%, 17.7% |
 
 A lead is measured against that of an army that is 10% better, and grows ever more slowly, because a small edge wins most
 battles already. So only the last two columns can be compared. CI fails when they are more than 2% apart.
+
+@@CAMPAIGNS@@
+
+What follows was measured before there were workshops. One step of anything gave 5% more damage and 5 more armour then,
+so a set counted for a third of what it does now, and smiths of the smithing district made everything at once.
 
 In campaigns one player finds 1.3 sets by turn 20 on First Steps and 1.7 in random worlds, and 1.5 and 1.9 in a whole
 game, from 200 games each. Nobody wins more games because of them, as far as 200 games can tell. They would show a
