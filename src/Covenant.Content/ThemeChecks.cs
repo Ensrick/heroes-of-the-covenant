@@ -14,7 +14,7 @@ public static class ThemeChecks
     public static IReadOnlyList<string> Missing(GameContent content) =>
     [
         .. from place in content.Places.Values.OrderBy(place => place.Id, StringComparer.Ordinal)
-           from unit in place.Groups.Where(squads => squads.Count > 0).Select(squads => squads[0].Unit).Distinct()
+           from unit in place.Groups.Where(squads => squads.Count > 0).Select(squads => squads[0].Unit).Concat(place.Kind == PlaceKind.Town ? (place.Home ?? []).Take(1) : []).Distinct()
            from gap in GapsAt(content, place, unit)
            select gap,
         .. from unit in WhoCanJoin(content)

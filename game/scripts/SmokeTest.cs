@@ -85,6 +85,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         GD.Seed(1);
         Settings.BattleSpeed = Settings.FastestSpeed;
+        main.GetTree().ProcessFrame += WatchTheDead;
         Func<Task>[] parts = [PlayTheFirstTurns, PlayBattles, PlayWithPeopleAndHeroes, PlayToTheEnd];
         string? wanted = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(OfAPart, StringComparison.Ordinal))?[OfAPart.Length..];
         int[] numbers = [.. Enumerable.Range(1, parts.Length).Where(number => wanted is null || wanted == $"{number}/{parts.Length}")];
@@ -98,6 +99,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             }
 
             await parts[number - 1]();
+            CheckTheDead();
             GD.Print($"Part {number} of {parts.Length} took {(Time.GetTicksMsec() - start) / 1000} s.");
         }
     }
@@ -145,6 +147,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await SurroundAGiant();
         await LeadByHand();
         await WaitForNobody();
+        await AttackThoseWhoDefendTheirHomes(string.Empty);
         await AttackAndWin();
         await RecruitAndJoin();
         await BuildSeveralThings(string.Empty);
@@ -641,7 +644,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         CheckTheWindowBefore(state.Pending!);
         Site attacked = session.View.SiteAt(state.Pending!.Target)!;
         CheckWhereItIs($"Battle at the {attacked.Name}", attacked);
-        Check(WordsInDialog().Any(text => text.StartsWith($"Guards of the {attacked.Name}: strength ", StringComparison.Ordinal)), $"it says who defends the place, not \"{string.Join(" | ", WordsInDialog())}\"");
+        Check(WordsInDialog().Any(text => text.StartsWith($"Defenders of the {attacked.Name}: strength ", StringComparison.Ordinal)), $"it says who defends the place, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(SaidInDialog("If you retreat, your army stays where it is."), "the window before a battle says what a retreat means");
         CheckIsInSight(state.Pending!.Target, "the place that is attacked");
         int sharing = session.HumanArmies.Single().Squads.Count;
@@ -1016,10 +1019,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             temple.Owner = session.HumanPlayer;
             temple.Guards.Clear();
             player.Gold += 1000;
-            while (campaign.FreeRoomAt(capital) > 0)
-            {
-                capital.Guards.Add(Squad.Fresh(session.Content, campaign.State.TakeId(), capital.Guards[0].Unit, level: 1));
-            }
+            FillTheRoom(session, capital);
         });
         int followers = capital.Followers;
         UnitDef guard = campaign.GuardsOffered(capital, temple)[0];
@@ -1077,7 +1077,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Player player = campaign.State.Players[session.HumanPlayer];
         Site capital = session.HumanPlaces.Single();
         Army army = session.HumanArmies.Single();
-        Arrange(session, () => player.Gold += 1000);
+        Arrange(session, () =>
+        {
+            player.Gold += 1000;
+            FillTheRoom(session, capital);
+        });
         await LookAt(capital);
         await Choose("Enter town");
         Check(!ButtonsNamed("Recruit").Any() && !ButtonsNamed("Followers").Any(), "the town shows its people itself, without buttons that ask about them");
@@ -1335,7 +1339,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Arrange(session, () =>
         {
             (village.Owner, village.Followers, player.Gold) = (session.HumanPlayer, 14, 5000);
-            village.Guards.Clear();
+            LeaveUndefended(village);
         });
         await DoubleClickOn(village.Position);
         string grow = $"Grow: {ConstructionText.CostOf(growth.Price, growth.Turns)}";
@@ -1526,6 +1530,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         int arrives = session.View.WaysOf(session.HumanPlayer).Single().Arrives;
 
         // A squad of guards of the computer has fallen, and a follower comes to take its place when the others arrive.
+        FillTheRoom(session, theirs);
         Squad fallen = theirs.Guards[^1];
         Journey coming = new() { Owner = rival, Followers = 1, From = theirs.Id, To = theirs.Id, Arrives = arrives, Guard = fallen.Unit, Settles = true };
         Arrange(session, () =>
@@ -1614,8 +1619,16 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         main.StartSession(session);
         CampaignState state = session.Truth.State;
         GridPoint beside = StepsFrom(session.Truth, session.HumanArmies.Single().Position).First();
-        Squad[] trolls = [.. Enumerable.Range(0, 8).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:cave-troll", level: 5))];
-        Arrange(session, () => state.Armies.Add(new Army { Id = state.TakeId(), Owner = Player.Nobody, Position = beside, Squads = [.. trolls] }));
+
+        // Enough of them that they dare to attack a whole town with an army in it.
+        Army trolls = new() { Id = state.TakeId(), Owner = Player.Nobody, Position = beside, Squads = [] };
+        int needed = session.Truth.StrengthOf(session.Truth.DefendersAt(session.HumanArmies.Single().Position)) * 5 / 4;
+        while (session.Truth.StrengthOf(trolls.Squads) < needed)
+        {
+            trolls.Squads.Add(Squad.Fresh(session.Content, state.TakeId(), "base:cave-troll", level: 5));
+        }
+
+        Arrange(session, () => state.Armies.Add(trolls));
         await Photograph("creatures");
         await Press(Key.Enter);
         await WaitUntil(() => main.Dialog.Visible);
@@ -2436,7 +2449,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         GameContent content = ContentLoader.Load(open);
         GameSession first = NewGame("Order", content, MapFile.LoadAll(content, open)[0]);
         string leader = first.HumanArmies.Single().Squads.First(squad => first.Content.Units[squad.Unit].Role == UnitRole.Champion).Unit;
-        string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
+        string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Defenders()).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
         string painted = Path.Combine(folder, "painted");
         TestSheets.Paint(painted, units, free: [.. units.Where(unit => GameContent.HasChoice(first.Content.Units[unit]))]);
         GameSession.ContentFolder = folder;
@@ -2490,6 +2503,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.CurrentBattle is null);
         Check(!players.Any(player => player.IsDown), "whoever lay on the ground at the last blow has got up again");
         await Choose("Continue");
+        await LookBackAtTheDead(folder);
         Directory.Delete(folder, recursive: true);
 
         Task Watch(Func<bool> isDone, [CallerArgumentExpression(nameof(isDone))] string condition = "") => RunUntil(
@@ -2995,7 +3009,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         strong.Squads.Clear();
         strong.Squads.AddRange(rested);
         strong.Position = StepsFrom(session.Truth, weak.Position).First();
-        session.Truth.SiteAt(weak.Position)?.Guards.Clear();
+        if (session.Truth.SiteAt(weak.Position) is { } site)
+        {
+            LeaveUndefended(site);
+        }
     });
 
     /// <summary>Goes through the places of the player until this one is open.</summary>

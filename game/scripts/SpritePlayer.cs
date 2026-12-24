@@ -127,7 +127,7 @@ internal sealed class SpritePlayer : ISpriteState
     public bool IsDown => _downMs > 0;
 
     /// <summary>Whether a dead body has reached the ground.</summary>
-    public bool HasFallen => Motion.Action == SpriteAction.Die && Frame >= Motion.Contact;
+    public bool HasFallen => Motion.Action == SpriteAction.Die && Frame >= LandingOf(Motion);
 
     /// <summary>Which view shows somebody who looks there.</summary>
     /// <param name="facing">An angle on the ground.</param>
@@ -375,13 +375,16 @@ internal sealed class SpritePlayer : ISpriteState
             // Whoever dies on the ground does not get up to fall again, and whoever is halfway up or down falls from there.
             float done = (float)Frame / Motion.Frames;
             float fallen = Motion.Action switch { SpriteAction.Thrown => done, SpriteAction.Rise => 1 - done, _ => 1 };
-            _dead = (Motion == motion ? Frame : motion.Contact * fallen) / _sprites.FramesPerSecond;
+            _dead = (Motion == motion ? Frame : LandingOf(motion) * fallen) / _sprites.FramesPerSecond;
             _longestDown = 0;
         }
 
         _dead += seconds;
         Show(motion, _dead * _sprites.FramesPerSecond);
     }
+
+    /// <summary>The frame in which a body hits the ground. Where a pack does not say it, that is the last one, or somebody who still stands would count as lying.</summary>
+    public static int LandingOf(SpriteMotion die) => die.Contact > 0 ? die.Contact : die.Frames - 1;
 
     private void Show(SpriteMotion motion, float frame) => (Motion, Frame) = (motion, Math.Clamp((int)frame, 0, motion.Frames - 1));
 

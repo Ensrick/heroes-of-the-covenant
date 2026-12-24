@@ -25,9 +25,10 @@ camps](docs/pictures/world.webp)
 | Towns, temples, villages, recruiting, districts and guilds | Works. Pictures of towns drawn by the game stand in for the art to come |
 | Gold, and food, drink, armaments and crystal that turn into gold every turn | Works |
 | Fame, and followers who travel from the villages to the towns, work there, join armies and guard places, also where you send them | Works |
+| People who defend the village, town or capital where they live | Works |
 | Lairs that fill again, roaming creatures | Works |
 | Mercenaries and merchants who walk the map, visit every player in turn, and deal with armies on the road | Works. Patrols and legendary creatures are planned |
-| Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change only its income |
+| Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change its income, and when it is easy, fewer people defend its places |
 | Random maps | Work for any factions and any number of players, with a fairness check |
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own: each has its own spells, creatures, customs and looks ([picture](docs/pictures/factions.webp)) |
 | Open set of content | 39 units, 48 spells, 59 buildings in 9 districts, 6 artifacts, 6 skills, 1 hand-made map, all with working names |

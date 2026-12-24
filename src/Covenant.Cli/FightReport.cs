@@ -99,7 +99,8 @@ internal sealed class FightReport(GameContent content, MapFile map)
         (string Kind, int? Slots, IReadOnlyList<SquadSpec> Guards)[] groups =
         [
             .. content.Places.Values.Where(place => place.Tier <= 3 && place is not { Kind: PlaceKind.Town, Tier: 1 }).OrderBy(place => place.Kind).ThenBy(place => place.Tier).ThenBy(place => place.Id, StringComparer.Ordinal)
-                .SelectMany(place => (place.OtherGuards ?? []).Prepend(place.Guards).Select(guards => ($"{place.Kind} {place.Tier}", (int?)place.Slots, guards))).DistinctBy(group => (group.Item1, Title(group.guards))),
+                .SelectMany(place => (place.OtherGuards ?? []).Prepend(place.Guards.Count > 0 ? place.Guards : [.. (place.Home ?? []).Select(unit => new SquadSpec(unit))])
+                    .Select(guards => ($"{place.Kind} {place.Tier}", (int?)place.Slots, guards))).DistinctBy(group => (group.Item1, Title(group.guards))),
         ];
         Result[][][] results = [.. groups.Select(_ => new Result[Ways.Length][])];
         int[] shares = new int[groups.Length];

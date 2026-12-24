@@ -204,7 +204,7 @@ public class LordTests
         {
             Sites = [new MapSite("last", "base:capital", "Last town", 28, 10, 0, [])],
         };
-        Campaign campaign = map.StartCampaign(content ?? Content, seed: 1, humanStart: null);
+        Campaign campaign = map.StartCampaign((content ?? Content) with { Places = TestContent.WithoutHomes.Places }, seed: 1, humanStart: null);
         campaign.State.Sites[0].Owner = 1;
         campaign.State.Armies[0].Position = new GridPoint(28, 14);
         campaign.State.Armies.RemoveAt(1);

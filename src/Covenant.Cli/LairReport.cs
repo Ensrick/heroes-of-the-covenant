@@ -26,7 +26,7 @@ internal sealed class LairReport(GameContent content, int worlds)
 
         IReadOnlyList<MapFile> maps = LairChecks.Worlds(content, worlds);
         IReadOnlyList<LairChecks.Start> starts = LairChecks.StartsOf(content, maps);
-        Dictionary<string, int> near = starts.SelectMany(start => start.Near.SelectMany(place => place.Site.Guards.Select(squad => squad.Unit)).Distinct()).CountBy(unit => unit).ToDictionary();
+        Dictionary<string, int> near = starts.SelectMany(start => start.Near.SelectMany(place => place.Site.Defenders().Select(squad => squad.Unit)).Distinct()).CountBy(unit => unit).ToDictionary();
         Console.WriteLine();
         Console.WriteLine($"Whom somebody meets who begins, in {maps.Count} random worlds with {starts.Count} starts: how many of 100 starts have the unit within {LairChecks.Turns} turns of marching on the first turn, and which places it can hold.");
         foreach (IGrouping<string, PlaceDef> unit in places.SelectMany(place => LairChecks.GroupsOf(place).SelectMany(group => group).Select(squad => squad.Unit).Distinct().Select(unit => (unit, place)))

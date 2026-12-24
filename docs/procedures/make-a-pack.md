@@ -302,14 +302,34 @@ them, how many squads can live there in the end, and what the other groups are w
 starts have a unit close by on the first turn, in 30 random worlds. It fails and says where when
 
 - a group is worth less than 70% or more than 130% of the usual one,
-- the guards of a village, hamlet or lair of the first tier are worth more than two thirds of the first army after turn
-  40, or those of a temple more than all of it,
+- the guards of a hamlet or lair of the first tier are worth more than two thirds of the first army after turn 40, or
+  those of a temple more than all of it. Villages and towns are for those who grow,
 - a lair never turns up in these worlds, or some group of any place. One that is only rare does in more of them, like
   `lairs 100`,
-- a start has fewer than four weak places close by, or none that is worth half of its army, or no dangerous one.
+- a start has fewer than three weak places close by, or none that is worth half of its army, or no dangerous one. The
+  people who defend their homes count there.
 
 Behind the number it takes the folders of packs, as `campaigns`, `fights` and `starts` do:
 `lairs 30 content/base content/marsh`.
+
+### Who defends their homes
+
+`home` lists the types of troops that the people of a village or a town defend it with, for nothing and from the first
+turn on, see [Home defence](../design/settlements.md#home-defence):
+
+```json
+[{ "id": "base:village", "like": "base:village", "home": ["base:light-infantry", "base:archer", "base:light-infantry"] }]
+```
+
+- They stand up in this order, one squad for each entry, and an easy level leaves only the first ones at the places of
+  rivals. So begin with some who fight and some who shoot.
+- Name conventional types, like `base:archer`. Every people brings its own version of them, with the form, the size of its
+  squads and the armour that it has elsewhere.
+- A town whose people defend it needs no `guards`, so the list can be empty. A village needs some all the same: they
+  are the bandits or creatures who hold it before anybody rules there.
+- Together with all guards for whom its buildings make room they are 40 squads at most. More of them than
+  [`slots`](#how-many-fight-at-a-place) come in when others have fallen.
+- A place without `home` is only defended by guards and armies. That is so in a pack from before, too.
 
 ### A lair with little room
 
@@ -366,7 +386,8 @@ comes from.
   who hold any other place. Bands of nearly every lair can take a village, so the theme of a lair needs all four. Nobody
   sets out from a lair where `most` is 1, so there `lair` and `empty` are enough.
 - Each is a list. Chance picks one of its lines, and the same place or band always has the same one.
-- The first squad of a group says who all of them are. A theme fits if every condition that it has is true: the place is
+- The first squad of a group says who all of them are. For a town that defends itself it is the first type in its
+  [`home`](#who-defends-their-homes). A theme fits if every condition that it has is true: the place is
   in `places`, the first squad is in `units`, and the place has the name in `home`. A conventional type in `units`
   stands for the versions that all races have of it, and for their [forms](#a-form-for-some-factions). `home` counts 4,
   `places` 2 and `units` 1, and the highest sum wins. Between equals chance decides, once.
@@ -827,7 +848,8 @@ map while it leads an army. In the editor and until the pictures are loaded the 
   cloth nearly grey. With `"dyed": false` nothing changes.
 - **`contact`** is the frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground. The game
   plays a motion so that this frame comes in time. The first frame is number 0, and without a `contact` nobody draws
-  back their arm before a blow.
+  back their arm before a blow. A body without one is on the ground with the last frame of `die`, and that frame is the
+  one that stays until the battle ends.
 - **`stride`** is how far one round of walking or running goes, in thousandths of a tile. A tile is about 1.2 metres.
 
 | `action` | When it is seen |

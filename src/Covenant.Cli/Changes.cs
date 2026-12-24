@@ -10,24 +10,32 @@ namespace Covenant.Cli;
 internal static class Changes
 {
     /// <param name="change">
-    /// Numbers of <see cref="OpponentRules"/>, <see cref="PricingRules"/> or <see cref="SharingRules"/>, by the names that they have in
-    /// rules.json. Numbers of <see cref="EquipmentRules"/> stand deeper, so they are written with all of their names, like
-    /// "steps.weapon.change.blows=2000". And "slots", how many squads fight at once at every place. With 99 a computer decides as if
-    /// everybody always did.
+    /// Numbers of <see cref="OpponentRules"/>, <see cref="PricingRules"/>, <see cref="SharingRules"/> or <see cref="GarrisonRules"/>, by the
+    /// names that they have in rules.json. Numbers of <see cref="EquipmentRules"/> stand deeper, so they are written with all of their
+    /// names, like "steps.weapon.change.blows=2000". And "slots", how many squads fight at once at every place. With 99 a computer decides
+    /// as if everybody always did. And the id of a place, how many of the people who live there defend it at most, like "base:town=10".
     /// </param>
     public static GameContent Apply(GameContent content, string change)
     {
         JsonObject opponent = ToJson(content.Rules.Opponent);
         JsonObject pricing = ToJson(content.Rules.Pricing);
         JsonObject sharing = ToJson(content.Rules.Sharing);
+        JsonObject garrisons = ToJson(content.Rules.Garrisons);
         JsonObject equipment = ToJson(content.Rules.Equipment);
-        JsonObject[] all = [opponent, pricing, sharing, equipment];
+        JsonObject[] all = [opponent, pricing, sharing, garrisons, equipment];
         foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
         {
             if (pair[0] == "slots")
             {
                 int slots = int.Parse(pair[1]);
                 content = content with { Places = content.Places.ToFrozenDictionary(place => place.Key, place => place.Value with { Slots = slots }) };
+                continue;
+            }
+
+            if (content.Places.TryGetValue(pair[0], out PlaceDef? place))
+            {
+                PlaceDef other = place with { Home = [.. (place.Home ?? []).Take(int.Parse(pair[1]))] };
+                content = content with { Places = content.Places.ToFrozenDictionary(entry => entry.Key, entry => entry.Key == place.Id ? other : entry.Value) };
                 continue;
             }
 
@@ -44,6 +52,7 @@ internal static class Changes
                 Opponent = opponent.Deserialize<OpponentRules>(JsonSerializerOptions.Web)!,
                 Pricing = pricing.Deserialize<PricingRules>(JsonSerializerOptions.Web)!,
                 Sharing = sharing.Deserialize<SharingRules>(JsonSerializerOptions.Web)!,
+                Garrisons = garrisons.Deserialize<GarrisonRules>(JsonSerializerOptions.Web)!,
                 Equipment = equipment.Deserialize<EquipmentRules>(JsonSerializerOptions.Web)!,
             },
         };

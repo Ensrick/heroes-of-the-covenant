@@ -468,10 +468,15 @@ public static class MapGenerator
                 return false;
             }
 
-            // The same for every start.
+            // The same for every start. The village closest to it is held by fewer, so that everybody can take one early.
             Inhabitants inside = isEmpty ? new Inhabitants([], 0)
                 : kind == PlaceKind.Lair ? Inhabitants.Draw(content, chosen, found.Select((point, owner) => world.Grid.Distance(starts[owner], point)).Min(), turn: 0, rng)
                 : new Inhabitants(chosen.DrawGuards(rng), rng.Between(chosen.LootMinimum, chosen.LootMaximum));
+            if (kind == PlaceKind.Village && !sites.Exists(site => content.Places[site.Place].Kind == PlaceKind.Village))
+            {
+                inside = inside with { Squads = [.. inside.Squads.Take(Math.Max(1, inside.Squads.Count * 2 / 3))] };
+            }
+
             used.Add(chosen.Id);
             taken.AddRange(found);
             foreach (GridPoint point in found)

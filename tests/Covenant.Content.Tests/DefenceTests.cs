@@ -5,10 +5,13 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>How the computer looks after its armies and places. It leads the first player here, who can march sixteen tiles.</summary>
+/// <summary>
+/// How the computer looks after its armies and places. It leads the first player here, who can march sixteen tiles. Nobody
+/// defends their homes, so every place has exactly the guards that a test gives it.
+/// </summary>
 public class DefenceTests
 {
-    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly GameContent Content = TestContent.WithoutHomes;
     private static readonly SquadSpec[] Weak = [new SquadSpec("base:captain")];
     private static readonly SquadSpec[] Strong = [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry"), 5)];
 
@@ -104,7 +107,8 @@ public class DefenceTests
             Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1))],
         };
         campaign.State.Armies.Add(others);
-        Assert.Equal(isEnough, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == den));
+        IReadOnlyList<CampaignEvent> happened = CampaignAi.PlayTurn(campaign);
+        Assert.True(isEnough == happened.OfType<BattleResolved>().Any(battle => battle.Target == den), string.Join("\n", happened));
         if (!isEnough)
         {
             Assert.Equal(home, others.Position);
@@ -142,7 +146,8 @@ public class DefenceTests
         campaign.State.Sites[1].Owner = 0;
         campaign.State.Sites[2].Owner = isLast ? 1 : 0;
         campaign.State.Sites[2].People = Content.ReadyMadeFactions().First(people => Content.AttitudeOf(people.Faith, campaign.State.Players[0].Faction.Faith) == (isLast ? Attitude.Hostile : Attitude.Loyal));
-        Assert.Equal(isLast, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == lost));
+        IReadOnlyList<CampaignEvent> happened = CampaignAi.PlayTurn(campaign);
+        Assert.True(isLast == happened.OfType<BattleResolved>().Any(battle => battle.Target == lost), string.Join("\n", happened));
     }
 
     /// <summary>Guards of nobody who are too strong are no way back into the game. Then the last battle is one against the rival.</summary>
@@ -159,7 +164,8 @@ public class DefenceTests
         campaign.State.Sites[1].Owner = 0;
         town.Guards.AddRange(Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), guard, 1)));
         town.People = campaign.State.Players[0].Faction;
-        Assert.Equal(isWorthIt ? free : lost, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().First().Target);
+        IReadOnlyList<CampaignEvent> happened = CampaignAi.PlayTurn(campaign);
+        Assert.True(happened.OfType<BattleResolved>().FirstOrDefault()?.Target == (isWorthIt ? free : lost), string.Join("\n", happened));
     }
 
     /// <summary>A village more or less does not end a war.</summary>
@@ -199,7 +205,8 @@ public class DefenceTests
         };
         campaign.State.Armies.Add(others);
         Assert.Equal(Pathfinder.Unreachable, campaign.TravelCosts(others).CostOf(campaign.State.Armies[0].Position));
-        Assert.Equal(isEnough, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == den));
+        IReadOnlyList<CampaignEvent> happened = CampaignAi.PlayTurn(campaign);
+        Assert.True(isEnough == happened.OfType<BattleResolved>().Any(battle => battle.Target == den), string.Join("\n", happened));
         if (!isEnough)
         {
             Assert.Equal(home, others.Position);

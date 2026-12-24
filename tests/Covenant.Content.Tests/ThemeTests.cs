@@ -94,6 +94,40 @@ public sealed class ThemeTests : IDisposable
         Assert.Equal(Base.Themes[Camp].Empty![0], Heard(Base, camp).Line);
     }
 
+    /// <summary>
+    /// A town of nobody has no guards of its own any more, because its people defend it. They are who holds it, whatever creatures
+    /// have held it in between.
+    /// </summary>
+    [Fact]
+    public void Those_who_defend_a_town_of_nobody_have_words_as_well()
+    {
+        Campaign campaign = CampaignTests.Map(new MapSite("town", "base:town", "Town", 8, 4, 0, [])).StartCampaign(Base, 1, humanStart: 0);
+        Site town = campaign.State.Sites[0];
+        Assert.Empty(town.Guards);
+        Assert.NotEmpty(town.Home);
+        ThemeDef people = Base.Themes["base:townsfolk"];
+        Assert.Equal((people.Name, people.Guards![0]), Heard(Base, town));
+        Assert.Equal(people.Id, town.Folk);
+        Assert.Equal(Heard(Base, town), Heard(Base, Assert.Single(campaign.ViewOf(0).State.Sites)));
+
+        // An older save does not say who they are.
+        town.Folk = null;
+        Assert.Equal((people.Name, people.Guards[0]), Heard(Base, town));
+
+        // Wolves take it, and die there. The first who stands up again is no wolf.
+        town.Home.Clear();
+        town.Guards.Add(Squad.Fresh(Base, campaign.State.TakeId(), "base:wolf", level: 1));
+        town.Folk = "base:wolf-den";
+        Assert.Equal(Base.Themes["base:wolf-den"].Name, Heard(Base, town).Name);
+        PlayTheWild(campaign);
+        Assert.Empty(town.Home);
+        town.Guards.Clear();
+        Assert.Equal((string.Empty, string.Empty), Heard(Base, town));
+        PlayTheWild(campaign);
+        Assert.Single(town.Home);
+        Assert.Equal((people.Name, people.Guards[0]), Heard(Base, town));
+    }
+
     /// <summary>The culture counts for more than everything else together, then the race, then the faith.</summary>
     [Fact]
     public void The_words_for_a_recruit_are_those_of_the_closest_people()
@@ -196,6 +230,7 @@ public sealed class ThemeTests : IDisposable
         Assert.Equal(all.Count, all.Distinct().Count());
         Assert.Contains("base:troll-cave: no line for 'empty' if base:cave-troll comes first.", all);
         Assert.Contains("base:temple: no line for 'guards' if base:bandit comes first.", all);
+        Assert.Contains("base:town: no line for 'guards' if base:light-infantry comes first.", all);
         Assert.Contains(all, line => line.StartsWith("base:archer: ", StringComparison.Ordinal));
         Assert.DoesNotContain(all, line => line.StartsWith("base:elf-archer: ", StringComparison.Ordinal) || line.StartsWith("base:captain: ", StringComparison.Ordinal));
     }

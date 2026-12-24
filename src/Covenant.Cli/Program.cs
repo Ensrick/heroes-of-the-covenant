@@ -34,8 +34,8 @@ const string Usage = """
     covenant play <map file> [seed] [turns]      Let computer players play a whole campaign.
     covenant campaigns [games] [packs]           Let them play many, and report how often they fight and who wins.
                                                  "only=none,villages" plays only the rows that have one of these words,
-                                                 for more games in less time. With "with:patience=20,rivalOdds=8000"
-                                                 everybody decides by these numbers. Both work for the next three, too.
+                                                 for more games in less time. With "with:patience=20,homeTurns=3"
+                                                 everybody plays by these numbers. Both work for the next three, too.
                                                  "with:steps.weapon.change.blows=2000" is a number of the equipment.
     covenant handicaps [games] [packs]           The same for two players of whom one has another income, all artifacts,
                                                  or fewer buildings to choose from.
@@ -45,7 +45,8 @@ const string Usage = """
                                                  and more, how much gold they do not use, and whether whoever is ahead
                                                  early wins. "only=random" plays only that world.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
-                                                 ones. A change is like patience=20 or patience=20,rivalOdds=8000.
+                                                 ones. A change is like patience=20 or patience=20,rivalOdds=8000,
+                                                 or base:town=10 for smaller towns that ten squads of their people defend.
                                                  Numbers behind "with:" are for both of them.
     covenant beginner [games] [changes] ...      Let somebody who plays by simple rules play against a computer player on every
                                                  level, or against ones like income=7000,rivalOdds=14000. With from=1000 it
@@ -91,6 +92,8 @@ const string Usage = """
     covenant starts [battles] [games] [worlds] [packs]
                                                  Report what peoples that differ a lot find around their start on every map
                                                  and in random worlds, and how their first turns go.
+    covenant home [worlds] [battles] [turns] ... Report who holds the places of random worlds, and how often captains take villages, towns
+                                                 and capitals from those who defend them, on the first turn or on others.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
     covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
                                                  how often each unit stands close to a start of a random world. Fails when a
@@ -150,6 +153,7 @@ try
         ["save", string file, .. string[] packs] => GoOnWith(file, OrAll(packs)),
         ["fights", .. string[] rest] => Fights(rest),
         ["starts", .. string[] rest] => Starts(rest),
+        ["home", .. string[] rest] => Home(rest),
         ["giants", .. string[] rest] => TestGiants(rest),
         ["armies", .. string[] rest] => TimeArmies(rest),
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
@@ -618,6 +622,13 @@ static int PlayEverybody(string[] options)
 /// <summary>Both can be missing, so whoever names packs does not have to know a good number.</summary>
 static (int Number, IReadOnlyList<string> Packs) NumberAndPacks(string[] options, int usual) =>
     options is [string first, .. string[] rest] && int.TryParse(first, out int number) ? (Math.Max(1, number), OrAll(rest)) : (usual, OrAll(options));
+
+static int Home(string[] options)
+{
+    int[] numbers = [.. options.Select(int.Parse)];
+    new HomeReport(ContentLoader.Load(OrAll())).Print(numbers.ElementAtOrDefault(0) is > 0 and int worlds ? worlds : 40, numbers.ElementAtOrDefault(1) is > 0 and int battles ? battles : 5, numbers.Length > 2 ? numbers[2..] : [1]);
+    return 0;
+}
 
 static int TimeArmies(string[] options)
 {

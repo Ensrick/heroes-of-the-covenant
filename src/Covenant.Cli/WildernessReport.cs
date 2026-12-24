@@ -145,7 +145,7 @@ internal sealed class WildernessReport(IReadOnlyList<string> packs, int games)
         int ours = campaign.StrengthOf(strongest.Squads);
         int farthest = Days * campaign.FullMovement(strongest.Squads);
         TravelField costs = campaign.TravelCosts(strongest, farthest);
-        int[] guards = [.. state.Sites.Where(site => site.Owner == Player.Nobody && site.Guards.Count > 0 && costs.IsWithin(site.Position, farthest)).Select(site => campaign.StrengthOf(site.Guards))];
+        int[] guards = [.. state.Sites.Where(site => site.Owner == Player.Nobody && site.Defenders().Count > 0 && costs.IsWithin(site.Position, farthest)).Select(site => campaign.StrengthOf(site.Defenders()))];
         int weaker = guards.Count(theirs => theirs * 100L < ours * (long)LeastMatch);
         int stronger = guards.Count(theirs => theirs * 100L > ours * (long)MostMatch);
         yield return new Sight(state.Turn, IsAhead: false, ours, weaker, guards.Length - weaker - stronger, stronger, guards.DefaultIfEmpty().Max(), beaten, state.Players[player].Gold);

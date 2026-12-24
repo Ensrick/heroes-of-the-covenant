@@ -1682,7 +1682,7 @@ public partial class Main : Node
         : $"If you retreat, your army moves one tile away.{(HasGuards(side) ? $" {GuardsAreLost}" : string.Empty)}";
 
     /// <summary>Whether somebody fights for the player there who never leaves the place.</summary>
-    private bool HasGuards(int side) => side == Battle.Defender && _session.View.SiteAt(_session.View.State.Pending!.Target) is { Guards.Count: > 0 };
+    private bool HasGuards(int side) => side == Battle.Defender && _session.View.SiteAt(_session.View.State.Pending!.Target) is { } place && place.Defenders().Count > 0;
 
     /// <summary>First the side of the player.</summary>
     private Fighters[] SidesOf(PendingBattle battle)

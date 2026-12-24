@@ -36,6 +36,7 @@ internal sealed class BattleSprites : IDisposable
         """;
 
     private readonly SpriteStore _sheets;
+    private readonly BodyPictures _bodies = new();
     private readonly Shader _shader = new() { Code = Dye };
 
     /// <param name="room">See <see cref="SpriteStore"/>.</param>
@@ -48,12 +49,29 @@ internal sealed class BattleSprites : IDisposable
     /// <summary>For whatever the sprites are drawn on.</summary>
     public ShaderMaterial Material { get; }
 
+    /// <summary>Whether a sheet is in memory.</summary>
+    public bool Has(SpriteSheet sheet) => _sheets.Has(sheet.File);
+
     /// <summary>Whether every sheet that somebody asked for is there.</summary>
     public bool IsReady => _sheets.IsIdle;
 
-    /// <summary>Begins to load what somebody needs first: how they stand, go and strike, seen from where they look and close to it.</summary>
+    /// <summary>Whether the pictures of everybody who can die are there, from every side.</summary>
+    public bool HasBodies => _bodies.IsReady;
+
+    /// <summary>
+    /// Begins to load what somebody needs first: how they stand, go and strike, seen from where they look and close to it. How they
+    /// lie when they have died comes from every side, and stays.
+    /// </summary>
     public void Prepare(SpritePlayer player)
     {
+        foreach (SpriteMotion death in player.Sprites.Motions.Where(motion => motion.Action == SpriteAction.Die))
+        {
+            foreach (SpriteSheet sheet in death.Views)
+            {
+                _bodies.Add(sheet, death.Frames - 1);
+            }
+        }
+
         foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run))
         {
             for (int aside = -1; aside <= 1; aside++)
@@ -80,7 +98,11 @@ internal sealed class BattleSprites : IDisposable
         }
     }
 
-    public void Update() => _sheets.Update();
+    public void Update()
+    {
+        _sheets.Update();
+        _bodies.Update();
+    }
 
     /// <param name="feet">Where it stands, in points of the view.</param>
     /// <param name="light">How bright it is. One is as in the picture, and more than two is not possible.</param>
@@ -88,10 +110,15 @@ internal sealed class BattleSprites : IDisposable
     public bool Draw(CanvasItem field, ISpriteState player, Vector2 feet, Color side, float light)
     {
         SpriteSheet wanted = player.Motion.Views[player.View];
-        Texture2D? texture = _sheets.Find(wanted.File);
+        int last = player.Motion.Frames - 1;
+
+        // Whoever has reached the ground lies there as they come to rest, even if the sheet that shows how they get there is missing.
+        bool rests = player is SpritePlayer { HasFallen: true } && (player.Frame == last || !_sheets.Has(wanted.File) || player.Shown == (wanted, last));
+        Texture2D? body = rests ? _bodies.Find(wanted, last) : null;
+        Texture2D? texture = body ?? _sheets.Find(wanted.File);
         if (texture is not null)
         {
-            player.Shown = (wanted, player.Frame);
+            player.Shown = (wanted, body is null ? player.Frame : last);
         }
         else if (player.Shown is { } before)
         {
@@ -105,7 +132,7 @@ internal sealed class BattleSprites : IDisposable
 
         (SpriteSheet sheet, int frame) = shown;
         Vector2 size = new(sheet.Width, sheet.Height);
-        Rect2 source = new(new Vector2(frame % sheet.Columns, frame / sheet.Columns) * size, size);
+        Rect2 source = body is null ? SheetPress.PlaceOf(sheet, frame) : new Rect2(Vector2.Zero, size);
         Vector2 scale = player.Size / player.Sprites.Scale;
         Rect2 place = new(feet - (new Vector2(sheet.X, sheet.Y) * scale), size * scale);
         Color paint = player.Sprites.Dyed ? side : Colors.Black;
@@ -116,6 +143,7 @@ internal sealed class BattleSprites : IDisposable
     public void Dispose()
     {
         _sheets.Dispose();
+        _bodies.Dispose();
         Material.Dispose();
         _shader.Dispose();
     }

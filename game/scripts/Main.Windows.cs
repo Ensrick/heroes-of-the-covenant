@@ -135,7 +135,7 @@ public partial class Main
         : place.Owner == _session.HumanPlayer ? $"your {place.Name}"
         : $"the {place.Name}";
 
-    /// <summary>Whoever guards a place for nobody is known by the place, but a lair is known by those who live in it.</summary>
+    /// <summary>Whoever defends a place for nobody is known by the place, but a lair is known by those who live in it.</summary>
     private string NameOfDefender(GridPoint target)
     {
         PlayerView view = _session.View;
@@ -143,7 +143,7 @@ public partial class Main
         return owner != Player.Nobody ? _session.NameOf(owner)
             : view.SiteAt(target) is not { } place ? view.ArmyAt(target) is { } band ? ThemeText.NameOf(_session, band) : _session.NameOf(owner)
             : view.PlaceOf(place).Kind == PlaceKind.Lair && ThemeText.IsKnown(_session.Content, place) ? ThemeText.NameOf(_session, place)
-            : $"Guards of {NameIn(place)}";
+            : $"Defenders of {NameIn(place)}";
     }
 
     /// <summary>
