@@ -1154,7 +1154,7 @@ public partial class BattleView : Node2D
 
         if (HoveredAbility is { } ability)
         {
-            _orders.Reach(BattleActor.TileOf(Champion!.Centre), (float)ability.Radius / BattlePoint.Tile, Colors.Gold);
+            _orders.Reach(_turn.TileOf(Champion!.Centre), (float)ability.Radius / BattlePoint.Tile, Colors.Gold);
         }
 
         if (AimedSpell is { } spell && Champion is { } caster)
@@ -1615,7 +1615,7 @@ public partial class BattleView : Node2D
                     if (IsInSight(Battle.Squads[used.Squad]))
                     {
                         BattleSquad by = Battle.Squads[used.Squad];
-                        _effects.Tell(by, BattleActor.TileOf(by.Centre), AbilityText.Done(used.Ability, used.Reached), Colors.Gold);
+                        _effects.Tell(by, _turn.TileOf(by.Centre), AbilityText.Done(used.Ability, used.Reached), Colors.Gold);
                         Sound(SoundCue.March, by);
                     }
 
