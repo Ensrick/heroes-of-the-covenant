@@ -165,12 +165,14 @@ internal sealed partial class SmokeTest
         await ReadOfThoseAt(session, site, pictures + "words-full-lair");
         foreach (PlaceKind kind in (PlaceKind[])[PlaceKind.Village, PlaceKind.Temple, PlaceKind.Hamlet, PlaceKind.Town])
         {
-            PlaceDef place = session.Content.Places.Values.Where(place => place.Kind == kind && place.Guards.Count > 0).MinBy(place => place.Id, StringComparer.Ordinal)!;
+            // Creatures hold a village of nobody, and its own people hold a town. A capital has more of them, and always belongs to somebody.
+            PlaceDef place = session.Content.Places.Values.Where(place => place.Kind == kind).OrderBy(place => place.Home?.Count ?? 0).ThenBy(place => place.Id, StringComparer.Ordinal).First();
             Arrange(session, () =>
             {
                 (site.Place, site.Name, site.Folk) = (place.Id, place.Name, null);
-                site.Guards.Clear();
+                LeaveUndefended(site);
                 site.Guards.AddRange(place.Guards.Select(guard => Squad.Fresh(session.Content, session.Truth.State.TakeId(), guard.Unit, guard.Level)));
+                site.Home.AddRange((kind == PlaceKind.Town ? place.Home ?? [] : []).Select(unit => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1)));
             });
             await ReadOfThoseAt(session, site, $"{pictures}words-{kind.ToString().ToLowerInvariant()}");
         }
@@ -277,14 +279,15 @@ internal sealed partial class SmokeTest
     private async Task ReadOfThoseAt(GameSession session, Site site, string picture)
     {
         (string name, string line) = (Themes.Of(session.Content, site)!.Name, Themes.LineAt(session.Content, site));
+        List<Squad> defenders = site.Defenders();
         await ClickOn(site.Position);
         bool isTight = main.Dialog.IsCrowded;
         Check(line.Length > 0 && main.PlacePanel.Words.Split('\n')[0] == $"{name}. {line}" != isTight, $"the panel of {site.Name} says who is there if there is room for it, not \"{main.PlacePanel.Words}\"");
         Check(main.PlacePanel.Explanation.Contains($"{name}. {line}", StringComparison.Ordinal) == isTight, $"where there is no room for it, the explanation of the name does, not \"{main.PlacePanel.Explanation}\"");
-        await ReadThePlate(site.Position, $"{name}, {(site.Guards.Count == 1 ? "1 defender" : $"{site.Guards.Count} defenders")}: strength {session.View.StrengthOf(site.Guards)}", string.Empty);
+        await ReadThePlate(site.Position, $"{name}, {(defenders.Count == 1 ? "1 defender" : $"{defenders.Count} defenders")}: strength {session.View.StrengthOf(defenders)}", string.Empty);
         await Photograph(picture);
         CheckNothingIsCutOff(Find<Label>(main.PlacePanel).Single(label => label.Text == main.PlacePanel.Words));
-        Check(main.TurnList.Visible || site.Guards.Count > 7, $"above the panel of {site.Name} with one row of guards there is still room for the list");
+        Check(main.TurnList.Visible || defenders.Count > 7, $"above the panel of {site.Name} with one row of defenders there is still room for the list");
         if (isTight)
         {
             await RestMouseOn(Find<Label>(main.PlacePanel).First(label => label.Text.StartsWith(site.Name, StringComparison.Ordinal)));

@@ -371,7 +371,8 @@ comes from.
   who hold any other place. Bands of nearly every lair can take a village, so the theme of a lair needs all four. Nobody
   sets out from a lair where `most` is 1, so there `lair` and `empty` are enough.
 - Each is a list. Chance picks one of its lines, and the same place or band always has the same one.
-- The first squad of a group says who all of them are. A theme fits if every condition that it has is true: the place is
+- The first squad of a group says who all of them are. For a town that defends itself it is the first type in its
+  [`home`](#who-defends-their-homes). A theme fits if every condition that it has is true: the place is
   in `places`, the first squad is in `units`, and the place has the name in `home`. A conventional type in `units`
   stands for the versions that all races have of it, and for their [forms](#a-form-for-some-factions). `home` counts 4,
   `places` 2 and `units` 1, and the highest sum wins. Between equals chance decides, once.

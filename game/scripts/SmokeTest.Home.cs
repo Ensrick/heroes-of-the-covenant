@@ -52,7 +52,9 @@ internal sealed partial class SmokeTest
             await MoveMouse(main.World.ToScreen(place.Position, above: 28), by: Vector2.One, held: 0);
             await WaitUntil(() => main.World.HoverNote is not null);
             await WaitUntil(() => main.HaveCaptainsAnswered);
-            Check(main.World.HoverNote!.Title == $"{defenders} defenders: strength {strength}", $"the note at the mouse says the same, not \"{main.World.HoverNote.Title}\"");
+            string who = Themes.Of(session.Content, place) is { } theme ? $"{theme.Name}, " : string.Empty;
+            Check(kind != PlaceKind.Town || isOfTheRival || who.Length > 0, "the people of a town that belongs to nobody have a name");
+            Check(main.World.HoverNote!.Title == $"{who}{defenders} defenders: strength {strength}", $"the note at the mouse says the same, not \"{main.World.HoverNote.Title}\"");
             await Photograph($"{pictures}{name}-defended");
             Check(main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), $"all that the panel says of the {name} is on the screen");
 

@@ -34,6 +34,12 @@ public sealed partial class Campaign
         string? faith = site.Owner == Player.Nobody || site.People?.Faith == State.Players[site.Owner].Faction.Faith ? null : site.People?.Faith;
         site.Home.Add(Squad.Fresh(Content, State.TakeId(), unit, LevelOfHome(site, Content.Units[unit]), faith));
         site.HomeFor = site.Owner;
+
+        // Whoever held it for nobody before is gone, so the people speak for themselves.
+        if (site.Owner == Player.Nobody && site.Defenders().Count == 1)
+        {
+            site.Folk = Themes.Draw(Content, State, site);
+        }
     }
 
     /// <summary>
