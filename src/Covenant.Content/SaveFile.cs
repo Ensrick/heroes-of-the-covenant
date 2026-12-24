@@ -82,6 +82,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         // Nobody has any in a save that is older than skills. Their champions choose now what they could have learned until today.
         campaign.NameSpecializations();
         campaign.FillBands();
+        campaign.FitSquads();
         return (save.Map, campaign);
     }
 

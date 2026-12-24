@@ -5,8 +5,9 @@ namespace Covenant.Game;
 /// <summary>
 /// Keeps explanations from opening under the mouse. Close to the edge of the screen the engine moves them until all of them
 /// can be read, even if that is on top of what they explain. The next click would then end in the explanation and be lost.
-/// The explanation of a card opens beside its list or its panel, so that whatever stands there can still be read. This also
-/// breaks the lines, because the engine writes every sentence on one line, however wide the screen is.
+/// The explanation of a card opens beside its list or its panel, and that of an entry beside the open list, so that whatever stands
+/// there can still be read. This also breaks the lines, because the engine writes every sentence on one line, however wide the
+/// screen is.
 /// </summary>
 public sealed partial class ExplanationMover : Node
 {
@@ -130,6 +131,15 @@ public sealed partial class ExplanationMover : Node
     private static Vector2I? PlaceBeside(PopupPanel explanation)
     {
         Control? card = explanation.GetParent() as Control;
+        if (card?.GetWindow() is PopupMenu open)
+        {
+            // The entries of an open list explain themselves. There it goes beside the list, or it would cover the next entries.
+            int right = open.Position.X + open.Size.X + Gap;
+            int left = open.Position.X - Gap - explanation.Size.X;
+            return right + explanation.Size.X <= open.GetTree().Root.GetVisibleRect().Size.X ? explanation.Position with { X = right }
+                : left >= 0 ? explanation.Position with { X = left } : null;
+        }
+
         Control? list = card;
         while (list is not null && !list.IsInGroup(OnTheLeft) && !list.IsInGroup(OnTheRight) && !list.IsInGroup(Above))
         {

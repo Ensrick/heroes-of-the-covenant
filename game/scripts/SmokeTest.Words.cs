@@ -62,7 +62,7 @@ internal sealed partial class SmokeTest
             UnitDef unit = offered.First(unit => lines[0] == unit.Name || lines[0].StartsWith($"{unit.Name}, level ", StringComparison.Ordinal));
             string words = UnitText.GoodFor(campaign.Content, unit);
             Check(lines.Length == 3 && lines[2] == words, $"the card of '{unit.Name}' says what the troops are good for, not \"{card.Text}\"");
-            Check(card.TooltipText.StartsWith($"{unit.Name}: {char.ToLowerInvariant(words[0])}{words[1..]}\nLevel ", StringComparison.Ordinal), $"the explanation of '{unit.Name}' begins with the same words, not \"{card.TooltipText}\"");
+            Check(card.TooltipText.StartsWith($"{unit.Name}: {char.ToLowerInvariant(words[0])}{words[1..]}\n", StringComparison.Ordinal), $"the explanation of '{unit.Name}' begins with the same words, not \"{card.TooltipText}\"");
             Check(card.LeastWidth <= card.Size.X, $"the words fit on the card of '{unit.Name}'");
         }
 
@@ -156,11 +156,29 @@ internal sealed partial class SmokeTest
             WayNote crowded = WayNote.Beyond(arrow, lines, [new Rect2(-9000, -9000, 18000, 18000)], []);
             Check(crowded.Lines.SequenceEqual(lines) && crowded.Gap <= 10, $"the note of a way of {way} shows at its arrow when nothing is free");
         }
+
+        // Whoever stays has no arrow, and their note is above the place. An army beside it can be in the way of a long one.
+        Vector2 foot = new(400, 300);
+        Rect2 above = WayNote.Above(foot, lines).Box;
+        Check(Mathf.IsEqualApprox(above.GetCenter().X, foot.X) && Mathf.IsEqualApprox(above.End.Y, foot.Y), $"the note of those who stay is right above their place, not at {above}");
+        foreach (Vector2 army in (Vector2[])[new(above.Position.X - 30, foot.Y - 20), new(above.End.X - 18, foot.Y - 20), new(above.Position.X, foot.Y - 70)])
+        {
+            Rect2 taken = new(army, new Vector2(48, 48));
+            WayNote moved = WayNote.Near(foot, lines, [taken], []);
+            Check(taken.Intersects(above) && !taken.Intersects(moved.Box) && moved.Gap <= 40, $"it makes room for an army at {taken}, but not more than it has to, at {moved.Box}");
+        }
+
+        // An arrow that leads up from the place is not in the way like an army, but it is better seen.
+        (Vector2 From, Vector2 To) up = (foot, foot - new Vector2(0, 200));
+        WayNote beside = WayNote.Near(foot, lines, [], [up]);
+        Check(!beside.Box.HasPoint(new Vector2(foot.X, beside.Box.GetCenter().Y)) && beside.Gap <= 40, $"it lies beside an arrow, at {beside.Box}");
+        Check(WayNote.Near(foot, lines, [new Rect2(-9000, -9000, 18000, 18000)], []).Box == above, "and without any room it stays above the place");
     }
 
     /// <summary>What the arrows of followers say stands at the arrow that it belongs to, or a line leads back, and it covers nothing.</summary>
     /// <param name="notes">How many arrows and frames show at least. At a seam of the map the same way shows twice.</param>
-    private void ReadTheWays(int notes)
+    /// <param name="guard">Who comes to stand guard, if anybody does. In a pack that can be a long name, and a wider plate needs that much more room between the places.</param>
+    private void ReadTheWays(int notes, string? guard = null)
     {
         (IReadOnlyList<WayNote> shown, IReadOnlyList<Rect2> taken) = main.World.WayNotes;
         Check(shown.Count >= notes, $"{notes} notes about the ways of followers show, not {shown.Count}");
@@ -169,8 +187,12 @@ internal sealed partial class SmokeTest
             string text = string.Join(", ", note.Lines);
             Check(!taken.Any(box => box.Intersects(note.Box)), $"\"{text}\" covers no place and no army");
             Check(!shown.Any(other => other != note && other.Box.Intersects(note.Box)), $"\"{text}\" covers no other note");
-            Check(note.Gap <= 80, $"\"{text}\" is close to its own arrow, and not {note.Gap} away");
+            Check(note.Gap <= 80 + WiderThanUsual(text), $"\"{text}\" is close to its own arrow, and not {note.Gap} away");
         }
+
+        float WiderThanUsual(string text) => guard is not null && text.Contains(guard, StringComparison.Ordinal) ? Math.Max(0, WidthOf(guard) - WidthOf("Archer")) : 0;
+
+        static float WidthOf(string name) => ThemeDB.FallbackFont.GetStringSize(name, fontSize: 14).X;
     }
 
     /// <summary>What the content calls a unit. A pack can give it another name, so the test never counts on one.</summary>

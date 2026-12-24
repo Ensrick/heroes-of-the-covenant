@@ -64,8 +64,20 @@ internal static class ContentChecks
             .Concat(content.Landscapes.Count == 0 ? (string[])["Random worlds need a landscape."] : [])
             .Concat(MapGenerator.WantedPlaces
                 .Where(wanted => !content.Places.Values.Any(place => (place.Kind, place.Tier) == wanted))
-                .Select(wanted => $"Random worlds need a {wanted.Kind.ToString().ToLowerInvariant()} of tier {wanted.Tier}."));
+                .Select(wanted => $"Random worlds need a {wanted.Kind.ToString().ToLowerInvariant()} of tier {wanted.Tier}."))
+            .Concat(CheckNames(ContentNames.Of(content)));
     }
+
+    /// <summary>A letter and its accent have to be one sign in every name of a pack.</summary>
+    public static IEnumerable<string> CheckNames(IEnumerable<(string Id, string Name)> names) =>
+        names.Where(entry => entry.Name.Any(IsLooseAccent)).Distinct()
+            .Select(entry => $"{entry.Id}: a letter of the name '{entry.Name}' and its accent are two signs. Write both as one.");
+
+    /// <summary>
+    /// Whether this is an accent that some programs write behind its letter, instead of one sign for both. The two look the same as one,
+    /// but a name with them is cut between the letter and its accent where there is little room, and stands in another place in lists.
+    /// </summary>
+    private static bool IsLooseAccent(char letter) => letter is >= '\u0300' and <= '\u036F';
 
     public static IEnumerable<string> CheckSquads(string id, IEnumerable<SquadSpec> squads, GameContent content)
     {

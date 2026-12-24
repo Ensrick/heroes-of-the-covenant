@@ -27,7 +27,7 @@ public sealed partial class MapFolder(string path, GameContent content)
             }
         }
 
-        return ([.. maps.OrderBy(map => Sorted(map.Map.Name), StringComparer.CurrentCultureIgnoreCase).ThenBy(map => map.File, StringComparer.Ordinal)], problems);
+        return ([.. maps.OrderBy(map => NameOrder.Plain(Sorted(map.Map.Name)), StringComparer.CurrentCultureIgnoreCase).ThenBy(map => map.File, StringComparer.Ordinal)], problems);
 
         // "Map 2" comes before "Map 10".
         static string Sorted(string name) => Numbers().Replace(name, number => number.Value.PadLeft(9, '0'));
