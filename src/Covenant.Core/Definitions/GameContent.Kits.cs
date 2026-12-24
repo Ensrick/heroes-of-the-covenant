@@ -42,9 +42,9 @@ public sealed partial record GameContent
 
     /// <summary>
     /// Whether a squad has any use for better things of a kind. Whoever carries weapons has armour as well, but only those who shoot
-    /// or throw something need anything for that.
+    /// or throw something need anything for that, and only if it is steel: nobody makes better arrows out of an element.
     /// </summary>
-    public static bool Uses(UnitDef unit, GearKind kind) => unit.Arms is not null && (kind is GearKind.Weapon or GearKind.Armour || unit.Ranged is not null);
+    public static bool Uses(UnitDef unit, GearKind kind) => unit.Arms is not null && (kind is GearKind.Weapon or GearKind.Armour || unit.Ranged is { Element: null });
 
     /// <summary>How well those things are made that a squad carries and has any use for, kind by kind.</summary>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>

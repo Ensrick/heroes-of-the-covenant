@@ -345,6 +345,7 @@ internal static class ContentChecks
         .. InRange("rules", "pricing.collisions", rules.Pricing.Collisions, 0, 20),
         .. InRange("rules", "pricing.mana", rules.Pricing.Mana, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "pricing.skills", rules.Pricing.Skills, 0, 2 * FixedMath.Whole),
+        .. InRange("rules", "pricing.burst", rules.Pricing.Burst, 0, 10 * FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckPoise(PoiseRules poise) =>
@@ -603,7 +604,7 @@ internal static class ContentChecks
         .. InRange(unit.Id, "melee.force", unit.Melee.Force ?? 0, 0, 5 * FixedMath.Whole),
         .. InRange(unit.Id, "melee.offence", unit.Melee.Offence, 0, Combat.MostDefence),
         .. InRange(unit.Id, "mass", unit.Mass, 1, 100_000),
-        .. unit.Ranged is { } ranged ? CheckRanged(unit.Id, ranged) : [],
+        .. unit.Ranged is { } ranged ? CheckRanged(unit.Id, ranged, content) : [],
         .. unit.Charge is { } charge ? CheckCharge(unit.Id, charge) : [],
         .. LargeCreatureChecks.Of(unit),
         .. InRange(unit.Id, "mana", unit.Mana, 0, 10_000),
@@ -692,7 +693,7 @@ internal static class ContentChecks
         .. allegiance.Culture is { } culture && !content.Cultures.ContainsKey(culture) ? (string[])[$"{id}: follows unknown culture '{culture}'."] : [],
     ];
 
-    private static IEnumerable<string> CheckRanged(string id, RangedDef ranged) =>
+    private static IEnumerable<string> CheckRanged(string id, RangedDef ranged, GameContent content) =>
     [
         .. InRange(id, "ranged.attack", ranged.Attack, 10, 10_000),
         .. InRange(id, "ranged.intervalMs", ranged.IntervalMs, 200, 10_000),
@@ -702,6 +703,16 @@ internal static class ContentChecks
         .. InRange(id, "ranged.accuracy", ranged.Accuracy, 100, FixedMath.Whole),
         .. InRange(id, "ranged.force", ranged.Force ?? 0, 0, 5 * FixedMath.Whole),
         .. InRange(id, "ranged.offence", ranged.Offence, 0, Combat.MostDefence),
+        .. ranged.Element is { } element && !content.Elements.ContainsKey(element) ? (string[])[$"{id}: unknown element '{element}'."] : [],
+        .. ranged is { Element: not null, Offence: > 0 } ? (string[])[$"{id}: ranged.offence goes through defence, and ranged.element ignores defence anyway. Leave one out."] : [],
+        .. ranged.Burst is { } burst ? CheckBurst(id, burst) : [],
+    ];
+
+    /// <summary>With less than half a tile nobody but the victim stands in it, and with more than four one shot covers a whole army.</summary>
+    private static IEnumerable<string> CheckBurst(string id, BurstDef burst) =>
+    [
+        .. InRange(id, "ranged.burst.radius", burst.Radius, 500, 4000),
+        .. InRange(id, "ranged.burst.share", burst.Share, FixedMath.Whole / 10, FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckCharge(string id, ChargeDef charge) =>
