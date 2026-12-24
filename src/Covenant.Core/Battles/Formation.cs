@@ -14,7 +14,7 @@ public static class Formation
     /// From one first line to the other. It takes both of them a few seconds to meet, archers shoot a few times before that, and
     /// riders have more than the run that they need.
     /// </summary>
-    public const int UsualGap = 16 * BattlePoint.Tile;
+    public const int UsualGap = 27 * BattlePoint.Tile;
 
     /// <summary>From one squad to the next in the same line, and from one line to the next.</summary>
     private const int Beside = 4 * BattlePoint.Tile;
