@@ -164,10 +164,11 @@ internal sealed partial class SmokeTest
             village.Guards.Add(Squad.Fresh(session.Content, state.TakeId(), "base:light-infantry", level: 1));
         });
         int gold = session.Truth.StealableAt(village);
-        await HearOf(isCaught: false, $"Somebody has stolen {gold} gold at {village.Name}.", "robbed");
-        await HearOf(isCaught: true, $"A Rogue of Chaos was caught at {village.Name}.", "thief-caught");
+        int watch = session.Content.Rules.Deeds!.Watch;
+        await HearOf(isCaught: false, $"Stolen from {village.Name}", $"{gold} gold, on watch for {watch} turns", $"Somebody has stolen {gold} gold at {village.Name}.", "robbed");
+        await HearOf(isCaught: true, $"Caught at {village.Name}", $"A Rogue of Chaos, on watch for {watch} turns", $"A Rogue of Chaos was caught at {village.Name}.", "thief-caught");
 
-        async Task HearOf(bool isCaught, string news, string picture)
+        async Task HearOf(bool isCaught, string news, string detail, string whole, string picture)
         {
             Arrange(session, () =>
             {
@@ -180,7 +181,9 @@ internal sealed partial class SmokeTest
                 state.Armies.Add(thieves);
             });
             await RestAndEndTurn(session);
-            Check(main.TurnList.Rows.Any(row => row.Text == news && row.Detail == $"Everybody is on watch for {session.Content.Rules.Deeds!.Watch} turns."), $"the list says \"{news}\", not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
+            whole = $"{whole} Everybody is on watch for {watch} turns.";
+            Check(main.Message.Contains(whole, StringComparison.Ordinal), $"the top line says \"{whole}\", not \"{main.Message}\"");
+            Check(main.TurnList.Rows.Any(row => row.Text == news && row.Detail == detail && row.Hint == whole), $"the list says \"{news}\", not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
             await LookAt(village);
 
             // Beside large text the list is folded away.

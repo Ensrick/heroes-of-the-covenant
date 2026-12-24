@@ -16,11 +16,11 @@ public partial class Main
     /// <param name="Detail">What would be cut off in that line, like "until turn 11".</param>
     private sealed record News(string Text, GridPoint? Place = null, string Detail = "")
     {
-        /// <summary>What follows from it, in whole sentences. The list cuts them off after its second line, and the mouse shows all of them.</summary>
-        public string After { get; init; } = string.Empty;
+        /// <summary>The same in whole sentences, if they say more than there is room for in the list.</summary>
+        public string? Whole { get; init; }
 
         /// <summary>All of it, for the line at the top.</summary>
-        public string Sentence => After.Length > 0 ? $"{Text} {After}" : Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
+        public string Sentence => Whole ?? (Detail.Length == 0 ? Text : $"{Text}, {Detail}.");
     }
 
     /// <summary>For the test.</summary>
@@ -41,7 +41,7 @@ public partial class Main
     private IEnumerable<TurnRow> Told() => _told.Select(news => new TurnRow(
         TurnRowKind.News,
         news.Text,
-        string.Empty,
+        news.Whole ?? string.Empty,
         news.Place is { } place ? () => _world.Show(place) : null,
         () =>
         {
@@ -49,7 +49,7 @@ public partial class Main
             RefreshTurnList();
         })
     {
-        Detail = news.Detail.Length == 0 ? news.After : Capitalized(news.Detail),
+        Detail = news.Detail.Length == 0 ? string.Empty : Capitalized(news.Detail),
     });
 
     /// <summary>What is lost for the player if the turn ends now, one line each.</summary>

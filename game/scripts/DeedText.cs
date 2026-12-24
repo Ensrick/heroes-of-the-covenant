@@ -61,13 +61,16 @@ internal static class DeedText
 
     /// <summary>What the owner of a place hears at the beginning of their turn. They only learn who it was if somebody was caught.</summary>
     /// <param name="who">Like "A Rogue of Chaos".</param>
-    /// <returns>What has happened, and what follows from it.</returns>
-    public static (string Text, string After) News(DeedDone done, DeedKind deed, string who, string place, DeedRules rules)
+    /// <returns>What the list has room for, in two lines, and all of it in whole sentences.</returns>
+    public static (string Text, string Detail, string Whole) News(DeedDone done, DeedKind deed, string who, string place, DeedRules rules)
     {
-        string watch = $"Everybody is on watch for {Turns(rules.Watch)}.";
-        return done.IsCaught ? ($"{who} was caught at {place}.", watch)
-            : deed == DeedKind.Steal ? (done.Lost > 0 ? $"Somebody has stolen {EffectText.Gold(done.Lost)} gold at {place}." : $"A thief came to {place}, but you had no gold.", watch)
-            : ($"Somebody has damaged {place}.", $"It makes nothing but food for {Turns(rules.SabotagedTurns)}, and nobody joins there. {watch}");
+        string onWatch = $"on watch for {Turns(rules.Watch)}";
+        string watch = $"Everybody is {onWatch}.";
+        return done.IsCaught ? ($"Caught at {place}", $"{who}, {onWatch}", $"{who} was caught at {place}. {watch}")
+            : deed == DeedKind.Sabotage ? ($"Damaged: {place}", $"nothing but food for {Turns(rules.SabotagedTurns)}",
+                $"Somebody has damaged {place}. It makes nothing but food for {Turns(rules.SabotagedTurns)}, and nobody joins there. {watch}")
+            : done.Lost > 0 ? ($"Stolen from {place}", $"{EffectText.Gold(done.Lost)} gold, {onWatch}", $"Somebody has stolen {EffectText.Gold(done.Lost)} gold at {place}. {watch}")
+            : ($"Thief at {place}", $"you had no gold, {onWatch}", $"A thief came to {place}, but you had no gold. {watch}");
     }
 
     /// <summary>What a deed has left at a place, one line each.</summary>
