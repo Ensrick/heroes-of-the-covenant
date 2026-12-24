@@ -73,13 +73,14 @@ internal sealed partial class SmokeTest
         Meet(session, strong: rival, weak: ours);
 
         // Alone against an army that has seen battles, but tough enough to get out of it again. With these levels that does not hang
-        // on the dice: in 24 battles out of 24 the captains gave up and got away.
+        // on the dice: in 24 battles out of 24 the captains gave up and got away. A pack can give the rival a race that is much
+        // weaker, and then the rival would give up. So here its squads are what the map says, without their race.
         Arrange(session, () =>
         {
             ours.Squads[0] = Squad.Fresh(session.Content, ours.Squads[0].Id, ours.Squads[0].Unit, level: 12);
             for (int squad = 0; squad < rival.Squads.Count; squad++)
             {
-                rival.Squads[squad] = Squad.Fresh(session.Content, rival.Squads[squad].Id, rival.Squads[squad].Unit, level: 4);
+                rival.Squads[squad] = Squad.Fresh(session.Content, rival.Squads[squad].Id, session.Map.Starts[rival.Owner].Squads[squad].Unit, level: 4);
             }
         });
         await SendToArmy(rival.Position);
