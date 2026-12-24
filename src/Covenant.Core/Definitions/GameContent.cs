@@ -156,7 +156,7 @@ public sealed partial record GameContent
     public IReadOnlyList<SquadSpec> StartingArmyOf(FactionDef faction) => Faiths[faction.Faith].StartingArmy ?? Rules.StartingArmy;
 
     /// <summary>
-    /// What the people of a faction resist, element by element, in basis points. Each element of their faith counts for itself
+    /// What the people of a faction resist by its faith, element by element, in basis points. Each element of it counts for itself
     /// and against its opposite, so opposites cancel out. Elements that are not named are not resisted.
     /// </summary>
     public IReadOnlyDictionary<string, int> ResistanceOf(FactionDef faction)

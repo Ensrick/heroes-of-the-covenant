@@ -144,6 +144,13 @@ internal sealed partial class SmokeTest
         }
     }
 
+    /// <summary>No shield covers a banner. The banners need a moment to make room for one.</summary>
+    private static bool AreShieldsClear(BattleView view)
+    {
+        Rect2[] shields = [.. view.Written.Where(room => room.Size == BattleView.ShieldSize)];
+        return shields.Length > 0 && view.Battle.Squads.Select(view.BannerOf).OfType<SquadBanners.Shown>().All(banner => !Array.Exists(shields, shield => shield.Intersects(banner.Flag)));
+    }
+
     /// <summary>Words in the way of each other, or of a banner, move line by line, and only move back again where there is room to spare.</summary>
     private static void CheckTheRoomForWords()
     {

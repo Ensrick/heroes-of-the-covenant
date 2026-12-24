@@ -79,6 +79,7 @@ needs.
 - At equal price and level all races are about equally strong. Elves strike faster and lighter, shoot farthest and most
   accurately, and have the least health. Dwarves strike slower and harder, shoot the shortest distance and least
   accurately, and have the most health. Humans are in between. Armour is the same for all.
+  A pack can give its own races more or less armour.
 
 **Provisional**
 
@@ -100,7 +101,7 @@ needs.
 
 - These numbers stand in for the improved versions and the special abilities, until those are decided. They are small,
   so that one race is no better choice than a mixed people that picks the best from each. None of them is armour, which
-  is the same for all races.
+  is the same for all races of the open set.
 - A faction recruits the versions of all its races. Its starting army and its garrisons are those of the leading race.
 - Its lord and its heroes look like the leading race, too, but they are equally strong in every race.
 - Each race has weapons of its own, see [Equipment](equipment.md#who-carries-what). One tells them apart by their
@@ -149,7 +150,22 @@ their place under every faith with Water but one:
   no dice for all others. Only a faith with both side by side has more peoples than before, and there the same seed can
   bring other ones.
 - A race can also have other numbers for single types: a squad of two large figures instead of six, for example, with
-  their own weight, room and reach. Armour, defence, offence and price stay those of the type.
+  their own weight, room and reach. Defence, offence and price stay those of the type.
+- What a race wears can be better or worse than that of the type, and its charge harder or softer. In the example the
+  armour of Bellfounders is a fifth better, and the heavy cavalry of the Stilters charges half as hard again, because
+  only two of them do the work of three.
+- A race can also have armour by nature: up to 50 points for everybody, or for single types, on top of what they wear.
+  With 12 points heavy infantry has 72 instead of 60, and archers, who wear nothing, have 12. In battle it is one
+  armour: a shield or better work adds to it, a spell takes from it, and it ends at 100 like all armour. The card says
+  how much of it is by nature. When it says what a unit is good at, "heavy armour" is only what they wear.
+- A race can march farther or less far on the map than others, from half as far to twice as far. All Stilters go 20%
+  farther. An army still goes only as far as its slowest squad, so heavy infantry of another race slows them down as
+  before. Logistics adds the same distance as for everybody.
+- A race can resist spells of single elements by nature, whatever its faith is, up to 50% of each. The Reedlings resist
+  Water with 15%. That adds to what their faith and consecrated armour give them: under the pure faith of Water they
+  resist it with 35%, and Fire hurts them 20% more, like all of that faith. Reedlings who serve nobody have the 15% too,
+  because it comes from their bodies. See [Resistance](battles.md#resistance).
+- Before a game the text about a faction names the distance, the natural armour and the resistance of its races.
 - Its people can have another word before their name and other colours under each faith. That shows in the explanation of
   a squad, and no rule asks for it.
 
