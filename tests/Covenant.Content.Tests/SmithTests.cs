@@ -85,7 +85,7 @@ public sealed class SmithTests : IDisposable
         Army army = campaign.State.Armies.Single(army => army.Owner == 0);
         Site capital = campaign.SiteAt(army.Position)!;
         Assert.Equal((0, 0), (capital.Owner, campaign.CraftAt(capital)));
-        Assert.True(campaign.Execute(new ConstructBuilding(capital.Id, Smiths[0])).IsDone);
+        CampaignTests.Raise(campaign, capital, Smiths[0]);
         IReadOnlyList<KitOffer> offers = campaign.SmithOffersAt(capital);
         Assert.Equal(army.Squads, offers.Select(offer => offer.Squad));
         int price = offers.Sum(offer => offer.Price);

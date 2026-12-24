@@ -88,16 +88,11 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         return RealmOf(player, TradeRulesOf(player), NeedsOf(player, NeedsOf(player, guard), place, guard)).Net;
     }
 
-    /// <summary>The same for the owner of a town when one more building stands there. It pays only as far as there are followers to work in it.</summary>
+    /// <summary>
+    /// The same for the owner of a town when one more building stands there, and so does everything that is under way. It pays
+    /// only as far as there are followers to work in it.
+    /// </summary>
     public int NetIncomeOf(Site town, BuildingDef building) => RealmWith(town, building).Net;
-
-    /// <summary>The same once those have come to work there who have nothing to do at other places of the owner, as far as there is room.</summary>
-    public int NetIncomeWhenManned(Site town, BuildingDef building)
-    {
-        int coming = AttitudeAt(town, town.Owner) == Attitude.Hostile ? 0
-            : Math.Min(PlaceOf(town).Workplaces, State.Sites.Where(site => site.Owner == town.Owner && site != town).Sum(FreeToGoFrom));
-        return RealmWith(town, building, coming).Net;
-    }
 
     /// <summary>What goods are worth to a player right now: more while they trade with a merchant.</summary>
     public TradeRules TradeRulesOf(int player) => State.Players[player].TradeDeal > 0 ? Content.Rules.Travellers.Trade : Content.Rules.Trade;
@@ -136,18 +131,11 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// </summary>
     public Hunger HungerOf(int player) => HungerOf(RealmOf(player), State.Players[player].Gold);
 
-    /// <summary>The same for the owner of a town who has just bought a building there.</summary>
-    public Hunger HungerOf(Site town, BuildingDef building) => HungerOf(RealmWith(town, building), State.Players[town.Owner].Gold - building.Price);
-
     /// <summary>All squads of a player who need food: in armies, and on guard.</summary>
     public IEnumerable<Squad> EatersOf(int player) =>
         State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads)
             .Concat(State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Guards))
             .Where(squad => NeedsOf(player, squad).Food > 0);
-
-    /// <summary>What the owner of a town gets and needs every turn when one more building stands there.</summary>
-    private Realm RealmWith(Site town, BuildingDef building, int coming = 0) =>
-        RealmOf(town.Owner, TradeRulesOf(town.Owner), NeedsOf(town.Owner) + building.Needs, town, building, leaving: -coming);
 
     /// <param name="gold">What the player has before their places pay.</param>
     private static Hunger HungerOf(Realm realm, int gold)
@@ -375,9 +363,10 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             || Content.Buildings.Values.Any(other => other.After == building.Id && IsOfUse(other));
     }
 
-    /// <summary>Those among them that can be built next.</summary>
+    /// <summary>Those among them that can begin now: they wait for nothing, see <see cref="WaitsFor"/>, and nobody builds them yet.</summary>
     public IReadOnlyList<BuildingDef> OffersAt(Site town) =>
-        [.. BuildingsFor(town).Where(building => !town.Buildings.Contains(building.Id) && (building.After is not { } before || town.Buildings.Contains(before)))];
+        [.. BuildingsFor(town).Where(building => !town.Buildings.Contains(building.Id) && !town.UnderWay.Exists(work => work.Building == building.Id)
+            && WaitsFor(town, building) is null)];
 
     /// <summary>Everyone for whom the buildings of a town are there: its own people, or those of its owner elsewhere if nobody here joins.</summary>
     public IReadOnlyList<UnitDef> TroopsOf(Site town) => RecruitsAt(town) is { Count: > 0 } people ? people : Content.RecruitsOf(State.Players[town.Owner].Faction);

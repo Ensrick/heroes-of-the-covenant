@@ -11,13 +11,22 @@ public partial class Main
     /// <summary>What the player has heard since the last turn and has not put away yet.</summary>
     private readonly List<News> _told = [];
 
+    /// <summary>The places where the player does not want to hear that something could be built, until something new stands there.</summary>
+    private readonly HashSet<string> _restful = [];
+
     /// <param name="Text">What has happened. The list has one line for it, so without a detail it is a whole sentence.</param>
     /// <param name="Place">Where it happened, if that is worth a look.</param>
     /// <param name="Detail">What would be cut off in that line, like "until turn 11".</param>
     private sealed record News(string Text, GridPoint? Place = null, string Detail = "")
     {
+        /// <summary>What a click does, if there is more to see than where it happened.</summary>
+        public Action? Open { get; init; }
+
+        /// <summary>The names of buildings that stand since this turn, all of them at the same place.</summary>
+        public string[] Built { get; init; } = [];
+
         /// <summary>All of it, for the line at the top.</summary>
-        public string Sentence => Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
+        public string Sentence { get; init; } = Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
     }
 
     /// <summary>For the test.</summary>
@@ -28,7 +37,7 @@ public partial class Main
     {
         bool isOpen = _world.Visible && !_isWatching && !_session.IsOver && _session.View.IsHumanTurn;
         List<TurnRow> orders = isOpen ? [.. Orders()] : [];
-        _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. orders, .. Smiths(), .. Goals(), .. SmithsToCome()] : []);
+        _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. orders, .. UnderWay(), .. Smiths(), .. Goals(), .. SmithsToCome()] : []);
 
         // Nothing is left to do but this.
         _endTurn.Text = _session.IsOver ? "Back to the end (Space)" : "End turn (Space)";
@@ -39,7 +48,7 @@ public partial class Main
         TurnRowKind.News,
         news.Text,
         string.Empty,
-        news.Place is { } place ? () => _world.Show(place) : null,
+        news.Open ?? (news.Place is { } place ? () => _world.Show(place) : null),
         () =>
         {
             _told.Remove(news);
@@ -48,6 +57,69 @@ public partial class Main
     {
         Detail = news.Detail.Length == 0 ? string.Empty : Capitalized(news.Detail),
     });
+
+    /// <summary>What is being built at all places of the player, one line for each of them. Whatever stands first comes first.</summary>
+    private IEnumerable<TurnRow> UnderWay() => _session.HumanPlaces.Where(site => site.UnderWay.Count > 0)
+        .OrderBy(site => site.UnderWay.Min(_session.View.TurnsLeft))
+        .Select(site => new TurnRow(TurnRowKind.UnderWay, $"Being built: {site.Name}", "A click opens this place.", () =>
+        {
+            OpenPlace(site);
+            EnterTown();
+        })
+        {
+            Detail = ConstructionText.InShortLines(_session.View, site),
+        });
+
+    /// <summary>
+    /// One line for everything that stands at the same place since this turn. Several names would be cut off in it, so they
+    /// stand below the name of the place, like while they were being built.
+    /// </summary>
+    private void TellOfBuilding(BuildingFinished finished)
+    {
+        Site site = _session.View.State.Sites.Single(site => site.Id == finished.Site);
+        BuildingDef building = _session.Content.Buildings[finished.Building];
+
+        // Two places can have the same name, but not the same position.
+        int earlier = _news.FindIndex(news => news.Built.Length > 0 && news.Place == site.Position);
+        string[] built = [.. earlier < 0 ? [] : _news[earlier].Built, building.Name];
+        News news = new($"Built: {(earlier < 0 ? building.Name : site.Name)}", site.Position, earlier < 0 ? $"at {site.Name}" : ConstructionText.InShortLines(built))
+        {
+            Built = built,
+            Sentence = $"Built: {string.Join(", ", built)}, at {site.Name}.",
+            Open = () =>
+            {
+                OpenPlace(site);
+                EnterTown();
+                _townScreen.PointAt(building);
+            },
+        };
+        _restful.Remove(site.Id);
+        if (earlier < 0)
+        {
+            _news.Add(news);
+        }
+        else
+        {
+            _news[earlier] = news;
+        }
+    }
+
+    private void TellOfGrowth(SettlementGrew grown)
+    {
+        Site site = _session.View.State.Sites.Single(site => site.Id == grown.Site);
+        PlaceDef into = _session.Content.Places[grown.Into];
+
+        // A place that is only called by its kind has got another name with it.
+        string name = site.Name == into.Name ? _session.Content.Places[grown.From].Name : site.Name;
+        _news.Add(new News($"{name} is a {into.Name.ToLowerInvariant()} now.", site.Position)
+        {
+            Open = () =>
+            {
+                OpenPlace(site);
+                EnterTown();
+            },
+        });
+    }
 
     /// <summary>What is lost for the player if the turn ends now, one line each.</summary>
     private string StillOpen()
@@ -72,13 +144,23 @@ public partial class Main
 
         foreach (Site site in _session.HumanPlaces)
         {
-            if (CanBuildAt(site))
+            // Whoever has the gold could always build one more thing somewhere. It is only worth a line where nobody builds at all.
+            if (site.UnderWay.Count == 0 && !_restful.Contains(site.Id) && CanBuildAt(site))
             {
-                yield return new TurnRow(TurnRowKind.Order, $"Build: {site.Name}", "You have the gold for a new building here. Each place builds once per turn.", () =>
-                {
-                    OpenPlace(site);
-                    EnterTown();
-                });
+                yield return new TurnRow(
+                    TurnRowKind.Order,
+                    $"Build: {site.Name}",
+                    "Nothing is being built here, and you have the gold for it.",
+                    () =>
+                    {
+                        OpenPlace(site);
+                        EnterTown();
+                    },
+                    () =>
+                    {
+                        _restful.Add(site.Id);
+                        RefreshTurnList();
+                    });
             }
 
             if (CanRecruitAt(site))

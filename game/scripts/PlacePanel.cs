@@ -131,7 +131,8 @@ internal sealed partial class PlacePanel : VBoxContainer
         [
             .. parts.Where(part => !Array.Exists(standing, building => part.PerWorker(building) > 0))
                 .Select(part => (Part: part, Building: campaign.Content.Buildings.Values.Where(building => part.PerWorker(building) > 0).OrderBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal).FirstOrDefault()))
-                .Where(gap => gap.Building is not null).Select(gap => $"{gap.Building!.Name} for {gap.Part.Amount} {gap.Part.Name}"),
+                .Where(gap => gap.Building is not null)
+                .Select(gap => $"{gap.Building!.Name} for {gap.Part.Amount} {gap.Part.Name}" + (ConstructionText.LeftOf(campaign, market, gap.Building) is { } left ? $" ({left})" : string.Empty)),
         ];
         return $"{market.Name} gets its {raw.Name}." + (missing.Length == 0 ? string.Empty : $" Still to build there: {EffectText.Listed(missing)}.");
     }
@@ -231,6 +232,11 @@ internal sealed partial class PlacePanel : VBoxContainer
         {
             lines.Add((isOurs ? "Also built: " : "Built: ") + string.Join(", ", untold.GroupBy(building => content.Districts[building.District].Name)
                 .OrderBy(district => district.Key, StringComparer.Ordinal).Select(district => $"{district.Count()} in the {district.Key}")) + ".");
+        }
+
+        if (site.UnderWay.Count > 0)
+        {
+            lines.Add($"Being built: {ConstructionText.Listed(campaign, site)}.");
         }
 
         if (isOurs && FollowerText.NewGuards(campaign, site) is { Length: > 0 } newGuards)

@@ -83,10 +83,10 @@
   recruit.
 - **Decided.** The selected army and the end of the turn are at the bottom right, with the end of the turn in the corner.
   The place that is selected is at the bottom left.
-- A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, which champions can
-  choose a [skill](#heroes), what is left to do in this turn, and what is worth doing next. A click on a line shows what
-  it is about. In a small window it is folded into one button. Below it stand only an army of a rival, a skill to choose
-  or else the first thing that is left to do, and how to win.
+- A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, which champions
+  can choose a [skill](#heroes), what is left to do in this turn, what is being built and how long it takes, and what is
+  worth doing next. A click on a line shows what it is about. In a small window it is folded into one button. Below it
+  stand only an army of a rival, a skill to choose or else the first thing that is left to do, and how to win.
 - The first goal in that list is always how the game is won, and it stays in sight when the list is folded or too long:
   - as long as the player knows no place of a rival, to find them. A click shows the way to where an army would see the
     most new land for its way, and never leads into a battle,
@@ -395,7 +395,10 @@ side wins clearly less often, so villages do matter.
 - What you buy stands in the [districts](settlements.md#districts) of towns, and [guilds](settlements.md#guilds) unlock
   troops.
 
-**Provisional**: only towns have buildings. All the rest is told under [Settlements](settlements.md#districts).
+- Every building [takes some turns](settlements.md#building-takes-time), and any number can be under way at once.
+
+**Provisional**: towns have all of them, and villages only the first of every industry. All the rest is told under
+[Settlements](settlements.md#districts).
 
 ## Lairs and roaming creatures
 
@@ -530,19 +533,24 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - Before a game you choose how hard it is to beat. The level changes what the same places pay it: 30% of what they pay
   you when it is easy, as much on the normal level, and twice as much when it is hard. When it is easy, rivals also only
   attack who is clearly weaker, with 1.4 times their strength instead of nine tenths. The choice says so.
-- First it builds what earns its price within eight turns, in any town: counting houses, markets, breweries, smithies,
-  temples and what extends them, the best bargain before the others, unless there would be no gold left for food. It
-  leaves out those that would take longer. It counts how much more its realm would have every turn with the followers
-  that it has now, less what they would no longer make in their old work. Followers with nothing to do at its other
-  places count as well, because they would come to work there. So it builds in its villages when its towns are full.
-  Then squads come first until its leading army has ten of them, as long as somebody can join. After that it draws lots:
-  in seven of ten cases it wants another building and otherwise a squad. Whenever it wants creatures, as told below, and
-  none can come yet, it draws lots before that, too. For both, its gold has to last for ten more turns. New squads march
-  to the army of their lord when the way is safe, as long as it has no more than twelve squads with them. That is all
+- First it builds what earns its price within ten turns, in any town: counting houses, markets, breweries, smithies,
+  temples and what extends them, the best bargain before the others. The turns until it stands count, so of these ten a
+  counting house has seven to pay for itself. It leaves out those that would take longer, and those for which its gold
+  would not last until they stand. Once its leading army has ten squads, twenty turns are soon enough, so then it builds
+  the largest ones, too. It counts how much more its realm would have every turn with the followers that it has now,
+  less what they would no longer make in their old work, and as if everything under way stood already, because nobody
+  can work in two places. Followers with nothing to do at its other places count as well, each of them once, because
+  they would come to work wherever they bring the most. So it builds in its villages when its towns are full. Then
+  squads come first until its leading army has ten of them, as long as somebody can join. After that it draws lots: in
+  seven of ten cases it wants another building and otherwise a squad. Whenever it wants creatures, as told below, and
+  none can come yet, it draws lots before that, too. For both, its gold has to last for ten more turns. Any number of
+  buildings can be under way, but with a smaller army it begins one that brings no gold only if enough is left for
+  whoever can join in the next turn. It makes more room for guards only where all of it is taken. New squads march to
+  the army of their lord when the way is safe, as long as it has no more than twelve squads with them. That is all
   that a computer wants in one army, and it calls such an army full. Those whom it does not want any more, or who find
-  no way to it, take whatever nobody defends, gather in its town with the most fame, and set out as an army of their own
-  once they are three. While its leading army is full, nobody joins at a place where an artifact lies, because they
-  would stand in its way.
+  no way to it, take whatever nobody defends, gather in its town with the most fame, and set out as an army of their
+  own once they are three. While its leading army is full, nobody joins at a place where an artifact lies, because
+  they would stand in its way.
 - At the end of its turn it sends a follower to guard each town, village and temple of its own that has no guards, from
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
   computers win as often without that, but a human could walk into place after place.
@@ -566,7 +574,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   On the same terms a [temple](equipment.md#consecration) consecrates what they carry, after the smiths have done their
   work. The army never comes back only for the temple.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
-  within eight turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
+  within ten turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their
   needs as if all its armies were away from home, because a whole band can join at once and march. An army with a
   champion first fetches any artifact that waits at a place of its own. With travellers on the road it deals on the same

@@ -151,7 +151,7 @@ public partial class Main
     /// <param name="town">Null when it does not matter in which town something stands.</param>
     private List<BuildingDef> StillToBuild(UnitDef unit, Site? town = null) =>
     [
-        .. _session.Content.WayTo(BuildingFor(unit)!)
+        .. _session.Content.WayTo(BuildingFor(unit, town is not null ? [town] : _session.HumanPlaces)!)
             .Where(building => !(town is not null ? [town] : _session.HumanPlaces).Any(site => site.Buildings.Contains(building.Id))),
     ];
 
@@ -167,20 +167,21 @@ public partial class Main
 
         UnitDef first = creatures[0];
         BuildingDef goal = _session.Content.Buildings[first.Building!];
-        if (_session.HumanPlaces.Where(site => view.BuildingsFor(site).Contains(goal)).MinBy(site => StillToBuild(first, site).Count) is not { } town)
+        if (TownFor(first, goal, _session.HumanPlaces) is not { } town)
         {
             return null;
         }
 
         List<BuildingDef> way = StillToBuild(first, town);
         BuildingDef next = way[0];
+        string? left = ConstructionText.LeftOf(view, town, next);
         string district = _session.Content.Districts[goal.District].Name;
         return new TurnRow(
             TurnRowKind.Goal,
             "Call magical creatures",
             $"A temple alone calls nobody. The {first.Name} joins you there once the {goal.Name} stands in a town of yours."
                 + (next == goal ? string.Empty : $" The {next.Name} has to stand first.")
-                + $" It costs {EffectText.Gold(next.Price)} gold.\nA click opens the {district} of {town.Name}.",
+                + (left is null ? $" It costs {EffectText.Gold(next.Price)} gold and takes {ConstructionText.Turns(next.Turns)}." : $" It is being built, {left}.") + $"\nA click opens the {district} of {town.Name}.",
             () =>
             {
                 OpenPlace(town);
@@ -188,17 +189,26 @@ public partial class Main
                 _townScreen.PointAt(next);
             })
         {
-            Detail = next == goal ? $"Build: {goal.Name}" : $"{next.Name}, {(way.Count == 2 ? "then" : "later")} {goal.Name}",
+            Detail = next == goal ? left is null ? $"Build: {goal.Name}" : $"{goal.Name}: {left}"
+                : $"{next.Name}{(left is null ? string.Empty : $" ({left})")}, {(way.Count == 2 ? "then" : "later")} {goal.Name}",
         };
     }
 
     /// <summary>What a recruit waits for at a place of the player. Few come to a temple, so there is room to say where that has to stand.</summary>
     private string MissingFor(Site place, UnitDef unit)
     {
-        BuildingDef? building = BuildingFor(unit);
+        // Another town can have it only for creatures, who come to a temple.
+        Site[] towns = _session.View.PlaceOf(place).HasGuilds ? [place] : [.. _session.HumanPlaces];
+        BuildingDef? building = BuildingFor(unit, towns);
         string district = _session.Content.Districts[building?.District ?? unit.District!].Name;
+        bool isAtTemple = _session.View.PlaceOf(place).Kind == PlaceKind.Temple;
+        if (building is not null && towns.SelectMany(town => town.UnderWay).Where(work => work.Building == building.Id).MinBy(work => work.Stands) is { } work)
+        {
+            return $"can join in {ConstructionText.Turns(_session.View.TurnsLeft(work))}{(isAtTemple ? $"\nonce the {building.Name} stands" : string.Empty)}";
+        }
+
         return $"needs {building?.Name ?? $"the {district}"}"
-            + (_session.View.PlaceOf(place).Kind != PlaceKind.Temple ? string.Empty : building is null ? "\nin a town of yours" : $"\nin a town of yours ({district})");
+            + (!isAtTemple ? string.Empty : building is null ? "\nin a town of yours" : $"\nin a town of yours ({district})");
     }
 
     /// <summary>Who comes to a temple, and what the first of them waits for.</summary>

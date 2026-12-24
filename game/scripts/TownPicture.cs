@@ -8,8 +8,9 @@ internal sealed record TownLot(string Name, DistrictShape Shape, IReadOnlyList<P
 
 /// <summary>
 /// The picture of a town: what stands in its districts, and who lives there. A click on a lot or on its name chooses the
-/// district. A click on a plot also shows a plate with what it is, and one more click on a plot with a rope builds there. The
-/// picture always shows the whole town, as large as it has room for.
+/// district. A click on a plot also shows a plate with what it is, and one more click on a plot with a rope builds there. Where
+/// something is being built, a small sign always says for how long. The picture always shows the whole town, as large as it has
+/// room for.
 /// </summary>
 internal sealed partial class TownPicture : Control
 {
@@ -29,8 +30,17 @@ internal sealed partial class TownPicture : Control
     private const int MostPeople = 12;
     private static readonly Color Pointed = new(1, 1, 1, 0.6f);
 
+    /// <summary>How a sign can move away from others, the shortest way first.</summary>
+    private static readonly Vector2[] Ways =
+    [
+        .. Enumerable.Range(-20, 41).SelectMany(across => Enumerable.Range(-20, 41).Select(down => new Vector2(across, down) * 2)).OrderBy(way => way.LengthSquared()),
+    ];
+
     private readonly TownPainter _painter = new();
     private readonly List<Button> _names = [];
+
+    /// <summary>The small signs, each with its plot.</summary>
+    private readonly List<((int Lot, int Plot) At, PanelContainer Sign)> _notes = [];
     private readonly PlotPlate _plate = new();
     private IReadOnlyList<TownLot> _lots = [];
     private IReadOnlyList<LookDef> _people = [];
@@ -45,7 +55,7 @@ internal sealed partial class TownPicture : Control
     /// <summary>The plot under the mouse, here or in the list beside the picture.</summary>
     private (int Lot, int Plot)? _pointedPlot;
 
-    /// <summary>The plot that the player has clicked on. One more click builds there.</summary>
+    /// <summary>The plot that the player has clicked on. One more click builds there, or calls off what is being built.</summary>
     private (int Lot, int Plot)? _asked;
     private TownPlan _plan = new([]);
     private float _scale = 1;
@@ -62,6 +72,9 @@ internal sealed partial class TownPicture : Control
 
     /// <summary>What happens when the player builds on a plot.</summary>
     public Action<int, int> Build { get; set; } = null!;
+
+    /// <summary>What happens when the player does not want something any more that is being built on a plot.</summary>
+    public Action<int, int> CallOff { get; set; } = null!;
 
     /// <summary>Hears which plot the mouse is over, or that it is over none.</summary>
     public Action<(int Lot, int Plot)?> Points { get; set; } = null!;
@@ -83,6 +96,9 @@ internal sealed partial class TownPicture : Control
 
     /// <summary>The names of all districts, in the order of their numbers.</summary>
     internal IReadOnlyList<Button> Names => _names;
+
+    /// <summary>What the small signs say, with their places on the screen.</summary>
+    internal IEnumerable<(string Text, Rect2 Place)> Notes => _notes.Select(note => (note.Sign.GetChild<Label>(0).Text, note.Sign.GetGlobalRect()));
 
     public override void _Ready()
     {
@@ -110,7 +126,14 @@ internal sealed partial class TownPicture : Control
             name.QueueFree();
         }
 
+        foreach ((_, PanelContainer sign) in _notes)
+        {
+            RemoveChild(sign);
+            sign.QueueFree();
+        }
+
         _names.Clear();
+        _notes.Clear();
         _pointedAt = -1;
         for (int number = 0; number < lots.Count; number++)
         {
@@ -121,6 +144,12 @@ internal sealed partial class TownPicture : Control
             name.MouseExited += () => PointAt(-1, null);
             AddChild(name);
             _names.Add(name);
+            foreach ((int plot, Plot shown) in lots[number].Plots.Index().Where(entry => entry.Item.Note.Length > 0))
+            {
+                PanelContainer sign = SignWith(shown.Note);
+                AddChild(sign);
+                _notes.Add(((number, plot), sign));
+            }
         }
 
         MoveChild(_plate, -1);
@@ -230,6 +259,13 @@ internal sealed partial class TownPicture : Control
             PlaceName(number);
         }
 
+        List<Rect2> taken = [.. _names.Select(name => name.GetRect())];
+        foreach (((int lot, int plot), PanelContainer sign) in _notes)
+        {
+            PlaceSign(sign, OnScreen(_plan.PlotsOf(lot)[plot]), taken);
+            taken.Add(sign.GetRect());
+        }
+
         for (int number = 0; number < _names.Count; number++)
         {
             MoveAside(number);
@@ -263,6 +299,20 @@ internal sealed partial class TownPicture : Control
     }
 
     /// <summary>
+    /// A sign stands in the middle of its plot, or as close to it as it can without hiding a name or another sign. Where a whole
+    /// district is being built at once, its plots lie closer together than these words are wide.
+    /// </summary>
+    private void PlaceSign(PanelContainer sign, Vector2 plot, List<Rect2> taken)
+    {
+        sign.Size = sign.GetCombinedMinimumSize();
+        Vector2 usual = (plot - (sign.Size / 2)).Round();
+        Rect2 shown = new(Vector2.Zero, Size);
+        sign.Position = usual + Ways.FirstOrDefault(way => shown.Encloses(Moved(way)) && !taken.Exists(other => other.Intersects(Moved(way))));
+
+        Rect2 Moved(Vector2 way) => new(usual + way, sign.Size);
+    }
+
+    /// <summary>
     /// A tower on the lot in front can reach up behind a name, and would look as if it were called that. Then the name moves
     /// to the nearest place on its lot where less stands behind it.
     /// </summary>
@@ -280,7 +330,7 @@ internal sealed partial class TownPicture : Control
         const int MostDown = 6;
         int most = (int)(_plan.ReachOf(lot) * Ground.TileWidth * _scale / 2 / Step);
         Rect2 shown = new(Vector2.Zero, Size);
-        Rect2[] others = [.. _names.Where(other => other != name).Select(other => other.GetRect())];
+        Rect2[] others = [.. _names.Where(other => other != name).Select(other => other.GetRect()), .. _notes.Select(note => note.Sign.GetRect())];
         name.Position = Enumerable.Range(-most, (2 * most) + 1)
             .SelectMany(across => Enumerable.Range(-MostUp, MostUp + MostDown + 1).Select(down => new Vector2(across, down) * Step))
             .Where(way => shown.Encloses(Moved(way)) && !Array.Exists(others, other => other.Intersects(Moved(way))))
@@ -302,7 +352,8 @@ internal sealed partial class TownPicture : Control
             return;
         }
 
-        if (_asked != plot || _lots[plot.Lot].Plots[plot.Plot].State != PlotState.Offered)
+        PlotState state = _lots[plot.Lot].Plots[plot.Plot].State;
+        if (_asked != plot || state is not (PlotState.Offered or PlotState.UnderWay))
         {
             _asked = plot;
             Choose(plot.Lot);
@@ -311,7 +362,7 @@ internal sealed partial class TownPicture : Control
         {
             // Whoever clicks twice without a pause has not read yet what it costs.
             _asked = null;
-            Build(plot.Lot, plot.Plot);
+            (state == PlotState.Offered ? Build : CallOff)(plot.Lot, plot.Plot);
         }
 
         // The list has new buttons now, and the mouse has not moved.
@@ -367,7 +418,7 @@ internal sealed partial class TownPicture : Control
             .MinBy(place => Hidden(new Rect2(place.At, size)) + (place.Last * size.X * size.Y)).At;
 
         // Names are small, but a district without its name is lost, and so is a plot that nobody can see.
-        float Hidden(Rect2 plate) => (40 * (plate.Intersection(plot).Area + _names.Sum(label => plate.Intersection(label.GetRect()).Area)))
+        float Hidden(Rect2 plate) => (40 * (plate.Intersection(plot).Area + _names.Concat<Control>(_notes.Select(note => note.Sign)).Sum(label => plate.Intersection(label.GetRect()).Area)))
             + _painter.Buildings.Sum(building => plate.Intersection(building.Place).Area);
     }
 
@@ -409,6 +460,28 @@ internal sealed partial class TownPicture : Control
         }
     }
 
+    /// <summary>A few words on a plot, like a small one of the plates that open beside it. It lets every click through.</summary>
+    private static PanelContainer SignWith(string text)
+    {
+        PanelContainer sign = new() { MouseFilter = MouseFilterEnum.Ignore };
+        sign.AddThemeStyleboxOverride("panel", Board(4, 1));
+        Label words = new() { Text = text, MouseFilter = MouseFilterEnum.Ignore };
+        words.AddThemeFontSizeOverride("font_size", SmallText);
+        sign.AddChild(words);
+        return sign;
+    }
+
+    /// <summary>What the words on a plate stand on.</summary>
+    private static StyleBoxFlat Board(float beside, float above)
+    {
+        StyleBoxFlat ground = new() { BgColor = new Color(0.09f, 0.09f, 0.11f), BorderColor = new Color("a5854c") };
+        ground.SetBorderWidthAll(1);
+        ground.SetCornerRadiusAll(4);
+        ground.ContentMarginLeft = ground.ContentMarginRight = beside;
+        ground.ContentMarginTop = ground.ContentMarginBottom = above;
+        return ground;
+    }
+
     /// <summary>A small sign beside a plot. It lies in front of everything and lets every click through.</summary>
     private sealed partial class PlotPlate : PanelContainer
     {
@@ -419,12 +492,7 @@ internal sealed partial class TownPicture : Control
         public PlotPlate()
         {
             MouseFilter = MouseFilterEnum.Ignore;
-            StyleBoxFlat ground = new() { BgColor = new Color(0.09f, 0.09f, 0.11f), BorderColor = new Color("a5854c") };
-            ground.SetBorderWidthAll(1);
-            ground.SetCornerRadiusAll(4);
-            ground.ContentMarginLeft = ground.ContentMarginRight = 12;
-            ground.ContentMarginTop = ground.ContentMarginBottom = 5;
-            AddThemeStyleboxOverride("panel", ground);
+            AddThemeStyleboxOverride("panel", Board(12, 5));
             VBoxContainer lines = new() { MouseFilter = MouseFilterEnum.Ignore };
             lines.AddThemeConstantOverride("separation", 0);
             _name.HorizontalAlignment = HorizontalAlignment.Center;

@@ -38,6 +38,10 @@ internal sealed partial class SmokeTest
         Check(main.TownScreen.Town == capital && ButtonNamed("Smithy") is { Disabled: false }, "a click opens the town where the smithy can be built");
         await Photograph(pictures + "smiths-to-build");
         await Choose("Smithy");
+        await Press(Key.Escape);
+        Check(main.TurnList.Rows.Single(row => row.Text == ToBuild).Detail == "Smithy: 3 turns left", $"the list knows that it is under way, not only \"{main.TurnList.Rows[^1].Detail}\"");
+        LetItStand(session, capital);
+        await Choose("Enter town");
         Check(ButtonNamed("Equip") is { Disabled: true } locked && locked.TooltipText.StartsWith("Bring an army here to equip it.", StringComparison.Ordinal), "with it comes the button, which says what is missing");
         await Photograph(pictures + "smiths-town");
         await Press(Key.Escape);

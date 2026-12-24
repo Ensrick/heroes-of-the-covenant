@@ -198,6 +198,7 @@ internal static class ContentChecks
         .. InRange("rules", "troopGrowth", rules.TroopGrowth, 0, FixedMath.Whole),
         .. InRange("rules", "championGrowth", rules.ChampionGrowth, 0, FixedMath.Whole),
         .. InRange("rules", "healingPerTurn", rules.HealingPerTurn, 0, FixedMath.Whole),
+        .. InRange("rules", "refund", rules.Refund, 0, FixedMath.Whole),
         .. InRange("rules", "mostAvoidance", rules.MostAvoidance, 0, FixedMath.Whole - 1),
         .. InRange("rules", "heroTraining", rules.HeroTraining, 0, 10),
         .. InRange("rules", "startingGold", rules.StartingGold, 0, 1_000_000),
@@ -238,6 +239,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.skillLoot", rules.Opponent.SkillLoot, 0, 1000),
         .. InRange("rules", "opponent.gearAfter", rules.Opponent.GearAfter, 0, 1000),
         .. InRange("rules", "opponent.fullArmy", rules.Opponent.FullArmy, 1, 1000),
+        .. InRange("rules", "opponent.latePayback", rules.Opponent.LatePayback, 0, 1000),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
@@ -473,6 +475,7 @@ internal static class ContentChecks
     [
         .. InRange(place.Id, "grows.followers", growth.Followers, 1, 10_000),
         .. InRange(place.Id, "grows.price", growth.Price, 0, 1_000_000),
+        .. InRange(place.Id, "grows.turns", growth.Turns, 1, BuildingDef.MostTurns),
         .. place.Ceiling > 0 ? (string[])[] : [$"{place.Id}: a place that grows needs room for buildings, so 'ceiling' must be at least 1."],
         .. content.Places.TryGetValue(growth.Into, out PlaceDef? larger) && larger.Kind == PlaceKind.Town && place.Kind is PlaceKind.Village or PlaceKind.Town
             && larger.Ceiling >= place.Ceiling && larger.Room >= place.Room && (larger.Grows is not { } next || next.Followers > growth.Followers)
@@ -495,6 +498,8 @@ internal static class ContentChecks
             ? (string[])[] : [$"{building.Id}: can only extend a building of a lower tier in the same district, and '{before}' is none."],
         .. InRange(building.Id, "tier", building.Tier, 1, BuildingDef.HighestTier),
         .. InRange(building.Id, "price", building.Price, 1, 100_000),
+        .. InRange(building.Id, "turns", building.Turns, 1, BuildingDef.MostTurns),
+        .. IsHasty(building, content) ? [$"{building.Id}: costs twice as much as what it extends or more, so 'turns' must be at least {content.Buildings[building.After!].Turns}."] : (string[])[],
         .. InRange(building.Id, "income per worker", building.IncomePerWorker, 0, 1000),
         .. CheckGoods(building.Id, "yields per worker", building.YieldsPerWorker),
         .. CheckGoods(building.Id, "needs", building.Needs),
@@ -504,6 +509,10 @@ internal static class ContentChecks
         .. InRange(building.Id, "blessing", building.Blessing, 0, KitChecks.MostSteps),
         .. InRange(building.Id, "room", building.Room, 0, MapFile.MostGuards),
     ];
+
+    /// <summary>The more something is worth, the longer it takes. Small things that extend others can be done sooner.</summary>
+    private static bool IsHasty(BuildingDef building, GameContent content) => building.After is { } before
+        && content.Buildings.TryGetValue(before, out BuildingDef? extended) && building.Price >= 2 * extended.Price && building.Turns < extended.Turns;
 
     private static IEnumerable<string> CheckGuild(UnitDef unit, GameContent content) =>
         unit.District is not { } district ? []

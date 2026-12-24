@@ -239,6 +239,9 @@ public sealed class ChronicleTests : IDisposable
         Site village = campaign.State.Sites[1];
         (village.Owner, village.Followers) = (0, 100);
         Assert.True(campaign.Execute(new GrowSettlement(village.Id)).IsDone);
+        Assert.Empty(Of(campaign).Entries);
+        village.UnderWay[0] = village.UnderWay[0] with { Stands = 2 };
+        CampaignTests.PlayRound(campaign);
         ChronicleEntry grown = Assert.Single(Of(campaign).Entries);
         Assert.Equal(ChronicleKind.VillageGrew, grown.Kind);
         Assert.Equal(new ChroniclePlace(village.Position, "Brewing village", IsPlain: true), Assert.Single(grown.Places!));

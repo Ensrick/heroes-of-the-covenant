@@ -1,0 +1,66 @@
+using System.Diagnostics;
+using Covenant.Content;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+
+namespace Covenant.Cli;
+
+internal sealed partial class CampaignReport
+{
+    /// <summary>What computer players build, when they first have something out of it, and whether whoever is ahead early wins.</summary>
+    public void PrintBuildings()
+    {
+        Stopwatch watch = Stopwatch.StartNew();
+        Console.WriteLine($"{games} games between equals on every world, up to turn {LastTurn}. Who moves first changes with every game.");
+        Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth. Everything is for one player.");
+        foreach (MapFile map in MapFile.LoadAll(_content, packs))
+        {
+            PrintBuildings(map.Name, Mirrored(map));
+        }
+
+        PrintBuildings("Random", RandomWorld);
+        Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
+    }
+
+    private void PrintBuildings(string world, Func<int, MapFile> worldOf)
+    {
+        if (!IsWanted(world))
+        {
+            return;
+        }
+
+        Result[] results = Play(worldOf, new Handicap(), (_, _) => -1);
+        BuildRecord[] records = [.. results.Select(result => result.Buildings)];
+        double players = records.Sum(record => record.Built.Length);
+        Console.WriteLine();
+        Console.WriteLine($"{world}: ends on turn {Spread(results.Select(result => result.End), "")}, open {results.Count(result => result.Winner is null)}, "
+            + $"whoever moves first won {results.Count(result => result.Winner == 0)}, recruits {results.Average(result => result.Recruits) / 2:F1}, hungry {results.Average(result => result.Hungry):F2}");
+        Console.WriteLine($"  buildings in a game {records.Sum(record => record.Built.Sum()) / players:F1}, most under way at once {Spread(records.SelectMany(record => record.MostUnderWay), "")}, "
+            + $"gold at the end of a turn {records.Sum(record => record.Unused.Sum(unused => unused.Gold)) / (double)records.Sum(record => record.Unused.Sum(unused => unused.Turns)):F0}");
+        foreach (BuildRecord.First first in Enum.GetValues<BuildRecord.First>())
+        {
+            int[] turns = [.. records.SelectMany(record => record.Firsts[first]).Where(turn => turn > 0)];
+            Console.WriteLine($"  first {first,-18}{turns.Length * 100 / players,4:F0}% of players, on turn {Spread(turns, "")}");
+        }
+
+        for (int moment = 0; moment < BuildRecord.Moments.Length; moment++)
+        {
+            (int Gold, int Built, int UnderWay)[] states = [.. records.SelectMany(record => Enumerable.Range(0, record.Built.Length).Select(player => record.States[moment, player])).OfType<(int, int, int)>()];
+            if (states.Length == 0)
+            {
+                continue;
+            }
+
+            // Whoever is ahead then, in games that somebody has won. Equal ones say nothing.
+            (int Leader, int Winner)[] strong = [.. Leaders(standing => standing.Strength)];
+            (int Leader, int Winner)[] rich = [.. Leaders(standing => standing.Income)];
+            Console.WriteLine($"  turn {BuildRecord.Moments[moment],2}: gold {Spread(states.Select(state => state.Gold), ""),-14}built {states.Average(state => state.Built),4:F1}, under way {states.Average(state => state.UnderWay):F2}, "
+                + $"whoever is stronger then wins {strong.Count(game => game.Leader == game.Winner)} of {strong.Length}, whoever earns more {rich.Count(game => game.Leader == game.Winner)} of {rich.Length}");
+
+            IEnumerable<(int Leader, int Winner)> Leaders(Func<(int Strength, int Income), int> worth) => results
+                .Where(result => result.Winner is >= 0 && result.End >= BuildRecord.Moments[moment])
+                .Select(result => (One: worth(result.Buildings.Standing[moment, 0]), Other: worth(result.Buildings.Standing[moment, 1]), Winner: result.Winner!.Value))
+                .Where(game => game.One != game.Other).Select(game => (game.One > game.Other ? 0 : 1, game.Winner));
+        }
+    }
+}

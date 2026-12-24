@@ -23,6 +23,7 @@ internal sealed partial class BuildingCard : Button
 
     private readonly ChoiceState _state;
     private readonly bool _isTooDear;
+    private readonly bool _ignoresHaste;
     private readonly string _about;
     private readonly IReadOnlyList<string> _effects;
     private readonly Control? _picture;
@@ -36,9 +37,11 @@ internal sealed partial class BuildingCard : Button
     /// <param name="state">What it costs, that it stands, or what it waits for.</param>
     /// <param name="effects">What it does, the most important first.</param>
     /// <param name="sign">What it gives, if nobody comes with it.</param>
-    public BuildingCard(Choice choice, string state, IReadOnlyList<string> effects, SignShape? sign, Action pressed)
+    /// <param name="ignoresHaste">Whether the second half of a double click does nothing, because the first one has just put this card there.</param>
+    public BuildingCard(Choice choice, string state, IReadOnlyList<string> effects, SignShape? sign, Action pressed, bool ignoresHaste = false)
     {
         _state = choice.State!.Value;
+        _ignoresHaste = ignoresHaste;
         _isTooDear = choice.IsTooDear;
         _about = state;
         _effects = effects;
@@ -94,6 +97,14 @@ internal sealed partial class BuildingCard : Button
         Tween light = CreateTween();
         light.TweenInterval(Stays);
         light.TweenMethod(Callable.From<float>(Glow), 1f, 0f, Fades);
+    }
+
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (_ignoresHaste && @event is InputEventMouseButton { DoubleClick: true })
+        {
+            AcceptEvent();
+        }
     }
 
     private void Glow(float glow)

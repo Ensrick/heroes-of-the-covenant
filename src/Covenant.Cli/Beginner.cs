@@ -57,6 +57,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             Do(new PromoteLord(heir.Id));
         }
 
+        Learn();
         Buy();
         if (Leading() is { } leading)
         {
@@ -83,6 +84,18 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             Buy();
             SendGuards();
             Do(new EndTurn());
+        }
+    }
+
+    /// <summary>The list of what is left to do names every champion who can learn something. They take what stands first in the window.</summary>
+    private void Learn()
+    {
+        foreach (Squad champion in campaign.ChampionsOf(player).OrderBy(squad => squad.Id).ToArray())
+        {
+            for (int choices = campaign.ChoicesLeft(champion); choices > 0; choices--)
+            {
+                Do(new LearnSkill(champion.Id, campaign.LearnableBy(champion)[0].Id));
+            }
         }
     }
 
@@ -204,11 +217,11 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             }
         }
 
-        foreach (Site town in Settlements.Where(site => campaign.PlaceOf(site).Ceiling > 0 && !site.HasBuilt).ToArray())
+        foreach (Site town in Settlements.Where(site => campaign.PlaceOf(site).Ceiling > 0).ToArray())
         {
-            int before = campaign.NetIncomeOf(player);
+            int before = campaign.NetIncomeOnceBuilt(player);
             (BuildingDef building, int gain) = campaign.OffersAt(town).Where(building => building.Pays && building.Price <= buyer.Gold)
-                .Select(building => (building, campaign.NetIncomeWhenManned(town, building) - before)).OrderByDescending(offer => offer.Item2 * 1000L / offer.building.Price).FirstOrDefault();
+                .Select(building => (building, campaign.NetIncomeOnceBuilt(town, building) - before)).OrderByDescending(offer => offer.Item2 * 1000L / offer.building.Price).FirstOrDefault();
             if (building is not null && gain * 10 >= building.Price)
             {
                 Do(new ConstructBuilding(town.Id, building.Id));
@@ -235,7 +248,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             }
         }
 
-        if (Capital is { HasBuilt: false } home
+        if (Capital is { } home
             && campaign.OffersAt(home).Where(building => !building.Pays).OrderBy(building => building.Price).ThenBy(building => building.Id, StringComparer.Ordinal).FirstOrDefault() is { } cheapest
             && cheapest.Price <= buyer.Gold)
         {
