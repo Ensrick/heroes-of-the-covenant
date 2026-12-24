@@ -798,7 +798,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(player.Gold < gold && !capital.Buildings.Contains("base:mages-tower") && picture.Plate.Length == 0, "a building is paid for when it begins");
         Check(ButtonNamed("Summoning circle") is BuildingCard { IsLink: true }, "what needs it waits until it stands");
         await Click(main.TownScreen.PlotOnScreen("base:library"));
-        Check(picture.Plate == "Library\nFirst: Mages' tower, 4 turns left", $"and the plots say so instead of offering more, not \"{picture.Plate}\"");
+        Check(picture.Plate == "Library\nFirst: Mages' tower (4\u00a0turns)", $"and the plots say so instead of offering more, not \"{picture.Plate}\"");
         CheckPlateOf(picture);
         CheckNamesOf(picture);
         gold = player.Gold;

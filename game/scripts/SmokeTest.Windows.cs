@@ -198,11 +198,12 @@ internal sealed partial class SmokeTest
     {
         Check(main.TurnList.Rows.Any(row => row.Text == text), $"the list has a line \"{text}\", not only \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\", and the top line says \"{main.Message}\"");
 
-        // With the largest text the list can be folded away, and with a lot of news the last line can stand for the rest of it.
+        // With the largest text the list can be folded away, unless it was opened before. With a lot of news the last line can stand for
+        // the rest of it.
         foreach (string way in (string[])["To do: ", "and "])
         {
             if (!Find<Button>(main.TurnList).Any(button => button.Text == text)
-                && Find<Button>(main.TurnList).SingleOrDefault(button => button.Text.StartsWith(way, StringComparison.Ordinal)) is { } more)
+                && Find<Button>(main.TurnList).SingleOrDefault(button => button.Text.StartsWith(way, StringComparison.Ordinal)) is { ButtonPressed: false } more)
             {
                 await Click(more.GetGlobalRect().GetCenter());
             }

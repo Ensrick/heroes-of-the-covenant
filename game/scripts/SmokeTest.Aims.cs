@@ -78,7 +78,7 @@ internal sealed partial class SmokeTest
         await Choose("Enter town");
         await ShowGuildOf(tower);
         await Choose(tower.Name);
-        Check(CardOf(tamers).Words.StartsWith($"First: {tower.Name}, {tower.Turns} turns left\n", StringComparison.Ordinal), $"what is under way says for how long, not \"{CardOf(tamers).Words}\"");
+        Check(CardOf(tamers).Words.StartsWith($"First: {tower.Name} ({tower.Turns}\u00a0turns)\n", StringComparison.Ordinal), $"what is under way says for how long, not \"{CardOf(tamers).Words}\"");
         await Photograph($"{pictures}goal-under-way");
         await Press(Key.Escape);
         await CheckNewsInTheList(goal, $"{tower.Name}: {tower.Turns} turns left");

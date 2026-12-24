@@ -22,7 +22,9 @@ internal static class WayText
     public static string First(PlayerView campaign, Site town, BuildingDef goal)
     {
         BuildingDef next = Next(campaign, town, goal);
-        return $"First: {next.Name}{(ConstructionText.LeftOf(campaign, town, next) is { } left ? $", {left}" : string.Empty)}";
+
+        // Cards are narrow, and a line must not end between the number and the word.
+        return $"First: {next.Name}{(WorkOn(town, next) is { } work ? $" ({ConstructionText.Turns(campaign.TurnsLeft(work)).Replace(' ', '\u00a0')})" : string.Empty)}";
     }
 
     /// <summary>

@@ -63,7 +63,7 @@ internal sealed partial class SmokeTest
         await ShowDistrictOf(tower);
         await Choose(tower.Name);
         Check(capital.UnderWay.Select(work => work.Building).SequenceEqual([yard.Id, house.Id, tower.Id]), "and a third one");
-        string waits = $"First: {tower.Name}, {tower.Turns} turns left\n";
+        string waits = $"First: {tower.Name} ({tower.Turns}\u00a0turns)\n";
         Check(WordsOf(library).StartsWith(waits, StringComparison.Ordinal) && WordsOf(Building("tamers")).StartsWith(waits, StringComparison.Ordinal),
             $"what needs one of them says how long it still waits for it, not \"{WordsOf(library)}\" and \"{WordsOf(Building("tamers"))}\"");
         Check(town.UnderWay.Select(line => line.Text).SequenceEqual([$"{yard.Name}, 1 turn left", $"{house.Name}, {house.Turns} turns left", $"{tower.Name}, {tower.Turns} turns left"]),
