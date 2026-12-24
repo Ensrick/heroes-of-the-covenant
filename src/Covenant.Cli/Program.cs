@@ -68,7 +68,8 @@ const string Usage = """
                                                  hire somebody. "players=4" plays only such worlds, "only=computers" or
                                                  "only=beginner" only those rows, and a change is like stay=5,roamMost=6.
     covenant deeds [games] [parts] ...           Report what champions steal and damage in whole games ("count"), how often a side wins
-                                                 that alone does it ("deeds"), or that alone is healed by its mages ("tending").
+                                                 that alone does it ("deeds"), or that alone is healed by its mages ("tending"), and
+                                                 what a champion brings whom somebody leads by hand only to steal ("led").
                                                  Without any part it is all of them. Changes are like watch=5,stolenTurns=3.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
     covenant fights [battles]                    Report what the places around a start cost the army that everybody begins

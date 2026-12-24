@@ -12,16 +12,20 @@ namespace Covenant.Cli;
 
 /// <summary>
 /// What champions steal and damage in whole games between two computer players, what that costs the others, and whether whoever does
-/// it wins more often. Also what it is worth that mages heal their army with the mana that is left.
+/// it wins more often. Also what somebody gets who leads a champion by hand only to steal, and what it is worth that mages heal their
+/// army with the mana that is left.
 /// </summary>
 internal sealed class DeedReport(GameContent content, int games)
 {
     private const int LastTurn = 60;
 
+    /// <summary>What a champion brings who is led by hand is told for so many turns each.</summary>
+    private const int Stage = 10;
+
     /// <summary>What a realm suffers is told for so many turns.</summary>
     private const int Period = 20;
 
-    private static readonly string[] Parts = ["count", "deeds", "tending"];
+    private static readonly string[] Parts = ["count", "deeds", "led", "tending"];
 
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
@@ -64,11 +68,26 @@ internal sealed class DeedReport(GameContent content, int games)
         public List<int> Out { get; } = [];
     }
 
-    private sealed record Game(int? Winner, int End, Realm[] Realms);
+    /// <summary>What a champion did whom somebody led by hand only to steal.</summary>
+    private sealed class Haul
+    {
+        /// <summary>The turns that they lived, and what they brought home in them, in stages of the game.</summary>
+        public int[] Turns { get; } = new int[(LastTurn / Stage) + 1];
+        public int[] Gold { get; } = new int[(LastTurn / Stage) + 1];
+
+        /// <summary>What the places of their realm made in those turns.</summary>
+        public int Made { get; set; }
+
+        public int Deeds { get; set; }
+        public int Caught { get; set; }
+        public bool HasFallen { get; set; }
+    }
+
+    private sealed record Game(int? Winner, int End, Realm[] Realms, Haul Haul);
 
     /// <param name="options">
-    /// "count", "deeds" and "tending" for a part of the report. Everything else are numbers of the deeds that differ in a row of their
-    /// own, like "watch=5,stolenTurns=3".
+    /// "count", "deeds", "led" and "tending" for a part of the report. Everything else are numbers of the deeds that differ in a row of
+    /// their own, like "watch=5,stolenTurns=3".
     /// </param>
     public void Print(IReadOnlyList<string> options)
     {
@@ -89,6 +108,11 @@ internal sealed class DeedReport(GameContent content, int games)
             if (IsWanted("deeds"))
             {
                 PrintDuels("only one side does deeds", Play(rules, Without(rules)));
+            }
+
+            if (IsWanted("led"))
+            {
+                PrintHaul(Play(rules, null, isLed: true));
             }
 
             if (IsWanted("tending"))
@@ -145,6 +169,17 @@ internal sealed class DeedReport(GameContent content, int games)
         double PerPeriod(Func<Realm, int> what) => realms.Sum(what) * Period / turns;
     }
 
+    private static void PrintHaul(Game[] played)
+    {
+        PrintDuels("both begin with one champion more, and one side only steals with theirs", played);
+        Haul[] hauls = [.. played.Select(game => game.Haul)];
+        double turns = Math.Max(1, hauls.Sum(haul => haul.Turns.Sum()));
+        IEnumerable<string> stages = Enumerable.Range(0, LastTurn / Stage).Select(stage => (First: (stage * Stage) + 1, Turns: hauls.Sum(haul => haul.Turns[stage]), Gold: hauls.Sum(haul => haul.Gold[stage])))
+            .Where(stage => stage.Turns >= played.Length).Select(stage => $"{stage.Gold / (double)stage.Turns:F0} from turn {stage.First} on");
+        Console.WriteLine($"  That champion brings {hauls.Sum(haul => haul.Gold.Sum()) / turns:F1} gold in every turn, {string.Join(", ", stages)}, while the places of the realm make {hauls.Sum(haul => (long)haul.Made) / turns:F0}.");
+        Console.WriteLine($"  In a game that is {hauls.Average(haul => haul.Gold.Sum()):F0} gold in {turns / played.Length:F1} turns, with {hauls.Average(haul => haul.Deeds):F1} tries, of which {hauls.Average(haul => haul.Caught):F1} fail. They fall in {hauls.Count(haul => haul.HasFallen) * 100 / played.Length} of 100 games.");
+    }
+
     private static void PrintPace(string name, Game[] played)
     {
         int[] ends = [.. played.Select(game => game.End).Order()];
@@ -162,14 +197,15 @@ internal sealed class DeedReport(GameContent content, int games)
     private static int WithIn(int game) => game / 2 % 2;
 
     /// <param name="other">The rules by which one side of each game thinks and heals, or null for the same on both sides.</param>
-    private Game[] Play(GameContent rules, GameContent? other)
+    /// <param name="isLed">Whether both sides begin with one champion more who can steal, and one side leads theirs by hand to do only that.</param>
+    private Game[] Play(GameContent rules, GameContent? other, bool isLed = false)
     {
         Game[] played = new Game[games];
-        Parallel.For(0, games, Threads, game => played[game] = Play(rules, other, game));
+        Parallel.For(0, games, Threads, game => played[game] = Play(rules, other, isLed, game));
         return played;
     }
 
-    private static Game Play(GameContent rules, GameContent? other, int game)
+    private static Game Play(GameContent rules, GameContent? other, bool isLed, int game)
     {
         IReadOnlyList<FactionDef> factions = rules.ReadyMadeFactions();
         MapFile map = MapGenerator.Generate(rules, new MapSettings(MapSettings.SizeFor(players: 2), game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
@@ -179,6 +215,8 @@ internal sealed class DeedReport(GameContent content, int games)
         // Both see to the same state. A turn begins with healing by the rules of whoever ends the one before it, so for that both are asked.
         Campaign without = other is null ? campaign : new Campaign(other, campaign.Map, state);
         Realm[] realms = [.. state.Players.Select(_ => new Realm())];
+        Haul haul = new();
+        ThiefByHand? thief = isLed ? Welcome(campaign, WithIn(game)) : null;
         (int Turn, int Player) seen = default;
         while (state.Winner is null && state.Turn <= LastTurn)
         {
@@ -187,6 +225,10 @@ internal sealed class DeedReport(GameContent content, int games)
             {
                 seen = (state.Turn, mover);
                 LookAtTheBooks(campaign, mover, realms[mover]);
+                if (thief is not null && mover == WithIn(game) && !haul.HasFallen)
+                {
+                    LeadByHand(thief);
+                }
             }
 
             bool isWithout = other is not null && mover == 1 - WithIn(game);
@@ -196,7 +238,28 @@ internal sealed class DeedReport(GameContent content, int games)
             Watch(result.IsDone ? result.Events : actor.Execute(new EndTurn()).Events);
         }
 
-        return new Game(state.Winner, state.Turn, realms);
+        return new Game(state.Winner, state.Turn, realms, haul);
+
+        void LeadByHand(ThiefByHand led)
+        {
+            (bool isAlive, IReadOnlyList<CampaignEvent> events) = led.PlayTurn();
+            Watch(events);
+            if (!isAlive)
+            {
+                haul.HasFallen = true;
+                return;
+            }
+
+            int stage = (state.Turn - 1) / Stage;
+            haul.Turns[stage]++;
+            haul.Made += state.Sites.Where(site => site.Owner == WithIn(game)).Sum(site => ValueOf(campaign, site));
+            foreach (DeedDone done in events.OfType<DeedDone>())
+            {
+                haul.Gold[stage] += done.Gold;
+                haul.Deeds++;
+                haul.Caught += done.IsCaught ? 1 : 0;
+            }
+        }
 
         // The creatures move between two turns.
         bool NextIsWithout(int mover) => other is not null && (mover == Player.Nobody ? 0 : mover + 1) == 1 - WithIn(game);
@@ -234,6 +297,20 @@ internal sealed class DeedReport(GameContent content, int games)
                 }
             }
         }
+    }
+
+    /// <summary>One champion more who can steal for both sides: beside the town for whoever is led by hand, and with the lord for the other side.</summary>
+    private static ThiefByHand Welcome(Campaign campaign, int led)
+    {
+        CampaignState state = campaign.State;
+        string unit = campaign.Content.Abilities.Values.First(ability => ability.Deed == DeedKind.Steal).Units[0];
+        Squad[] champions = [.. state.Players.Select(_ => Squad.Fresh(campaign.Content, state.TakeId(), unit, level: 1))];
+        state.Armies.Find(army => army.Owner == 1 - led)!.Squads.Add(champions[1 - led]);
+        GridPoint home = state.Armies.Find(army => army.Owner == led)!.Position;
+        TravelField ways = new(campaign.Map, home, limit: campaign.FullMovement([champions[led]]));
+        GridPoint free = campaign.Map.Grid.TilesWithin(home, 10 * Torus.StraightStep).First(tile => campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null && ways.CostOf(tile) < Pathfinder.Unreachable);
+        state.Armies.Add(new Army { Id = state.TakeId(), Owner = led, Position = free, Squads = [champions[led]] });
+        return new ThiefByHand(campaign, champions[led]);
     }
 
     /// <summary>What a player has at the beginning of a turn, right after what its places made has been counted.</summary>
