@@ -378,6 +378,39 @@ makes a difference of 20:
   have 184 to 198 won games of 400, and 180 to 196 lost ones.
 - Both sides of a game have the same faith, so they also have the same spells.
 
+### Any two peoples
+
+The rows above are fixed. `match` lets any two peoples meet, also those of a pack, like the Stilters of the Delta in
+[make a pack](../procedures/make-a-pack.md#does-everybody-work). A people is a line in quotes: two elements, a culture,
+three races with the leading one first, and `Shield` or `BothHands`, which can be left out. All of this is one command:
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- match 400
+  "base:order base:order base:medieval-european base:elf base:elf base:elf"
+  "base:order base:order base:medieval-european base:dwarf base:dwarf base:dwarf"
+```
+
+Like `peoples`, it plays every world twice, with the same dice and with swapped places. It splits the games by the turn
+on which they end, because a people can be strong early and weak late, and a single number would hide that. A game that
+nobody has won by turn 60 is open and belongs to neither side. This is what the two above did in 400 games:
+
+| Ends on turn | games | three picks of elves won | three picks of dwarves won | share of the elves |
+|---|---|---|---|---|
+| 1 to 20 | 49 | 23 | 26 | 46.9% +- 13.7 |
+| 21 to 40 | 269 | 135 | 134 | 50.2% +- 6.1 |
+| 41 to 60 | 63 | 26 | 37 | 41.3% +- 12.1 |
+| all of these | 381 | 184 | 197 | 48.3% +- 5.1 |
+
+- In 19 of 20 cases the true share is no farther away than the number behind it. All four rows have 50% within that, so
+  these games show no difference between the two.
+- In 400 games chance alone moves the share of all of them by up to 5 points, so a smaller difference stays hidden. The
+  short and the long games are few, so their rows only show large ones. Four times as many games halve the number behind
+  the share.
+- `from=1000` plays in other worlds, so several runs can be added up, as long as none of them repeats a world. 400 games
+  use 200 of them and take about five minutes on GitHub.
+- `match every` lets every faith play once in every culture. It finds what does not work, and a single game for each
+  says nothing about who is stronger.
+
 ## Shields and both hands
 
 The [choice between shields and both hands](equipment.md#shields-or-both-hands) has no price either, so both have to be
