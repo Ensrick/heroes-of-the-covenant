@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using Covenant.Content;
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
 
@@ -254,10 +255,10 @@ internal sealed partial class SmokeTest
             await NextFrames();
         }
 
-        string[] names =
-            ["Any", "Æblefen", "Belltowers", "Çaldmere", "Celtic", "Delta", "Fen", "Lūnamoor", "Medieval European", "Norse", "Öremarsh", "Štilwater", "Żelfen"];
+        string[] names = ["Æblefen", "Belltowers", "Çaldmere", "Celtic", "Delta", "Fen", "Lūnamoor", "Medieval European", "Norse", "Öremarsh", "Štilwater", "Żelfen"];
         string[] own = [.. Enumerable.Range(0, CulturesOf(row: 0).ItemCount).Select(CulturesOf(row: 0).GetItemText)];
-        Check(own.SequenceEqual(names[1..]), $"the cultures stand in the order of their letters, not {string.Join(", ", own)}");
+        Check(own.SequenceEqual(names), $"the cultures stand in the order of their letters, not {string.Join(", ", own)}");
+        names = [.. names.Prepend("Any")];
         await OpenList(CulturesOf(row: 1), $"{size}cultures", async open =>
         {
             Check(Enumerable.Range(0, open.ItemCount).Select(open.GetItemText).SequenceEqual(names), "a rival can have any of them");
