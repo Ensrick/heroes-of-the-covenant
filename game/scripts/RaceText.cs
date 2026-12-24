@@ -39,7 +39,7 @@ internal static class RaceText
 
     /// <summary>
     /// How much of their experience the ordinary squads of a faction keep, for the middle of a sentence: "who keep 80% of their
-    /// experience, Stilter troops only 64%". Races that learn more slowly than the best of them are named.
+    /// experience, but Stilter troops only 64%". Races that learn more slowly than the best of them are named.
     /// </summary>
     public static string LearningOf(GameContent content, FactionDef faction)
     {
@@ -48,7 +48,8 @@ internal static class RaceText
             .. faction.Races.Distinct().Select(race => content.Races[race])
                 .GroupBy(race => FixedMath.ApplyBasisPoints(content.Rules.ExperienceByRaces[faction.RaceCount - 1], race.Learning), race => race.Adjective).OrderByDescending(same => same.Key),
         ];
-        return string.Join(", ", [$"who keep {Percent(shares[0].Key)} of their experience", .. shares.Skip(1).Select(same => $"{EffectText.Listed([.. same])} troops only {Percent(same.Key)}")]);
+        string[] slower = [.. shares.Skip(1).Select(same => $"{EffectText.Listed([.. same])} troops only {Percent(same.Key)}")];
+        return $"who keep {Percent(shares[0].Key)} of their experience{(slower.Length == 0 ? string.Empty : $", but {EffectText.Listed(slower)}")}";
     }
 
     /// <summary>

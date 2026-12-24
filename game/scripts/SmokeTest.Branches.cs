@@ -352,7 +352,7 @@ internal sealed partial class SmokeTest
                 ]),
             $"one reads what they have by nature, not \"{string.Join(" / ", lines)}\"");
         Check(
-            about.Text.Contains("\nYou recruit Stilter, Reed and Mud troops, who keep 80% of their experience, Mud troops only 72%, Stilter troops only 64%.\n", StringComparison.Ordinal),
+            about.Text.Contains("\nYou recruit Stilter, Reed and Mud troops, who keep 80% of their experience, but Mud troops only 72% and Stilter troops only 64%.\n", StringComparison.Ordinal),
             $"and how fast they learn, not \"{about.Text}\"");
         Check(about.Text.Contains(" 10% more.\nReed troops resist by nature: spells of Water hurt them 15% less.\n", StringComparison.Ordinal), $"what a race resists stands below what the faith gives, not \"{about.Text}\"");
 
