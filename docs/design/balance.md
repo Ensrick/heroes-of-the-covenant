@@ -951,8 +951,9 @@ aims, and tests hold the first three (`FirstFightTests`):
 - The guards of a Great Temple are worth about half of the first army, 40 to 62%. Captains win there in at least nine of
   ten battles, but lose 15 to 35% of the strength of the army. That is always about the same: in nine of ten battles less
   than 1.6 times the average.
-- Somebody without any care loses at least half as much again there, and at least 35%. That is whoever sends their
-  champion ahead and every squad at whoever is closest, and casts no spell.
+- Somebody without any care loses at least a third more there, and at least 35%. That is whoever sends their champion
+  ahead and every squad at whoever is closest, and casts no spell. It was half as much again until armies began to
+  [stand closer to each other](#how-battles-begin), see below.
 - Within three turns of every start, on First Steps and in random worlds, lie at least four places worth up to 35% of the
   first army, one of 40 to 60%, and one of 55 to 75% with at least 300 gold in it. Nobody has to attack that one early.
 - On the easy level a careful beginner loses no more than [a third of the games](#a-beginner-on-every-level).
@@ -967,29 +968,41 @@ ten stays below and one in ten goes beyond:
 
 | Guards | worth | captains lose | the careless lose | and win |
 |---|---|---|---|---|
-| lairs of the first tier, on average | 24% | 6% (3 to 11) | 10% (6 to 17) | always |
-| hamlets | 16% | 5% (1 to 10) | 7% (1 to 15) | always |
-| villages | 23% | 5% (2 to 10) | 10% (6 to 17) | always |
-| **temples** before | 36% | 14% (8 to 21) | 21% (16 to 31) | always |
-| **temples** now | 48% | 20% (13 to 28) | 37% (30 to 45) | always |
-| 2 bandits, goblin, outlaw archers | 50% | 22% (16 to 30) | 36% (29 to 42) | always |
-| ogre, goblin, outlaw archers | 44% | 19% (12 to 27) | 38% (28 to 47) | always |
-| ghost, skeleton, restless dead | 52% | 17% (12 to 23) | 40% (34 to 47) | always |
-| 2 skeletons, restless dead | 48% | 21% (14 to 29) | 35% (31 to 40) | always |
-| **lairs of the second tier** before | 36% | 10% (5 to 16) | 20% (14 to 26) | always |
-| **lairs of the second tier** now | 49% | 19% (11 to 27) | 33% (25 to 41) | always |
-| **lairs of the third tier** before | 60% | 34% (15 to 57) | 55% (26 to 100) | 87% |
-| **lairs of the third tier** now | 60% | 31% (21 to 42) | 58% (38 to 94) | 91% |
-| a smaller town | 86% | 75% (57 to 93), and win 75% | everybody | never |
+| lairs of the first tier, on average | 24% | 8% (4 to 11) | 11% (8 to 14) | always |
+| hamlets | 16% | 4% (1 to 10) | 5% (1 to 12) | always |
+| villages | 23% | 5% (2 to 9) | 8% (4 to 14) | always |
+| **temples** in the beginning | 36% | 14% (8 to 21) | 21% (16 to 31) | always |
+| **temples** now | 52% | 25% (15 to 34) | 39% (32 to 46) | always |
+| 2 bandits, goblin, outlaw archers, all of level 2 | 55% | 28% (21 to 36) | 39% (31 to 49) | always |
+| ogre, goblin, outlaw archers | 47% | 26% (17 to 35) | 38% (32 to 45) | always |
+| ghost, skeleton, restless dead | 52% | 17% (13 to 22) | 37% (30 to 44) | always |
+| 2 skeletons, restless dead, all of level 2 | 52% | 27% (19 to 36) | 41% (36 to 47) | always |
+| **lairs of the second tier** in the beginning | 36% | 10% (5 to 16) | 20% (14 to 26) | always |
+| **lairs of the second tier** now | 49% | 19% (11 to 27) | 28% (22 to 36) | always |
+| **lairs of the third tier** in the beginning | 60% | 34% (15 to 57) | 55% (26 to 100) | 87% |
+| **lairs of the third tier** now | 61% | 38% (24 to 56) | 50% (35 to 72) | 98% |
+| a smaller town | 85% | 78% (60 to 95), and win 70% | everybody | 9% |
 
-- "Now" is with captains who [choose whom they fight](#captains-who-choose), on both sides, and with the prices that
-  follow from it. With the captains and prices before, a temple cost 24% and the careless 44%.
-- What the guards are worth says little about how hard they are. An ogre with two goblins and archers is worth 59% of the
-  army and never beats anybody. A cave troll with three wolves is worth 57% and costs captains no more, but it beats three
-  careless armies of five.
+- Since armies [begin closer to each other](#how-battles-begin), captains lose as much as before, and the careless lose
+  less, because their squads arrive together. The same battles with 27 tiles between the armies and with 16:
+
+  | | captains lose | the careless lose | squads that they lose | they win |
+  |---|---|---|---|---|
+  | temples, 27 tiles | 21% | 41% | 0.9 | always |
+  | temples, 16 tiles | 21% | 35% | 0.1 | always |
+  | lairs of the third tier, 27 tiles | 38% | 66% | 2.3 | 82% |
+  | lairs of the third tier, 16 tiles | 38% | 50% | 0.7 | 98% |
+  | a cave troll with three wolves, 27 tiles | 48% | 98% | 4.8 | 6% |
+  | a cave troll with three wolves, 16 tiles | 47% | 53% | 0.6 | always |
+
+- So two groups of temple guards went up to level 2: bandits, who cost the careless least, and skeletons. That brings
+  the careless back to 39%, but captains lose more as well. With all four groups of level 2 it is 43%, and 28% for
+  captains. No level of the guards makes the difference between both as large as it was.
+- What the guards are worth says little about how hard they are. Three bandits with outlaw archers are worth 57% of the
+  army and cost captains 28%, and two ogres with a goblin are worth 60% and cost them 59%.
 - Captains who send away squads that are nearly gone lose as much strength as the others, but fewer squads: at the
-  temples hardly any, instead of one in ten battles. In a cave with a troll it is a small mistake:
-  they win 98 of 100 battles there instead of all.
+  temples hardly any, instead of one in five battles. In a cave with a troll it is a small mistake:
+  they win 98 of 100 battles there instead of all, and against two ogres 80.
 
 ### What lies around a start
 

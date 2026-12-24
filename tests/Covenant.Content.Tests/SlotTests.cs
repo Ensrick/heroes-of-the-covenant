@@ -56,9 +56,10 @@ public class SlotTests
         BattleAi.PlayOut(battle);
         int[] waiting = [.. battle.Waiting(Battle.Attacker).Select(squad => squad.SquadId)];
         Assert.NotEmpty(waiting);
+        Dictionary<int, int> before = army.Squads.ToDictionary(squad => squad.Id, squad => squad.Experience);
         BattleResolved resolved = Assert.Single(campaign.FinishPendingBattle(battle).Events.OfType<BattleResolved>());
         Assert.Equal(BattleOutcome.AttackerWins, resolved.Outcome);
-        Assert.All(army.Squads, squad => Assert.Equal(waiting.Contains(squad.Id), squad.Experience == 0));
+        Assert.All(army.Squads, squad => Assert.Equal(waiting.Contains(squad.Id), squad.Experience == before[squad.Id]));
         Assert.DoesNotContain(resolved.Learned.Keys, waiting.Contains);
     }
 
