@@ -340,12 +340,14 @@ one of its elements, in some cultures, or both. This `races.json` lets Reedlings
 
 - `of` is the family. It is a race of its own, and not a branch of another one.
 - `elements` are those under which the branch takes the place of its family. Two branches of one family cannot name the
-  same element for the same culture. If two packs name different ones, a faith with both elements has both branches.
+  same element for the same culture, and one without `elements` claims all of them. If two packs name different ones, a
+  faith with both elements has both branches.
 - `cultures` are those in which it does so. A branch needs `elements` or `cultures`. With both it is only there where an
   element and the culture fit.
-- `except` can be left out. It has `elements`, `cultures` or both, and where one of them fits, the branch is not there.
-- `beside` can be left out. Together with one of the `elements`, each of these lets both stand side by side: a faith of
-  Water and Life offers Elves and Reedlings. This is asked before `except`.
+- `except` can be left out. It has `elements`, `cultures` or both, and where one of them fits, the branch is not there. At
+  least one faith has to be left in one culture.
+- `beside` can be left out. Where the `elements` and the `cultures` fit, each of these lets both stand side by side: a
+  faith of Water and Life offers Elves and Reedlings. This is asked before `except`.
 - No culture lists a branch among its `races`. It fits the cultures of its family, and can only name those in `cultures`.
 - A ready-made faction or a map can name the family or the branch. A new game takes the one that is there under its faith
   and in its culture.
@@ -361,7 +363,7 @@ So a culture can have a people of its own. This `cultures.json` adds two culture
 
 And these two in `races.json` live there. In the Delta there are Stilters and no Dwarves, but not under a faith with
 Fire. In the Belltowers and the Norse culture there are Bellfounders and no Elves, but not under a faith with Water,
-because the Reedlings already have that place:
+because that brings the Reedlings:
 
 ```json
 {

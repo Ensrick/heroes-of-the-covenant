@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Text.Json;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -12,6 +13,7 @@ public sealed class RacesByCultureTests : IDisposable
     private const string Elf = "base:elf";
     private const string Dwarf = "base:dwarf";
     private const string Reed = MarshPack.Reedfolk;
+    private const string Mud = MarshPack.Mudfolk;
     private const string Stilt = MarshPack.Stiltfolk;
     private const string Bell = MarshPack.Bellfolk;
     private const string Delta = MarshPack.Delta;
@@ -22,6 +24,7 @@ public sealed class RacesByCultureTests : IDisposable
     private const string Life = "base:life";
     private const string Fire = "base:fire";
     private const string Earth = "base:earth";
+    private const string AllButWater = "\"base:life\", \"base:death\", \"base:order\", \"base:chaos\", \"base:earth\", \"base:air\", \"base:fire\"";
 
     private static readonly GameContent Base = ContentLoader.Load(Folders.BaseContent);
 
@@ -71,6 +74,39 @@ public sealed class RacesByCultureTests : IDisposable
         Assert.Equal(races, content.RacesFor(content.FaithOf(other, one)!, content.Cultures[culture]));
     }
 
+    /// <summary>The Mudlings do for Humans what the Reedlings do for Elves. Whoever stands beside the others comes last.</summary>
+    [Theory]
+    [InlineData(Delta, Earth, Earth, Human, Elf, Stilt)]
+    [InlineData(Delta, Water, Fire, Mud, Reed, Dwarf)]
+    [InlineData(Delta, Water, Life, Human, Elf, Stilt, Mud, Reed)]
+    [InlineData(Belltowers, Water, Water, Mud, Reed, Dwarf)]
+    [InlineData(Norse, Life, Water, Human, Elf, Dwarf, Mud, Reed)]
+    public void Another_race_by_faith_changes_nothing_about_those_of_cultures(string culture, string one, string other, params string[] races)
+    {
+        GameContent content = Marsh($"{MarshPack.Stilters}, {MarshPack.Mudlings}");
+        Assert.Equal(races, content.RacesFor(content.FaithOf(one, other)!, content.Cultures[culture]));
+    }
+
+    /// <summary>Whoever copies the files from the page gets what these tests play with.</summary>
+    [Fact]
+    public void The_files_on_the_page_about_packs_are_this_example()
+    {
+        string page = File.ReadAllText(Path.Combine(Folders.Pages, "procedures", "make-a-pack.md")).ReplaceLineEndings("\n");
+        string part = page.Split("### A race that stands in for another")[1].Split("\n### ")[0];
+        JsonElement[] records =
+        [
+            .. part.Split("```json\n").Skip(1).Select(block => block.Split("```")[0].Trim()).Select(block => block.StartsWith('[') ? block : $"[{block}]")
+                .SelectMany(block => JsonSerializer.Deserialize<JsonElement[]>(block)!),
+        ];
+        GameContent copied = MarshPack.Load(_folder, With("branch"), cultures: With("races"));
+        GameContent content = Marsh();
+        Assert.Equal(content.Cultures.Keys.Order(StringComparer.Ordinal), copied.Cultures.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(content.Races.Keys.Order(StringComparer.Ordinal), copied.Races.Keys.Order(StringComparer.Ordinal));
+        Assert.All(content.Faiths.Values, faith => Assert.All(content.Cultures.Values, culture => Assert.Equal(content.RacesFor(faith, culture), copied.RacesFor(faith, culture))));
+
+        string With(string field) => string.Join(", ", records.Where(record => record.TryGetProperty(field, out _)).Select(record => record.GetRawText()));
+    }
+
     /// <summary>Until somebody has chosen a culture, nobody is there who needs a certain one. A culture that no pack has any more counts as not chosen.</summary>
     [Theory]
     [InlineData(null)]
@@ -84,6 +120,9 @@ public sealed class RacesByCultureTests : IDisposable
         FactionWish wish = FactionWish.Recall(content, $"{Earth} {Earth} {culture ?? "-"} {Stilt} {Bell} {Human} Shield");
         Assert.Equal([Dwarf, Elf, Human], wish.Races);
         Assert.Equal(culture is null, wish.IsPossible(content));
+
+        // Somebody can also have taken the whole pack away since.
+        Assert.False(FactionWish.Recall(Base, $"{Earth} {Earth} {Delta} {Stilt} {Elf} {Human} Shield").IsPossible(Base));
 
         // With a culture, but still without elements, only those are missing who need one.
         Assert.Equal([Stilt, Elf, Human], content.RacesFor([], Delta));
@@ -167,10 +206,32 @@ public sealed class RacesByCultureTests : IDisposable
         Assert.Equal((IEnumerable<string>)[Bell, Dwarf, Bell], campaign.State.Players[0].Faction.Races);
         Assert.Equal($"{Bell}-heavy-infantry", campaign.State.Armies[0].Squads.Single().Unit);
 
+        // The file stays as it is, also for whoever goes on with it in the editor.
+        Assert.Equal((IEnumerable<string>)[Elf, Dwarf, Elf], MapFile.LoadDraft(map.Write(Path.Combine(_folder, "north.map.json")), content).Starts[0].Faction.Races);
+
         // Nobody has them elsewhere, and a new game is asked as strictly as ever.
         ContentException error = Assert.Throws<ContentException>(() => Marsh(factions: Faction(Earth, Celtic, Stilt, Elf, Human)));
         Assert.Equal([$"marsh:court: a faction of the faith '{Earth}' and the culture '{Celtic}' cannot have the race '{Stilt}'."], error.Problems);
         Assert.Contains($"cannot have the race '{Stilt}'", Assert.Single((map with { Starts = [map.Starts[0] with { Faction = north with { Races = [Stilt, Elf, Elf] } }, map.Starts[1]] }).Check(content)), StringComparison.Ordinal);
+    }
+
+    /// <summary>Peoples without anybody of the pack play the very same game as without it, dice and all.</summary>
+    [Fact]
+    public void Nothing_changes_for_a_game_without_anybody_of_the_pack()
+    {
+        FactionDef[] factions = [Base.Factions["base:order"] with { Races = [Elf, Dwarf, Human] }, Base.Factions["base:chaos"]];
+        Assert.Equal(Hash(Base), Hash(Marsh()));
+
+        ulong Hash(GameContent content)
+        {
+            Campaign campaign = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(2), factions), seed: 5).StartCampaign(content, 5, humanStart: null);
+            while (campaign.State.Turn <= 12)
+            {
+                CampaignAi.PlayTurn(campaign);
+            }
+
+            return campaign.State.Hash();
+        }
     }
 
     /// <summary>Norse Elves whose place somebody else has taken since: they stay, and so do those who join them.</summary>
@@ -285,6 +346,31 @@ public sealed class RacesByCultureTests : IDisposable
         IReadOnlyList<string> Of(string one, string other, string culture) => content.RacesFor(content.FaithOf(one, other)!, content.Cultures[culture]);
     }
 
+    /// <summary>A pack that comes later can let somebody live elsewhere, too, and take an exception away. Whatever it leaves out stays.</summary>
+    [Fact]
+    public void Another_pack_can_change_where_somebody_stands_in()
+    {
+        Marsh();
+        string later = Path.Combine(_folder, "later");
+        Directory.CreateDirectory(later);
+        File.WriteAllText(Path.Combine(later, "pack.json"), """{ "id": "later", "name": "Later", "version": "0.1.0" }""");
+        File.WriteAllText(Path.Combine(later, "races.json"), $$"""
+            [
+              { "id": "{{Stilt}}", "like": "{{Stilt}}", "branch": { "cultures": ["...", "{{Celtic}}"], "except": null } },
+              { "id": "later:heron", "like": "{{Stilt}}", "name": "Heron" }
+            ]
+            """);
+        GameContent content = ContentLoader.Load(Folders.BaseContent, _folder, later);
+        FaithDef fire = content.FaithOf(Fire, Fire)!;
+        Assert.Equal(("Stilter", Dwarf), (content.Races[Stilt].Name, content.Races[Stilt].Branch!.Of));
+        Assert.Equal([Human, Elf, Stilt], content.RacesFor(fire, content.Cultures[Delta]));
+        Assert.Equal([Human, Elf, Stilt], content.RacesFor(fire, content.Cultures[Celtic]));
+        Assert.Equal([Human, Bell, Dwarf], content.RacesFor(fire, content.Cultures[Norse]));
+
+        // A new race that is like them does not take their place. It has to say itself where it lives.
+        Assert.Null(content.Races["later:heron"].Branch);
+    }
+
     [Theory]
     [InlineData("\"cultures\": [\"marsh:belltowers\", \"base:norse\"], ", "", "marsh:bellfolk: branch needs an element or a culture")]
     [InlineData("\"cultures\": [\"marsh:belltowers\", \"base:norse\"]", "\"cultures\": []", "marsh:bellfolk: branch needs an element or a culture")]
@@ -298,6 +384,8 @@ public sealed class RacesByCultureTests : IDisposable
     [InlineData("\"of\": \"base:elf\"", "\"of\": \"marsh:lost\"", "branch.cultures names 'marsh:belltowers', which does not have the race 'marsh:lost'")]
     [InlineData(", \"except\": { \"elements\": [\"base:water\"] }", "", "races: marsh:bellfolk and marsh:reedfolk both stand in for 'base:elf' under 'base:water' in 'base:norse' and 'marsh:belltowers'.")]
     [InlineData(", \"except\": { \"elements\": [\"base:water\"] }", ", \"beside\": [\"base:water\"]", null)]
+    [InlineData("\"elements\": [\"base:water\"]", $"\"elements\": [\"base:water\", {AllButWater}]", "marsh:bellfolk: branch.except leaves no faith in any culture, so nobody ever meets this race.")]
+    [InlineData("\"except\": { \"elements\": [\"base:water\"] }", $"\"beside\": [\"base:water\"], \"except\": {{ \"elements\": [{AllButWater}] }}", null)]
     public void Mistakes_are_named(string right, string wrong, string? expected)
     {
         Assert.Contains(right, MarshPack.Bellfounders, StringComparison.Ordinal);
