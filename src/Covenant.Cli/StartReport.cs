@@ -65,7 +65,10 @@ internal sealed class StartReport(GameContent content, IReadOnlyList<MapFile> ma
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
-    /// <summary>The ready-made ones, and of every other race one that is all of it, each time with the next culture and with another faith.</summary>
+    /// <summary>
+    /// The ready-made ones, and of every other race one that is all of it, each time with the next culture and with another faith.
+    /// Those that are only there under some faiths come last, under one of these.
+    /// </summary>
     private IEnumerable<FactionDef> Peoples()
     {
         IReadOnlyList<FactionDef> known = content.ReadyMadeFactions();
@@ -74,8 +77,13 @@ internal sealed class StartReport(GameContent content, IReadOnlyList<MapFile> ma
         return
         [
             .. known,
-            .. content.Races.Keys.Order(StringComparer.Ordinal).Select((race, number) => Factions.Create(
-                content, $"report:{number}", faiths[number % faiths.Length], cultures.Where(culture => culture.Races.Contains(race)).ElementAt(number % cultures.Count(culture => culture.Races.Contains(race))), [race, race, race])),
+            .. content.Families().Concat(Branches.Of(content)).Select((race, number) =>
+            {
+                FaithDef faith = faiths.Skip(number % faiths.Length).Concat(faiths).Concat(content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal))
+                    .First(faith => cultures.Any(culture => content.RacesFor(faith, culture).Contains(race)));
+                CultureDef[] theirs = [.. cultures.Where(culture => content.RacesFor(faith, culture).Contains(race))];
+                return Factions.Create(content, $"report:{number}", faith, theirs[number % theirs.Length], [race, race, race]);
+            }),
         ];
     }
 
@@ -119,6 +127,11 @@ internal sealed class StartReport(GameContent content, IReadOnlyList<MapFile> ma
         List<Close>[] found = new List<Close>[rows.Length];
         Parallel.For(0, rows.Length, Threads, row => found[row] = Look(lands[rows[row].Land].For(rows[row].People).StartCampaign(content, 1, humanStart: 0), battles, out lines[row]));
         string head = $"| {"away",4} {"worth",6} {"captains",18} {"careless",18}";
+        foreach (string line in Branches.About(content))
+        {
+            Console.WriteLine(line);
+        }
+
         Console.WriteLine($"{"people",-24}{"world",-24}{"army",6}{"cheap",7}{"costly",7}{"hopeless",9} | {"temple",-55}| {"dangerous lair",-55}");
         Console.WriteLine($"{string.Empty,-84} {head,-57}{head}");
         for (int row = 0; row < rows.Length; row++)

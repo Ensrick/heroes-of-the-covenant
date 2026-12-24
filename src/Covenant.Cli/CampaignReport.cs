@@ -119,14 +119,20 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
 
         RaceDef[] races = [.. _content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
         RaceDef standard = races.Single(race => race.Traits is null);
-        RaceDef[] mix = [.. Enumerable.Range(0, FactionDef.RacePicks).Select(pick => races[pick % races.Length])];
+        IReadOnlyList<string> families = _content.Families();
+        RaceDef[] mix = [.. Enumerable.Range(0, FactionDef.RacePicks).Select(pick => _content.Races[families[pick % families.Count]])];
+        foreach (string line in Branches.About(_content))
+        {
+            Console.WriteLine($"{line} Both players have a faith with as many of the races of a row as there can be.");
+        }
+
         foreach ((RaceDef[] picks, RaceDef[] rivals) in ((RaceDef[], RaceDef[])[])
             [.. races.Where(race => race != standard).Select(race => (Thrice(race), Thrice(standard))), .. races.Select(race => (Thrice(race), mix))])
         {
-            PrintDuels(
-                $"{NamesOf(picks)} against {NamesOf(rivals)}",
-                WorldsFor(people => people with { Races = [.. picks.Select(race => race.Id)] }, people => people with { Races = [.. rivals.Select(race => race.Id)] }),
-                new Handicap());
+            string[] all = [.. picks.Concat(rivals).Select(race => race.Id).Distinct()];
+            PrintDuels($"{NamesOf(picks)} against {NamesOf(rivals)}", WorldsFor(people => With(people, picks), people => With(people, rivals)), new Handicap());
+
+            FactionDef With(FactionDef people, RaceDef[] picked) => Branches.Under(_content, people, all) with { Races = [.. picked.Select(race => race.Id)] };
         }
 
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");

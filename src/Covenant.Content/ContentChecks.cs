@@ -24,6 +24,7 @@ internal static class ContentChecks
             .Concat(content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal).SelectMany(faith => CheckFaith(faith, content)))
             .Concat(content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal).SelectMany(culture => CheckCulture(culture, content)))
             .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
+            .Concat(BranchChecks.Run(content))
             .Concat(KitChecks.Run(content))
             .Concat(content.Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).SelectMany(faction => CheckFaction(faction, content)));
         foreach (TerrainDef terrain in content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal))
@@ -182,9 +183,13 @@ internal static class ContentChecks
             yield break;
         }
 
-        foreach (string race in faction.Races.Distinct().Where(race => !culture.Races.Contains(race)))
+        // A race of the culture is fine even where another one stands in for it: a new game sees to that, and an older one goes on with it.
+        IReadOnlyList<string> there = content.Faiths.TryGetValue(faction.Faith, out FaithDef? faith) ? content.RacesFor(faith, culture) : [];
+        foreach (string race in faction.Races.Distinct().Where(race => !culture.Races.Contains(race) && !there.Contains(race)))
         {
-            yield return $"{faction.Id}: the culture '{culture.Id}' has no race '{race}'.";
+            yield return content.Races.TryGetValue(race, out RaceDef? known) && known.Branch is not null
+                ? $"{faction.Id}: a faction of the faith '{faction.Faith}' and the culture '{culture.Id}' cannot have the race '{race}'."
+                : $"{faction.Id}: the culture '{culture.Id}' has no race '{race}'.";
         }
     }
 
@@ -411,7 +416,7 @@ internal static class ContentChecks
         {
             foreach ((string trait, int value) in race.Traits is not { } traits ? [] : ((string, int)[])
                 [("health", traits.Health), ("blow", traits.Blow), ("interval", traits.Interval), ("shot", traits.Shot), ("range", traits.Range), ("accuracy", traits.Accuracy),
-                    ("size", traits.Size), ("girth", traits.Girth)])
+                    ("mass", traits.Mass), ("speed", traits.Speed), ("radius", traits.Radius), ("reach", traits.Reach), ("size", traits.Size), ("girth", traits.Girth)])
             {
                 foreach (string problem in InRange(race.Id, trait, value, FixedMath.Whole / 2, 2 * FixedMath.Whole))
                 {
@@ -659,6 +664,6 @@ internal static class ContentChecks
     internal static IEnumerable<string> InRange(string id, string field, int value, int minimum, int maximum) =>
         value >= minimum && value <= maximum ? [] : [$"{id}: {field} is {value}, outside {minimum} to {maximum}."];
 
-    private static IEnumerable<string> IsColor(string id, string color) =>
+    internal static IEnumerable<string> IsColor(string id, string color) =>
         color.Length == 6 && color.All(char.IsAsciiHexDigit) ? [] : [$"{id}: color '{color}' must be six hex digits."];
 }

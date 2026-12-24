@@ -6,7 +6,8 @@ namespace Covenant.Game;
 
 /// <summary>
 /// The lists in which somebody puts together a faction: its faith from two elements, its three races, its culture and how its
-/// infantry fights. Whatever does not fit the choices before it can be read, but not chosen.
+/// infantry fights. Whatever does not fit the choices before it can be read, but not chosen. Only the races that are there under
+/// the chosen elements are listed at all.
 /// </summary>
 internal sealed class FactionPicks
 {
@@ -14,6 +15,7 @@ internal sealed class FactionPicks
     public static IReadOnlyList<string> Names { get; } = ["Faith 1", "Faith 2", "Primary race", "Secondary race", "Tertiary race", "Culture", "Fights with"];
 
     internal const string Open = "Any";
+    private const int FirstRace = 2;
     private const int Culture = 5;
     private const int Fighting = 6;
 
@@ -26,6 +28,9 @@ internal sealed class FactionPicks
     /// <summary>With large text there is no room for the whole name of every culture. The list and its explanation still have it.</summary>
     private const int NarrowCulture = 110;
 
+    /// <summary>So much wider the lists of the races can be, because packs have races with longer names. The culture makes room for them with large text.</summary>
+    private const int MostForRaces = 12;
+
     private readonly GameContent _content;
     private readonly bool _canStayOpen;
 
@@ -33,21 +38,24 @@ internal sealed class FactionPicks
     private readonly string?[][] _ids;
     private readonly OptionButton[] _lists;
 
+    /// <summary>How much wider than usual the lists of the races are. It counts all races there are, so that no column moves when others stand in for them.</summary>
+    private readonly int _moreForRaces;
+
     /// <param name="canStayOpen">Whether every list can be left to luck.</param>
     /// <param name="changed">Called whenever somebody chooses something.</param>
     public FactionPicks(GameContent content, FactionWish chosen, bool canStayOpen, Action changed)
     {
         (_content, _canStayOpen) = (content, canStayOpen);
         IEnumerable<(string Id, string Name)> elements = content.Elements.Values.Select(element => (element.Id, element.Name));
-        IEnumerable<(string Id, string Name)> races = content.Races.Values.Select(race => (race.Id, race.Name));
         IEnumerable<(string Id, string Name)> cultures = content.Cultures.Values.Select(culture => (culture.Id, culture.Name));
         (string? Id, string Name)[] grips = [.. Enum.GetValues<Grip>().Select(grip => ((string?)grip.ToString(), KitText.NameOf(grip)))];
-        (string? Id, string Name)[][] entries = [.. new[] { elements, elements, races, races, races, cultures }.Select(EntriesOf), [.. OrOpen(grips)]];
+        (string? Id, string Name)[][] entries = [.. new[] { elements, elements }.Select(EntriesOf), .. Enumerable.Repeat(RacesUnder([]), FactionDef.RacePicks), EntriesOf(cultures), [.. OrOpen(grips)]];
         _ids = [.. entries.Select(list => list.Select(entry => entry.Id).ToArray())];
         _lists = [.. entries.Select(list => Widgets.Choice(list.Select(entry => entry.Name), 0))];
+        _moreForRaces = Math.Clamp(Mathf.CeilToInt(content.Races.Values.Max(race => WidthFor(_lists[FirstRace], race.Name))) - Widths[FirstRace], 0, MostForRaces);
         foreach ((int number, OptionButton list) in _lists.Index())
         {
-            list.CustomMinimumSize = new Vector2(Widths[number], 0);
+            list.CustomMinimumSize = new Vector2(Widths[number] + (number is >= FirstRace and < Culture ? _moreForRaces : 0), 0);
             list.TextOverrunBehavior = TextServer.OverrunBehavior.TrimWordEllipsis;
             list.TooltipText = number == Fighting ? KitText.AboutGrips : Names[number];
             list.ItemSelected += _ =>
@@ -59,10 +67,6 @@ internal sealed class FactionPicks
 
         Show(chosen);
 
-        (string? Id, string Name)[] EntriesOf(IEnumerable<(string Id, string Name)> things) =>
-            [.. OrOpen(things.OrderBy(thing => thing.Name, StringComparer.Ordinal).Select(thing => ((string?)thing.Id, thing.Name)))];
-
-        IEnumerable<(string? Id, string Name)> OrOpen(IEnumerable<(string? Id, string Name)> all) => canStayOpen ? all.Prepend((null, Open)) : all;
     }
 
     public IReadOnlyList<OptionButton> Lists => _lists;
@@ -75,17 +79,55 @@ internal sealed class FactionPicks
     public void Show(FactionWish wish, bool isLocked = false)
     {
         string?[] chosen = [wish.Element, wish.OtherElement, .. wish.Races, wish.Culture, wish.Grip?.ToString()];
-        foreach ((int number, OptionButton list) in _lists.Index())
+        foreach (int number in Dependence)
         {
-            list.Select(Math.Max(0, Array.IndexOf(_ids[number], chosen[number])));
-            list.Disabled = isLocked;
+            if (number is >= FirstRace and < Culture)
+            {
+                Offer(number, chosen[number]);
+            }
+            else
+            {
+                _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], chosen[number])));
+            }
+
+            _lists[number].Disabled = isLocked;
         }
 
         Fit();
     }
 
     /// <summary>Makes the lists as narrow as they can be read, or as wide as usual.</summary>
-    public void Squeeze(bool isNarrow) => _lists[Culture].CustomMinimumSize = new Vector2(isNarrow ? NarrowCulture : Widths[Culture], 0);
+    public void Squeeze(bool isNarrow) =>
+        _lists[Culture].CustomMinimumSize = new Vector2(isNarrow ? NarrowCulture - (FactionDef.RacePicks * _moreForRaces) : Widths[Culture], 0);
+
+    private string[] ElementsChosen => [.. Enumerable.Range(0, FirstRace).Select(number => _ids[number][_lists[number].Selected]).OfType<string>()];
+
+    /// <summary>Lists the races that are there under the elements chosen now.</summary>
+    /// <param name="wanted">The race to choose. If another one stands in for it, that one is chosen, and it comes back with the elements.</param>
+    private void Offer(int number, string? wanted)
+    {
+        string[] elements = ElementsChosen;
+        (string? Id, string Name)[] entries = RacesUnder(elements);
+        if (!entries.Select(entry => entry.Id).SequenceEqual(_ids[number]))
+        {
+            _ids[number] = [.. entries.Select(entry => entry.Id)];
+            _lists[number].Clear();
+            foreach ((_, string name) in entries)
+            {
+                _lists[number].AddItem(name);
+            }
+        }
+
+        _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], wanted is null ? null : _content.RaceIn(elements, wanted))));
+    }
+
+    private (string? Id, string Name)[] RacesUnder(IReadOnlyList<string> elements) =>
+        EntriesOf(_content.RacesFor(elements, _content.Families()).Select(race => (race, _content.Races[race].Name)));
+
+    private (string? Id, string Name)[] EntriesOf(IEnumerable<(string Id, string Name)> things) =>
+        [.. OrOpen(things.OrderBy(thing => thing.Name, StringComparer.Ordinal).Select(thing => ((string?)thing.Id, thing.Name)))];
+
+    private IEnumerable<(string? Id, string Name)> OrOpen(IEnumerable<(string? Id, string Name)> all) => _canStayOpen ? all.Prepend((null, Open)) : all;
 
     private void Fit()
     {
@@ -93,6 +135,11 @@ internal sealed class FactionPicks
         foreach (int number in Dependence)
         {
             OptionButton list = _lists[number];
+            if (number is >= FirstRace and < Culture)
+            {
+                Offer(number, _ids[number][list.Selected]);
+            }
+
             bool[] fits = [.. _ids[number].Select(id => WishOf([.. chosen.Select((other, place) => place == number ? id : other)]).IsPossible(_content))];
             for (int entry = 0; entry < fits.Length; entry++)
             {
@@ -107,6 +154,11 @@ internal sealed class FactionPicks
             chosen[number] = _ids[number][list.Selected];
         }
     }
+
+    /// <summary>How wide a list has to be so that one can read all of an entry.</summary>
+    private static float WidthFor(OptionButton list, string entry) =>
+        list.GetThemeFont("font").GetStringSize(entry, fontSize: list.GetThemeFontSize("font_size")).X
+            + list.GetThemeStylebox("normal").GetMinimumSize().X + list.GetThemeIcon("arrow").GetWidth() + list.GetThemeConstant("h_separation");
 
     private static FactionWish WishOf(string?[] chosen) =>
         new(chosen[0], chosen[1], chosen[Culture], chosen[2..Culture], chosen[Fighting] is { } grip ? Enum.Parse<Grip>(grip) : null);

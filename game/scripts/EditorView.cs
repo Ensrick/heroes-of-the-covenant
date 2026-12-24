@@ -114,7 +114,7 @@ internal sealed partial class EditorView : TileView
             bool hasLord = squads.Any(squad => squad.Unit.Role == UnitRole.Champion);
             Vector2 foot = FootOfArmy(tile, centre);
             UnitDef? leader = squads.Length > 0 ? LeaderOf(squads) : null;
-            DrawArmy(foot, leader is null ? LookDef.Of(UnitRole.Infantry) : _content.LookOf(leader, start.Faction), squads.Length, new Color(start.Faction.Color), Colors.Black, hasLord);
+            DrawArmy(foot, leader is null ? LookDef.Of(UnitRole.Infantry) : _content.LookOf(leader, _content.AsPlayed(start.Faction)), squads.Length, new Color(start.Faction.Color), Colors.Black, hasLord);
 
             // Below the name of the place, if there is one.
             Vector2 name = PlaceOn(tile) is { } under ? centre + new Vector2(0, Banner.EndBelow(NameLine(under)) + 14) : foot + new Vector2(0, 26);

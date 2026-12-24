@@ -79,7 +79,7 @@ public sealed record LookDef(
     BodyShape? Mount = null,
     int Size = FixedMath.Whole,
     int Girth = FixedMath.Whole,
-    string Skin = "d8a47f",
+    string Skin = LookDef.UsualSkin,
     string? Cloth = null,
     string Hide = "7a5a3c",
     string Hair = LookDef.UsualHair,
@@ -92,6 +92,7 @@ public sealed record LookDef(
     bool Ears = false,
     bool LongHair = false)
 {
+    public const string UsualSkin = "d8a47f";
     public const string UsualHair = "4a3526";
 
     /// <summary>How well its weapons and its shield are made, see <see cref="Kit.Craft"/>. No unit is born with better ones, so files cannot say it.</summary>

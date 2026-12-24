@@ -80,21 +80,29 @@ public sealed record CustomDef(SquadChange Change, UnitRole? Role = null);
 /// changes that has picked it three times. Null if further picks change nothing.
 /// </param>
 /// <param name="Weapons">Null if its people can use all that the units have.</param>
-public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null, IReadOnlyList<SquadChange>? Deeper = null, RaceWeapons? Weapons = null)
+/// <param name="Branch">Null for a race of its own, like most. The others stand in for one of those under some faiths.</param>
+/// <param name="Types">What single types of its troops have instead of the general traits. Null if there are none.</param>
+/// <param name="Kinds">What its people are like under single faiths. Null if they are the same everywhere.</param>
+public sealed record RaceDef(
+    string Id, string Name, RaceTraits? Traits = null, IReadOnlyList<SquadChange>? Deeper = null, RaceWeapons? Weapons = null, BranchDef? Branch = null,
+    IReadOnlyList<RaceTypeDef>? Types = null, IReadOnlyList<KindDef>? Kinds = null)
 {
     public string Adjective => Traits?.Adjective ?? Name;
 
     /// <summary>The version of a conventional type that this race has.</summary>
-    public UnitDef VersionOf(UnitDef type) => Traits is not { } traits ? type with { Race = Id, Look = LookOf(type) } : type with
+    public UnitDef VersionOf(UnitDef type) => TraitsFor(type) is not { } traits ? type with { Race = Id, Look = LookOf(type) } : type with
     {
         Id = VersionOf(type.Id),
-        Name = $"{Adjective} {type.Name}",
+        Name = $"{traits.Adjective} {type.Name}",
         Race = Id,
+        People = OwnOf(type)?.People,
+        Figures = OwnOf(type)?.Figures ?? type.Figures,
         Health = FixedMath.ApplyBasisPoints(type.Health, traits.Health),
         Melee = type.Melee with
         {
             Attack = FixedMath.ApplyBasisPoints(type.Melee.Attack, traits.Blow),
             IntervalMs = FixedMath.ApplyBasisPoints(type.Melee.IntervalMs, traits.Interval),
+            Reach = FixedMath.ApplyBasisPoints(type.Melee.Reach, traits.Reach),
         },
         Ranged = type.Ranged is not { } ranged ? null : ranged with
         {
@@ -102,6 +110,9 @@ public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null, 
             Range = FixedMath.ApplyBasisPoints(ranged.Range, traits.Range),
             Accuracy = Math.Min(FixedMath.Whole, FixedMath.ApplyBasisPoints(ranged.Accuracy, traits.Accuracy)),
         },
+        Speed = FixedMath.ApplyBasisPoints(type.Speed, traits.Speed),
+        Radius = FixedMath.ApplyBasisPoints(type.Radius, traits.Radius),
+        Mass = FixedMath.ApplyBasisPoints(type.Mass, traits.Mass),
         Look = LookOf(type),
     };
 
@@ -112,20 +123,54 @@ public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null, 
     /// What somebody of this race looks like. It holds for those as well who are no better or worse in it, like the lord of
     /// its people.
     /// </summary>
-    public LookDef LookOf(UnitDef unit)
+    /// <param name="kind">Which of its people they are. Null for no particular ones.</param>
+    public LookDef LookOf(UnitDef unit, KindDef? kind = null)
     {
         LookDef look = unit.Look ?? LookDef.Of(unit.Role);
         look = Weapons?.Arm(look, unit.Arms) ?? look;
-        return Traits is not { } traits ? look : look with
+        return Colored(TraitsFor(unit) is not { } traits ? look : look with
         {
             Size = FixedMath.ApplyBasisPoints(look.Size, traits.Size),
             Girth = FixedMath.ApplyBasisPoints(look.Girth, traits.Girth),
             Mane = look.Mane || traits.Beard,
-            Hair = look.Hair == LookDef.UsualHair ? traits.Hair ?? look.Hair : look.Hair,
+            Skin = look.Skin == LookDef.UsualSkin ? SkinOfAll : look.Skin,
+            Hair = look.Hair == LookDef.UsualHair ? HairOfAll : look.Hair,
             Ears = look.Ears || traits.Ears,
             LongHair = look.LongHair || traits.LongHair,
-        };
+        }, kind);
     }
+
+    /// <summary>The same look in the colours of one kind of its people. Whoever has a colour of their own keeps it.</summary>
+    /// <param name="look">What somebody of this race usually looks like.</param>
+    public LookDef Colored(LookDef look, KindDef? kind) => kind is null ? look : look with
+    {
+        Skin = look.Skin == SkinOfAll ? kind.Skin ?? look.Skin : look.Skin,
+        Hair = look.Hair == HairOfAll ? kind.Hair ?? look.Hair : look.Hair,
+    };
+
+    private string SkinOfAll => Traits?.Skin ?? LookDef.UsualSkin;
+
+    private string HairOfAll => Traits?.Hair ?? LookDef.UsualHair;
+
+    private RaceTypeDef? OwnOf(UnitDef type) => Types?.FirstOrDefault(own => own.Type == type.Id);
+
+    /// <summary>The general traits, but for whatever this type has of its own.</summary>
+    private RaceTraits? TraitsFor(UnitDef type) => Traits is not { } traits || OwnOf(type) is not { } own ? Traits : traits with
+    {
+        Adjective = own.Adjective ?? traits.Adjective,
+        Health = own.Health ?? traits.Health,
+        Blow = own.Blow ?? traits.Blow,
+        Interval = own.Interval ?? traits.Interval,
+        Shot = own.Shot ?? traits.Shot,
+        Range = own.Range ?? traits.Range,
+        Accuracy = own.Accuracy ?? traits.Accuracy,
+        Mass = own.Mass ?? traits.Mass,
+        Speed = own.Speed ?? traits.Speed,
+        Radius = own.Radius ?? traits.Radius,
+        Reach = own.Reach ?? traits.Reach,
+        Size = own.Size ?? traits.Size,
+        Girth = own.Girth ?? traits.Girth,
+    };
 }
 
 /// <summary>
@@ -136,12 +181,17 @@ public sealed record RaceDef(string Id, string Name, RaceTraits? Traits = null, 
 /// <param name="Blow">Damage of one hit in melee.</param>
 /// <param name="Interval">Time between two hits in melee.</param>
 /// <param name="Shot">Damage of one shot.</param>
-/// <param name="Size">Height of its placeholder figures. Like everything that follows it changes only how they are drawn.</param>
+/// <param name="Size">Height of its placeholder figures. Like everything that follows it up to the skin it changes only how they are drawn.</param>
 /// <param name="Hair">As RRGGBB, for everybody without a colour of their own. Null if it is the usual one.</param>
-/// <param name="Ears">See <see cref="LookDef.Ears"/>, like the last one.</param>
+/// <param name="Ears">See <see cref="LookDef.Ears"/>, like the next one.</param>
+/// <param name="Skin">In the same way as the hair.</param>
+/// <param name="Mass">Weight of a figure, and so the force of its blows and how firmly it stands.</param>
+/// <param name="Radius">How much room a figure takes.</param>
+/// <param name="Reach">How far its blows reach. Shots have their own range.</param>
 public sealed record RaceTraits(
     string Adjective, int Health, int Blow, int Interval, int Shot, int Range, int Accuracy, int Size = FixedMath.Whole, int Girth = FixedMath.Whole, bool Beard = false,
-    string? Hair = null, bool Ears = false, bool LongHair = false);
+    string? Hair = null, bool Ears = false, bool LongHair = false, string? Skin = null, int Mass = FixedMath.Whole, int Speed = FixedMath.Whole, int Radius = FixedMath.Whole,
+    int Reach = FixedMath.Whole);
 
 /// <summary>Who a player is: a faith, a culture and three picks of a race. It never changes during a campaign.</summary>
 /// <param name="Color">Colour on the map and in battles as RRGGBB.</param>

@@ -1,5 +1,6 @@
 using Covenant.Core.Balance;
 using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
@@ -175,8 +176,8 @@ public partial class BattleView : Node2D
     /// <summary>How the people of the place build.</summary>
     public HouseShape Houses { get; set; }
 
-    /// <summary>What squads carry instead of the usual things of their faction, by their ids.</summary>
-    public IReadOnlyDictionary<int, Kit> Kits { get; set; } = new Dictionary<int, Kit>();
+    /// <summary>The squads as the campaign knows them, by their ids: what they carry instead of the usual things of their faction, and what faith they have.</summary>
+    public IReadOnlyDictionary<int, Squad> Known { get; set; } = new Dictionary<int, Squad>();
 
     /// <summary>Told what can be heard, and where on the screen.</summary>
     public Action<SoundCue, Vector2>? Heard { get; set; }
@@ -275,9 +276,14 @@ public partial class BattleView : Node2D
         ShowEveryone();
     }
 
-    private LookDef LookOf(BattleSquad squad) => Session.Content.LookOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), Kits.GetValueOrDefault(squad.SquadId));
+    private LookDef LookOf(BattleSquad squad)
+    {
+        Squad? known = Known.GetValueOrDefault(squad.SquadId);
+        return Session.Content.LookOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), known?.Kit, known?.Faith);
+    }
 
-    private UnitPictures? PicturesOf(BattleSquad squad) => Session.Content.PicturesOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), Kits.GetValueOrDefault(squad.SquadId));
+    private UnitPictures? PicturesOf(BattleSquad squad) =>
+        Session.Content.PicturesOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), Known.GetValueOrDefault(squad.SquadId)?.Kit);
 
     public override void _Ready()
     {

@@ -987,7 +987,7 @@ public partial class Main : Node
                 $"{unit.Name}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}{(skills.Length > 0 ? $"\n{skills}" : string.Empty)}",
                 () => Promote(champion),
                 Explain(unit, champion.Level, _session.HumanPlayer, skills: SkillText.About(_session.View, champion)),
-                PersonOf(unit));
+                PersonOf(unit, champion.Faith));
         }
     }
 
@@ -1063,14 +1063,14 @@ public partial class Main : Node
         Choice Offer(UnitDef unit)
         {
             (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
-            string hint = Explain(unit, level, _session.HumanPlayer, needs)
+            string hint = Explain(unit, level, _session.HumanPlayer, needs, faith: place.People?.Faith)
                 + (unit.Role == UnitRole.Champion && _session.Content.Skills.Count > 0 ? "\nComes with a specialization of their own, which you see when they join" : string.Empty)
                 + (unit.TakesFollower ? "\nTakes one follower. Joins the army here, or forms a new one" : "\nTakes no follower. Joins the army here, or forms a new one");
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
 
             // The few cards of a temple are wide, those of a town are not.
             string goodFor = campaign.PlaceOf(place).Kind == PlaceKind.Temple ? UnitText.GoodFor(_session.Content, unit) : UnitText.GoodForInLines(_session.Content, unit);
-            Person person = PersonOf(unit);
+            Person person = PersonOf(unit, place.People?.Faith);
             if (!campaign.RecruitableTroops(place).Contains(unit))
             {
                 return LeadToBuilding(place, unit, new Choice($"{name}\n{MissingFor(place, unit)}\n{goodFor}", null, hint, person, ChoiceState.Locked));
@@ -1085,14 +1085,16 @@ public partial class Main : Node
     }
 
     /// <summary>What someone looks like in the colour of the player.</summary>
-    private Person PersonOf(UnitDef unit) => PersonOf(unit, _session.HumanPlayer);
+    /// <param name="faith">Theirs, or null if it is that of the player.</param>
+    private Person PersonOf(UnitDef unit, string? faith) => PersonOf(unit, _session.HumanPlayer, faith: faith);
 
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
-    private Person PersonOf(UnitDef unit, int owner, Kit? kit = null)
+    /// <param name="faith">Theirs, or null if it is that of the owner.</param>
+    private Person PersonOf(UnitDef unit, int owner, Kit? kit = null, string? faith = null)
     {
         Color side = _session.ColorOf(owner);
         FactionDef? faction = _session.FactionOf(owner);
-        return new Person(_session.Content.LookOf(unit, faction, kit), side, _stills.Of(_session.Content.PicturesOf(unit, faction, kit), side));
+        return new Person(_session.Content.LookOf(unit, faction, kit, faith), side, _stills.Of(_session.Content.PicturesOf(unit, faction, kit), side));
     }
 
     private void Recruit(Site place, UnitDef unit)
@@ -1161,10 +1163,10 @@ public partial class Main : Node
             UnitDef unit = _session.Content.Units[guard.Unit];
             int price = campaign.PriceOf(player, guard);
             int change = ChangeOnTheMarch(campaign.NetIncomeOnTheMarch(place, guard));
-            string hint = Explain(unit, guard.Level, player, campaign.NeedsOf(player, guard)) + "\nCan join the army here instead of a recruit" + AboutUpkeep(change, campaign.NetIncomeOf(place, guard));
+            string hint = Explain(unit, guard.Level, player, campaign.NeedsOf(player, guard), faith: guard.Faith) + "\nCan join the army here instead of a recruit" + AboutUpkeep(change, campaign.NetIncomeOf(place, guard));
             string name = $"{unit.Name}, level {guard.Level}";
-            return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\njoins next turn: {price} gold", null, hint, PersonOf(unit))
-                : new Choice($"{name}\njoins the army: {PriceAndUpkeep(price, change)}", price > gold ? null : () => Enlist(place, guard), hint, PersonOf(unit), IsTooDear: price > gold);
+            return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\njoins next turn: {price} gold", null, hint, PersonOf(unit, guard.Faith))
+                : new Choice($"{name}\njoins the army: {PriceAndUpkeep(price, change)}", price > gold ? null : () => Enlist(place, guard), hint, PersonOf(unit, guard.Faith), IsTooDear: price > gold);
         }
     }
 
@@ -1179,7 +1181,7 @@ public partial class Main : Node
             $"Stand guard as {unit.Name}{missing}",
             missing.Length > 0 ? null : () => Send(from, to, followers(), unit.Id),
             Explain(unit, campaign.LevelOfRecruits(to, unit), _session.HumanPlayer),
-            PersonOf(unit)));
+            PersonOf(unit, faith: null)));
     }
 
     /// <summary>Asks how many followers of a place go, and where to: places of the player first, then those of others, the closest first.</summary>
@@ -1333,8 +1335,8 @@ public partial class Main : Node
             return new Choice(
                 $"{unit.Name}, level {squad.Level}\n{PriceAndUpkeep(price, change)}\n{UnitText.GoodForInLines(_session.Content, unit)}",
                 price > gold ? null : () => HireMercenary(meeting, squad),
-                Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad)) + $"\nTakes no follower. {meeting.Joins.Squad}" + AboutUpkeep(change, now),
-                PersonOf(unit),
+                Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad), faith: squad.Faith) + $"\nTakes no follower. {meeting.Joins.Squad}" + AboutUpkeep(change, now),
+                PersonOf(unit, squad.Faith),
                 IsTooDear: price > gold);
         }
 
@@ -1677,8 +1679,8 @@ public partial class Main : Node
             string[] artifacts = [.. _session.View.ArtifactsOf([squad]).Select(artifact => artifact.Name)];
             string skills = SkillText.About(_session.View, squad);
             return new Fighter(SquadLeft.Of(squad), now => (
-                StateOf(unit, now, owner, fullMana, isLord, squad.Kit),
-                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord), skills: skills, kit: squad.Kit)
+                StateOf(unit, now, owner, fullMana, isLord, squad.Kit, squad.Faith),
+                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord), skills: skills, kit: squad.Kit, faith: squad.Faith)
                     + (artifacts.Length == 0 ? string.Empty : $"\n{(now.Figures == 0 ? "Carried" : "Carries")}: {string.Join(", ", artifacts)}")));
         }
     }
@@ -1686,11 +1688,12 @@ public partial class Main : Node
     /// <summary>What a squad can do, what it carries, and what the culture and races of its side change about it.</summary>
     /// <param name="owner">Whom it fights for, or would fight for.</param>
     /// <param name="needs">Goods that it needs every turn, if they matter here.</param>
-    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?, string, Kit?)"/>.</param>
+    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?, string, Kit?, string?)"/>.</param>
     /// <param name="skills">See <see cref="SkillText.About"/>.</param>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
-    private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "", string skills = "", Kit? kit = null) => EffectText.Describe(
-        _session.Content, unit, level, needs, now, _session.FactionOf(owner), skills, kit);
+    /// <param name="faith">That of the squad, or null if it is that of the owner.</param>
+    private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "", string skills = "", Kit? kit = null, string? faith = null) => EffectText.Describe(
+        _session.Content, unit, level, needs, now, _session.FactionOf(owner), skills, kit, faith);
 
     private static ScrollContainer Above(IEnumerable<Control> parts)
     {
@@ -1717,7 +1720,7 @@ public partial class Main : Node
             LandAround = LandAround,
             Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
             Houses = view.SiteAt(place)?.Houses ?? default,
-            Kits = KitsAt(view.State.Pending!),
+            Known = SquadsAt(view.State.Pending!),
         };
         _battleView.Begin(_session.CreatePendingBattle(), side);
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
@@ -2621,10 +2624,10 @@ public partial class Main : Node
     private bool IsLord(Squad squad, int owner) => owner != Player.Nobody && squad.Id == _session.View.State.Players[owner].Lord;
 
     private SquadState StateOf(Squad squad, int owner) =>
-        StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), owner, _session.View.FullMana(owner, squad), IsLord(squad, owner), squad.Kit);
+        StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), owner, _session.View.FullMana(owner, squad), IsLord(squad, owner), squad.Kit, squad.Faith);
 
-    private SquadState StateOf(UnitDef unit, SquadLeft now, int owner, int fullMana, bool isLord, Kit? kit) => new(
-        PersonOf(unit, owner, kit),
+    private SquadState StateOf(UnitDef unit, SquadLeft now, int owner, int fullMana, bool isLord, Kit? kit, string? faith) => new(
+        PersonOf(unit, owner, kit, faith),
         now.Level,
         unit.Figures > 1 ? now.Figures : 0,
         now.Health / (float)FullHealth(unit, now.Level),
@@ -2953,7 +2956,7 @@ public partial class Main : Node
         _townScreen = new TownScreen
         {
             FreeArea = AreaBelowTopBar,
-            PersonOf = (unit, owner) => PersonOf(unit, owner),
+            PersonOf = (unit, owner, faith) => PersonOf(unit, owner, faith: faith),
             Build = Build,
             Grow = Grow,
             CallOff = AskToCallOff,

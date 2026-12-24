@@ -57,10 +57,14 @@ public sealed partial record GameContent
     /// </summary>
     /// <param name="owner">Null for nobody.</param>
     /// <param name="kit">What the squad carries instead of the usual things, or null.</param>
-    public LookDef LookOf(UnitDef unit, FactionDef? owner, Kit? kit = null)
+    /// <param name="faith">That of the squad. Null if it is that of the faction.</param>
+    public LookDef LookOf(UnitDef unit, FactionDef? owner, Kit? kit = null, string? faith = null)
     {
         bool isCaptain = IsCaptainOf(owner, unit);
-        LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
+        faith ??= owner?.Faith;
+        LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit, KindOf(Races[owner.LeadingRace], faith))
+            : unit.Race is { } race ? Races[race].Colored(unit.Look ?? LookDef.Of(unit.Role), KindOf(Races[race], faith))
+            : unit.Look ?? LookDef.Of(unit.Role);
         look = kit is null ? look : look with { Weapon = kit.Weapon ?? look.Weapon, Craft = kit.Craft, Blessing = kit.Blessing, Glow = GlowOf(owner, kit) };
         Grip? grip = unit.GripFor(owner, kit) ?? (isCaptain && HasChoice(unit) ? owner!.Grip : null);
         if (grip == Grip.BothHands)
@@ -183,8 +187,8 @@ public sealed partial record GameContent
         ];
     }
 
-    /// <summary>Sorted by id.</summary>
-    public IReadOnlyList<FactionDef> ReadyMadeFactions() => [.. Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal)];
+    /// <summary>Sorted by id, and with those races that a new game gives them, see <see cref="AsPlayed"/>.</summary>
+    public IReadOnlyList<FactionDef> ReadyMadeFactions() => [.. Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).Select(AsPlayed)];
 
     private int TierOf(string? building) => building is null ? 0 : Buildings[building].Tier;
 }

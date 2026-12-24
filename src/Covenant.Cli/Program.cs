@@ -15,6 +15,9 @@ const string Usage = """
                                                  which. Fails when a spell or someone who can be recruited is far from
                                                  the price, when a conventional troop type beats all others or none, or
                                                  when one faith, culture or race, or a shield, is better than another.
+    covenant prices [battles] <ids> [packs]      Print only the price of some units, what the rules reckon that they are worth and
+                                                 what they are worth in battles, and mark everybody who is more than 10%
+                                                 off. The ids can be beginnings, like base:elf- for all troops of a race.
     covenant spells [battles] [ids]              Print only what spells are worth, from more battles. The ids are those of
                                                  spells, elements and faiths. Without any it is all of them.
     covenant mapgen <seed> [size]                Write a random map to standard output.
@@ -92,6 +95,7 @@ try
     {
         ["validate", .. string[] packs] => Validate(OrAll(packs)),
         ["balance", .. string[] packs] => Balance(OrAll(packs)),
+        ["prices", .. string[] rest] => PriceReport.Print(rest) is { } problem ? Fail(problem) : 0,
         ["spells", .. string[] rest] => Spells(rest),
         ["mapgen", string seed, .. string[] rest] => Generate(ulong.Parse(seed), rest),
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
@@ -272,6 +276,11 @@ static void CompareRaces(GameContent content, IReadOnlyList<UnitDef> troops, int
     Parallel.For(0, versions.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, version =>
         worth[version] = Appraiser.WorthOf(content.Rules, versions[version] with { Id = troops[version / races.Length].Id }, troops, Battles, edge, seed: 1));
     Console.WriteLine($"Races: gold that their versions of the same troops are worth, from {Battles} battles.");
+    foreach (string line in Branches.About(content))
+    {
+        Console.WriteLine(line);
+    }
+
     Console.WriteLine($"{"unit",-26}{"price",7}" + string.Concat(races.Select(race => $"{race.Name,10}")));
     for (int row = 0; row < troops.Count; row++)
     {
@@ -302,7 +311,7 @@ static void ComparePeoples(GameContent content, IReadOnlyList<UnitDef> troops, i
             .Select(culture => (culture.Name, cultures, anyone with { Culture = culture.Id, Races = [standard, standard, standard] }, (string?)"cultures")),
         .. races.Select(race => People("three picks", race, race, race)),
         .. races.SelectMany(race => races.Where(other => other != race).Select(other => People(null, race, race, other))),
-        People(null, [.. Enumerable.Range(0, FactionDef.RacePicks).Select(pick => races[pick % races.Length])]),
+        People(null, [.. Enumerable.Range(0, FactionDef.RacePicks).Select(pick => content.Races[content.Families()[pick % content.Families().Count]])]),
     ];
     int[] leads = new int[rows.Length];
     Parallel.For(0, rows.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
