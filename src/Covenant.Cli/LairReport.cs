@@ -44,8 +44,8 @@ internal sealed class LairReport(GameContent content, int worlds)
         }
 
         Console.WriteLine($"Looked at in {watch.Elapsed.TotalSeconds:F0} s.");
-        RoomProbe.Run(content, 120, 5000);
-        RoomProbe.Run(content, 120, 90000);
+        RoomProbe.Run(content, 40, 0);
+        RoomProbe.Run(content, 40, 700000);
         return problems.Length == 0;
     }
 

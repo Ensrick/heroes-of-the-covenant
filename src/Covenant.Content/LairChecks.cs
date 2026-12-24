@@ -47,6 +47,7 @@ public static class LairChecks
     /// What those who usually hold a place are worth after turn <see cref="LastTurn"/> if nobody beats them, with all who have joined
     /// them by then. Chance decides who joins, so it counts them as they are on average.
     /// </summary>
+    /// <param name="place">One where somebody lives on the first turn.</param>
     public static int WorthInTheEnd(GameContent content, PlaceDef place)
     {
         int later = LastTurn / content.Rules.Wild.TurnsPerLevel;

@@ -38,7 +38,7 @@ foreach (PlaceDef place in one.Places.Values.Where(place => place.Kind == PlaceK
 }
 
 // Whole games of computer players in the same worlds, with and without 'most'.
-foreach ((string name, GameContent content) in new[] { ("room for one", one), ("usual room", usual) })
+foreach ((string name, GameContent content) in games <= 40 ? [] : new[] { ("room for one", one), ("usual room", usual) })
 {
     ConcurrentBag<(int Seen, int Beaten, int FirstTurn, int Squads, int Share, int Bands, int Turns, int Lost, int MostEver, bool Won)> all = [];
     ConcurrentBag<string> odd = [];
@@ -83,7 +83,7 @@ for (int seed = from; seed < from + games && opened < 12; seed++)
     MapFile map = MapGenerator.Generate(usual, new MapSettings(MapSettings.SizeFor(2), Factions.ForGame(usual, 2, (ulong)seed)), (ulong)seed);
     if (!map.Sites.Any(site => site.Place == Wallow && site.Guards.Count > 0)) { continue; }
     Campaign campaign = map.StartCampaign(usual, (ulong)seed, 0);
-    while (campaign.State.Winner is null && (campaign.State.Turn <= 20 || campaign.State.ActivePlayer != 0)) { CampaignAi.PlayTurn(campaign); }
+    while (campaign.State.Winner is null && (campaign.State.Turn <= 20 || campaign.State.ActivePlayer != 0)) { Go(campaign); }
     if (campaign.State.Winner is not null) { continue; }
     SaveFile.Write(file, map, campaign.State);
     Campaign loaded = SaveFile.Load(file, one).Campaign;
@@ -93,12 +93,19 @@ for (int seed = from; seed < from + games && opened < 12; seed++)
     string joined = string.Empty;
     while (loaded.State.Winner is null && loaded.State.Turn <= 41)
     {
-        CampaignAi.PlayTurn(loaded);
+        Go(loaded);
         foreach (Site s in wallows) { if (s.Owner == Player.Nobody && s.Guards.Count > Math.Max(1, before[s.Id])) { joined += $" {s.Id} has {s.Guards.Count} on turn {loaded.State.Turn}"; } if (s.Guards.Count < before[s.Id]) { before[s.Id] = Math.Max(1, s.Guards.Count); } }
     }
     opened++; crowded += before.Values.Any(c => c > 1) ? 1 : 0;
     Console.WriteLine($"old save of seed {seed}, turn 21 -> {loaded.State.Turn}: same state {same}; joined after that:{(joined.Length == 0 ? " nobody" : joined)}; squads now {string.Join(",", wallows.Select(s => s.Guards.Count))}");
 }
 Console.WriteLine($"{opened} old saves, {crowded} of them still with more than one squad in a wallow at the end");
+    }
+
+    /// <summary>One command, whoever has to give it, and battles by themselves.</summary>
+    private static void Go(Campaign campaign)
+    {
+        if (campaign.State.Pending is not null) { campaign.Execute(new FightAutomatically()); }
+        else { CampaignAi.Step(campaign); }
     }
 }
