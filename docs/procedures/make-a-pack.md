@@ -239,8 +239,8 @@ Behind the number it takes the folders of packs, as `campaigns`, `fights` and `s
 
 ### A lair with little room
 
-`most` says how many squads of creatures a kind of lair has room for. In this one a single old boar lives, and nobody
-ever joins it:
+`most` says how many squads of creatures a kind of lair has room for. In this one a single squad of old boars lives, and
+nobody ever joins them:
 
 ```json
 [{
@@ -250,11 +250,13 @@ ever joins it:
 }]
 ```
 
+- It counts squads, and a squad of these boars has three of them. For somebody who lives there all alone, the unit needs
+  `"figures": 1`, like a giant.
 - Others join until there are so many. `most` never makes more room than `squadsPerTier`, so in a lair of the first
   tier nobody joins, whatever it says. Without it a lair has all the room of its tier.
 - With 1, no band sets out from there either. Whoever lives there still gains levels, and so do those who move in later.
-- Levels alone bring little. After turn 40 this boar is worth a third more than on the first turn, and those in most
-  lairs of the second tier twice as much, with everybody who has joined them. A level adds a tenth of the price of a
+- Levels alone bring little. After turn 40 these boars are worth a third more than on the first turn, and those in most
+  lairs of the second tier about twice as much, with everybody who has joined them. A level adds a tenth of the price of a
   unit, whatever level it has already. So somebody who is strong at level 1 keeps up better than somebody weak at a high
   level. If nobody ever joined anybody, a large army would [find little to
   fight](../design/balance.md#how-dangerous-the-wilderness-stays) late in a game, so only some lairs should be like
