@@ -219,11 +219,14 @@ public partial class Main
         }
     }
 
-    /// <summary>What to build for better weapons and armour, for whoever has no smith anywhere. It is the last of all goals, because an army can do without.</summary>
+    /// <summary>
+    /// What to build for better weapons and armour, for whoever has no smith anywhere. It is the last of all goals, because an army
+    /// can do without. Whoever has a goal of their own knows already what to build.
+    /// </summary>
     private IEnumerable<TurnRow> SmithsToCome()
     {
         PlayerView view = _session.View;
-        if (_session.HumanPlaces.Any(site => view.CraftAt(site) > 0)
+        if (Goal is not null || _session.HumanPlaces.Any(site => view.CraftAt(site) > 0)
             || _session.Content.Buildings.Values.Where(building => building is { Craft: > 0, After: null }).MinBy(building => (building.Tier, building.Price)) is not { } first
 
             // Where the largest buildings fit in, the smiths can become the best. But one that is under way comes first.
@@ -232,20 +235,22 @@ public partial class Main
             yield break;
         }
 
-        string? left = ConstructionText.LeftOf(view, town, first);
+        // Smiths can need something else first, even if they extend no other building.
+        BuildingDef next = WayText.Next(view, town, first);
+        string? left = ConstructionText.LeftOf(view, town, next);
 
         yield return new TurnRow(
             TurnRowKind.Goal,
             "Better weapons and armour",
-            $"Smiths make them for squads that stand at the same place. The {first.Name} {(left is null ? $"costs {EffectText.Gold(first.Price)} gold and takes {ConstructionText.Turns(first.Turns)}" : $"is being built, {left}")}.\nA click opens the {_session.Content.Districts[first.District].Name} of {town.Name}.",
+            $"Smiths make them for squads that stand at the same place.{(next == first ? string.Empty : $" The {next.Name} has to stand before the {first.Name}.")} The {next.Name} {(left is null ? $"costs {EffectText.Gold(next.Price)} gold and takes {ConstructionText.Turns(next.Turns)}" : $"is being built, {left}")}.\nA click opens the {_session.Content.Districts[next.District].Name} of {town.Name}.",
             () =>
             {
                 OpenPlace(town);
                 EnterTown();
-                _townScreen.PointAt(first);
+                _townScreen.PointAt(next);
             })
         {
-            Detail = left is null ? $"Build: {first.Name}" : $"{first.Name}: {left}",
+            Detail = left is null ? $"Build: {next.Name}" : $"{next.Name}: {left}",
         };
     }
 

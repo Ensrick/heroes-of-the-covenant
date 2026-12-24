@@ -637,7 +637,7 @@ public sealed class TravellerTests : IDisposable
         Assert.Contains(new TradeImproved(1, East.Id, Rules.TradeTurns), CampaignAi.PlayTurn(campaign, _ => false));
     }
 
-    /// <summary>The artifact waits at a village of its own, and the lord fetches it.</summary>
+    /// <summary>The artifact waits at a village of its own, and the lord fetches it. Without a guild no other champion can join and be there first.</summary>
     [Fact]
     public void The_computer_buys_an_artifact_and_its_lord_fetches_it()
     {
@@ -645,6 +645,7 @@ public sealed class TravellerTests : IDisposable
         Campaign campaign = Start(map with { Starts = [map.Starts[0], map.Starts[1] with { Squads = [new SquadSpec("base:warlord")] }] });
         Site village = campaign.State.Sites.Single(site => site.Id == "village");
         village.Owner = 1;
+        campaign.State.Sites.Single(site => site.Id == East.Id).Buildings.Clear();
         campaign.State.Players[1].Gold = 5000;
         Traveller merchant = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Merchant && traveller.Host == 1);
         (merchant.Site, merchant.Goal, merchant.Position, merchant.Until) = (village.Id, null, village.Position, 100);

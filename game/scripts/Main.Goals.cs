@@ -71,6 +71,12 @@ public partial class Main
             yield return leader;
         }
 
+        // With the gold for it, it is among what there is to do in this turn.
+        if (WayToGoal() is { Kind: TurnRowKind.Goal } way)
+        {
+            yield return way;
+        }
+
         Site[] prey = [.. EasyPrey(others, out bool isCertain)];
         if (isCertain && prey.Length == 0 && Array.Find(others, site => site != capital && _world.DangerAt(site.Position) != Danger.None) is { } strong)
         {
@@ -149,11 +155,11 @@ public partial class Main
 
     /// <summary>What a creature waits for in the towns of the player: its building and everything that has to stand before it, the first one first.</summary>
     /// <param name="town">Null when it does not matter in which town something stands.</param>
-    private List<BuildingDef> StillToBuild(UnitDef unit, Site? town = null) =>
-    [
-        .. _session.Content.WayTo(BuildingFor(unit, town is not null ? [town] : _session.HumanPlaces)!)
-            .Where(building => !(town is not null ? [town] : _session.HumanPlaces).Any(site => site.Buildings.Contains(building.Id))),
-    ];
+    private IReadOnlyList<BuildingDef> StillToBuild(UnitDef unit, Site? town = null)
+    {
+        IReadOnlyList<Site> towns = town is not null ? [town] : [.. _session.HumanPlaces];
+        return _session.Content.NeededFor(BuildingFor(unit, towns)!, towns.SelectMany(site => site.Buildings));
+    }
 
     /// <summary>The next building on the way to the first magical creatures. Null when some can join already, or when nobody ever will.</summary>
     private TurnRow? CallCreatures()
@@ -172,8 +178,13 @@ public partial class Main
             return null;
         }
 
-        List<BuildingDef> way = StillToBuild(first, town);
-        BuildingDef next = way[0];
+        IReadOnlyList<BuildingDef> way = StillToBuild(first, town);
+        BuildingDef next = WayText.Next(view, town, goal);
+        if (IsNextForGoal(town, next))
+        {
+            return null;
+        }
+
         string? left = ConstructionText.LeftOf(view, town, next);
         string district = _session.Content.Districts[goal.District].Name;
         return new TurnRow(

@@ -31,22 +31,23 @@ public partial class Main
 
     /// <summary>
     /// The building that somebody waits for. Any building of a guild is enough for its champion, so it is one that is under way
-    /// already, or else the first one that a town offers to build.
+    /// already, or else the one with which the guild begins.
     /// </summary>
     /// <param name="towns">Where it could stand.</param>
     private BuildingDef? BuildingFor(UnitDef unit, IEnumerable<Site> towns) => unit.Building is { } id ? _session.Content.Buildings[id]
-        : _session.Content.Buildings.Values.Where(house => house.District == unit.District).OrderBy(house => towns.Any(town => IsUnderWay(town, house)) ? 0 : 1)
-            .ThenBy(house => house.Tier).ThenBy(house => house.Id, StringComparer.Ordinal).FirstOrDefault();
+        : unit.District is not { } district ? null
+        : _session.Content.Buildings.Values.Where(house => house.District == district && towns.Any(town => IsUnderWay(town, house)))
+            .OrderBy(house => house.Tier).ThenBy(house => house.Id, StringComparer.Ordinal).FirstOrDefault() ?? _session.Content.FirstOf(district);
 
     private static bool IsUnderWay(Site town, BuildingDef building) => town.UnderWay.Exists(work => work.Building == building.Id);
 
     /// <summary>
-    /// The town in which somebody can join the soonest: where the least is still to build, and among those where the next
-    /// building is under way already. Null when no town has room for what they need.
+    /// The town in which somebody can join the soonest: where the least is still to build, and among those where some of it is
+    /// under way already. Null when no town has room for what they need.
     /// </summary>
     private Site? TownFor(UnitDef unit, BuildingDef goal, IEnumerable<Site> towns) =>
         towns.Where(site => _session.View.BuildingsFor(site).Contains(goal)).Select(site => (Site: site, Way: StillToBuild(unit, site)))
-            .OrderBy(town => town.Way.Count).ThenBy(town => town.Way.Count > 0 && IsUnderWay(town.Site, town.Way[0]) ? 0 : 1).Select(town => town.Site).FirstOrDefault();
+            .OrderBy(town => town.Way.Count).ThenBy(town => town.Way.Any(step => IsUnderWay(town.Site, step)) ? 0 : 1).Select(town => town.Site).FirstOrDefault();
 
     /// <summary>Lets the card of somebody who waits for a building lead to it, or say why no town of the player can have it.</summary>
     private Choice LeadToBuilding(Site place, UnitDef unit, Choice card)
@@ -79,7 +80,7 @@ public partial class Main
             EnterTown();
         }
 
-        BuildingDef next = StillToBuild(unit, town)[0];
+        BuildingDef next = WayText.Next(_session.View, town, goal);
         _townScreen.PointAt(next);
         Say(ConstructionText.LeftOf(_session.View, town, next) is { } left ? $"The {unit.Name} needs the {goal.Name}. Being built: {next.Name}, {left}." : next == goal ? $"Build the {goal.Name} for the {unit.Name}." : $"The {unit.Name} needs the {goal.Name}. Build the {next.Name} first.");
     }

@@ -53,6 +53,7 @@ internal static class ContentChecks
         return problems
             .Concat(content.Places.Values.OrderBy(place => place.Id, StringComparer.Ordinal).SelectMany(place => CheckPlace(place, content)))
             .Concat(content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal).SelectMany(building => CheckBuilding(building, content)))
+            .Concat(BuildingChecks.Run(content))
             .Concat(content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal).SelectMany(spell => CheckSpell(spell, content)))
             .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
             .Concat(content.Skills.Values.OrderBy(skill => skill.Id, StringComparer.Ordinal).SelectMany(CheckSkill))
@@ -481,7 +482,6 @@ internal static class ContentChecks
         .. InRange(place.Id, "workplaces", place.Workplaces, 0, 1000),
         .. place.Workplaces > 0 || place.Ceiling == 0 ? (string[])[] : [$"{place.Id}: something can be built here, so followers need 'workplaces'."],
         .. InRange(place.Id, "ceiling", place.Ceiling, 0, BuildingDef.HighestTier),
-        .. (place.Buildings ?? []).Where(building => !CanStandAt(place, building, content)).Select(building => $"{place.Id}: '{building}' cannot stand there from the beginning."),
         .. InRange(place.Id, "income", place.Income, 0, 10_000),
         .. CheckGoods(place.Id, "yields", place.Yields),
         .. InRange(place.Id, "recruits", place.Recruits, 0, 10),
@@ -530,20 +530,13 @@ internal static class ContentChecks
             ? (string[])[] : [$"{place.Id}: cannot grow into '{growth.Into}'. It takes a town with as much room for buildings and guards, which needs more followers for its own next step."],
     ];
 
-    private static bool CanStandAt(PlaceDef place, string id, GameContent content) => content.Buildings.TryGetValue(id, out BuildingDef? building)
-        && place.HasRoomFor(building) && place.Buildings!.Count(other => other == id) == 1 && (building.After is not { } before || place.Buildings!.Contains(before));
-
     /// <summary>All guards who could ever hold a place, with every building that could stand there. They all fight together.</summary>
     private static int LargestRoom(PlaceDef place, GameContent content) =>
         place.Room + content.Buildings.Values.Where(place.HasRoomFor).Sum(building => building.Room);
 
-    /// <summary>A building can only extend one of a lower tier. So none of them can wait for itself, and every town has room for what it begins.</summary>
+    /// <summary>What the buildings need from each other is checked by <see cref="BuildingChecks"/>.</summary>
     private static IEnumerable<string> CheckBuilding(BuildingDef building, GameContent content) =>
     [
-        .. content.Districts.ContainsKey(building.District) ? (string[])[] : [$"{building.Id}: unknown district '{building.District}'."],
-        .. building.After is not { } before
-            || (content.Buildings.TryGetValue(before, out BuildingDef? extended) && extended.District == building.District && extended.Tier < building.Tier)
-            ? (string[])[] : [$"{building.Id}: can only extend a building of a lower tier in the same district, and '{before}' is none."],
         .. InRange(building.Id, "tier", building.Tier, 1, BuildingDef.HighestTier),
         .. InRange(building.Id, "price", building.Price, 1, 100_000),
         .. InRange(building.Id, "turns", building.Turns, 1, BuildingDef.MostTurns),

@@ -1,7 +1,7 @@
 [
-  { "id": "base:warriors-guild", "name": "Warriors' guild", "shape": "barracks" },
-  { "id": "base:thieves-guild", "name": "Thieves' guild", "shape": "range" },
-  { "id": "base:mages-guild", "name": "Mages' guild", "shape": "tower" },
+  { "id": "base:warriors-guild", "name": "Warriors' guild", "shape": "barracks", "main": "base:warriors-hall" },
+  { "id": "base:thieves-guild", "name": "Thieves' guild", "shape": "range", "main": "base:thieves-hall" },
+  { "id": "base:mages-guild", "name": "Mages' guild", "shape": "tower", "main": "base:mages-tower" },
   { "id": "base:treasury", "name": "Treasury", "shape": "vault" },
   { "id": "base:provisions", "name": "Provisions", "shape": "market" },
   { "id": "base:brewing", "name": "Brewing", "shape": "brewery" },

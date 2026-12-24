@@ -72,7 +72,9 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             throw new ContentException(problems);
         }
 
+        // What the content has learned since the game began comes first, because the checks only know how it is now.
         Campaign campaign = new(content, save.Map.BuildWorld(content), save.State);
+        campaign.CatchUp();
         problems.AddRange(Check(campaign).Select(problem => $"This save cannot be played: {problem}"));
         if (problems.Count > 0)
         {
@@ -111,6 +113,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             .SelectMany(faction => ContentChecks.CheckFaction(faction, campaign.Content, isPlaying: true)).Distinct())
         {
             yield return problem;
+        }
+
+        if (state.Edition != CampaignState.NewestEdition)
+        {
+            yield return "it comes from a newer version of the game.";
         }
 
         if (!IsOwner(state.ActivePlayer) || !state.Players.Exists(player => player.IsHuman))
@@ -231,6 +238,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         if (sites.Exists(site => !IsBuilding(site)))
         {
             yield return "a town builds something that stands already, that no loaded pack provides, or that takes an impossible time.";
+        }
+
+        if (state.Players.Index().Any(player => player.Item.Goal is { } goal && !(campaign.Content.Buildings.ContainsKey(goal.Building)
+            && state.Sites.Exists(site => site.Id == goal.Site && site.Owner == player.Index && !site.Buildings.Contains(goal.Building)))))
+        {
+            yield return "a player wants a building that stands already or that no loaded pack provides, or at a place that is not theirs.";
         }
 
         string[] carried = [.. state.Travellers.Select(traveller => traveller.Artifact).OfType<string>()];

@@ -587,3 +587,16 @@ and maps carry their own format versions.
 - For packs: a race can have a form of a type of troops that only some faiths and cultures get, with a name, numbers and
   a size of the squad of its own. The text about a faction names them. One entry can describe several types at once, and
   a single figure can be up to eight times as strong or as heavy as that of the type. The open set has no such form.
+- A pack can say more about what has to stand before a building: a main building for which its whole district waits, and
+  buildings of any branch in the same town, also one of several. An order that cannot be carried out says what is missing.
+- The guilds of the warriors and the thieves begin with a guildhall, like that of the mages with its tower. It brings the
+  hero of the guild, and everything else there waits for it. Both stand in every capital and town from the beginning. A
+  village that has grown into a town builds them, for 50 gold in 3 turns each. In a game that you go on with they stand
+  wherever something needs them, and nobody pays for them.
+- The game refuses a pack with a building that does nothing and that nothing needs, or with a guild that needs a building
+  in which followers work.
+- The dark card of a building names what can be built first, and its explanation the whole way there, with the gold and
+  the turns of every step and of all together. A click on it makes it your goal: from then on a line in the list on the
+  map names the next step and leads to it, until the building stands. A saved game keeps the goal, and rivals do not
+  know of it. A right-click on the line or another click on the card puts it away.
+- The news of a finished building say who can join now and what can be built from now on.
