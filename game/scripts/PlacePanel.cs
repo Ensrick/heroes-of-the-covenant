@@ -143,7 +143,10 @@ internal sealed partial class PlacePanel : VBoxContainer
         bool isLair = campaign.PlaceOf(site).Kind == PlaceKind.Lair;
         List<Squad> there = site.Defenders();
         _strength.Visible = there.Count > 0 || !isLair;
-        _strength.Text = HomeText.Short(campaign, site);
+
+        // With large text a second row of cards, or a line more, would push what there is to do off the screen.
+        bool isCrowded = GetViewport().GetVisibleRect().Size.Y < Dialog.LeastHeight;
+        _strength.Text = HomeText.Short(campaign, site, isCrowded);
         _strength.TooltipText = HomeText.Explain(campaign, site) + HowTheyGrow(campaign, site)
             + (attack is not { } ours || campaign.DefendersAt(site.Position) is not { Count: > 0 } defenders ? string.Empty
                 : $"\nYour strength {ours}, theirs {campaign.StrengthOf(defenders)}" + (defenders.Count > there.Count ? ", with the army there." : ".") + $"\n{expected.Replace("\n", ".\n", StringComparison.Ordinal)}.");
@@ -166,10 +169,9 @@ internal sealed partial class PlacePanel : VBoxContainer
             }
         }
 
-        // Beside the bar of a long list there is room for one card less. With large text a second row would push the list of what
-        // there is to do off the screen.
+        // Beside the bar of a long list there is room for one card less.
         const int InARow = 7;
-        int inSight = GetViewport().GetVisibleRect().Size.Y < Dialog.LeastHeight ? 1 : CardRows.InSight;
+        int inSight = isCrowded ? 1 : CardRows.InSight;
         _guards.Columns = CardRows.AreLong(there.Count, InARow, inSight) ? InARow - 1 : InARow;
         CardRows.Fit(_guardList, there.Count, _guards.Columns, height: 54, inSight);
         _guardList.Visible = there.Count > 0;

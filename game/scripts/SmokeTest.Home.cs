@@ -109,6 +109,7 @@ internal sealed partial class SmokeTest
         await Photograph($"{pictures}own-capital-large");
         Check(main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), $"a whole garrison shows with the largest text, too, and not at {main.PlacePanel.GetGlobalRect()}");
         Check(main.TurnList.Visible, "a whole garrison leaves room for the list of what there is to do");
+        Check(main.PlacePanel.Defence == $"{capital.Defenders().Count} defenders", $"large text leaves room for one number, not \"{main.PlacePanel.Defence}\"");
         Settings.InterfaceScale = 1;
         main.GetTree().Root.EmitSignal(Viewport.SignalName.SizeChanged);
         await NextFrames();

@@ -10,13 +10,14 @@ namespace Covenant.Game;
 internal static class HomeText
 {
     /// <summary>For the sign on the panel of a place. The player knows how much room there is at their own places, and at all others only who stands there.</summary>
-    public static string Short(PlayerView campaign, Site site)
+    /// <param name="isCrowded">Whether large text leaves room for a single number only. The explanation still says who they are.</param>
+    public static string Short(PlayerView campaign, Site site, bool isCrowded)
     {
         bool isLair = campaign.PlaceOf(site).Kind == PlaceKind.Lair;
         if (site.Owner == campaign.Viewer && !isLair)
         {
             string guards = $"{site.Guards.Count} of {campaign.RoomAt(site)}";
-            return HasHome(campaign, site) ? $"Home defence {Present(campaign, site)}, guards {guards}" : guards;
+            return !HasHome(campaign, site) ? guards : isCrowded ? Defenders(site.Defenders().Count) : $"Home defence {Present(campaign, site)}, guards {guards}";
         }
 
         List<Squad> defenders = site.Defenders();
