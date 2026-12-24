@@ -140,15 +140,16 @@ public static class CampaignAi
         Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => leading is null ? 0 : campaign.Map.Grid.Distance(leading.Position, site.Position))];
         Site[] towns = [.. places.Where(site => campaign.PlaceOf(site).Ceiling > 0)];
         bool hasTroops = Array.Exists(places, site => campaign.RecruitableTroops(site).Count > 0);
+        GameContent content = campaign.Content;
         string? focus = FocusOf(campaign, player);
+        HashSet<string> branch = [.. content.Buildings.Values.Where(building => content.BranchOf(building).Id == focus).Select(building => building.Id)];
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count + site.UnderWay.Count);
 
         // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
         Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
 
         // Whom a people calls shows who they are, so now and then it wants nothing else, once some of its own branch stands.
-        bool hasBranch = focus is null
-            || home?.Buildings.Count(building => campaign.Content.WayTo(campaign.Content.Buildings[building])[0].Id == focus) >= rules.CreaturesAfter;
+        bool hasBranch = focus is null || home?.Buildings.Count(branch.Contains) >= rules.CreaturesAfter;
         bool wantsCreatures = hasTroops && hasBranch && Rng.ForPurpose(state.Seed, $"creatures-{player}", owned).Chance(rules.CreatureOdds);
 
         // Everybody has a few troops from the start. Those of its own branch make its armies different from others.
@@ -156,6 +157,11 @@ public static class CampaignAi
 
         // Where the people of a town join nobody, its buildings only bring those who come to villages and temples.
         Lazy<UnitDef[]> elsewhere = new(() => [.. places.Where(site => !campaign.PlaceOf(site).HasGuilds).SelectMany(campaign.RecruitsAt).Distinct()]);
+
+        // Whatever has to stand before a building of its branch counts as part of it, like the hall of a guild.
+        Ways troopWays = new(content, town => TroopsFor(town).Select(unit => unit.Building).OfType<string>());
+        Ways creatureWays = new(content, town => campaign.TroopsOf(town).Where(IsCreature).Select(unit => unit.Building).OfType<string>());
+        Ways branchWays = new(content, town => branch.Where(building => campaign.PlaceOf(town).HasRoomFor(content.Buildings[building])));
         Project[] underWay = [.. towns.SelectMany(campaign.UnderWayAt, (town, building) => new Project(town, building))];
         Project[] offers = [.. towns.SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
             .Where(project => builds?.Invoke(project.Building) != false && (project.Building.Mana > 0 || LeadsToTroops(project)
@@ -291,27 +297,25 @@ public static class CampaignAi
             return [.. troops.Where(unit => unit.Race is null || unit.Race == drawn)];
         }
 
-        bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && campaign.Content.WayTo(campaign.Content.Buildings[last])[0].Id == focus
-            && !campaign.Content.Places.Values.Any(start => start.Buildings?.Contains(last) == true);
+        bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && branch.Contains(last)
+            && !content.Places.Values.Any(start => start.Buildings?.Contains(last) == true);
 
         static bool IsCreature(UnitDef unit) => !unit.Conventional && unit.Role != UnitRole.Champion;
 
-        bool LeadsToCreatures(Project project) => campaign.TroopsOf(project.Town)
-            .Any(unit => IsCreature(unit) && unit.Building is { } last && campaign.Content.WayTo(campaign.Content.Buildings[last]).Contains(project.Building));
+        bool LeadsToCreatures(Project project) => creatureWays.Contain(project);
 
         IReadOnlyList<UnitDef> TroopsFor(Site town) => campaign.AttitudeAt(town, player) == Attitude.Hostile ? elsewhere.Value : campaign.RecruitsAt(town);
 
         bool BringsTroops(Project project) => TroopsFor(project.Town).Any(unit => unit.Building == project.Building.Id);
 
-        bool LeadsToTroops(Project project) => TroopsFor(project.Town)
-            .Any(unit => unit.Building is { } last && campaign.Content.WayTo(campaign.Content.Buildings[last]).Contains(project.Building));
+        bool LeadsToTroops(Project project) => troopWays.Contain(project);
 
-        bool IsOfOwnBranch(Project project) => focus is null || campaign.Content.WayTo(project.Building)[0].Id == focus;
+        bool IsOfOwnBranch(Project project) => focus is null || branch.Contains(project.Building.Id) || branchWays.Contain(project);
 
         // Nobody needs training for troops that do not come yet, or more room as long as there is some for guards.
         bool IsWorthIt(Project project) => (project.Building.Room == 0 || campaign.FreeRoomAt(project.Town) == 0)
             && (project.Building.Training == 0 || campaign.RecruitableTroops(project.Town)
-                .Any(unit => unit.Building is { } own && campaign.Content.Buildings[own].District == project.Building.District));
+                .Any(unit => unit.Building is { } own && content.Buildings[own].District == project.Building.District));
     }
 
     /// <summary>
@@ -327,15 +331,15 @@ public static class CampaignAi
         }
 
         GameContent content = campaign.Content;
-        UnitDef[] recruits = [.. content.RecruitsOf(campaign.State.Players[player].Faction).Where(unit => unit.Building is not null)];
-        string[] roots = [.. recruits
-            .Select(unit => content.WayTo(content.Buildings[unit.Building!])[0].Id).Distinct().Order(StringComparer.Ordinal)];
+        (UnitDef Unit, string Root)[] recruits = [.. content.RecruitsOf(campaign.State.Players[player].Faction).Where(unit => unit.Building is not null)
+            .Select(unit => (unit, content.BranchOf(content.Buildings[unit.Building!]).Id))];
+        string[] roots = [.. recruits.Select(recruit => recruit.Root).Distinct().Order(StringComparer.Ordinal)];
         string[] lots = [.. roots.SelectMany(root => Enumerable.Repeat(root, IsFavoured(root) ? campaign.Content.Rules.Opponent.FavouredLots : 1))];
         return lots.Length == 0 ? null : lots[dice.Next(lots.Length)];
 
         // Customs for all troops favour no branch.
-        bool IsFavoured(string root) => recruits.Any(unit => unit.Conventional && content.WayTo(content.Buildings[unit.Building!])[0].Id == root
-            && content.Cultures[campaign.State.Players[player].Faction.Culture].Customs?.Any(custom => custom.Role == unit.Role) == true);
+        bool IsFavoured(string root) => Array.Exists(recruits, recruit => recruit.Unit.Conventional && recruit.Root == root
+            && content.Cultures[campaign.State.Players[player].Faction.Culture].Customs?.Any(custom => custom.Role == recruit.Unit.Role) == true);
     }
 
     /// <summary>
@@ -627,6 +631,25 @@ public static class CampaignAi
     }
 
     private readonly record struct Project(Site Town, BuildingDef Building);
+
+    /// <summary>What towns still have to build for certain buildings. Each town is looked at once, because the computer asks about all that it could begin.</summary>
+    /// <param name="wanted">Ids of the buildings that matter in a town.</param>
+    private sealed class Ways(GameContent content, Func<Site, IEnumerable<string>> wanted)
+    {
+        private readonly Dictionary<string, HashSet<string>> _needed = [];
+
+        /// <summary>Whether a building is one of them, or has to stand before one of them.</summary>
+        public bool Contain(Project project)
+        {
+            if (!_needed.TryGetValue(project.Town.Id, out HashSet<string>? needed))
+            {
+                needed = [.. wanted(project.Town).Distinct().SelectMany(last => content.NeededFor(content.Buildings[last], project.Town.Buildings)).Select(building => building.Id)];
+                _needed.Add(project.Town.Id, needed);
+            }
+
+            return needed.Contains(project.Building.Id);
+        }
+    }
 
     /// <param name="Owner">Number of the player to whom it belongs, or <see cref="Player.Nobody"/>.</param>
     /// <param name="Needed">How strong an army should be for it, in basis points of strength.</param>
