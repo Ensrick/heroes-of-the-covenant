@@ -405,9 +405,9 @@ Two more fields stand beside the `traits`, and most races have neither:
   faction that they fight for, and a pure faith has its element twice, so here that is 4% of each of two elements, or 8%
   of one. It takes the same road as [consecrated weapons](../design/equipment.md#consecration), adds to them, and is
   resisted like them. A charge and spells gain nothing. `worth` is how much stronger it makes a squad on the map, in
-  hundredths of a percent of what the squad is worth, from 0 to 5000. It is 0 if you leave it out, and then captains
-  who compare strengths do not know of the gift. Whoever serves nobody has no faith, so guards, roaming bands and
-  mercenaries have no gift either.
+  hundredths of a percent of what the squad is worth, from 0 to 5000. With 0, whoever compares strengths does not know
+  of the gift. A gift needs both numbers. Guards and roaming bands that serve nobody have no faith, so they have nothing
+  of it, and it does not count for them.
 - **`learning`** is how much of the experience that others would keep the squads of a race keep, in hundredths of a
   percent, from 5000 to 10000. Without it they learn like everybody else. It comes on top of what a people of several
   races keeps, so with three races and 8000 it is 80% of 80%, which is 64%. What they miss goes to nobody. Lords and
