@@ -256,6 +256,9 @@ internal sealed partial class SmokeTest
     /// <summary>However much there is to say about somebody, all of it is on the screen, also where there is the least room. The window with the recruits is open.</summary>
     private async Task ReadLongExplanations(FactionDef faction)
     {
+        // What an explanation has room for is decided when the window opens.
+        await Choose("Back");
+        await Choose("Recruit");
         Button card = ButtonNamed("Mud Light Infantry");
         await RestMouseOn(card);
         await Photograph("largest-armour-by-nature");
@@ -270,7 +273,7 @@ internal sealed partial class SmokeTest
             Traits = race.Traits! with { NaturalArmour = 5 },
             Resistance = content.Elements.Keys.Order(StringComparer.Ordinal).Index().ToDictionary(element => element.Item, element => element.Index % 3 == 0 ? 2500 : 500),
         };
-        string end = string.Join('\n', card.TooltipText.Split('\n')[^2..]);
+        string end = card.TooltipText.Split('\n')[^1];
         const float Frame = 20;
         int lines = main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
             .Single(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel").GetChildren().OfType<Label>().Single().GetLineCount();

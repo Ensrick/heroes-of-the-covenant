@@ -1,4 +1,5 @@
 using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
 using Covenant.Core.World;
 using Godot;
 
@@ -134,8 +135,33 @@ public partial class Main
         : place.Owner == _session.HumanPlayer ? $"your {place.Name}"
         : $"the {place.Name}";
 
-    /// <summary>Whoever guards a place for nobody is known by the place.</summary>
-    private string NameOfDefender(int owner, Site? place) => owner == Player.Nobody && place is not null ? $"Guards of {NameIn(place)}" : _session.NameOf(owner);
+    /// <summary>Whoever guards a place for nobody is known by the place, but a lair is known by those who live in it.</summary>
+    private string NameOfDefender(GridPoint target)
+    {
+        PlayerView view = _session.View;
+        int owner = view.OwnerAt(target);
+        return owner != Player.Nobody ? _session.NameOf(owner)
+            : view.SiteAt(target) is not { } place ? view.ArmyAt(target) is { } band ? ThemeText.NameOf(_session, band) : _session.NameOf(owner)
+            : view.PlaceOf(place).Kind == PlaceKind.Lair && ThemeText.IsKnown(_session.Content, place) ? ThemeText.NameOf(_session, place)
+            : $"Guards of {NameIn(place)}";
+    }
+
+    /// <summary>
+    /// What the player sees or hears of a band that fights here. Of those in a lair the panel of the place tells it already, which stays
+    /// beside the window.
+    /// </summary>
+    private string SeenOf(PendingBattle battle)
+    {
+        Army attacker = _session.View.FindArmy(battle.AttackingArmy)!;
+        Army? band = attacker.Owner == Player.Nobody ? attacker : _session.View.SiteAt(battle.Target) is null ? _session.View.ArmyAt(battle.Target) : null;
+        if (band is not { Owner: Player.Nobody })
+        {
+            return string.Empty;
+        }
+
+        _sighted.Add(band.Id);
+        return ThemeText.LineOf(_session, band);
+    }
 
     /// <summary>A text inside of a window, from the left and as long as it has to be.</summary>
     private static Label Words(string text) => new() { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };

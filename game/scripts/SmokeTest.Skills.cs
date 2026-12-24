@@ -124,7 +124,7 @@ internal sealed partial class SmokeTest
         await Choose(hero.Name);
         Squad joined = session.View.ChampionsOf(session.HumanPlayer).Single(squad => squad.Unit == hero.Id);
         string own = session.Content.Skills[joined.Specialization!].Name;
-        Check(main.Message == $"New at {capital.Name}: {hero.Name}. Specialization: {own}.", $"the player hears what a new champion is best at, not \"{main.Message}\"");
+        Check(main.Message == $"New at {capital.Name}: {hero.Name}. Specialization: {own}. {ThemeText.OfRecruit(session.View, capital, hero)}", $"the player hears what a new champion is best at, not \"{main.Message}\"");
         await Photograph("champion-joins");
 
         Army army = session.Truth.ArmyOfLord(session.HumanPlayer)!;
