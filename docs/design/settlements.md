@@ -32,6 +32,10 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 - The picture of a town has a lot for every district inside of its walls, and a plot for each building that can stand
   there. The districts with the most buildings have the largest lots, in the front row. Each kind of district has
   buildings of its own, larger ones for higher tiers. The whole town is in sight at once.
+- A building that is another one made larger, like a higher guildhall or the next step of a workshop, stands on the plot
+  of that one. Whatever stands goes on as it is until the larger one is finished. So the plot shows the largest that
+  stands there and speaks of what can come next: one more click builds that, and the explanation begins with what stands
+  already.
 - A plot with a rope around it is where a click builds right now. One with nothing but stakes has to wait for more gold,
   and a dark one for the building that it extends. Where something is being built, a small sign says for how long.
 - A click on a lot opens the district. A click on a plot also says what stands there or what it would cost, and why it
@@ -149,7 +153,7 @@ A little later the designer added:
   card in how many turns they can join.
 - The list at the left of the map has a line for every place where something is being built, with all of it and when it
   stands. When something is finished, the news of the turn says so, and a click leads to it.
-- The news also say who can join from now on, and which buildings could not begin before.
+- The news also say who can join from now on, what a workshop makes better, and which buildings could not begin before.
 - That list only asks the player to build where nothing is under way and there is gold for something. A right-click puts
   that away until something new stands there. Without a limit, somebody with gold could always build one more thing, so
   anything more would never leave the list. Where the player has a [goal](#guilds), its line takes the place of that one.

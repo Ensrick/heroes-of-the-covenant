@@ -229,7 +229,8 @@ All of it has to stand in the same town before the building can begin:
   building stands there. In a district with the shape `barracks` or `range`, the main building is a plain house.
 - `fame` is how much [fame](../design/economy.md#fame-and-followers) a building brings its owner, once however many
   towns have it. By itself it is no reason to build something, see below.
-- `rebuilds` says that a building with `after` is the older one made larger, and no new house beside it.
+- `rebuilds` says that a building with `after` is the older one made larger, and no new house beside it. Both have the
+  same plot in the picture of a town.
 - `becomes` names buildings that a town with this one gets for nothing in a game from before December 2026, when smiths
   moved from an industry to the guilds. Only a pack that had `craft` before needs it.
 - `paths` says which champions could learn from another guild at the building. Each entry has the district of their own

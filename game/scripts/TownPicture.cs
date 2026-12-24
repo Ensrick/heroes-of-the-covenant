@@ -64,10 +64,10 @@ internal sealed partial class TownPicture : Control
     /// <summary>What happens when the player chooses a district, by its number.</summary>
     public Action<int> Choose { get; set; } = null!;
 
-    /// <summary>What a building is and does, by the number of its district and its own.</summary>
+    /// <summary>What stands on a plot or can stand there, and what that does, by the numbers of its district and its own.</summary>
     public Func<int, int, string> Explain { get; set; } = null!;
 
-    /// <summary>The name of a building, in a few words what it costs or waits for, and what one more click does or why it does nothing.</summary>
+    /// <summary>The name of what a click on a plot is about, in a few words what it costs or waits for, and what one more click does or why it does nothing.</summary>
     public Func<int, int, (string Name, string State, string Next)> Describe { get; set; } = null!;
 
     /// <summary>What happens when the player builds on a plot.</summary>
@@ -159,8 +159,8 @@ internal sealed partial class TownPicture : Control
     /// <summary>Forgets on which plot the player has clicked, because this is another town.</summary>
     public void Forget() => (_asked, _pointedPlot) = (null, null);
 
-    /// <summary>Marks a plot and says what it costs to build there, as if the player had clicked on it once.</summary>
-    public void Ask((int Lot, int Plot) plot)
+    /// <summary>Marks a plot and says what it costs to build there, as if the player had clicked on it once. Null for none.</summary>
+    public void Ask((int Lot, int Plot)? plot)
     {
         _asked = plot;
         Fit();
@@ -352,7 +352,7 @@ internal sealed partial class TownPicture : Control
             return;
         }
 
-        PlotState state = _lots[plot.Lot].Plots[plot.Plot].State;
+        PlotState state = _lots[plot.Lot].Plots[plot.Plot].Next;
         if (_asked != plot || state is not (PlotState.Offered or PlotState.UnderWay))
         {
             _asked = plot;
