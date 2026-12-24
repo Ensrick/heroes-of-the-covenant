@@ -22,8 +22,11 @@ public partial class Main
         /// <summary>What a click does, if there is more to see than where it happened.</summary>
         public Action? Open { get; init; }
 
-        /// <summary>The names of buildings that stand since this turn, all of them at the same place.</summary>
-        public string[] Built { get; init; } = [];
+        /// <summary>The buildings that stand since this turn, all of them at the same place. Nothing for all other news.</summary>
+        public BuildingDef[] Finished { get; init; } = [];
+
+        /// <summary>What is new with them, for the list. One line each.</summary>
+        public string Opened { get; init; } = string.Empty;
 
         /// <summary>All of it, for the line at the top.</summary>
         public string Sentence { get; init; } = Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
@@ -55,7 +58,7 @@ public partial class Main
             RefreshTurnList();
         })
     {
-        Detail = news.Detail.Length == 0 ? string.Empty : Capitalized(news.Detail),
+        Detail = news.Detail.Length == 0 ? string.Empty : $"{Capitalized(news.Detail)}\n{news.Opened}".TrimEnd(),
     });
 
     /// <summary>What is being built at all places of the player, one line for each of them. Whatever stands first comes first.</summary>
@@ -80,12 +83,14 @@ public partial class Main
         BuildingDef building = _session.Content.Buildings[finished.Building];
 
         // Two places can have the same name, but not the same position.
-        int earlier = _news.FindIndex(news => news.Built.Length > 0 && news.Place == site.Position);
-        string[] built = [.. earlier < 0 ? [] : _news[earlier].Built, building.Name];
-        News news = new($"Built: {(earlier < 0 ? building.Name : site.Name)}", site.Position, earlier < 0 ? $"at {site.Name}" : ConstructionText.InShortLines(built))
+        int earlier = _news.FindIndex(news => news.Finished.Length > 0 && news.Place == site.Position);
+        BuildingDef[] all = [.. earlier < 0 ? [] : _news[earlier].Finished, building];
+        string[] names = [.. all.Select(built => built.Name)];
+        News news = new($"Built: {(earlier < 0 ? building.Name : site.Name)}", site.Position, earlier < 0 ? $"at {site.Name}" : ConstructionText.InShortLines(names))
         {
-            Built = built,
-            Sentence = $"Built: {string.Join(", ", built)}, at {site.Name}.",
+            Finished = all,
+            Opened = BuildingText.OpenedBy(_session.View, site, all),
+            Sentence = $"Built: {string.Join(", ", names)}, at {site.Name}.",
             Open = () =>
             {
                 OpenPlace(site);
@@ -125,7 +130,7 @@ public partial class Main
     private string StillOpen()
     {
         const int Most = 5;
-        string[] open = [.. Orders().Select(order => order.Text)];
+        string[] open = [.. Orders().Select(order => order.InOneLine)];
         return string.Join('\n', ["Still open this turn:", .. open.Length <= Most ? open : [.. open.Take(Most - 1), $"and {open.Length - Most + 1} more"]]);
     }
 
@@ -137,6 +142,12 @@ public partial class Main
             yield return first;
         }
 
+        // The player asked for this line, so no other one hides it.
+        if (WayToGoal() is { Kind: TurnRowKind.Order } way)
+        {
+            yield return way;
+        }
+
         foreach (Army army in _session.HumanArmies.Where(IsIdle))
         {
             yield return new TurnRow(TurnRowKind.Order, $"Move: {NameOf(army)}", "This army can still go somewhere. Press S if it should stay where it is.", () => ShowArmy(army));
@@ -144,8 +155,9 @@ public partial class Main
 
         foreach (Site site in _session.HumanPlaces)
         {
-            // Whoever has the gold could always build one more thing somewhere. It is only worth a line where nobody builds at all.
-            if (site.UnderWay.Count == 0 && !_restful.Contains(site.Id) && CanBuildAt(site))
+            // Whoever has the gold could always build one more thing somewhere. It is only worth a line where nobody builds at all, and
+            // where the player does not know already what they want.
+            if (Goal?.Site != site.Id && site.UnderWay.Count == 0 && !_restful.Contains(site.Id) && CanBuildAt(site))
             {
                 yield return new TurnRow(
                     TurnRowKind.Order,

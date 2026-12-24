@@ -163,11 +163,11 @@ public class LordTests
         Assert.Equal(new LordPromoted(0, campaign.State.Armies[0].Squads[1].Id), CampaignAi.Step(campaign)[0]);
     }
 
-    /// <summary>Usually it would rather build with that much gold. Without a lord it takes a hero, who becomes lord at once.</summary>
+    /// <summary>It would rather build with that much gold. Without a lord it takes a hero, who becomes lord at once.</summary>
     [Fact]
     public void The_computer_without_an_army_recruits_one_before_anything_else()
     {
-        Campaign campaign = WithLastTown();
+        Campaign campaign = WithLastTown(Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole } } });
         campaign.State.Players[1].Gold = 10_000;
         campaign.Execute(new EndTurn());
         Assert.Equal(1, campaign.State.ActivePlayer);
@@ -198,13 +198,13 @@ public class LordTests
     }
 
     /// <summary>The second player has nothing left but an open town of their own people. The army of the first one stands four tiles south of it.</summary>
-    private static Campaign WithLastTown()
+    private static Campaign WithLastTown(GameContent? content = null)
     {
         MapFile map = CampaignTests.Duel([new SquadSpec(Captain)], [new SquadSpec("base:warlord")], distance: 24) with
         {
             Sites = [new MapSite("last", "base:capital", "Last town", 28, 10, 0, [])],
         };
-        Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: null);
+        Campaign campaign = map.StartCampaign(content ?? Content, seed: 1, humanStart: null);
         campaign.State.Sites[0].Owner = 1;
         campaign.State.Armies[0].Position = new GridPoint(28, 14);
         campaign.State.Armies.RemoveAt(1);

@@ -193,17 +193,23 @@ internal sealed partial class SmokeTest
         Check(body.GetChild<Control>(0).Size.Y <= body.Size.Y + 1, $"all {body.GetChild<Control>(0).Size.Y} of the window show, not only {body.Size.Y}");
     }
 
-    /// <summary>Both lines of a row in the list at the left can be read to their ends. What matters most is often at the end.</summary>
+    /// <summary>All lines of a row in the list at the left can be read to their ends. What matters most is often at the end.</summary>
     private async Task CheckNewsInTheList(string text, string detail)
     {
         Check(main.TurnList.Rows.Any(row => row.Text == text), $"the list has a line \"{text}\", not only \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\", and the top line says \"{main.Message}\"");
 
-        // With the largest text the list can be folded away, and with a lot of news the last line can stand for the rest of it.
+        // The list is made anew when the captains answer, and nobody can click a line that is gone.
+        await WaitUntil(() => main.HaveCaptainsAnswered);
+        await NextFrames();
+
+        // With the largest text the list can be folded away, unless it was opened before. With a lot of news the last line can stand for
+        // the rest of it.
         foreach (string way in (string[])["To do: ", "and "])
         {
             if (!Find<Button>(main.TurnList).Any(button => button.Text == text)
-                && Find<Button>(main.TurnList).SingleOrDefault(button => button.Text.StartsWith(way, StringComparison.Ordinal)) is { } more)
+                && Find<Button>(main.TurnList).SingleOrDefault(button => button.Text.StartsWith(way, StringComparison.Ordinal)) is { ButtonPressed: false } more)
             {
+                await ScrollTo(more);
                 await Click(more.GetGlobalRect().GetCenter());
             }
         }
@@ -213,9 +219,7 @@ internal sealed partial class SmokeTest
         Button row = Find<Button>(main.TurnList).Single(button => button.Text == text);
         Label below = Find<Label>(row).Single();
         float room = row.Size.X - row.GetThemeStylebox("normal").GetMinimumSize().X;
-        Check(below.Text == detail && WidthOf(row, text) <= room && WidthOf(below, detail) <= below.Size.X, $"the list says \"{text}: {detail}\", and nothing is cut off, not \"{row.Text}: {below.Text}\"");
-
-        static float WidthOf(Control control, string words) => control.GetThemeFont("font").GetStringSize(words, fontSize: control.GetThemeFontSize("font_size")).X;
+        Check(below.Text == detail && WidthOf(row, text) <= room && detail.Split('\n').All(line => WidthOf(below, line) <= below.Size.X), $"the list says \"{text}: {detail}\", and nothing is cut off, not \"{row.Text}: {below.Text}\"");
     }
 
     /// <summary>What the game has to say shows at once, also beside an open window that has the rest of the screen for itself.</summary>

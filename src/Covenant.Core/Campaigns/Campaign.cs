@@ -95,6 +95,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 ConstructBuilding order => Construct(order),
                 GrowSettlement order => Grow(order),
                 CallOffBuilding order => CallOff(order),
+                SetGoal order => Aim(order),
                 KeepFollowers order => Keep(order),
                 PromoteLord order => Promote(order),
                 LearnSkill order => Learn(order),
@@ -392,6 +393,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     private void ChangeOwner(Site site, int owner)
     {
         _events.Add(new SiteTaken(site.Id, site.Owner, owner));
+        EndGoal(site);
         site.Owner = owner;
         site.Recruited = 0;
         site.Settled = 0;

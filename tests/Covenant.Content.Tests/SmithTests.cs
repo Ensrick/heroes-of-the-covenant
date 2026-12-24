@@ -314,7 +314,7 @@ public sealed class SmithTests : IDisposable
         Assert.Contains(CampaignAi.PlayTurn(campaign), happened => happened is KitImproved);
     }
 
-    /// <summary>An army that wins is seldom at home. It comes back for better weapons if it can be there today.</summary>
+    /// <summary>An army that wins is seldom at home. It comes back for better weapons if it can be there today, and nothing is built for the gold.</summary>
     [Theory]
     [InlineData(4, 9, true)]
     [InlineData(20, 9, false)]
@@ -325,7 +325,7 @@ public sealed class SmithTests : IDisposable
         Army army = campaign.State.Armies[1];
         Site home = campaign.State.Sites[1];
         (home.Followers, army.Position) = (0, new GridPoint(home.Position.X - tiles, home.Position.Y));
-        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign);
+        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, _ => false);
         Assert.Equal(goes, events.Any(happened => happened is KitImproved));
         if (goes)
         {

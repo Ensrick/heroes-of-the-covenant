@@ -7,7 +7,7 @@ namespace Covenant.Game;
 internal static class ConstructionText
 {
     /// <summary>How many letters fit beside each other in the list at the left.</summary>
-    private const int LongestLine = 38;
+    public const int LongestLine = 38;
 
     private const int MostLines = 3;
 

@@ -125,25 +125,6 @@ public sealed partial record GameContent
         [.. Spells.Values.Where(spell => spell.Faiths.Contains(faith))
             .OrderBy(spell => TierOf(spell.Building)).ThenBy(spell => spell.Mana).ThenBy(spell => spell.Id, StringComparer.Ordinal)];
 
-    /// <summary>A building and everything that has to stand before it, the first one first.</summary>
-    public IReadOnlyList<BuildingDef> WayTo(BuildingDef building) => building.After is { } before ? [.. WayTo(Buildings[before]), building] : [building];
-
-    /// <summary>
-    /// What a building is for. It comes from what the content says about the building itself, those it extends and those that
-    /// extend it, so it is the same for every owner, and no other building of a pack changes it.
-    /// </summary>
-    public BuildingUse UseOf(BuildingDef building)
-    {
-        IReadOnlyList<BuildingDef> way = WayTo(building);
-        BuildingDef branch = way[Math.Min(1, way.Count - 1)];
-        return way[0].Training > 0 ? BuildingUse.Practice
-            : Units.Values.Any(unit => unit.Role == UnitRole.Cavalry && IsPartOf(unit.Building, way[0])) ? BuildingUse.Horses
-            : Spells.Values.Any(spell => IsPartOf(spell.Building, branch)) ? BuildingUse.Spells
-            : BuildingUse.Other;
-
-        bool IsPartOf(string? id, BuildingDef start) => id is not null && WayTo(Buildings[id]).Contains(start);
-    }
-
     /// <summary>
     /// What a unit is good for, compared with all others whom a player can have. See <see cref="UnitTraits"/>. The versions that
     /// races have of a type do not count, or conventional troops would be there many times. The type itself belongs to the race

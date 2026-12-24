@@ -46,6 +46,13 @@ public sealed record GrowSettlement(string Site) : CampaignCommand;
 /// <param name="Building">Id of the building, or null for the step to something larger.</param>
 public sealed record CallOffBuilding(string Site, string? Building) : CampaignCommand;
 
+/// <summary>
+/// Remembers a building that the player wants at a place of their own, whatever else has to stand first, or puts it away. It costs
+/// nothing and changes nothing but <see cref="Player.Goal"/>, which ends by itself when the building stands or the place is lost.
+/// </summary>
+/// <param name="Goal">Null to have none.</param>
+public sealed record SetGoal(BuildingGoal? Goal) : CampaignCommand;
+
 /// <summary>Decides if followers leave a village of one's own for a town by themselves, as they usually do when they have nothing to do.</summary>
 /// <param name="Everyone">Whether all of them stay from now on, so that the village grows.</param>
 public sealed record KeepFollowers(string Site, bool Everyone) : CampaignCommand;

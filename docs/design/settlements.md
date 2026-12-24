@@ -48,8 +48,8 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 - A card promises nothing that would not come. Where nobody joins, it says that the recruits are for your villages. Where
   another town has the same library or mages' tower, it says that you have its spells and its mana already.
 - What stands is green with a check mark, and what can be built now has a gilt frame. Whatever is being built is duller,
-  and so is what waits for gold, with its price in red. What needs another building is dark and says which, but it can
-  be read as well as the others, so that the player can plan.
+  and so is what waits for gold, with its price in red. What needs another building is dark and says what can be built
+  [first](#guilds), but it can be read as well as the others, so that the player can plan.
 - The first time that you look into a town it shows the district whose next building brings the most gold right now, with
   goods at what they are worth to you. If nothing brings any, what one more follower could make there decides, and then
   the price. After that the town shows the district that it showed last, until you begin or load another game.
@@ -133,7 +133,7 @@ A little later the designer added:
   after the places of its owner have paid. From then on it does whatever it does: followers come to work in it, troops
   can join, there is room for guards, casters have its mana, smiths work, and the picture shows it. Nothing of that
   comes sooner, and nobody walks to a workplace that is not there yet.
-- What extends another building can begin only when that one stands.
+- Whatever a building [needs](#guilds) has to stand before it can begin. Being under way is not enough.
 - Whoever takes a place gets what is being built there, and it goes on. Nobody else can see it from outside.
 - A building can be called off. In the turn in which it began all of the gold comes back, and later 50% of it. As soon
   as somebody takes the place, nobody gets anything any more, also not whoever paid for it and takes the place back.
@@ -149,13 +149,15 @@ A little later the designer added:
   card in how many turns they can join.
 - The list at the left of the map has a line for every place where something is being built, with all of it and when it
   stands. When something is finished, the news of the turn says so, and a click leads to it.
+- The news also say who can join from now on, and which buildings could not begin before.
 - That list only asks the player to build where nothing is under way and there is gold for something. A right-click puts
   that away until something new stands there. Without a limit, somebody with gold could always build one more thing, so
-  anything more would never leave the list.
+  anything more would never leave the list. Where the player has a [goal](#guilds), its line takes the place of that one.
 
 | District | Building | Tier | Gold | Turns | Why |
 |---|---|---|---|---|---|
-| Warriors' guild | Barracks | 1 | 75 | 3 | the first of the guild, with the first foot soldiers |
+| Warriors' guild | Warriors' guildhall | 1 | 50 | 3 | the main building of the guild. It stands from the beginning where a town begins with guilds |
+| | Barracks | 1 | 75 | 3 | the first foot soldiers |
 | | Light armoury | 2 | 75 | 2 | a small step: javelins for people who fight already |
 | | Heavy armoury | 3 | 150 | 6 | a large step: the heavy infantry |
 | | Stables | 1 | 75 | 3 | the first of the riders |
@@ -163,12 +165,13 @@ A little later the designer added:
 | | Destriers | 3 | 150 | 6 | a large step: the heavy cavalry |
 | | Drill ground | 2 | 100 | 2 | little more than a field, for one level |
 | | Weapon masters | 4 | 200 | 9 | the last of the guild, and the dearest of its kind |
-| Thieves' guild | Archery range | 1 | 75 | 3 | the first of the guild, with the first archers |
+| Thieves' guild | Thieves' guildhall | 1 | 50 | 3 | the main building of the guild, like the other guildhall |
+| | Archery range | 1 | 75 | 3 | the first archers |
 | | Archers' armoury | 2 | 75 | 2 | a small step: armour for the same archers |
 | | Rangers' lodge | 3 | 100 | 6 | a large step: the best who shoot |
 | | Practice yard | 2 | 75 | 1 | a yard with targets, and the only thing that is ready in the next turn |
 | | Master archers | 4 | 150 | 8 | the last of the guild |
-| Mages' guild | Mages' tower | 1 | 75 | 4 | the first of the guild, but higher than a barracks, and it brings mana |
+| Mages' guild | Mages' tower | 1 | 75 | 4 | the main building of the guild, but higher than a guildhall, and it brings mana |
 | | Library | 2 | 75 | 3 | the first spells. Nobody should wait long for something new, so it takes no longer than a barracks |
 | | Larger library | 3 | 125 | 6 | a large step: more spells and more mana |
 | | Great library | 5 | 200 | 10 | one of the two largest buildings of a capital, for the last spells |
@@ -273,11 +276,12 @@ workers. The computer lets none of its villages grow.
 **Provisional**. The numbers are in `content/base/districts.json` and `content/base/buildings.json`.
 
 - Each building has a tier of its own. A town can buy anything up to the highest tier that it has room for, in any order,
-  unless the building extends another one. That one belongs to the same district and has a lower tier.
+  unless something else has to stand first. A building that extends another one belongs to the same district and has a
+  higher tier. Everything else that it can need is under [Guilds](#guilds).
 - A town buys as many buildings at once as there is gold for, and [each takes its time](#building-takes-time). Each one
   stands only once in a town. Nothing destroys it: whoever takes the town gets its buildings too.
-- Capitals and smaller towns begin with barracks and an archery range. That stands in for the basic districts of the
-  [usual start](starts.md) until starts can be chosen.
+- Capitals and smaller towns begin with the guildhalls of warriors and thieves, barracks and an archery range. That stands
+  in for the basic districts of the [usual start](starts.md) until starts can be chosen.
 - What helps the whole realm counts once, however many towns have it: mana, spells, and what villages and temples
   recruit.
 - A town offers nothing that its ruler cannot use. A faith without spells, which only a content pack can add now, gets
@@ -340,20 +344,22 @@ end. How sieges work, with walls to fight on.
 
   | Guild | Bought | Tier | Gold | Asks for | Unlocks or adds |
   |---|---|---|---|---|---|
-  | Warriors | Barracks | 1 | 75 | | light infantry, and goblins for [Chaos and some of its blends](factions.md#creatures) |
+  | Warriors | Warriors' guildhall | 1 | 50 | | the hero of the guild |
+  | | Barracks | 1 | 75 | guildhall | light infantry, and goblins for [Chaos and some of its blends](factions.md#creatures) |
   | | Light armoury | 2 | 75 | barracks | skirmishers |
   | | Heavy armoury | 3 | 150 | barracks | heavy infantry |
-  | | Stables | 1 | 75 | | light cavalry, and wolf riders for Chaos and some of its blends |
+  | | Stables | 1 | 75 | guildhall | light cavalry, and wolf riders for Chaos and some of its blends |
   | | Coursers | 2 | 75 | stables | mounted archers |
   | | Destriers | 3 | 150 | stables | heavy cavalry |
-  | | Drill ground | 2 | 100 | | one level |
+  | | Drill ground | 2 | 100 | guildhall | one level |
   | | Weapon masters | 4 | 200 | drill ground | one more level |
-  | Thieves | Archery range | 1 | 75 | | archers |
+  | Thieves | Thieves' guildhall | 1 | 50 | | the hero of the guild |
+  | | Archery range | 1 | 75 | guildhall | archers |
   | | Archers' armoury | 2 | 75 | archery range | armoured archers |
   | | Rangers' lodge | 3 | 100 | archery range | rangers |
-  | | Practice yard | 2 | 75 | | one level |
+  | | Practice yard | 2 | 75 | guildhall | one level |
   | | Master archers | 4 | 150 | practice yard | one more level |
-  | Mages | Mages' tower | 1 | 75 | | 60 mana for every caster of the realm, for 5 crystal per turn |
+  | Mages | Mages' tower | 1 | 75 | | the hero of the guild, and 60 mana for every caster of the realm, for 5 crystal per turn |
   | | Library | 2 | 75 | mages' tower | the first [spells](factions.md#spells) |
   | | Larger library | 3 | 125 | library | more spells, 60 more mana, for 5 more crystal |
   | | Great library | 5 | 200 | larger library | the last spells, 60 more mana, for 5 more crystal |
@@ -363,17 +369,58 @@ end. How sieges work, with walls to fight on.
   | | Tamers | 3 | 75 | summoning circle | one level |
   | | Master tamers | 4 | 150 | tamers | one more level |
 
-- Every guild lets one hero join, with any of its buildings: the warrior, the rogue and the mage, as working titles. All
-  factions have the same three until the designer gives each its own. Like every champion they cast the spells of their
-  faith. The warrior fights best, the rogue shoots and is hard to notice in an army, and the mage has half again as much
-  mana. The warrior costs 300 gold like the champions who begin a campaign, the rogue 250 and the mage 225, because
-  they fight less well. See [How far levels reach](balance.md#how-far-levels-reach).
+- Every guild begins with a main building, and everything else there waits for it: the guildhalls of the warriors and the
+  thieves, and the tower of the mages. A guildhall costs 50 gold and takes 3 turns. It brings the hero of the guild and
+  nothing else, so it is there for what comes after it. Capitals and smaller towns have both from the beginning, and
+  nothing takes longer or costs more there than before. Only a town that has grown out of a village has to build them.
+  Every town still chooses freely between foot soldiers and riders.
+- The main building of a guild lets its hero join: the warrior, the rogue and the mage, as working titles. All factions
+  have the same three until the designer gives each its own. Like every champion they cast the spells of their faith.
+  The warrior fights best, the rogue shoots and is hard to notice in an army, and the mage has half again as much mana.
+  The warrior costs 300 gold like the champions who begin a campaign, the rogue 250 and the mage 225, because they fight
+  less well. See [How far levels reach](balance.md#how-far-levels-reach).
 - A hero who stays in a town, in an army that stands there, gives the recruits of their guild one more level. The number
   is `heroTraining` in `content/base/rules.json`.
 
 - Every hero has a [specialization](world.md#heroes) from the day they join, and learns more skills with every level.
 
-**Not built yet**: heroes of their own for every faction.
+- What a building needs can stand anywhere in the same town, not only in its own guild. There are three kinds of needs:
+  the building that it extends, a main building for which its whole district waits, and some steps of one of several
+  branches. A branch is a building with all that extend it, and each of them is a step. In the table above only the tamers
+  ask for a step of a branch: they need a circle, but are no better circle themselves.
+- Guilds are for fighting and industries for living, so no building of a guild ever needs one in which followers work,
+  neither by itself nor through anything else that it needs. Whoever has no temple pays for the crystal of the tower with
+  gold, as for everything that is missing. The game refuses content that says otherwise.
+- Nothing can be bought that is good for nothing. Every building does something by itself, or something else that does
+  needs it. The hero of a guild does not count for that, because they come with its main building anyway. The game refuses
+  content with a building that nobody has a use for.
+- In a game that began before there were guildhalls, everything stands from now on that the buildings in a town would have
+  needed, also those that are still under way there, in the towns of all players. It costs nothing, and happens once, when
+  the game is opened. Where a player remembers a town of others, they remember it with its guildhalls.
+- A town knows everything that keeps a building from beginning, and an order that cannot be carried out is refused with
+  the reason: it stands or is under way, the place is too small for it, something else has to stand first, or nobody there
+  could use it. Too little gold is the last reason, because gold can be there in the next turn.
+- Where one of several buildings is enough, the way to it leads over the one that takes the fewest others, and then over
+  the cheapest.
+- The card of a building that has to wait names the next thing that can be built, like "First: Mages' tower", and not what
+  it needs itself, which often has to wait as well. While that one is under way, the card says for how long. Its
+  explanation has the whole way: every step with its price and its turns, all of the gold together, the fewest turns that
+  it can take, and on a line of its own what all of it uses up per turn.
+- A player can aim at one building, whatever still has to stand before it, or how much gold is missing. The game
+  remembers it, also in a save, until the building stands or its place is lost. It costs nothing and changes nothing
+  else, rivals do not know of it, and the computer never does it.
+- A click on the card of a building that cannot begin yet makes it the goal and shows what comes first. From then on one
+  line in the list at the left names the next step, like "For the Tamers: Mages' tower, 75 gold", or how much gold is
+  missing for it, and a click on it leads there. A right-click on the line or another click on the card puts the goal
+  away. There is only one goal, so there is nothing to put in order, and nothing is ever built by itself.
+- While there is a goal, the list has no other line that would lead to the same step, and none about smiths. The dark
+  cards of recruits still lead to a building without making it the goal, because whoever looks at them asks a question
+  and has not decided anything. So do the plots in the picture, where a click only tells what stands there.
+- On all cards of buildings the second half of a double click does nothing. The first one can move the list, and nobody
+  should pay for something that has just come to lie below the mouse.
+
+**Not built yet**: heroes of their own for every faction. Main buildings that can be extended themselves, and buildings
+that need others from all over the town.
 
 **Open**: what else can be bought in the guilds of the thieves and the mages. How much training and heroes help, and up
 to what level.

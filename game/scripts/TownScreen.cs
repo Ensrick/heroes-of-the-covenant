@@ -55,7 +55,10 @@ public partial class TownScreen : Control
     private readonly VBoxContainer _offers = new();
 
     /// <summary>The buildings of the chosen district, each with its button in the list, in the order of the plots.</summary>
-    private readonly List<BuildingCard> _offered = [];
+    private readonly List<(BuildingDef Building, BuildingCard Card)> _offered = [];
+
+    /// <summary>What can stand in each district of the town, in the order of the lots and the plots of its picture.</summary>
+    private List<(DistrictDef District, List<BuildingDef> Buildings)> _all = [];
 
     // Below the offers: what a village still needs to become a town.
     private readonly VBoxContainer _growing = new();
@@ -124,6 +127,9 @@ public partial class TownScreen : Control
     public Func<UnitDef, int, string?, Person> PersonOf { get; set; } = null!;
 
     public Action<Site, BuildingDef> Build { get; set; } = null!;
+
+    /// <summary>Makes a building the goal of the player that cannot begin yet, or puts the goal away if it is that one already.</summary>
+    public Action<Site, BuildingDef> Aim { get; set; } = null!;
 
     /// <summary>Makes a town of a village.</summary>
     public Action<Site> Grow { get; set; } = null!;
@@ -327,7 +333,7 @@ public partial class TownScreen : Control
 
         PlayerView campaign = Session.View;
         int gold = campaign.State.Players[Session.HumanPlayer].Gold;
-        List<(DistrictDef District, List<BuildingDef> Buildings)> districts =
+        List<(DistrictDef District, List<BuildingDef> Buildings)> districts = _all =
         [
             .. campaign.BuildingsFor(town).GroupBy(building => building.District)
                 .Select(district => (Session.Content.Districts[district.Key], district.ToList()))
@@ -343,11 +349,11 @@ public partial class TownScreen : Control
         }
 
         _picture.Choose = number => Choose(districts[number].District.Id);
-        _picture.Explain = (number, plot) => DescribeAt(town, districts[number].Buildings[plot], offers);
+        _picture.Explain = (number, plot) => DescribeAt(town, districts[number].Buildings[plot]);
         _picture.Describe = (number, plot) =>
         {
             BuildingDef building = districts[number].Buildings[plot];
-            return (building.Name, StateOf(town, building, offers), NextFor(town, building, offers, gold));
+            return (building.Name, StateOf(town, building), NextFor(town, building, offers, gold));
         };
         _picture.Build = (number, plot) => Build(town, districts[number].Buildings[plot]);
         _picture.CallOff = (number, plot) => CallOff(town, WorkOn(town, districts[number].Buildings[plot])!);
@@ -385,7 +391,7 @@ public partial class TownScreen : Control
             {
                 BuildingCard offer = Offer(town, building, offers, gold);
                 _offers.AddChild(offer);
-                _offered.Add(offer);
+                _offered.Add((building, offer));
             }
         }
 
@@ -433,7 +439,8 @@ public partial class TownScreen : Control
             });
         }
 
-        string NameWithTime(Construction work) => $"{ConstructionText.NameOf(Session.View, town, work)}, {ConstructionText.Left(Session.View.TurnsLeft(work))}";
+        // Short, like in the list at the left. The largest text has just enough room for the longest names of the game.
+        string NameWithTime(Construction work) => $"{ConstructionText.NameOf(Session.View, town, work)} in {ConstructionText.Turns(Session.View.TurnsLeft(work))}";
 
         void AddLine(string text, string hint, Action press)
         {
@@ -696,51 +703,61 @@ public partial class TownScreen : Control
                 : WorkOn(town, building) is not null ? PlotState.UnderWay
                 : !offers.Contains(building) ? PlotState.Waiting
                 : building.Price > gold ? PlotState.Later : PlotState.Offered,
-            building.Tier, Session.Content.UseOf(building), building.After is not null, ConstructionText.LeftOf(Session.View, town, building) ?? string.Empty))];
+            building.Tier, Session.Content.UseOf(building), building.After is not null, Session.Content.IsMain(building), ConstructionText.LeftOf(Session.View, town, building) ?? string.Empty))];
 
     /// <summary>What a building in progress still takes, or null for every other one.</summary>
     private static Construction? WorkOn(Site town, BuildingDef building) => town.UnderWay.Find(work => work.Building == building.Id);
 
-    private string DescribeAt(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
-        $"{building.Name}: {StateOf(town, building, offers)}\n{Explain(town, building)}".TrimEnd();
+    private string DescribeAt(Site town, BuildingDef building) =>
+        $"{building.Name}{(IsWaiting(town, building) ? "\n" : ": ")}{StateOf(town, building)}\n{Explain(town, building)}".TrimEnd();
 
     /// <summary>All that a building does. For one that is under way, also what comes back without it.</summary>
     private string Explain(Site town, BuildingDef building) => BuildingText.Explain(Session.View, town, building)
         + (WorkOn(town, building) is { } work ? $"\nA click asks whether to call it off. {ConstructionText.Refund(Session.View, work)}" : string.Empty);
 
-    /// <summary>A building in the list: what stands already is green, and what waits for another one is dark. What is being built says for how long.</summary>
+    /// <summary>
+    /// A building in the list: what stands already is green, and what waits for another one is dark. What is being built says for
+    /// how long. A click on what cannot begin yet makes it the goal of the player.
+    /// </summary>
     private BuildingCard Offer(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold)
     {
         bool isBuilt = town.Buildings.Contains(building.Id);
         bool isOffered = offers.Contains(building);
         UnitDef? recruit = Session.View.UnlockedBy(town, building) is [var first, ..] ? first : null;
         Construction? work = WorkOn(town, building);
-        Action? press = work is not null ? () => CallOff(town, work) : !isOffered || building.Price > gold ? null : () => Build(town, building);
+        bool isGoal = work is null && Session.View.State.Players[Session.HumanPlayer].Goal == new BuildingGoal(town.Id, building.Id);
+        bool isForLater = !isBuilt && work is null && (!isOffered || building.Price > gold);
+        Action? press = isBuilt ? null : work is not null ? () => CallOff(town, work) : isForLater ? () => Aim(town, building) : () => Build(town, building);
+        string aim = !isForLater ? string.Empty : isGoal ? "\nThis is your goal. A click puts it away." : "\nA click makes it your goal.";
         BuildingCard button = new(
             new Choice(
                 building.Name,
                 press,
-                Explain(town, building),
+                Explain(town, building) + aim,
                 recruit is null ? null : PersonOf(recruit, town.Owner, town.People?.Faith),
                 isBuilt ? ChoiceState.Done : isOffered || work is not null ? ChoiceState.NotNow : ChoiceState.Locked,
                 IsTooDear: isOffered && building.Price > gold,
-                KeepsLook: work is not null),
-            StateOf(town, building, offers),
-            BuildingText.Of(Session.View, town, building),
+                KeepsLook: work is not null || isForLater),
+            StateOf(town, building),
+            [.. isGoal ? ["Your goal"] : (string[])[], .. BuildingText.Of(Session.View, town, building)],
             BuildingText.SignOf(Session.View, town, building),
-            () => press!(),
-            ignoresHaste: work is not null);
+            () => press!());
         int plot = _offered.Count;
         button.MouseEntered += () => _picture.PointAt((_chosen, plot));
         button.MouseExited += () => _picture.PointAt(null);
         return button;
     }
 
-    private string StateOf(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers) =>
-        town.Buildings.Contains(building.Id) ? "built"
-            : ConstructionText.LeftOf(Session.View, town, building) is { } left ? left
-            : offers.Contains(building) ? ConstructionText.CostOf(building.Price, building.Turns)
-            : $"needs {Session.View.WaitsFor(town, building)!.Name}";
+    private string StateOf(Site town, BuildingDef building) => Session.View.WhyNot(town, building) switch
+    {
+        [] => ConstructionText.CostOf(building.Price, building.Turns),
+        [{ Kind: LackKind.Stands }] => "built",
+        [{ Kind: LackKind.UnderWay }] => ConstructionText.LeftOf(Session.View, town, building)!,
+        _ => WayText.First(Session.View, town, building),
+    };
+
+    /// <summary>Whether something else has to stand first.</summary>
+    private bool IsWaiting(Site town, BuildingDef building) => Session.View.WhyNot(town, building).Any(lack => lack.Kind == LackKind.Building);
 
     /// <summary>What one more click on the plot of a building does, or why the building has to wait although nothing else is missing.</summary>
     private static string NextFor(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold) =>
@@ -751,7 +768,7 @@ public partial class TownScreen : Control
     {
         for (int plot = 0; plot < _offered.Count; plot++)
         {
-            _offered[plot].IsLit = at == (_chosen, plot);
+            _offered[plot].Card.IsLit = at == (_chosen, plot);
         }
     }
 
@@ -766,13 +783,13 @@ public partial class TownScreen : Control
     public void PointAt(BuildingDef building)
     {
         Choose(building.District);
-        int plot = _offered.FindIndex(card => card.Text == building.Name);
+        int plot = _offered.FindIndex(offer => offer.Building.Id == building.Id);
         if (plot < 0)
         {
             return;
         }
 
-        BuildingCard card = _offered[plot];
+        BuildingCard card = _offered[plot].Card;
         _picture.Ask((_chosen, plot));
         card.Flash();
 
@@ -781,7 +798,15 @@ public partial class TownScreen : Control
     }
 
     /// <summary>The building that <see cref="PointAt"/> has led to, for as long as it catches the eye.</summary>
-    internal BuildingCard? Marked => _offered.Find(card => card.IsFlashing);
+    internal BuildingCard? Marked => _offered.Find(offer => offer.Card.IsFlashing).Card;
+
+    /// <summary>The middle of the plot of a building on the screen, whatever its number is.</summary>
+    /// <param name="building">Id of one that can stand in the town.</param>
+    internal Vector2 PlotOnScreen(string building)
+    {
+        int lot = _all.FindIndex(district => district.Buildings.Exists(other => other.Id == building));
+        return _picture.PlotOnScreen(lot, _all[lot].Buildings.FindIndex(other => other.Id == building));
+    }
 
     private static Label LongLabel() => new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
 
