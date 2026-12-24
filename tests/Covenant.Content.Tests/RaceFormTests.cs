@@ -284,6 +284,59 @@ public sealed class RaceFormTests : IDisposable
         Assert.All(stilters, squad => Assert.Equal(content.VersionOf(Stilt, squad.Unit.Type!, factions[squad.Player]), squad.Unit));
     }
 
+    /// <summary>Not only a race that stands in for another. In the north each of these Dwarves is as strong as a squad, and all others are as they were.</summary>
+    [Fact]
+    public void A_race_that_every_culture_has_can_have_forms_too()
+    {
+        const string Dwarf = "base:dwarf";
+        string types = string.Join(", ", Base.Units.Values.Where(unit => unit.Race == Human).Select(unit => $"\"{unit.Id}\"").Order(StringComparer.Ordinal));
+        GameContent content = Marsh($$"""
+            {
+              "id": "base:dwarf", "like": "base:dwarf",
+              "types": [{
+                "types": [{{types}}], "form": "lone", "follows": [{ "culture": "base:norse" }], "adjective": "Lone Dwarven",
+                "figures": 1, "health": 60000, "blow": 60000, "shot": 60000, "mass": 80000
+              }]
+            }
+            """);
+        Assert.All(Base.Units.Keys, id => Assert.Equal(Base.Units[id].ToString(), content.Units[id].ToString()));
+        FactionDef[] factions =
+        [
+            Heron(content, Earth) with { Culture = "base:norse", Races = [Dwarf, Human, Dwarf] },
+            Heron(content, Earth) with { Id = "test:others", Name = "Others", Culture = "base:celtic", Races = [Dwarf, Elf, Dwarf], Color = "18b8a6" },
+        ];
+        MapFile map = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(2), factions), seed: 5);
+        Campaign campaign = map.StartCampaign(content, 5, humanStart: null);
+        Assert.All(factions.Index(), faction =>
+        {
+            Squad[] troops =
+            [
+                .. campaign.State.Armies.Where(army => army.Owner == faction.Index).SelectMany(army => army.Squads)
+                    .Concat(campaign.State.Sites.Where(site => site.Owner == faction.Index).SelectMany(site => site.Guards)).Where(squad => content.Units[squad.Unit].Conventional),
+            ];
+            Assert.NotEmpty(troops);
+            Assert.All(troops, squad => Assert.Equal((Dwarf, faction.Index == 0 ? "lone" : null), (content.Units[squad.Unit].Race, content.Units[squad.Unit].Form)));
+            Assert.All(troops, squad => Assert.Equal(faction.Index == 0, squad.FigureHealth.Count == 1));
+        });
+
+        // They fight, fall, heal and are recruited like everybody else.
+        PlayUntil(campaign, turn: 10);
+        string file = Path.Combine(_folder, "lone.save.json");
+        SaveFile.Write(file, map, campaign.State);
+        Campaign loaded = SaveFile.Load(file, content).Campaign;
+        PlayUntil(campaign, turn: 14);
+        PlayUntil(loaded, turn: 14);
+        Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
+
+        static void PlayUntil(Campaign campaign, int turn)
+        {
+            while (campaign.State.Turn < turn && campaign.State.Winner is null)
+            {
+                CampaignAi.PlayTurn(campaign);
+            }
+        }
+    }
+
     /// <summary>Those made for the form come first, then those of the usual version, of its family and of the type. All others are drawn as large as they are.</summary>
     [Fact]
     public void A_form_borrows_pictures_step_by_step()
