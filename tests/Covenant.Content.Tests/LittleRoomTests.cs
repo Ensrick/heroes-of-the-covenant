@@ -7,7 +7,7 @@ namespace Covenant.Content.Tests;
 
 /// <summary>
 /// Lairs that say how many squads of creatures they have room for. The open set has none, so these are the files of
-/// docs/procedures/make-a-pack.md, "A lair with little room": a wallow in the marsh where one old boar lives.
+/// docs/procedures/make-a-pack.md, "A lair with little room": a wallow in the marsh where one squad of old boars lives.
 /// </summary>
 public sealed class LittleRoomTests : IDisposable
 {
@@ -21,7 +21,7 @@ public sealed class LittleRoomTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    /// <summary>The boar of one wallow is alone for ever. In the other one, which has the usual room, others join it and bands set out.</summary>
+    /// <summary>The boars of one wallow stay alone for ever. In the other one, which has the usual room, others join them and bands set out.</summary>
     [Fact]
     public void With_room_for_one_nobody_joins_and_nobody_sets_out()
     {
