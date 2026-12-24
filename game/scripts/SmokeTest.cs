@@ -2583,7 +2583,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ClickOnArmy(home);
         Check(main.World.Selected == army, "a click on the picture of a leader selects the army");
         await Choose("Enter town");
-        Check(main.TownScreen.Picture.Stills > 0, "guards of a town stand there in the pictures of the pack");
+        Check(main.TownScreen.Picture.Stills.Any(), "guards of a town stand there in the pictures of the pack");
         await Photograph("pictures-town");
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && main.World.Visible, "and the map comes back");
