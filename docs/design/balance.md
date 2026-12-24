@@ -1645,8 +1645,8 @@ the enemy had lost. The same 200 worlds with the old rule and with the new one:
   7.9 and 6.8. With six a champion alone even learned more slowly than one with company, 5.2 and 5.9, and with one it was
   9.8 and 7.6, in 200 worlds.
 
-A champion alone gains levels the fastest, but no trick brings all of an army together more experience than to lead an
-ordinary one into battle. With `only=trick` the report tries some, in the same 200 worlds with the new rule. The
+A champion alone gained levels the fastest then, but no trick brings all of an army together more experience than to
+lead an ordinary one into battle. With `only=trick` the report tries some, in the same 200 worlds with the new rule. The
 cheapest squads are archers for 90 gold. What an army learns is what those know who are alive on turn 40, divided by the
 40 turns:
 
@@ -1682,6 +1682,22 @@ Whoever has no champion left counts as level 0. The beginners play against the n
 On the easy level it changes nothing either. In 400 worlds of the report `beginner` a careful one won 120 games and lost
 185, and a bold one 161 and 165. When everybody shared exactly what the enemy had lost (`absent=0,usual=1`), it was 119
 and 199, and 161 and 169.
+
+All of these numbers are from before large creatures, critical hits, armies without a largest size, trade on the road and
+people who [defend their homes](#villages-and-towns). The same report in 200 worlds with all of that:
+
+| | level of the champion on turn 10, 20, 30, 40 | strength on turn 40 | experience of all together per turn | places beaten by then | no champion left by then |
+|---|---|---|---|---|---|
+| alone | 2.6, 3.5, 4.3, 4.9 | 678 | 49 | 13.9 | 28 of 200 |
+| with 3 squads | 3.3, 4.5, 5.6, 6.6 | 1068 | 133 | 20.3 | 12 |
+| with 6 squads | 3.3, 4.7, 5.7, 6.7 | 1175 | 155 | 23.8 | 14 |
+| with 12 squads | 2.8, 4.3, 5.4, 6.6 | 1948 | 306 | 27.9 | 4 |
+
+- A champion alone now learns the slowest. With three or six squads one is half a level ahead of a champion with twelve
+  on turn 10, and no longer on turn 40.
+- Still no trick brings all of an army together more experience than an ordinary one gets: twelve cheap squads who fight
+  bring 277 per turn, and raids with twelve squads 254.
+- Which of the changes did how much of this was not measured.
 
 ## Known gaps
 
