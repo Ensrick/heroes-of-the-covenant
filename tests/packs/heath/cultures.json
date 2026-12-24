@@ -1,7 +1,7 @@
 [
-  { "id": "base:celtic", "like": "base:celtic", "name": "Żelfen" },
-  { "id": "base:norse", "like": "base:norse", "name": "Æblefen", "customs": null },
-  { "id": "base:medieval-european", "like": "base:medieval-european", "name": "Štilwater", "customs": [{ "role": "infantry", "change": { "armour": 6 } }] },
+  { "id": "base:celtic", "like": "base:celtic", "name": "Żelfen", "customs": null },
+  { "id": "base:norse", "like": "base:norse", "name": "Æblefen", "customs": [{ "role": "infantry", "change": { "armour": -10 } }, { "role": "missile", "change": { "speed": 1000 } }] },
+  { "id": "base:medieval-european", "like": "base:medieval-european", "name": "Štilwater", "customs": [{ "change": { "speed": -500, "armour": 6 } }] },
   { "id": "heath:belltowers", "name": "Belltowers", "races": ["base:human", "base:elf", "base:dwarf"], "customs": [{ "role": "missile", "change": { "range": 500 } }] },
   { "id": "heath:oremarsh", "name": "Öremarsh", "races": ["base:human", "base:elf", "base:dwarf"], "customs": [{ "change": { "speed": 300 } }] },
   { "id": "heath:lunamoor", "name": "Lūnamoor", "races": ["base:human", "base:elf", "base:dwarf"], "customs": [{ "change": { "speed": 300 } }] },
