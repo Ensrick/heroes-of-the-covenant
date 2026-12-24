@@ -98,7 +98,8 @@ internal sealed partial class PlacePanel : VBoxContainer
         AddNews(campaign, site, isOurs, lines);
 
         // Beside what a rogue has done there, large text leaves no room for it. The explanation of the strength says it as well.
-        if (!isOurs && !(isCrowded && DeedText.AboutPlace(campaign, site, isOld: false).Any()))
+        const int HighEnough = 600;
+        if (!isOurs && (GetViewportRect().Size.Y >= HighEnough || !DeedText.AboutPlace(campaign, site, isOld: false).Any()))
         {
             lines.Add(SlotText.About(place.Slots));
         }

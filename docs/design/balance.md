@@ -911,23 +911,23 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts 100
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
 two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
 really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
-9,165 battles. The last column says how often the end was worse than the worst of the nine battles that they play ahead,
+9,403 battles. The last column says how often the end was worse than the worst of the nine battles that they play ahead,
 which is what they [warn of](battles.md#what-captains-expect):
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real | worse than they warned |
 |---|---|---|---|---|---|---|
-| a victory | 7,577 | 99.0% | 1.0% | 81%, 80% | 9.1, 9.0 | 5.3% |
-| probably a victory | 203 | 78% | 22% | 32%, 29% | 4.6, 4.1 | 14% |
-| it can go either way | 255 | 46% | 54% | 19%, 23% | 3.0, 3.4 | 11% |
-| probably a defeat | 193 | 17% | 83% | 21%, 23% | 2.6, 3.0 | 3% |
-| a defeat | 937 | 1.2% | 98.8% | 33%, 33% | 3.4, 3.5 | 4% |
+| a victory | 7,711 | 98.5% | 1.5% | 80%, 78% | 9.0, 8.9 | 6.0% |
+| probably a victory | 278 | 75% | 25% | 34%, 32% | 4.5, 4.3 | 11% |
+| it can go either way | 291 | 45% | 55% | 23%, 24% | 3.0, 3.2 | 13% |
+| probably a defeat | 196 | 18% | 82% | 23%, 25% | 2.7, 3.1 | 4% |
+| a defeat | 927 | 1.4% | 98.6% | 35%, 36% | 3.3, 3.4 | 3% |
 
 - They used to name the average alone, which says nothing of how much worse it can get. Of the victories that they
-  expect against guards of nobody whom the player has seen, only 2.0% cost more than their warning, 5.7% of those at
-  places of rivals, and 2.9% of those against armies.
+  expect against guards of nobody whom the player has seen, only 2.4% cost more than their warning, 9.2% of those at
+  places of rivals, and 4.6% of those against armies.
 - They are least sure of places of nobody whose guards have [grown stronger](world.md#lairs-and-roaming-creatures) since
-  the player saw them, or whose [people](settlements.md#home-defence) have come back: 6% of the victories that they
-  expect there are lost, 29% cost more than their warning, and of all others less than 0.4% are lost. The game says of
+  the player saw them, or whose [people](settlements.md#home-defence) have come back: 8% of the victories that they
+  expect there are lost, 26% cost more than their warning, and of all others 0.5% are lost. The game says of
   such a place that those who defend it are probably stronger now, and an army stops when it sees that they are.
 - The lord falls in 0.4% of the battles that they expect to win, and in 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
@@ -946,12 +946,12 @@ their magic was missing from the number:
 
 | Strength of the defenders | won, without magic | won, now | strength left, now |
 |---|---|---|---|
-| up to 66% | 99.4 to 100% | 98 to 100% | 67 to 95% |
-| 66 to 80% | 98% | 91% | 50% |
-| 80 to 95% | 89% | 57% | 35% |
-| 95 to 110% | 66% | 17% | 32% |
-| 110 to 150% | 20% | 5% | 35% |
-| more | 5% | less than 1% | 36% |
+| up to 66% | 99.4 to 100% | 98 to 100% | 67 to 94% |
+| 66 to 80% | 98% | 91% | 51% |
+| 80 to 95% | 89% | 64% | 36% |
+| 95 to 110% | 66% | 27% | 33% |
+| 110 to 150% | 20% | 4% | 38% |
+| more | 5% | less than 1% | 35% |
 
 Whoever attacks somebody of the same strength loses more often than not in this report. One reason are guards who have
 grown since the player saw them. In even battles between two known armies nobody has such an edge.
@@ -1189,39 +1189,40 @@ dotnet run --project src/Covenant.Cli -c Release -- starts 100 40 10
 ```
 
 lets five peoples that differ a lot begin on First Steps and in ten random worlds that no test looks at, and lets their
-first army attack everything within three turns, 100 times each. In all 55 of these starts at least ten places were cheap:
-even in the worst battle that captains play ahead 70% of the army is left. Since [villages](#villages-and-towns) are
-hard to take, it is at least eight. Two to eleven cost more, and at most six would be a defeat, the smaller town among
-them. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that costs most:
+first army attack everything within three turns, 100 times each. In all 55 of these starts at least nine places were
+cheap: even in the worst battle that captains play ahead 70% of the army is left. It was ten before
+[villages](#villages-and-towns) were hard to take. One to ten cost more, and at most three would be a defeat, the
+smaller town among them. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that
+costs most:
 
 | People | temple: captains lose | the careless lose | dangerous lair: captains lose, and win | the careless lose, and win |
 |---|---|---|---|---|
-| Chaos, Norse humans | 28% | 41% | 53%, 98% | 66%, 81% |
-| Order, medieval humans | 26% | 38% | 45%, 100% | 57%, 94% |
-| Air, Celtic dwarves | 26% | 39% | 45%, 99% | 59%, 92% |
-| Death, medieval elves | 20% | 37% | 37%, 100% | 58%, 92% |
-| Earth, Norse humans | 22% | 38% | 40%, 100% | 58%, 93% |
+| Chaos, Norse humans | 21% | 41% | 42%, 100% | 65%, 81% |
+| Order, medieval humans | 19% | 38% | 39%, 100% | 61%, 92% |
+| Air, Celtic dwarves | 18% | 39% | 39%, 100% | 63%, 88% |
+| Death, medieval elves | 20% | 37% | 39%, 100% | 62%, 90% |
+| Earth, Norse humans | 19% | 38% | 39%, 100% | 62%, 90% |
 
 So nobody is stuck, and no people suffers much more than the others. Before the guards grew stronger, the temple cost
 captains 13 to 16% and the careless 21 to 23%.
 
-Then somebody who attacks guards up to 62% as strong as their army plays the first 20 turns at the normal level, 200
+Then somebody who attacks guards up to 62% as strong as their army plays the first 20 turns at the normal level, 500
 games in random worlds for each way to lead. This is how strong all of their armies are, and those of the computer player
 beside them:
 
 | | turn 5 | turn 10 | turn 20 | the lord fell |
 |---|---|---|---|---|
-| captains lead | 1343 | 1660 | 2166 | 24% |
-| nobody takes care | 1153 | 1480 | 1709 | 26% |
-| the computer player | 1360 | 1922 | 2531 | 9% |
+| captains lead | 1483 | 1842 | 2418 | 11% |
+| nobody takes care | 1262 | 1625 | 1829 | 24% |
+| the computer player | 1532 | 2141 | 3432 | 13% |
 
-- Without care an army is a seventh smaller after five turns, and a fifth by turn 20. Before armies began
+- Without care an army is a seventh smaller after five turns, and a quarter by turn 20. Before armies began
   [closer to each other](#how-battles-begin) it was a fifth and a third, and the lord fell in 31% and 49% of the games.
-- Since people [defend their homes](#villages-and-towns), nobody grows slower. In 500 games in random worlds, right before
-  and now, the armies of whoever lets captains lead are worth 1347 and 1346 on turn 5, 1764 and 1748 on turn 10, and
-  2372 and 2507 on turn 20. The rival has 1380 and 1373, 1970 and 1949, and 2711 and 3395. On First Steps the first
-  armies are a little smaller, 1360 and 1225 on turn 5. And the lord of the beginner falls in 12 of 100 games within 20
-  turns instead of in 20, and on First Steps in 13 instead of 35.
+- Since people [defend their homes](#villages-and-towns), nobody grows slower. In 500 games in random worlds, right
+  before and right after, the armies of whoever lets captains lead were worth 1347 and 1346 on turn 5, 1764 and 1748 on
+  turn 10, and 2372 and 2507 on turn 20. The rival had 1380 and 1373, 1970 and 1949, and 2711 and 3395. On First Steps
+  the first armies are a little smaller, 1360 and 1225 on turn 5. And the lord of the beginner falls in 12 of 100 games
+  within 20 turns instead of in 20, and on First Steps in 13 instead of 35.
 - In an earlier run nearly every lord who fell did so in a battle with the rival, on average on turn 16, and none of the
   places around the start ever ended one.
 - Computer players take their own temple by turn 20 in 97 of 100 games. When the guards had just grown stronger it was 91,
