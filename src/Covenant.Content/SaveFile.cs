@@ -72,7 +72,9 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             throw new ContentException(problems);
         }
 
+        // What the content has learned since the game began comes first, because the checks only know how it is now.
         Campaign campaign = new(content, save.Map.BuildWorld(content), save.State);
+        campaign.CatchUp();
         problems.AddRange(Check(campaign).Select(problem => $"This save cannot be played: {problem}"));
         if (problems.Count > 0)
         {
@@ -110,6 +112,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             .SelectMany(faction => ContentChecks.CheckFaction(faction, campaign.Content)).Distinct())
         {
             yield return problem;
+        }
+
+        if (state.Edition != CampaignState.NewestEdition)
+        {
+            yield return "it comes from a newer version of the game.";
         }
 
         if (!IsOwner(state.ActivePlayer) || !state.Players.Exists(player => player.IsHuman))

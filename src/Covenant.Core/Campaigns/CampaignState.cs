@@ -12,7 +12,16 @@ namespace Covenant.Core.Campaigns;
 /// </summary>
 public sealed class CampaignState
 {
+    /// <summary>
+    /// How often the content of the game has changed in a way that running games follow. New games begin with it, and
+    /// <see cref="Campaign.CatchUp"/> does for all others what they have missed.
+    /// </summary>
+    public const int NewestEdition = 1;
+
     public required ulong Seed { get; init; }
+
+    /// <summary>What this game knows of <see cref="NewestEdition"/>. Saves that say nothing about it are from before the first one, so it has no usual value here.</summary>
+    public int Edition { get; set; }
 
     public required List<Player> Players { get; init; }
 
@@ -61,6 +70,7 @@ public sealed class CampaignState
     {
         StateHash hash = new();
         hash.Add(unchecked((long)Seed));
+        hash.Add(Edition);
         hash.Add(Turn);
         hash.Add(ActivePlayer);
         hash.Add(NextId);
