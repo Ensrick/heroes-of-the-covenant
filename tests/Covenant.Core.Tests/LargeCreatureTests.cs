@@ -426,7 +426,7 @@ public class LargeCreatureTests
         UnitDef giant = Giant with { Health = 12_000, Crash = Crash };
         Battle first = Fight();
         Assert.Equal(first.Hash(), Fight().Hash());
-        Assert.Equal(2347680392015470246UL, first.Hash());
+        Assert.Equal(757210118116242407UL, first.Hash());
 
         Battle Fight()
         {

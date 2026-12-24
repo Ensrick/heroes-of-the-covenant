@@ -67,7 +67,7 @@ internal sealed class CrowdReport(GameContent content)
     private Result Play(string[] ours, string[] theirs, ulong seed)
     {
         bool isAttacker = seed % 2 == 0;
-        Battle battle = new(content.Rules, new Arena(40, 26), Setups(isAttacker ? ours : theirs), Setups(isAttacker ? theirs : ours), new Rng(seed / 2));
+        Battle battle = new(content.Rules, new Arena(40, 26, gap: 27 * BattlePoint.Tile), Setups(isAttacker ? ours : theirs), Setups(isAttacker ? theirs : ours), new Rng(seed / 2));
         int side = isAttacker ? Battle.Attacker : Battle.Defender;
         BattleAi attacker = new(Battle.Attacker);
         BattleAi defender = new(Battle.Defender);

@@ -455,6 +455,7 @@ internal static class ContentChecks
     private static IEnumerable<string> CheckPlace(PlaceDef place, GameContent content) =>
     [
         .. InRange(place.Id, "tier", place.Tier, 1, PlaceDef.HighestTier),
+        .. InRange(place.Id, "slots", place.Slots, PlaceDef.FewestSlots, PlaceDef.MostSlots),
         .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
         .. InRange(place.Id, "guards", place.Guards.Count, 1, MapFile.MostGuards),
         .. InRange(place.Id, "room, with all buildings,", LargestRoom(place, content), 0, MapFile.MostGuards),

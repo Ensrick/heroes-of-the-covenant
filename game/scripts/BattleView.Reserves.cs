@@ -1,0 +1,70 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <content>Those who come in while the battle goes on, where only so many squads of each side fight at once.</content>
+public partial class BattleView
+{
+    /// <summary>The view opens in this time for somebody who comes in at the edge of the field, in seconds of the player.</summary>
+    private const float OpeningSeconds = 1.5f;
+    private float _sinceArrival = OpeningSeconds;
+
+    /// <summary>Whether a content pack has pictures of somebody who still waits.</summary>
+    private bool HasSpritesInReserve => ((int[])[Battle.Attacker, Battle.Defender]).Any(side => Battle.Waiting(side).Any(squad => PicturesOf(squad.Unit, side, squad.SquadId) is not null));
+
+    /// <summary>Puts a new squad on the field. Its figures come after all others, as they do in the battle.</summary>
+    private void Welcome(BattleSquad squad)
+    {
+        // Whoever leads everybody goes on leading everybody.
+        if (squad.Side == Side && Battle.Squads.All(friend => friend == squad || friend.Side != Side || !friend.IsActive || _selected.Contains(friend.Index)))
+        {
+            _selected.Add(squad.Index);
+        }
+
+        BattleActor[] actors = [.. squad.Figures.Select(ActorOf)];
+        Vector2[] places = [.. squad.Figures.Select(figure => _turn.TileOf(figure.Position))];
+        _previous = [.. _previous, .. squad.Figures.Select(figure => figure.Position)];
+        _healthBefore = [.. _healthBefore, .. squad.Figures.Select(figure => figure.Health)];
+        _actors = [.. _actors, .. actors];
+        _places = [.. _places, .. places];
+        _crowd.Add(squad.Side, (float)squad.Unit.Radius / BattlePoint.Tile, places);
+        foreach (SpritePlayer sprite in actors.Select(actor => actor.Sprite).OfType<SpritePlayer>())
+        {
+            _sprites?.Prepare(sprite);
+        }
+
+        _sinceArrival = 0;
+        _effects.Tell(squad, _turn.TileOf(squad.Centre), "Reinforcements", Colors.White);
+        if (squad.Side == Side)
+        {
+            Sound(SoundCue.March, squad);
+        }
+    }
+
+    /// <summary>The view gives way at once when somebody walks out of it. For somebody who is suddenly there it opens without a jerk.</summary>
+    private Rect2 Opened(Rect2 shown, Rect2 wanted, float seconds)
+    {
+        _sinceArrival += seconds;
+        if (_sinceArrival >= OpeningSeconds)
+        {
+            return wanted;
+        }
+
+        float part = 1 - MathF.Exp(-4 * seconds);
+        Vector2 start = shown.Position.Lerp(wanted.Position, part);
+        return new Rect2(start, shown.End.Lerp(wanted.End, part) - start);
+    }
+
+    private BattleActor ActorOf(BattleFigure figure)
+    {
+        BattleSquad squad = Battle.SquadOf(figure.Id);
+        Squad? known = Known.GetValueOrDefault(squad.SquadId);
+        LookDef look = Session.Content.LookOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), known?.Kit, known?.Faith);
+        return new BattleActor(figure, squad, _turn.TileOf(figure.Position), _turn.FacingOf(squad.Side), look, PicturesOf(squad.Unit, squad.Side, squad.SquadId));
+    }
+
+    private UnitPictures? PicturesOf(UnitDef unit, int side, int squad) => Session.Content.PicturesOf(unit, Session.FactionOf(OwnerOf(side)), Known.GetValueOrDefault(squad)?.Kit);
+}

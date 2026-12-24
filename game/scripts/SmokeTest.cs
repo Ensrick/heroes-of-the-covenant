@@ -137,6 +137,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightShieldsWithBothHands();
         await FightWithEverybody(string.Empty);
         await LeadLargeArmies(string.Empty);
+        await StartAtTheLowerEnd();
+        await FightInADen(string.Empty);
+        await FightForACapital(string.Empty);
         await StandAloneAgainstMany();
         await SurroundAGiant();
         await LeadByHand();
@@ -188,6 +191,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Continue");
         await FightWithEverybody("large-");
         await LeadLargeArmies("large-");
+        await FightInADen("large-");
+        await FightForACapital("large-");
         await ChooseWhoIsThere("large-");
     }
 
@@ -659,11 +664,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WatchThemStandApart(view);
         int played = main.Sounds.Played;
 
-        // It may take a while until the armies meet again, and then it can be heard.
-        await RunUntil(view, () => main.Sounds.Played > played && view.Battle.Tick > 12 * Battle.TicksPerSecond);
+        // It may take a while until the armies meet again, and then it can be heard. At full speed a slow computer stops the battle too late.
+        double speed = Settings.BattleSpeed;
+        Settings.BattleSpeed = 1;
+        await RunUntil(view, () => (main.Sounds.Played > played && view.Battle.Tick > 7 * Battle.TicksPerSecond) || view.Battle.IsOver);
         await RunUntilEverySquadShows(view);
+        Check(!view.Battle.IsOver, $"everybody still fights in tick {view.Battle.Tick}");
         await Photograph("battle");
         await CommandEverySquad(view);
+        Settings.BattleSpeed = speed;
         await Press(Key.Space);
         await WaitUntil(() => view.Battle.IsOver);
         await Click(EmptiestSpot(view), MouseButton.Right);
@@ -1689,8 +1698,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Army rival = RivalOf(session);
         Meet(session, strong: session.HumanArmies.Single(), weak: rival);
 
-        // Alone against a whole army that comes at once, but tough enough to get out of it again.
-        Arrange(session, () => rival.Squads[0] = Squad.Fresh(session.Content, rival.Squads[0].Id, rival.Squads[0].Unit, level: 8));
+        // Alone against a whole army that comes at once, but just tough enough to get out of it again.
+        Check(Enumerable.Range(4, 20).Any(level =>
+        {
+            Arrange(session, () => rival.Squads[0] = Squad.Fresh(session.Content, rival.Squads[0].Id, rival.Squads[0].Unit, level));
+            return GetsAway(session, rival);
+        }), "somebody who is tough enough gets away from a whole army");
         await SendToArmy(rival.Position);
         Check(main.Dialog.Visible, "two right-clicks on the top of an army attack it");
         await Choose("Automatic");
@@ -1707,6 +1720,17 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Automatic");
         Check(session.Truth.State.Winner == session.HumanPlayer, "taking the last army and the last town of the last rival wins the game");
         await Photograph("won");
+    }
+
+    /// <summary>Whether an army will lose its place to the one army of the player, but not its life. Played ahead with the same dice in a copy of the game.</summary>
+    private static bool GetsAway(GameSession session, Army rival)
+    {
+        string file = Path.GetTempFileName();
+        SaveFile.Write(file, session.Map, session.Truth.State);
+        Campaign ahead = SaveFile.Load(file, session.Content).Campaign;
+        File.Delete(file);
+        ahead.Execute(new MoveArmy(session.HumanArmies.Single().Id, rival.Position));
+        return ahead.Execute(new FightAutomatically()).IsDone && ahead.FindArmy(rival.Id) is not null && ahead.SiteAt(rival.Position)?.Owner == session.HumanPlayer;
     }
 
     private async Task MakeAMap()
@@ -2200,8 +2224,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         ActionButton swap = ActionNamed("Swap Weapons") ?? throw new InvalidOperationException("Expected a button to swap weapons with large text.");
         Check(swap.IsOn, "the shooters among the selected squads fight hand to hand");
         await RestMouseOn(swap);
-        CheckWords(view, "Hand to hand", squad => squad.FightsHandToHand);
         await Photograph("large-hand-to-hand");
+        CheckWords(view, "Hand to hand", squad => squad.FightsHandToHand);
         CheckWritten(view);
         await Press(Key.F);
         Check(!swap.IsOn, "they shoot again");
@@ -2846,7 +2870,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         Arena arena = view.Battle.Arena;
         Rect2 inside = view.FreeArea().Grow(-10);
-        return view.ToScreen(Enumerable.Range(0, arena.Width * arena.Height).Select(index => BattlePoint.CentreOf(arena.CellAt(index))).Where(point => inside.HasPoint(view.ToScreen(point)))
+        return view.ToScreen(Enumerable.Range(0, arena.Width * arena.Height).Select(arena.CellAt).Where(arena.IsOpen).Select(BattlePoint.CentreOf).Where(point => inside.HasPoint(view.ToScreen(point)))
             .MaxBy(point => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(point))));
     }
 
@@ -3230,7 +3254,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         await NextFrames();
         await WaitUntil(() => whileMoving || main.World is not { Visible: true, IsMoving: true });
-        await WaitUntil(() => main.HaveCaptainsAnswered);
+
+        // They may still think about places on the map while a battle is fought, and nothing of that shows there.
+        await WaitUntil(() => main.HaveCaptainsAnswered || main is { CurrentBattle: not null, Dialog.Visible: false });
 
         // Whatever shows their answer does so one frame later.
         await NextFrames();

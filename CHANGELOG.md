@@ -274,6 +274,24 @@ and maps carry their own format versions.
 - What the cards of troops say they are good for no longer depends on creatures that only live in lairs, however many a
   pack adds. Several units that share a name are counted together, and a creature that gets another name while a game
   runs is not told of as the first of its kind again.
+- You begin every battle at the lower end of the field, also when somebody attacks you. The enemy stands at the upper
+  right, at the upper left or straight above you, whichever is closest to where they stood on the world map. A place that
+  you attack is behind its defenders, and one that you defend is beside the field, where it hides nobody.
+- Battles begin closer. You see both armies from the start, and the first lines meet after four or five seconds instead
+  of nine to twelve. The field is as large as the armies need, with room at both wings and behind them. Before, forty
+  squads had to stand on top of each other.
+- Fair Wind gives 17 armour instead of 14, because a shorter way makes its speed worth less. Shelter gives 26 instead of
+  31. Storm hurts by 1,950 instead of 2,080, Fire Burst by 3,200 instead of 3,320, Rot by 1,200 instead of 1,040 and
+  Wither by 2,600 instead of 2,440. Roots takes 36 armour instead of 30, and Harden gives 115 instead of 105. Heavy
+  infantry costs 300 gold instead of 315, and unicorns 350 instead of 320.
+- Two of the four groups who can guard a Great Temple are a little stronger, because armies that begin closer together
+  forgive more.
+- At places, only so many squads of each side fight at once, and the field is only as large as they need: 4 in the
+  smallest lairs, 6 to 12 in larger ones, at hamlets, villages and temples, 20 in towns and 30 in capitals. The others
+  wait. When a squad has fallen or left, the next one of the army comes in over its own edge of the field, for both
+  sides, and joins its friends. If everybody retreats, nobody else comes in. The map and the window before a battle say
+  how many fight at once, who begins and who waits, and a line above the cards says how many still wait and who is next.
+  Computer players let their strongest squads stand first, and know that those who wait count for less.
 - A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
   if Humans did.
 
