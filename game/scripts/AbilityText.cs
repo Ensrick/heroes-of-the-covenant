@@ -69,6 +69,7 @@ internal static class AbilityText
             (hide.StrikesHardMs > 0, $"That blow and all others within {Seconds(hide.StrikesHardMs)} are critical, for {EffectText.Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage."),
             (hide.Clear > 0 || hide.UnhurtMs > 0, $"Only while no enemy is within {EffectText.Tenths(hide.Clear)} tiles and nobody has hurt them for {Seconds(hide.UnhurtMs)}."),
             (ability.Quiet > 0, $"Others see the army of the champion from {Part(ability.Quiet)} as far, but always from {EffectText.Away(CampaignView.SmallestVisibility)}."),
+            (ability.Deed is not null && rules.Deeds is not null, ability.Deed is { } deed && rules.Deeds is { } deeds ? DeedText.Describe(deed, deeds) : string.Empty),
             (ability.Tends > 0, $"What mana is left when your next turn begins heals the wounded of the army, {ability.Tends} health for each point."),
             (ability.Hide is null && ability.DurationMs > 0, $"It lasts {Seconds(ability.DurationMs)}{(ability.Radius > 0 ? ", or until they retreat" : string.Empty)}."),
         ];
@@ -110,8 +111,14 @@ internal static class AbilityText
 
     private const int Half = FixedMath.Whole / 2;
 
-    /// <summary>Like "half", or "40%".</summary>
-    private static string Part(int share) => share == Half ? "half" : $"{share / 100}%";
+    /// <summary>Like "half", "a third" or "40%".</summary>
+    public static string Part(int share) => share switch
+    {
+        Half => "half",
+        FixedMath.Whole / 3 => "a third",
+        FixedMath.Whole / 4 => "a quarter",
+        _ => $"{share / 100}%",
+    };
 
     /// <summary>The space that does not break keeps the "s" from standing alone on a line.</summary>
     private static string Seconds(int thousandths) => $"{EffectText.Tenths(thousandths)}\u00a0s";

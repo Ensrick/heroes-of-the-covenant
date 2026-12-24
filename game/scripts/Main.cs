@@ -1046,7 +1046,7 @@ public partial class Main : Node
         }
 
         return new RecruitChoices(
-            left > 0 ? $"Left to recruit this turn: {left}." : "More recruits come next turn.",
+            left > 0 ? $"Left to recruit this turn: {left}." : DeedText.WhyNoRecruits(place),
             "How many squads you can still recruit here this turn.\nEach takes one follower. Magical creatures take none.\n"
                 + "They join the army here if it has room, or form a new one.",
             [.. offered.Where(unit => unit.Role != UnitRole.Champion).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
@@ -2206,6 +2206,9 @@ public partial class Main : Node
             case LairFilled filled when filled.From == _session.HumanPlayer:
                 _news.Add(new News($"New creatures: {SiteNamed(filled.Site).Name}.", SiteNamed(filled.Site).Position));
                 break;
+            case DeedDone done when done.Victim == _session.HumanPlayer:
+                _news.Add(NewsOf(done, SiteNamed(done.Site)));
+                break;
             case TravellerArrived arrived when arrived.Player == _session.HumanPlayer:
                 // Only the owner of the place hears of them. It is theirs, unless they have lost it since.
                 Site? visited = _session.View.State.Sites.Find(site => site.Id == arrived.Site);
@@ -2695,7 +2698,7 @@ public partial class Main : Node
         bool isOurs = site.Owner == _session.HumanPlayer && !_session.IsOver;
         _recruit.Visible = isOurs && campaign.RecruitsAt(site).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
-        _recruit.TooltipText = _recruit.Disabled ? "More recruits come next turn." : string.Empty;
+        _recruit.TooltipText = _recruit.Disabled ? DeedText.WhyNoRecruits(site) : string.Empty;
         _followers.Visible = isOurs && place.IsSettled;
         _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
         SmithText.Dress(_equip, campaign, site, isOurs);
@@ -2704,8 +2707,9 @@ public partial class Main : Node
         _ways.Visible = _followers.Visible;
         _build.Visible = _build.GetParent<Control>().Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
         _build.Text = place.Kind == PlaceKind.Village ? "Enter village" : "Enter town";
-        _build.TooltipText = site.HasBuilt ? "It can build again next turn." : string.Empty;
+        _build.TooltipText = site.IsResting ? DeedText.Damaged : site.HasBuilt ? "It can build again next turn." : string.Empty;
         RefreshPeople(site);
+        RefreshDeeds(site);
         _placePanel.Show(
             campaign,
             site,
@@ -2775,6 +2779,7 @@ public partial class Main : Node
         "refusal.has-new-set" => "They put on something as good when the turn ends.",
         "refusal.nothing-better" => "Nobody here can make anything better for them.",
         "refusal.too-tired" => "They have marched too far today.",
+        "refusal.damaged" => DeedText.Damaged,
         "refusal.game-over" => "This game is over.",
         _ => key,
     };
@@ -2875,6 +2880,7 @@ public partial class Main : Node
         _followers = Widgets.Button("Followers", AskAboutFollowers);
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
         _equip = Widgets.Button("Equip", AskWhomToEquip);
+        _deeds = Widgets.Button(string.Empty, AskAboutDeeds);
 
         // Next to the followers. The top line and the bar of the armies have no room left with large text.
         _ways = Widgets.Toggle("On the way (W)", Nothing);
@@ -2891,7 +2897,7 @@ public partial class Main : Node
         inTown.AddChild(_equip);
         placeColumn.AddChild(inTown);
         placeColumn.AddChild(_theirPeople);
-        foreach (Button button in (Button[])[_recruit, _followers, _travellers, _ways])
+        foreach (Button button in (Button[])[_recruit, _followers, _travellers, _ways, _deeds])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             placeButtons.AddChild(button);

@@ -214,6 +214,8 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add("Its guards grow stronger with time.");
         }
 
+        lines.AddRange(DeedText.AboutPlace(campaign, site, isOld));
+
         if (!isOurs && GuardText.Warning(campaign, site.Guards) is { Length: > 0 } warning)
         {
             lines.Add(warning);

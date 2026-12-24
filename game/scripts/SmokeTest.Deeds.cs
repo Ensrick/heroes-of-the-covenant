@@ -1,0 +1,177 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Covenant.Core.World;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>What champions steal and damage at places of others, as a player reads and does it.</summary>
+internal sealed partial class SmokeTest
+{
+    private const string Send = "Send the Rogue";
+
+    /// <summary>
+    /// Somebody alone at a village of a rival steals there, comes back to damage it, and is caught the third time. Then the same at a
+    /// town where everything is against them, and at a lair. At the end a town of the player is damaged.
+    /// </summary>
+    /// <param name="pictures">What the names of the pictures begin with.</param>
+    private async Task DoDeeds(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await NextFrames();
+        CampaignState state = session.Truth.State;
+        DeedRules rules = session.Content.Rules.Deeds!;
+        (Player us, Player them) = (state.Players[session.HumanPlayer], state.Players[1 - session.HumanPlayer]);
+        Site village = state.Sites.First(site => session.Truth.PlaceOf(site).Kind == PlaceKind.Village);
+        Army army = new() { Id = state.TakeId(), Owner = session.HumanPlayer, Position = TwoTilesFrom(village), Squads = [] };
+        Arrange(session, () =>
+        {
+            village.Owner = 1 - session.HumanPlayer;
+            village.Guards.Clear();
+            village.Guards.Add(NewSquad("base:light-infantry"));
+            army.Squads.Add(Thief(village, isCaught: false));
+            state.Armies.Add(army);
+        });
+        await ClickOn(village.Position);
+        Check(main.TurnList.Rows.Any(row => row.Text == $"A Rogue is near {village.Name}" && row.Hint.Contains("The odds are 9 in 10.")), $"the list says that there is something to steal, not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
+        Check(ButtonNamed(Send) is { Disabled: false } button && button.TooltipText.Contains("9 in 10"), "the panel of the village has a button for it, which says how likely it is");
+        await Photograph($"{pictures}deeds-near");
+
+        ulong before = state.Hash();
+        int gold = session.Truth.StealableAt(village);
+        await Choose(Send);
+        CheckTheWindow(village, $"The odds are 9 in 10. If somebody catches them, they lose half of their health. Afterwards they cannot walk on today, and the whole realm is on watch for {rules.Watch} turns.", $"Steal {gold} gold", "Sabotage");
+        await RestMouseOn(ButtonNamed("Sabotage"));
+        CheckAllOfItIsSeen("Sabotage");
+        await Photograph($"{pictures}deeds-window");
+        await Choose("Not now");
+        Check(!main.Dialog.Visible && state.Hash() == before, "whoever only looks has done nothing");
+
+        (int ours, int theirs) = (us.Gold, them.Gold);
+        await Choose(Send);
+        await Choose($"Steal {gold} gold");
+        Check((us.Gold, them.Gold) == (ours + gold, Math.Max(0, theirs - gold)) && main.Message == $"Your Rogue brings {gold} gold from {village.Name}.", $"the gold is there at once, and the top line says so, not \"{main.Message}\"");
+        Check(ButtonNamed(Send) is { Disabled: true, TooltipText: "Everybody there is on watch. Wait until that is over." }, $"the button says why nobody can go again, not \"{ButtonNamed(Send).TooltipText}\"");
+        CheckThePanel($"On watch until turn {state.Turn + rules.Watch - 1}. No deed can be done here.");
+        Check(!main.TurnList.Rows.Any(row => row.Text.StartsWith("A Rogue is near", StringComparison.Ordinal)), "nothing is left to do there");
+        await RestMouseOn(ButtonNamed(Send));
+        await Photograph($"{pictures}stolen");
+        await PutTheMouseAway();
+
+        // As if everybody had forgotten it.
+        Arrange(session, () => ComeAgain(village, isCaught: false));
+        await Choose(Send);
+        await Choose("Sabotage");
+        Check(village.Rests == rules.SabotagedTurns && main.Message == $"{village.Name} makes nothing but food for {rules.SabotagedTurns} turns.", $"the village is damaged, and the top line says so, not \"{main.Message}\"");
+        CheckThePanel($"Damaged: it makes nothing but food, and nobody joins or builds here. {rules.SabotagedTurns} turns to go.");
+        await Photograph($"{pictures}damaged");
+
+        Arrange(session, () => ComeAgain(village, isCaught: true));
+        (int health, ours) = (army.Squads[0].FigureHealth[0], us.Gold);
+        await Choose(Send);
+        await Choose($"Steal {gold} gold");
+        Check(army.Squads[0].FigureHealth[0] == health - (health / 2) && us.Gold == ours && main.Message == $"Your Rogue was caught at {village.Name} and has lost half of their health.", $"whoever is caught brings nothing home, and the top line says so, not \"{main.Message}\"");
+
+        await GoWhereItIsHard(session, army, pictures);
+        await StealFromALair(session, army, pictures);
+        await LiveInADamagedTown(session, pictures);
+
+        void ComeAgain(Site site, bool isCaught)
+        {
+            army.Squads.Clear();
+            army.Squads.Add(Thief(site, isCaught));
+            (them.WatchUntil, site.Rests) = (0, 0);
+        }
+
+        // The dice belong to the champion, so it takes only a few to find one who has luck, or has none.
+        Squad Thief(Site site, bool isCaught)
+        {
+            Squad thief;
+            do
+            {
+                thief = NewSquad("base:rogue");
+            }
+            while (Rng.ForPurpose(state.Seed, $"deed-{site.Id}-{thief.Id}", state.Turn).Chance(rules.Odds[0]) == isCaught);
+            return thief;
+        }
+
+        Squad NewSquad(string unit) => Squad.Fresh(session.Content, state.TakeId(), unit, level: 1);
+
+        GridPoint TwoTilesFrom(Site site) => FindTwoTilesFrom(session.Truth, site.Position);
+    }
+
+    /// <summary>The window names everything that makes it harder, and what would make it easier.</summary>
+    private async Task GoWhereItIsHard(GameSession session, Army army, string pictures)
+    {
+        CampaignState state = session.Truth.State;
+        Site capital = state.Sites.First(site => site.Owner == 1 - session.HumanPlayer && session.Truth.PlaceOf(site).Kind == PlaceKind.Town);
+        Arrange(session, () =>
+        {
+            state.Players[capital.Owner].WatchUntil = 0;
+            army.Squads.Clear();
+            army.Squads.AddRange(((string[])["base:rogue", "base:heavy-infantry"]).Select(unit => Squad.Fresh(session.Content, state.TakeId(), unit, level: 1)));
+            army.Position = FindTwoTilesFrom(session.Truth, capital.Position);
+            capital.Guards.Add(Squad.Fresh(session.Content, state.TakeId(), "base:ranger", level: 1));
+        });
+        await ClickOn(capital.Position);
+        Check(!main.TurnList.Rows.Any(row => row.Text.StartsWith("A Rogue is near", StringComparison.Ordinal)), "the list does not lead anybody to where it would go wrong");
+        await Choose(Send);
+        CheckTheWindow(
+            capital,
+            "The odds are 1 in 4. It is harder because it is a town, somebody there watches as quietly as they walk and others are with them. Level 3 and level 5 make it easier.",
+            $"Steal {session.Truth.StealableAt(capital)} gold", "Sabotage");
+        await Photograph($"{pictures}deeds-hard");
+        await Choose("Not now");
+    }
+
+    private async Task StealFromALair(GameSession session, Army army, string pictures)
+    {
+        CampaignState state = session.Truth.State;
+        Site lair = state.Sites.First(site => session.Truth.PlaceOf(site) is { Kind: PlaceKind.Lair, Tier: < 3 } && site.Owner == Player.Nobody && site.EmptyUntil is null);
+        Arrange(session, () =>
+        {
+            army.Squads.RemoveAt(1);
+            army.Position = FindTwoTilesFrom(session.Truth, lair.Position);
+        });
+        await ClickOn(lair.Position);
+        await Choose(Send);
+        CheckTheWindow(lair, "those who live there are on watch", "Steal a third of the gold");
+        await Photograph($"{pictures}deeds-lair");
+        await Choose("Not now");
+    }
+
+    /// <summary>The owner reads at the place itself why nothing goes on there.</summary>
+    private async Task LiveInADamagedTown(GameSession session, string pictures)
+    {
+        Site capital = session.HumanPlaces.Single();
+        Arrange(session, () => (capital.Rests, capital.IsResting, capital.HasBuilt) = (1, true, true));
+        await LookAt(capital);
+        CheckThePanel("Damaged: it makes nothing but food, and nobody joins or builds here. 2 turns to go.");
+        Check(ButtonNamed("Recruit") is { Disabled: true, TooltipText: DeedText.Damaged }, "nobody can be recruited in a damaged town, and the button says why");
+        await Photograph($"{pictures}damaged-own");
+        await Choose("Enter town");
+        Check(Find<Label>(main.TownScreen).Any(label => label.IsVisibleInTree() && label.Text.StartsWith(DeedText.Damaged, StringComparison.Ordinal)), "the town itself says why nothing is built");
+        await Photograph($"{pictures}damaged-town");
+        await Press(Key.Escape);
+    }
+
+    private void CheckTheWindow(Site site, string words, params string[] choices)
+    {
+        string[] said = [.. WordsInDialog()];
+        Check(main.Dialog.Visible && said.Contains($"Rogue, level 1, at {site.Name}") && Array.Exists(said, text => text.Contains(words)), $"the window says who goes where, and what counts, not \"{string.Join("\", \"", said)}\"");
+        ChoiceButton[] offered = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>()];
+        Check(offered.Select(button => button.Text.Split('\n')[0]).SequenceEqual(choices) && Array.TrueForAll(offered, button => !button.Disabled && button.LeastWidth <= button.Size.X), $"it offers {string.Join(" and ", choices)}, and all words fit");
+    }
+
+    private void CheckThePanel(string line) =>
+        Check(main.PlacePanel.Words.Split('\n').Contains(line), $"the panel says \"{line}\", not \"{main.PlacePanel.Words}\"");
+
+    private Task PutTheMouseAway() => MoveMouse(main.GetViewport().GetVisibleRect().GetCenter(), by: Vector2.One, held: 0);
+
+    /// <summary>A free tile from which a champion can just reach a place.</summary>
+    private static GridPoint FindTwoTilesFrom(Campaign campaign, GridPoint place) =>
+        campaign.Map.Grid.TilesWithin(place, campaign.Content.Rules.Deeds!.Reach).First(tile => campaign.Map.Grid.StepsBetween(tile, place) == 2
+            && campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null);
+}

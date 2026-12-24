@@ -333,7 +333,7 @@ public partial class TownScreen : Control
         SmithText.Dress(_equip, campaign, town, isOurs: true);
         _equip.GetParent<Control>().Visible = _equip.Visible || _travellers.Visible;
         ShowGrowth(town, place, gold);
-        _about.Text = (town.HasBuilt ? "You can build again next turn." : "You can build once per turn.")
+        _about.Text = (town.IsResting ? DeedText.Damaged : town.HasBuilt ? "You can build again next turn." : "You can build once per turn.")
             + (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $" {visitors}" : string.Empty);
         _about.TooltipText = $"Every place can build once per turn, and the building is ready at once.\nBuildings up to tier {place.Ceiling} of {BuildingDef.HighestTier} fit in here.";
         _about.MouseFilter = MouseFilterEnum.Stop;
@@ -374,7 +374,7 @@ public partial class TownScreen : Control
         _aboutGrowth.Text = $"It can grow with {growth.Followers} followers. {place.Followers} live here.";
         _grow.Text = $"Grow into a {next.Name.ToLowerInvariant()}: {EffectText.Gold(growth.Price)} gold";
         string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
-            : place.HasBuilt ? "\nSomething has been built here this turn already." : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
+            : place.IsResting ? $"\n{DeedText.Damaged}" : place.HasBuilt ? "\nSomething has been built here this turn already." : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
         _grow.Disabled = missing.Length > 0;
         _grow.TooltipText = $"Room for {next.Workplaces} workers in each industry, not only {now.Workplaces}.\nRoom for buildings up to tier {next.Ceiling}.\n"
             + $"Pays {EffectText.Amounts(next.Income, next.Yields)} per turn by itself, not {EffectText.Amounts(now.Income, now.Yields)}.\n"

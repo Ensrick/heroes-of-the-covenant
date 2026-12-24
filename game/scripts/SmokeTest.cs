@@ -164,6 +164,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FreeCaptives(string.Empty);
         await ChooseSkills(string.Empty);
         await HearOfSkills();
+        await DoDeeds(string.Empty);
         await LookAtBetterWeapons();
         await FindASet(string.Empty);
         await EquipAnArmy(string.Empty);
@@ -188,6 +189,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightWithEverybody("large-");
         await LeadLargeArmies("large-");
         await UseAbilities("large-");
+        await DoDeeds("large-");
     }
 
     private async Task ChooseNothingYet()

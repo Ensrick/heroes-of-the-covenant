@@ -16,8 +16,11 @@ public partial class Main
     /// <param name="Detail">What would be cut off in that line, like "until turn 11".</param>
     private sealed record News(string Text, GridPoint? Place = null, string Detail = "")
     {
+        /// <summary>What follows from it, in whole sentences. The list cuts them off after its second line, and the mouse shows all of them.</summary>
+        public string After { get; init; } = string.Empty;
+
         /// <summary>All of it, for the line at the top.</summary>
-        public string Sentence => Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
+        public string Sentence => After.Length > 0 ? $"{Text} {After}" : Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
     }
 
     /// <summary>For the test.</summary>
@@ -28,7 +31,7 @@ public partial class Main
     {
         bool isOpen = _world.Visible && !_isWatching && !_session.IsOver && _session.View.IsHumanTurn;
         List<TurnRow> orders = isOpen ? [.. Orders()] : [];
-        _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. orders, .. Smiths(), .. Goals(), .. SmithsToCome()] : []);
+        _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. Deeds(), .. orders, .. Smiths(), .. Goals(), .. SmithsToCome()] : []);
 
         // Nothing is left to do but this.
         _endTurn.Text = _session.IsOver ? "Back to the end (Space)" : "End turn (Space)";
@@ -46,7 +49,7 @@ public partial class Main
             RefreshTurnList();
         })
     {
-        Detail = news.Detail.Length == 0 ? string.Empty : Capitalized(news.Detail),
+        Detail = news.Detail.Length == 0 ? news.After : Capitalized(news.Detail),
     });
 
     /// <summary>What is lost for the player if the turn ends now, one line each.</summary>

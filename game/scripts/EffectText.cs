@@ -234,9 +234,11 @@ internal static class EffectText
         return string.Join(", ", who);
     }
 
-    /// <summary>Like "4 tiles away". Only the smallest distance of all is counted in diagonal steps, see <see cref="CampaignView.SmallestVisibility"/>.</summary>
-    public static string Away(int distance) =>
-        $"{(distance <= CampaignView.SmallestVisibility ? Number(distance / Torus.DiagonalStep) : Tiles(distance))} tiles away";
+    /// <summary>Like "4 tiles away".</summary>
+    public static string Away(int distance) => $"{Distance(distance)} away";
+
+    /// <summary>Like "4 tiles". Only the smallest distance of all is counted in diagonal steps, see <see cref="CampaignView.SmallestVisibility"/>.</summary>
+    public static string Distance(int distance) => $"{(distance <= CampaignView.SmallestVisibility ? Number(distance / Torus.DiagonalStep) : Tiles(distance))} tiles";
 
     public static string Name(UnitRole role) => role switch
     {
