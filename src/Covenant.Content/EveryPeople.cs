@@ -84,8 +84,8 @@ public static class EveryPeople
                 problems.Add("the saved game is another one as soon as somebody loads it.");
             }
 
-            IReadOnlyList<ulong> played = GoOn(campaign, LastTurn, events);
-            IReadOnlyList<ulong> again = GoOn(loaded, LastTurn, []);
+            List<ulong> played = GoOn(campaign, LastTurn, events);
+            List<ulong> again = GoOn(loaded, LastTurn, []);
             int same = played.Zip(again).TakeWhile(turn => turn.First == turn.Second).Count();
             if (same < played.Count || same < again.Count)
             {

@@ -423,8 +423,8 @@ same. It prints a line for each people and ends with everything that went wrong.
 - somebody recruits nobody in 20 turns, or nobody ever recruits a race that others have picked.
 
 A people picks different races as long as there are any, and those take turns in who leads. With `only=marsh:delta` it
-plays only games with somebody who has this word in their line. All of this says nothing about who is stronger. For that,
-let two peoples play as many games as you like:
+plays only games with somebody who has this word in their line. All of this says nothing about who is stronger. For
+that, let two peoples play as many games as you like:
 
 ```
 dotnet run --project src/Covenant.Cli -c Release -- match 400
@@ -432,10 +432,10 @@ dotnet run --project src/Covenant.Cli -c Release -- match 400
   "base:earth base:earth base:celtic base:dwarf base:dwarf base:dwarf" content/base content/marsh
 ```
 
-All of it is one command. The lines are like those that `match every` prints: two elements, a culture, the races with the
-leading one first, and `Shield` or `BothHands` if you like. Without that, both fight with shields in every second world
-and with both hands in the others. They have to be there: whoever asks for Dwarves in the Delta is told that Stilters
-live there. [Balance](../design/balance.md#any-two-peoples) says how to read what it prints.
+All of it is one command. The lines are like those that `match every` prints: two elements, a culture, the races with
+the leading one first, and `Shield` or `BothHands` if you like. Without that, both fight with shields in every second
+world and with both hands in the others. They have to be there: whoever asks for Dwarves in the Delta is told that
+Stilters live there. [Balance](../design/balance.md#any-two-peoples) says how to read what it prints.
 
 ### Shields or both hands
 
