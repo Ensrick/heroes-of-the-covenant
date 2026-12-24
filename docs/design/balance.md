@@ -453,6 +453,10 @@ If only level and wounds counted, whoever has more magic would win nearly half o
 here, because the champions of both sides know about as many. They count so that a choice can be seen in the strength,
 and for an army whose champions know far more than others. In full they would promise more than they keep.
 
+Since armies meet on [closer fields](battles.md#battlefields) and only so many fight at once at places, 300 games made
+3,100 pairs, and whoever is stronger won 88.9% of all battles and 81.0% of the close ones. So the strength says as much
+as before.
+
 An older run with 4,424 pairs compared prices for mana. With 0.5 or 0.9 gold for a point instead of 0.7 the number told
 less by a trifle. It also helps the computer to choose its fights: of 600 games (`opponents 300 mana=0`), whoever left
 out the mana won 216 and lost 274.
@@ -527,6 +531,9 @@ really fights each of these battles eight times. In 60 games on First Steps and 
   why an open battle is lost more often than won. Without them it is 44% and 56%.
 - The lord falls in 0.4% of the battles that they expect to win, and in 0.1% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
+- They stayed as right since armies meet on [closer fields](battles.md#battlefields) and only so many fight at once at
+  places. In another 60 games with 7,927 battles they expected 7,036 victories, of which 99.1% were won, and 513
+  defeats, of which 1.1% were. Of 162 battles that could go either way 44% were won.
 
 The strength alone, which the swords used to stand for, says less. It is much closer since it
 [counts mana and artifacts](#strength). Before, an attacker who looked barely stronger won nearly always, because
