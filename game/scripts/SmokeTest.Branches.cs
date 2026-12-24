@@ -61,7 +61,17 @@ internal sealed partial class SmokeTest
             "id": "marsh:stiltfolk", "name": "Stilter",
             "branch": { "of": "base:dwarf", "cultures": ["marsh:delta"], "except": { "elements": ["base:fire"] } },
             "traits": { "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "march": 12000 },
-            "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 }]
+            "types": [
+              { "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 },
+              {
+                "type": "base:heavy-infantry", "form": "tall", "follows": [{ "culture": "marsh:delta", "faith": "base:air" }],
+                "people": "Tall Stilter", "adjective": "Tall Stilter", "figures": 2, "health": 19000, "blow": 19000, "mass": 15000
+              },
+              {
+                "types": ["base:light-infantry", "base:heavy-infantry", "base:archer"], "form": "low", "follows": [{ "culture": "marsh:delta" }],
+                "people": "Low Stilter", "adjective": "Low Stilter"
+              }
+            ]
           },
           {
             "id": "marsh:bellfolk", "name": "Bellfounder",
@@ -194,6 +204,7 @@ internal sealed partial class SmokeTest
         ChoiceButton[] cards = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>()];
         Check(cards.Length > 0 && cards.All(card => card.LeastWidth <= card.Size.X), "the words of all recruits fit on their cards");
         await Choose("Back");
+        await RecruitForms(size);
         await PlayWithLettersOfAnyLanguage(size);
         GameSession.ContentFolder = own;
         Directory.Delete(folder, recursive: true);

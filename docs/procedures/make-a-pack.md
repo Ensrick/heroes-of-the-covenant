@@ -224,8 +224,9 @@ squads join them, each of them drawn from one of these groups. A pack with a `ru
 `squadsPerTier` in `wild`, the room for such squads for each tier above the first. With 0 nobody joins, and without it the
 pack does not load.
 
-`lairs 30` prints what every group is worth and how many of 100 starts have a unit close by on the first turn, in 30
-random worlds. It fails and says where when
+`lairs 30` prints what the guards of every place are worth on the first turn and after turn 40, with those who have joined
+them, how many squads can live there in the end, and what the other groups are worth. Then it says how many of 100
+starts have a unit close by on the first turn, in 30 random worlds. It fails and says where when
 
 - a group is worth less than 70% or more than 130% of the usual one,
 - the guards of a village, hamlet or lair of the first tier are worth more than two thirds of the first army after turn
@@ -236,6 +237,35 @@ random worlds. It fails and says where when
 
 Behind the number it takes the folders of packs, as `campaigns`, `fights` and `starts` do:
 `lairs 30 content/base content/marsh`.
+
+### A lair with little room
+
+`most` says how many squads of creatures a kind of lair has room for. In this one a single squad of old boars lives, and
+nobody ever joins them:
+
+```json
+[{
+  "id": "marsh:wallow", "name": "Wallow", "kind": "lair", "shape": "thicket", "tier": 2, "slots": 4,
+  "terrains": ["base:marsh"], "most": 1, "lootMinimum": 200, "lootMaximum": 280,
+  "guards": [{ "unit": "marsh:reed-boar", "level": 8 }], "garrison": []
+}]
+```
+
+- It counts squads, and a squad of these boars has three of them. For somebody who lives there all alone, the unit needs
+  `"figures": 1`, like a giant.
+- Others join until there are so many. `most` never makes more room than `squadsPerTier`, so in a lair of the first
+  tier nobody joins, whatever it says. Without it a lair has all the room of its tier.
+- With 1, no band sets out from there either. Whoever lives there still gains levels, and so do those who move in later.
+- Levels alone bring little. After turn 40 these boars are worth a third more than on the first turn, and those in most
+  lairs of the second tier about twice as much, with everybody who has joined them. A level adds a tenth of the price of a
+  unit, whatever level it has already. So somebody who is strong at level 1 keeps up better than somebody weak at a high
+  level. If nobody ever joined anybody, a large army would [find little to
+  fight](../design/balance.md#how-dangerous-the-wilderness-stays) late in a game, so only some lairs should be like
+  that.
+- `guards` and every group in `otherGuards` have to fit, or the pack does not load. Only a lair can have it: nobody joins
+  the guards of other places.
+- Whoever makes a map can still put more creatures there. In a game that was saved before the pack had `most`, all who
+  live there stay, too. In both cases nobody joins them.
 
 ### Words for whom one meets
 
@@ -260,12 +290,12 @@ comes from.
 ```
 
 - `lair` is for those who live in a lair, `empty` for one that they have left, `road` for a band, and `guards` for those
-  who hold any other place. A band of every lair can take a village, so the theme of a lair needs all four.
+  who hold any other place. Bands of nearly every lair can take a village, so the theme of a lair needs all four.
 - Each is a list. Chance picks one of its lines, and the same place or band always has the same one.
 - The first squad of a group says who all of them are. A theme fits if every condition that it has is true: the place is
   in `places`, the first squad is in `units`, and the place has the name in `home`. A conventional type in `units`
-  stands for the versions that all races have of it. `home` counts 4, `places` 2 and `units` 1, and the highest sum
-  wins. Between equals chance decides, once.
+  stands for the versions that all races have of it, and for their [forms](#a-form-for-some-factions). `home` counts 4,
+  `places` 2 and `units` 1, and the highest sum wins. Between equals chance decides, once.
 - If a theme has no line for a moment, the next one that fits speaks. `base:anybody` has no conditions, so it always fits.
 - A random world gives the name in `home` to one lair that they can hold from the beginning, the farthest one, so there
   is never a second one. On a map of your own you write it yourself.
@@ -480,7 +510,7 @@ So a culture can have a people of its own. This `cultures.json` adds two culture
 
 And these two in `races.json` live there. In the Delta there are Stilters and no Dwarves, but not under a faith with
 Fire. In the Belltowers and the Norse culture there are Bellfounders and no Elves, but not under a faith with Water,
-because that brings the Reedlings:
+because that brings the Reedlings. The two entries with a `form` are [explained below](#a-form-for-some-factions):
 
 ```json
 {
@@ -490,7 +520,17 @@ because that brings the Reedlings:
     "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000,
     "accuracy": 10000, "march": 12000
   },
-  "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 }]
+  "types": [
+    { "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 },
+    {
+      "type": "base:heavy-infantry", "form": "tall", "follows": [{ "culture": "marsh:delta", "faith": "base:air" }],
+      "people": "Tall Stilter", "adjective": "Tall Stilter", "figures": 2, "health": 19000, "blow": 19000, "mass": 15000
+    },
+    {
+      "types": ["base:light-infantry", "base:heavy-infantry", "base:archer"], "form": "low",
+      "follows": [{ "culture": "marsh:delta" }], "people": "Low Stilter", "adjective": "Low Stilter"
+    }
+  ]
 },
 {
   "id": "marsh:bellfolk", "name": "Bellfounder",
@@ -515,17 +555,49 @@ its [customs](#what-cultures-and-races-change) do. Neither needs any text from y
 
 - **`types`** says what a single type has instead of the traits of its race. `figures` is their number in a squad, from
   1 to 8. Everything else counts in hundredths of a percent of the type, not of the traits: 13000 is 30% more than a
-  figure of that type has in the unit files. `health`, `blow`, `shot` and `mass` can be from a fifth to five times as
-  much, so that two figures can stand in for six. `interval`, `range`, `accuracy`, `speed`, `radius`, `reach`, `size`,
-  `girth`, `march` and `impact` can be from half to twice as much, `armour` from nothing to twice as much, and
-  `naturalArmour` is in points here too. What you leave out is that of the traits. `adjective` begins the name
-  of the troops, and `people` is what the figures are called. The price stays the same, so `covenant prices
-  marsh:reedfolk` tells how close you are.
+  figure of that type has in the unit files. `health`, `blow`, `shot` and `mass` can be from an eighth to eight times as
+  much, so that one figure or two can stand in for six. `interval`, `range`, `accuracy`, `speed`, `radius`, `reach`,
+  `size`, `girth`, `march` and `impact` can be from half to twice as much, `armour` from nothing to twice as much, and
+  `naturalArmour` is in points here too. What you leave out is that of the traits. `adjective` begins the name of the
+  troops, and `people` is what the figures are called. The price stays the same, so `covenant prices marsh:reedfolk`
+  tells how close you are.
 - **`kinds`** says what its people are like under one faith: `elements` are the two of the faith in any order, or the
   same one twice for a pure faith. `word` comes before the name of the people, and `text` tells more about them. Both
   stand in the explanation of a squad, here "Steam Reedling" and for heavy infantry "Steam Great Reedling". `skin` and
   `hair` are colours for all who have none of their own. No kind changes a number. The faith is that of the town where a
   squad comes from.
+
+### A form for some factions
+
+A race can have other troops for some faiths and cultures than for all others: other people, or a squad with other
+numbers. Such a form is one more entry in its `types`, like the two of the Stilters above. Without a `form` an entry
+describes the usual version, which every race has of each type:
+
+- `form` is the end of a new id. The race keeps `marsh:stiltfolk-heavy-infantry`, and the pack also has
+  `marsh:stiltfolk-heavy-infantry-tall` and `marsh:stiltfolk-heavy-infantry-low`. Small letters, digits and hyphens.
+- `follows` says who has it, with a `faith`, a `culture` or both, as for [a creature](#whom-a-unit-follows). One entry
+  that fits is enough. Everybody else has the usual version, and so has whoever serves nobody, like a captive or a
+  mercenary. `offers` shows who has the form in the end. A form for a faith or a culture where its race never lives is no
+  mistake, but nobody has it.
+- The first form that fits wins, so the one for fewer factions stands first. Here the heavy infantry of the Stilters is
+  tall under Air and low under all their other faiths. A form that nobody can ever have, because others stand before it,
+  is refused.
+- What a form leaves out is that of the usual version of its type. Without any number it is the same squad under another
+  name, at the same strength. A new `size` or `girth` counts, but it has no weapons of its own.
+- Give each form an `adjective`. Without one its troops have the same name as the usual ones, and the text about a
+  faction does not speak of them.
+- `types` instead of `type` names several types at once, also in an entry without a `form`.
+
+Whoever leads such a faction has the form everywhere: in the first army, on guard, among the recruits, and in a town
+that somebody else captures. A map gives it to whoever is named by the type, and leaves alone whoever is named by the id
+of a race or a form.
+
+A saved game knows its squads by their id. It opens when a form comes or changes, and old squads stay who they are. If
+you want a form no longer, leave it there with `"follows": []`, which is for nobody. Without the entry nobody can open a
+game in which such a squad lives.
+
+`prices marsh:stiltfolk` measures forms like all others. Where one has the numbers of its usual version, both are
+measured once, and a line says so. `balance` does the same, and leaves out the forms that are for nobody.
 
 ### Does everybody work
 
@@ -683,9 +755,9 @@ Cards and buttons show the first frame of the second view of `idle`.
 
 **Races and cultures.** The version of a troop that a race has is a unit of its own, like `base:dwarf-light-infantry`.
 Without pictures of its own it borrows those of `base:light-infantry` and is only drawn smaller or larger. A race that
-stands in for another asks for those of that one first. A second record
-for the same unit with `"culture": "base:norse"` shows the people of that culture, and the one without a culture shows
-everybody else.
+stands in for another asks for those of that one first, and [a form](#a-form-for-some-factions) before that for those of
+its usual version. A second record for the same unit with `"culture": "base:norse"` shows the people of that culture,
+and the one without a culture shows everybody else.
 
 **Shields, both hands and weapons.** A record can also say for which `grip` it is, `shield` or `bothHands`, and for which
 `weapon`, one of those for hand to hand or for shots in the table above. What somebody shoots or throws comes before what

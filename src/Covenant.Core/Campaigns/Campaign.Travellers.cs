@@ -283,10 +283,13 @@ public sealed partial class Campaign
         _events.Add(new TravellerArrived(traveller.Host, site.Id, traveller.Kind, traveller.Until));
     }
 
-    /// <summary>A new band. Mercenaries have the level of creatures who move into a lair close to a start at the same time.</summary>
+    /// <summary>
+    /// A new band. Mercenaries have the level of creatures who move into a lair close to a start at the same time. They serve nobody,
+    /// so a pack that lets conventional troops travel sends nobody in a form that is only there for some factions.
+    /// </summary>
     private List<Squad> DrawMercenaries(Rng dice)
     {
-        UnitDef[] units = [.. Content.Units.Values.Where(unit => unit.Mercenary).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
+        UnitDef[] units = [.. Content.Units.Values.Where(unit => unit is { Mercenary: true, Form: null }).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
         int level = Math.Min(1 + (State.Turn / Content.Rules.Wild.TurnsPerLevel), Combat.MaximumLevel);
         return units.Length == 0 ? []
             : [.. Enumerable.Range(0, Content.Rules.Travellers.Squads).Select(_ => Squad.Fresh(Content, State.TakeId(), units[dice.Next(units.Length)].Id, level))];

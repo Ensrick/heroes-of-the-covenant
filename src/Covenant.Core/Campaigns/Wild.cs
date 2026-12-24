@@ -105,7 +105,7 @@ internal static class Wild
         }
 
         (Site Lair, GridPoint? Tile)[] ready = [.. lairs
-            .Where(lair => lair.Guards.Count > 0 && campaign.PlaceOf(lair).Tier * rules.TurnsPerTier <= state.Turn
+            .Where(lair => lair.Guards.Count > 0 && campaign.PlaceOf(lair) is { SendsBands: true } place && place.Tier * rules.TurnsPerTier <= state.Turn
                 && campaign.Map.Grid.ClosestTo(lair.Position, state.Starts) == start)
             .Select(lair => (lair, campaign.FreeTileBeside(lair.Position, lair.Position))).Where(lair => lair.Item2 is not null)];
         if (ready.Length == 0)

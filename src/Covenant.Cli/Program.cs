@@ -88,10 +88,11 @@ const string Usage = """
                                                  Report what peoples that differ a lot find around their start on every map
                                                  and in random worlds, and how their first turns go.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
-    covenant lairs [worlds] [packs]              Print who guards places of nobody, and how often each unit stands close to a
-                                                 start of a random world. Fails when a group is much stronger or weaker than
-                                                 the usual guards, when weak places become too strong with time, when a lair
-                                                 or a group never turns up, or when a start has no weak or no dangerous places.
+    covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
+                                                 how often each unit stands close to a start of a random world. Fails when a
+                                                 group is much stronger or weaker than the usual guards, when weak places become
+                                                 too strong with time, when a lair or a group never turns up, or when a start
+                                                 has no weak or no dangerous places.
     covenant match <games> "<people>" "<people>" [from=<world>] [packs]
                                                  Let two peoples of your choice play whole games, twice in every world with swapped
                                                  places, and report who wins how much of the short, the middling and the long ones, and
@@ -343,7 +344,19 @@ static void CompareRaces(GameContent content, IReadOnlyList<UnitDef> troops, int
         Console.WriteLine($"{troops[row].Id,-26}{troops[row].Price,7}" + string.Concat(worth.Skip(row * races.Length).Take(races.Length).Select(gold => $"{gold,10}")));
     }
 
-    problems.AddRange(versions.Zip(worth).Where(version => Math.Abs(version.Second - version.First.Price) * 100 > version.First.Price * Tolerance)
+    // A form that differs only in its name fights the battles of the usual version, which are above. One for nobody needs no price.
+    IEnumerable<UnitDef> all = troops.SelectMany(type => races.SelectMany(race => race.FormsOf(type.Id).Where(form => form.Follows is { Count: > 0 }).Select(form => content.Units[race.VersionOf(type.Id, form.Form)])));
+    UnitDef[] forms = [.. Branches.WithoutEquals([.. versions, .. all], out string[] about).Except(versions)];
+    int[] worthOfForms = new int[forms.Length];
+    Parallel.For(0, forms.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, form =>
+        worthOfForms[form] = Appraiser.WorthOf(content.Rules, forms[form] with { Id = forms[form].Type! }, troops, Battles, edge, seed: 1));
+    for (int form = 0; form < forms.Length; form++)
+    {
+        Console.WriteLine($"{forms[form].Id}: price {forms[form].Price}, worth {worthOfForms[form]}. Only some faiths and cultures have this form.");
+    }
+
+    Array.ForEach(about, Console.WriteLine);
+    problems.AddRange(versions.Concat(forms).Zip(worth.Concat(worthOfForms)).Where(version => Math.Abs(version.Second - version.First.Price) * 100 > version.First.Price * Tolerance)
         .Select(version => $"{version.First.Id} costs {version.First.Price} but is worth {version.Second}."));
 }
 

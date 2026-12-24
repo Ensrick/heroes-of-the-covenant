@@ -75,9 +75,9 @@ public static class Themes
             wanted.GroupBy(element => element).All(element => faith.Count(own => own == element.Key) >= element.Count());
     }
 
-    /// <summary>Whether a list of units is about this one. A conventional type stands for the versions that all races have of it.</summary>
+    /// <summary>Whether a list of units is about this one. A conventional type stands for the versions that all races have of it, and for all their forms.</summary>
     public static bool IsNamed(GameContent content, IReadOnlyList<string> units, string unit) =>
-        units.Contains(unit) || (content.Units.GetValueOrDefault(unit)?.Race is { } race && units.Any(type => content.Races[race].VersionOf(type) == unit));
+        units.Contains(unit) || (content.Units.GetValueOrDefault(unit)?.Type is { } type && units.Contains(type));
 
     /// <summary>
     /// All themes that fit those who hold a place, the best one first and equals in the order of their ids. If one has no line for a

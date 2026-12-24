@@ -149,6 +149,21 @@ public sealed class ThemeTests : IDisposable
         Assert.False(Themes.IsNamed(Base, ["base:archer"], "base:goblin"));
     }
 
+    /// <summary>Some factions have a form of a type instead of the usual version of their race. A line can also speak of that form alone.</summary>
+    [Fact]
+    public void A_type_stands_for_the_forms_of_all_races_too()
+    {
+        File.WriteAllText(Path.Combine(_folder, "recruits.json"), """[{ "id": "marsh:low", "units": ["marsh:stiltfolk-archer-low"], "cultures": ["marsh:delta"], "lines": ["Low."] }]""");
+        GameContent content = MarshPack.Load(_folder, MarshPack.Stilters, cultures: MarshPack.Cultures);
+        FactionDef delta = Celts with { Culture = "marsh:delta", Races = ["marsh:stiltfolk", "base:human", "base:elf"] };
+        (UnitDef usual, UnitDef low) = (content.Units["marsh:stiltfolk-archer"], content.Units["marsh:stiltfolk-archer-low"]);
+        Assert.Equal("Low.", Themes.ForRecruit(content, low, delta, delta, "town"));
+        Assert.Equal(Base.RecruitWords["base:archer"].Lines[0], Themes.ForRecruit(content, usual, delta, delta, "town"));
+        Assert.Equal(Base.RecruitWords["base:archer"].Lines[0], Themes.ForRecruit(content, low, people: null, delta, "lair"));
+        Assert.Equal("base:townsfolk", Themes.Of(content, At("base:town", "Town", "marsh:stiltfolk-heavy-infantry-tall"))?.Id);
+        Assert.Empty(ThemeChecks.Missing(content));
+    }
+
     /// <summary>The lair names everybody who can live there, so chance has nothing to choose, and a band is always one of them.</summary>
     [Fact]
     public void Everybody_in_the_open_set_has_words_of_their_own()

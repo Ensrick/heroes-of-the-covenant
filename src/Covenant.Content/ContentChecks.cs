@@ -492,12 +492,25 @@ internal static class ContentChecks
         .. InRange(place.Id, "sight", place.Sight, 0, MostSight),
         .. CheckSquads(place.Id, place.Guards, content),
         .. (place.OtherGuards ?? []).SelectMany(group => InRange(place.Id, "a group in otherGuards", group.Count, 1, MapFile.MostGuards).Concat(CheckSquads(place.Id, group, content))),
+        .. place.Most is { } most ? CheckMost(place, most) : [],
         .. CheckSquads(place.Id, place.Garrison, content),
         .. place.Grows is { } growth ? CheckGrowth(place, growth, content) : [],
         .. InRange(place.Id, "pull", place.Pull, 1, 100),
         .. place.Kind == PlaceKind.Hamlet ? CheckHamlet(place) : place.Raw is null ? [] : [$"{place.Id}: only a hamlet can have 'raw' goods."],
         .. (place.Terrains ?? []).Concat(place.Beside ?? []).Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"{place.Id}: unknown terrain '{terrain}'."),
     ];
+
+    /// <summary>Whoever can hold a lair from the first day has to fit into it. Elsewhere nobody ever joins the guards of nobody, so it would do nothing.</summary>
+    private static IEnumerable<string> CheckMost(PlaceDef place, int most)
+    {
+        int largest = LairChecks.GroupsOf(place).Max(group => group.Count);
+        return
+        [
+            .. place.Kind == PlaceKind.Lair ? (string[])[] : [$"{place.Id}: only a lair can have 'most', because nobody joins the guards of other places."],
+            .. InRange(place.Id, "most", most, 1, MapFile.MostGuards),
+            .. largest <= most ? (string[])[] : [$"{place.Id}: 'most' is {most}, but one of its groups of guards has {largest} squads."],
+        ];
+    }
 
     private static IEnumerable<string> CheckHamlet(PlaceDef place) =>
     [
@@ -668,7 +681,7 @@ internal static class ContentChecks
         .. InRange(id, $"{part}.blows", change.Blows, -FixedMath.Whole, FixedMath.Whole),
     ];
 
-    private static IEnumerable<string> CheckAllegiance(string id, AllegianceDef allegiance, GameContent content) =>
+    public static IEnumerable<string> CheckAllegiance(string id, AllegianceDef allegiance, GameContent content) =>
     [
         .. allegiance.Faith is { } faith && !content.Faiths.ContainsKey(faith) ? (string[])[$"{id}: follows unknown faith '{faith}'."] : [],
         .. allegiance.Culture is { } culture && !content.Cultures.ContainsKey(culture) ? (string[])[$"{id}: follows unknown culture '{culture}'."] : [],
