@@ -21,11 +21,11 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 
 **Provisional**
 
-- Everyone starts in their capital. It is theirs from the beginning, with its whole garrison: followers who stand guard
-  already, see [Garrisons](#garrisons). Whoever loses it can go on, and can take it back.
+- Everyone starts in their capital. It is theirs from the beginning. Its people [defend it](#home-defence), and some
+  followers stand guard already, see [Garrisons](#garrisons). Whoever loses it can go on, and can take it back.
 - A capital has room for buildings of all five tiers, a smaller town for those up to tier 3.
-- In random worlds everyone finds one smaller town about as far away as the others do. Its guards are too strong for the
-  first army.
+- In random worlds everyone finds one smaller town about as far away as the others do. Its people defend it, and they are
+  far too strong for the first army.
 - Capital and Great Temple together pay what the temple alone paid when everything was built there: crystal comes from
   the temple, drink and armaments from the capital, and each of them pays half of the gold.
 
@@ -368,10 +368,10 @@ there.
 
 **Provisional**
 
-- Followers when the game begins: 6 in a capital, 3 in a smaller town, 3 in a village, 2 at a Great Temple and none in a
-  lair. They are `followers` in `content/base/places.json`. A capital, its temple and a smaller town begin with 11, nearly
-  as many squads as the computer recruits in a game. Games between equals hardly changed with twice as many in the towns,
-  but with these numbers anyone who recruits more needs villages sooner.
+- Followers when the game begins: 14 in a capital, 3 in a smaller town, 3 in a village, 2 at a Great Temple and none in a
+  lair. They are `followers` in `content/base/places.json`. A capital
+  began with 6 until villages had so many [defenders](#home-defence). It has more now, because the villages that bring
+  new ones and pay for them are taken later. With 12 a careful beginner earned a seventh less on turn 10 than before.
 - Fame is what the places of a player add up to: 4 for a capital, 2 for a smaller town or a Great Temple, 1 for a
   village. They are `fame` in `places.json`. The top line shows it and explains it in three lines: how much of it brings a
   new follower, where they come to, and what the followers of the player do now.
@@ -502,6 +502,49 @@ Villages have work too, for 10 in each industry, as soon as one is built there.
 - If workers in the temple district heal armies, see [Districts](#districts).
 - What unrest, hunger or a siege does to work.
 
+## Home defence
+
+**Decided**
+
+- Population centers have many defenders. A good number of them is there even in a town where nothing has been built yet.
+- It is difficult to take a population center.
+
+**Built**: people who defend the place where they live, in villages, smaller towns and capitals, for the player, for
+rivals and in towns of nobody alike.
+
+**Provisional**
+
+- Villages, smaller towns, cities and capitals are population centers. In each of them people of the place defend it. They
+  are its home defence. Hamlets, mines, Great Temples and lairs have none.
+- Home defence is there from the first turn on, without any building, guild or follower. It needs neither goods nor room,
+  never leaves its place, and nobody can recruit from it.
+- A village has 9 squads of it, a smaller town 14 and a capital 17. When a village becomes a town, the others come one by
+  one. They are `home` in `content/base/places.json`, in the order in which they stand up.
+- They are the light infantry and archers of the people who live there, and in towns also some heavy infantry and
+  armoured archers. Their level is that of guards at the same place, so guilds make them better, too. After every 24
+  turns all home defence of the world gains a level on top, on the same day, whoever holds the place.
+- [Guards](#garrisons), the buildings that make room for more of them, and an army come on top.
+- Whoever falls is gone. One squad comes back every 2 turns, at the beginning of the turn of the owner. Those who live
+  heal like guards, also when their ruler has no food.
+- When a place changes hands, nobody of its home defence is left. For a new owner the first squad stands up after 5 turns,
+  and for the one whom they defended last after 2. Until then only guards and armies hold it. That is so in a
+  [captured town](#captured-towns), too, even if nobody there would join an army.
+- It is the same for the player and for rivals. On the easy level the places of computers have three tenths of it, the
+  first ones of each list.
+- Creatures and bandits who hold a place are no home defence, and while they are there nobody else stands up. Villages of
+  nobody are held by as many of them as are about as hard to beat as a home defence. In a random world the closest village
+  of each start has two thirds of such a group.
+- The panel of a place says how many defend it and how strong they are, and its explanation who they are: home defence,
+  guards or an army. For its owner it also says on which turn the next squad comes back. Of others the player only knows
+  who stands there.
+- The numbers are `homeTurns`, `homeNewOwner` and `homeLevelTurns` in `garrisons` in `content/base/rules.json`. How hard
+  places are to take with them is told under [Balance](balance.md#villages-and-towns).
+
+**Open**
+
+- How many defend a city, once there are cities.
+- If home defence should be weaker where people hate the faith of their ruler.
+
 ## Garrisons
 
 **Decided**
@@ -542,7 +585,7 @@ so. The view of the ways of followers shows those who are on the way to stand gu
   for free. The numbers are `room` in `content/base/places.json` and `content/base/buildings.json`.
 - Where someone starts, the guards of the `garrison` in `places.json` stand there from the beginning: two squads of
   light infantry and two of archers in a capital. They count as followers on guard already and do not come out of its
-  `followers`, so a capital begins as strong as it did.
+  `followers`.
 - A squad of guards needs a tenth of what it would need in an army: `garrisons.needs` in `content/base/rules.json`, in
   basis points. With half of it the computer recruited a fifth fewer squads, because the gold went to the guards, and
   whole campaigns changed more than chance explains. With a tenth they are as before, except that a player without
@@ -597,7 +640,7 @@ so. The view of the ways of followers shows those who are on the way to stand gu
   sieges.
 - If a few guards should come before ordinary work. Where there is work for everyone, nobody goes on guard unless the
   player says so.
-- If the people who stay in a conquered town would guard it for their new ruler, even where nobody would join an army.
+- If people who hate the faith of their ruler should become guards at all, beside the [home defence](#home-defence).
 
 ## Travellers
 

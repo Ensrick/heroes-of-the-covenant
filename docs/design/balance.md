@@ -87,13 +87,14 @@ report prints a fingerprint of all of them, and it stayed the same.
   each side and 19 and 30 ms with 100, so no more than about 120 and 33 to 50 pictures in a second. About two thirds of
   that work are the people themselves, so several threads paint them. How long a graphics card needs for them has not
   been measured.
-- Computer players still want no more than twelve squads in their leading army, but squads who are hired where it stands
-  now join it beyond that. With 400 games for each world and the same seeds as before, half of the games between equals
+- Computer players wanted no more than twelve squads in their leading army then, but squads who are hired where it stands
+  joined it beyond that. With 400 games for each world and the same seeds as before, half of the games between equals
   end by turn 26 on First Steps and by turn 29 in random worlds, as they did, and Order wins 404 and Chaos 354, against
   404 and 356 before.
 - A computer that wants 20 squads there instead of 12 wins 232 and loses 137 of 400 games against the usual one in
-  random worlds. On First Steps it is 190 and 171, which can be chance. So it would play better with that, but
-  [battlefields with few places](battles.md#battlefields) may change it again.
+  random worlds. On First Steps it is 190 and 171, which can be chance. Since people
+  [defend towns](#villages-and-towns), it does want 20. [Battlefields with few places](battles.md#battlefields) may
+  change it again.
 
 ## Measured prices
 
@@ -841,8 +842,9 @@ aims, and tests hold the first three (`FirstFightTests`):
   than 1.6 times the average.
 - Somebody without any care loses at least half as much again there, and at least 35%. That is whoever sends their
   champion ahead and every squad at whoever is closest, and casts no spell.
-- Within three turns of every start, on First Steps and in random worlds, lie at least four places worth up to 35% of the
-  first army, one of 40 to 60%, and one of 55 to 75% with at least 300 gold in it. Nobody has to attack that one early.
+- Within three turns of every start, on First Steps and in random worlds, lie at least three places worth up to 35% of
+  the first army, four until [villages](#villages-and-towns) became hard to take, one of 40 to 60%, and one of 55 to 75%
+  with at least 300 gold in it. Nobody has to attack that one early.
 - On the easy level a careful beginner loses no more than [a third of the games](#a-beginner-on-every-level).
 
 ```
@@ -857,7 +859,8 @@ ten stays below and one in ten goes beyond:
 |---|---|---|---|---|
 | lairs of the first tier, on average | 24% | 6% (3 to 11) | 10% (6 to 17) | always |
 | hamlets | 16% | 5% (1 to 10) | 7% (1 to 15) | always |
-| villages | 23% | 5% (2 to 10) | 10% (6 to 17) | always |
+| **villages** before | 23% | 5% (2 to 10) | 10% (6 to 17) | always |
+| **villages** now, except the closest | 84% | 76% (57 to 94), and win 74% | 96% (83 to 100) | 20% |
 | **temples** before | 36% | 14% (8 to 21) | 21% (16 to 31) | always |
 | **temples** now | 48% | 20% (13 to 28) | 37% (30 to 45) | always |
 | 2 bandits, goblin, outlaw archers | 50% | 22% (16 to 30) | 36% (29 to 42) | always |
@@ -868,10 +871,12 @@ ten stays below and one in ten goes beyond:
 | **lairs of the second tier** now | 49% | 19% (11 to 27) | 33% (25 to 41) | always |
 | **lairs of the third tier** before | 60% | 34% (15 to 57) | 55% (26 to 100) | 87% |
 | **lairs of the third tier** now | 60% | 31% (21 to 42) | 58% (38 to 94) | 91% |
-| a smaller town | 86% | 75% (57 to 93), and win 75% | everybody | never |
+| **a smaller town** before | 86% | 75% (57 to 93), and win 75% | everybody | never |
+| **a smaller town** now | 186% | 42% (39 to 45) before they retreat, and never win | everybody | never |
 
 - "Now" is with captains who [choose whom they fight](#captains-who-choose), on both sides, and with the prices that
-  follow from it. With the captains and prices before, a temple cost 24% and the careless 44%.
+  follow from it. For villages and towns it is with people who [defend their homes](#villages-and-towns), too. With the
+  captains and prices before, a temple cost 24% and the careless 44%.
 - What the guards are worth says little about how hard they are. An ogre with two goblins and archers is worth 59% of the
   army and never beats anybody. A cave troll with three wolves is worth 57% and costs captains no more, but it beats three
   careless armies of five.
@@ -886,9 +891,10 @@ dotnet run --project src/Covenant.Cli -c Release -- starts 100 40 10
 ```
 
 lets five peoples that differ a lot begin on First Steps and in ten random worlds that no test looks at, and lets their
-first army attack everything within three turns, 100 times each. In all 55 of these starts at least ten places are cheap:
-even in the worst battle that captains play ahead 70% of the army is left. One to seven cost more, and at most two would
-be a defeat. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that costs most:
+first army attack everything within three turns, 100 times each. In all 55 of these starts at least ten places were cheap:
+even in the worst battle that captains play ahead 70% of the army is left. Since [villages](#villages-and-towns) are
+hard to take, it is at least eight. One to eleven cost more, and at most three would be a defeat, the smaller town among
+them. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that costs most:
 
 | People | temple: captains lose | the careless lose | dangerous lair: captains lose, and win | the careless lose, and win |
 |---|---|---|---|---|
@@ -911,11 +917,61 @@ each. This is how strong all of their armies are, and the one of the computer pl
 | the computer player | 1478, 1441 | 2075, 2052 | 2689, 2702 |
 
 - Both tables are from before captains [chose whom they fight](#captains-who-choose), with the prices of that time.
+- Since people [defend their homes](#villages-and-towns), nobody grows slower. In 500 games in random worlds, right before
+  and now, the armies of whoever lets captains lead are worth 1396 and 1404 on turn 5, 1842 and 1853 on turn 10, and
+  2224 and 2758 on turn 20. The rival has 1525 and 1457, 2189 and 2157, and 2897 and 4526. On First Steps the first
+  armies are a little smaller, 1472 and 1359 on turn 5. And the lord of the beginner falls in 14 of 100 games within 20
+  turns instead of in 30.
 - Without care an army is a fifth smaller now after five turns instead of a seventh, and it stays behind.
 - Computer players grow as they did. But in 9 of 100 worlds one of two had not taken its own temple by turn 25, instead
   of in 3. It takes whatever is closest first, and comes back late.
 - None of these places ever ended the lord of the beginner. The rival did, on average on turn 16. If captains lead, that
   happened in 26% of the games in random worlds, and before in 17%.
+
+## Villages and towns
+
+**Provisional**. Too few used to defend them: the first army lost nothing but a few wounds in a village, and an open town
+of a rival fell to anybody. Now people [defend their homes](settlements.md#home-defence). These are the aims, and
+`PopulationCenterTests` hold what such places are worth on the first turn:
+
+- The first army wins about half of its attacks on a village, and pays for it with more than half of its strength. The
+  closest village of every start is easier, so that everybody can get one early, but costs much more than before.
+- A smaller town falls to an army twice as strong as the first one, and to none that is only half as strong again.
+- A capital in which nothing has been built yet falls to an army three times as strong, and not to one twice as strong.
+- Later that is still an effort: with every 24 turns all of them gain a level, and guilds, guards and buildings of the
+  owner come on top.
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- home 40 5 1 13 25
+```
+
+first counts who holds the places of 40 random worlds. Then it lets captains lead both sides in 20 of them, 5 battles for
+each number. Nobody has an army at the place, and rivals have built nothing. The larger armies are the first one with
+light infantry and archers until it is worth 1.5, 2 or 3 times as much. On the first turn they win so often, and lose so
+much of their strength when they do:
+
+| Place | worth of its defenders, before and now | the first army | 1.5 times | twice | three times |
+|---|---|---|---|---|---|
+| closest village, held by nobody | 23%, 58% | 96%, loses 31% | 100%, 12% | 100%, 7% | 100%, 5% |
+| any other village of nobody | 22%, 76% | 61%, loses 52% | 100%, 25% | 100%, 13% | 100%, 8% |
+| village of a rival | 0%, 90% | 58%, loses 73% | 100%, 24% | 100%, 14% | 100%, 9% |
+| smaller town of nobody | 88%, 194% | never | never | 79%, 74% | 100%, 33% |
+| smaller town of a rival | 0%, 194% | never | never | 66%, 73% | 100%, 33% |
+| capital of a rival, with four guards | 40%, 272% | never | never | never | 90%, 76% |
+
+Before, the first army won all of these battles but those for a smaller town of nobody, where it won 58 of 100 and lost
+74%. A village cost it 6% and a capital 7%, and a village or a smaller town of a rival nothing, because nobody was there.
+
+On turn 13 only the bandits and creatures have grown: the first army takes 30 of 100 villages of nobody. On turn 25 all
+have, and an army three times as strong takes both kinds of smaller towns with a loss of 40 to 42%, but a capital only in
+13 of 100 battles. The armies of computer players are worth four times the first one by turn 20.
+
+- Within three days' march of every start lie at least five places of nobody worth up to 35% of the first army, and
+  eight at the start in the middle. It was 8 and 11 when villages were among them, in 20 worlds.
+- Whoever takes a town has to hold it alone at first. Nobody of its home defence is left, and it takes 5 turns until the
+  first squad stands up for the new owner. So whoever loses a town can take it back.
+- Everybody gets their first village later, but does not grow slower for it, because a capital begins with 14 followers
+  now: see [A beginner on every level](#a-beginner-on-every-level).
 
 ## Critical hits
 
@@ -1014,10 +1070,10 @@ rows in which the villages of one side pay nothing it is 379 and 327 of 800. Hal
 38 on First Steps and by turn 41 in random worlds. The computer beats a rival who only ends the turn in 195 to 200 of 200
 games. So the choice did not make Order stronger than it was.
 
-Harder guards at the [first fights](#first-fights) and [critical hits](#critical-hits) hardly change whole campaigns. Two
-equal computer players, 400 games on each world, right before both and now:
+Harder guards at the [first fights](#first-fights) and [critical hits](#critical-hits) hardly changed whole campaigns.
+Two equal computer players, 400 games on each world, right before both and right after:
 
-| | First Steps, before | now | random, before | now |
+| | First Steps, before | after | random, before | after |
 |---|---|---|---|---|
 | battles in a game | 41.0 | 41.9 | 39.4 | 39.6 |
 | squads recruited | 28.1 | 26.8 | 27.1 | 28.1 |
@@ -1027,7 +1083,27 @@ equal computer players, 400 games on each world, right before both and now:
 | still open on turn 60 | 46 | 38 | 27 | 27 |
 
 So computers grow as fast as before. They still attack guards who are worth up to 62% of their army. Order wins more often
-than Chaos, 419 and 316 of all these games now and 401 and 326 before. The difference has not grown by more than chance.
+than Chaos, 419 and 316 of all these games after and 401 and 326 before. The difference has not grown by more than chance.
+
+People who [defend their homes](settlements.md#home-defence) make whole campaigns longer. 400 games on each world, right
+before and now:
+
+| | First Steps, before | now | random, before | now |
+|---|---|---|---|---|
+| battles in a game | 39.6 | 46.0 | 39.0 | 44.7 |
+| squads recruited | 19.6 | 38.8 | 22.2 | 37.8 |
+| squads hired | 11.8 | 24.7 | 12.1 | 20.1 |
+| half of the games end by turn | 28 | 37 | 29 | 32 |
+| nine of ten end by turn | 46 | 59 | 47 | 51 |
+| Order wins, Chaos wins | 200, 183 | 203, 164 | 218, 170 | 198, 181 |
+| whoever moves first wins | 208 | 199 | 213 | 202 |
+| still open on turn 60 | 17 | 33 | 12 | 21 |
+
+When all of them gained a level every 12 turns instead of 24, 49 and 28 games stayed open, and when nobody ever gained
+one, 40 and 19, with 12 followers at the start instead of 14. A squad every 3 turns instead of every 2 changed nothing,
+47 and 22. Rivals who only attack when they are a tenth stronger, and not already when they are a tenth weaker, leave 25
+and 12 games open. But against them a [beginner](#a-beginner-on-every-level) on the normal level loses 379 of 400 games
+instead of 363, so they stay as they are.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -1177,8 +1253,9 @@ began to [grow stronger](world.md#lairs-and-roaming-creatures), after every 8 tu
 
 - Three or four matches on every turn were the aim. Random worlds come close to three. First Steps has only eight
   dangerous places, two of them towns, so there are about two at most.
-- Something weaker is always there as well, above all hamlets, villages and lairs of the first tier. After 40 turns the
-  strongest group in any of those is still worth no more than two thirds of the army that everybody begins with.
+- Something weaker is always there as well, above all hamlets and lairs of the first tier. After 40 turns the strongest
+  group in any of those is still worth no more than two thirds of the army that everybody begins with. That was so for
+  villages, too, until people [defended them](#villages-and-towns).
 - When they only grew after every 10 turns, there were fewer matches on turn 20 in random worlds, 1.9 instead of 2.7 with
   the rivals of that time.
 - With room for three squads per tier instead of four, there are 2.7 and 2.2 matches on turns 30 and 40 in random worlds
@@ -1213,6 +1290,25 @@ begin with higher levels. Before and now, 200 games for each row, on average for
   2,475, 3,082 and 4,352 then instead of 1,945, 2,485 and 3,029, so there is always somebody whom not even a great army
   should attack.
 - After turn 40, 120 of 400 games still go on, 119 before.
+
+Since then many rules have changed, and at last people [defend their homes](#villages-and-towns). Again on average for
+every player, in 200 games on each world:
+
+| World | Turn | Army | weaker | a match | stronger | beaten in ten turns |
+|---|---|---|---|---|---|---|
+| First Steps | 10 | 1,797 | 8.8 | 0.8 | 1.8 | 9.1 |
+| | 20 | 2,515 | 3.3 | 1.0 | 1.1 | 4.3 |
+| | 30 | 3,369 | 5.5 | 0.8 | 1.1 | 1.4 |
+| | 40 | 3,445 | 8.2 | 0.9 | 2.6 | 0.4 |
+| random | 10 | 2,008 | 12.9 | 2.6 | 1.6 | 7.9 |
+| | 20 | 3,894 | 9.9 | 1.3 | 1.2 | 5.9 |
+| | 30 | 4,095 | 11.7 | 1.4 | 3.4 | 2.0 |
+| | 40 | 3,834 | 13.8 | 2.4 | 6.7 | 0.3 |
+
+- Computers beat as many places of nobody as before, and more of them between turns 10 and 30, because villages and towns
+  have to wait until an army is large enough.
+- Armies are larger, because a computer wants up to 20 squads in one. So on turns 20 and 30 fewer places are a match for
+  them. After turn 40, 133 of 400 games still go on.
 
 ## The computer player
 
@@ -1257,7 +1353,7 @@ none would be somewhat harder to beat, but all of them would look alike.
 Since squads come first, as below, it wants them in four of five purchases, which again makes three or four a game.
 
 New troops cost what they are worth, so a building for them only makes an army stronger once no more squads fit into it.
-Back then twelve were the most, and the computer still wants no more. Before, the computer drew lots between buildings
+Back then twelve were the most that the computer wanted in one. Before that, the computer drew lots between buildings
 and squads from the first turn on. 300 games in each world against that one, which called 3 to 4 creatures a game:
 
 | Until its army has this many squads, they come first | won and lost, First Steps | in random worlds | its creatures |
@@ -1305,6 +1401,22 @@ the first player without a town until the end the chase. 400 games for each numb
 | random worlds | 10 turns, now 4 | 46, now 39 | 73, now 41 |
 
 In one of ten games the chase still takes more than 27 and 20 turns.
+
+Since people [defend their homes](#villages-and-towns), a town asks for a large army. So squads come first until there are
+16 in the leading army, and 20 fill it. Right before, 400 games for each number in each world against the usual rival,
+who wanted 10 and 12, had said:
+
+| Whoever does this instead | won and lost, First Steps | in random worlds |
+|---|---|---|
+| wants 20 squads in one army, not 12 | 198 and 168 | 252 and 112 |
+| buys squads first until it has 16, not 10 | 192 and 188 | 208 and 180 |
+
+Now, against the rival who does all that, in 400 games for each number in each world again:
+
+| Whoever does this instead | won and lost, First Steps | in random worlds |
+|---|---|---|
+| wants 12 squads in one army, and buys them first until it has 10 | 98 and 240 | 84 and 278 |
+| attacks villages and towns of nobody when it is 1.6 times as strong, not 1.25 times | 154 and 202 | 185 and 198 |
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should last,
@@ -1361,6 +1473,38 @@ each row, up to turn 60:
 | Normal | 33, 353, 14 | 43, 349, 8 | 20 |
 | Hard | 11, 388, 1 | 17, 379, 4 | 17 |
 
+This was right before people began to [defend their homes](settlements.md#home-defence). Now, with 400 games for each row
+on the same worlds:
+
+| Level | careful, before | now | bold, before | now | at home, before | now |
+|---|---|---|---|---|---|---|
+| Easy | 272, 46, 82 | 263, 38, 99 | 288, 47, 65 | 274, 27, 99 | 35, 147, 218 | 12, 49, 339 |
+| Normal | 44, 337, 19 | 0, 363, 37 | 62, 309, 29 | 10, 354, 36 | 2, 394, 4 | 0, 387, 13 |
+
+- "At home" is somebody who never leaves their capital, and builds first what gives it more guards. Home defence should
+  not be a way to stay in the game by doing nothing. On the normal level it is none, but on the easy level rivals grow so
+  slowly that they take the capital only in one of eight games by turn 60, and before it was in three of eight.
+- Both of the others hardly ever win on the normal level any more. They only attack a place of a rival that is worth up
+  to 60 and 88% of their army, and for a capital that takes an army of 4,600 and 3,200. On turn 20 they have one of 2,840
+  and 2,950, and the rival one of 4,200. Before, it had 3,200: it gathers more squads now, so that it can take towns.
+  How people do who plan better than these rules, nobody has measured.
+- On the easy level the places of rivals have only three tenths of their home defence. With four tenths, 120 and 101 games
+  stayed open.
+
+This is what the careful one and the rival have on the normal level, on average, before and now:
+
+| | turn 5 | turn 10 | turn 20 |
+|---|---|---|---|
+| army of the beginner | 1354, 1357 | 1826, 1861 | 2533, 2840 |
+| their followers | 13.9, 18.9 | 24.0, 25.4 | 43.4, 43.0 |
+| gold that they have, and get every turn | 88 and 41, 100 and 47 | 95 and 55, 81 and 51 | 117 and 83, 124 and 81 |
+| their villages | 0.8, 0.3 | 1.5, 0.8 | 2.1, 1.5 |
+| army of the rival | 1379, 1336 | 2038, 1985 | 3190, 4218 |
+| followers of the rival | 12.7, 19.8 | 22.0, 28.0 | 47.5, 49.7 |
+
+Half of the beginners have their first village by turn 6 instead of 3, and nine of ten by turn 12 instead of 9. With 12
+followers in the capital at the start instead of 14, they got 47 gold a turn on turn 10.
+
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
 
@@ -1408,7 +1552,7 @@ Eleven other rules were tried in 200 to 600 games each: more squads, earlier, fi
 home, and buying whoever can come at once. The best of them brought back 41 of 77, or 53%. In the 600 other worlds it
 was only 76 of 182, or 42%, and the beginner lost fewer games against it, 105 instead of 137. So none of them stayed.
 
-Now squads [always come first](#the-computer-player) until the leading army has ten of them.
+Now squads [always come first](#the-computer-player) until the leading army has 16 of them.
 
 ## How far levels reach
 
@@ -1536,12 +1680,12 @@ and 199, and 161 and 169.
 
 - An army has no largest size, and one of expensive squads is far stronger than one of as many cheap squads. The answer
   is what they need every turn, about a twentieth of their price. Computer players have about eleven squads on turn 21,
-  all their armies together, and want no more than twelve in one, so larger armies have hardly been put to the test.
+  all their armies together, and want no more than 20 in one, so larger armies have hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
 - In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
   has not found them.
-- In 17 of 200 games between computer players on First Steps, and in 20 of 200 in random worlds, nobody has won by turn
+- In 33 of 400 games between computer players on First Steps, and in 21 of 400 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.

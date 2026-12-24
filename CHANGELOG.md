@@ -271,6 +271,12 @@ and maps carry their own format versions.
   something else for a moment when the view comes back to it after a while, in a battle of many kinds of units. And
   whoever falls no longer slips behind others while they still stand, if the pack does not say when a body hits the
   ground.
+- Villages, towns and capitals are hard to take. A village of nobody is held by three to four times as many bandits or
+  creatures as before, and the first army only beats the closest one for sure. In exchange a capital begins with 14
+  followers instead of 6. Computers gather up to 20 squads in one army, so that they can still take towns, and on the
+  easy level fewer people defend theirs.
+- The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
+  should take it once your captains are sure to win there.
 
 ### Added
 
@@ -520,3 +526,8 @@ and maps carry their own format versions.
   them to see the way, and again to go: the window opens as soon as your army stands beside them. If they walk on, your
   army goes after them as long as you see them. A click on them says what it takes, and the list at the left tells which
   of your armies stand with somebody. Computer players deal with whomever they pass, too.
+- People defend the place where they live: 9 squads in a village, 14 in a smaller town and 17 in a capital, from the
+  first turn on, for you, for your rivals and in towns of nobody. They cost nothing, take no follower and never leave.
+  Guards and armies come on top. Whoever falls comes back squad by squad, later for a new ruler than for the old one, and
+  with time all of them gain levels. The panel of a place says how many defend it, who they are and when the next ones
+  come. Games that you play now get them, too.
