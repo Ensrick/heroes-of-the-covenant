@@ -8,7 +8,7 @@ using static Covenant.Content.Tests.GuildContent;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>What games get that began before the content changed. The rules are in docs/design/settlements.md, "What a building needs".</summary>
+/// <summary>What games get that began before the content changed. The rules are in docs/design/settlements.md, "Guilds".</summary>
 public sealed class EditionTests : IDisposable
 {
     private const string House = "base:counting-house";
