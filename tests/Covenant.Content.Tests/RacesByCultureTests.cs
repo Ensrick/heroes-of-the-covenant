@@ -103,6 +103,7 @@ public sealed class RacesByCultureTests : IDisposable
         Assert.Equal(content.Cultures.Keys.Order(StringComparer.Ordinal), copied.Cultures.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(content.Races.Keys.Order(StringComparer.Ordinal), copied.Races.Keys.Order(StringComparer.Ordinal));
         Assert.All(content.Faiths.Values, faith => Assert.All(content.Cultures.Values, culture => Assert.Equal(content.RacesFor(faith, culture), copied.RacesFor(faith, culture))));
+        Assert.Equal(Offers.Lines(content), Offers.Lines(copied));
 
         string With(string field) => string.Join(", ", records.Where(record => record.TryGetProperty(field, out _)).Select(record => record.GetRawText()));
     }
@@ -415,7 +416,7 @@ public sealed class RacesByCultureTests : IDisposable
     {
         GameContent content = Marsh();
         string[][] lines = [.. Offers.Lines(content).Select(line => line.Split('\t'))];
-        Assert.Equal(["culture", "faith", "race", "unit", "role", "figures", "health", "armour", "shoots", "speed", "speedWithCustoms", "march"], lines[0]);
+        Assert.Equal(["culture", "faith", "race", "unit", "role", "figures", "health", "armour", "shoots", "speed", "speedWithCustoms", "march", "naturalArmour"], lines[0]);
         Assert.All(lines, line => Assert.Equal(lines[0].Length, line.Length));
         int types = content.Units.Values.Count(unit => unit is { Conventional: true, Race: Human });
         Assert.Equal(
@@ -424,7 +425,7 @@ public sealed class RacesByCultureTests : IDisposable
 
         UnitDef rider = content.Units[$"{Stilt}-heavy-cavalry"];
         Assert.Equal(
-            [Delta, Earth, Stilt, rider.Id, "Cavalry", "2", $"{rider.Health}", $"{rider.Armour}", "no", $"{rider.Speed}", $"{rider.Speed}", $"{rider.March}"],
+            [Delta, Earth, Stilt, rider.Id, "Cavalry", "2", $"{rider.Health}", $"{rider.Armour}", "no", $"{rider.Speed}", $"{rider.Speed}", "1020", "0"],
             lines.Single(line => line[0] == Delta && line[1] == Earth && line[3] == rider.Id));
         Assert.DoesNotContain(lines, line => line[2] == Stilt && (line[0] != Delta || content.Faiths[line[1]].Elements.Contains(Fire)));
 

@@ -98,6 +98,8 @@ public sealed record RaceDef(
         People = OwnOf(type)?.People,
         Figures = OwnOf(type)?.Figures ?? type.Figures,
         Health = FixedMath.ApplyBasisPoints(type.Health, traits.Health),
+        Armour = FixedMath.ApplyBasisPoints(type.Armour, traits.Armour) + traits.NaturalArmour,
+        NaturalArmour = traits.NaturalArmour,
         Melee = type.Melee with
         {
             Attack = FixedMath.ApplyBasisPoints(type.Melee.Attack, traits.Blow),
@@ -113,6 +115,8 @@ public sealed record RaceDef(
         Speed = FixedMath.ApplyBasisPoints(type.Speed, traits.Speed),
         Radius = FixedMath.ApplyBasisPoints(type.Radius, traits.Radius),
         Mass = FixedMath.ApplyBasisPoints(type.Mass, traits.Mass),
+        March = FixedMath.ApplyBasisPoints(type.March, traits.March),
+        Charge = type.Charge is not { } charge ? null : charge with { Impact = FixedMath.ApplyBasisPoints(charge.Impact, traits.Impact) },
         Look = LookOf(type),
     };
 
@@ -154,8 +158,9 @@ public sealed record RaceDef(
 
     private RaceTypeDef? OwnOf(UnitDef type) => Types?.FirstOrDefault(own => own.Type == type.Id);
 
-    /// <summary>The general traits, but for whatever this type has of its own.</summary>
-    private RaceTraits? TraitsFor(UnitDef type) => Traits is not { } traits || OwnOf(type) is not { } own ? Traits : traits with
+    /// <summary>The general traits, but for whatever this type has of its own. Null for the race that has none.</summary>
+    /// <param name="type">As it is in the unit files.</param>
+    public RaceTraits? TraitsFor(UnitDef type) => Traits is not { } traits || OwnOf(type) is not { } own ? Traits : traits with
     {
         Adjective = own.Adjective ?? traits.Adjective,
         Health = own.Health ?? traits.Health,
@@ -170,12 +175,17 @@ public sealed record RaceDef(
         Reach = own.Reach ?? traits.Reach,
         Size = own.Size ?? traits.Size,
         Girth = own.Girth ?? traits.Girth,
+        March = own.March ?? traits.March,
+        Armour = own.Armour ?? traits.Armour,
+        Impact = own.Impact ?? traits.Impact,
+        NaturalArmour = own.NaturalArmour ?? traits.NaturalArmour,
     };
 }
 
 /// <summary>
 /// How the conventional troops of a race differ, in basis points of the usual numbers. At the same price they are about as
-/// strong as those of every other race. Nothing here changes armour, defence or offence: they are the same for all.
+/// strong as those of every other race. Nothing here changes defence or offence: they are the same for all. In the open set armour
+/// is, too.
 /// </summary>
 /// <param name="Adjective">Goes in front of the name of a unit.</param>
 /// <param name="Blow">Damage of one hit in melee.</param>
@@ -188,10 +198,21 @@ public sealed record RaceDef(
 /// <param name="Mass">Weight of a figure, and so the force of its blows and how firmly it stands.</param>
 /// <param name="Radius">How much room a figure takes.</param>
 /// <param name="Reach">How far its blows reach. Shots have their own range.</param>
+/// <param name="March">How far a squad goes in a turn on the world map.</param>
+/// <param name="Armour">What they wear. A type without any still has none.</param>
+/// <param name="Impact">Damage of a charge. It says nothing about those who do not ride others down.</param>
+/// <param name="NaturalArmour">
+/// The only number here that is no share: points of armour that everybody has by nature, on top of what they wear. In battle both
+/// are one armour.
+/// </param>
 public sealed record RaceTraits(
     string Adjective, int Health, int Blow, int Interval, int Shot, int Range, int Accuracy, int Size = FixedMath.Whole, int Girth = FixedMath.Whole, bool Beard = false,
     string? Hair = null, bool Ears = false, bool LongHair = false, string? Skin = null, int Mass = FixedMath.Whole, int Speed = FixedMath.Whole, int Radius = FixedMath.Whole,
-    int Reach = FixedMath.Whole);
+    int Reach = FixedMath.Whole, int March = FixedMath.Whole, int Armour = FixedMath.Whole, int Impact = FixedMath.Whole, int NaturalArmour = 0)
+{
+    /// <summary>More than this nobody has by nature. The rest up to <see cref="Balance.Combat.MostArmour"/> is for what they wear and find.</summary>
+    public const int MostNaturalArmour = 50;
+}
 
 /// <summary>Who a player is: a faith, a culture and three picks of a race. It never changes during a campaign.</summary>
 /// <param name="Color">Colour on the map and in battles as RRGGBB.</param>

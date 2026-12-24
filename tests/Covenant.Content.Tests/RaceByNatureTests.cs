@@ -1,0 +1,221 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+using Covenant.Core.World;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>What the troops of a race have by nature: how far they march, how hard they charge, and what their skin is good for. See docs/design/factions.md.</summary>
+public sealed class RaceByNatureTests : IDisposable
+{
+    private const string Light = "base:light-infantry";
+    private const string Heavy = "base:heavy-infantry";
+    private const string Archer = "base:archer";
+    private const string Riders = "base:heavy-cavalry";
+    private const string Captain = "base:captain";
+    private const string Mud = MarshPack.Mudfolk;
+    private const string Stilt = MarshPack.Stiltfolk;
+    private const string Bell = MarshPack.Bellfolk;
+
+    private static readonly GameContent Base = ContentLoader.Load(Folders.BaseContent);
+    private static readonly GridPoint Camp = new(8, 4);
+
+    private readonly string _folder = Directory.CreateTempSubdirectory("covenant-tests-").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    /// <summary>For a whole race and for a single type alike, and for every one of the nine types.</summary>
+    [Fact]
+    public void Each_number_changes_what_it_names_and_nothing_else()
+    {
+        RaceDef bell = Marsh().Races[Bell];
+        RaceTraits traits = bell.Traits! with { Armour = FixedMath.Whole };
+        RaceDef plain = bell with { Traits = traits };
+        Assert.Equal((FixedMath.Whole, FixedMath.Whole, 0), (traits.March, traits.Impact, traits.NaturalArmour));
+        foreach (UnitDef type in Types)
+        {
+            UnitDef usual = plain.VersionOf(type);
+            Assert.Equal((type.March, type.Armour, type.Charge, 0), (usual.March, usual.Armour, usual.Charge, usual.NaturalArmour));
+            Assert.All(Versions(march: 12000), version => Assert.Equal(usual with { March = type.March * 12 / 10 }, version));
+            Assert.All(Versions(armour: 5000), version => Assert.Equal(usual with { Armour = type.Armour / 2 }, version));
+            Assert.All(Versions(armour: 0), version => Assert.Equal(usual with { Armour = 0 }, version));
+            Assert.All(Versions(impact: 15000), version => Assert.Equal(usual with { Charge = type.Charge is { } charge ? charge with { Impact = charge.Impact * 3 / 2 } : null }, version));
+
+            // Points help whoever wears nothing, too, and a share never touches them.
+            Assert.All(Versions(points: 12), version => Assert.Equal((type.Armour + 12, 12), (version.Armour, version.NaturalArmour)));
+            Assert.All(Versions(armour: 5000, points: 12), version => Assert.Equal((usual with { Armour = (type.Armour / 2) + 12 }).ToString(), version.ToString().Replace("NaturalArmour = 12", "NaturalArmour = 0", StringComparison.Ordinal)));
+
+            UnitDef[] Versions(int? march = null, int? armour = null, int? impact = null, int? points = null) =>
+            [
+                (plain with
+                {
+                    Traits = traits with
+                    {
+                        March = march ?? FixedMath.Whole, Armour = armour ?? FixedMath.Whole, Impact = impact ?? FixedMath.Whole, NaturalArmour = points ?? 0,
+                    },
+                }).VersionOf(type),
+                (plain with { Types = [new RaceTypeDef(type.Id, March: march, Armour: armour, Impact: impact, NaturalArmour: points)] }).VersionOf(type),
+            ];
+        }
+    }
+
+    /// <summary>What a type says takes the place of what the race says, and is no share of that.</summary>
+    [Fact]
+    public void The_people_of_the_example_have_what_the_page_says()
+    {
+        GameContent content = Marsh();
+        UnitDef mud = content.Units[$"{Mud}-light-infantry"];
+        Assert.Equal((17, 12), (mud.Armour, mud.NaturalArmour));
+        Assert.All(Types.Where(type => type.Id != Light), type => Assert.Equal((type.Armour, 0), (Version(Mud, type).Armour, Version(Mud, type).NaturalArmour)));
+        Assert.All(Types, type => Assert.Equal((type.March * 12 / 10, type.Armour), (Version(Stilt, type).March, Version(Stilt, type).Armour)));
+        Assert.All(Types, type => Assert.Equal((type.March, type.Armour * 12 / 10), (Version(Bell, type).March, Version(Bell, type).Armour)));
+        Assert.All(
+            Types.Where(type => type.Charge is not null),
+            type => Assert.Equal(type.Charge!.Impact * (type.Id == Riders ? 15 : 10) / 10, Version(Stilt, type).Charge!.Impact));
+
+        // Two of the riders of the Stilters hit with their charge like three usual ones.
+        UnitDef rider = Version(Stilt, content.Units[Riders]);
+        Assert.Equal(content.Units[Riders].Charge!.Impact * content.Units[Riders].Figures, rider.Charge!.Impact * rider.Figures);
+
+        // The open set has nothing of all this, with the pack or without it.
+        Assert.All(Base.Units.Values, unit => Assert.Equal((unit.Armour, unit.March, unit.Charge, 0), Numbers(content.Units[unit.Id])));
+        Assert.All(Base.Races.Values.Select(race => race.Traits).OfType<RaceTraits>(), traits =>
+            Assert.Equal((FixedMath.Whole, FixedMath.Whole, FixedMath.Whole, 0), (traits.March, traits.Armour, traits.Impact, traits.NaturalArmour)));
+
+        UnitDef Version(string race, UnitDef type) => content.Units[content.Races[race].VersionOf(type.Id)];
+
+        static (int, int, ChargeDef?, int) Numbers(UnitDef unit) => (unit.Armour, unit.March, unit.Charge, unit.NaturalArmour);
+    }
+
+    /// <summary>An army goes only as far as its slowest squad, whoever they are, and Logistics adds its points and no share.</summary>
+    [Fact]
+    public void A_race_marches_farther_on_the_map_as_long_as_nobody_else_is_with_it()
+    {
+        GameContent content = Marsh();
+        int usual = content.Units[Heavy].March;
+        int farther = usual * 12 / 10;
+        Assert.Equal(farther, Rested([$"{Stilt}-heavy-infantry", $"{Stilt}-light-infantry"]));
+        Assert.Equal(farther, Rested([Light, $"{Stilt}-heavy-infantry"]));
+        Assert.Equal(usual, Rested([$"{Stilt}-heavy-infantry", $"{Stilt}-light-infantry", Heavy]));
+        Assert.Equal(farther, Rested([Captain, $"{Stilt}-heavy-infantry"]));
+        Assert.Equal(farther + 50, Rested([Captain, $"{Stilt}-heavy-infantry"], "base:logistics"));
+        Assert.Equal(usual + 50, Rested([Captain, $"{Stilt}-heavy-infantry", Heavy], "base:logistics"));
+
+        // How far they get after a night, as the rules count it and as every squad has it.
+        int Rested(string[] army, string skill = "base:protection")
+        {
+            Campaign campaign = CampaignTests.Duel([.. army.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:goblin")], distance: 20).StartCampaign(content, 1, humanStart: 0);
+            IReadOnlyList<Squad> squads = campaign.State.Armies[0].Squads;
+            if (army[0] == Captain)
+            {
+                squads[0].Specialization = skill;
+            }
+
+            CampaignTests.PlayRound(campaign);
+            Assert.Equal(campaign.FullMovement(squads), CampaignView.MovementLeft(squads));
+            return campaign.FullMovement(squads);
+        }
+    }
+
+    /// <summary>It is one armour: a shield, better work and spells change it like that of everybody, and it ends where all armour ends.</summary>
+    [Fact]
+    public void Natural_armour_adds_to_everything_else()
+    {
+        GameContent content = Marsh(MarshPack.Mudlings.Replace("\"mass\": 7000", "\"mass\": 7000, \"naturalArmour\": 12", StringComparison.Ordinal));
+        UnitDef heavy = content.Units[$"{Mud}-heavy-infantry"];
+        SquadChange shield = content.Rules.Equipment.Shield!;
+        SquadChange step = content.Rules.Equipment.Step!;
+        Assert.Equal(72, ArmourOf(heavy));
+        Assert.Equal(92, ArmourOf(heavy, shield));
+        Assert.Equal(100, ArmourOf(heavy, shield, step, step, step));
+        Assert.Equal(22, ArmourOf(heavy, new SquadChange(Armour: -50)));
+        UnitDef bare = (content.Races[Mud] with { Types = [new RaceTypeDef(Archer, NaturalArmour: 12)] }).VersionOf(content.Units[Archer]);
+        Assert.Equal((12, 12), (bare.Armour, bare.NaturalArmour));
+        Assert.Equal(-38, ArmourOf(bare, new SquadChange(Armour: -50)));
+
+        // The same on the way from the map into a battle, where everybody sees it: whoever fights, and whoever weighs them.
+        (int armour, int strength) = OnTheMap(content);
+        (int usual, int less) = OnTheMap(Marsh());
+        Assert.Equal((usual + 12, true), (armour, strength > less));
+
+        int ArmourOf(UnitDef unit, params SquadChange[] changes) =>
+            new Battle(content.Rules, ArenaFactory.Create(new Rng(1)), Duels.Setups([unit], changesOf: _ => changes), Duels.Setups([content.Units[Light]]), new Rng(1)).Squads[0].Armour;
+
+        static (int Armour, int Strength) OnTheMap(GameContent content)
+        {
+            Campaign campaign = CampaignTests.Duel([new SquadSpec($"{Mud}-heavy-infantry")], [new SquadSpec("base:goblin")], distance: 4).StartCampaign(content, 1, humanStart: 0);
+            Army army = campaign.State.Armies[0];
+            Battle battle = campaign.EncounterAt(Camp, army.Squads, army.Owner).Begin(seed: 1, number: 0);
+            return (battle.Squads.Single(squad => squad.SquadId == army.Squads[0].Id).Armour, campaign.StrengthOf(army.Squads));
+        }
+    }
+
+    /// <summary>The words on a card are about what somebody wears, not about their skin.</summary>
+    [Fact]
+    public void Hard_skin_is_no_heavy_armour()
+    {
+        RaceDef bell = Marsh().Races[Bell];
+        UnitDef riders = Base.Units[Riders];
+        Assert.Contains(UnitTrait.HeavyArmour, Base.TraitsOf(Of(share: FixedMath.Whole, points: 0)));
+        Assert.Contains(UnitTrait.HeavyArmour, Base.TraitsOf(Of(share: FixedMath.Whole, points: 30)));
+        Assert.DoesNotContain(UnitTrait.HeavyArmour, Base.TraitsOf(Of(share: 5000, points: 28)));
+
+        UnitDef Of(int share, int points) => (bell with { Types = [new RaceTypeDef(Riders, Armour: share, NaturalArmour: points)] }).VersionOf(riders);
+    }
+
+    [Theory]
+    [InlineData("\"march\": 12000", "\"march\": 4999", "marsh:stiltfolk: march is 4999, outside 5000 to 20000.")]
+    [InlineData("\"march\": 12000", "\"march\": 20001", "marsh:stiltfolk: march is 20001, outside 5000 to 20000.")]
+    [InlineData("\"march\": 12000", "\"impact\": 20001", "marsh:stiltfolk: impact is 20001, outside 5000 to 20000.")]
+    [InlineData("\"march\": 12000", "\"armour\": -1", "marsh:stiltfolk: armour is -1, outside 0 to 20000.")]
+    [InlineData("\"march\": 12000", "\"armour\": 20001", "marsh:stiltfolk: armour is 20001, outside 0 to 20000.")]
+    [InlineData("\"march\": 12000", "\"naturalArmour\": 51", "marsh:stiltfolk: naturalArmour is 51, outside 0 to 50.")]
+    [InlineData("\"march\": 12000", "\"naturalArmour\": -1", "marsh:stiltfolk: naturalArmour is -1, outside 0 to 50.")]
+    [InlineData("\"impact\": 15000", "\"impact\": 4999", "impact is 4999, outside 5000 to 20000.")]
+    [InlineData("\"impact\": 15000", "\"march\": 20001", "march is 20001, outside 5000 to 20000.")]
+    [InlineData("\"impact\": 15000", "\"armour\": 20001", "armour is 20001, outside 0 to 20000.")]
+    [InlineData("\"impact\": 15000", "\"naturalArmour\": 51", "naturalArmour is 51, outside 0 to 50.")]
+
+    // Whatever comes to more than all of it would help nobody.
+    [InlineData("\"impact\": 15000", "\"armour\": 20000", "marsh:stiltfolk-heavy-cavalry: armour is 110, outside 0 to 100.")]
+    [InlineData("\"impact\": 15000", "\"naturalArmour\": 46", "marsh:stiltfolk-heavy-cavalry: armour is 101, outside 0 to 100.")]
+    [InlineData("\"march\": 12000", "\"naturalArmour\": 41", "marsh:stiltfolk-heavy-infantry: armour is 101, outside 0 to 100.")]
+    [InlineData("\"march\": 12000", "\"armour\": 0, \"naturalArmour\": 50", null)]
+    [InlineData("\"impact\": 15000", "\"naturalArmour\": 45", null)]
+    public void Mistakes_are_named(string right, string wrong, string? expected)
+    {
+        Assert.Contains(right, MarshPack.Stilters, StringComparison.Ordinal);
+        string stilters = MarshPack.Stilters.Replace(right, wrong, StringComparison.Ordinal);
+        if (expected is null)
+        {
+            Assert.NotNull(Marsh(stilters));
+            return;
+        }
+
+        Assert.Contains(expected, Assert.Throws<ContentException>(() => Marsh(stilters)).Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>It belongs to races. Whoever writes it in the record of a unit reads that it is no field there, instead of wondering why nothing happens.</summary>
+    [Fact]
+    public void No_unit_has_it_in_its_own_record()
+    {
+        Directory.CreateDirectory(Path.Combine(_folder, "units"));
+        File.WriteAllText(Path.Combine(_folder, "units", "marsh.json"), """[{ "id": "marsh:heron", "like": "base:wolf", "naturalArmour": 12 }]""");
+        Assert.Contains("'naturalArmour'", Assert.Throws<ContentException>(() => Marsh()).Message, StringComparison.Ordinal);
+        File.WriteAllText(Path.Combine(_folder, "units", "marsh.json"), """[{ "id": "marsh:heron", "like": "base:wolf", "armour": 12 }]""");
+        Assert.Equal((12, 0), (Marsh().Units["marsh:heron"].Armour, Marsh().Units["marsh:heron"].NaturalArmour));
+    }
+
+    private static IEnumerable<UnitDef> Types => Base.Units.Values.Where(unit => unit is { Conventional: true, Race: "base:human" });
+
+    /// <summary>The pack with all four peoples, or with another version of one of them.</summary>
+    private GameContent Marsh(string? changed = null)
+    {
+        string[] races = [MarshPack.Reedlings, MarshPack.Mudlings, MarshPack.Stilters, MarshPack.Bellfounders];
+        return MarshPack.Load(_folder, string.Join(", ", races.Select(race => changed is not null && Id(race) == Id(changed) ? changed : race)), cultures: MarshPack.Cultures);
+
+        static string Id(string race) => race.Split('"')[3];
+    }
+}

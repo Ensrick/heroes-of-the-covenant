@@ -40,18 +40,18 @@ internal sealed partial class SmokeTest
             "id": "marsh:mudfolk", "name": "Mudling",
             "branch": { "of": "base:human", "elements": ["base:water"], "beside": ["base:life"] },
             "traits": { "adjective": "Mud", "health": 10000, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "skin": "7d6248" },
-            "types": [{ "type": "base:light-infantry", "figures": 2, "health": 27000, "blow": 28000, "mass": 30000, "radius": 14000, "size": 15000 }]
+            "types": [{ "type": "base:light-infantry", "figures": 2, "health": 27000, "blow": 28000, "mass": 30000, "radius": 14000, "size": 15000, "naturalArmour": 12 }]
           },
           {
             "id": "marsh:stiltfolk", "name": "Stilter",
             "branch": { "of": "base:dwarf", "cultures": ["marsh:delta"], "except": { "elements": ["base:fire"] } },
-            "traits": { "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000 },
-            "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500 }]
+            "traits": { "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "march": 12000 },
+            "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 }]
           },
           {
             "id": "marsh:bellfolk", "name": "Bellfounder",
             "branch": { "of": "base:elf", "cultures": ["marsh:belltowers", "base:norse"], "except": { "elements": ["base:water"] } },
-            "traits": { "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000, "accuracy": 10000 }
+            "traits": { "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000, "accuracy": 10000, "armour": 12000 }
           }
         ]
         """;
@@ -162,7 +162,9 @@ internal sealed partial class SmokeTest
         await Photograph($"{size}army-of-a-branch");
         await Choose("Recruit");
         await Choose("Mud troops");
-        Check(ButtonNamed("Mud Light Infantry").TooltipText.Contains("2 figures, each with ", StringComparison.Ordinal), "a type of a race has squads of its own size");
+        string mud = ButtonNamed("Mud Light Infantry").TooltipText;
+        Check(mud.Contains("2 figures, each with 3105 health and 17 armour, 12 of it by nature\n", StringComparison.Ordinal), $"a type of a race has squads of its own size, and armour by nature, not \"{mud}\"");
+        Check(!ButtonNamed("Mud Archer").TooltipText.Contains("by nature", StringComparison.Ordinal), "nobody else says anything about that");
         await Photograph($"{size}recruit-a-branch");
         await Choose("Back");
         GameSession.ContentFolder = own;
@@ -223,6 +225,19 @@ internal sealed partial class SmokeTest
         CheckRaces(row: 0, ["Elf", "Human", "Mudling", "Reedling", "Stilter"], ["Stilter", "Reedling", "Mudling"]);
         await NextFrames();
         await OpenTheRaces($"{size}five-races-of-a-culture");
+
+        // Below everything else the window says what is special about the troops of each of them.
+        Label about = Summary().GetChildren().OfType<Label>().First();
+        string[] lines = about.Text.Split('\n')[^2..];
+        Check(
+            lines.SequenceEqual(
+                [
+                    "Stilter troops march 20% farther on the map. An army goes only as far as its slowest squad.",
+                    "Mud troops have up to 12 armour by nature, on top of what they wear.",
+                ]),
+            $"one reads what they have by nature, not \"{string.Join(" / ", lines)}\"");
+        await ScrollTo(about);
+        await Photograph($"{size}nature-of-a-race");
     }
 
     /// <summary>The form in the editor has the same lists.</summary>

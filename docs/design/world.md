@@ -309,7 +309,8 @@ The numbers are in `lord` of `content/base/rules.json`.
 
 - Heroes have secondary skills, and a specialization of their own. They help in battle or on the way. Examples are
   faster marches, better scouting, or archery.
-- Endurance decides how far someone can march in a turn. That is not built yet.
+- Endurance decides how far someone can march in a turn. That is not built yet. What is built is something else: in a
+  pack the troops of a race can [march farther](factions.md#race) than others.
 
 **Provisional**: which skills there are, and how a hero learns them
 
@@ -345,7 +346,8 @@ much each is worth is told under [Balance](balance.md#skills).
 
 **Open**
 
-- How endurance goes together with the rule that the slowest squad sets the pace, and with Logistics.
+- How the endurance of heroes goes together with the rule that the slowest squad sets the pace, and with Logistics. For
+  a race that marches farther nothing about both is different.
 - If you should see the specialization of a champion before you hire them.
 - If all six skills stay, what they are called, and if there should be more, like one for mana.
 

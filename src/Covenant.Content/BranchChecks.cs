@@ -79,17 +79,28 @@ internal static class BranchChecks
         (string Name, int? Value)[] others =
         [
             ("interval", own.Interval), ("range", own.Range), ("accuracy", own.Accuracy), ("speed", own.Speed), ("radius", own.Radius), ("reach", own.Reach),
-            ("size", own.Size), ("girth", own.Girth),
+            ("size", own.Size), ("girth", own.Girth), ("march", own.March), ("impact", own.Impact),
         ];
         return
         [
             .. ContentChecks.InRange(id, "figures", own.Figures ?? 1, 1, UnitDef.MaximumFigures),
             .. strength.SelectMany(part => ContentChecks.InRange(id, part.Name, part.Value ?? FixedMath.Whole, FixedMath.Whole / MostTimes, MostTimes * FixedMath.Whole)),
             .. others.SelectMany(part => ContentChecks.InRange(id, part.Name, part.Value ?? FixedMath.Whole, FixedMath.Whole / 2, 2 * FixedMath.Whole)),
+            .. CheckArmour(id, own.Armour, own.NaturalArmour),
             .. CheckWord(id, "people", own.People),
             .. CheckWord(id, "adjective", own.Adjective),
         ];
     }
+
+    /// <summary>
+    /// What a race, or one of its types, says about armour. Somebody can go without what others wear, so the share begins at nothing.
+    /// How much a unit has in the end is checked like that of every other unit.
+    /// </summary>
+    public static IEnumerable<string> CheckArmour(string id, int? share, int? points) =>
+    [
+        .. ContentChecks.InRange(id, "armour", share ?? FixedMath.Whole, 0, 2 * FixedMath.Whole),
+        .. ContentChecks.InRange(id, "naturalArmour", points ?? 0, 0, RaceTraits.MostNaturalArmour),
+    ];
 
     private static IEnumerable<string> CheckKinds(RaceDef race, GameContent content)
     {

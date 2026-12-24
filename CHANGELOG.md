@@ -541,3 +541,6 @@ and maps carry their own format versions.
   the explanation of the list of cultures names the races of each. A game that runs already keeps its races, even if a
   pack changes later where they stand in. `covenant offers` lists whom every faith and culture can recruit, with numbers.
   The open set has no such race.
+- For packs: a race can march farther or less far on the map, charge harder or softer, and wear more or less armour. It
+  can have armour by nature, too, on top of what it wears. All of it holds for the whole race or for single types of
+  troops. Cards and the text about a faction tell the player. The open set has no such race.

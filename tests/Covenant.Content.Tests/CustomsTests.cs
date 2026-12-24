@@ -105,7 +105,7 @@ public sealed class CustomsTests : IDisposable
         Assert.All(Open.Cultures.Values.SelectMany(culture => culture.Customs!), custom => Assert.All(Numbers(custom.Change), number => Assert.InRange(number, -1000, 1000)));
     }
 
-    /// <summary>It has been decided that armour is the same for all races, so no pick changes it.</summary>
+    /// <summary>It has been decided that armour is the same for all races of the open set, so no pick changes it. A pack can do otherwise.</summary>
     [Fact]
     public void Every_race_of_the_open_set_gets_better_with_a_second_pick_and_again_with_a_third_but_its_armour_stays()
     {
