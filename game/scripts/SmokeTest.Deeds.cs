@@ -81,6 +81,7 @@ internal sealed partial class SmokeTest
         await StealFromALair(session, army, pictures);
         await LiveInADamagedTown(session, pictures);
         await HearOfThieves(session, pictures);
+        await LeadQuietlyAndHeal(pictures);
 
         void ComeAgain(Site site, bool isCaught)
         {
@@ -199,6 +200,40 @@ internal sealed partial class SmokeTest
                 await Choose(folded);
             }
         }
+    }
+
+    /// <summary>What champions do for their army by themselves: others see it later, and the wounded are better on the next morning.</summary>
+    private async Task LeadQuietlyAndHeal(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        Army army = session.HumanArmies.Single();
+        Squad hurt = army.Squads[1];
+        Arrange(session, () =>
+        {
+            army.Squads.AddRange(((string[])["base:rogue", "base:mage"]).Select(unit => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1)));
+            for (int figure = 0; figure < hurt.FigureHealth.Count; figure++)
+            {
+                hurt.FigureHealth[figure] /= 4;
+            }
+        });
+        main.StartSession(session);
+        await NextFrames();
+        Control seenFrom = Find<Control>(main).Single(control => control.IsVisibleInTree() && control.TooltipText.StartsWith("Others see this army from ", StringComparison.Ordinal));
+        await RestMouseOn(seenFrom);
+        Check(seenFrom.TooltipText.Replace('\n', ' ').Contains(" A Rogue halves that. "), $"the explanation says who leads the army so quietly, not \"{seenFrom.TooltipText}\"");
+        CheckAllOfItIsSeen("how far others see the army");
+        await Photograph($"{pictures}quiet-march");
+
+        Squad mage = army.Squads[^1];
+        int healing = session.Truth.TendingOf(mage);
+        SquadCard card = main.Squads.Last();
+        Check(healing > 0 && card.TooltipText.Replace('\n', ' ').Contains($"Heals {EffectText.Gold(healing)} health in this army when your next turn begins, if {mage.Mana} mana are left."), $"the card of a mage says how much they will heal, not \"{card.TooltipText}\"");
+        await PutTheMouseAway();
+        await Photograph($"{pictures}wounded");
+        int before = hurt.FigureHealth.Sum();
+        await RestAndEndTurn(session);
+        Check(hurt.FigureHealth.Sum() - before >= Math.Min(healing, before * 3), $"the wounded are better, from {before} to {hurt.FigureHealth.Sum()}");
+        await Photograph($"{pictures}tended");
     }
 
     /// <summary>The dice belong to the champion, so it takes only a few to find one who has luck in all these turns, or in none.</summary>
