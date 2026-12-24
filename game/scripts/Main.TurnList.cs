@@ -19,6 +19,9 @@ public partial class Main
         /// <summary>The same in whole sentences, if they say more than there is room for in the list.</summary>
         public string? Whole { get; init; }
 
+        /// <summary>What the player can do about it. Only the explanation has room for that.</summary>
+        public string Advice { get; init; } = string.Empty;
+
         /// <summary>All of it, for the line at the top.</summary>
         public string Sentence => Whole ?? (Detail.Length == 0 ? Text : $"{Text}, {Detail}.");
     }
@@ -41,7 +44,7 @@ public partial class Main
     private IEnumerable<TurnRow> Told() => _told.Select(news => new TurnRow(
         TurnRowKind.News,
         news.Text,
-        news.Whole ?? string.Empty,
+        string.Join('\n', ((string[])[news.Whole ?? string.Empty, news.Advice]).Where(part => part.Length > 0)),
         news.Place is { } place ? () => _world.Show(place) : null,
         () =>
         {

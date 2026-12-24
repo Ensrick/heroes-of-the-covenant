@@ -79,6 +79,6 @@ public partial class Main
     {
         string who = $"{EffectText.One(_session.Content.Units[done.Unit])} of {_session.NameOf(done.Player)}";
         (string text, string detail, string whole) = DeedText.News(done, _session.Content.Abilities[done.Ability].Deed!.Value, who, site.Name, _session.Content.Rules.Deeds!);
-        return new News(text, site.Position, detail) { Whole = whole };
+        return new News(text, site.Position, detail) { Whole = whole, Advice = DeedText.WhatHelps(_session.Content.Rules.Deeds!) };
     }
 }

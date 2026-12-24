@@ -65,7 +65,7 @@ internal static class AbilityText
             (ability.Spared > 0, $"{during}{all} take {ability.Spared / 100}% less damage from shots and spells."),
             (ability.Sweep is not null, $"Every blow hits up to {ability.Sweep?.Targets} enemies in front, all but the first for {ability.Sweep?.Share / 100}% of the damage."),
             (ability.Force is not null, $"Blows have {EffectText.Number((ability.Force ?? 0) / (float)FixedMath.Whole)} times the force."),
-            (ability.Hide is not null, $"No enemy sees them for {Seconds(ability.DurationMs)} at most, so nobody can attack them, shoot at them or cast on them. A blow of their own ends it, and so does every wound."),
+            (ability.Hide is not null, $"No enemy sees them for {Seconds(ability.DurationMs)} at most, so nobody can attack them, shoot at them or cast on them. They strike only at the squad that they are told to attack. A blow of their own ends it, and so does every wound."),
             (hide.StrikesHardMs > 0, $"That blow and all others within {Seconds(hide.StrikesHardMs)} are critical, for {EffectText.Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage."),
             (hide.Clear > 0 || hide.UnhurtMs > 0, $"Only while no enemy is within {EffectText.Tenths(hide.Clear)} tiles and nobody has hurt them for {Seconds(hide.UnhurtMs)}."),
             (ability.Quiet > 0, $"Others see the army of the champion from {Part(ability.Quiet)} as far, but always from {EffectText.Away(CampaignView.SmallestVisibility)}."),

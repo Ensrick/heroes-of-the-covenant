@@ -184,7 +184,7 @@ internal sealed partial class SmokeTest
             await RestAndEndTurn(session);
             whole = $"{whole} Everybody is on watch for {watch} turns.";
             Check(main.Message.Contains(whole, StringComparison.Ordinal), $"the top line says \"{whole}\", not \"{main.Message}\"");
-            Check(main.TurnList.Rows.Any(row => row.Text == news && row.Detail == detail && row.Hint == whole), $"the list says \"{news}\", not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
+            Check(main.TurnList.Rows.Any(row => row.Text == news && row.Detail == detail && row.Hint == $"{whole}\n{DeedText.WhatHelps(session.Content.Rules.Deeds!)}"), $"the list says \"{news}\", not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
             await LookAt(village);
 
             // Beside large text the list is folded away.
@@ -195,6 +195,10 @@ internal sealed partial class SmokeTest
             }
 
             await Photograph($"{pictures}{picture}");
+            await RestMouseOn(Find<Button>(main.TurnList).Single(button => button.IsVisibleInTree() && button.Text == news));
+            CheckAllOfItIsSeen(news);
+            await Photograph($"{pictures}{picture}-explained");
+            await PutTheMouseAway();
             if (folded is not null)
             {
                 await Choose(folded);

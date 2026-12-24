@@ -50,7 +50,7 @@ internal static class DeedText
     /// <summary>The same in whole sentences, for the mouse.</summary>
     public static string Explain(DeedOffer offer, DeedRules rules) =>
         offer.Ability.Deed == DeedKind.Sabotage ? $"For {Turns(rules.SabotagedTurns)} {offer.Site.Name} makes nothing but food, nobody joins there and nothing is built."
-        : offer.Gold is not null ? $"That is what the place itself makes in {Turns(rules.StolenTurns)}. Its owner loses it, as far as they have it."
+        : offer.Gold is not null ? $"That is what the place itself makes in {Turns(rules.StolenTurns)}, with goods at one gold each. Its owner loses it, as far as they have it."
         : "Nobody can see from outside how much that is. The rest stays there for whoever fights for it.";
 
     /// <summary>What the player hears at once of what a champion of theirs has done.</summary>
@@ -72,6 +72,13 @@ internal static class DeedText
             : done.Lost > 0 ? ($"Stolen from {place}", $"{EffectText.Gold(done.Lost)} gold, {onWatch}", $"Somebody has stolen {EffectText.Gold(done.Lost)} gold at {place}. {watch}")
             : ($"Thief at {place}", $"you had no gold, {onWatch}", $"A thief came to {place}, but you had no gold. {watch}");
     }
+
+    /// <summary>
+    /// What the owner of a place can do about it now. Whoever has done something there cannot walk on in that turn, so they are still
+    /// close when the owner reads this, whether anybody caught them or not.
+    /// </summary>
+    public static string WhatHelps(DeedRules rules) =>
+        $"Whoever did it cannot walk on before their next turn, and is still within {EffectText.Distance(rules.Reach)} of it. Guards who are hard to see make it harder the next time.";
 
     /// <summary>What a deed has left at a place, one line each.</summary>
     /// <param name="isOld">Whether the player remembers the place from an earlier turn.</param>
@@ -116,7 +123,7 @@ internal static class DeedText
 
     /// <summary>What an ability of this kind does, in whole sentences.</summary>
     public static string Describe(DeedKind deed, DeedRules rules) =>
-        (deed == DeedKind.Steal ? $"Takes the gold that a place of a rival makes in {Turns(rules.StolenTurns)}, or {AbilityText.Part(rules.LairShare)} of the gold in a lair."
+        (deed == DeedKind.Steal ? $"Takes what a place of a rival makes in {Turns(rules.StolenTurns)}, in gold, or {AbilityText.Part(rules.LairShare)} of the gold in a lair."
             : $"For {Turns(rules.SabotagedTurns)} a place of a rival makes nothing but food, and nobody joins or builds there.")
         + $" Within {EffectText.Distance(rules.Reach)} of it, with {EffectText.Distance(rules.Movement)} of the march left.";
 
