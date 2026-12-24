@@ -71,6 +71,12 @@ public partial class Main
             yield return leader;
         }
 
+        // With the gold for it, it is among what there is to do in this turn.
+        if (WayToGoal() is { Kind: TurnRowKind.Goal } way)
+        {
+            yield return way;
+        }
+
         Site[] prey = [.. EasyPrey(others, out bool isCertain)];
         if (isCertain && prey.Length == 0 && Array.Find(others, site => site != capital && _world.DangerAt(site.Position) != Danger.None) is { } strong)
         {
@@ -170,7 +176,12 @@ public partial class Main
         }
 
         IReadOnlyList<BuildingDef> way = StillToBuild(first, town);
-        BuildingDef next = way[0];
+        BuildingDef next = WayText.Next(view, town, goal);
+        if (IsNextForGoal(town, next))
+        {
+            return null;
+        }
+
         string? left = ConstructionText.LeftOf(view, town, next);
         string district = _session.Content.Districts[goal.District].Name;
         return new TurnRow(

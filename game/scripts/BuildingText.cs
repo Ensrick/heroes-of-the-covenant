@@ -52,17 +52,22 @@ internal static class BuildingText
         bool WaitsForIt(BuildingDef other) => campaign.Content.LacksOf(other, []).Any(options => options.Contains(building));
     }
 
-    /// <summary>
-    /// What else has to be built before a building, like "Mages' tower and Stables or Drill ground". What one of these needs itself
-    /// goes without saying, as for every other building that extends one. Empty when nothing is missing.
-    /// </summary>
-    public static string Missing(GameContent content, IEnumerable<Lack> lacks)
+    /// <summary>What is new since these buildings stand in a town, for the news: who can join, and what can begin now. One short line each, or nothing.</summary>
+    public static string OpenedBy(PlayerView campaign, Site town, IReadOnlyCollection<BuildingDef> finished)
     {
-        IReadOnlyList<BuildingDef>[] missing = [.. lacks.Where(lack => lack.Kind == LackKind.Building).Select(lack => lack.AnyOf)];
-        return string.Join(" and ", missing.Where(options => !Array.Exists(missing, others => others.All(other => NeedsOneOf(other, options))))
-            .Select(options => string.Join(" or ", options.Select(building => building.Name))));
+        bool isForVillages = campaign.IsForVillages(town);
+        string[] joining = NamesOf(finished.Where(building => !isForVillages || !campaign.StandsElsewhere(town, building)).SelectMany(building => campaign.UnlockedBy(town, building)));
+        string[] before = [.. town.Buildings.Except(finished.Select(building => building.Id))];
+        string[] opened = [.. campaign.OffersAt(town).Where(offer => campaign.Content.LacksOf(offer, before).Count > 0).Select(offer => offer.Name)];
+        (string About, string[] Names)[] news = [(isForVillages ? "In your villages" : "Can join now", joining), ("Opens", opened)];
+        return string.Join('\n', news.Where(entry => entry.Names.Length > 0).Select(entry => InShort(entry.About, entry.Names)));
+    }
 
-        bool NeedsOneOf(BuildingDef building, IReadOnlyList<BuildingDef> options) => content.NeededFor(building, []).SkipLast(1).Intersect(options).Any();
+    /// <summary>As many names as fit in one line of the list at the left, at least one, and how many more there are.</summary>
+    private static string InShort(string about, string[] names)
+    {
+        string[] lines = [.. Enumerable.Range(0, names.Length).Select(left => $"{about}: {string.Join(", ", names[..^left])}{(left > 0 ? $" and {left} more" : string.Empty)}")];
+        return Array.Find(lines, line => line.Length <= ConstructionText.LongestLine) ?? lines[^1];
     }
 
     /// <summary>The same with all details, for its explanation. One line each.</summary>
@@ -70,6 +75,7 @@ internal static class BuildingText
     {
         // What stands already is part of the income, and what waits for another building would bring something else once that stands.
         bool isOffered = campaign.OffersAt(town).Contains(building);
+        bool isWaiting = campaign.WhyNot(town, building).Any(lack => lack.Kind == LackKind.Building);
         int change = isOffered ? campaign.GainOf(town, building).Net : 0;
         bool isForVillages = campaign.IsForVillages(town);
         string where = isForVillages ? " in your villages" : string.Empty;
@@ -88,9 +94,10 @@ internal static class BuildingText
             (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
             (known.Length > 0, $"You have its {known} already, because another town of yours has one"),
-            (building.Needs != default, $"-{EffectText.Amounts(0, building.Needs)} per turn"),
+            (building.Needs != default && !isWaiting, $"-{EffectText.Amounts(0, building.Needs)} per turn"),
             (change != 0, $"If it stood already, you would have {Math.Abs(change)} gold {(change > 0 ? "more" : "less")} per turn"),
             (isOffered, $"It costs {EffectText.Gold(building.Price)} gold now, and stands in {ConstructionText.Turns(building.Turns)}"),
+            (isWaiting, isWaiting ? WayText.Explain(campaign, town, building) : string.Empty),
         ];
         return string.Join('\n', effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
     }

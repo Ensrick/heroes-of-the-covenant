@@ -63,9 +63,9 @@ internal sealed partial class SmokeTest
         await ShowDistrictOf(tower);
         await Choose(tower.Name);
         Check(capital.UnderWay.Select(work => work.Building).SequenceEqual([yard.Id, house.Id, tower.Id]), "and a third one");
-        Check(ButtonNamed(library.Name).Disabled && WordsOf(library).StartsWith($"needs {tower.Name}\n", StringComparison.Ordinal), "what needs one of them still waits for it");
-        (BuildingDef circle, BuildingDef tamers) = (Building("summoning-circle"), Building("tamers"));
-        Check(WordsOf(tamers).StartsWith($"needs {circle.Name}\n", StringComparison.Ordinal), $"a card leaves out what the other thing that it needs waits for as well, not \"{WordsOf(tamers)}\"");
+        string waits = $"First: {tower.Name}, {tower.Turns} turns left\n";
+        Check(WordsOf(library).StartsWith(waits, StringComparison.Ordinal) && WordsOf(Building("tamers")).StartsWith(waits, StringComparison.Ordinal),
+            $"what needs one of them says how long it still waits for it, not \"{WordsOf(library)}\" and \"{WordsOf(Building("tamers"))}\"");
         Check(town.UnderWay.Select(line => line.Text).SequenceEqual([$"{yard.Name}, 1 turn left", $"{house.Name}, {house.Turns} turns left", $"{tower.Name}, {tower.Turns} turns left"]),
             $"the town lists what is under way: {string.Join(" | ", town.UnderWay.Select(line => line.Text))}");
         CheckNotesOf(town.Picture, 3);
@@ -102,7 +102,7 @@ internal sealed partial class SmokeTest
 
             Check(campaign.State.Turn == begun + building.Turns, $"{building.Name} stands on turn {begun + building.Turns}, not {campaign.State.Turn}");
             string news = $"Built: {building.Name}";
-            Check(Row(news)?.Detail == $"At {capital.Name}" && main.Message.Contains($"{news}, at {capital.Name}.", StringComparison.Ordinal), $"the news say that {building.Name} stands: \"{main.Message}\" and {Listed()}");
+            Check(Row(news)?.Detail.Split('\n')[0] == $"At {capital.Name}" && main.Message.Contains($"{news}, at {capital.Name}.", StringComparison.Ordinal), $"the news say that {building.Name} stands: \"{main.Message}\" and {Listed()}");
             await Photograph($"{pictures}built-{building.Id.Split(':')[^1]}");
             Row(news)!.Pressed!();
             await NextFrames();

@@ -22,6 +22,12 @@ public partial class Main
         /// <summary>What a click does, if there is more to see than where it happened.</summary>
         public Action? Open { get; init; }
 
+        /// <summary>The buildings that it is about, if any.</summary>
+        public IReadOnlyList<BuildingDef> Finished { get; init; } = [];
+
+        /// <summary>What is new with them, for the list. One line each.</summary>
+        public string Opened { get; init; } = string.Empty;
+
         /// <summary>All of it, for the line at the top.</summary>
         public string Sentence => Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
     }
@@ -55,7 +61,7 @@ public partial class Main
             RefreshTurnList();
         })
     {
-        Detail = news.Detail.Length == 0 ? string.Empty : Capitalized(news.Detail),
+        Detail = news.Detail.Length == 0 ? string.Empty : $"{Capitalized(news.Detail)}\n{news.Opened}".TrimEnd(),
     });
 
     /// <summary>What is being built at all places of the player, one line for each of them. Whatever stands first comes first.</summary>
@@ -77,8 +83,11 @@ public partial class Main
         BuildingDef building = _session.Content.Buildings[finished.Building];
         string where = $"at {site.Name}";
         int earlier = _news.FindIndex(news => news.Text.StartsWith(Built, StringComparison.Ordinal) && news.Detail == where);
+        BuildingDef[] all = [.. earlier < 0 ? [] : _news[earlier].Finished, building];
         News news = new($"{(earlier < 0 ? Built : $"{_news[earlier].Text},")} {building.Name}", site.Position, where)
         {
+            Finished = all,
+            Opened = BuildingText.OpenedBy(_session.View, site, all),
             Open = () =>
             {
                 OpenPlace(site);
@@ -118,7 +127,7 @@ public partial class Main
     private string StillOpen()
     {
         const int Most = 5;
-        string[] open = [.. Orders().Select(order => order.Text)];
+        string[] open = [.. Orders().Select(order => order.InOneLine)];
         return string.Join('\n', ["Still open this turn:", .. open.Length <= Most ? open : [.. open.Take(Most - 1), $"and {open.Length - Most + 1} more"]]);
     }
 
@@ -137,8 +146,16 @@ public partial class Main
 
         foreach (Site site in _session.HumanPlaces)
         {
-            // Whoever has the gold could always build one more thing somewhere. It is only worth a line where nobody builds at all.
-            if (site.UnderWay.Count == 0 && !_restful.Contains(site.Id) && CanBuildAt(site))
+            // Whoever has the gold could always build one more thing somewhere. It is only worth a line where nobody builds at all, and
+            // where the player has a goal, that one takes its place.
+            if (Goal?.Site == site.Id)
+            {
+                if (WayToGoal() is { Kind: TurnRowKind.Order } way)
+                {
+                    yield return way;
+                }
+            }
+            else if (site.UnderWay.Count == 0 && !_restful.Contains(site.Id) && CanBuildAt(site))
             {
                 yield return new TurnRow(
                     TurnRowKind.Order,

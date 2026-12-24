@@ -219,11 +219,14 @@ public partial class Main
         }
     }
 
-    /// <summary>What to build for better weapons and armour, for whoever has no smith anywhere. It is the last of all goals, because an army can do without.</summary>
+    /// <summary>
+    /// What to build for better weapons and armour, for whoever has no smith anywhere. It is the last of all goals, because an army
+    /// can do without. Whoever has a goal of their own knows already what to build.
+    /// </summary>
     private IEnumerable<TurnRow> SmithsToCome()
     {
         PlayerView view = _session.View;
-        if (_session.HumanPlaces.Any(site => view.CraftAt(site) > 0)
+        if (Goal is not null || _session.HumanPlaces.Any(site => view.CraftAt(site) > 0)
             || _session.Content.Buildings.Values.Where(building => building is { Craft: > 0, After: null }).MinBy(building => (building.Tier, building.Price)) is not { } first
 
             // Where the largest buildings fit in, the smiths can become the best.
@@ -233,7 +236,7 @@ public partial class Main
         }
 
         // Smiths can need something else first, even if they extend no other building.
-        BuildingDef next = _session.Content.NeededFor(first, town.Buildings)[0];
+        BuildingDef next = WayText.Next(view, town, first);
         yield return new TurnRow(
             TurnRowKind.Goal,
             "Better weapons and armour",

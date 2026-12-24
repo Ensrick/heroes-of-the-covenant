@@ -4,7 +4,8 @@ namespace Covenant.Game;
 
 /// <summary>
 /// The card of a building in the list of a town. Its name and price stand in one line if there is room, and what it waits for
-/// below them. Then a few small words say what it does. On the left is whom it brings, or a sign of what it gives.
+/// below them. Then a few small words say what it does. On the left is whom it brings, or a sign of what it gives. The second half
+/// of a double click does nothing: the first one can have put this card there, and nobody has read yet what it costs.
 /// </summary>
 internal sealed partial class BuildingCard : Button
 {
@@ -23,7 +24,6 @@ internal sealed partial class BuildingCard : Button
 
     private readonly ChoiceState _state;
     private readonly bool _isTooDear;
-    private readonly bool _ignoresHaste;
     private readonly string _about;
     private readonly IReadOnlyList<string> _effects;
     private readonly Control? _picture;
@@ -37,11 +37,9 @@ internal sealed partial class BuildingCard : Button
     /// <param name="state">What it costs, that it stands, or what it waits for.</param>
     /// <param name="effects">What it does, the most important first.</param>
     /// <param name="sign">What it gives, if nobody comes with it.</param>
-    /// <param name="ignoresHaste">Whether the second half of a double click does nothing, because the first one has just put this card there.</param>
-    public BuildingCard(Choice choice, string state, IReadOnlyList<string> effects, SignShape? sign, Action pressed, bool ignoresHaste = false)
+    public BuildingCard(Choice choice, string state, IReadOnlyList<string> effects, SignShape? sign, Action pressed)
     {
         _state = choice.State!.Value;
-        _ignoresHaste = ignoresHaste;
         _isTooDear = choice.IsTooDear;
         _about = state;
         _effects = effects;
@@ -55,6 +53,11 @@ internal sealed partial class BuildingCard : Button
         FocusMode = FocusModeEnum.None;
         Pressed += pressed;
         ChoiceButton.Dress(this, _state);
+        if (IsLink)
+        {
+            MouseDefaultCursorShape = CursorShape.PointingHand;
+        }
+
         _picture = choice.Person is { } person ? new Portrait(person) : sign is { } shape ? new Sign(shape) { Scale = new Vector2(SignScale, SignScale) } : null;
         if (_picture is not null)
         {
@@ -70,6 +73,9 @@ internal sealed partial class BuildingCard : Button
 
         Resized += Arrange;
     }
+
+    /// <summary>Whether something else has to be built first. A click leads there, so what it is has a line below it like every link.</summary>
+    public bool IsLink => _state == ChoiceState.Locked;
 
     /// <summary>Everything below the name, one line each.</summary>
     public string Words => string.Join('\n', _effects.Prepend(_about));
@@ -101,7 +107,7 @@ internal sealed partial class BuildingCard : Button
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (_ignoresHaste && @event is InputEventMouseButton { DoubleClick: true })
+        if (@event is InputEventMouseButton { DoubleClick: true })
         {
             AcceptEvent();
         }
@@ -128,6 +134,11 @@ internal sealed partial class BuildingCard : Button
         {
             Color color = part switch { 0 => name, 1 => _isTooDear ? ChoiceButton.TooDear : second, _ => rest };
             DrawString(font, at + new Vector2(0, font.GetAscent(size)), text, HorizontalAlignment.Left, -1, size, color);
+            if (IsLink && part == 1)
+            {
+                Vector2 begin = (at + new Vector2(0, font.GetAscent(size) + 2.5f)).Round();
+                DrawLine(begin, begin + new Vector2(WidthOf(font, text, size), 0), color with { A = 0.6f }, 1);
+            }
         }
 
         if (IsLit)
@@ -184,12 +195,15 @@ internal sealed partial class BuildingCard : Button
         else
         {
             top += font.GetHeight(usual);
-            yield return (_about, StateText, new Vector2(left, top), 1);
-            top += font.GetHeight(StateText);
+            foreach (string line in Broken(font, _about, StateText, RoomForWords()))
+            {
+                yield return (line, StateText, new Vector2(left, top), 1);
+                top += font.GetHeight(StateText);
+            }
         }
 
         top += BeforeEffects;
-        foreach (string line in _effects.SelectMany(effect => Broken(font, effect, RoomForWords())))
+        foreach (string line in _effects.SelectMany(effect => Broken(font, effect, SmallText, RoomForWords())))
         {
             yield return (line, SmallText, new Vector2(left, top), 2);
             top += font.GetHeight(SmallText);
@@ -204,8 +218,8 @@ internal sealed partial class BuildingCard : Button
     private float HeightOf(Font font)
     {
         float room = RoomForWords();
-        return font.GetHeight(GetThemeFontSize("font_size")) + (IsBesideName(font) ? 0 : font.GetHeight(StateText))
-            + BeforeEffects + (_effects.Sum(effect => Broken(font, effect, room).Count()) * font.GetHeight(SmallText));
+        return font.GetHeight(GetThemeFontSize("font_size")) + (IsBesideName(font) ? 0 : Broken(font, _about, StateText, room).Count() * font.GetHeight(StateText))
+            + BeforeEffects + (_effects.Sum(effect => Broken(font, effect, SmallText, room).Count()) * font.GetHeight(SmallText));
     }
 
     private float RoomForWords() => Size.X - GetThemeStylebox("normal").GetMargin(Side.Right) - LeftOf();
@@ -219,13 +233,13 @@ internal sealed partial class BuildingCard : Button
     }
 
     /// <summary>A line goes on in the next one where its last word does not fit any more.</summary>
-    private static IEnumerable<string> Broken(Font font, string text, float room)
+    private static IEnumerable<string> Broken(Font font, string text, int size, float room)
     {
         string line = string.Empty;
         foreach (string word in text.Split(' '))
         {
             string longer = line.Length == 0 ? word : $"{line} {word}";
-            if (line.Length > 0 && WidthOf(font, longer, SmallText) > room)
+            if (line.Length > 0 && WidthOf(font, longer, size) > room)
             {
                 yield return line;
                 line = word;

@@ -127,6 +127,9 @@ public partial class TownScreen : Control
 
     public Action<Site, BuildingDef> Build { get; set; } = null!;
 
+    /// <summary>Makes a building the goal of the player that cannot begin yet, or puts the goal away if it is that one already.</summary>
+    public Action<Site, BuildingDef> Aim { get; set; } = null!;
+
     /// <summary>Makes a town of a village.</summary>
     public Action<Site> Grow { get; set; } = null!;
 
@@ -694,34 +697,39 @@ public partial class TownScreen : Control
     private static Construction? WorkOn(Site town, BuildingDef building) => town.UnderWay.Find(work => work.Building == building.Id);
 
     private string DescribeAt(Site town, BuildingDef building) =>
-        $"{building.Name}: {StateOf(town, building)}\n{Explain(town, building)}".TrimEnd();
+        $"{building.Name}{(IsWaiting(town, building) ? "\n" : ": ")}{StateOf(town, building)}\n{Explain(town, building)}".TrimEnd();
 
     /// <summary>All that a building does. For one that is under way, also what comes back without it.</summary>
     private string Explain(Site town, BuildingDef building) => BuildingText.Explain(Session.View, town, building)
         + (WorkOn(town, building) is { } work ? $"\nA click asks whether to call it off. {ConstructionText.Refund(Session.View, work)}" : string.Empty);
 
-    /// <summary>A building in the list: what stands already is green, and what waits for another one is dark. What is being built says for how long.</summary>
+    /// <summary>
+    /// A building in the list: what stands already is green, and what waits for another one is dark. What is being built says for
+    /// how long. A click on what cannot begin yet makes it the goal of the player.
+    /// </summary>
     private BuildingCard Offer(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold)
     {
         bool isBuilt = town.Buildings.Contains(building.Id);
         bool isOffered = offers.Contains(building);
         UnitDef? recruit = Session.View.UnlockedBy(town, building) is [var first, ..] ? first : null;
         Construction? work = WorkOn(town, building);
-        Action? press = work is not null ? () => CallOff(town, work) : !isOffered || building.Price > gold ? null : () => Build(town, building);
+        bool isGoal = work is null && Session.View.State.Players[Session.HumanPlayer].Goal == new BuildingGoal(town.Id, building.Id);
+        bool isForLater = !isBuilt && work is null && (!isOffered || building.Price > gold);
+        Action? press = isBuilt ? null : work is not null ? () => CallOff(town, work) : isForLater ? () => Aim(town, building) : () => Build(town, building);
+        string aim = !isForLater ? string.Empty : isGoal ? "\nThis is your goal. A click puts it away." : "\nA click makes it your goal.";
         BuildingCard button = new(
             new Choice(
                 building.Name,
                 press,
-                Explain(town, building),
+                Explain(town, building) + aim,
                 recruit is null ? null : PersonOf(recruit, town.Owner),
                 isBuilt ? ChoiceState.Done : isOffered || work is not null ? ChoiceState.NotNow : ChoiceState.Locked,
                 IsTooDear: isOffered && building.Price > gold,
-                KeepsLook: work is not null),
+                KeepsLook: work is not null || isForLater),
             StateOf(town, building),
-            BuildingText.Of(Session.View, town, building),
+            [.. isGoal ? ["Your goal"] : (string[])[], .. BuildingText.Of(Session.View, town, building)],
             BuildingText.SignOf(Session.View, town, building),
-            () => press!(),
-            ignoresHaste: work is not null);
+            () => press!());
         int plot = _offered.Count;
         button.MouseEntered += () => _picture.PointAt((_chosen, plot));
         button.MouseExited += () => _picture.PointAt(null);
@@ -733,8 +741,11 @@ public partial class TownScreen : Control
         [] => ConstructionText.CostOf(building.Price, building.Turns),
         [{ Kind: LackKind.Stands }] => "built",
         [{ Kind: LackKind.UnderWay }] => ConstructionText.LeftOf(Session.View, town, building)!,
-        { } lacks => $"needs {BuildingText.Missing(Session.View.Content, lacks)}",
+        _ => WayText.First(Session.View, town, building),
     };
+
+    /// <summary>Whether something else has to stand first.</summary>
+    private bool IsWaiting(Site town, BuildingDef building) => Session.View.WhyNot(town, building).Any(lack => lack.Kind == LackKind.Building);
 
     /// <summary>What one more click on the plot of a building does, or why the building has to wait although nothing else is missing.</summary>
     private static string NextFor(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold) =>

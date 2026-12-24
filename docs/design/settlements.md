@@ -48,8 +48,8 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 - A card promises nothing that would not come. Where nobody joins, it says that the recruits are for your villages. Where
   another town has the same library or mages' tower, it says that you have its spells and its mana already.
 - What stands is green with a check mark, and what can be built now has a gilt frame. Whatever is being built is duller,
-  and so is what waits for gold, with its price in red. What needs another building is dark and says which, but it can
-  be read as well as the others, so that the player can plan.
+  and so is what waits for gold, with its price in red. What needs another building is dark and says what can be built
+  [first](#guilds), but it can be read as well as the others, so that the player can plan.
 - The first time that you look into a town it shows the district whose next building brings the most gold right now, with
   goods at what they are worth to you. If nothing brings any, what one more follower could make there decides, and then
   the price. After that the town shows the district that it showed last, until you begin or load another game.
@@ -142,9 +142,10 @@ A little later the designer added:
   card in how many turns they can join.
 - The list at the left of the map has a line for every place where something is being built, with all of it and when it
   stands. When something is finished, the news of the turn says so, and a click leads to it.
+- The news also say who can join from now on, and which buildings could not begin before.
 - That list only asks the player to build where nothing is under way and there is gold for something. A right-click puts
   that away until something new stands there. Without a limit, somebody with gold could always build one more thing, so
-  anything more would never leave the list.
+  anything more would never leave the list. Where the player has a [goal](#guilds), its line takes the place of that one.
 
 | District | Building | Tier | Gold | Turns | Why |
 |---|---|---|---|---|---|
@@ -394,12 +395,25 @@ end. How sieges work, with walls to fight on.
   could use it. Too little gold is the last reason, because gold can be there in the next turn.
 - Where one of several buildings is enough, the way to it leads over the one that takes the fewest others, and then over
   the cheapest.
-- A player can aim at one building, whatever still has to stand before it. The game remembers it, also in a save, until
-  the building stands or its place is lost. It costs nothing and changes nothing else, rivals do not know of it, and the
-  computer never does it.
+- The card of a building that has to wait names the next thing that can be built, like "First: Mages' tower", and not what
+  it needs itself, which often has to wait as well. While that one is under way, the card says for how long. Its
+  explanation has the whole way: every step with its price and its turns, all of the gold together, the fewest turns that
+  it can take, and on a line of its own what all of it uses up per turn.
+- A player can aim at one building, whatever still has to stand before it, or how much gold is missing. The game
+  remembers it, also in a save, until the building stands or its place is lost. It costs nothing and changes nothing
+  else, rivals do not know of it, and the computer never does it.
+- A click on the card of a building that cannot begin yet makes it the goal and shows what comes first. From then on one
+  line in the list at the left names the next step, like "For the Tamers: Mages' tower, 75 gold", and a click on it leads
+  there. A right-click on the line or another click on the card puts the goal away. There is only one goal, so there is
+  nothing to put in order, and nothing is ever built by itself.
+- While there is a goal, the list has no other line that would lead to the same step, and none about smiths. The dark
+  cards of recruits still lead to a building without making it the goal, because whoever looks at them asks a question
+  and has not decided anything. So do the plots in the picture, where a click only tells what stands there.
+- On all cards of buildings the second half of a double click does nothing. The first one can move the list, and nobody
+  should pay for something that has just come to lie below the mouse.
 
-**Not built yet**: heroes of their own for every faction. Main buildings that can be extended themselves, buildings that
-need others from all over the town, and the goal of the player on the screen.
+**Not built yet**: heroes of their own for every faction. Main buildings that can be extended themselves, and buildings
+that need others from all over the town.
 
 **Open**: what else can be bought in the guilds of the thieves and the mages. How much training and heroes help, and up
 to what level.

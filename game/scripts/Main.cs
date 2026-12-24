@@ -2958,6 +2958,7 @@ public partial class Main : Node
             FreeArea = AreaBelowTopBar,
             PersonOf = (unit, owner) => PersonOf(unit, owner),
             Build = Build,
+            Aim = AimAt,
             Grow = Grow,
             CallOff = AskToCallOff,
             KeepEveryone = KeepEveryone,
