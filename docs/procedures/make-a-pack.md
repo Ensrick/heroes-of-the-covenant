@@ -603,7 +603,8 @@ same capitals and with `/` after a folder. `volume` goes from 1 to 100, and is 1
 What a pack leaves out sounds as before.
 
 To share a pack, send its folder. Others put it into the folder `content` beside the program. Maps and saves open only
-where the packs are that they were made with.
+where the packs are that they were made with. If a squad has more figures in a saved game than your pack gives it now, the
+healthiest stay, and what the others had heals them.
 
 Your pack is yours, under any licence you like. What you copied from the open set stays under MIT. See
 [what is open and what is not](../licensing.md).

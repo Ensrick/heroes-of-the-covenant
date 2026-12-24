@@ -294,6 +294,8 @@ and maps carry their own format versions.
   Computer players let their strongest squads stand first, and know that those who wait count for less.
 - A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
   if Humans did.
+- A pack can make the squads of a type smaller. In a game from before, such a squad keeps its healthiest figures, and what
+  the others had heals them. Before, it kept all of them, and its card could say 6 of 5.
 
 ### Added
 
