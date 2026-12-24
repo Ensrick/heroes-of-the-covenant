@@ -210,8 +210,9 @@ internal sealed partial class SmokeTest
         CheckRaces(row: 1, ["Any", "Dwarf", "Elf", "Human"], ["Dwarf", "Any", "Any"]);
         Set(row: 1, "Any", "Any", "Any");
 
+        // On the way there the faith has Water and Air for a moment, and whoever has come then stays.
         Set(row: 0, "Water", "Life");
-        CheckRaces(row: 0, ["Elf", "Human", "Mudling", "Reedling", "Stilter"], ["Stilter", "Elf", "Human"]);
+        CheckRaces(row: 0, ["Elf", "Human", "Mudling", "Reedling", "Stilter"], ["Stilter", "Reedling", "Mudling"]);
         await NextFrames();
         await OpenTheRaces($"{size}five-races-of-a-culture");
     }
