@@ -600,3 +600,5 @@ and maps carry their own format versions.
   map names the next step and leads to it, until the building stands. A saved game keeps the goal, and rivals do not
   know of it. A right-click on the line or another click on the card puts it away.
 - The news of a finished building say who can join now and what can be built from now on.
+- Packs can say of a culture, an artifact, a spell or better things how often shots hit, how hard they hit, and how many
+  somebody brings to a battle.

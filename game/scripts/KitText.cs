@@ -72,7 +72,8 @@ internal static class KitText
         (SquadChange was, SquadChange then) = (SquadChange.Sum(content.KitChangesOf(unit, owner, before)), SquadChange.Sum(content.KitChangesOf(unit, owner, after)));
         return Joined(
             EffectText.Describe(new SquadChange(
-                then.Speed - was.Speed, then.Attack - was.Attack, then.Armour - was.Armour, then.Interval - was.Interval, then.Range - was.Range, then.Blows - was.Blows)),
+                then.Speed - was.Speed, then.Attack - was.Attack, then.Armour - was.Armour, then.Interval - was.Interval, then.Range - was.Range, then.Blows - was.Blows,
+                Shots: then.Shots - was.Shots, Aim: then.Aim - was.Aim, Supply: then.Supply - was.Supply)),
             BlessingText.Describe(content, owner, (after?.Blessing ?? 0) - (before?.Blessing ?? 0)));
     }
 
@@ -103,7 +104,9 @@ internal static class KitText
     private static SquadChange Without(SquadChange change)
     {
         int attack = Back(change.Attack);
-        return new SquadChange(Back(change.Speed), attack, -change.Armour, Back(change.Interval), Back(change.Range), Back(change.Attack + change.Blows) - attack);
+        return new SquadChange(
+            Back(change.Speed), attack, -change.Armour, Back(change.Interval), Back(change.Range), Back(change.Attack + change.Blows) - attack,
+            Shots: Back(change.Attack + change.Shots) - attack, Aim: -change.Aim, Supply: Back(change.Supply));
 
         static int Back(int share) => 100 * Mathf.RoundToInt((1_000_000f / Math.Max(1, 10_000 + share)) - 100);
     }

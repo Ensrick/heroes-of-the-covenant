@@ -71,13 +71,20 @@ public sealed class Encounter(
                 hash.Add(squad.CanFlee ? 1 : 0);
                 AddAll(squad.FigureHealth, health => hash.Add(health));
                 AddAll(squad.Spells ?? [], spell => hash.Add(spell.Id));
-                AddAll(squad.Changes ?? [], change => AddAll([change.Speed, change.Attack, change.Armour, change.Interval, change.Range, change.Blows], number => hash.Add(number)));
+                AddAll(squad.Changes ?? [], change => AddAll(PartsOf(change), number => hash.Add(number)));
                 AddElements(squad.Resistance);
                 AddElements(squad.Magic);
             }
         }
 
         return hash.Value;
+
+        // Whatever has nothing to do with shots alone counts as it did before there was anything about them.
+        static int[] PartsOf(SquadChange change) =>
+        [
+            change.Speed, change.Attack, change.Armour, change.Interval, change.Range, change.Blows,
+            .. change is { Shots: 0, Aim: 0, Supply: 0 } ? (int[])[] : [change.Shots, change.Aim, change.Supply],
+        ];
 
         void AddElements(IReadOnlyDictionary<string, int>? elements) =>
             AddAll([.. (elements ?? new Dictionary<string, int>()).OrderBy(element => element.Key, StringComparer.Ordinal)], element =>

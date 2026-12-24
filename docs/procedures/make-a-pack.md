@@ -408,7 +408,9 @@ three picks change instead. So it always has two entries. One that is empty, `{}
 | `armour` | armour, in points |
 | `interval` | the time between two blows and between two shots. Below 0 they strike and shoot faster |
 | `range` | how far they shoot |
-| `blows` | the damage of blows alone, on top of `attack` |
+| `blows`, `shots` | the damage of blows alone and of shots alone, on top of `attack` |
+| `aim` | how often shots hit: with 800 there are 8 more hits in 100 shots |
+| `supply` | how many shots everybody has at the start of a battle. A spell cannot change it |
 
 All but armour count in hundredths of a percent, so 500 is 5%. Artifacts and spells use the same numbers. Without
 `customs` and `deeper` nothing changes. `balance` shows what your cultures and races are worth.

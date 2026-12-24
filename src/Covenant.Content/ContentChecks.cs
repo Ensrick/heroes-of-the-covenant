@@ -636,6 +636,7 @@ internal static class ContentChecks
         .. spell.Damage == 0 && spell.Healing == 0 && spell.Change is null ? (string[])[$"{spell.Id}: does nothing."] : [],
         .. spell.Change is null ? [] : InRange(spell.Id, "durationMs", spell.DurationMs, 100, 600_000),
         .. CheckChange(spell.Id, "change", spell.Change),
+        .. spell.Change is { Supply: not 0 } ? (string[])[$"{spell.Id}: change.supply is how many shots somebody brings to a battle, which no spell can change any more."] : [],
     ];
 
     private static IEnumerable<string> CheckArtifact(ArtifactDef artifact) =>
@@ -671,6 +672,9 @@ internal static class ContentChecks
         .. InRange(id, $"{part}.interval", change.Interval, -FixedMath.Whole, FixedMath.Whole),
         .. InRange(id, $"{part}.range", change.Range, -FixedMath.Whole, FixedMath.Whole),
         .. InRange(id, $"{part}.blows", change.Blows, -FixedMath.Whole, FixedMath.Whole),
+        .. InRange(id, $"{part}.shots", change.Shots, -FixedMath.Whole, FixedMath.Whole),
+        .. InRange(id, $"{part}.aim", change.Aim, -FixedMath.Whole, FixedMath.Whole),
+        .. InRange(id, $"{part}.supply", change.Supply, -FixedMath.Whole, FixedMath.Whole),
     ];
 
     public static IEnumerable<string> CheckAllegiance(string id, AllegianceDef allegiance, GameContent content) =>

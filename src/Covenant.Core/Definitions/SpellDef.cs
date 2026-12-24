@@ -44,9 +44,14 @@ public sealed record SpellDef(
 /// <param name="Interval">Added to the time between two blows and between two shots, in basis points of it. Below 0 the squad strikes and shoots faster.</param>
 /// <param name="Range">Added to how far the squad shoots, in basis points of it.</param>
 /// <param name="Blows">Added to the damage of blows alone, in basis points of it, on top of <paramref name="Attack"/>.</param>
-public sealed record SquadChange(int Speed = 0, int Attack = 0, int Armour = 0, int Interval = 0, int Range = 0, int Blows = 0)
+/// <param name="Shots">The same for shots and throws.</param>
+/// <param name="Aim">Added to the chance of each shot to hit, in basis points of all shots: with 800 there are 8 more hits in 100 shots.</param>
+/// <param name="Supply">Added to how many shots everybody has when a battle begins, in basis points of them. Later it changes nothing.</param>
+public sealed record SquadChange(
+    int Speed = 0, int Attack = 0, int Armour = 0, int Interval = 0, int Range = 0, int Blows = 0, int Shots = 0, int Aim = 0, int Supply = 0)
 {
     /// <summary>What several changes do together: they add up.</summary>
     public static SquadChange Sum(IEnumerable<SquadChange> changes) => changes.Aggregate(new SquadChange(), (sum, change) => new SquadChange(
-        sum.Speed + change.Speed, sum.Attack + change.Attack, sum.Armour + change.Armour, sum.Interval + change.Interval, sum.Range + change.Range, sum.Blows + change.Blows));
+        sum.Speed + change.Speed, sum.Attack + change.Attack, sum.Armour + change.Armour, sum.Interval + change.Interval, sum.Range + change.Range, sum.Blows + change.Blows,
+        Shots: sum.Shots + change.Shots, Aim: sum.Aim + change.Aim, Supply: sum.Supply + change.Supply));
 }

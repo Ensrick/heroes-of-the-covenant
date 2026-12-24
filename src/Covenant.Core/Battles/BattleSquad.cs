@@ -84,6 +84,9 @@ public sealed class BattleSquad
     private const int LeastShare = 2000;
     private const int LeastArmour = -50;
 
+    /// <summary>Of 100 shots at least one hits, however badly somebody aims.</summary>
+    private const int LeastAccuracy = 100;
+
     private readonly int _meleeAttack;
     private readonly int _rangedAttack;
     private readonly int _impact;
@@ -162,7 +165,7 @@ public sealed class BattleSquad
         return FixedMath.MulDiv(sum, 1, FixedMath.Whole);
     }
 
-    public int RangedAttack => WithChanges(_rangedAttack, change => change.Attack);
+    public int RangedAttack => WithChanges(_rangedAttack, change => change.Attack + change.Shots);
 
     public int Impact => WithChanges(_impact, change => change.Attack);
 
@@ -179,6 +182,19 @@ public sealed class BattleSquad
 
     /// <summary>How far it shoots. 0 for whoever does not.</summary>
     public int Range => WithChanges(Unit.Ranged?.Range ?? 0, change => change.Range);
+
+    /// <summary>Chance of each shot to hit, in basis points. 0 for whoever does not shoot. Nobody hits more often than always.</summary>
+    public int Accuracy
+    {
+        get
+        {
+            int usual = Unit.Ranged?.Accuracy ?? 0;
+            return usual > 0 && SumOfChanges(change => change.Aim) is not 0 and int sum ? Math.Clamp(usual + sum, LeastAccuracy, FixedMath.Whole) : usual;
+        }
+    }
+
+    /// <summary>How many shots each figure has when it comes into the battle. Shots are counted out only once, so no spell changes it.</summary>
+    public int ShotsAtStart => FixedMath.ApplyBasisPoints(Unit.Ranged?.Shots ?? 0, ShareLeft(_lasting.Supply));
 
     public int Armour => Math.Clamp(Unit.Armour + SumOfChanges(change => change.Armour), LeastArmour, Combat.MostArmour);
 
@@ -280,8 +296,9 @@ public sealed class BattleSquad
     }
 
     /// <summary>
-    /// What one more change would do to the squad as it is now, with all limits: armour in points, and everything else in basis
-    /// points of what it is at the moment. Blows get what is said about them on top of the attack.
+    /// What one more change would do to the squad as it is now, with all limits: armour and aim in points, and everything else in
+    /// basis points of what it is at the moment. Blows and shots get what is said about them on top of the attack. Nobody gets more
+    /// shots any more.
     /// </summary>
     public SquadChange EffectOf(SquadChange change)
     {
@@ -292,7 +309,9 @@ public sealed class BattleSquad
             armour - Armour,
             Relative(other => other.Interval),
             Relative(other => other.Range),
-            Relative(other => other.Attack + other.Blows) - Relative(other => other.Attack));
+            Relative(other => other.Attack + other.Blows) - Relative(other => other.Attack),
+            Shots: Relative(other => other.Attack + other.Shots) - Relative(other => other.Attack),
+            Aim: Accuracy == 0 ? 0 : Math.Clamp(Unit.Ranged!.Accuracy + SumOfChanges(other => other.Aim) + change.Aim, LeastAccuracy, FixedMath.Whole) - Accuracy);
 
         int Relative(Func<SquadChange, int> part)
         {

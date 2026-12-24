@@ -28,7 +28,7 @@ internal static class EffectText
         bool isOne = unit.Figures == 1;
         string each = isOne ? string.Empty : " each";
         SquadChange people = SquadChange.Sum(owner is null ? [] : content.ChangesOf(owner, unit));
-        people = unit.Ranged is null ? people with { Range = 0 } : people;
+        people = unit.Ranged is null ? people with { Range = 0, Shots = 0, Aim = 0, Supply = 0 } : people;
         string introduction = UnitText.Introduce(content, unit);
         PeopleWords? who = content.PeopleOf(unit, faith ?? owner?.Faith);
         string nature = RaceText.ResistanceOf(content, unit.Resistance);
@@ -355,6 +355,9 @@ internal static class EffectText
             (change?.Speed ?? 0, $"{change?.Speed / 100:+0;-0}% speed"),
             (change?.Interval ?? 0, $"{change?.Interval / 100:+0;-0}% time between attacks"),
             (change?.Range ?? 0, $"{change?.Range / 100:+0;-0}% range"),
+            (change?.Aim ?? 0, $"{change?.Aim / 100:+0;-0}% hit"),
+            (change?.Shots ?? 0, $"{change?.Shots / 100:+0;-0}% damage of shots"),
+            (change?.Supply ?? 0, $"{change?.Supply / 100:+0;-0}% shots"),
         ];
         return string.Join(", ", changes.Where(entry => entry.Amount != 0).Select(entry => entry.Text));
     }
@@ -370,6 +373,9 @@ internal static class EffectText
             (change.Attack, $"do {Percent(change.Attack)} {(change.Attack > 0 ? "more" : "less")} damage"),
             (change.Armour, $"have {Math.Abs(change.Armour)} {(change.Armour > 0 ? "more" : "less")} armour"),
             (change.Blows, $"do {Percent(change.Blows)} {(change.Blows > 0 ? "more" : "less")} damage with blows"),
+            (change.Aim, $"hit {Number(Math.Abs(change.Aim) / 100f)} {(change.Aim > 0 ? "more" : "fewer")} times in 100 shots"),
+            (change.Shots, $"do {Percent(change.Shots)} {(change.Shots > 0 ? "more" : "less")} damage with shots"),
+            (change.Supply, $"have {Percent(change.Supply)} {(change.Supply > 0 ? "more" : "fewer")} shots"),
         ];
         return Listed([.. all.Where(entry => entry.Amount != 0).Select(entry => entry.Text)]);
 
