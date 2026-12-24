@@ -98,7 +98,7 @@ const string Usage = """
                                                  they play in other worlds.
     covenant match every [only=<words>] [packs]  Let every faith in every culture play once, for 20 turns, and save and load each game on
                                                  the way. Fails when a game breaks off or goes another way after that, when a first army
-                                                 is not of the leading race, or when nobody is recruited. "only=base:norse,base:elf"
+                                                 is not of the leading race, or when somebody never recruits. "only=base:norse,base:elf"
                                                  plays only the games with somebody whose line has one of these words.
 
     covenant save <file> [pack] ...              Check that a saved game can be loaded, and let computer players go on with it

@@ -36,8 +36,8 @@ internal static class MatchReport
         Print("all of these", sum);
         Console.WriteLine($"{"open",-14}{played.Count(game => game.IsWon is null),7}");
         Console.WriteLine();
-        int[] ends = [.. played.Select(game => game.End).Order()];
-        Console.WriteLine($"Half of all games end by turn {ends[(ends.Length - 1) / 2]}. Whoever moves first wins {played.Count(game => game.IsWonByFirst)} and loses {played.Count(game => game.IsWon is not null && !game.IsWonByFirst)}.");
+        int middle = played.Select(game => game.End).Order().ElementAt((played.Length - 1) / 2);
+        Console.WriteLine($"{(middle > Match.LastTurn ? "More than half of all games are open." : $"Half of all games end by turn {middle}.")} Whoever moves first wins {played.Count(game => game.IsWonByFirst)} and loses {played.Count(game => game.IsWon is not null && !game.IsWonByFirst)}.");
         Console.WriteLine("The share is that of the games that somebody won. In 19 of 20 cases the true one is no farther from it than the number behind it says.");
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
 
@@ -50,17 +50,13 @@ internal static class MatchReport
     public static IReadOnlyList<string> PrintEverybody(GameContent content, IReadOnlyList<string> words)
     {
         Stopwatch watch = Stopwatch.StartNew();
-        (IReadOnlyList<FactionWish> Peoples, ulong World)[] pairs =
-        [
-            .. EveryPeople.PairsOf(content).Select((peoples, number) => (peoples, (ulong)number))
-                .Where(pair => words.Count == 0 || pair.peoples.Any(people => words.Any(word => people.ToString().Contains(word, StringComparison.OrdinalIgnoreCase)))),
-        ];
-        Console.WriteLine($"Every faith in every culture once, each against the next one, in random worlds and led by the computer. After turn {EveryPeople.SavedAfter} the game is saved and loaded. Then both go on to turn {EveryPeople.LastTurn}, and have to be the same after every turn. Whoever wins before that plays again in another world.");
+        IReadOnlyList<(IReadOnlyList<FactionWish> Peoples, ulong World)> pairs = EveryPeople.PairsWith(content, words);
+        Console.WriteLine($"Every faith in every culture once, each against the next one, in random worlds and led by the computer. After turn {EveryPeople.SavedAfter} the game is saved and loaded. Then both go on to turn {EveryPeople.LastTurn}, and have to be the same after every turn. If somebody wins before that, or recruits nobody at all, both play again in another world.");
         Console.WriteLine("\"Recruits\" are the squads of each race that they picked, in that order. \"Others\" are creatures, champions and the people of captured towns. None of this says who is stronger.");
-        EveryPeople.Game[] games = new EveryPeople.Game[pairs.Length];
-        Parallel.For(0, pairs.Length, Threads, number => games[number] = EveryPeople.Play(content, pairs[number].Peoples, pairs[number].World));
+        EveryPeople.Game[] games = new EveryPeople.Game[pairs.Count];
+        Parallel.For(0, pairs.Count, Threads, number => games[number] = EveryPeople.Play(content, pairs[number].Peoples, pairs[number].World));
 
-        int width = pairs.SelectMany(pair => pair.Peoples).Select(people => people.ToString().Length).DefaultIfEmpty().Max() + 2;
+        int width = pairs.SelectMany(pair => pair.Peoples).Max(people => people.ToString().Length) + 2;
         Console.WriteLine($"{"world",5}  {"people".PadRight(width)}{"turns",5}{"",-6}{"recruits",10}{"others",8}{"battles",9}");
         foreach (EveryPeople.Game game in games)
         {
@@ -77,8 +73,7 @@ internal static class MatchReport
             Console.WriteLine($"{race.Key}: leads {race.Count(part => part.People.Races[0] == race.Key)} peoples, picked by {race.Count()}, who recruited {race.Sum(part => part.Recruits.Single(pick => pick.Race == race.Key).Squads)} squads of it.");
         }
 
-        // A few games are too few to say that nobody ever recruits somebody.
-        string[] problems = [.. games.SelectMany(game => game.Problems), .. words.Count == 0 ? EveryPeople.CheckRaces(games) : []];
+        string[] problems = [.. games.SelectMany(game => game.Problems), .. EveryPeople.CheckRaces(games)];
         Console.WriteLine($"{games.Length} games in {watch.Elapsed.TotalSeconds:F0} s. {(problems.Length == 0 ? "Nothing is wrong." : "Something is wrong.")}");
         return problems;
     }

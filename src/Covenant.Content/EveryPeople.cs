@@ -14,11 +14,17 @@ public static class EveryPeople
 
     public const int LastTurn = 20;
 
-    /// <summary>In so many worlds at most two peoples meet until a game of theirs lasts long enough to be saved.</summary>
+    /// <summary>In so many worlds at most two peoples meet until a game of theirs shows everything that it should.</summary>
     private const int MostWorlds = 5;
 
     /// <summary>How far the numbers of these worlds are apart, so that nobody else plays there.</summary>
     private const ulong NextWorld = 1000;
+
+    /// <summary>
+    /// A computer recruits few squads in these turns, and four of ten times none of a certain race. So a race that fewer peoples than
+    /// this have picked can go without a recruit by chance alone.
+    /// </summary>
+    private const int LeastPicks = 10;
 
     /// <param name="People">Who they are. Its text is a line that <see cref="Match.Read"/> takes.</param>
     /// <param name="Turns">How many turns they played.</param>
@@ -33,6 +39,12 @@ public static class EveryPeople
     {
         /// <summary>Whether somebody won before the game was saved, so that it says nothing about how it goes on after that.</summary>
         public bool IsOverEarly => Parts.Any(part => part.HasWon is not null && part.Turns <= SavedAfter);
+
+        /// <summary>Whether somebody recruited nobody at all. Bad luck is enough for that, so a single game like this proves nothing.</summary>
+        public bool IsWithoutRecruits => Parts.Any(part => part.Recruits.Sum(race => race.Squads) + part.Others == 0);
+
+        /// <summary>Whether both meet again in another world, because there is nothing wrong here, but something is missing.</summary>
+        internal bool IsTooLittle => Problems.Count == 0 && (IsOverEarly || IsWithoutRecruits);
     }
 
     /// <summary>
@@ -73,19 +85,36 @@ public static class EveryPeople
     }
 
     /// <summary>
-    /// Lets two peoples play in a random world, and in another one if the game is over before it was saved. It never throws because of
-    /// them: whatever goes wrong is one of the problems.
+    /// The same pairs and the number of the world where each of them meets, but only those with somebody whose line has one of these
+    /// words.
+    /// </summary>
+    /// <param name="words">Without any it is all of them.</param>
+    /// <exception cref="ContentException">Nobody has one of the words. A report would say that nothing is wrong with them.</exception>
+    public static IReadOnlyList<(IReadOnlyList<FactionWish> Peoples, ulong World)> PairsWith(GameContent content, IReadOnlyList<string> words)
+    {
+        (IReadOnlyList<FactionWish> Peoples, ulong World)[] all = [.. PairsOf(content).Select((peoples, number) => (peoples, (ulong)number))];
+        string[] unknown = [.. words.Where(word => !Array.Exists(all, pair => Has(pair.Peoples, word)))];
+        return unknown.Length == 0 ? [.. all.Where(pair => words.Count == 0 || words.Any(word => Has(pair.Peoples, word)))]
+            : throw new ContentException([.. unknown.Select(word => $"There is no people with '{word}' in its line.")]);
+
+        static bool Has(IReadOnlyList<FactionWish> peoples, string word) => peoples.Any(people => people.ToString().Contains(word, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Lets two peoples play in a random world, and in another one if the game is over before it was saved, or if one of them recruited
+    /// nobody. It never throws because of them: whatever goes wrong is one of the problems.
     /// </summary>
     /// <param name="later">The content with which the saved game goes on, or null for the same.</param>
     public static Game Play(GameContent content, IReadOnlyList<FactionWish> peoples, ulong world, GameContent? later = null)
     {
         Game game = PlayIn(content, peoples, world, later);
-        for (int worlds = 1; worlds < MostWorlds && game is { IsOverEarly: true, Problems.Count: 0 }; worlds++)
+        for (int worlds = 1; worlds < MostWorlds && game.IsTooLittle; worlds++)
         {
             game = PlayIn(content, peoples, world + ((ulong)worlds * NextWorld), later);
         }
 
-        return game is { IsOverEarly: true, Problems.Count: 0 } ? game with { Problems = [$"{TitleOf(game.World, peoples)}: in {MostWorlds} worlds somebody always won before turn {SavedAfter + 1}."] } : game;
+        return !game.IsTooLittle ? game
+            : game with { Problems = [$"{TitleOf(game.World, peoples)}: in each of {MostWorlds} worlds somebody won before turn {SavedAfter + 1}, or somebody recruited nobody in {LastTurn} turns."] };
     }
 
     private static Game PlayIn(GameContent content, IReadOnlyList<FactionWish> peoples, ulong world, GameContent? later)
@@ -114,9 +143,6 @@ public static class EveryPeople
             {
                 problems.Add($"the loaded game goes another way from turn {SavedAfter + same + 1} on.");
             }
-
-            problems.AddRange(PartsOf(campaign, peoples, events).Where(part => part.HasWon is null && part.Recruits.Sum(race => race.Squads) + part.Others == 0)
-                .Select(part => $"\"{part.People}\" recruited nobody in {part.Turns} turns."));
         }
         catch (Exception error)
         {
@@ -128,10 +154,10 @@ public static class EveryPeople
 
     private static string TitleOf(ulong world, IReadOnlyList<FactionWish> peoples) => $"World {world}, \"{string.Join("\" against \"", peoples)}\"";
 
-    /// <summary>Races that somebody has picked, but of whom nobody has ever recruited a squad. That takes many games to say.</summary>
+    /// <summary>Races that many have picked, but of whom nobody has ever recruited a squad.</summary>
     public static IReadOnlyList<string> CheckRaces(IEnumerable<Game> games) =>
     [
-        .. games.SelectMany(game => game.Parts).SelectMany(part => part.Recruits).GroupBy(race => race.Race, race => race.Squads).Where(race => race.Sum() == 0)
+        .. games.SelectMany(game => game.Parts).SelectMany(part => part.Recruits).GroupBy(race => race.Race, race => race.Squads).Where(race => race.Count() >= LeastPicks && race.Sum() == 0)
             .Select(race => $"Nobody ever recruited a squad of the race '{race.Key}', which {race.Count()} peoples have picked.").Order(StringComparer.Ordinal),
     ];
 

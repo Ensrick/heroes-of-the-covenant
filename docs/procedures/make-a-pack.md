@@ -422,13 +422,13 @@ dotnet run --project src/Covenant.Cli -c Release -- match every content/base con
 ```
 
 lets every faith play once in every culture: each of them against the next one, in random worlds, led by the computer.
-After ten turns it saves the game and loads it again. Then both go on for ten more turns and have to stay the same.
-Whoever wins before that plays again in another world. It prints a line for each people and ends with everything that
-went wrong. It fails when
+After ten turns it saves the game and loads it again. Then both go on for ten more turns and have to stay the same. If
+somebody wins before that, or recruits nobody, the two play again, in five worlds at most. It prints a line for each
+people and ends with everything that went wrong. It fails when
 
 - a game breaks off, goes another way after it was loaded, or never lasts long enough to be saved,
 - somebody begins with troops who are not of the leading race, or cannot recruit all races there that they have picked,
-- somebody recruits nobody in 20 turns, or nobody ever recruits a race that others have picked.
+- somebody recruits nobody in any of these worlds, or nobody ever recruits a race that ten peoples or more have picked.
 
 A people picks different races as long as there are any, and those take turns in who leads. With `only=marsh:delta` it
 plays only games with somebody who has this word in their line. All of this says nothing about who is stronger. For

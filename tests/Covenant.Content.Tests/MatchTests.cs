@@ -231,6 +231,36 @@ public sealed class MatchTests : IDisposable
         Assert.Equal(isEarly, new EveryPeople.Game(0, [new(people, turns, hasWon, [], 0, 0), new(people, turns, !hasWon, [], 0, 0)], []).IsOverEarly);
     }
 
+    /// <summary>One of them alone is enough to try another world, and one squad of anybody is enough not to.</summary>
+    [Theory]
+    [InlineData(1, 0, 0, 1, false)]
+    [InlineData(3, 2, 0, 0, true)]
+    [InlineData(0, 0, 0, 2, true)]
+    public void A_game_in_which_somebody_recruited_nobody_proves_nothing(int ofOne, int othersOfOne, int ofOther, int othersOfOther, bool isWithout)
+    {
+        FactionWish people = EveryPeople.Of(Base)[0];
+        Assert.Equal(isWithout, new EveryPeople.Game(0, [new(people, 20, null, [(Elf, 0), (Human, ofOne)], othersOfOne, 3), new(people, 20, null, [(Dwarf, ofOther)], othersOfOther, 3)], []).IsWithoutRecruits);
+    }
+
+    /// <summary>Whoever asks for some of them gets the same games as in the whole report. A word that nobody has would make a report about nothing.</summary>
+    [Fact]
+    public void Only_those_whom_somebody_asks_for_play()
+    {
+        GameContent content = Marsh();
+        IReadOnlyList<(IReadOnlyList<FactionWish> Peoples, ulong World)> all = EveryPeople.PairsWith(content, []);
+        Assert.Equal(EveryPeople.PairsOf(content).Select(pair => string.Join(' ', pair)), all.Select(pair => string.Join(' ', pair.Peoples)));
+        Assert.Equal(Enumerable.Range(0, all.Count).Select(number => (ulong)number), all.Select(pair => pair.World));
+
+        IReadOnlyList<(IReadOnlyList<FactionWish> Peoples, ulong World)> some = EveryPeople.PairsWith(content, ["marsh:Delta", "marsh:bellfolk"]);
+        Assert.InRange(some.Count, 1, all.Count - 1);
+        Assert.Equal(all.Where(pair => pair.Peoples.Any(people => people.Culture == "marsh:delta" || people.Races.Contains("marsh:bellfolk"))).Select(pair => pair.World), some.Select(pair => pair.World));
+        Assert.All(some, pair => Assert.Equal(string.Join(' ', all[(int)pair.World].Peoples), string.Join(' ', pair.Peoples)));
+
+        string message = Assert.Throws<ContentException>(() => EveryPeople.PairsWith(content, ["marsh:delta", "marsh:detla"])).Message;
+        Assert.Contains("There is no people with 'marsh:detla' in its line.", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("marsh:delta", message, StringComparison.Ordinal);
+    }
+
     /// <summary>A check that cannot fail would be none.</summary>
     [Fact]
     public void Whatever_goes_wrong_in_a_game_of_everybody_is_named()
@@ -241,9 +271,14 @@ public sealed class MatchTests : IDisposable
         // Whoever loads the game cannot pay for anybody, so it goes another way.
         Assert.Contains("the loaded game goes another way from turn 1", Assert.Single(EveryPeople.Play(Base, pair, 0, dear).Problems), StringComparison.Ordinal);
 
+        // They try it in several worlds. The last of them stands in the line.
         EveryPeople.Game poor = EveryPeople.Play(dear, pair, 0);
-        Assert.Equal(pair.Select(people => $"World 0, \"{pair[0]}\" against \"{pair[1]}\": \"{people}\" recruited nobody in {EveryPeople.LastTurn} turns."), poor.Problems);
-        Assert.Equal(pair[0].Races.Order(StringComparer.Ordinal).Select(race => $"Nobody ever recruited a squad of the race '{race}', which 2 peoples have picked."), EveryPeople.CheckRaces([poor]));
+        Assert.Equal($"World 4000, \"{pair[0]}\" against \"{pair[1]}\": in each of 5 worlds somebody won before turn 11, or somebody recruited nobody in 20 turns.", Assert.Single(poor.Problems));
+        Assert.True(poor.IsWithoutRecruits);
+
+        // A few games without a race can be bad luck.
+        Assert.Empty(EveryPeople.CheckRaces(Enumerable.Repeat(poor, 4)));
+        Assert.Equal(pair[0].Races.Order(StringComparer.Ordinal).Select(race => $"Nobody ever recruited a squad of the race '{race}', which 10 peoples have picked."), EveryPeople.CheckRaces(Enumerable.Repeat(poor, 5)));
 
         // The save names somebody whom the content does not have any more.
         GameContent gone = Base with { Cultures = Base.Cultures.Values.Where(culture => culture.Id != pair[0].Culture).ToFrozenDictionary(culture => culture.Id) };
