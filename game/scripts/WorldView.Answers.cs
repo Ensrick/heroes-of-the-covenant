@@ -1,4 +1,5 @@
 using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
 using Covenant.Core.World;
 using Godot;
 
@@ -213,7 +214,8 @@ public partial class WorldView
         Army? army = view.ArmyAt(tile);
         Site? place = view.SiteAt(tile);
         string? theirs = army is not null ? ThemeText.NameOf(Session, army) : ThemeText.IsKnown(Session.Content, place!) ? ThemeText.NameOf(Session, place!) : null;
-        string who = HomeText.Who(theirs, army is not null, place?.Defenders().Count ?? 0);
+        bool isLair = place is not null && view.PlaceOf(place).Kind == PlaceKind.Lair;
+        string who = HomeText.Who(theirs, army is not null, place?.Defenders().Count ?? 0, isBrief: isLair || IsCrowded());
 
         // Whoever is probably stronger by now is not worth a comparison, and the plate stays narrow enough for the largest text.
         string[] numbers = [HaveGrown() || StrengthOfAttack is not { } ours ? string.Empty : $"{(Selected is null ? "Your strongest army: strength" : "Your strength")} {ours}", WhenSeen()];
