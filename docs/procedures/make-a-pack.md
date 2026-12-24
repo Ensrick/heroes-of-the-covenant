@@ -125,6 +125,30 @@ of its own needs these numbers:
   village with a `ceiling` can only build what gives work. `grows` says what a settlement can become:
   `{ "into": "base:town", "followers": 100, "price": 1000 }`.
 
+### What a building needs
+
+All of it has to stand in the same town before the building can begin:
+
+```json
+{ "id": "marsh:riding-school", "name": "Riding school", "district": "base:warriors-guild", "tier": 3, "price": 150, "turns": 5,
+  "training": 1, "asks": [{ "of": ["base:stables", "marsh:kennels"], "steps": 2 }, { "of": ["base:smithy"] }] }
+```
+
+- `after` is the building of a lower tier in the same district that it extends. A building, everything that extends it and
+  whatever extends that are a branch, which is named by its first building.
+- `asks` is for everything else, in any district. Each entry names one or more branches in `of`, and it is enough if one
+  of them has as many buildings as `steps` says, or one without it. All entries have to be met. This riding school needs
+  a smithy, and two steps of the stables or of the kennels.
+- `main` in the record of a district in `districts.json` names the building for which all others there wait. What extends
+  another building waits for that one only, so nothing changes in the records of the buildings. Without `main`, a district
+  begins with whatever extends nothing. In a district with the shape `barracks` or `range`, the main building is a plain
+  house.
+- `paths` says which champions could learn from another guild at the building. Each entry has the district of their own
+  guild in `from` and that of the other one in `to`. The game reads and checks it, but nobody can learn that way yet.
+
+The game does not load a pack in which a building waits for itself, asks for more steps than a branch has, or fits into a
+place that has no room for what it needs.
+
 ### Hamlets
 
 A place with `"kind": "hamlet"` supplies a settlement of its owner. Nobody builds, recruits or lives there, so it has none

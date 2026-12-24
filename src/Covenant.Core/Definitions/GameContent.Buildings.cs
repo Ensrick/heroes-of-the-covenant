@@ -1,0 +1,130 @@
+namespace Covenant.Core.Definitions;
+
+/// <summary>
+/// Which buildings belong together, and what has to stand before each of them. The rules, the computer and every text ask here, so
+/// that all of them give the same answer. What is standing are always the ids of the buildings of one town.
+/// </summary>
+public sealed partial record GameContent
+{
+    /// <summary>
+    /// A building and those that it extends, the first one first. All that begin with the same one are a branch. Other things can have
+    /// to stand before it as well, see <see cref="NeededFor"/>.
+    /// </summary>
+    public IReadOnlyList<BuildingDef> WayTo(BuildingDef building) => building.After is { } before ? [.. WayTo(Buildings[before]), building] : [building];
+
+    /// <summary>Whether the rest of its district waits for this building. See <see cref="DistrictDef.Main"/>.</summary>
+    public bool IsMain(BuildingDef building) => Districts[building.District].Main == building.Id;
+
+    /// <summary>What a district begins with: its main building, or else the first one of the lowest tier. Null if nothing is ever built there.</summary>
+    public BuildingDef? FirstOf(string district) => Districts[district].Main is { } main ? Buildings[main]
+        : Buildings.Values.Where(building => building.District == district).OrderBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal).FirstOrDefault();
+
+    /// <summary>
+    /// What a building itself waits for. Of each group one building is enough, and without any group it can begin. Those in the
+    /// groups can have to wait as well: <see cref="NeededFor"/> says for what.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<BuildingDef>> LacksOf(BuildingDef building, IReadOnlyCollection<string> standing)
+    {
+        List<IReadOnlyList<BuildingDef>> lacks = [];
+
+        // Whatever extends another building leaves it to that one to wait for the main building.
+        if ((building.After ?? (IsMain(building) ? null : Districts[building.District].Main)) is { } before && !standing.Contains(before))
+        {
+            lacks.Add([Buildings[before]]);
+        }
+
+        foreach (AskDef ask in building.Asks ?? [])
+        {
+            if (!ask.Of.Any(branch => StepsOf(branch, standing) >= ask.Steps))
+            {
+                lacks.Add([.. ask.Of.SelectMany(branch => StepsThatLead(branch, ask.Steps, standing))]);
+            }
+        }
+
+        return lacks;
+    }
+
+    /// <summary>
+    /// Everything that is still missing before a building, and then the building itself, in an order in which all of it can be
+    /// built. Where one of several is enough, it is the one that takes the fewest others, and then the cheapest.
+    /// </summary>
+    /// <returns>Nothing if it stands already.</returns>
+    public IReadOnlyList<BuildingDef> NeededFor(BuildingDef building, IEnumerable<string> standing)
+    {
+        HashSet<string> there = [.. standing];
+        List<BuildingDef> needed = [];
+        if (there.Contains(building.Id))
+        {
+            return needed;
+        }
+
+        // Where there is no choice comes first, because what has to be built anyway can be enough for the rest.
+        while (LacksOf(building, there).MinBy(options => options.Count) is { } options)
+        {
+            IReadOnlyList<BuildingDef> way = options.Select(option => NeededFor(option, there))
+                .OrderBy(steps => steps.Count).ThenBy(steps => steps.Sum(step => step.Price)).ThenBy(steps => steps[^1].Id, StringComparer.Ordinal).First();
+            needed.AddRange(way);
+            there.UnionWith(way.Select(step => step.Id));
+        }
+
+        needed.Add(building);
+        return needed;
+    }
+
+    /// <summary>How many steps of a branch stand. Each of its buildings is one.</summary>
+    /// <param name="branch">Id of the building with which it begins.</param>
+    public int StepsOf(string branch, IEnumerable<string> standing) => standing.Count(id => WayTo(Buildings[id])[0].Id == branch);
+
+    /// <summary>
+    /// The building with which somebody begins who has decided for a branch, as the computer does. That can be the main building of the
+    /// district: whoever wants creatures begins with the tower of the mages. A main building that stands in every new town is no
+    /// decision, so there each branch has its own first building.
+    /// </summary>
+    public BuildingDef BranchOf(BuildingDef building)
+    {
+        BuildingDef start = WayTo(building)[0];
+        return NeededFor(start, []).FirstOrDefault(step => !Places.Values.Any(place => place.Buildings?.Contains(step.Id) == true)) ?? start;
+    }
+
+    /// <summary>Whether a building could be the first one of its district now. Whichever is brings the hero of a guild.</summary>
+    /// <param name="standing">What stands in one town, or in all towns of somebody whose heroes only join elsewhere.</param>
+    public bool BeginsDistrict(BuildingDef building, IReadOnlyCollection<string> standing) => !standing.Any(id => Buildings[id].District == building.District)
+        && !LacksOf(building, standing).Any(options => options.All(option => option.District == building.District));
+
+    /// <summary>What a champion of a guild could learn from other guilds, and at which buildings. The open set has none yet, and no rule asks for it.</summary>
+    /// <param name="guild">Id of the district that brings the champion.</param>
+    public IReadOnlyList<(BuildingDef Building, PathDef Path)> PathsFor(string guild) =>
+    [
+        .. Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal)
+            .SelectMany(building => building.Paths ?? [], (building, path) => (Building: building, Path: path)).Where(offer => offer.Path.From == guild),
+    ];
+
+    /// <summary>
+    /// What a building is for. It comes from what the content says about the building itself, those before it and those after
+    /// it, so it is the same for every owner, and no other building of a pack changes it.
+    /// </summary>
+    public BuildingUse UseOf(BuildingDef building)
+    {
+        BuildingDef branch = BranchOf(building);
+        IReadOnlyList<BuildingDef> way = NeededFor(building, []);
+        BuildingDef part = way[Math.Min(1, way.Count - 1)];
+        return branch.Training > 0 ? BuildingUse.Practice
+            : Units.Values.Any(unit => unit is { Role: UnitRole.Cavalry, Building: { } stable } && BranchOf(Buildings[stable]) == branch) ? BuildingUse.Horses
+            : Spells.Values.Select(spell => spell.Building).OfType<string>().Distinct().Any(school => NeededFor(Buildings[school], []).Contains(part)) ? BuildingUse.Spells
+            : BuildingUse.Other;
+    }
+
+    /// <summary>
+    /// Those of a branch with one of which it would have as many steps, together with everything that they extend. Where several are
+    /// enough, only those that take the fewest others. If none is, because a branch divides, everything that is missing.
+    /// </summary>
+    private IEnumerable<BuildingDef> StepsThatLead(string branch, int steps, IReadOnlyCollection<string> standing)
+    {
+        int there = StepsOf(branch, standing);
+        BuildingDef[] missing = [.. Buildings.Values.Where(building => !standing.Contains(building.Id) && WayTo(building)[0].Id == branch)
+            .OrderBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal)];
+        int[] reached = [.. missing.Select(building => there + WayTo(building).Count(step => !standing.Contains(step.Id)))];
+        int fewest = reached.Where(count => count >= steps).DefaultIfEmpty().Min();
+        return fewest == 0 ? missing : missing.Where((_, number) => reached[number] == fewest);
+    }
+}
