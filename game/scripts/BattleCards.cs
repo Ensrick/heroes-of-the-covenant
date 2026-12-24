@@ -45,6 +45,9 @@ internal sealed partial class BattleCards : Control
     /// <summary>For the test.</summary>
     internal IEnumerable<(BattleSquad Squad, Rect2 Box, bool IsMarked)> Cards => InSight.Select(card => (card.Squad, card.GetGlobalRect(), card.IsMarked));
 
+    /// <summary>For the test: the card itself, which explains the squad.</summary>
+    internal Control CardOf(BattleSquad squad) => _cards.Single(card => card.Squad == squad);
+
     /// <summary>For the test: where the cards have their numbers and signs.</summary>
     internal IEnumerable<Rect2> Signs => InSight.Select(card => card.Signs);
 
@@ -195,7 +198,7 @@ internal sealed partial class BattleCards : Control
         private readonly Func<SquadLeft, (SquadState State, string Hint)> _describe;
         private readonly SquadCard _card = new(isChoice: false, isLarge: false) { IsGrowing = true, MouseFilter = MouseFilterEnum.Ignore };
         private readonly Control _over = new() { MouseFilter = MouseFilterEnum.Ignore };
-        private (SquadLeft Left, bool HasEscaped)? _shown;
+        private (SquadLeft Left, bool HasEscaped, bool IsInSight, string Helping)? _shown;
         private (Color? Frame, OrderKind Order) _marks;
 
         public Card(BattleView view, BattleSquad squad, Func<SquadLeft, (SquadState State, string Hint)> describe)
@@ -233,13 +236,18 @@ internal sealed partial class BattleCards : Control
         {
             BattleFigure[] alive = [.. Squad.Figures.Where(figure => figure.IsAlive)];
             SquadLeft left = new(Squad.SquadId, Squad.Level, alive.Length, alive.Sum(figure => figure.Health), Squad.Mana);
-            if (_shown != (left, Squad.HasEscaped))
+            bool isInSight = _view.IsInSight(Squad);
+            string helping = AbilityText.Helping(Squad);
+            if (_shown != (left, Squad.HasEscaped, isInSight, helping))
             {
-                _shown = (left, Squad.HasEscaped);
+                _shown = (left, Squad.HasEscaped, isInSight, helping);
                 (SquadState state, string hint) = _describe(left);
                 _card.Show(state);
-                TooltipText = Squad.HasEscaped ? $"{hint}\nHas left the field." : hint;
-                Modulate = Squad.HasEscaped ? new Color(1, 1, 1, 0.45f) : Colors.White;
+                TooltipText = Squad.HasEscaped ? $"{hint}\nHas left the field."
+                    : !isInSight ? $"{hint}\nHidden. Nobody sees where they are."
+                    : helping.Length > 0 ? $"{hint}\n{helping}"
+                    : hint;
+                Modulate = Squad.HasEscaped || !isInSight ? new Color(1, 1, 1, 0.45f) : Colors.White;
             }
 
             bool isOurs = Squad.Side == _view.Side;

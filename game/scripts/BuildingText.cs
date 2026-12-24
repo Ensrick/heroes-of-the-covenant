@@ -21,6 +21,7 @@ internal static class BuildingText
         string[] heroes = NamesOf(unlocked.Where(unit => unit.District is not null));
         string[] spells = [.. SpellsOf(campaign, town, building).Select(spell => spell.Name)];
         string known = KnownOf(campaign, town, building);
+        string nobody = NobodyCasts(campaign, town, building);
         bool isNews = known.Length == 0;
         (bool IsPresent, string Text)[] effects =
         [
@@ -33,6 +34,7 @@ internal static class BuildingText
             (building.Blessing > 0, $"Consecrates weapons, up to +{BlessingText.StepsWith(campaign, building)}"),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
             (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
+            (nobody.Length > 0 && isNews, nobody),
             (!isNews, $"You have its {known} already"),
             (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)} per turn"),
         ];
@@ -57,6 +59,7 @@ internal static class BuildingText
         string[] troops = NamesOf(campaign.UnlockedBy(town, building));
         SpellDef[] spells = SpellsOf(campaign, town, building);
         string known = KnownOf(campaign, town, building);
+        string nobody = NobodyCasts(campaign, town, building);
         (bool IsPresent, string Text)[] effects =
         [
             (troops.Length > 0, $"Recruits{where}: {string.Join(", ", troops)}"),
@@ -68,6 +71,7 @@ internal static class BuildingText
             (building.Blessing > 0, BlessingText.About(campaign, campaign.State.Players[town.Owner].Faction, building)),
             (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
+            (nobody.Length > 0, nobody),
             (known.Length > 0, $"You have its {known} already, because another town of yours has one"),
             (building.Needs != default, $"-{EffectText.Amounts(0, building.Needs)} per turn"),
             (change != 0, $"You would have {Math.Abs(change)} gold {(change > 0 ? "more" : "less")} per turn right now"),
@@ -123,6 +127,21 @@ internal static class BuildingText
             Drink: Only(all.Drink, these.Drink), Armaments: Only(all.Armaments, these.Armaments), Crystal: Only(all.Crystal, these.Crystal), Food: Only(all.Food, these.Food));
 
         static int Only(int more, int made) => made > 0 ? Math.Max(0, more) : 0;
+    }
+
+    /// <summary>
+    /// That spells and mana are of no use yet to a player none of whose champions casts, and who does. Empty for every other player and
+    /// every other building.
+    /// </summary>
+    private static string NobodyCasts(PlayerView campaign, Site town, BuildingDef building)
+    {
+        if ((building.Mana == 0 && SpellsOf(campaign, town, building).Length == 0) || campaign.HasCaster(town.Owner))
+        {
+            return string.Empty;
+        }
+
+        UnitDef? caster = campaign.State.Sites.Where(site => site.Owner == town.Owner).SelectMany(campaign.RecruitsAt).Where(unit => unit.Mana > 0).MinBy(unit => unit.Price);
+        return "Nobody of yours casts spells yet." + (caster is null ? string.Empty : $" {EffectText.One(caster)} does.");
     }
 
     /// <summary>What another building of the same kind does already for the whole realm, like "spells and mana". Empty when all of it would be new.</summary>

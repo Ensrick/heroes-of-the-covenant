@@ -257,17 +257,10 @@ public class HideTests
     [Fact]
     public void Hiding_belongs_to_the_number_of_a_battle()
     {
-        ulong[] numbers = [.. new[] { false, true }.Select(hides =>
-        {
-            Battle battle = Start(Rogue, [Crowd], At(10, 13), At(30, 13));
-            if (hides)
-            {
-                Assert.True(battle.Give(new AbilityCall(Battle.Attacker, Hidden, 0)));
-            }
-
-            return battle.Hash();
-        })];
-        Assert.NotEqual(numbers[0], numbers[1]);
+        Battle battle = Start(Rogue, [Crowd], At(10, 13), At(30, 13));
+        ulong seen = battle.Hash();
+        Assert.True(battle.Give(new AbilityCall(Battle.Attacker, Hidden, 0)));
+        Assert.NotEqual(seen, battle.Hash());
     }
 
     private static BattlePoint At(int x, int y) => new(x * BattlePoint.Tile, y * BattlePoint.Tile);

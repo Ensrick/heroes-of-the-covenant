@@ -47,6 +47,7 @@ internal static class EffectText
             (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells"),
+            (content.AbilitiesOf(unit).Count > 0, AbilityText.About(content, unit, Widgets.ScreenHeight)),
             (unit.GripFor(owner) is not null || kit is not null, KitText.Describe(content, unit, owner, kit)),
             (people != new SquadChange(), $"Culture and races: {Describe(people)}"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
@@ -105,6 +106,9 @@ internal static class EffectText
         0 => $"People of {people.Name}. They join you as if they were your own.",
         { } more => $"People of {people.Name}. Recruits ask you for {more / 100}% more, now and every turn.",
     };
+
+    /// <summary>Like "A Rogue", for the beginning of a sentence.</summary>
+    public static string One(UnitDef unit) => $"{("AEIOU".Contains(unit.Name[0]) ? "An" : "A")} {unit.Name}";
 
     public static string Rooms(int squads) => squads == 1 ? "1 squad" : $"{squads} squads";
 
@@ -368,7 +372,7 @@ internal static class EffectText
     public static string Listed(string[] texts) => texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
 
     /// <summary>Tiles on the battlefield and seconds are counted in thousandths.</summary>
-    private static string Tenths(int thousandths) => Number(thousandths / 1000f);
+    public static string Tenths(int thousandths) => Number(thousandths / 1000f);
 
     /// <summary>Like "4 tiles farther".</summary>
     /// <param name="isMore">If it comes on top of something, like "another tile farther".</param>
@@ -379,5 +383,5 @@ internal static class EffectText
     /// <summary>So many tiles of open ground on the world map.</summary>
     private static string Tiles(int points) => Number((float)points / Torus.StraightStep);
 
-    private static string Number(float value) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{value:0.#}");
+    public static string Number(float value) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{value:0.#}");
 }

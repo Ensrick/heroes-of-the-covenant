@@ -383,7 +383,7 @@ public partial class Main : Node
             }
             else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: >= Key.Key1 and <= Key.Key9 } digit)
             {
-                AimSpell((int)(digit.PhysicalKeycode - Key.Key1));
+                ChooseSkill((int)(digit.PhysicalKeycode - Key.Key1));
             }
         }
         else if (_townScreen.Town is not null)
@@ -582,7 +582,7 @@ public partial class Main : Node
         }
 
         RefreshWorld();
-        TellNews(LeadOn);
+        TellWhoStoppedCasting(() => TellNews(LeadOn));
     }
 
     private void ShowPicture()
@@ -1744,6 +1744,7 @@ public partial class Main : Node
         _ourCards.Refresh(view);
         _theirCards.Refresh(view);
         view.OnCard = _ourCards.Hovered ?? _theirCards.Hovered;
+        view.OnAbility = _actions.HoveredAbility;
         Vector2 screen = GetViewport().GetVisibleRect().Size;
         float beside = (screen.X - _orders.GetCombinedMinimumSize().X) / 2 - 24;
         bool isBeside = CardLayout.FitsBeside(beside);
@@ -2481,9 +2482,10 @@ public partial class Main : Node
         RefreshBattleBar();
     }
 
-    private void AimSpell(int number)
+    /// <summary>Uses an ability of the selected champion, or asks for the target of a spell.</summary>
+    private void ChooseSkill(int number)
     {
-        if (_battleView?.Aim(number) is { } spell)
+        if (_battleView?.Choose(number) is { } spell)
         {
             Say($"{spell.Name}: click on {(spell.Target == SpellTarget.Friend ? "one of your squads" : "an enemy squad")}, or right-click to put it away.");
         }
@@ -2584,7 +2586,7 @@ public partial class Main : Node
             int tiles = movement / Torus.StraightStep;
             string noticed = EffectText.Away(_session.View.VisibilityOf(marching));
             _strength.Text = $"{_session.View.StrengthOf(marching)}";
-            _strength.TooltipText = $"Strength: what this army is worth with its wounds and better weapons, with the mana it has left and with what its champions carry and know. {ForecastText.Swords}";
+            _strength.TooltipText = $"Strength: what this army is worth with its wounds and better weapons, with the mana it has left and with what its champions carry, know and can do. {ForecastText.Swords}";
             _march.Text = $"{tiles} of {fullMovement / Torus.StraightStep}";
             _march.TooltipText = $"Movement: this army can still cross {tiles} tiles of open ground in this turn. Woods, hills and marshes cost more.";
             _movement.TooltipText = _march.TooltipText;
@@ -2927,7 +2929,7 @@ public partial class Main : Node
         _battleBar.AddChild(orders);
 
         // Above the orders, which stay where they are whoever is selected.
-        _actions = new ActionBar(SwapWeapons, SwitchCasting, AimSpell);
+        _actions = new ActionBar(SwapWeapons, SwitchCasting, ChooseSkill);
         _interface.AddChild(_actions);
         _actions.Hide();
         _interface.AddChild(_ourCards = new BattleCards(isOurs: true) { Describe = left => FighterOf(left).Show(left) });
