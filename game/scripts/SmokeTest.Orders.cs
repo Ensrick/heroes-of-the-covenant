@@ -40,8 +40,8 @@ internal sealed partial class SmokeTest
         await RunUntil(view, () => FindCasting() is not null || view.Battle.IsOver);
         Check(FindCasting() is { Told.Kind: OrderKind.Advance }, $"a champion chooses a spell on an advance, and has not forgotten the advance, not {string.Join(", ", casters.Select(squad => $"{squad.Order.Kind} instead of {squad.Told.Kind} with {squad.Mana} mana"))}");
         await Photograph("casts-alone");
-        await RunUntil(view, () => Array.Exists(ours, squad => squad.IsActive && squad.Order.Kind == OrderKind.Advance && squad.Quarry >= 0) || view.Battle.IsOver);
-        BattleSquad first = ours.First(squad => squad.Order.Kind == OrderKind.Advance && squad.Quarry >= 0);
+        await RunUntil(view, () => Array.Exists(ours, squad => squad.Order.Kind == OrderKind.Advance && Fights(squad)) || view.Battle.IsOver);
+        BattleSquad first = ours.First(squad => squad.Order.Kind == OrderKind.Advance && Fights(squad));
         Check(view.Lit.Contains(view.Battle.Squads[first.Quarry]), "whom they fight on an advance is marked");
         await RunUntil(view, () => ours.Count(squad => squad.IsActive && squad.Figures.Any(figure => figure.IsAlive && figure.Victim >= 0)) >= 2 || view.Battle.IsOver);
         await Photograph("advance-fights");
@@ -52,7 +52,7 @@ internal sealed partial class SmokeTest
         await Click(SpotOn(view, target), MouseButton.Right);
         Check(ours.Where(squad => squad.IsActive).All(squad => squad.Order == SquadOrder.AttackSquad(target.Index)), "a right-click on an enemy sends the whole army there");
         await RunUntil(view, () => FindBusy() is not null || !target.IsActive || view.Battle.IsOver);
-        Check(FindBusy() is { } busy && view.Lit.Contains(view.Battle.Squads[busy.Quarry]) && view.Lit.Contains(target), "whoever is struck on the way fights that one first, and both are marked");
+        Check(FindBusy() is { } busy && view.Lit.Contains(view.Battle.Squads[busy.Quarry]) && view.Lit.Contains(target), $"whoever is struck on the way fights that one first, and both are marked, not {string.Join(", ", view.Lit.Select(squad => squad.Unit.Name))} on the way to {target.Unit.Name} in tick {view.Battle.Tick}, {string.Join(", ", ours.Select(squad => $"{squad.Order.Kind} {squad.Order.TargetSquad} against {squad.Quarry}"))}");
         await Photograph("first-the-closest");
         Settings.BattleSpeed = Settings.FastestSpeed;
         await Choose("Automatic");
@@ -60,7 +60,10 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.CurrentBattle is null);
         await Choose("Continue");
 
-        BattleSquad? FindBusy() => Array.Find(ours, squad => squad.IsActive && squad.Order == SquadOrder.AttackSquad(target.Index) && squad.Quarry >= 0 && squad.Quarry != target.Index);
+        BattleSquad? FindBusy() => Array.Find(ours, squad => squad.Order == SquadOrder.AttackSquad(target.Index) && squad.Quarry != target.Index && Fights(squad));
+
+        // Whoever has just killed the last one of a squad looks for somebody else only in the next tick.
+        bool Fights(BattleSquad squad) => squad is { IsActive: true, Quarry: >= 0 } && view.Battle.Squads[squad.Quarry].IsActive;
 
         BattleSquad? FindCasting() => Array.Find(casters, squad => squad is { IsActive: true, IsOwnChoice: true, CastingMs: > 0 });
 

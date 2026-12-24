@@ -53,6 +53,7 @@ public sealed record GrowthDef(string Into, int Followers, int Price, int Turns)
 /// <param name="Raw">What a hamlet gets out of the land. Null for one whose goods need no work, and for all other places.</param>
 /// <param name="Pull">How strongly a settlement draws the raw goods of hamlets. Twice as much reaches twice as far.</param>
 /// <param name="Shape">What it looks like. Without it, something that fits its kind.</param>
+/// <param name="Slots">How many squads of each side fight here at once. The others wait, and come in when somebody has fallen or left.</param>
 /// <param name="OtherGuards">Who can hold it instead of <paramref name="Guards"/>. Chance picks one of them for a random world, and whenever creatures move into a lair again.</param>
 public sealed record PlaceDef(
     string Id,
@@ -80,9 +81,14 @@ public sealed record PlaceDef(
     RawDef? Raw = null,
     int Pull = 1,
     PlaceShape? Shape = null,
-    IReadOnlyList<IReadOnlyList<SquadSpec>>? OtherGuards = null)
+    IReadOnlyList<IReadOnlyList<SquadSpec>>? OtherGuards = null,
+    int Slots = 0)
 {
     public const int HighestTier = 4;
+
+    /// <summary>However small a place is, so many can fight there at once, and however large it is, no more than these.</summary>
+    public const int FewestSlots = 4;
+    public const int MostSlots = 40;
 
     /// <summary>Its shape, or what its kind usually looks like.</summary>
     public PlaceShape Appearance => Shape ?? Kind switch

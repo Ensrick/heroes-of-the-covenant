@@ -11,16 +11,18 @@ namespace Covenant.Core.Balance;
 /// <param name="Casts">How often the casters of the first army cast each spell, by its id, in all battles together.</param>
 public sealed record DuelResult(int Wins, int Losses, int Draws, int Margin, int AverageTicks, IReadOnlyDictionary<string, int> Casts);
 
-/// <summary>Plays the same match-up many times, half of them with the sides swapped.</summary>
+/// <summary>Plays the same match-up many times, half of them with the sides swapped. Unless told otherwise, half of them on each kind of field.</summary>
 public static class Duels
 {
     /// <param name="spells">What the casters of the first side know, with all their mana. Those of the second side know nothing.</param>
     public static DuelResult Play(
-        GameRules rules, IReadOnlyList<UnitDef> first, IReadOnlyList<UnitDef> second, int battles, ulong seed, IReadOnlyList<SpellDef>? spells = null) =>
-        Play(rules, Setups(first, spells), Setups(second), battles, seed);
+        GameRules rules, IReadOnlyList<UnitDef> first, IReadOnlyList<UnitDef> second, int battles, ulong seed, IReadOnlyList<SpellDef>? spells = null, FieldLayout? layout = null) =>
+        Play(rules, Setups(first, spells), Setups(second), battles, seed, layout);
 
     /// <summary>The same for squads that differ in more than what they are.</summary>
-    public static DuelResult Play(GameRules rules, IReadOnlyList<SquadSetup> ours, IReadOnlyList<SquadSetup> theirs, int battles, ulong seed)
+    /// <param name="gap">See <see cref="Arena.Gap"/>.</param>
+    public static DuelResult Play(
+        GameRules rules, IReadOnlyList<SquadSetup> ours, IReadOnlyList<SquadSetup> theirs, int battles, ulong seed, FieldLayout? layout = null, int gap = Formation.UsualGap)
     {
         int wins = 0;
         int losses = 0;
@@ -33,7 +35,8 @@ public static class Duels
             int side = isSwapped ? Battle.Defender : Battle.Attacker;
 
             // Each pair of swapped battles shares a field and dice.
-            Arena arena = ArenaFactory.Create(Rng.ForPurpose(seed, "arena", number / 2));
+            Arena arena = ArenaFactory.Create(
+                Rng.ForPurpose(seed, "arena", number / 2), Math.Max(ours.Count, theirs.Count), layout ?? (number / 2 % 2 == 0 ? FieldLayout.Sides : FieldLayout.Corners), gap);
             Rng dice = Rng.ForPurpose(seed, "battle", number / 2);
             Battle battle = new(rules, arena, isSwapped ? theirs : ours, isSwapped ? ours : theirs, dice);
             BattleAi.PlayOut(battle, happened =>

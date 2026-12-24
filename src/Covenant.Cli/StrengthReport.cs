@@ -126,9 +126,9 @@ internal sealed class StrengthReport(GameContent content)
 
             Encounter encounter = campaign.EncounterAt(target, attacker.Squads, attacker.Owner);
             samples.Add(new Sample(
-                [(ours, theirs), .. counting.Select(way => ((double)way.StrengthOf(attacker.Squads), (double)way.StrengthOf(defenders)))],
+                [(ours, theirs), .. counting.Select(way => ((double)way.StrengthAt(target, attacker.Squads), (double)way.StrengthAt(target, defenders)))],
                 Share(encounter),
-                Share(new Encounter(content.Rules, WithoutMagic(encounter.Attackers, attacker.Owner), WithoutMagic(encounter.Defenders, campaign.OwnerAt(target))))));
+                Share(new Encounter(content.Rules, WithoutMagic(encounter.Attackers, attacker.Owner), WithoutMagic(encounter.Defenders, campaign.OwnerAt(target)), encounter.Layout, encounter.Slots))));
         }
 
         // What their people change about them stays.

@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
@@ -22,18 +23,20 @@ internal sealed class Threats
     /// <summary>Whether someone could attack an army here who is too strong for all that would defend the tile with it.</summary>
     public bool IsDangerous(GridPoint tile, Army army)
     {
-        long ours = _campaign.StrengthOf(army.Squads);
+        int? slots = _campaign.SlotsAt(tile);
+        (int ours, int squads) = (_campaign.StrengthOf(army.Squads), army.Squads.Count);
         if (_campaign.ArmyAt(tile) is { } friend && friend != army && friend.Owner == army.Owner)
         {
-            ours += _campaign.StrengthOf(friend.Squads);
+            (ours, squads) = (ours + _campaign.StrengthOf(friend.Squads), squads + friend.Squads.Count);
         }
 
         if (_campaign.SiteAt(tile) is { } site && site.Owner == army.Owner)
         {
-            ours += _campaign.StrengthOf(site.Guards);
+            (ours, squads) = (ours + _campaign.StrengthOf(site.Guards), squads + site.Guards.Count);
         }
 
-        return _enemies.Exists(enemy => enemy.Strength * (long)FixedMath.Whole >= ours * _campaign.Content.Rules.Opponent.DangerOdds && enemy.CanReach(tile));
+        long needed = (long)Combat.StrengthWithSlots(ours, squads, slots) * _campaign.Content.Rules.Opponent.DangerOdds;
+        return _enemies.Exists(enemy => enemy.StrengthWith(slots) * (long)FixedMath.Whole >= needed && enemy.CanReach(tile));
     }
 
     /// <summary>Whether the enemy on this tile could be at a place of the player next.</summary>
@@ -44,10 +47,12 @@ internal sealed class Threats
         /// <summary>What it costs to get anywhere. All that lies further away than a whole march is unreachable. Few enemies need it.</summary>
         private readonly Lazy<TravelField> _costs = new(() => campaign.TravelCosts(army, campaign.FullMovement(army.Squads)));
 
+        /// <summary>It attacks in its next turn, and then its mana is back.</summary>
+        private readonly int _strength = campaign.StrengthWhenRested(army);
+
         public GridPoint Position => army.Position;
 
-        /// <summary>It attacks in its next turn, and then its mana is back.</summary>
-        public int Strength { get; } = campaign.StrengthWhenRested(army);
+        public int StrengthWith(int? slots) => Combat.StrengthWithSlots(_strength, army.Squads.Count, slots);
 
         /// <summary>Nobody needs more than a step for a neighbour, however much it costs.</summary>
         public bool CanReach(GridPoint tile) =>
