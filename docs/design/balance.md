@@ -1106,6 +1106,12 @@ one, 40 and 19, with 12 followers at the start instead of 14. A squad every 3 tu
 and 12 games open. But against them a [beginner](#a-beginner-on-every-level) on the normal level loses 379 of 400 games
 instead of 363, so they stay as they are.
 
+What a player has or does without decides about as much as before, in 200 games of the second report for each row. With
+the income of the hard level somebody wins 65 of 100 games and loses 33, with that of the easy level, fewer defenders and
+less courage 7 and 89, and with all artifacts 76 and 21. Whoever builds nothing new wins 42 and loses 54, and whoever
+leaves out one district wins 39 to 53. Whoever begins with two buildings that belong together, and stays with them, wins
+40 to 59 of 100 instead of 54 to 70: squads come first for longer now, so the first buildings count for less.
+
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
 human size. Between equals, about a fifth of the games have no winner by turn 60, half of them are decided by turn 40 or
