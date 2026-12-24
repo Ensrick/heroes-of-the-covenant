@@ -188,6 +188,11 @@ internal sealed partial class SmokeTest
             await WithTheLargestText(() => ReadLongExplanations(faction));
         }
 
+        // These have the longest names of all. The window is as wide as the screen at most, and nothing is cut off.
+        await Choose("Dwarven troops");
+        await Photograph($"{size}recruit-long-names");
+        ChoiceButton[] cards = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>()];
+        Check(cards.Length > 0 && cards.All(card => card.LeastWidth <= card.Size.X), "the words of all recruits fit on their cards");
         await Choose("Back");
         await PlayWithLettersOfAnyLanguage(size);
         GameSession.ContentFolder = own;

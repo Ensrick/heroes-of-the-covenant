@@ -299,6 +299,8 @@ and maps carry their own format versions.
   edge.
 - A pack can make the squads of a type smaller. In a game from before, such a squad keeps its healthiest figures, and what
   the others had heals them. Before, it kept all of them, and its card could say 6 of 5.
+- With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops are a
+  little smaller there.
 
 ### Added
 
