@@ -109,6 +109,12 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
             ];
         }
 
+        // Whoever strikes several with one swing is there for that, however far they throw something before.
+        if (unit is { Ranged: { } few, Melee.Sweep: not null })
+        {
+            return [UnitTrait.HitsSeveral, ReachOf(few), .. speed <= Little ? [UnitTrait.Slow] : Array.Empty<UnitTrait>()];
+        }
+
         if (unit.Ranged is { } ranged)
         {
             UnitTrait first = ReachOf(ranged);

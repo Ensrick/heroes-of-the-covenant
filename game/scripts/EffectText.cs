@@ -43,8 +43,7 @@ internal static class EffectText
             (true, $"Hand to hand: {AtLevel(unit.Melee.Attack)} damage{each} every {Tenths(unit.Melee.IntervalMs)} s"
                 + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty) + Offence(unit.Melee.Offence)),
             (unit.Melee.Sweep is not null, $"One swing hits up to {unit.Melee.Sweep?.Targets} in front of them, all but the first for {unit.Melee.Sweep?.Share / 100}% of the damage"),
-            (unit.Ranged is not null, $"{unit.Ranged?.Shots} shots{each}: {AtLevel(unit.Ranged?.Attack ?? 0)} damage, {unit.Ranged?.Accuracy / 100}% hit, up to {Tenths(unit.Ranged?.Range ?? 0)} tiles"
-                + Offence(unit.Ranged?.Offence ?? 0)),
+            (unit.Ranged is not null, unit.Ranged is { } ranged ? Shots(ranged) : string.Empty),
             (unit.Charge is not null, $"Charge: {AtLevel(unit.Charge?.Impact ?? 0)} damage{each} to everyone in the way"),
             (unit.Crash is not null, $"Break out when much lighter enemies hem them in: {AtLevel(unit.Crash?.Impact ?? 0)} damage{each} to everyone in the way"),
             (unit.Braces, "Stop a charge if they stand still"),
@@ -64,6 +63,17 @@ internal static class EffectText
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
 
         int AtLevel(int value) => Combat.AtLevel(rules, unit, value, level);
+
+        // Whoever throws an element or hits a whole crowd says so. Of all others there is nothing more to say than how many shots they have.
+        string Shots(RangedDef ranged)
+        {
+            bool isThrown = (unit.Look ?? LookDef.Of(unit.Role)).Shot.IsThrown();
+            string shots = ranged is { Element: null, Burst: null } ? $"{ranged.Shots} shots{each}"
+                : $"{(isThrown ? "Throw" : "Shoot")}{(isOne ? "s" : string.Empty)} {ranged.Shots} {(ranged.Shots == 1 ? "time" : "times")}{each}";
+            string element = ranged.Element is { } id ? $" of {content.Elements[id].Name}" : string.Empty;
+            string others = ranged.Burst is { } burst ? $", and {burst.Share / 100}% of that to every other enemy within {Tenths(burst.Radius)} {(burst.Radius == BattlePoint.Tile ? "tile" : "tiles")}" : string.Empty;
+            return $"{shots}: {AtLevel(ranged.Attack)} damage{element}, {ranged.Accuracy / 100}% hit, up to {Tenths(ranged.Range)} tiles{Offence(ranged.Offence)}{others}";
+        }
 
         static string Offence(int offence) => offence > 0 ? $", goes through {offence} defence" : string.Empty;
     }

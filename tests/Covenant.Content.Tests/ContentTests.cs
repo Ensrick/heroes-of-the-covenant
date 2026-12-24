@@ -1193,6 +1193,9 @@ internal static class Folders
 
     public static string PackForTheSelfTest { get; } = Path.Combine(FindRoot(), "tests", "packs", "heath");
 
+    /// <summary>A pack with two invented units who throw at crowds.</summary>
+    public static string Throwers { get; } = Path.Combine(FindRoot(), "tests", "packs", "marsh");
+
     public static string Pages { get; } = Path.Combine(FindRoot(), "docs");
 
     /// <summary>Games that older versions have written, exactly as they did.</summary>
