@@ -146,6 +146,10 @@
 - An army takes every undefended place that it crosses.
 - Squads heal 15% of their full health per turn, the guards of sites too. Living figures recover first, then fallen ones
   return. A squad that loses its last figure is gone.
+- A mage tends the wounded with the mana that is left when the next turn of their side begins: each point heals 25
+  health, and more at higher levels, like spells that heal. It comes on top of the usual healing, and not when the army
+  goes hungry or unpaid. Whoever has the smallest part of their health left gets all of it back before the next one gets
+  any. Nobody who has fallen comes back by it. So a spell of 60 mana today costs 1,500 health tomorrow.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
 - What one side loses in a battle is experience for the other, whoever won. [Everybody who was on the
@@ -185,6 +189,8 @@
   armies, but villages and temples still notice larger ones from farther away.
 - Rangers do not count for that. So a lord with a guard of rangers is as hard to see as a lord alone, and an army of
   nobody but rangers is only seen from two tiles away.
+- Rogues do not count for that either, and an army with a rogue is seen from half as far, but always from two tiles away.
+  So one of four squads and a rogue is seen from six tiles instead of 12. A second rogue changes nothing.
 - You can send an army into unknown land. It looks for a way around whatever it discovers, as far as it can still walk
   that turn.
 - Nobody can tell from outside how much loot a lair holds, whether somebody is held captive there or better weapons lie

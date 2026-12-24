@@ -12,6 +12,39 @@ public partial class CampaignView
     /// </summary>
     public IReadOnlyList<AbilityDef> AbilitiesOf(Squad squad) => Content.AbilitiesOf(Content.Units[squad.Unit]);
 
+    /// <summary>
+    /// Who leads these squads so quietly that others only see them from close by, and from how much of the usual distance, in basis
+    /// points. Several do not add up: the best one counts, and the first of those. Null for nobody.
+    /// </summary>
+    public (Squad Squad, int Quiet)? QuietestOf(IEnumerable<Squad> squads)
+    {
+        (Squad Squad, int Quiet)? best = null;
+        foreach (Squad squad in squads)
+        {
+            foreach (AbilityDef ability in AbilitiesOf(squad))
+            {
+                if (ability.Quiet > 0 && (best is null || ability.Quiet < best.Value.Quiet))
+                {
+                    best = (squad, ability.Quiet);
+                }
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>How much health a champion gives back to the army when its next turn begins, if no more mana is spent until then.</summary>
+    public int TendingOf(Squad squad)
+    {
+        int perMana = 0;
+        foreach (AbilityDef ability in AbilitiesOf(squad))
+        {
+            perMana += ability.Tends;
+        }
+
+        return perMana == 0 ? 0 : Combat.AtLevel(Content.Rules, Content.Units[squad.Unit], squad.Mana * perMana, squad.Level);
+    }
+
     /// <summary>Whether anybody in the armies of a player casts spells. Buildings lend their mana to nobody else.</summary>
     public bool HasCaster(int player) => State.Armies.Exists(army => army.Owner == player && army.Squads.Exists(squad => Content.Units[squad.Unit].Mana > 0));
 

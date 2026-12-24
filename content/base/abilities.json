@@ -30,6 +30,13 @@
     "change": { "attack": 2500 }
   },
   {
+    "id": "base:quiet-march",
+    "name": "Quiet March",
+    "units": ["base:rogue"],
+    "kind": "march",
+    "quiet": 5000
+  },
+  {
     "id": "base:stand-together",
     "name": "Stand Together",
     "units": ["base:captain", "base:warlord", "base:warrior"],
@@ -39,6 +46,13 @@
     "durationMs": 15000,
     "change": { "speed": -5000, "armour": 40 },
     "worst": "heavy"
+  },
+  {
+    "id": "base:tend-the-wounded",
+    "name": "Tend the Wounded",
+    "units": ["base:mage"],
+    "kind": "march",
+    "tends": 25
   },
   {
     "id": "base:ward",

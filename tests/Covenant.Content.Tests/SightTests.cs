@@ -72,6 +72,27 @@ public class SightTests
         Assert.True(view.Sees(0, other, other.Position) && !view.Sees(0, other, before) && view.Sees(1, other, before));
     }
 
+    /// <summary>A champion who leads quietly halves the distance. A second one changes nothing, and nobody comes closer than to those who hide best.</summary>
+    [Fact]
+    public void An_army_with_a_rogue_is_seen_from_half_as_far()
+    {
+        string[] four = [.. Enumerable.Repeat("base:goblin", 4)];
+        CampaignView campaign = Facing(3, four).Campaign;
+        int VisibilityOf(params string[] units) => campaign.VisibilityOf(Facing(3, units).Other.Squads);
+        Assert.Equal(12 * Torus.StraightStep, VisibilityOf(four));
+        Assert.Equal(6 * Torus.StraightStep, VisibilityOf([.. four, "base:rogue"]));
+        Assert.Equal(6 * Torus.StraightStep, VisibilityOf(["base:rogue", .. four, "base:rogue"]));
+        Assert.Equal(CampaignView.SmallestVisibility, VisibilityOf("base:goblin", "base:rogue"));
+        Assert.Equal(CampaignView.SmallestVisibility, VisibilityOf("base:rogue"));
+
+        // Nobody has to know why. They just do not see it.
+        (Campaign close, Army army) = Facing(6, [.. four, "base:rogue"]);
+        Assert.Contains(army, close.ViewOf(0).State.Armies);
+        (close, army) = Facing(7, [.. four, "base:rogue"]);
+        Assert.DoesNotContain(army, close.ViewOf(0).State.Armies);
+        Assert.Contains(army, close.ViewOf(1).State.Armies);
+    }
+
     [Fact]
     public void Rangers_among_themselves_are_only_seen_from_two_tiles_away()
     {

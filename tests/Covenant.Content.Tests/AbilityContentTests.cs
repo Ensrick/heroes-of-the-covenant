@@ -34,6 +34,13 @@ public sealed class AbilityContentTests : IDisposable
         $$"""{ {{Units}}, "kind": "battle", "worth": 10, "radius": 4000, "change": { "armour": 900 }, "whileFightingMs": 20000, "durationMs": 1000, "worst": "none", "force": 20000 }""",
         "mod:cry: change.armour is 900, outside", "mod:cry: whileFightingMs is 20000, outside", "mod:cry: 'durationMs' is not for what works by itself.",
         "mod:cry: 'worst' is not for what works by itself.", "mod:cry: 'force' is not for what works by itself.")]
+    [InlineData($$"""{ {{Units}}, "kind": "battle", "worth": 10, "radius": 1000, "spared": 100, "quiet": 5000 }""", "mod:cry: 'quiet' is not for battles.")]
+    [InlineData($$"""{ {{Units}}, "kind": "march" }""", "mod:cry: does nothing.")]
+    [InlineData(
+        $$"""{ {{Units}}, "kind": "march", "quiet": 10000, "worth": 10, "spared": 10 }""",
+        "mod:cry: quiet is 10000, outside", "mod:cry: 'worth' is not for the map.", "mod:cry: 'spared' is not for the map.")]
+    [InlineData($$"""{ {{Units}}, "kind": "march", "quiet": 5000, "tends": 25 }""", "mod:cry: has 'quiet' and 'tends', and one ability is one thing.")]
+    [InlineData($$"""{ {{Units}}, "kind": "march", "tends": 2000 }""", "mod:cry: tends is 2000, outside")]
     [InlineData($$"""{ {{Units}}, "kind": "song", "worth": 10 }""", "abilities.json")]
     public void An_ability_that_makes_no_sense_is_refused(string ability, params string[] expected)
     {

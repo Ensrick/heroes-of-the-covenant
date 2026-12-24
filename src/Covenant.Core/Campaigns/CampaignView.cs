@@ -500,9 +500,12 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Whether a player could see an army if it stood on this tile.</summary>
     public bool Sees(int player, Army army, GridPoint at) => army.Owner == player || new Lookout(this, player).Sees(army, at);
 
-    /// <summary>From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from close by.</summary>
-    public int VisibilityOf(IEnumerable<Squad> squads) => squads.Count(squad => !Content.Units[squad.Unit].Stealthy) is > 0 and int noticed
-        ? Content.Rules.Sight.Smallest + (noticed * Content.Rules.Sight.PerSquad)
+    /// <summary>
+    /// From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from close by.
+    /// Whoever leads it quietly makes that less, but never less than for those.
+    /// </summary>
+    public int VisibilityOf(IReadOnlyCollection<Squad> squads) => squads.Count(squad => !Content.Units[squad.Unit].Stealthy) is > 0 and int noticed
+        ? Math.Max(SmallestVisibility, FixedMath.ApplyBasisPoints(Content.Rules.Sight.Smallest + (noticed * Content.Rules.Sight.PerSquad), QuietestOf(squads)?.Quiet ?? FixedMath.Whole))
         : SmallestVisibility;
 
     /// <summary>Price of a healthy squad of this level.</summary>

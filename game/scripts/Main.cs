@@ -2591,7 +2591,9 @@ public partial class Main : Node
             _march.TooltipText = $"Movement: this army can still cross {tiles} tiles of open ground in this turn. Woods, hills and marshes cost more.";
             _movement.TooltipText = _march.TooltipText;
             _noticed.Text = $"seen from {noticed.Split(' ')[0]}";
-            _noticed.TooltipText = $"Others see this army from {noticed}. The more squads it has, the farther. Nobody sees it from beyond their own sight.";
+            string quieter = marching.Exists(squad => !_session.Content.Units[squad.Unit].Stealthy) && _session.View.QuietestOf(marching) is { } quiet
+                ? $" {AbilityText.Quieter(_session.Content.Units[quiet.Squad.Unit], quiet.Quiet)}" : string.Empty;
+            _noticed.TooltipText = $"Others see this army from {noticed}. The more squads it has, the farther.{quieter} Nobody sees it from beyond their own sight.";
         }
 
         IReadOnlyList<ArtifactDef> artifacts = _session.View.ArtifactsOf(squads);

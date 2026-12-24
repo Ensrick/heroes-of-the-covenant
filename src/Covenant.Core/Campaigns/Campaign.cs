@@ -922,12 +922,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     private void BeginTurn(int active)
     {
         State.Players[active].Knowledge.Armies.Clear();
+        (Army Army, int Health)[] tended = TendedBy(active);
         Refresh(active);
 
         // The game starts with everyone rested and paid. Otherwise those who move later would pay once more, and have
         // new followers first.
         bool isFirst = State.Turn == 1;
-        bool isPaid = isFirst || PayAndRest(active);
+        bool isPaid = isFirst || PayAndRest(active, tended);
         if (!isFirst)
         {
             MoveFollowers(active);
@@ -936,8 +937,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         _events.Add(new TurnBegan(State.Turn, active, isPaid));
     }
 
+    /// <param name="tended">See <see cref="TendedBy"/>.</param>
     /// <returns>False when the gold was not enough. Then it is gone, nobody heals, and whoever has no food goes hungry.</returns>
-    private bool PayAndRest(int active)
+    private bool PayAndRest(int active, (Army Army, int Health)[] tended)
     {
         foreach (Site site in State.Sites.Where(site => site.Owner == active))
         {
@@ -965,6 +967,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             int shelter = SiteAt(army.Position) is { } site && site.Owner == active ? PlaceOf(site).Healing : 0;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.Healing);
             army.Squads.ForEach(squad => Heal(squad, Content.Rules.HealingPerTurn + shelter + gained));
+        }
+
+        foreach ((Army army, int health) in tended)
+        {
+            Tend(army, health);
         }
 
         return true;

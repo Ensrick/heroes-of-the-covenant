@@ -25,10 +25,36 @@ internal static class AbilityChecks
         .. ability.Units.Where(unit => !content.Units.ContainsKey(unit)).Select(unit => $"{ability.Id}: is for the unknown unit '{unit}'."),
         .. ability.Units.Where(id => content.Units.TryGetValue(id, out UnitDef? unit) && (unit.Role != UnitRole.Champion || unit.Figures != 1))
             .Select(unit => $"{ability.Id}: is for champions, who fight alone, and {unit} does not."),
+        .. ability.Kind switch
+        {
+            AbilityKind.Order => [.. CheckInBattle(ability), .. CheckOrder(ability, content)],
+            AbilityKind.Battle => [.. CheckInBattle(ability), .. CheckByItself(ability)],
+            _ => CheckOnTheMap(ability),
+        },
+    ];
+
+    private static IEnumerable<string> CheckInBattle(AbilityDef ability) =>
+    [
         .. InRange(ability.Id, "worth", ability.Worth, 1, 1000),
         .. InRange(ability.Id, "radius", ability.Radius, 0, 15_000),
         .. CheckChange(ability.Id, "change", ability.Change),
-        .. ability.Kind == AbilityKind.Order ? CheckOrder(ability, content) : CheckByItself(ability),
+        .. NotFor(ability.Id, "battles", ("quiet", ability.Quiet != 0), ("tends", ability.Tends != 0)),
+    ];
+
+    /// <summary>Its worth is what it adds to the strength of an army in battle, so on the map there is none.</summary>
+    private static IEnumerable<string> CheckOnTheMap(AbilityDef ability) =>
+    [
+        .. (ability.Quiet != 0, ability.Tends != 0) switch
+        {
+            (false, false) => (string[])[$"{ability.Id}: does nothing."],
+            (true, true) => [$"{ability.Id}: has 'quiet' and 'tends', and one ability is one thing."],
+            (true, _) => InRange(ability.Id, "quiet", ability.Quiet, 1, FixedMath.Whole - 1),
+            _ => InRange(ability.Id, "tends", ability.Tends, 1, 1000),
+        },
+        .. NotFor(
+            ability.Id, "the map", ("worth", ability.Worth != 0), ("radius", ability.Radius != 0), ("durationMs", ability.DurationMs != 0), ("change", ability.Change is not null),
+            ("worst", ability.Worst is not null), ("sweep", ability.Sweep is not null), ("force", ability.Force is not null), ("spared", ability.Spared != 0),
+            ("whileFightingMs", ability.WhileFightingMs != 0), ("hide", ability.Hide is not null)),
     ];
 
     private static IEnumerable<string> CheckOrder(AbilityDef ability, GameContent content) =>

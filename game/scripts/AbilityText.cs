@@ -1,4 +1,5 @@
 using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 
@@ -67,6 +68,8 @@ internal static class AbilityText
             (ability.Hide is not null, $"No enemy sees them for {Seconds(ability.DurationMs)} at most, so nobody can attack them, shoot at them or cast on them. A blow of their own ends it, and so does every wound."),
             (hide.StrikesHardMs > 0, $"That blow and all others within {Seconds(hide.StrikesHardMs)} are critical, for {EffectText.Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage."),
             (hide.Clear > 0 || hide.UnhurtMs > 0, $"Only while no enemy is within {EffectText.Tenths(hide.Clear)} tiles and nobody has hurt them for {Seconds(hide.UnhurtMs)}."),
+            (ability.Quiet > 0, $"Others see the army of the champion from {Part(ability.Quiet)} as far, but always from {EffectText.Away(CampaignView.SmallestVisibility)}."),
+            (ability.Tends > 0, $"What mana is left when your next turn begins heals the wounded of the army, {ability.Tends} health for each point."),
             (ability.Hide is null && ability.DurationMs > 0, $"It lasts {Seconds(ability.DurationMs)}{(ability.Radius > 0 ? ", or until they retreat" : string.Empty)}."),
         ];
         return string.Join(' ', sentences.Where(sentence => sentence.IsPresent).Select(sentence => char.ToUpperInvariant(sentence.Text[0]) + sentence.Text[1..]));
@@ -97,6 +100,18 @@ internal static class AbilityText
 
     /// <summary>Whether using it helps squads around the champion too.</summary>
     public static bool ReachesOthers(AbilityDef ability) => ability.Radius > 0 && (ability.Change is not null || ability.Worst is not null);
+
+    /// <summary>What a champion who leads quietly makes of the distance from which others see the army, like "A Rogue halves that."</summary>
+    public static string Quieter(UnitDef unit, int quiet) => $"{EffectText.One(unit)} {(quiet == Half ? "halves that" : $"makes that {100 - (quiet / 100)}% less")}.";
+
+    /// <summary>What a champion of the player will do for the wounded of the army, as a line of its own. Empty for whoever does nothing.</summary>
+    public static string Tending(int health, int mana) =>
+        health == 0 ? string.Empty : $"\nHeals {EffectText.Gold(health)} health in this army when your next turn begins, if {mana} mana are left.";
+
+    private const int Half = FixedMath.Whole / 2;
+
+    /// <summary>Like "half", or "40%".</summary>
+    private static string Part(int share) => share == Half ? "half" : $"{share / 100}%";
 
     /// <summary>The space that does not break keeps the "s" from standing alone on a line.</summary>
     private static string Seconds(int thousandths) => $"{EffectText.Tenths(thousandths)}\u00a0s";

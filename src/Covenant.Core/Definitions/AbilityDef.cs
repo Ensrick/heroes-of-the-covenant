@@ -8,6 +8,9 @@ public enum AbilityKind
 
     /// <summary>By itself, as long as its champion is in the battle.</summary>
     Battle,
+
+    /// <summary>By itself, for the army with which its champion marches.</summary>
+    March,
 }
 
 /// <summary>How somebody hides in the middle of a battle.</summary>
@@ -34,6 +37,11 @@ public sealed record HideDef(int Clear, int UnhurtMs, int StrikesHardMs);
 /// <param name="Spared">How much of the damage of shots and spells the champion and those around are spared, in basis points.</param>
 /// <param name="WhileFightingMs">It only works while the champion fights hand to hand, and for this long afterwards. 0 for all the time.</param>
 /// <param name="Hide">How the champion hides, or null for whoever does not.</param>
+/// <param name="Quiet">From how much of the usual distance others see the army of the champion, in basis points. 0 for no difference.</param>
+/// <param name="Tends">
+/// So much health the army gets back for each point of mana that the champion has left when the next turn of their side begins, at
+/// level 1. It grows with the level like spells that heal.
+/// </param>
 public sealed record AbilityDef(
     string Id, string Name, IReadOnlyList<string> Units, AbilityKind Kind, int Worth = 0, int Radius = 0, int DurationMs = 0, SquadChange? Change = null,
-    Stagger? Worst = null, SweepDef? Sweep = null, int? Force = null, int Spared = 0, int WhileFightingMs = 0, HideDef? Hide = null);
+    Stagger? Worst = null, SweepDef? Sweep = null, int? Force = null, int Spared = 0, int WhileFightingMs = 0, HideDef? Hide = null, int Quiet = 0, int Tends = 0);

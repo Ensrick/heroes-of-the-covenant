@@ -527,3 +527,5 @@ and maps carry their own format versions.
   beside them does more damage. Rogues hide, and strike hard at whom they choose. Mages ward the squads around them
   against shots and spells. What is used with a button or a digit is there once in every battle. Your captains and your
   rivals use all of it as well.
+- An army with a rogue is seen from half as far on the map, but always from two tiles away.
+- Mages heal the wounded of their army with the mana that they have left when your next turn begins.
