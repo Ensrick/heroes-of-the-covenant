@@ -288,7 +288,7 @@ internal sealed partial class SmokeTest
             string text = $"{EffectText.Describe(content, race.VersionOf(type), level: 1, new Goods(Food: 4, Drink: 4, Armaments: 2), owner: faction)}\n{end}";
             string[] broken = ExplanationMover.Broken(text, isNarrow: true, room).Split('\n');
             Check(text.Contains("\nBy nature: +4.5% damage of Fire, +4.5% of Water, and spells of ", StringComparison.Ordinal)
-                && text.Contains("\nLearn 15% less from battles than others\n", StringComparison.Ordinal) && broken.Length <= room, $"{room} lines are enough for \"{string.Join(" / ", broken)}\"");
+                && text.Contains("\nLevel 1, learns 15% less than others\n", StringComparison.Ordinal) && broken.Length <= room, $"{room} lines are enough for \"{string.Join(" / ", broken)}\"");
         }
     }
 

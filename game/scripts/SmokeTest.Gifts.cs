@@ -58,7 +58,7 @@ internal sealed partial class SmokeTest
         await ScrollTo(line);
         await Photograph($"{size}experience-of-each-race");
         SquadCard card = main.Dialog.FindChildren("*", "Button", recursive: true, owned: false).OfType<SquadCard>().First(own => own.TooltipText.StartsWith("Low Stilter Light Infantry", StringComparison.Ordinal));
-        Check(card.TooltipText.Contains("\nLearn 20% less from battles than others\n", StringComparison.Ordinal) && card.TooltipText.Contains($"\nLearned {low} experience, ", StringComparison.Ordinal),
+        Check(card.TooltipText.Contains("% health, learns 20% less than others\n", StringComparison.Ordinal) && card.TooltipText.Contains($"\nLearned {low} experience, ", StringComparison.Ordinal),
             $"and the card says why, not \"{card.TooltipText}\"");
         if (size.Length > 0)
         {

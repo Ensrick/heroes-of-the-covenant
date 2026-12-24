@@ -51,9 +51,12 @@ internal static class RaceText
         return string.Join(", ", [$"who keep {Percent(shares[0].Key)} of their experience", .. shares.Skip(1).Select(same => $"{EffectText.Listed([.. same])} troops only {Percent(same.Key)}")]);
     }
 
-    /// <summary>The same for the card of a squad. Empty for everybody who learns like others, and so for lords, champions and creatures.</summary>
+    /// <summary>
+    /// The same for the end of the line with the level of a squad, like ", learns 20% less than others". Empty for everybody who learns
+    /// like others, and so for lords, champions and creatures.
+    /// </summary>
     public static string LearningOf(GameContent content, UnitDef unit) =>
-        content.LearningOf(unit) is < FixedMath.Whole and var share ? $"Learn {Percent(FixedMath.Whole - share)} less from battles than others" : string.Empty;
+        content.LearningOf(unit) is < FixedMath.Whole and var share ? $", learns {Percent(FixedMath.Whole - share)} less than others" : string.Empty;
 
     /// <summary>
     /// Which forms of a race a faction has, like "Stilter troops here include Low Stilter and Tall Stilter (2 in a squad)." The first

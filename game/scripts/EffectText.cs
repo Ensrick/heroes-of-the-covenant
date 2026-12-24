@@ -32,12 +32,11 @@ internal static class EffectText
         string introduction = UnitText.Introduce(content, unit);
         PeopleWords? who = content.PeopleOf(unit, faith ?? owner?.Faith);
         string nature = string.Join(", and ", ((string[])[RaceText.GiftOf(content, owner, unit), RaceText.ResistanceOf(content, unit.Resistance)]).Where(text => text.Length > 0));
-        string learning = RaceText.LearningOf(content, unit);
         (bool IsPresent, string Text)[] lines =
         [
             (true, introduction),
             (who is not null, who is { Text.Length: > 0 } told ? $"{told.Title}: {told.Text}" : who?.Title ?? string.Empty),
-            (true, $"Level {level}{now}"),
+            (true, $"Level {level}{now}{RaceText.LearningOf(content, unit)}"),
             (skills.Length > 0, skills),
             (true, $"{(isOne ? "One figure with" : $"{unit.Figures} figures, each with")} {AtLevel(unit.Health)} health"
                 + (unit.Defence > 0 ? $", {RaceText.ArmourOf(unit)}{(unit.NaturalArmour > 0 ? "," : string.Empty)} and {unit.Defence} defence" : unit.Armour > 0 ? $" and {RaceText.ArmourOf(unit)}" : " and no armour")),
@@ -59,7 +58,6 @@ internal static class EffectText
             (people != new SquadChange(), $"Culture and races: {Describe(people)}"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
             (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),
-            (learning.Length > 0, learning),
             (unit.Stealthy, $"Hard to see: others do not notice them in an army, and an army of nobody else is only seen from {Away(CampaignView.SmallestVisibility)}"),
             (!unit.TakesFollower, "Come by magic: recruiting them takes no follower"),
         ];
