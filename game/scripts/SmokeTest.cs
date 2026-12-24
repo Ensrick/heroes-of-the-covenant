@@ -2398,14 +2398,16 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         string own = GameSession.ContentFolder;
         string folder = FolderWithBase();
-        GameSession.ContentFolder = folder;
 
-        // Whoever leads the army of the player shows on the world map.
-        GameSession first = NewGame("Order");
+        // Whoever leads the army of the player shows on the world map. Another pack can have others there.
+        string open = Path.Combine(folder, "base");
+        GameContent content = ContentLoader.Load(open);
+        GameSession first = NewGame("Order", content, MapFile.LoadAll(content, open)[0]);
         string leader = first.HumanArmies.Single().Squads.First(squad => first.Content.Units[squad.Unit].Role == UnitRole.Champion).Unit;
         string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
         string painted = Path.Combine(folder, "painted");
         TestSheets.Paint(painted, units, free: [.. units.Where(unit => GameContent.HasChoice(first.Content.Units[unit]))]);
+        GameSession.ContentFolder = folder;
         if (SheetPress.CanPress)
         {
             Check(SheetPress.Run(painted) == 0 && !File.ReadAllText(Path.Combine(painted, "sprites.json")).Contains(".png"), "the sheets of a pack can be pressed");
@@ -2915,7 +2917,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private static GameSession NewGame(string leader)
     {
         GameContent content = GameSession.LoadContent();
-        MapFile map = GameSession.LoadMaps(content)[0];
+        return NewGame(leader, content, GameSession.LoadMaps(content)[0]);
+    }
+
+    private static GameSession NewGame(string leader, GameContent content, MapFile map)
+    {
         int start = map.Starts.ToList().FindIndex(start => start.Faction.Name == leader);
         return GameSession.OnMap(content, map, start, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
     }
