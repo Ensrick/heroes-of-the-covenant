@@ -95,10 +95,11 @@ its people yet.
 - Recruits of another people, such as those of a captured town, keep their culture and take the faith of the faction
   that they serve.
 - **Consecration** in the temple district adds magic, apart from craftsmanship. A plain weapon does no damage of a
-  faith, except in the hands of a [race](factions.md#race) of a pack that carries its faith in it. The bonus counts once
-  for each of the two elements of the faith: a set with +2 gives +2 of each element, or +4 of an element that the faith
-  has twice. Damage of an element meets the usual protection and the resistance against that element. Consecrated armour
-  gives [resistances](battles.md#resistance). The game shows whole numbers and counts more exactly.
+  faith. The bonus counts once for each of the two elements of the faith: a set with +2 gives +2 of each element, or +4
+  of an element that the faith has twice. Damage of an element meets the usual protection and the resistance against
+  that element. Consecrated armour gives [resistances](battles.md#resistance). The game shows whole numbers and counts
+  more exactly. A pack can have a [race](factions.md#race) that carries its faith in it, so that plain weapons in its
+  hands do damage of it. In the open set none does.
 
 **Provisional**
 

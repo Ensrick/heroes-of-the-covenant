@@ -76,6 +76,7 @@ needs.
   abilities, three the deepest specialization.
 - Ordinary squads keep 100% of their experience with one race, 90% with two and 80% with three, in played and automatic
   battles alike. Heroes keep all of it. Mixing races costs nothing else.
+  A pack can have races of its own that learn more slowly.
 - At equal price and level all races are about equally strong. Elves strike faster and lighter, shoot farthest and most
   accurately, and have the least health. Dwarves strike slower and harder, shoot the shortest distance and least
   accurately, and have the most health. Humans are in between. Armour is the same for all.

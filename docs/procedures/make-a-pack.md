@@ -471,9 +471,9 @@ Two more fields stand beside the `traits`, and most races have neither:
   races keeps, so with three races and 8000 it is 80% of 80%, which is 64%. What they miss goes to nobody. Lords and
   other champions learn as ever.
 
-All of this belongs to races, so the record of a single unit cannot have `naturalArmour`, `resistance` or `gift`. A gift
-is in no price: `prices` and `balance` count it in full in their battles, where nobody resists it, so make up for it in
-the `traits` if the race should be no stronger than others.
+All of this belongs to races, so the record of a single unit cannot have `naturalArmour`, `resistance`, `gift` or
+`learning`. A gift is in no price: `prices` and `balance` count it in full in their battles, where nobody resists it, so
+make up for it in the `traits` if the race should be no stronger than others.
 
 ### A race that stands in for another
 
