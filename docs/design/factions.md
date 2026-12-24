@@ -139,7 +139,8 @@ their place under every faith with Water but one:
 
 - As long as somebody has not chosen a culture, nobody is in the lists who needs a certain one. A wish for Dwarves also
   holds for Stilters, if luck brings the Delta. The explanation of the list of cultures names the races of each of them,
-  under the elements that are chosen.
+  under the elements that are chosen. Cultures with the same races share a line, and races that a culture only has with
+  other elements stand below.
 - At most one race takes the place of another in each culture under each pure faith. A pack in which two do it is
   refused, and the message names both.
 - Ready-made factions and maps that name the other race of the two get the right one when a new game begins. A game that
@@ -340,6 +341,8 @@ These are the blends:
   race, culture, and whether its infantry fights with [shields or both hands](equipment.md). For a rival each of them
   can say "Any", which is different in every game. The lists for the rivals open with a button, and until then one line
   says whom you meet.
+- The open list of cultures says of each what it is good at, in the words that a player reads later about their own
+  people: "Norse infantry do 10% more damage."
 - On a map the same window begins with the factions of the map. Others can take their places, for you and for rivals,
   except where the map keeps a start for its own people.
 - Every faith has its [spells](#spells), and every faith and every culture its [creatures](#creatures). All of them stand
