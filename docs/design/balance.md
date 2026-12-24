@@ -574,7 +574,9 @@ adds 100% damage instead of 65%, and Stand Firm gives 46 armour instead of 28. S
 an eighth more. Quake, Flood, Plague, Thorns, Tremor, Squall and Grave Hands hurt less.
 
 When armies began to [stand closer to each other](battles.md#battlefields), Shelter and Fair Wind changed. Storm hurts
-by 1,950 instead of 2,080, because Air got a fifth more out of its mana than Death and Chaos together.
+by 1,950 instead of 2,080, because Air got a fifth more out of its mana than Death and Chaos together. With the first
+library Fire got a fifth more than Death and Life, so Fire Burst hurts by 3,200 instead of 3,320, Rot by 1,200 instead of
+1,040, and Roots takes 36 armour instead of 30.
 
 To stay within a few minutes, the report leaves out some things:
 
@@ -780,9 +782,10 @@ which is what they [warn of](battles.md#what-captains-expect):
   games, `forecasts 60 9 5 3`, 1.1% of the victories were lost that captains expect after 9 battles, 1.2% after 5 and
   1.4% after 3. Of the defeats 0.5%, 1.2% and 3.6% were won. After 3 battles they only know victory, defeat and "it can
   go either way".
-- They stayed as right since armies meet on [closer fields](battles.md#battlefields) and only so many fight at once at
-  places. In another 60 games with 7,927 battles they expected 7,036 victories, of which 99.1% were won, and 513
-  defeats, of which 1.1% were. Of 162 battles that could go either way 44% were won.
+- They stayed about as right since armies meet on [closer fields](battles.md#battlefields) and only so many fight at once
+  at places. Of 6,972 victories that they expected in 60 games, 97.8% were won, and of 605 defeats 1.2%. Of 175 battles
+  that could go either way 41% were won. Right before it was 99.1%, 1.2% and 40%. All of the difference comes from guards
+  who had grown since the player saw them: 10% of the victories expected there were lost, and 5% right before.
 
 The strength alone, which the swords used to stand for, says less. It is much closer since it
 [counts mana and artifacts](#strength). Before, an attacker who looked barely stronger won nearly always, because
@@ -1017,11 +1020,11 @@ be a defeat. The temple is always less than a turn away. The dangerous lair is t
 
 | People | temple: captains lose | the careless lose | dangerous lair: captains lose, and win | the careless lose, and win |
 |---|---|---|---|---|
-| Chaos, Norse humans | 24% | 41% | 52%, 98% | 77%, 64% |
-| Order, medieval humans | 23% | 39% | 46%, 100% | 77%, 63% |
-| Air, Celtic dwarves | 23% | 40% | 45%, 100% | 79%, 61% |
-| Death, medieval elves | 18% | 38% | 38%, 100% | 76%, 64% |
-| Earth, Norse humans | 19% | 39% | 42%, 100% | 77%, 61% |
+| Chaos, Norse humans | 28% | 41% | 53%, 98% | 66%, 81% |
+| Order, medieval humans | 26% | 38% | 45%, 100% | 57%, 94% |
+| Air, Celtic dwarves | 26% | 39% | 45%, 99% | 59%, 92% |
+| Death, medieval elves | 20% | 37% | 37%, 100% | 58%, 92% |
+| Earth, Norse humans | 22% | 38% | 40%, 100% | 58%, 93% |
 
 So nobody is stuck, and no people suffers much more than the others. Before the guards grew stronger, the temple cost
 captains 13 to 16% and the careless 21 to 23%.
@@ -1032,14 +1035,15 @@ beside them:
 
 | | turn 5 | turn 10 | turn 20 | the lord fell |
 |---|---|---|---|---|
-| captains lead | 1388 | 1827 | 2098 | 31% |
-| nobody takes care | 1077 | 1430 | 1390 | 49% |
-| the computer player | 1516 | 2166 | 2716 | 7% |
+| captains lead | 1343 | 1660 | 2166 | 24% |
+| nobody takes care | 1153 | 1480 | 1709 | 26% |
+| the computer player | 1360 | 1922 | 2531 | 9% |
 
-- Without care an army is a fifth smaller after five turns, and a third by turn 20.
+- Without care an army is a seventh smaller after five turns, and a fifth by turn 20. Before armies began
+  [closer to each other](#how-battles-begin) it was a fifth and a third, and the lord fell in 31% and 49% of the games.
 - In an earlier run nearly every lord who fell did so in a battle with the rival, on average on turn 16, and none of the
   places around the start ever ended one.
-- Computer players take their own temple by turn 25 in 97 of 100 games. When the guards had just grown stronger it was 91,
+- Computer players take their own temple by turn 20 in 97 of 100 games. When the guards had just grown stronger it was 91,
   before captains [chose whom they fight](#captains-who-choose).
 - Before the guards grew stronger, the armies of somebody with captains were worth 2611 on turn 20, and their lord fell in
   17% of the games. Computer players had as much as now. So the normal level has become harder for beginners, which
@@ -1117,9 +1121,10 @@ the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wi
 [keep their line](battles.md#how-the-computer-leads-squads), 200 games for each row of the first report and 100 for each
 of the second say:
 
-- Between equals, with 400 games on each world, Order wins 413 of 800 games and Chaos 350, and 37 are still open on turn
-  60. It is 196 to 184 on First Steps and 217 to 166 in random worlds. Half of these games end by turn 27 and 29. Whoever
-  moves first wins 387 and loses 376. Before captains [chose whom they fight](#captains-who-choose), and before skills and
+- Between equals, with 400 games on each world, Order wins 408 of 800 games and Chaos 355, and 37 are still open on turn
+  60. It is 196 to 181 on First Steps and 212 to 174 in random worlds. Half of these games end by turn 30 and 29. Whoever
+  moves first wins 398 and loses 365. That is with [battlefields that fit the armies](battles.md#battlefields), and it
+  was 413 and 350 right before. Before captains [chose whom they fight](#captains-who-choose), and before skills and
   smiths, it was 409 and 324, and 67 open, and half of the games ended by turn 34 and 33.
 - No single reason for that has turned up. When Order won 415 and lost 323, before the computer filled its army first, it
   still won 196 and lost 170 with the two sides exchanged on First Steps, 237 and 137 there with only their armies
