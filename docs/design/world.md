@@ -384,7 +384,7 @@ much each is worth is told under [Balance](balance.md#skills).
   Every squad and hero takes one of the [followers](settlements.md#followers) who live there, except magical creatures.
   A guard who joins the army there instead counts as that squad.
 - Squads heal 30% instead of 15% per turn at all of these places, if they are their own.
-- The people of villages, smaller towns and capitals [defend their homes](settlements.md#home-defence): 9, 14 and 17
+- The people of villages, smaller towns and capitals [defend their homes](settlements.md#home-defence): 9, 10 and 12
   squads, whoever rules there. That is why a village is no prey for the first army any more, but a fight that it can
   lose, and a capital one for a large army.
 - [Followers](settlements.md#garrisons) guard these places too, one squad each, as far as there is room: 4 squads in a
@@ -553,17 +553,17 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - First it builds what earns its price within ten turns, in any town: counting houses, markets, breweries, smithies,
   temples and what extends them, the best bargain before the others. The turns until it stands count, so of these ten a
   counting house has seven to pay for itself. It leaves out those that would take longer, and those for which its gold
-  would not last until they stand. Once its leading army has 16 squads, twenty turns are soon enough, so then it builds
+  would not last until they stand. Once its leading army has ten squads, twenty turns are soon enough, so then it builds
   the largest ones, too. It counts how much more its realm would have every turn with the followers that it has now,
   less what they would no longer make in their old work, and as if everything under way stood already, because nobody
   can work in two places. Followers with nothing to do at its other places count as well, each of them once, because
   they would come to work wherever they bring the most. So it builds in its villages when its towns are full. Then
-  squads come first until its leading army has 16 of them, as long as somebody can join. After that it draws lots: in
+  squads come first until its leading army has ten of them, as long as somebody can join. After that it draws lots: in
   seven of ten cases it wants another building and otherwise a squad. Whenever it wants creatures, as told below, and
   none can come yet, it draws lots before that, too. For both, its gold has to last for ten more turns. Any number of
   buildings can be under way, but with a smaller army it begins one that brings no gold only if enough is left for
   whoever can join in the next turn. It makes more room for guards only where all of it is taken. New squads march to
-  the army of their lord when the way is safe, as long as it has no more than 20 squads with them. That is all
+  the army of their lord when the way is safe, as long as it has no more than 14 squads with them. That is all
   that a computer wants in one army, and it calls such an army full. Those whom it does not want any more, or who find
   no way to it, take whatever nobody defends, gather in its town with the most fame, and set out as an army of their
   own once they are three. While its leading army is full, nobody joins at a place where an artifact lies, because

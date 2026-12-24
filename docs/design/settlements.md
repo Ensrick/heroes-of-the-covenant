@@ -660,11 +660,12 @@ rivals and in towns of nobody alike.
   are its home defence. Hamlets, mines, Great Temples and lairs have none.
 - Home defence is there from the first turn on, without any building, guild or follower. It needs neither goods nor room,
   never leaves its place, and nobody can recruit from it.
-- A village has 9 squads of it, a smaller town 14 and a capital 17. When a village becomes a town, the others come one by
+- A village has 9 squads of it, a smaller town 10 and a capital 12. When a village becomes a town, the others come one by
   one. They are `home` in `content/base/places.json`, in the order in which they stand up.
-- They are the light infantry and archers of the people who live there, and in towns also some heavy infantry and
-  armoured archers. Their level is that of guards at the same place, so guilds make them better, too. After every 24
-  turns all home defence of the world gains a level on top, on the same day, whoever holds the place.
+- They are the light infantry and archers of the people who live there, in towns also a squad of heavy infantry, and in
+  capitals one of armoured archers, too. Their level is that of guards at the same place, so guilds make them better,
+  too. After every 24 turns all home defence of the world gains a level on top, on the same day, whoever holds the
+  place.
 - [Guards](#garrisons), the buildings that make room for more of them, and an army come on top.
 - Whoever falls is gone. One squad comes back every 2 turns, at the beginning of the turn of the owner. Those who live
   heal like guards, also when their ruler has no food.

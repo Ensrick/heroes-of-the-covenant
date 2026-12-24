@@ -308,8 +308,8 @@ and maps carry their own format versions.
   ground.
 - Villages, towns and capitals are hard to take. A village of nobody is held by three to four times as many bandits or
   creatures as before, and the first army only beats the closest one for sure. In exchange a capital begins with 14
-  followers instead of 6. Computers gather up to 20 squads in one army, so that they can still take towns, and on the
-  easy level fewer people defend theirs.
+  followers instead of 6. Computers gather up to 14 squads in one army, no longer 12, so that they can still take towns,
+  and on the easy level fewer people defend theirs.
 - The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
   should take it once your captains are sure to win there.
 
@@ -611,7 +611,7 @@ and maps carry their own format versions.
   map names the next step and leads to it, until the building stands. A saved game keeps the goal, and rivals do not
   know of it. A right-click on the line or another click on the card puts it away.
 - The news of a finished building say who can join now and what can be built from now on.
-- People defend the place where they live: 9 squads in a village, 14 in a smaller town and 17 in a capital, from the
+- People defend the place where they live: 9 squads in a village, 10 in a smaller town and 12 in a capital, from the
   first turn on, for you, for your rivals and in towns of nobody. They cost nothing, take no follower and never leave.
   Guards and armies come on top. Whoever falls comes back squad by squad, later for a new ruler than for the old one, and
   with time all of them gain levels. The panel of a place says how many defend it, who they are and when the next ones

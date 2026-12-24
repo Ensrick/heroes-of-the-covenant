@@ -93,7 +93,7 @@ report prints a fingerprint of all of them, and it stayed the same.
   404 and 356 before.
 - A computer that wants 20 squads there instead of 12 wins 232 and loses 137 of 400 games against the usual one in
   random worlds. On First Steps it is 190 and 171, which can be chance. Since people
-  [defend towns](#villages-and-towns), it does want 20. [Battlefields with few places](battles.md#battlefields) may
+  [defend towns](#villages-and-towns), it wants 14 there. [Battlefields with few places](battles.md#battlefields) may
   change it again.
 
 ## How battles begin
@@ -1854,7 +1854,7 @@ Eleven other rules were tried in 200 to 600 games each: more squads, earlier, fi
 home, and buying whoever can come at once. The best of them brought back 41 of 77, or 53%. In the 600 other worlds it
 was only 76 of 182, or 42%, and the beginner lost fewer games against it, 105 instead of 137. So none of them stayed.
 
-Now squads [always come first](#the-computer-player) until the leading army has 16 of them.
+Now squads [always come first](#the-computer-player) until the leading army has ten of them.
 
 ## How far levels reach
 
