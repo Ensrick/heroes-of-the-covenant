@@ -113,8 +113,10 @@ internal sealed partial class SmokeTest
         const string Alone = "Room for 1 squad of creatures, so nobody joins them and no bands set out";
         PlaceDef kind = campaign.PlaceOf(lair);
         Check(EffectText.Describe(session.Content, kind).Split('\n').Contains(Alone), $"the editor says that they are alone, not \"{EffectText.Describe(session.Content, kind)}\"");
+        int usually = usual.Rules.Wild.SquadsPerTier * (kind.Tier - 1);
         Check(EffectText.Describe(session.Content, kind with { Most = 3 }).Contains("\nRoom for 3 squads of creatures at most", StringComparison.Ordinal)
-            && !EffectText.Describe(usual, usual.Places[kind.Id]).Contains("Room for", StringComparison.Ordinal), "and of others how many have room, if there is a limit");
+            && EffectText.Describe(session.Content, kind with { Most = MapFile.MostGuards }).Contains($"\nRoom for {usually} squads of creatures at most", StringComparison.Ordinal)
+            && !EffectText.Describe(usual, usual.Places[kind.Id]).Contains("Room for", StringComparison.Ordinal), "and of others how many come together there, if there is a limit");
     }
 
     /// <summary>Somewhere from where an army sees the place, but not right next to it.</summary>

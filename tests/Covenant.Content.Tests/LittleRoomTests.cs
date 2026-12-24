@@ -193,6 +193,9 @@ public sealed class LittleRoomTests : IDisposable
         Assert.Equal(content.Rules.Wild.SquadsPerTier * (cave.Tier - 1), LairChecks.MostIn(content, cave));
         Assert.Equal(5, LairChecks.MostIn(content, cave with { Most = 5 }));
 
+        // More room than its tier fills changes nothing.
+        Assert.Equal(LairChecks.MostIn(content, cave), LairChecks.MostIn(content, cave with { Most = MapFile.MostGuards }));
+
         // Nobody joins those near a start, nor the guards of other places.
         Assert.All(content.Places.Values.Where(place => place.Tier == 1 || place.Kind != PlaceKind.Lair), place => Assert.Equal(LairChecks.GroupsOf(place).Max(group => group.Count), LairChecks.MostIn(content, place)));
         Assert.All(Base.Places.Values, place => Assert.Equal((null, true), (place.Most, place.SendsBands)));
