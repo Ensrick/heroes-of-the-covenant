@@ -43,15 +43,17 @@ internal sealed partial class SmokeTest
 
     /// <summary>
     /// The last ones of a squad may stand behind others for a moment, where nobody can click on them. So a battle goes on until
-    /// somebody of every squad can be seen. That may only last for a few pictures where large people fight, so it looks at each.
+    /// somebody of every squad can be seen, but for three seconds at most. A pack can have people so large that they hide others for
+    /// longer, and then those still have their banner.
     /// </summary>
     private async Task RunUntilEverySquadShows(BattleView view)
     {
+        int until = view.Battle.Tick + (3 * Battle.TicksPerSecond);
         while (!IsDone())
         {
             await RunUntil(view, IsDone);
         }
 
-        bool IsDone() => view.Battle.IsOver || view.Battle.Squads.All(squad => !squad.IsActive || squad.Figures.Any(figure => figure.IsAlive && view.SpotOn(figure) is not null));
+        bool IsDone() => view.Battle.IsOver || view.Battle.Tick >= until || view.Battle.Squads.All(squad => !squad.IsActive || SpotsOn(view, squad).Any());
     }
 }

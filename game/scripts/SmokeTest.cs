@@ -2871,10 +2871,16 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(view.ShowsEveryone && Mathf.IsEqualApprox(view.ToScreen(seen).DistanceTo(view.ToScreen(aside)), tile, 0.01f), $"Home shows everybody again, as in the beginning, and not {view.ToScreen(seen).DistanceTo(view.ToScreen(aside))} instead of {tile}");
     }
 
-    /// <summary>Where the player can click on a squad, because one of its figures is seen there and nobody in front of it.</summary>
+    /// <summary>
+    /// Where the player can click on a squad, because one of its figures is seen there and nobody in front of it. If all of them stand
+    /// behind others, that is their banner.
+    /// </summary>
     private static Vector2 SpotOn(BattleView view, BattleSquad squad) =>
-        squad.Figures.Where(figure => figure.IsAlive).Select(view.SpotOn).OfType<Vector2>().Select(spot => (Vector2?)spot).FirstOrDefault()
-            ?? throw new InvalidOperationException($"nobody of the squad {squad.Unit.Name} can be seen");
+        SpotsOn(view, squad).Select(spot => (Vector2?)spot).FirstOrDefault() ?? view.BannerOf(squad)?.Cloth.GetCenter()
+            ?? throw new InvalidOperationException($"nobody of the squad {squad.Unit.Name} can be seen, and no banner");
+
+    /// <summary>A point on each figure of a squad that is seen.</summary>
+    private static IEnumerable<Vector2> SpotsOn(BattleView view, BattleSquad squad) => squad.Figures.Where(figure => figure.IsAlive).Select(view.SpotOn).OfType<Vector2>();
 
     /// <summary>A click on the ground of the battlefield, as far from everyone as it can be.</summary>
     private async Task SelectNobody(BattleView view)
@@ -2920,20 +2926,34 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         foreach (BattleSquad squad in view.Battle.Squads.Where(squad => squad.IsActive))
         {
-            bool isOurs = squad.Side == view.Side;
-            SpotOn(view, squad);
-            foreach (Vector2 spot in squad.Figures.Where(figure => figure.IsAlive).Select(view.SpotOn).OfType<Vector2>())
+            int seen = 0;
+            foreach (Vector2 spot in SpotsOn(view, squad))
             {
                 await Press(Key.A);
-                await Click(spot, isOurs ? MouseButton.Left : MouseButton.Right);
-                Check(
-                    isOurs ? view.SelectedSquads.SequenceEqual([squad.Index]) : Ours().All(ours => ours.Order == SquadOrder.AttackSquad(squad.Index)),
-                    $"a click on {squad.Unit.Name} means that squad");
+                await ClickOnIt(squad, spot);
+                seen++;
+            }
+
+            if (seen == 0)
+            {
+                // The bar below changes with who is selected, and then the banners move for a moment.
+                await Press(Key.A);
+                await SeeEveryBanner(view);
+                await ClickOnIt(squad, SpotOn(view, squad));
             }
         }
 
         await Choose("Hold");
         Check(Ours().All(ours => ours.Order == SquadOrder.Hold), "all selected squads hold their place");
+
+        async Task ClickOnIt(BattleSquad squad, Vector2 spot)
+        {
+            bool isOurs = squad.Side == view.Side;
+            await Click(spot, isOurs ? MouseButton.Left : MouseButton.Right);
+            Check(
+                isOurs ? view.SelectedSquads.SequenceEqual([squad.Index]) : Ours().All(ours => ours.Order == SquadOrder.AttackSquad(squad.Index)),
+                $"a click on {squad.Unit.Name} means that squad");
+        }
 
         IEnumerable<BattleSquad> Ours() => view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.IsActive);
     }
