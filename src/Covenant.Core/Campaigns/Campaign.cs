@@ -327,7 +327,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return stranger.Position;
         }
 
-        return SiteAt(goal) is { } site && site.Owner != player && lookout.Sees(goal) && StrengthOf(site.Guards) > StrengthOf(known.SiteAt(goal)?.Guards ?? [])
+        return SiteAt(goal) is { } site && site.Owner != player && lookout.Sees(goal) && StrengthOf(site.Defenders()) > StrengthOf(known.SiteAt(goal)?.Defenders() ?? [])
             ? goal : null;
     }
 
@@ -395,6 +395,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         site.Settled = 0;
         site.KeepsEveryone = false;
         site.Work.Clear();
+        LoseHome(site);
     }
 
     private string? Recruit(RecruitSquad order)
@@ -586,6 +587,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         Site? site = SiteAt(pending.Target);
         List<Squad> defenders = DefendersAt(pending.Target);
         int defender = OwnerAt(pending.Target);
+        int home = site?.Home.Count ?? 0;
         SquadSpec? captive = site is null || attacker.Owner == Player.Nobody ? null : CaptiveOf(site);
         Kit? set = site is null || attacker.Owner == Player.Nobody ? null : SetOf(site);
 
@@ -597,9 +599,14 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         WriteBack(battle, Battle.Attacker, attacker.Squads);
         WriteBack(battle, Battle.Defender, defenders);
         List<Squad> fought = [.. attacker.Squads, .. defenders];
-        foreach (List<Squad>? group in new[] { attacker.Squads, defenders, defendingArmy?.Squads, site?.Guards })
+        foreach (List<Squad>? group in new[] { attacker.Squads, defenders, defendingArmy?.Squads, site?.Guards, site?.Home })
         {
             group?.RemoveAll(squad => squad.FigureHealth.Count == 0);
+        }
+
+        if (site is not null)
+        {
+            MissHome(site, home);
         }
 
         KeepNewSets(attacker);
@@ -661,6 +668,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     private int ClearTarget(Army attacker, Army? defendingArmy, Site? site, GridPoint target)
     {
         Lose(site?.Guards);
+        Lose(site?.Home);
         if (defendingArmy is { Squads.Count: > 0 })
         {
             if (RefugeOf(defendingArmy, attacker) is { } refuge)
@@ -894,12 +902,17 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return null;
     }
 
-    /// <summary>Guards and bands rest, those who belong to nobody grow stronger, and then the lairs stir. Nobody heals who is about to go hungry.</summary>
+    /// <summary>
+    /// Guards and bands rest, those who belong to nobody grow stronger, and then the lairs stir. Nobody heals who is about to go
+    /// hungry, but whoever defends their home feeds themselves.
+    /// </summary>
     private void BeginWildTurn()
     {
         Refresh(Player.Nobody);
+        ReturnHome(Player.Nobody);
         HashSet<int> hungry = [.. Enumerable.Range(0, State.Players.Count).Where(player => HungerOf(player).Missing > 0)];
-        foreach (Squad squad in State.Sites.Where(site => !hungry.Contains(site.Owner)).SelectMany(site => site.Guards).Concat(State.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads)))
+        foreach (Squad squad in State.Sites.Where(site => !hungry.Contains(site.Owner)).SelectMany(site => site.Guards)
+            .Concat(State.Sites.SelectMany(site => site.Home)).Concat(State.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads)))
         {
             Heal(squad, Content.Rules.HealingPerTurn);
         }
@@ -923,6 +936,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     {
         State.Players[active].Knowledge.Armies.Clear();
         Refresh(active);
+        ReturnHome(active);
 
         // The game starts with everyone rested and paid. Otherwise those who move later would pay once more, and have
         // new followers first.

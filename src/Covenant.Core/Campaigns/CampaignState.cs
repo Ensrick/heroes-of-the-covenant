@@ -80,6 +80,7 @@ public sealed class CampaignState
             hash.Add(player.IsHuman ? 1 : 0);
             hash.Add(player.Income);
             hash.Add(player.RivalOdds ?? -1);
+            hash.Add(player.Home ?? -1);
             hash.Add(player.Gold);
             hash.Add(player.Lord ?? 0);
             hash.Add(player.HasLostLord ? 1 : 0);
@@ -210,6 +211,9 @@ public sealed class CampaignState
         hash.Add(site.HasBuilt ? 1 : 0);
         site.Buildings.ForEach(hash.Add);
         AddSquads(hash, site.Guards);
+        AddSquads(hash, site.Home);
+        hash.Add(site.HomeBack ?? -1);
+        hash.Add(site.HomeFor ?? -2);
     }
 
     private static void AddSquads(StateHash hash, List<Squad> squads)
@@ -259,6 +263,9 @@ public sealed class Player
 
     /// <summary>How strong a computer player wants to be against others, if its <see cref="DifficultyDef"/> says so.</summary>
     public int? RivalOdds { get; set; }
+
+    /// <summary>How many of those who defend their homes stand up for a computer player, in basis points, if its <see cref="DifficultyDef"/> says so.</summary>
+    public int? Home { get; set; }
 
     public int Gold { get; set; }
 
@@ -354,9 +361,9 @@ public sealed class Knowledge
             return true;
         }
 
-        bool wasGuarded = Sites[known].Site.Guards.Count > 0;
+        bool wasGuarded = Sites[known].Site.IsDefended;
         Sites[known] = seen;
-        return wasGuarded != site.Guards.Count > 0;
+        return wasGuarded != site.IsDefended;
     }
 
     /// <param name="armies">All armies of others that the player sees right now.</param>
@@ -523,6 +530,24 @@ public sealed class Site
 
     public required List<Squad> Guards { get; init; }
 
+    /// <summary>People of the place who defend it for nothing, see <see cref="PlaceDef.Home"/>. They are no followers and take no room.</summary>
+    public List<Squad> Home { get; init; } = [];
+
+    /// <summary>
+    /// The turn on which the next squad of home defence stands up, if some are missing. 0 while everybody is there, and null in a save from
+    /// before there was any home defence. Nobody else knows.
+    /// </summary>
+    public int? HomeBack { get; set; }
+
+    /// <summary>The player whom the home defence has served last, or null. Nobody else knows.</summary>
+    public int? HomeFor { get; set; }
+
+    /// <summary>Whether anybody would defend it without an army.</summary>
+    internal bool IsDefended => Guards.Count > 0 || Home.Count > 0;
+
+    /// <summary>Everybody who defends it without an army: the guards first, and then those who live there.</summary>
+    public List<Squad> Defenders() => [.. Guards, .. Home];
+
     /// <summary>
     /// What anyone can see of it right now. Nobody knows how much loot there is, what the owner does here, how many
     /// followers live here, or when an empty lair fills again.
@@ -539,6 +564,7 @@ public sealed class Site
         EmptyUntil = EmptyUntil is null ? null : int.MaxValue,
         Buildings = [.. Buildings],
         Guards = [.. Guards.Select(squad => squad.Copy())],
+        Home = [.. Home.Select(squad => squad.Copy())],
     };
 }
 

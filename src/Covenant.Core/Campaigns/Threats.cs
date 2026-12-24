@@ -30,7 +30,7 @@ internal sealed class Threats
 
         if (_campaign.SiteAt(tile) is { } site && site.Owner == army.Owner)
         {
-            ours += _campaign.StrengthOf(site.Guards);
+            ours += _campaign.StrengthOf(site.Defenders());
         }
 
         return _enemies.Exists(enemy => enemy.Strength * (long)FixedMath.Whole >= ours * _campaign.Content.Rules.Opponent.DangerOdds && enemy.CanReach(tile));

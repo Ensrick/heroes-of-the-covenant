@@ -193,9 +193,10 @@ public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int
 /// <summary>How hard a computer player is to beat. On every level it follows the same rules and knows no more than it should.</summary>
 /// <param name="Income">What its places pay, as a share of what they pay a human.</param>
 /// <param name="RivalOdds">How strong it wants to be against others, instead of <see cref="OpponentRules.RivalOdds"/>. Null for the usual.</param>
-public sealed record DifficultyDef(string Id, string Name, int Income, int? RivalOdds = null)
+/// <param name="Home">The share of the home defence that stands up at its places, in basis points, see <see cref="PlaceDef.Home"/>. Null for all of it.</param>
+public sealed record DifficultyDef(string Id, string Name, int Income, int? RivalOdds = null, int? Home = null)
 {
-    public bool IsFair => Income == FixedMath.Whole && RivalOdds is null;
+    public bool IsFair => Income == FixedMath.Whole && RivalOdds is null && Home is null;
 }
 
 /// <summary>How a computer player weighs a fight on the world map.</summary>
@@ -229,6 +230,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// Smiths and merchants equip the leading army once it has this many squads. With fewer of them, only if nobody is there to
 /// join it, because another squad is worth more than better weapons for the same gold.
 /// </param>
+/// <param name="PlaceOdds">The same as <paramref name="SiteOdds"/> for villages and towns that nobody owns. They are worth more than what a fight costs.</param>
 /// <param name="FullArmy">
 /// So many squads are enough for one army of a computer player. No other army joins it once it would have more, and the leading
 /// army has nothing left to wait for then. Whoever stands at a place that recruits somebody gets them all the same.
@@ -236,7 +238,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
-    int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12);
+    int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int PlaceOdds = 16000);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>
@@ -287,7 +289,10 @@ public sealed record FollowerRules(int Fame, int VillageKeeps, int March, int Fl
 /// <summary>What holds for those who defend places: the followers who guard them, and armies that stay there.</summary>
 /// <param name="Needs">The share of what the same squad would need in an army that a squad of guards needs every turn, in basis points.</param>
 /// <param name="ArmyNeeds">The share of what they would need elsewhere that the squads of an army need while it stays at a place of its owner.</param>
-public sealed record GarrisonRules(int Needs, int ArmyNeeds);
+/// <param name="HomeTurns">Turns until one of those who defend their homes stands up again after some have fallen, and then until the next one does.</param>
+/// <param name="HomeNewOwner">Turns until the first of them stands up for somebody who has just taken the place, unless they have defended them before.</param>
+/// <param name="HomeLevelTurns">After each of these, everybody in the world who defends their home gains a level. 0 for never.</param>
+public sealed record GarrisonRules(int Needs, int ArmyNeeds, int HomeTurns = 2, int HomeNewOwner = 5, int HomeLevelTurns = 0);
 
 /// <summary>
 /// Mercenaries and merchants, who walk across the map from the places of one player to those of the next. Whoever sees their

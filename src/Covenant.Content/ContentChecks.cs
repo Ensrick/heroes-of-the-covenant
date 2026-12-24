@@ -218,6 +218,7 @@ internal static class ContentChecks
         .. InRange("rules", "surcharges.distant", rules.Surcharges.Distant, rules.Surcharges.Wary, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "opponent.placeOdds", rules.Opponent.PlaceOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.plannedTurns", rules.Opponent.PlannedTurns, 0, 1000),
         .. InRange("rules", "opponent.payback", rules.Opponent.Payback, 0, 1000),
         .. InRange("rules", "opponent.buildingOdds", rules.Opponent.BuildingOdds, 0, FixedMath.Whole),
@@ -240,6 +241,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.fullArmy", rules.Opponent.FullArmy, 1, 1000),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
+        .. rules.Difficulties.SelectMany(level => InRange("rules", $"the home of the difficulty '{level.Id}'", level.Home ?? 0, 0, FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
             ? (string[])["rules: every difficulty needs its own id, and one of them has to be fair."]
             : [],
@@ -267,6 +269,9 @@ internal static class ContentChecks
         .. InRange("rules", "followers.fleeMost", rules.Followers.FleeMost, rules.Followers.FleeLeast, FixedMath.Whole),
         .. InRange("rules", "garrisons.needs", rules.Garrisons.Needs, 0, rules.Garrisons.ArmyNeeds),
         .. InRange("rules", "garrisons.armyNeeds", rules.Garrisons.ArmyNeeds, rules.Garrisons.Needs, FixedMath.Whole),
+        .. InRange("rules", "garrisons.homeTurns", rules.Garrisons.HomeTurns, 1, 100),
+        .. InRange("rules", "garrisons.homeNewOwner", rules.Garrisons.HomeNewOwner, 1, 100),
+        .. InRange("rules", "garrisons.homeLevelTurns", rules.Garrisons.HomeLevelTurns, 0, 1000),
         .. InRange("rules", "travellers.bands", rules.Travellers.Bands, 0, 10),
         .. InRange("rules", "travellers.merchants", rules.Travellers.Merchants, 0, 10),
         .. InRange("rules", "travellers.first", rules.Travellers.First, 2, 1000),
@@ -438,8 +443,11 @@ internal static class ContentChecks
     [
         .. InRange(place.Id, "tier", place.Tier, 1, PlaceDef.HighestTier),
         .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
-        .. InRange(place.Id, "guards", place.Guards.Count, 1, MapFile.MostGuards),
-        .. InRange(place.Id, "room, with all buildings,", LargestRoom(place, content), 0, MapFile.MostGuards),
+        .. InRange(place.Id, "guards", place.Guards.Count, place is { Kind: PlaceKind.Town, Home.Count: > 0 } ? 0 : 1, MapFile.MostGuards),
+        .. InRange(place.Id, "home defence and room, with all buildings,", (place.Home?.Count ?? 0) + LargestRoom(place, content), 0, MapFile.MostGuards),
+        .. (place.Home ?? []).Distinct().Where(unit => !content.Units.TryGetValue(unit, out UnitDef? type) || !type.Conventional)
+            .Select(unit => $"{place.Id}: '{unit}' cannot defend its home, because not every people has it."),
+        .. place.Home is null || place.Kind is PlaceKind.Village or PlaceKind.Town ? (string[])[] : [$"{place.Id}: only in villages and towns do people live who could be its 'home' defence."],
         .. InRange(place.Id, "garrison", place.Garrison.Count, 0, place.Room),
         .. InRange(place.Id, "workplaces", place.Workplaces, 0, 1000),
         .. place.Workplaces > 0 || place.Ceiling == 0 ? (string[])[] : [$"{place.Id}: something can be built here, so followers need 'workplaces'."],

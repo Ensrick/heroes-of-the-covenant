@@ -33,7 +33,7 @@ public sealed record GrowthDef(string Into, int Followers, int Price);
 
 /// <summary>A kind of place on the world map: what it gives to its owner, and who holds it at first.</summary>
 /// <param name="Tier">Danger, from 1 near a start to 4 far away. In random worlds everyone starts in a town of tier 1.</param>
-/// <param name="Guards">Who holds it in a random world until a player takes it. In a lair they gain levels by how far out it is, see <see cref="WildRules.Levels"/>. Later they grow stronger, see <see cref="WildRules.TurnsPerLevel"/>.</param>
+/// <param name="Guards">Who holds it in a random world until a player takes it. Nobody where its home defence does. In a lair they gain levels by how far out it is, see <see cref="WildRules.Levels"/>. Later they grow stronger, see <see cref="WildRules.TurnsPerLevel"/>.</param>
 /// <param name="Ceiling">The highest tier of buildings that it has room for. Nothing can be built where it is 0.</param>
 /// <param name="Income">Gold for its owner every turn.</param>
 /// <param name="Recruits">Squads that its owner can recruit here every turn.</param>
@@ -52,6 +52,11 @@ public sealed record GrowthDef(string Into, int Followers, int Price);
 /// <param name="Raw">What a hamlet gets out of the land. Null for one whose goods need no work, and for all other places.</param>
 /// <param name="Pull">How strongly a settlement draws the raw goods of hamlets. Twice as much reaches twice as far.</param>
 /// <param name="Shape">What it looks like. Without it, something that fits its kind.</param>
+/// <param name="Home">
+/// Units of those who live here and defend the place by themselves, from the first turn on and for whoever holds it: its home
+/// defence. This is also the order in which they come back when some have fallen, and where only a share of them stands up, those are
+/// the first ones. Null where nobody does.
+/// </param>
 /// <param name="OtherGuards">Who can hold it instead of <paramref name="Guards"/>. Chance picks one of them for a random world, and whenever creatures move into a lair again.</param>
 public sealed record PlaceDef(
     string Id,
@@ -79,7 +84,8 @@ public sealed record PlaceDef(
     RawDef? Raw = null,
     int Pull = 1,
     PlaceShape? Shape = null,
-    IReadOnlyList<IReadOnlyList<SquadSpec>>? OtherGuards = null)
+    IReadOnlyList<IReadOnlyList<SquadSpec>>? OtherGuards = null,
+    IReadOnlyList<string>? Home = null)
 {
     public const int HighestTier = 4;
 

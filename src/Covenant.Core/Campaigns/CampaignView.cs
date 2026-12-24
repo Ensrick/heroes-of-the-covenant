@@ -39,8 +39,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Player who would defend a tile, or <see cref="Player.Nobody"/>.</summary>
     public int OwnerAt(GridPoint point) => ArmyAt(point)?.Owner ?? SiteAt(point)?.Owner ?? Player.Nobody;
 
-    /// <summary>The army on a tile, side by side with the guards of the site there. Empty when nobody would defend it.</summary>
-    public List<Squad> DefendersAt(GridPoint point) => [.. ArmyAt(point)?.Squads ?? [], .. SiteAt(point)?.Guards ?? []];
+    /// <summary>The army on a tile, side by side with the guards of the site there and those who defend their homes. Empty when nobody would defend it.</summary>
+    public List<Squad> DefendersAt(GridPoint point) => [.. ArmyAt(point)?.Squads ?? [], .. SiteAt(point)?.Defenders() ?? []];
 
     /// <summary>Gold that the places of a player pay every turn, with what the followers who work there make.</summary>
     public int IncomeOf(int player) => RealmOf(player).Income;
@@ -558,7 +558,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         owner == Player.Nobody ? FixedMath.Whole : Content.Rules.ExperienceByRaces[State.Players[owner].Faction.RaceCount - 1];
 
     public bool IsHostile(int owner, GridPoint point) =>
-        ArmyAt(point) is { } army ? army.Owner != owner : SiteAt(point) is { Guards.Count: > 0 } site && site.Owner != owner;
+        ArmyAt(point) is { } army ? army.Owner != owner : SiteAt(point) is { IsDefended: true } site && site.Owner != owner;
 
     /// <summary>A free tile that an army on this point can step onto, as far from the other point as possible.</summary>
     internal GridPoint? FreeTileBeside(GridPoint point, GridPoint awayFrom)
@@ -586,7 +586,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     private protected HashSet<GridPoint> HostileTo(int owner)
     {
         HashSet<GridPoint> held = [.. State.Armies.Select(army => army.Position)];
-        HashSet<GridPoint> hostile = [.. State.Sites.Where(site => site.Guards.Count > 0 && site.Owner != owner && !held.Contains(site.Position)).Select(site => site.Position)];
+        HashSet<GridPoint> hostile = [.. State.Sites.Where(site => site.IsDefended && site.Owner != owner && !held.Contains(site.Position)).Select(site => site.Position)];
         hostile.UnionWith(State.Armies.Where(army => army.Owner != owner).Select(army => army.Position));
         return hostile;
     }

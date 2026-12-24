@@ -217,6 +217,7 @@ public sealed record MapFile(
                 Lord = army.Squads.Find(squad => content.Units[squad.Unit].Role == UnitRole.Champion)?.Id,
                 Income = owner == humanStart ? FixedMath.Whole : difficulty?.Income ?? FixedMath.Whole,
                 RivalOdds = owner == humanStart ? null : difficulty?.RivalOdds,
+                Home = owner == humanStart ? null : difficulty?.Home,
                 Gold = content.Rules.StartingGold,
                 Knowledge = Knowledge.None(world.Grid.Count),
             });
@@ -246,6 +247,7 @@ public sealed record MapFile(
         }
 
         Campaign campaign = new(content, world, state);
+        campaign.CallUpHomes();
         campaign.SendTravellers();
         campaign.HideArtifacts();
         campaign.Begin();
@@ -341,5 +343,5 @@ public enum StartKind
 }
 
 /// <param name="Place">Id of the <see cref="PlaceDef"/> that says what the site gives to its owner.</param>
-/// <param name="Guards">Who holds it when the game begins.</param>
+/// <param name="Guards">Who holds it when the game begins. In a town of nobody they are a part of its home defence, and the others stand up beside them.</param>
 public sealed record MapSite(string Id, string Place, string Name, int X, int Y, int Loot, IReadOnlyList<SquadSpec> Guards);
