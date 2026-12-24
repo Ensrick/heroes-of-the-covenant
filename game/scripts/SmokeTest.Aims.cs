@@ -83,7 +83,7 @@ internal sealed partial class SmokeTest
         await Press(Key.Escape);
         await CheckNewsInTheList(goal, $"{tower.Name}: {tower.Turns} turns left");
 
-        // The news of a building say what it opens, and the line goes on to the next step.
+        // The news of a building say what it opens, as many as one line has room for, and the line goes on to the next step.
         while (!capital.Buildings.Contains(tower.Id))
         {
             await EndTurn();
@@ -91,7 +91,7 @@ internal sealed partial class SmokeTest
 
         string news = RowOf($"Built: {tower.Name}")?.Detail ?? string.Empty;
         Check(news.Split('\n') is [var where, var joining, var opened] && where == $"At {capital.Name}" && joining.StartsWith("Can join now: ", StringComparison.Ordinal)
-            && opened.StartsWith("Opens: ", StringComparison.Ordinal) && opened.Contains(circle.Name, StringComparison.Ordinal), $"the news say who can join and what can be built now, not \"{news}\"");
+            && opened.StartsWith("Opens: ", StringComparison.Ordinal) && (opened.Contains(circle.Name, StringComparison.Ordinal) || opened.EndsWith(" more", StringComparison.Ordinal)), $"the news say who can join and what can be built now, not \"{news}\"");
 
         // A click on them leads to it. After that the top line is empty, and only then the largest text leaves room for the list.
         RowOf($"Built: {tower.Name}")!.Pressed!();
