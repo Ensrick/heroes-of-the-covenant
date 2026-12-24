@@ -1185,8 +1185,8 @@ public partial class Main : Node
         return campaign.GuardsOffered(from, to).Select(unit => new Choice(
             $"Stand guard as {unit.Name}{missing}",
             missing.Length > 0 ? null : () => Send(from, to, followers(), unit.Id),
-            Explain(unit, campaign.LevelOfRecruits(to, unit), _session.HumanPlayer),
-            PersonOf(unit, faith: null)));
+            Explain(unit, campaign.LevelOfRecruits(to, unit), _session.HumanPlayer, faith: campaign.FaithOfGuard(from, to, unit)),
+            PersonOf(unit, campaign.FaithOfGuard(from, to, unit))));
     }
 
     /// <summary>Asks how many followers of a place go, and where to: places of the player first, then those of others, the closest first.</summary>

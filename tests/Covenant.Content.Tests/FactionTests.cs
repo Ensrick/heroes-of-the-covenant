@@ -161,6 +161,22 @@ public sealed class FactionTests : IDisposable
         Assert.Equal(dwarves.VersionOf("base:light-infantry"), guards[^1].Unit);
     }
 
+    /// <summary>The map editor offers every version as well. Whoever is named with their race keeps it, whoever leads.</summary>
+    [Theory]
+    [InlineData("elf elf elf")]
+    [InlineData("dwarf elf elf")]
+    [InlineData("human human human")]
+    public void A_map_can_name_the_troops_of_a_race(string races)
+    {
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:elf-archer"), new SquadSpec("base:archer")], [new SquadSpec("base:warlord")], distance: 28);
+        map = map with { Starts = [map.Starts[0] with { Faction = Order with { Races = Races(races) } }, map.Starts[1]] };
+        Assert.Empty(map.Check(Content));
+        Campaign campaign = map.StartCampaign(Content, 1, humanStart: 0);
+        Assert.Equal(
+            ["base:captain", "base:elf-archer", Content.Races[Races(races)[0]].VersionOf("base:archer")],
+            campaign.State.Armies[0].Squads.Select(squad => squad.Unit));
+    }
+
     /// <summary>The same culture is not enough if the creature also asks for a faith, and races never matter.</summary>
     [Theory]
     [InlineData("base:order", "base:norse", true, true, false)]

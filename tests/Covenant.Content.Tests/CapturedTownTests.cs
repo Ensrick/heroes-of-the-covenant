@@ -106,6 +106,32 @@ public class CapturedTownTests
         Assert.Equal("base:order-chaos", campaign.State.Armies.SelectMany(army => army.Squads).Single(squad => squad.Unit == "base:elf-archer").Faith);
     }
 
+    /// <summary>Whoever trains a guard decides about their faith, and the player can read it before the follower goes.</summary>
+    [Fact]
+    public void Guards_have_the_faith_of_the_town_that_trains_them()
+    {
+        Campaign campaign = OrderRules("order-fire");
+        (Site town, Site home) = (campaign.State.Sites[0], campaign.State.Sites[1]);
+        Site village = new() { Id = "village", Place = "base:village", Name = "Village", Position = new GridPoint(16, 28), Owner = 0, Guards = [], Followers = 0 };
+        campaign.State.Sites.Add(village);
+        foreach ((Site from, Site to, string faith) in (ValueTuple<Site, Site, string>[])[
+            (town, village, "base:order-fire"), (home, village, "base:order"), (home, town, "base:order-fire"), (town, home, "base:order")])
+        {
+            Assert.All(campaign.GuardsOffered(from, to), unit => Assert.Equal(faith, campaign.FaithOfGuard(from, to, unit)));
+            Assert.NotEmpty(campaign.GuardsOffered(from, to));
+        }
+
+        (town.Followers, home.Followers) = (5, 0);
+        UnitDef guard = campaign.GuardsOffered(town, village)[0];
+        Assert.True(campaign.Execute(new SendFollowers(town.Id, village.Id, 1, guard.Id)).IsDone);
+        for (int turn = 0; turn < 20 && village.Guards.Count == 0; turn++)
+        {
+            CampaignTests.PlayRound(campaign);
+        }
+
+        Assert.Equal((guard.Id, "base:order-fire"), (village.Guards[0].Unit, village.Guards[0].Faith));
+    }
+
     /// <summary>Creatures come for the faith and the culture of the town, and in all other towns for those of the ruler.</summary>
     [Fact]
     public void A_captured_town_calls_the_creatures_of_its_own_people()
