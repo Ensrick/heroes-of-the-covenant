@@ -52,7 +52,7 @@ public partial class Main
                 isTooDear ? null : () => BringBack(place, hero),
                 Explain(unit, hero.Hero.Level, _session.HumanPlayer, campaign.NeedsOf(_session.HumanPlayer, hero.Hero), skills: SkillText.About(campaign, hero.Hero))
                     + $"\nFell in turn {hero.Turn}. Joins the army here, or forms a new one" + AboutUpkeep(change, campaign.NetIncomeOf(place, hero.Hero)),
-                PersonOf(unit),
+                PersonOf(unit, hero.Hero.Faith),
                 IsTooDear: isTooDear);
         }
     }
