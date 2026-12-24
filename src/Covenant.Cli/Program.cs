@@ -17,6 +17,9 @@ const string Usage = """
                                                  when one faith, culture or race, or a shield, is better than another.
     covenant spells [battles] [ids]              Print only what spells are worth, from more battles. The ids are those of
                                                  spells, elements and faiths. Without any it is all of them.
+    covenant abilities [battles] [ids]           Print what the abilities of champions are worth in a battle, alone and all of
+                                                 a champion together, and how often captains use them. The ids are those of
+                                                 abilities and units.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [players] [land]   Generate many maps, and report how it went and how
                                                  far the first two players are from each other.
@@ -84,6 +87,7 @@ try
         ["validate", .. string[] packs] => Validate(OrAll(packs)),
         ["balance", .. string[] packs] => Balance(OrAll(packs)),
         ["spells", .. string[] rest] => Spells(rest),
+        ["abilities", .. string[] rest] => Abilities(rest),
         ["mapgen", string seed, .. string[] rest] => Generate(ulong.Parse(seed), rest),
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
         ["play", string map, .. string[] rest] => Play(map, rest),
@@ -217,6 +221,23 @@ static int Spells(string[] options)
     List<UnitDef> troops = [.. StandardTroops(content)];
     List<string> problems = [];
     new SpellReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, battles, ids, problems);
+    return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
+}
+
+static int Abilities(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    int battles = options.Length > 0 ? int.Parse(options[0]) : 400;
+    string[] ids = [.. options.Skip(1)];
+    string[] unknown = [.. ids.Where(id => !content.Abilities.ContainsKey(id) && !content.Units.ContainsKey(id))];
+    if (unknown.Length > 0)
+    {
+        return Fail($"No ability or unit is called {string.Join(" or ", unknown)}.");
+    }
+
+    List<UnitDef> troops = [.. StandardTroops(content)];
+    List<string> problems = [];
+    new AbilityReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, ids, problems);
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
 

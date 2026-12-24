@@ -9,16 +9,18 @@ public sealed partial class Battle
 {
     /// <summary>
     /// Attacks when someone is in reach. In melee a figure defends itself against anyone near;
-    /// a squad ordered to shoot one target closes in on it rather than shooting at others.
+    /// a squad ordered to shoot one target closes in on it rather than shooting at others. Whoever hides strikes at nobody but the
+    /// quarry, and is seen from then on.
     /// </summary>
     private bool TryFight(BattleSquad squad, BattleFigure figure, int quarry, BattlePoint[] before)
     {
         UnitDef unit = squad.Unit;
-        figure.Victim = ClosestVictim(squad, figure, quarry, unit.Melee.Reach, quarryOnly: false, before);
+        figure.Victim = squad.IsHidden && quarry < 0 ? -1 : ClosestVictim(squad, figure, quarry, unit.Melee.Reach, quarryOnly: squad.IsHidden, before);
         if (figure.Victim >= 0)
         {
             if (figure.Cooldown <= 0)
             {
+                StrikeFromHiding(squad);
                 figure.Cooldown += squad.MeleeInterval;
                 figure.Interruptions = 0;
                 _hits.Add(new PendingHit(figure.Id, figure.Victim, squad.MeleeAttack, HitKind.Blow));
@@ -88,7 +90,7 @@ public sealed partial class Battle
                 long limit = reach + _squadOfFigure[id].Unit.Radius;
 
                 // Of two who are equally close, the first one in the list.
-                if (distance <= limit * limit && (distance < closest || (distance == closest && id < found)))
+                if (!_squadOfFigure[id].IsHidden && distance <= limit * limit && (distance < closest || (distance == closest && id < found)))
                 {
                     (found, closest) = (id, distance);
                 }
@@ -144,7 +146,7 @@ public sealed partial class Battle
 
         long DamageOf(int attack, HitKind kind) =>
             (long)Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, others.Unit, others.Armour, MagicOf(squad, kind, others))
-                * squad.AverageRoll / FixedMath.Whole * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
+                * (kind == HitKind.Blow ? squad.AverageRollOfBlows : squad.AverageRoll) / FixedMath.Whole * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
     }
 
     /// <summary>How much defence a hit goes through. Riders charge, and spearmen meet them, with the weapon of their blows.</summary>
@@ -211,7 +213,12 @@ public sealed partial class Battle
             int expected = hit.Kind == HitKind.Spell
                 ? Math.Max(1, hit.Attack)
                 : Combat.ExpectedDamage(_rules, hit.Attack, OffenceOf(attacker, hit.Kind), attacker, target.Unit, target.Armour, MagicOf(_squadOfFigure[hit.By], hit.Kind, target));
-            int criticalChance = hit.Kind is HitKind.Blow or HitKind.Shot ? _squadOfFigure[hit.By].CriticalChance : 0;
+            int criticalChance = hit.Kind switch
+            {
+                HitKind.Blow => _squadOfFigure[hit.By].CriticalChanceOfBlows,
+                HitKind.Shot => _squadOfFigure[hit.By].CriticalChance,
+                _ => 0,
+            };
             (int damage, bool isCritical) = Combat.RollDamage(_rules, expected, criticalChance, _rng);
             if (hit.Kind is HitKind.Shot or HitKind.Spell && target.Spared is > 0 and int spared)
             {
@@ -232,6 +239,7 @@ public sealed partial class Battle
                 damage -= dealt;
                 _lastDamageTick = Tick;
                 target.UnhurtMs = 0;
+                Uncover(target);
                 _events.Add(new FigureHit(victim.Id, hit.By, dealt, hit.Kind, isCritical && victim == struck));
                 if (!victim.IsAlive)
                 {

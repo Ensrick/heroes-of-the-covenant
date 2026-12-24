@@ -62,7 +62,7 @@ public readonly record struct BattleCommand(int Side, int Squad, SquadOrder Orde
 /// <param name="HandToHand">True to close in and fight with blows, keeping the shots. False to shoot again.</param>
 public readonly record struct WeaponChoice(int Side, int Squad, bool HandToHand);
 
-/// <summary>Tells a champion whether it may choose spells by itself. That stands as well, whoever leads its side.</summary>
+/// <summary>Tells a champion whether it may choose spells and abilities by itself. That stands as well, whoever leads its side.</summary>
 public readonly record struct SpellChoice(int Side, int Squad, bool CastsAlone);
 
 /// <param name="SquadId">Id in the campaign, so that the result can be written back.</param>
@@ -117,6 +117,7 @@ public sealed partial class BattleSquad
         Poise = Combat.Poise(rules, Unit, MaximumHealth);
         CriticalChance = Combat.CriticalChanceOf(rules, Unit);
         AverageRoll = Combat.AverageRoll(rules, CriticalChance);
+        _hardRoll = Combat.AverageRoll(rules, FixedMath.Whole);
         _meleeAttack = AtLevel(Unit.Melee.Attack);
         _rangedAttack = AtLevel(Unit.Ranged?.Attack ?? 0);
         _impact = AtLevel(Unit.Charge?.Impact ?? Unit.Crash?.Impact ?? 0);
@@ -212,7 +213,7 @@ public sealed partial class BattleSquad
     /// <summary>Whether it has chosen the present spell itself. See <see cref="BattleCommand"/>.</summary>
     public bool IsOwnChoice { get; internal set; }
 
-    /// <summary>Whether it may choose spells by itself. See <see cref="SpellChoice"/>.</summary>
+    /// <summary>Whether it may choose spells and abilities by itself. See <see cref="SpellChoice"/>.</summary>
     public bool CastsAlone { get; internal set; } = true;
 
     /// <summary>See <see cref="BattleCommand"/>.</summary>
@@ -222,7 +223,7 @@ public sealed partial class BattleSquad
     public int Quarry { get; internal set; } = -1;
 
     /// <summary>Whether it was told to fight hand to hand, and keeps its shots for later. See <see cref="WeaponChoice"/>.</summary>
-    public bool FightsHandToHand { get; internal set; }
+    public bool ChoosesBlows { get; internal set; }
 
     /// <summary>Whether any of its living figures can still shoot. A squad without shots fights hand to hand anyway.</summary>
     public bool HasShotsLeft => FigureList.Exists(figure => figure.IsAlive && figure.ShotsLeft > 0);

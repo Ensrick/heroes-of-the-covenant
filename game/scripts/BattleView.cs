@@ -480,7 +480,7 @@ public partial class BattleView : Node2D
     public void SwitchHandToHand()
     {
         List<BattleSquad> shooters = [.. SelectedShooters];
-        bool handToHand = !shooters.TrueForAll(squad => squad.FightsHandToHand);
+        bool handToHand = !shooters.TrueForAll(squad => squad.ChoosesBlows);
         foreach (BattleSquad squad in shooters)
         {
             Battle.Give(new WeaponChoice(Side, squad.Index, handToHand));
@@ -1262,7 +1262,7 @@ public partial class BattleView : Node2D
             notes.Add((string.Join(", ", squad.Changes.Select(change => change.Spell.Name)), Colors.Gold));
         }
 
-        if (squad.FightsHandToHand && squad.HasShotsLeft)
+        if (squad.ChoosesBlows && squad.HasShotsLeft)
         {
             notes.Add(("Hand to hand", Colors.White));
         }

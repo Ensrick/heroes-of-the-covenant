@@ -20,7 +20,9 @@ public static class Duels
         Play(rules, Setups(first, spells), Setups(second), battles, seed);
 
     /// <summary>The same for squads that differ in more than what they are.</summary>
-    public static DuelResult Play(GameRules rules, IReadOnlyList<SquadSetup> ours, IReadOnlyList<SquadSetup> theirs, int battles, ulong seed)
+    /// <param name="watch">Is told everything that happens, with the tick in which it does.</param>
+    public static DuelResult Play(
+        GameRules rules, IReadOnlyList<SquadSetup> ours, IReadOnlyList<SquadSetup> theirs, int battles, ulong seed, Action<int, BattleEvent>? watch = null)
     {
         int wins = 0;
         int losses = 0;
@@ -42,6 +44,8 @@ public static class Duels
                 {
                     casts[cast.Spell.Id] = casts.GetValueOrDefault(cast.Spell.Id) + 1;
                 }
+
+                watch?.Invoke(battle.Tick, happened);
             });
             int kept = HealthShare(battle, side);
             int lost = HealthShare(battle, 1 - side);

@@ -195,7 +195,7 @@ internal sealed class OrdersReport(GameContent content, IReadOnlyList<UnitDef> t
         };
     }
 
-    private static IEnumerable<BattleSquad> Enemies(Battle battle, int side) => battle.Squads.Where(squad => squad.Side != side && squad.IsActive);
+    private static IEnumerable<BattleSquad> Enemies(Battle battle, int side) => battle.Squads.Where(squad => squad.Side != side && squad.IsActive && battle.CanSee(side, squad));
 
     private static BattlePoint MiddleOf(IReadOnlyCollection<BattleSquad> squads) => new((int)squads.Average(squad => squad.Centre.X), (int)squads.Average(squad => squad.Centre.Y));
 }

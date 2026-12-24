@@ -110,7 +110,7 @@ internal static class Riding
         figure.IsAlive && figure.Victim >= 0 && battle.SquadOf(figure.Victim) == squad && isMeant?.Invoke(battle.SquadOf(figure.Id)) != false
         && figure.Position.SquaredDistanceTo(battle.Figures[figure.Victim].Position) < 4L * BattlePoint.Tile * BattlePoint.Tile);
 
-    private static BattleSquad[] Enemies(Battle battle, BattleSquad riders) => [.. battle.Squads.Where(squad => squad.Side != riders.Side && squad.IsActive)];
+    private static BattleSquad[] Enemies(Battle battle, BattleSquad riders) => [.. battle.Squads.Where(squad => squad.Side != riders.Side && squad.IsActive && battle.CanSee(riders.Side, squad))];
 
     private static IEnumerable<BattlePoint> Around(Battle battle, BattlePoint centre, int way) => Torus.Directions.Select(direction =>
     {

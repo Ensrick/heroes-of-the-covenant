@@ -24,6 +24,23 @@ public sealed partial class Battle
             return;
         }
 
+        int attack = FixedMath.ApplyBasisPoints(squad.MeleeAttack, sweep.Share);
+        foreach (int other in BesideVictim(squad, figure, sweep, before))
+        {
+            _hits.Add(new PendingHit(figure.Id, other, attack, HitKind.Blow, sweep.Share, IsBeside: true));
+        }
+    }
+
+    /// <summary>How many a blow of a squad would hit beside those whom it strikes now, if it had such a swing.</summary>
+    internal int WouldHitBeside(BattleSquad squad, SweepDef sweep)
+    {
+        BattlePoint[] now = [.. _figures.Select(figure => figure.Position)];
+        return squad.FigureList.Where(figure => figure.IsAlive && figure.Victim >= 0 && _figures[figure.Victim].IsAlive && IsInReach(figure, _figures[figure.Victim]))
+            .Sum(figure => BesideVictim(squad, figure, sweep, now).Count());
+    }
+
+    private IEnumerable<int> BesideVictim(BattleSquad squad, BattleFigure figure, SweepDef sweep, BattlePoint[] before)
+    {
         BattlePoint from = before[figure.Id];
         BattlePoint aim = before[figure.Victim];
         int cosine = Angles.Cosine(sweep.Arc / 2);
@@ -49,11 +66,7 @@ public sealed partial class Battle
         }
 
         reached.Sort();
-        int attack = FixedMath.ApplyBasisPoints(squad.MeleeAttack, sweep.Share);
-        foreach ((_, int other) in reached.Take(sweep.Targets - 1))
-        {
-            _hits.Add(new PendingHit(figure.Id, other, attack, HitKind.Blow, sweep.Share, IsBeside: true));
-        }
+        return reached.Take(sweep.Targets - 1).Select(other => other.Figure);
     }
 
     /// <summary>

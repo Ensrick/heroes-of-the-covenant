@@ -18,6 +18,8 @@ public sealed partial class BattleSquad
     /// <summary>Nobody has hurt it for this long at least, or for longer.</summary>
     internal const int LongUnhurtMs = 60_000;
 
+    private readonly int _hardRoll;
+
     private uint _used;
 
     /// <summary>What it can be told to do, once in every battle. The place in this list is the number of the ability.</summary>
@@ -75,6 +77,30 @@ public sealed partial class BattleSquad
 
     internal List<Aura> AuraList { get; } = [];
 
+    /// <summary>For how much longer it hides at most. 0 for whoever does not.</summary>
+    public int HiddenMs { get; internal set; }
+
+    /// <summary>Whether no enemy sees it, see <see cref="Battle.CanSee"/>.</summary>
+    public bool IsHidden => HiddenMs > 0;
+
+    /// <summary>For how much longer all its blows are critical, because it has struck from hiding.</summary>
+    public int StrikesHardMs { get; internal set; }
+
+    /// <summary>
+    /// Whether it fights hand to hand although it could shoot: the player has told it to, or it hides, or it has just struck from
+    /// hiding. Afterwards the choice of the player counts again.
+    /// </summary>
+    public bool FightsHandToHand => ChoosesBlows || IsHidden || StrikesHardMs > 0;
+
+    /// <summary>The same as <see cref="CriticalChance"/> for blows alone.</summary>
+    internal int CriticalChanceOfBlows => StrikesHardMs > 0 ? FixedMath.Whole : CriticalChance;
+
+    /// <summary>The same as <see cref="AverageRoll"/> for blows alone. For whoever hides it is what they will do.</summary>
+    internal int AverageRollOfBlows => IsHidden || StrikesHardMs > 0 ? _hardRoll : AverageRoll;
+
+    /// <summary>How it hides, for whoever has done so in this battle.</summary>
+    internal HideDef? Hiding { get; set; }
+
     /// <summary>For how much longer it counts as somebody who has just fought hand to hand. 0 for whoever has no ability that asks for it.</summary>
     internal int FoughtMs { get; set; }
 
@@ -91,6 +117,9 @@ public sealed partial class BattleSquad
             hash.Add(_used);
             hash.Add(FoughtMs);
             hash.Add(UnhurtMs);
+            hash.Add(HiddenMs);
+            hash.Add(StrikesHardMs);
+            hash.Add(Hiding?.StrikesHardMs ?? 0);
         }
 
         foreach (Voice voice in VoiceList)

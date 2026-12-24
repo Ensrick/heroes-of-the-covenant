@@ -1,4 +1,6 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Battles;
 
@@ -16,6 +18,12 @@ public enum AbilityHurdle
 
     /// <summary>The champion lies on the ground, flies or reels.</summary>
     Down,
+
+    /// <summary>Nobody hides from somebody who stands right there. See <see cref="HideDef.Clear"/>.</summary>
+    EnemyNear,
+
+    /// <summary>Nor while somebody hurts them. See <see cref="HideDef.UnhurtMs"/>.</summary>
+    JustHurt,
 }
 
 /// <content>
@@ -41,21 +49,35 @@ public sealed partial class Battle
         AbilityDef ability = squad.Abilities[call.Ability];
         BattleSquad[] reached = [.. ReachedBy(squad, ability)];
         squad.Use(call.Ability);
-        foreach (BattleSquad helped in reached)
+        if (ability.Change is not null || ability.Worst is not null || ability.Sweep is not null || ability.Force is not null)
         {
-            Raise(helped, new Voice(ability, Tick + (ability.DurationMs / TickMs), helped == squad));
+            foreach (BattleSquad helped in reached)
+            {
+                Raise(helped, new Voice(ability, Tick + (ability.DurationMs / TickMs), helped == squad));
+            }
         }
 
         _news.Add(new AbilityUsed(squad.Index, ability, reached.Length));
+        if (ability.Hide is { } hide)
+        {
+            Hide(squad, hide, ability.DurationMs);
+        }
+
         return true;
     }
 
     /// <summary>Why a champion cannot use an ability now. The first reason, if there are several.</summary>
     /// <param name="ability">Place in <see cref="BattleSquad.Abilities"/>.</param>
-    public static AbilityHurdle HurdleFor(BattleSquad squad, int ability) =>
-        squad.IsUsed(ability) ? AbilityHurdle.Used
-        : squad.FigureList.Exists(figure => figure.IsAlive && (figure.IsInterrupted || figure.Thrown != default)) ? AbilityHurdle.Down
-        : AbilityHurdle.None;
+    public AbilityHurdle HurdleFor(BattleSquad squad, int ability)
+    {
+        HideDef? hide = squad.Abilities[ability].Hide;
+        return squad.IsUsed(ability) ? AbilityHurdle.Used
+            : squad.FigureList.Exists(figure => figure.IsAlive && (figure.IsInterrupted || figure.Thrown != default)) ? AbilityHurdle.Down
+            : hide is null ? AbilityHurdle.None
+            : IsAnyoneWithin(squad, hide.Clear) ? AbilityHurdle.EnemyNear
+            : squad.UnhurtMs < hide.UnhurtMs ? AbilityHurdle.JustHurt
+            : AbilityHurdle.None;
+    }
 
     /// <summary>Everyone whom an ability helps when a champion uses it now, or as long as it works by itself: the champion and those around.</summary>
     public IEnumerable<BattleSquad> ReachedBy(BattleSquad squad, AbilityDef ability)
@@ -63,6 +85,68 @@ public sealed partial class Battle
         BattlePoint centre = squad.Centre;
         return _squads.Where(other => other == squad
             || (ability.Radius > 0 && other.Side == squad.Side && other.IsActive && other.Centre.SquaredDistanceTo(centre) <= (long)ability.Radius * ability.Radius));
+    }
+
+    /// <summary>
+    /// Whether a side sees a squad. Everybody sees everything in a battle but an enemy who hides. Whoever looks for enemies asks this,
+    /// for captains as for players. A body is in the way all the same, and whoever hits it by chance hits it.
+    /// </summary>
+    public bool CanSee(int side, BattleSquad squad) => squad.Side == side || !squad.IsHidden;
+
+    /// <summary>Whether a squad of the enemy, or of the own side, is there to be attacked or to be cast on.</summary>
+    private bool CanFind(BattleSquad squad, int target) => IsActive(target) && CanSee(squad.Side, _squads[target]);
+
+    /// <summary>Whether an enemy whom a squad sees is this close to it, from the middle of one figure to that of another.</summary>
+    private bool IsAnyoneWithin(BattleSquad squad, int distance) => _squads.Exists(other => other.Side != squad.Side && other.IsActive && CanSee(squad.Side, other)
+        && other.FigureList.Exists(enemy => enemy.IsAlive
+            && squad.FigureList.Exists(figure => figure.IsAlive && figure.Position.SquaredDistanceTo(enemy.Position) <= (long)distance * distance)));
+
+    /// <summary>
+    /// From now on no enemy finds the squad. Whoever has struck at it has nobody, and whoever goes for it or casts on it goes on with
+    /// something else in the next tick. What flies already still lands.
+    /// </summary>
+    private void Hide(BattleSquad squad, HideDef hide, int durationMs)
+    {
+        squad.Hiding = hide;
+        squad.HiddenMs = durationMs;
+        if (squad.Order.Kind == OrderKind.Cast)
+        {
+            GoOn(squad);
+        }
+
+        foreach (BattleFigure figure in _figures)
+        {
+            if (figure.Victim >= 0 && _squadOfFigure[figure.Victim] == squad)
+            {
+                figure.Victim = -1;
+            }
+        }
+
+        _news.Add(new SquadHidden(squad.Index));
+    }
+
+    /// <summary>The first blow out of hiding is already one of those that strike hard. Does nothing for whoever does not hide.</summary>
+    private void StrikeFromHiding(BattleSquad squad)
+    {
+        if (squad.IsHidden)
+        {
+            // This tick counts, however short it is.
+            squad.StrikesHardMs = Math.Max(TickMs, squad.Hiding?.StrikesHardMs ?? 0);
+            Uncover(squad);
+        }
+    }
+
+    /// <summary>What a critical blow of one squad that is tried does to somebody of another one on average, after armour and defence.</summary>
+    internal long HardBlowOf(BattleSquad squad, BattleSquad others) =>
+        (long)BlowOf(squad, others) * _rules.CriticalDamage / FixedMath.Whole * squad.Unit.Melee.Accuracy / FixedMath.Whole * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
+
+    private void Uncover(BattleSquad squad)
+    {
+        if (squad.IsHidden)
+        {
+            squad.HiddenMs = 0;
+            _events.Add(new SquadUncovered(squad.Index));
+        }
     }
 
     /// <summary>The same ability a second time only makes it last longer.</summary>
@@ -91,6 +175,15 @@ public sealed partial class Battle
 
             squad.UnhurtMs = Math.Min(BattleSquad.LongUnhurtMs, squad.UnhurtMs + TickMs);
             squad.FoughtMs = Math.Max(0, squad.FoughtMs - TickMs);
+            squad.StrikesHardMs = Math.Max(0, squad.StrikesHardMs - TickMs);
+            if (squad.HiddenMs > TickMs)
+            {
+                squad.HiddenMs -= TickMs;
+            }
+            else
+            {
+                Uncover(squad);
+            }
         }
 
         if (!_hasStanding)

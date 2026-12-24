@@ -85,7 +85,7 @@ internal sealed partial class ActionBar : PanelContainer
         List<BattleSquad> casters = [.. view.SelectedCasters];
         BattleSquad? caster = view.Caster;
         (Battle Battle, int Shooters, int HandToHand, BattleSquad? Caster, int Mana, int? Aimed, int Casters, int Alone) shown =
-            (view.Battle, shooters.Count, shooters.Count(squad => squad.FightsHandToHand), caster, caster?.Mana ?? 0, view.AimedSpell, casters.Count, casters.Count(squad => squad.CastsAlone));
+            (view.Battle, shooters.Count, shooters.Count(squad => squad.ChoosesBlows), caster, caster?.Mana ?? 0, view.AimedSpell, casters.Count, casters.Count(squad => squad.CastsAlone));
         if (_shown == shown)
         {
             return;
