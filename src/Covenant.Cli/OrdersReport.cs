@@ -137,7 +137,7 @@ internal sealed class OrdersReport(GameContent content, IReadOnlyList<UnitDef> t
         Rng rng = Rng.ForPurpose(1, "orders", (size * 100_000) + pair);
         FaithDef[] faiths = [.. content.Faiths.Values.Where(faith => content.SpellsOf(faith.Id).Count > 0).OrderBy(faith => faith.Id, StringComparer.Ordinal)];
         IReadOnlyList<SpellDef> spells = [.. content.SpellsOf(faiths[rng.Next(faiths.Length)].Id).Where(spell => spell.Building is null || spell.Building == _library.Id)];
-        int lent = content.WayTo(_library).Sum(building => building.Mana);
+        int lent = content.NeededFor(_library, []).Sum(building => building.Mana);
         UnitDef[] champions = [.. Enumerable.Repeat(_champion with { Mana = Combat.ManaOf(content.Rules, _champion, 1, lent) }, size < LargeArmy ? 1 : 2)];
         UnitDef[] first = Troops();
         UnitDef[] second;

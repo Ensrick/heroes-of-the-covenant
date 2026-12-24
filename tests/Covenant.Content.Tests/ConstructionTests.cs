@@ -64,8 +64,8 @@ public sealed class ConstructionTests : IDisposable
 
         // Nothing is begun twice, and what extends something else waits until that stands.
         Assert.Empty(campaign.OffersAt(capital));
-        Assert.Equal("refusal.nothing-to-build", campaign.Execute(new ConstructBuilding(capital.Id, House)).Refusal);
-        Assert.Equal("refusal.nothing-to-build", campaign.Execute(new ConstructBuilding(capital.Id, Library)).Refusal);
+        Assert.Equal("refusal.stands-already", campaign.Execute(new ConstructBuilding(capital.Id, House)).Refusal);
+        Assert.Equal("refusal.needs-building", campaign.Execute(new ConstructBuilding(capital.Id, Library)).Refusal);
 
         // Each of them stands after its own number of turns, the first of a turn first.
         List<(int Turn, string Building)> finished = [];
@@ -258,20 +258,21 @@ public sealed class ConstructionTests : IDisposable
     {
         (Campaign campaign, Site capital, Site other) = WithVillage();
         other.Place = "base:town";
-        BuildingDef tower = Content.Buildings[Tower];
-        Assert.Equal((null, tower), (campaign.WaitsFor(other, tower), campaign.WaitsFor(other, Content.Buildings[Library])));
+        (BuildingDef tower, BuildingDef library) = (Content.Buildings[Tower], Content.Buildings[Library]);
+        Assert.Empty(campaign.WhyNot(other, tower));
+        Assert.Equal([tower], Assert.Single(campaign.WhyNot(other, library)).AnyOf);
         Assert.True(campaign.Execute(new ConstructBuilding(capital.Id, Tower)).IsDone);
         Assert.Equal((true, false), (campaign.IsUnderWayElsewhere(other, tower), campaign.IsUnderWayElsewhere(capital, tower)));
 
         // The upgrade waits until it stands, not only until it has begun.
-        Assert.Equal(tower, campaign.WaitsFor(capital, Content.Buildings[Library]));
+        Assert.Equal([tower], Assert.Single(campaign.WhyNot(capital, library)).AnyOf);
         while (!capital.Buildings.Contains(Tower))
         {
             CampaignTests.PlayRound(campaign);
         }
 
         Assert.Equal((false, true), (campaign.IsUnderWayElsewhere(other, tower), campaign.StandsElsewhere(other, tower)));
-        Assert.Null(campaign.WaitsFor(capital, Content.Buildings[Library]));
+        Assert.Empty(campaign.WhyNot(capital, library));
     }
 
     /// <summary>Whoever takes a town back later in the very turn in which something would have stood waits one more turn for it.</summary>
@@ -297,7 +298,7 @@ public sealed class ConstructionTests : IDisposable
 
         // Meanwhile it goes on as a village, and can also build what a village can.
         Assert.True(campaign.Execute(new ConstructBuilding(village.Id, Brewery)).IsDone);
-        Assert.Equal("refusal.nothing-to-build", campaign.Execute(new ConstructBuilding(village.Id, "base:barracks")).Refusal);
+        Assert.Equal("refusal.no-room-to-build", campaign.Execute(new ConstructBuilding(village.Id, "base:barracks")).Refusal);
         for (int turn = 1; turn < growth.Turns; turn++)
         {
             CampaignTests.PlayRound(campaign);
@@ -310,9 +311,10 @@ public sealed class ConstructionTests : IDisposable
         Assert.Contains(new SettlementGrew(0, village.Id, "base:village", growth.Into), CampaignTests.PlayRound(campaign));
         Assert.Equal((PlaceKind.Town, false, null), (campaign.PlaceOf(village).Kind, village.KeepsEveryone, CampaignView.GrowingAt(village)));
 
-        // Its guilds are still to be built.
+        // Its guilds are still to be built, and they begin with their halls.
         Assert.Empty(campaign.RecruitableTroops(village));
-        Assert.True(campaign.Execute(new ConstructBuilding(village.Id, "base:barracks")).IsDone);
+        Assert.Equal("refusal.needs-building", campaign.Execute(new ConstructBuilding(village.Id, "base:barracks")).Refusal);
+        Assert.True(campaign.Execute(new ConstructBuilding(village.Id, GuildContent.Hall)).IsDone);
         Assert.NotNull(capital);
     }
 

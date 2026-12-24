@@ -38,7 +38,7 @@ public sealed class GrowthTests : IDisposable
         Assert.Contains(House, offers);
         foreach (string building in (string[])["base:barracks", "base:mages-tower", "base:guardhouse", "base:vaults"])
         {
-            Assert.Equal("refusal.nothing-to-build", campaign.Execute(new ConstructBuilding(village.Id, building)).Refusal);
+            Assert.Equal("refusal.no-room-to-build", campaign.Execute(new ConstructBuilding(village.Id, building)).Refusal);
         }
 
         // It still recruits whom the guilds of the realm train, and raises no guards of its own.
@@ -138,10 +138,12 @@ public sealed class GrowthTests : IDisposable
         Assert.Equal((ruler, false), (village.People, village.KeepsEveryone));
         Assert.Equal(25, campaign.WorkAt(village)[0].Workers);
 
-        // It needs guilds of its own from now on, and it keeps its people whoever takes it.
+        // It needs guilds of its own from now on, and it keeps its people whoever takes it. With the hall comes only the hero.
         Assert.Empty(campaign.RecruitableTroops(village));
+        CampaignTests.Raise(campaign, village, GuildContent.Hall);
+        Assert.All(campaign.RecruitableTroops(village), unit => Assert.NotNull(unit.District));
         CampaignTests.Raise(campaign, village, "base:barracks");
-        Assert.NotEmpty(campaign.RecruitableTroops(village));
+        Assert.Contains(campaign.RecruitableTroops(village), unit => unit.TakesFollower);
         village.Owner = 1;
         Assert.Equal(ruler, campaign.PeopleOf(village));
     }

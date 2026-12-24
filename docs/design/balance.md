@@ -1230,13 +1230,13 @@ because the gold goes into something else. At 60 of 100 it would be a waste of g
 player comes closest to that, with 52 won. Doing without brewing or the temple costs the most, 36 won and 39 or 40 lost.
 Half of these games end by turn 39 to 44. Buildings pay back over time, so they are worth more in a longer game.
 
-Then one of the two begins with two other buildings that belong together, instead of the barracks and the archery range,
-and its troops only ever come from there: from the barracks and the light armoury, from the stables and the coursers,
-from the archery range and its armoury, or from the mages' tower and the summoning circle. If each of them wins about
-half of the games, there is more than one good way to begin. Three of them do, 41 to 47 of 100, but the archery range
-wins 59. The stables won 68 before mercenaries came. With 200 games per row they won 123 of 200 then and 98 now. Keeping
-to one branch helps by itself, and a head start in it helps too, which is why the computer now buys its buildings for
-troops in one branch only.
+Then one of the two begins with two other buildings that belong together, instead of the barracks and the archery range
+and their guildhalls. The hall of the guild in which it builds stands as well, and its troops only ever come from there:
+from the barracks and the light armoury, from the stables and the coursers, from the archery range and its armoury, or
+from the mages' tower and the summoning circle. If each of them wins about half of the games, there is more than one
+good way to begin. Three of them do, 41 to 47 of 100, but the archery range wins 59. The stables won 68 before
+mercenaries came. With 200 games per row they won 123 of 200 then and 98 now. Keeping to one branch helps by itself, and
+a head start in it helps too, which is why the computer now buys its buildings for troops in one branch only.
 
 The next two paragraphs are from before mercenaries and merchants [stayed longer](#mercenaries-and-merchants). They
 visit both players about equally often: 7.9 and 7.9 times in a game on First Steps, 8.6 and 8.9 times on random worlds,
@@ -1562,6 +1562,41 @@ everything else the same, while the computer still counted followers from other 
 
 So variety seems to be what costs games. But without it a rival calls hardly any creatures, and all of them look alike.
 
+### Guildhalls
+
+Since the guilds of the warriors and the thieves [begin with a hall](settlements.md#guilds), a town needs one more
+building before its first troops. A capital and a town begin with both halls, so it should make no difference there. The
+report above says whether it does, again from the same 400 games in each world, before and after:
+
+| | First Steps, before | after | random worlds, before | after |
+|---|---|---|---|---|
+| the middle of the games ends by turn | 32 | 30 | 30 | 31 |
+| nobody has won by turn 60, of 100 games | 8 | 8 | 5 | 6 |
+| buildings that a player builds in a game | 16.6 | 16.5 | 18.0 | 17.8 |
+| first new kind of troops | 61, 15 | 62, 15 | 58, 16 | 58, 15 |
+| first heavy troops | 12, 21 | 13, 24 | 10, 18 | 11, 18 |
+| first creature | 26, 34 | 30, 33 | 39, 26 | 40, 25 |
+| first spells | 47, 27 | 44, 28 | 64, 21 | 63, 22 |
+| first industry with all three buildings | 34, 32 | 35, 31 | 31, 31 | 28, 31 |
+
+All of that is luck. What a computer player draws by lot depends on how many squads and buildings it has, and two more
+buildings give it other lots. When the halls did not count for that, every number of the report stayed exactly as it was
+before. So a computer player has to pay for a hall too seldom for anybody to see it, and spells, creatures and heavy
+troops wait for nothing longer than before. The price of 50 gold and the 3 turns can stay.
+
+Those who begin with two other buildings and [keep to one branch](#whole-campaigns) have the hall of their guild as well.
+In 400 random worlds for each row, against somebody who builds as usual:
+
+| Whose troops only ever come from | won and lost before | after |
+|---|---|---|
+| the barracks | 174 and 211 | 187 and 197 |
+| the mages' tower | 229 and 156 | 235 and 149 |
+| the archery range | 203 and 177 | 204 and 178 |
+| the stables | 214 and 166 | 218 and 158 |
+
+A [careful beginner](#a-beginner-on-every-level) in 400 other random worlds loses 49 games on the easy level, 328 on the
+normal one and 384 on the hard one, and lost 52, 338 and 382 before.
+
 ## Single squads
 
 Squads that find no room in the largest army, or no way to it, attack nobody until they are three, and only take what
@@ -1794,9 +1829,8 @@ and 199, and 161 and 169.
   all their armies together, and want no more than twelve in one, so larger armies have hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
-- In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
-  has not found them.
-- In 17 of 200 games between computer players on First Steps, and in 20 of 200 in random worlds, nobody has won by turn
+- In 5 or 6 of 400 random worlds the computer has not beaten a rival by turn 60 who does nothing at all.
+- In 33 of 400 games between computer players on First Steps, and in 23 of 400 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.

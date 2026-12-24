@@ -16,7 +16,7 @@ internal sealed partial class Scenery
 
     /// <param name="tier">See <see cref="BuildingDef.Tier"/>. The higher it is, the larger the building.</param>
     /// <param name="use">See <see cref="GameContent.UseOf"/>.</param>
-    /// <param name="extends">Whether it extends another building.</param>
+    /// <param name="extends">Whether it extends another building, or looks like it.</param>
     /// <param name="owner">Colour of whoever owns it.</param>
     public void Building(DistrictShape shape, Vector2 at, float size, int tier, BuildingUse use, bool extends, Color owner)
     {

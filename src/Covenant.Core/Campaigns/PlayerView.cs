@@ -126,6 +126,7 @@ public sealed class PlayerView : CampaignView
         {
             // With the real seed the dice of every battle could be known beforehand.
             Seed = Rng.ForPurpose(state.Seed, "view", player).NextUInt(),
+            Edition = state.Edition,
             Turn = state.Turn,
             ActivePlayer = state.ActivePlayer,
             Winner = state.Winner,

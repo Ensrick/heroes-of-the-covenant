@@ -22,6 +22,7 @@ path = [
     "src/**/packages.lock.json",
     "tests/**.cs",
     "tests/**.csproj",
+    "tests/**/Saves/*.json",
     "tests/**/packages.lock.json",
     "game/*.cfg",
     "game/*.csproj",

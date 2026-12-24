@@ -31,7 +31,7 @@ internal static class BlessingText
 
     /// <summary>How often weapons and armour are consecrated with a building, together with everything that has to stand before it.</summary>
     public static int StepsWith(PlayerView campaign, BuildingDef building) =>
-        Math.Min(campaign.Content.Rules.Equipment.Best, campaign.Content.WayTo(building).Sum(part => part.Blessing));
+        Math.Min(campaign.Content.Rules.Equipment.Best, campaign.Content.NeededFor(building, []).Sum(part => part.Blessing));
 
     /// <summary>For the explanation of a building that consecrates.</summary>
     public static string About(PlayerView campaign, FactionDef owner, BuildingDef building) =>

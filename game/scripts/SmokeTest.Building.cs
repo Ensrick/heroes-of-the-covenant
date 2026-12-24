@@ -55,7 +55,7 @@ internal sealed partial class SmokeTest
         Check(player.Gold == 2000 - yard.Price && !capital.Buildings.Contains(yard.Id) && WordsOf(yard).StartsWith("1 turn left\n", StringComparison.Ordinal), $"it is paid for and under way, not \"{WordsOf(yard)}\"");
         await ShowThePicture();
         await ShowDistrictOf(house);
-        Vector2 plot = town.Picture.PlotOnScreen(town.Picture.Names.ToList().FindIndex(name => name.ButtonPressed), 0);
+        Vector2 plot = town.PlotOnScreen(house.Id);
         await Click(plot);
         Check(town.Picture.Plate == $"{house.Name}\n{house.Price} gold, {house.Turns} turns\nClick again to build", $"the plate says what it takes, not \"{town.Picture.Plate}\"");
         await Click(plot);
@@ -63,7 +63,9 @@ internal sealed partial class SmokeTest
         await ShowDistrictOf(tower);
         await Choose(tower.Name);
         Check(capital.UnderWay.Select(work => work.Building).SequenceEqual([yard.Id, house.Id, tower.Id]), "and a third one");
-        Check(ButtonNamed(library.Name).Disabled && WordsOf(library).StartsWith($"needs {tower.Name}\n", StringComparison.Ordinal), "what needs one of them still waits for it");
+        string waits = $"First: {tower.Name} ({tower.Turns}\u00a0turns)\n";
+        Check(WordsOf(library).StartsWith(waits, StringComparison.Ordinal) && WordsOf(Building("tamers")).StartsWith(waits, StringComparison.Ordinal),
+            $"what needs one of them says how long it still waits for it, not \"{WordsOf(library)}\" and \"{WordsOf(Building("tamers"))}\"");
         Check(town.UnderWay.Select(line => line.Text).SequenceEqual([$"{yard.Name}, 1 turn left", $"{house.Name}, {house.Turns} turns left", $"{tower.Name}, {tower.Turns} turns left"]),
             $"the town lists what is under way: {string.Join(" | ", town.UnderWay.Select(line => line.Text))}");
         CheckNotesOf(town.Picture, 3);
@@ -100,7 +102,7 @@ internal sealed partial class SmokeTest
 
             Check(campaign.State.Turn == begun + building.Turns, $"{building.Name} stands on turn {begun + building.Turns}, not {campaign.State.Turn}");
             string news = $"Built: {building.Name}";
-            Check(Row(news)?.Detail == $"At {capital.Name}" && main.Message.Contains($"{news}, at {capital.Name}.", StringComparison.Ordinal), $"the news say that {building.Name} stands: \"{main.Message}\" and {Listed()}");
+            Check(Row(news)?.Detail.Split('\n')[0] == $"At {capital.Name}" && main.Message.Contains($"{news}, at {capital.Name}.", StringComparison.Ordinal), $"the news say that {building.Name} stands: \"{main.Message}\" and {Listed()}");
             await Photograph($"{pictures}built-{building.Id.Split(':')[^1]}");
             Row(news)!.Pressed!();
             await NextFrames();
@@ -113,12 +115,13 @@ internal sealed partial class SmokeTest
         Row(build)!.Hide!();
         Check(Row(build) is null, "and the player can put that away");
 
-        // Two that stand since the same turn share one line, in which both can be read.
+        // Two that stand since the same turn share one line, in which both can be read, and what can begin now below them.
         (BuildingDef market, BuildingDef brewery) = (Building("market"), Building("brewery"));
         Arrange(session, () => capital.UnderWay.AddRange(
             ((BuildingDef[])[market, brewery]).Select(building => new Construction(building.Id, campaign.State.Turn, campaign.State.Turn + 1, building.Price))));
         await EndTurn();
-        Check(Row($"Built: {capital.Name}")?.Detail == $"{market.Name}, {brewery.Name}" && main.Message.Contains($"Built: {market.Name}, {brewery.Name}, at {capital.Name}.", StringComparison.Ordinal),
+        string opened = string.Join(", ", campaign.OffersAt(capital).Where(building => building.After == market.Id || building.After == brewery.Id).Select(building => building.Name));
+        Check(opened.Contains(", ", StringComparison.Ordinal) && Row($"Built: {capital.Name}")?.Detail == $"{market.Name}, {brewery.Name}\nOpens: {opened}" && main.Message.Contains($"Built: {market.Name}, {brewery.Name}, at {capital.Name}.", StringComparison.Ordinal),
             $"both of them are in the news: \"{main.Message}\" and {Listed()}");
         await Photograph($"{pictures}built-two");
 

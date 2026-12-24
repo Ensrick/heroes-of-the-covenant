@@ -267,6 +267,55 @@ public sealed class ContentTests : IDisposable
         """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 1, "after": "base:mint" }]""",
         "mod:hut: can only extend a building of a lower tier in the same district, and 'base:mint' is none.")]
     [InlineData(
+        "districts.json",
+        """[{ "id": "mod:harbour", "name": "Harbour", "main": "base:barracks" }]""",
+        "mod:harbour: 'main' has to be a building of the district that extends no other one, and 'base:barracks' is none.")]
+    [InlineData(
+        "buildings.json",
+        """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 1, "asks": [{ "of": ["base:vaults", "mod:nowhere"] }, { "of": ["base:smithy"], "steps": 0 }] }]""",
+        "mod:hut: 'asks' names branches by their first building, and 'base:vaults' is none.",
+        "mod:hut: 'asks' names branches by their first building, and 'mod:nowhere' is none.",
+        "mod:hut: each entry in 'asks' needs different buildings in 'of', and at least 1 in 'steps'.")]
+    [InlineData(
+        "buildings.json",
+        """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 1, "asks": [{ "of": ["base:barracks", "base:drill-ground"], "steps": 3 }] }]""",
+        "mod:hut: asks for 3 buildings of the branch 'base:drill-ground', which has 2.")]
+    [InlineData(
+        "buildings.json",
+        """
+        [{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 1, "asks": [{ "of": ["base:smithy", "mod:shed"] }] },
+         { "id": "mod:shed", "name": "Shed", "district": "base:treasury", "tier": 1, "price": 10, "turns": 1, "asks": [{ "of": ["mod:hut"] }] },
+         { "id": "mod:loft", "name": "Loft", "district": "base:treasury", "tier": 2, "price": 10, "turns": 1, "after": "mod:shed" }]
+        """,
+        "mod:hut: waits for itself, or for something that does.",
+        "mod:shed: waits for itself, or for something that does.",
+        "mod:loft: waits for itself, or for something that does.")]
+    [InlineData(
+        "buildings.json",
+        """
+        [{ "id": "mod:hut", "name": "Hut", "district": "base:warriors-guild", "tier": 1, "price": 10, "turns": 1, "room": 1, "asks": [{ "of": ["base:stables", "base:smithy"] }] },
+         { "id": "mod:shed", "name": "Shed", "district": "base:warriors-guild", "tier": 1, "price": 10, "turns": 1, "room": 1, "asks": [{ "of": ["mod:hut"] }] }]
+        """,
+        "mod:hut: belongs to a guild, so 'base:smithy', in which followers work, can never have to stand first.",
+        "mod:shed: belongs to a guild, so 'base:smithy', in which followers work, can never have to stand first.")]
+    [InlineData(
+        "buildings.json",
+        """
+        [{ "id": "mod:hut", "name": "Hut", "district": "base:garrison", "tier": 1, "price": 10, "turns": 1 },
+         { "id": "mod:shed", "name": "Shed", "district": "base:garrison", "tier": 2, "price": 10, "turns": 1, "after": "mod:hut", "training": 1 }]
+        """,
+        "mod:hut: does nothing, and nothing that does something needs it.",
+        "mod:shed: does nothing, and nothing that does something needs it.")]
+    [InlineData(
+        "buildings.json",
+        """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 1, "asks": [{ "of": ["base:counting-house"], "steps": 3 }] }]""",
+        "base:town: has room for 'mod:hut' but not for 'base:mint', which can have to stand first.")]
+    [InlineData(
+        "buildings.json",
+        """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 1, "paths": [{ "from": "base:mages-guild", "to": "mod:nowhere" }, { "from": "base:garrison", "to": "base:garrison" }] }]""",
+        "mod:hut: unknown district 'mod:nowhere' in 'paths'.",
+        "mod:hut: each entry in 'paths' leads from one district to another, and no two are the same.")]
+    [InlineData(
         "places.json",
         """
         [{ "id": "mod:hamlet", "name": "Hamlet", "kind": "town", "tier": 1, "ceiling": 1, "buildings": ["base:vaults"], "lootMinimum": 0, "lootMaximum": 0,
@@ -563,14 +612,33 @@ public sealed class ContentTests : IDisposable
         Assert.Equal(DistrictShape.Houses, ContentLoader.Load(Folders.BaseContent, _folder).Districts["mod:harbour"].Shape);
     }
 
+    /// <summary>The open set says something about what buildings need, but a pack can say more. See docs/procedures/make-a-pack.md.</summary>
+    [Fact]
+    public void A_pack_can_say_what_has_to_stand_before_a_building()
+    {
+        WritePack();
+        Write("districts.json", """[{ "id": "mod:harbour", "name": "Harbour", "main": "mod:quay" }]""");
+        Write("buildings.json", """
+            [{ "id": "mod:quay", "name": "Quay", "district": "mod:harbour", "tier": 1, "price": 50, "turns": 2 },
+             { "id": "mod:school", "name": "School", "district": "mod:harbour", "tier": 3, "price": 100, "turns": 3, "room": 1,
+               "asks": [{ "of": ["base:barracks", "base:range"], "steps": 2 }, { "of": ["base:guardhouse"] }],
+               "paths": [{ "from": "base:warriors-guild", "to": "base:thieves-guild" }] }]
+            """);
+        GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
+        BuildingDef school = content.Buildings["mod:school"];
+        Assert.Equal([2, 1], school.Asks!.Select(ask => ask.Steps));
+        Assert.Equal([new PathDef("base:warriors-guild", "base:thieves-guild")], school.Paths!);
+        Assert.Equal(["mod:quay", "base:guardhouse", "base:archers-armoury", "mod:school"], content.NeededFor(school, ["base:range"]).Select(building => building.Id));
+    }
+
     /// <summary>The picture of a building follows from what it is for. Its neighbours have no say in it, nor has its owner.</summary>
     [Fact]
     public void A_building_shows_what_it_is_for()
     {
         WritePack();
         Write("buildings.json", """
-            [{ "id": "mod:academy", "name": "Academy", "district": "base:mages-guild", "tier": 2, "price": 50, "turns": 2, "after": "base:mages-tower" },
-             { "id": "mod:kennels", "name": "Kennels", "district": "base:warriors-guild", "tier": 1, "price": 50, "turns": 2 }]
+            [{ "id": "mod:academy", "name": "Academy", "district": "base:mages-guild", "tier": 2, "price": 50, "turns": 2, "room": 1 },
+             { "id": "mod:kennels", "name": "Kennels", "district": "base:warriors-guild", "tier": 1, "price": 50, "turns": 2, "room": 1 }]
             """);
         foreach (GameContent content in (GameContent[])[ContentLoader.Load(Folders.BaseContent), ContentLoader.Load(Folders.BaseContent, _folder)])
         {
@@ -1103,6 +1171,9 @@ internal static class Folders
     public static string Sounds { get; } = Path.Combine(FindRoot(), "content", "sounds");
 
     public static string Pages { get; } = Path.Combine(FindRoot(), "docs");
+
+    /// <summary>Games that older versions have written, exactly as they did.</summary>
+    public static string OldSaves { get; } = Path.Combine(FindRoot(), "tests", "Covenant.Content.Tests", "Saves");
 
     private static string FindRoot()
     {
