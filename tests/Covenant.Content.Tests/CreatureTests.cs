@@ -163,6 +163,8 @@ public class CreatureTests
                     continue;
                 }
 
+                // Mercenaries on the road would join it, so nobody is out there.
+                campaign.State.Travellers.Clear();
                 campaign.State.Players[0].Gold = 1000;
                 IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign);
                 built.AddRange(events.OfType<BuildingFinished>().Select(finished => finished.Building));

@@ -1420,7 +1420,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(band.Site == capital.Id && band.Position == capital.Position
             && main.Message.Contains($"Mercenaries at {capital.Name}, until turn {campaign.State.Turn + campaign.StayAt(capital) - 1}.", StringComparison.Ordinal),
             $"the player hears of the mercenaries who came to their capital, not \"{main.Message}\"");
-        CheckNewsInTheList($"Mercenaries at {capital.Name}", $"Until turn {campaign.State.Turn + campaign.StayAt(capital) - 1}");
+        await CheckNewsInTheList($"Mercenaries at {capital.Name}", $"Until turn {campaign.State.Turn + campaign.StayAt(capital) - 1}");
         await Photograph("mercenaries-came");
     }
 
