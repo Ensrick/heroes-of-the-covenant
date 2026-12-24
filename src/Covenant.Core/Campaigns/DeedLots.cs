@@ -28,8 +28,8 @@ internal static class DeedLots
         .Select(offer => new DoDeed(offer.Army.Id, offer.Squad.Id, offer.Ability.Id, offer.Site.Id)).FirstOrDefault();
 
     /// <summary>
-    /// Sends a champion ahead, alone, who can still do something at a place today once they are there. Afterwards they come back to
-    /// the others like everybody who is alone.
+    /// Sends a champion ahead, alone, who can still do something at a place today once they are there, or at a place of a rival
+    /// tomorrow. Afterwards they come back to the others like everybody who is alone.
     /// </summary>
     /// <param name="isBusy">Whether an army needs everybody today.</param>
     /// <returns>Null when nothing is close enough, or somebody could attack them where they would stand then.</returns>
@@ -51,20 +51,24 @@ internal static class DeedLots
                     continue;
                 }
 
-                int march = champion.Movement - rules.Movement;
-                TravelField costs = campaign.TravelCosts(AloneAt(army, champion, army.Position), march);
+                int today = champion.Movement - rules.Movement;
+                int tomorrow = today + campaign.FullMovement([champion]);
+                Army alone = AloneAt(army, champion, army.Position);
+                TravelField costs = campaign.TravelCosts(alone, tomorrow);
                 (DeedOffer Offer, GridPoint Tile)? best = campaign.State.Sites
-                    .Where(site => !campaign.IsOnWatch(site) && grid.Distance(army.Position, site.Position) <= march + rules.Reach && campaign.DefendersAt(site.Position).Count > 0)
-                    .Select(site => (Site: site, Tile: ClosestTo(site, costs, march)))
-                    .Where(way => way.Tile is not null)
+                    .Where(site => !campaign.IsOnWatch(site) && grid.Distance(army.Position, site.Position) <= MarchTo(site) + rules.Reach && campaign.DefendersAt(site.Position).Count > 0)
+                    .Select(site => (Site: site, Tile: ClosestTo(site, costs, MarchTo(site))))
+                    .Where(way => way.Tile is { } tile && (costs.CostOf(tile) <= today || CanRestOnTheWay(alone, tile, costs)))
                     .SelectMany(way => deeds, (way, deed) => (Offer: campaign.DeedAt(AloneAt(army, champion, way.Tile!.Value), champion, deed, way.Site), Tile: way.Tile!.Value))
                     .Where(way => way.Offer.Refusal is null && way.Offer.Odds >= GoodOdds && !threats.IsDangerous(way.Tile, way.Offer.Army) && !IsOursSoon(campaign, way.Offer))
-                    .OrderByDescending(way => WorthOf(campaign, way.Offer)).ThenBy(way => way.Offer.Site.Id, StringComparer.Ordinal)
+                    .OrderBy(way => costs.CostOf(way.Tile) > today).ThenByDescending(way => WorthOf(campaign, way.Offer)).ThenBy(way => way.Offer.Site.Id, StringComparer.Ordinal)
                     .Select(way => ((DeedOffer, GridPoint)?)way).FirstOrDefault();
                 if (best is { } goal && !isBusy(army))
                 {
                     return new MoveArmy(army.Id, goal.Tile, [champion.Id]);
                 }
+
+                int MarchTo(Site site) => site.Owner == Player.Nobody ? today : tomorrow;
             }
         }
 
@@ -74,6 +78,9 @@ internal static class DeedLots
         GridPoint? ClosestTo(Site site, TravelField costs, int march) => grid.TilesWithin(site.Position, rules.Reach)
             .Where(tile => campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null && costs.CostOf(tile) <= march)
             .OrderBy(costs.CostOf).ThenBy(grid.IndexOf).Select(tile => (GridPoint?)tile).FirstOrDefault();
+
+        bool CanRestOnTheWay(Army alone, GridPoint tile, TravelField costs) => campaign.PlanTravel(alone, tile, costs: costs) is { ReachableSteps: > 0 and int steps } plan
+            && plan.Path.Steps[steps - 1].Point is var rest && campaign.SiteAt(rest) is null && !threats.IsDangerous(rest, alone);
 
         static Army AloneAt(Army army, Squad champion, GridPoint tile) => new() { Id = army.Id, Owner = army.Owner, Position = tile, Squads = [champion] };
     }

@@ -107,13 +107,41 @@ public sealed class DeedLotsTests
         Assert.Single(campaign.State.Armies, other => other.Owner == 0);
     }
 
+    /// <summary>From a rival they also steal on the next day, but they do not go so far for the gold in a lair.</summary>
     [Theory]
-    [InlineData(16)]
-    [InlineData(20)]
-    public void Nobody_goes_ahead_who_would_come_too_late(int distance)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_thief_goes_for_two_days_to_a_rival(bool isLair)
+    {
+        Campaign campaign = Start([new SquadSpec("base:rogue"), new SquadSpec("base:light-infantry")], isLair ? "base:bandit-camp" : "base:village");
+        Site place = campaign.State.Sites[0];
+        if (isLair)
+        {
+            (place.Owner, place.EmptyUntil, place.Loot) = (Player.Nobody, null, 150);
+        }
+
+        Army army = campaign.State.Armies[0];
+        army.Position = new GridPoint(6, 24);
+        campaign.Begin();
+        int thief = army.Squads[0].Id;
+        CampaignCommand first = Decide(campaign);
+        Assert.Equal(!isLair, first is MoveArmy { Squads: [int only] } && only == thief);
+        int end = campaign.State.Turn + 2;
+        List<CampaignEvent> events = [];
+        while (campaign.State.Turn < end)
+        {
+            campaign.State.Players[0].Gold = 0;
+            events.AddRange(CampaignAi.PlayTurn(campaign));
+        }
+
+        Assert.True(isLair || events.OfType<DeedDone>().Any(done => done.Squad == thief));
+    }
+
+    [Fact]
+    public void Nobody_goes_ahead_who_would_come_too_late()
     {
         Campaign campaign = Start([new SquadSpec("base:rogue"), new SquadSpec("base:light-infantry")], "base:village");
-        campaign.State.Armies[0].Position = new GridPoint(6, 6 + distance);
+        campaign.State.Armies[0].Position = new GridPoint(30, 30);
         campaign.Begin();
         Assert.True(Decide(campaign) is not MoveArmy { Squads: not null });
     }
