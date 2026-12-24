@@ -643,3 +643,9 @@ and maps carry their own format versions.
   brings 1 fame.
 - The computer builds workshops for an army of eight squads and more when they are worth their price for it, and equips
   the squads that wait at home, too. Nobody of its armies gets better things of a kind that costs more than it helps.
+- The window that equips an army has a button for each workshop of the place and for its temple. All of them work at
+  first, and whoever wants to spend less leaves some of them out.
+- In the picture of a town a larger guildhall or workshop stands on the plot of the smaller one. The news of a workshop
+  say what it makes better.
+- The reports about campaigns say which workshops players have when, what they are paid for, and how games go without each
+  of them.

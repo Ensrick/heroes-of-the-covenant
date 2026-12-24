@@ -183,6 +183,9 @@ its people yet.
 - One window equips the whole army with one click: whoever comes first in the army gets something first, for as long as
   the gold lasts. It shows what everybody gets and for how much. A squad that gets nothing says why. The list at the
   left leads to it when an army stands at a place where a workshop could make something for it that the player can pay.
+- Whoever does not want to pay for all of it leaves out some of those who work there. The window has a button for each
+  workshop that could do something for somebody, and for the temple. All of them work at first. If the gold is not enough
+  for anybody that way, the window begins with the first of them alone who would do something for it.
 - A town without a workshop says nothing about the things that nobody makes there. What could be built for them stands on
   the cards of its buildings, and the list at the left names the one that would help the army the most.
 - The end of a turn never asks about it, because nobody has to do it.
@@ -229,8 +232,8 @@ its people yet.
 - Of a set and of what a squad has already, the better counts, for craft and for consecration alike. Whoever is armed
   better than a set takes over the consecration alone and keeps its own weapons.
 - The window of the workshops is that of the temple, too: one card for each squad says what all of them do for it, and one
-  click has everybody equipped and consecrated. Whoever wants to spend less can ask only the workshops or only the
-  temple. If the gold is not enough for both, the window begins with one alone.
+  click has everybody equipped and consecrated. Its button stands beside those of the workshops, and like each of them it
+  can be left out.
 - Everybody sees it, like the work of the workshops: a second number on the card of a squad, below that of the craft. The
   edges of its weapons take the colour of the first element of its faith. That is a stand-in.
 - Champions, creatures and the dead get nothing, as from workshops. Troops who belong to nobody have no faith, so nothing

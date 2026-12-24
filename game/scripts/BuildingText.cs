@@ -64,7 +64,7 @@ internal static class BuildingText
 
     /// <summary>
     /// What is new since these buildings stand in a town, for the news: who can join, who can come back because these are the first
-    /// healers of the player, and what can begin now. One short line each, or nothing.
+    /// healers of the player, what workshops make better now, and what can begin now. One short line each, or nothing.
     /// </summary>
     public static string OpenedBy(PlayerView campaign, Site town, IReadOnlyCollection<BuildingDef> finished)
     {
@@ -74,8 +74,9 @@ internal static class BuildingText
         string[] returning = NamesOf(areFirstHealers ? campaign.State.Players[town.Owner].Fallen.Select(fallen => campaign.Content.Units[fallen.Hero.Unit]) : []);
         string[] before = [.. town.Buildings.Except(finished.Select(building => building.Id))];
         string[] opened = [.. campaign.OffersAt(town).Where(offer => campaign.Content.LacksOf(offer, before).Count > 0).Select(offer => offer.Name)];
-        (string About, string[] Names)[] news = [(isForVillages ? "In your villages" : "Can join now", joining), ("Can come back", returning), ("Opens", opened)];
-        return string.Join('\n', news.Where(entry => entry.Names.Length > 0).Select(entry => InShort(entry.About, entry.Names)));
+        string[] made = [.. Kit.Kinds.Where(kind => finished.Any(building => building.Crafts?.Of(kind) > 0)).Select(kind => $"Better {WhatOf(kind)} here, up to +{campaign.CraftAt(town, kind)}")];
+        (string About, string[] Names)[] news = [(isForVillages ? "In your villages" : "Can join now", joining), ("Can come back", returning)];
+        return string.Join('\n', [.. news.Where(entry => entry.Names.Length > 0).Select(entry => InShort(entry.About, entry.Names)), .. made, .. opened.Length > 0 ? [InShort("Opens", opened)] : Array.Empty<string>()]);
     }
 
     /// <summary>As many names as fit in one line of the list at the left, at least one, and how many more there are.</summary>

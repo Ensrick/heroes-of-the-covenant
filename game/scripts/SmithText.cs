@@ -4,14 +4,29 @@ using Godot;
 
 namespace Covenant.Game;
 
-/// <summary>Who works in the window that equips an army.</summary>
-[Flags]
-internal enum EquipBy
+/// <summary>Who shall work for an army: workshops, by the kinds of things that they make better, the temple, or all of them.</summary>
+/// <param name="Kinds">What the workshops shall make better.</param>
+/// <param name="Blesses">Whether the temple shall consecrate.</param>
+internal readonly record struct EquipBy(GearKinds Kinds, bool Blesses = false)
 {
-    Workshops = 1,
-    Temple = 2,
-    Both = Workshops | Temple,
+    public static EquipBy Everybody { get; } = new(GearKinds.All, Blesses: true);
+
+    public static EquipBy Workshops { get; } = new(GearKinds.All);
+
+    public static EquipBy Temple { get; } = new(GearKinds.None, Blesses: true);
+
+    public bool Includes(EquipBy others) => this == With(others);
+
+    public EquipBy With(EquipBy others) => new(Kinds | others.Kinds, Blesses || others.Blesses);
+
+    public EquipBy Without(EquipBy others) => new(Kinds & ~others.Kinds, Blesses && !others.Blesses);
 }
+
+/// <summary>Somebody at a place who can work for the army there: a workshop, or the temple.</summary>
+/// <param name="Name">Of a workshop that of its first building, whatever has been built since.</param>
+/// <param name="Does">What they do.</param>
+/// <param name="Steps">How good the best is that they make, above plain things.</param>
+internal sealed record EquipWorker(string Name, EquipBy Does, int Steps);
 
 /// <summary>Says in words what workshops and temple can do for the army that stands at their place.</summary>
 internal static class SmithText
@@ -20,34 +35,35 @@ internal static class SmithText
     /// <param name="isOurs">Whether the place belongs to the player.</param>
     public static void Dress(Button button, PlayerView campaign, Site site, bool isOurs)
     {
-        (string, int)[] workshops = isOurs ? WorkshopsAt(campaign, site) : [];
-        int blessing = isOurs ? campaign.BlessingAt(site) : 0;
-        button.Visible = workshops.Length > 0 || blessing > 0;
+        EquipWorker[] workers = isOurs ? WorkersAt(campaign, site) : [];
+        button.Visible = workers.Length > 0;
         button.Disabled = campaign.ArmyFor(site) is null;
         string[] about =
         [
             button.Disabled ? "Bring an army here to equip it." : "For the army that stands here.",
-            .. workshops.Length > 0 ? Kit.Kinds.Where(kind => campaign.CraftAt(site, kind) > 0).Select(kind => $"{WorkerFor(campaign, site, kind)}: better {KitText.NameOf(kind)}, up to +{campaign.CraftAt(site, kind)}.") : [],
-            .. blessing > 0 ? [$"The temple consecrates them, up to +{blessing}."] : Array.Empty<string>(),
+            .. workers.Select(worker => worker.Does.Blesses ? $"The temple consecrates them, up to +{worker.Steps}." : $"{worker.Name}: better {NamesOf(worker.Does.Kinds)}, up to +{worker.Steps}."),
         ];
         button.TooltipText = string.Join('\n', about);
     }
 
-    /// <summary>
-    /// Above the squads in the window: what the player has, what it costs besides the gold, and what everybody who works there is good for.
-    /// </summary>
+    /// <summary>Above the squads in the window: what the player has, what it costs besides the gold, and who works there.</summary>
     public static string Introduce(PlayerView campaign, Site place)
     {
+        EquipWorker[] workers = WorkersAt(campaign, place);
+
+        // Large text leaves little room here. Of several, each one has a button that says what they are good for.
+        string who = workers is [{ } only] ? About(campaign, place, only)
+            : $"Here work: {string.Join(", ", workers.Select(worker => $"{(worker.Does.Blesses ? worker.Name.ToLowerInvariant() : worker.Name)} up to +{worker.Steps}"))}.";
+        return $"You have {EffectText.Gold(campaign.State.Players[place.Owner].Gold)} gold. Whoever is equipped stays here for the rest of the turn.\n{who}";
+    }
+
+    /// <summary>What somebody who works at a place is good for, like "Weaponsmith, up to +2: with every + your squads do 15% more damage with blows."</summary>
+    public static string About(PlayerView campaign, Site place, EquipWorker worker)
+    {
         GameContent content = campaign.Content;
-        Player player = campaign.State.Players[place.Owner];
-        (string Name, int Steps)[] workshops = WorkshopsAt(campaign, place);
-        int blessing = campaign.BlessingAt(place);
-        return string.Join('\n',
-        [
-            $"You have {EffectText.Gold(player.Gold)} gold. Whoever is equipped stays here for the rest of the turn.",
-            .. workshops.Length > 0 ? [$"Here work: {string.Join(", ", workshops.Select(workshop => $"{workshop.Name} up to +{workshop.Steps}"))}."] : Array.Empty<string>(),
-            .. blessing > 0 ? [$"Temple, up to +{blessing}: with every + your squads {BlessingText.Does(content, player.Faction)}."] : Array.Empty<string>(),
-        ]);
+        string does = worker.Does.Blesses ? BlessingText.Does(content, campaign.State.Players[place.Owner].Faction)
+            : EffectText.Does(SquadChange.Sum(Kit.Kinds.Where(kind => worker.Does.Kinds.Include(kind)).Select(kind => content.Rules.Equipment.Steps?.Of(kind)?.Change).OfType<SquadChange>()));
+        return $"{worker.Name}, up to +{worker.Steps}: with every + your squads {does}.";
     }
 
     /// <summary>
@@ -61,15 +77,18 @@ internal static class SmithText
         int blessing = squad.Kit?.Blessing ?? 0;
         string forged = Better(unit, squad.Kit, offer.Then) is { Length: > 0 } better ? better : "other weapons";
         string blessed = blessing > 0 ? $"consecrated +{blessing} to +{campaign.BlessingAt(place)}" : BlessingText.NameOf(campaign.BlessingAt(place));
-        string made = by.HasFlag(EquipBy.Workshops) ? InShort(unit, squad.Kit, campaign.MadeAt(place)) : string.Empty;
-        string[] has = [.. made.Length > 0 ? [made] : Array.Empty<string>(), .. by.HasFlag(EquipBy.Temple) && blessing > 0 ? [BlessingText.NameOf(blessing)] : Array.Empty<string>()];
+        string made = InShort(unit, squad.Kit, campaign.MadeAt(place) & by.Kinds);
+        string[] has = [.. made.Length > 0 ? [made] : Array.Empty<string>(), .. by.Blesses && blessing > 0 && campaign.BlessingAt(place) > 0 ? [BlessingText.NameOf(blessing)] : Array.Empty<string>()];
+
+        // Somebody whom the player has not asked may still have something for them.
+        string here = Array.TrueForAll(WorkersAt(campaign, place), worker => by.Includes(worker.Does)) ? " here" : string.Empty;
         string change = offer.Refusal switch
         {
             // With both of them the price comes first, and in small letters what it is for.
             null when offer is { ForSmiths: > 0, ForTemple: > 0 } => $"{offer.Price} gold\n{forged}, {blessed}",
             null => $"{(offer.ForSmiths > 0 ? forged : blessed)}: {offer.Price} gold",
-            "refusal.nothing-better" => has.Length > 0 ? $"{string.Join(", ", has)}, the best here" : "nothing better for them here",
-            "refusal.not-for-them" => "nothing for them here",
+            "refusal.nothing-better" => has.Length > 0 ? $"{string.Join(", ", has)}, the best here" : $"nothing better for them{here}",
+            "refusal.not-for-them" => $"nothing for them{here}",
             "refusal.has-new-set" => "gets a new set today",
             _ => "tired until next turn",
         };
@@ -100,13 +119,13 @@ internal static class SmithText
         grip is not null && offer.IsDrawn && content.Units[offer.Squad.Unit].Arms is { Hands: true } ? (offer.Squad.Kit ?? new Kit(0)) with { Grip = grip } : offer.Squad.Kit;
 
     /// <summary>What the workshops have made and the temple has consecrated, for the line at the top.</summary>
-    /// <param name="forged">What squads carry whom the workshops have equipped.</param>
-    /// <param name="blessed">The same for the temple. Many are in both.</param>
-    public static string Tell(GameContent content, FactionDef faction, IReadOnlyDictionary<Squad, Kit> forged, IReadOnlyDictionary<Squad, Kit> blessed)
+    /// <param name="forged">What the workshops have done, for each squad that they have equipped.</param>
+    /// <param name="blessed">What squads carry for whom the temple has worked. Many are in both.</param>
+    public static string Tell(GameContent content, FactionDef faction, IReadOnlyDictionary<Squad, KitImproved> forged, IReadOnlyDictionary<Squad, Kit> blessed)
     {
         if (forged.Keys.Union(blessed.Keys).ToArray() is [{ } only])
         {
-            (UnitDef unit, Kit kit) = (content.Units[only.Unit], blessed.GetValueOrDefault(only) ?? forged[only]);
+            (UnitDef unit, Kit kit) = (content.Units[only.Unit], blessed.GetValueOrDefault(only) ?? forged[only].Kit);
             string things = KitText.NameOf(content, unit, faction, kit);
             return $"{unit.Name}: {(things.Length > 0 ? things : "weapons and armour")}{KitText.HowMade(unit, kit)}.";
         }
@@ -114,20 +133,28 @@ internal static class SmithText
         List<string> news = [];
         if (forged.Count > 0)
         {
-            int[] steps = [.. forged.SelectMany(entry => GameContent.NumbersOf(content.Units[entry.Key.Unit], entry.Value)).Select(number => number.Steps).Distinct()];
-            int best = steps.Max();
-            news.Add(steps.Length == 1 ? $"{Squads(forged.Count)} {KitText.Made(best)} weapons and armour now, +{best}."
-                : $"{Squads(forged.Count)} better weapons and armour now, up to +{best}.");
+            (GearKind Kind, int Steps)[] better =
+            [
+                .. forged.SelectMany(entry => Kit.Kinds.Where(kind => KindsBetter(content.Units[entry.Key.Unit], entry.Value.Before, entry.Value.Kit).Include(kind)).Select(kind => (kind, entry.Value.Kit.StepsOf(kind)))),
+            ];
+            int[] steps = [.. better.Select(kind => kind.Steps).Distinct()];
+            news.Add($"{(forged.Count == 1 ? "1 squad has" : $"{forged.Count} squads have")} "
+                + (steps.Length == 0 ? "other weapons now." : $"better {NamesOf(better.Select(kind => kind.Kind).Together())} now, {(steps.Length > 1 ? "up to " : string.Empty)}+{steps.Max()}."));
         }
 
         if (blessed.Count > 0)
         {
-            news.Add($"{Squads(blessed.Count)} consecrated {(forged.Count > 0 ? "ones" : "weapons and armour now")}, +{blessed.Values.Max(kit => kit.Blessing)}.");
+            news.Add($"{(blessed.Count == 1 ? "1 squad is" : $"{blessed.Count} squads are")} {BlessingText.NameOf(blessed.Values.Max(kit => kit.Blessing))} now.");
         }
 
         return string.Join(' ', news);
+    }
 
-        static string Squads(int count) => count == 1 ? "1 squad has" : $"{count} squads have";
+    /// <summary>What squads could get there, for the list at the left, like "get better weapons and armour".</summary>
+    public static string Promise(GameContent content, IReadOnlyList<KitOffer> offers)
+    {
+        GearKinds kinds = Kit.Kinds.Where(kind => offers.Any(offer => offer.ForSmiths > 0 && KindsBetter(content.Units[offer.Squad.Unit], offer.Squad.Kit, offer.Then).Include(kind))).Together();
+        return kinds == GearKinds.None ? "have their weapons and armour consecrated" : $"get better {NamesOf(kinds)}";
     }
 
     /// <summary>
@@ -155,11 +182,15 @@ internal static class SmithText
         EffectText.Listed([.. paid.GroupBy(offer => offer.Squad.Unit).Select(squads => $"{(squads.Count() > 1 ? $"{squads.Count()} " : string.Empty)}{content.Units[squads.Key].Name}")]);
 
     /// <summary>
-    /// The workshops of a place by the names of their first buildings, and how good the best is that each of them makes. Whoever makes
-    /// better things of several kinds has a single entry.
+    /// Everybody who works at a place for an army: the workshops in the order of what they make, and then the temple. Whoever makes better
+    /// things of several kinds is there only once.
     /// </summary>
-    public static (string Name, int Steps)[] WorkshopsAt(PlayerView campaign, Site place) =>
-        [.. Kit.Kinds.Where(kind => campaign.CraftAt(place, kind) > 0).GroupBy(kind => WorkerFor(campaign, place, kind)).Select(kinds => (kinds.Key, kinds.Max(kind => campaign.CraftAt(place, kind))))];
+    public static EquipWorker[] WorkersAt(PlayerView campaign, Site place) =>
+    [
+        .. Kit.Kinds.Where(kind => campaign.CraftAt(place, kind) > 0).GroupBy(kind => WorkerFor(campaign, place, kind))
+            .Select(kinds => new EquipWorker(kinds.Key, new EquipBy(kinds.Together()), kinds.Max(kind => campaign.CraftAt(place, kind)))),
+        .. campaign.BlessingAt(place) is > 0 and var blessing ? [new EquipWorker("Temple", EquipBy.Temple, blessing)] : Array.Empty<EquipWorker>(),
+    ];
 
     /// <summary>Who makes better things of one kind at a place: the first building of its branch that does.</summary>
     private static string WorkerFor(PlayerView campaign, Site place, GearKind kind)
@@ -170,8 +201,14 @@ internal static class SmithText
     }
 
     /// <summary>What gets better, with the number that it will have, like "weapons +2, armour +1". Empty if a squad only gets other weapons.</summary>
-    private static string Better(UnitDef unit, Kit? before, Kit? then) =>
-        InShort(unit, then, Kit.Kinds.Where(kind => then?.StepsOf(kind) > (before?.StepsOf(kind) ?? 0)).Together());
+    private static string Better(UnitDef unit, Kit? before, Kit? then) => InShort(unit, then, KindsBetter(unit, before, then));
+
+    /// <summary>Which of the things that a squad uses are better than before.</summary>
+    private static GearKinds KindsBetter(UnitDef unit, Kit? before, Kit? then) =>
+        Kit.Kinds.Where(kind => GameContent.Uses(unit, kind) && then?.StepsOf(kind) > (before?.StepsOf(kind) ?? 0)).Together();
+
+    /// <summary>Like "weapons, armour and aim".</summary>
+    private static string NamesOf(GearKinds kinds) => EffectText.Listed([.. Kit.Kinds.Where(kind => kinds.Include(kind)).Select(KitText.NameOf)]);
 
     /// <summary>
     /// What a squad has of some kinds, as short as a card needs it: "everything +2" if all that it uses is as good, and otherwise two
