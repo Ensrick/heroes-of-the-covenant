@@ -644,15 +644,15 @@ champion, and "after" when that was. From 400 battles for each row:
 
 | Ability | Counts for | Worth in gold | Used | Helped | After |
 |---|---|---|---|---|---|
-| Heavy Blows, of a captain or warrior | 42 | 43, give or take 2 | 100 | 1.0 | 11 s |
-| Heavy Blows, of a warlord | 42 | 49, 3 | 100 | 1.0 | 10 s |
-| Stand Together, of a captain or warrior | 56 | 51, 3 | 98 | 2.8 | 11 s |
-| Stand Together, of a warlord | 56 | 61, 3 | 99 | 2.7 | 10 s |
-| Leads From the Front | 30 | 31, 2 | by itself | | |
-| Hide | 32 | 32, 3 | 99 | 1.0 | 8 s |
-| Ward | 40 | 40, 2 | by itself | | |
-| all three of a captain or warrior | 128 | 101, 2 | 198 | 1.9 | 11 s |
-| all three of a warlord | 128 | 115, 2 | 199 | 1.8 | 11 s |
+| Heavy Blows, of a captain or warrior | 70 | 69, give or take 2 | 100 | 1.0 | 5 s |
+| Heavy Blows, of a warlord | 70 | 73, 3 | 100 | 1.0 | 5 s |
+| Stand Together, of a captain or warrior | 70 | 68, 2 | 99 | 4.6 | 4 s |
+| Stand Together, of a warlord | 70 | 72, 3 | 100 | 4.6 | 4 s |
+| Leads From the Front | 34 | 34, 2 | by itself | | |
+| Hide | 40 | 40, 3 | 99 | 1.0 | 4 s |
+| Ward | 40 | 37, 2 | by itself | | |
+| all three of a captain or warrior | 174 | 128, 2 | 200 | 2.8 | 5 s |
+| all three of a warlord | 174 | 137, 2 | 200 | 2.8 | 5 s |
 
 The report fails when an ability is more than 20% and more than 5 gold away from what it counts for. **Provisional**: one
 that a champion uses should be worth 30 to 70 gold, so about as much as one cast, and one that works by itself 25 to 50.
@@ -660,11 +660,15 @@ Captains should use the first kind in at least nine of ten battles.
 
 - At first Heavy Blows only hit more enemies, for 8 s, and that was worth 9 gold. Captains found a use for it in half of
   the battles, because seldom more than one other enemy stands within reach of a sword. More enemies, a wider swing or
-  15 s brought it to 21 gold at most. Only with 50% more damage for each blow is it worth the click.
-- Leads From the Front was worth 22 to 26 gold with 20% more damage, and is worth 31 with 25%.
-- Stand Together and Hide were about right from the start.
-- What the three abilities of a warrior are worth together is a fifth less than their sum. So three quarters of what they
-  count for go into the [strength](#strength) of an army.
+  15 s brought it to 21 gold at most. Only with more damage for each blow is it worth the click.
+- On [closer fields](battles.md#battlefields) all three of a captain were worth 96 gold together, less than the spells
+  that he had cast before. An army that was [badly hurt](#first-fights) and [beginners](#a-beginner-on-every-level) felt
+  it. So now Heavy Blows does twice the damage instead of half as much again, Stand Together reaches 8 tiles instead of
+  5, and Leads From the Front adds 40% instead of 25%. That was 43, 49 and 21 gold.
+- Captains used to wait until an ability was worth 90% of what it is on average. A small or a hurt army never got there.
+  Now half of it is enough. Stand Together helps as much as before for it: 51 gold instead of 49.
+- What the three abilities of a warrior are worth together is a quarter less than their sum. So three quarters of what
+  they count for go into the [strength](#strength) of an army.
 - [No price](#how-far-levels-reach) counts any of this.
 
 An ability that helps can still do harm at the wrong time. See what Stand Together did to
@@ -803,7 +807,7 @@ decides by it, and the player sees it before a battle. **Provisional**:
   mana of a mage of level 1 counts 126, somewhat more than another squad of light infantry, and with the library, the
   larger and the great one 168, 210 and 252. Nobody else has any.
 - Abilities count three quarters of what each of them [is worth](#champions-with-abilities) (`pricing.abilities`), and
-  more with the level: 96 for a warrior of level 1, 24 for a rogue and 30 for a mage. It does not matter whether they
+  more with the level: 130 for a warrior of level 1, and 30 for a rogue or a mage. It does not matter whether they
   have been used, because they are there again in the next battle.
 - An artifact counts for what it does in battle: half of what it adds to the attack, and half of how much longer
   somebody lives with more armour, because prices are the root of both together. Faster blows count like harder ones.
@@ -1131,22 +1135,22 @@ ten stays below and one in ten goes beyond:
 
 | Guards | worth | captains lose | the careless lose | and win |
 |---|---|---|---|---|
-| lairs of the first tier, on average | 24% | 8% (4 to 11) | 11% (8 to 14) | always |
-| hamlets | 16% | 4% (1 to 10) | 5% (1 to 12) | always |
+| lairs of the first tier, on average | 23% | 6% (4 to 8) | 11% (8 to 14) | always |
+| hamlets | 16% | 4% (1 to 9) | 5% (1 to 12) | always |
 | **villages** in the beginning | 23% | 5% (2 to 9) | 8% (4 to 14) | always |
-| **villages** now, except the closest | 84% | 77% (60 to 95), and win 71% | 93% (71 to 100) | 29% |
+| **villages** now, except the closest | 92% | 76% (58 to 93), and win 67% | everybody | hardly ever |
 | **temples** in the beginning | 36% | 14% (8 to 21) | 21% (16 to 31) | always |
-| **temples** now | 52% | 25% (15 to 34) | 39% (32 to 46) | always |
-| 2 bandits, goblin, outlaw archers, all of level 2 | 55% | 28% (21 to 36) | 39% (31 to 49) | always |
-| ogre, goblin, outlaw archers | 47% | 26% (17 to 35) | 38% (32 to 45) | always |
-| ghost, skeleton, restless dead | 52% | 17% (13 to 22) | 37% (30 to 44) | always |
-| 2 skeletons, restless dead, all of level 2 | 52% | 27% (19 to 36) | 41% (36 to 47) | always |
+| **temples** now | 49% | 19% (13 to 26) | 39% (32 to 46) | always |
+| 2 bandits, goblin, outlaw archers, all of level 2 | 52% | 19% (15 to 23) | 39% (31 to 49) | always |
+| ogre, goblin, outlaw archers | 45% | 23% (17 to 29) | 38% (32 to 45) | always |
+| ghost, skeleton, restless dead | 50% | 16% (12 to 21) | 37% (30 to 44) | always |
+| 2 skeletons, restless dead, all of level 2 | 50% | 19% (14 to 25) | 41% (36 to 47) | always |
 | **lairs of the second tier** in the beginning | 36% | 10% (5 to 16) | 20% (14 to 26) | always |
-| **lairs of the second tier** now | 49% | 19% (11 to 27) | 28% (22 to 36) | always |
+| **lairs of the second tier** now | 47% | 17% (12 to 23) | 28% (22 to 36) | always |
 | **lairs of the third tier** in the beginning | 60% | 34% (15 to 57) | 55% (26 to 100) | 87% |
-| **lairs of the third tier** now | 61% | 38% (24 to 56) | 50% (35 to 72) | 98% |
+| **lairs of the third tier** now | 59% | 33% (22 to 47) | 50% (35 to 72) | 98% |
 | **a smaller town** before | 85% | 78% (60 to 95), and win 70% | everybody | 9% |
-| **a smaller town** now | 118% | 62% (55 to 68) before they retreat, and never win | everybody | never |
+| **a smaller town** now | 113% | 63% (55 to 71) before they retreat, and never win | everybody | never |
 
 - Since armies [begin closer to each other](#how-battles-begin), captains lose as much as before, and the careless lose
   less, because their squads arrive together. The same battles with 27 tiles between the armies and with 16:
@@ -1163,15 +1167,20 @@ ten stays below and one in ten goes beyond:
 - So two groups of temple guards went up to level 2: bandits, who cost the careless least, and skeletons. That brings
   the careless back to 39%, but captains lose more as well. With all four groups of level 2 it is 43%, and 28% for
   captains. No level of the guards makes the difference between both as large as it was.
-- What the guards are worth says little about how hard they are. Three bandits with outlaw archers are worth 57% of the
-  army and cost captains 28%, and two ogres with a goblin are worth 60% and cost them 59%.
+- What the guards are worth says little about how hard they are. Three bandits with outlaw archers are worth 55% of the
+  army and cost captains 21%, and two ogres with a goblin are worth 58% and cost them 49%.
 - Captains who send away squads that are nearly gone lose as much strength as the others, but fewer squads: at the
-  temples hardly any, instead of one in five battles. In a cave with a troll it is a small mistake:
-  they win 98 of 100 battles there instead of all, and against two ogres 80.
-- An army that is badly hurt feels the loss of those spells. With 40% of its health the first army used to win 54 of 100
-  battles against two squads of goblins, wolf riders and outlaw archers, and its captain fell in 6. Now it wins 17, and he
-  falls in 48. Against the other three groups that the report fights with a hurt army it wins as often as before. In
-  [whole games](#how-often-captains-are-right) the lord falls no more often either.
+  temples hardly any, instead of one in seven battles. In a cave with a troll it is a small mistake:
+  they win 99 of 100 battles there instead of all, and against two ogres 98.
+- An army that is badly hurt felt it when its captain no longer [cast spells](#champions-with-abilities). So many of 100
+  battles the first army wins with 40% of its health, and in so many its lord falls:
+
+  | | while the captain cast | with his first abilities | now |
+  |---|---|---|---|
+  | two goblins, wolf riders, outlaw archers | 58, 2 | 12, 22 | 45, 6 |
+  | two goblins, two outlaw archers | 59, 0 | 65, 0 | 77, 0 |
+  | a cave troll with three wolves | 10, 4 | 7, 1 | 18, 2 |
+  | three squads of restless dead | 100, 0 | 100, 0 | 100, 0 |
 
 ### What lies around a start
 
@@ -1247,20 +1256,24 @@ much of their strength when they do:
 
 | Place | worth of its defenders, before and now | the first army | 1.5 times | twice | three times |
 |---|---|---|---|---|---|
-| closest village, held by nobody | 23%, 58% | 95%, loses 29% | 100%, 14% | 100%, 10% | 100%, 7% |
-| any other village of nobody | 22%, 76% | 67%, loses 55% | 100%, 25% | 100%, 18% | 100%, 12% |
-| village of a rival | 0%, 90% | 48%, loses 72% | 100%, 24% | 100%, 17% | 100%, 11% |
-| smaller town of nobody | 88%, 123% | never | 99%, 59% | 100%, 28% | 100%, 13% |
-| smaller town of a rival | 0%, 123% | never | 100%, 59% | 100%, 28% | 100%, 13% |
-| capital of a rival, with four guards | 40%, 189% | never | never | 87%, 70% | 100%, 26% |
+| closest village, held by nobody | 23%, 56% | 96%, loses 27% | 100%, 14% | 100%, 10% | 100%, 6% |
+| any other village of nobody | 22%, 81% | 83%, loses 54% | 100%, 25% | 100%, 18% | 100%, 12% |
+| village of a rival | 0%, 86% | 53%, loses 73% | 100%, 27% | 100%, 20% | 100%, 13% |
+| smaller town of nobody | 88%, 117% | never | 95%, 56% | 100%, 26% | 100%, 13% |
+| smaller town of a rival | 0%, 117% | never | 82%, 60% | 100%, 28% | 100%, 14% |
+| capital of a rival, with four guards | 40%, 181% | never | never | 90%, 67% | 100%, 27% |
 
 Before, the first army won all of these battles but those for a smaller town of nobody, where it won 58 of 100 and lost
 74%. A village cost it 6% and a capital 7%, and a village or a smaller town of a rival nothing, because nobody was there.
 
-On turn 13 only the bandits and creatures have grown: the first army takes 30 of 100 villages of nobody. On turn 25 all
-have. The first army takes 9 of 100 villages of a rival then, one that is half as strong again two thirds of the smaller
-towns, and one twice as strong a capital in 35 of 100 battles. The armies of computer players are worth three times the
-first one by turn 20.
+On turn 13 only the bandits and creatures have grown: the first army takes 32 of 100 villages of nobody. On turn 25 all
+have. The first army takes 12 of 100 villages of a rival then, one that is half as strong again half to two thirds of the
+smaller towns, and one twice as strong a capital in 52 of 100 battles. The armies of computer players are worth three
+times the first one by turn 20.
+
+When the captain of the first army got [stronger abilities](#champions-with-abilities), it took 98 of 100 villages of
+nobody instead of 67 and lost 44% there instead of 55%. So one more squad holds each of them now, but not the closest
+one of every start.
 
 For a while 14 squads defended a smaller town and 17 a capital, for which the first army had to grow to twice and to three
 times its strength. Ten and twelve are still many more than before, and [beginners](#a-beginner-on-every-level) and
@@ -1904,6 +1917,9 @@ times in a game. If only one of the two has built healers, that one wins 162 of 
 - A computer that pays half as much more for a hero, or no more than 60% of what they are worth, that has an army healed
   once a fifth of it is hurt, or that builds healers after any hero has fallen wins as often as the usual one: between
   176 and 196 of 400 games in all eight rows of the report `opponents`, and loses 182 to 201.
+- Since warriors no longer have mana, a captain adds less strength than he costs from level 4 on. A computer that pays up
+  to 1.6 times as much wins 356 of 800 games against one that does not, and loses 351. So it does, and heroes with
+  experience come back as before.
 - Healing is no way to learn faster. In 400 random worlds of the report [`learning`](#how-fast-armies-learn) a champion
   alone gets back every turn, wherever they are, what healers would give them at their place. Even so they beat 22.1
   places by turn 40, where one without healers beats 21.4 and one with six squads 26.0. They are level 7.4 by then, and

@@ -296,8 +296,8 @@ public sealed class HealerTests : IDisposable
     [Theory]
     [InlineData(1, 10_000, true)]
     [InlineData(1, 5_000, false)]
-    [InlineData(20, 10_000, true)]
-    [InlineData(20, 5_000, false)]
+    [InlineData(20, 16_000, true)]
+    [InlineData(20, 10_000, false)]
     public void The_computer_brings_back_champions_who_are_worth_their_price(int level, int premium, bool returns)
     {
         Campaign campaign = Computer(squads: 6, gold: 3000, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { HeroPremium = premium } } });

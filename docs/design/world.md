@@ -678,8 +678,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   work. The army never comes back only for the temple.
 - It has [healers](settlements.md#healers) heal an army that stands with them and has lost a third of what it is worth to
   wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
-  same turn. It brings back the fallen hero who adds the most strength to its leading army for the gold, if that strength
-  is worth the price. It builds healers, and the tower that they need, when it has none and a hero of level 3 or more has
+  same turn. It brings back the fallen hero who adds the most strength to its leading army for the gold, if they cost no
+  more than 1.6 times what that strength is worth (`opponent.heroPremium`). It builds healers, and the tower that they need, when it has none and a hero of level 3 or more has
   fallen. Otherwise it only adds them where a tower stands already, with gold to spare: once its largest army has enough
   squads, and there is enough for the dearest recruit as well.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
