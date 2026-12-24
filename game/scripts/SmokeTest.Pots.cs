@@ -43,8 +43,9 @@ internal sealed partial class SmokeTest
         await Choose("Automatic");
         int[] health = [.. view.Battle.Figures.Select(figure => figure.Health)];
         Dictionary<int, BattleEffects.Shot> first = [];
-        await RunUntil(view, () => view.Battle.IsOver || (ThrownBy().Count == 2 && view.Effects.Shots.Any(IsHalfway)));
-        Check(!view.Battle.IsOver, "both of them throw before the fight is over");
+        BattleEffects.Shot[] halfway = [];
+        await RunUntil(view, () => view.Battle.IsOver || (Watch() && first.Count == 2 && halfway.Length > 0));
+        Check(first.Count == 2 && halfway.Length > 0, $"both of them throw before the fight is over, not {first.Count}");
         Vector2[] hands = [.. usual.Motions.Single(motion => motion.Action == SpriteAction.Shoot).Views.Select(sheet => new Vector2(sheet.From![0][0], sheet.From[0][1]))];
         foreach ((int armour, BattleEffects.Shot thrown) in first)
         {
@@ -52,7 +53,7 @@ internal sealed partial class SmokeTest
             Check(hands.Any(hand => thrown.At(0).DistanceTo(feet + hand) < 1), $"with armour +{armour} it leaves from the hand of the pictures, not {thrown.At(0) - feet} from the feet");
         }
 
-        BattleEffects.Shot shot = view.Effects.Shots.First(IsHalfway);
+        BattleEffects.Shot shot = halfway[0];
         Vector2 end = Ground.ToView(shot.To.X, shot.To.Y);
         Check(Math.Abs(shot.At(1).X - end.X) < 1 && shot.At(1).Y <= end.Y + 1, $"and comes down where it is meant to, at {end} and not at {shot.At(1)}");
         await Photograph("pots-throw");
@@ -65,15 +66,17 @@ internal sealed partial class SmokeTest
 
         bool IsHalfway(BattleEffects.Shot shot) => shot.Thrower is not null && shot.Age > 0.4 * shot.Life;
 
-        // The first shot of each, by how good the armour is that shows on them.
-        Dictionary<int, BattleEffects.Shot> ThrownBy()
+        // Remembers the first shot of each, by how good the armour is that shows on them, and the first ones that have come halfway. On a
+        // slow computer they may have come down before the battle stands still.
+        bool Watch()
         {
             foreach (BattleEffects.Shot thrown in view.Effects.Shots.Where(thrown => thrown.Thrower is not null))
             {
                 first.TryAdd(thrown.Thrower!.Sprites.Armour ?? 0, thrown);
             }
 
-            return first;
+            halfway = halfway.Length > 0 ? halfway : [.. view.Effects.Shots.Where(IsHalfway)];
+            return true;
         }
 
         int Hurt() => view.Battle.Figures.Count(figure => view.Battle.SquadOf(figure.Id).Side != view.Side && figure.Health < health[figure.Id]);
@@ -84,9 +87,11 @@ internal sealed partial class SmokeTest
     {
         BattleView view = await LetThemThrow("small-pots-world", Pots, number: 1);
         await Choose("Automatic");
-        await RunUntil(view, () => view.Battle.IsOver || view.Effects.ShotsInTheAir >= 5);
+        BattleEffects.Shot[] thrown = [];
+        await RunUntil(view, () => view.Battle.IsOver || thrown.Length >= 5 || (thrown = [.. view.Effects.Shots]).Length >= 5);
         Color water = SpellPainter.GlowOf(view.Session.Content.Elements["base:water"]);
-        Check(view.Effects.ShotsInTheAir >= 5 && view.Effects.Shots.All(shot => shot is { Thrower: null, Start: null, Stays: false } && shot.Glow == water), "what the game draws has the colour of the element");
+        Check(thrown.Length >= 5, $"all of them throw together, not {thrown.Length}");
+        Check(thrown.All(shot => shot is { Thrower: null, Start: null, Stays: false } && shot.Glow == water), $"what the game draws has the colour of the element, not \"{string.Join(", ", thrown)}\"");
         await Photograph("pots-without-pictures");
         await RunUntil(view, () => view.Battle.IsOver || view.Effects.SpellSeen > 0.3f);
         await Photograph("small-pots-burst");
