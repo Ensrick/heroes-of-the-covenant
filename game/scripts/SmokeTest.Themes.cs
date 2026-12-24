@@ -110,12 +110,6 @@ internal sealed partial class SmokeTest
         string[] words = [.. WordsInDialog()];
         Check(words.Any(text => text.StartsWith($"{name}: strength {strength}", StringComparison.Ordinal)), $"the window before the battle calls them \"{name}\", not \"{string.Join(" | ", words)}\"");
         await Photograph(picture);
-        await ReadInTheWindow(name, line, picture);
-    }
-
-    /// <summary>All of a line in the window before a battle can be read, and only with the largest text one has to scroll for it.</summary>
-    private async Task ReadInTheWindow(string name, string line, string picture)
-    {
         Label seen = Find<Label>(main.Dialog).Single(label => label.Text == line);
         ScrollContainer body = Find<ScrollContainer>(main.Dialog.Panel).First();
         if (!body.GetGlobalRect().Encloses(seen.GetGlobalRect()))
@@ -205,18 +199,8 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.Dialog.Visible);
         Check(WordsInDialog().Any(text => text.StartsWith($"{name}: strength ", StringComparison.Ordinal)), $"a lair is known by those who live there, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "words-lair-attacked");
-        string line = Themes.LineAt(session.Content, lair);
-        if (main.Dialog.IsCrowded)
-        {
-            await ReadInTheWindow(name, line, pictures + "words-lair-attacked");
-        }
-        else
-        {
-            Check(!SaidInDialog(line) && main.PlacePanel.Words.StartsWith($"{name}. {line}", StringComparison.Ordinal), $"the panel beside the window has the line, not \"{main.PlacePanel.Words}\"");
-        }
-
         await Choose("Automatic");
-        line = Themes.LineAt(session.Content, lair);
+        string line = Themes.LineAt(session.Content, lair);
         Check(line.Length > 0 && SaidInDialog($"{lair.Name} is empty now.") && SaidInDialog(line), $"the window after the battle says what is left, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "words-lair-won");
         await Choose("Continue");
@@ -289,7 +273,10 @@ internal sealed partial class SmokeTest
         await Choose("Continue");
     }
 
-    /// <summary>A click on a place, and the mouse on it. The panel has the name and the line, or its explanation, and the plate has the name.</summary>
+    /// <summary>
+    /// A click on a place, and the mouse on it. The panel has the name and the line, and the plate has the name. With the largest text the
+    /// message at the top has both, and so has the explanation of the panel.
+    /// </summary>
     private async Task ReadOfThoseAt(GameSession session, Site site, string picture)
     {
         (string name, string line) = (Themes.Of(session.Content, site)!.Name, Themes.LineAt(session.Content, site));
@@ -303,6 +290,7 @@ internal sealed partial class SmokeTest
         Check(main.TurnList.Visible || site.Guards.Count > 7, $"above the panel of {site.Name} with one row of guards there is still room for the list");
         if (isTight)
         {
+            CheckTheMessageShows($"{name}. {line}");
             await RestMouseOn(Find<Label>(main.PlacePanel).First(label => label.Text.StartsWith(site.Name, StringComparison.Ordinal)));
             CheckTheExplanationShows();
             await Photograph(picture + "-hint");
