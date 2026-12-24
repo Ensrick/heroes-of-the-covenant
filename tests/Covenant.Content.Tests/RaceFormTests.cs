@@ -306,7 +306,7 @@ public sealed class RaceFormTests : IDisposable
             Heron(content, Earth) with { Id = "test:others", Name = "Others", Culture = "base:celtic", Races = [Dwarf, Elf, Dwarf], Color = "18b8a6" },
         ];
         MapFile map = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(2), factions), seed: 5);
-        Campaign campaign = map.StartCampaign(content, 5, humanStart: null);
+        Campaign campaign = map.StartCampaign(content, 5, humanStart: 0);
         Assert.All(factions.Index(), faction =>
         {
             Squad[] troops =
@@ -332,7 +332,7 @@ public sealed class RaceFormTests : IDisposable
         {
             while (campaign.State.Turn < turn && campaign.State.Winner is null)
             {
-                CampaignAi.PlayTurn(campaign);
+                _ = campaign.IsHumanAttacked ? campaign.Execute(new FightAutomatically()).Events : CampaignAi.Step(campaign);
             }
         }
     }
