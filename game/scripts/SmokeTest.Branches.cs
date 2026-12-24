@@ -169,7 +169,7 @@ internal sealed partial class SmokeTest
     /// <summary>A people that only one culture has leaves with another culture or element and comes back, and one can read where it lives.</summary>
     private async Task ChooseWhereSomebodyLives(string size)
     {
-        OptionButton cultures = ListsOf(row: 0).ElementAt(2 + FactionDef.RacePicks);
+        OptionButton cultures = CulturesOf(row: 0);
         Set(row: 0, "Air", "Air", "Dwarf", "Elf", "Human", "Delta");
         CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
         Set(row: 0, "Air", "Fire");
@@ -214,6 +214,7 @@ internal sealed partial class SmokeTest
         await Choose("New map");
         await Choose("Open grass, 64 by 64");
         await Choose("Another faction");
+        Select(CulturesOf(row: 0), "Celtic");
         Set(row: 0, "Fire", "Fire", "Elf", "Human", "Dwarf");
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Elf", "Human", "Dwarf"]);
         Set(row: 0, "Water");
@@ -221,6 +222,8 @@ internal sealed partial class SmokeTest
         await OpenTheRaces("editor-race-in-place-of-another");
         Set(row: 0, "Water", "Life");
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Reedling", "Mudling", "Dwarf"]);
+        Select(CulturesOf(row: 0), "Delta");
+        CheckRaces(row: 0, ["Elf", "Human", "Mudling", "Reedling", "Stilter"], ["Reedling", "Mudling", "Stilter"]);
         await Choose("Cancel");
         await Press(Key.Escape);
         await Choose("Leave the editor");
@@ -239,6 +242,8 @@ internal sealed partial class SmokeTest
         open.Hide();
         await NextFrames();
     }
+
+    private OptionButton CulturesOf(int row) => ListsOf(row).ElementAt(2 + FactionDef.RacePicks);
 
     /// <summary>All three lists of a faction have the same entries.</summary>
     private void CheckRaces(int row, string[] there, string[] chosen)
