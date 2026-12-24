@@ -733,7 +733,7 @@ public partial class TownScreen : Control
         [] => ConstructionText.CostOf(building.Price, building.Turns),
         [{ Kind: LackKind.Stands }] => "built",
         [{ Kind: LackKind.UnderWay }] => ConstructionText.LeftOf(Session.View, town, building)!,
-        { } lacks => $"needs {BuildingText.Missing(lacks)}",
+        { } lacks => $"needs {BuildingText.Missing(Session.View.Content, lacks)}",
     };
 
     /// <summary>What one more click on the plot of a building does, or why the building has to wait although nothing else is missing.</summary>

@@ -52,9 +52,18 @@ internal static class BuildingText
         bool WaitsForIt(BuildingDef other) => campaign.Content.LacksOf(other, []).Any(options => options.Contains(building));
     }
 
-    /// <summary>What else has to be built before a building, like "Mages' tower and Stables or Drill ground". Empty when nothing is missing.</summary>
-    public static string Missing(IEnumerable<Lack> lacks) =>
-        string.Join(" and ", lacks.Where(lack => lack.Kind == LackKind.Building).Select(lack => string.Join(" or ", lack.AnyOf.Select(building => building.Name))));
+    /// <summary>
+    /// What else has to be built before a building, like "Mages' tower and Stables or Drill ground". What one of these needs itself
+    /// goes without saying, as for every other building that extends one. Empty when nothing is missing.
+    /// </summary>
+    public static string Missing(GameContent content, IEnumerable<Lack> lacks)
+    {
+        IReadOnlyList<BuildingDef>[] missing = [.. lacks.Where(lack => lack.Kind == LackKind.Building).Select(lack => lack.AnyOf)];
+        return string.Join(" and ", missing.Where(options => !Array.Exists(missing, others => others.All(other => NeedsOneOf(other, options))))
+            .Select(options => string.Join(" or ", options.Select(building => building.Name))));
+
+        bool NeedsOneOf(BuildingDef building, IReadOnlyList<BuildingDef> options) => content.NeededFor(building, []).SkipLast(1).Intersect(options).Any();
+    }
 
     /// <summary>The same with all details, for its explanation. One line each.</summary>
     public static string Explain(PlayerView campaign, Site town, BuildingDef building)

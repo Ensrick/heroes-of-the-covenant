@@ -64,6 +64,8 @@ internal sealed partial class SmokeTest
         await Choose(tower.Name);
         Check(capital.UnderWay.Select(work => work.Building).SequenceEqual([yard.Id, house.Id, tower.Id]), "and a third one");
         Check(ButtonNamed(library.Name).Disabled && WordsOf(library).StartsWith($"needs {tower.Name}\n", StringComparison.Ordinal), "what needs one of them still waits for it");
+        (BuildingDef circle, BuildingDef tamers) = (Building("summoning-circle"), Building("tamers"));
+        Check(WordsOf(tamers).StartsWith($"needs {circle.Name}\n", StringComparison.Ordinal), $"a card leaves out what the other thing that it needs waits for as well, not \"{WordsOf(tamers)}\"");
         Check(town.UnderWay.Select(line => line.Text).SequenceEqual([$"{yard.Name}, 1 turn left", $"{house.Name}, {house.Turns} turns left", $"{tower.Name}, {tower.Turns} turns left"]),
             $"the town lists what is under way: {string.Join(" | ", town.UnderWay.Select(line => line.Text))}");
         CheckNotesOf(town.Picture, 3);
