@@ -514,8 +514,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>
     /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what better
-    /// weapons and armour, the mana that they have left, and the artifacts and skills of their champions add to that. Prices are
-    /// measured in battles, so this tells who should win.
+    /// weapons and armour, the mana that they have left, and the artifacts, skills and abilities of their champions add to that.
+    /// Prices are measured in battles, so this tells who should win.
     /// </summary>
     public int StrengthOf(IReadOnlyCollection<Squad> squads) => StrengthWith(squads, squad => squad.Mana);
 
@@ -533,7 +533,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             UnitDef unit = Content.Units[squad.Unit];
             int worth = WorthLeftOf([squad]);
             return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad)
-                + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
+                + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0) + StrengthOfAbilities(squad, unit);
         });
 
         int GainOf(Squad squad, UnitDef unit)

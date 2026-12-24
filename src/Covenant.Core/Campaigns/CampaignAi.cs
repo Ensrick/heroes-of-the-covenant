@@ -129,7 +129,7 @@ public static class CampaignAi
     /// Everything else is drawn by lot: a squad, or now and then a building. A draw stays until it has been paid, so expensive
     /// things get their turn too. Whoever has no army left only wants a new one, and whoever can recruit nobody needs a building
     /// for that, unless mercenaries are there. Squads only come where a follower is left to join, unless they come by magic or
-    /// are mercenaries, who come first unless it wants creatures.
+    /// are mercenaries, who come first unless it wants creatures. What is only for those who cast waits for one, see <see cref="CasterLots"/>.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
@@ -154,10 +154,12 @@ public static class CampaignAi
         // Everybody has a few troops from the start. Those of its own branch make its armies different from others.
         bool wantsOwn = focus is not null && Rng.ForPurpose(state.Seed, $"own-{player}", owned).Chance(rules.OwnOdds);
 
+        bool hasCaster = campaign.HasCaster(player);
+
         // Where the people of a town join nobody, its buildings only bring those who come to villages and temples.
         Lazy<UnitDef[]> elsewhere = new(() => [.. places.Where(site => !campaign.PlaceOf(site).HasGuilds).SelectMany(campaign.RecruitsAt).Distinct()]);
         Project[] offers = [.. towns.Where(town => !town.HasBuilt).SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
-            .Where(project => builds?.Invoke(project.Building) != false && (project.Building.Mana > 0 || LeadsToTroops(project)
+            .Where(project => builds?.Invoke(project.Building) != false && (hasCaster || !CasterLots.IsForCasters(campaign.Content, project.Building)) && (project.Building.Mana > 0 || LeadsToTroops(project)
                 || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
         Project[] projects = [.. offers.Where(project => !BringsTroops(project) || IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project)))];
         Project[] guilds = [];
@@ -223,6 +225,11 @@ public static class CampaignAi
         if (leading is not null && (leading.Squads.Count >= rules.GearAfter || nobodyJoins) && KitLots.Choose(campaign, player, leading) is { } gear)
         {
             return gear;
+        }
+
+        if (leading is not null && CasterLots.Hire(campaign, player, places.Where(site => !KeepsRoom(site))) is { } caster)
+        {
+            return caster;
         }
 
         // Without a lord it wants a hero, who can become one.
@@ -383,11 +390,12 @@ public static class CampaignAi
         }
 
         int perTurn = campaign.NetIncomeOf(player);
+        bool hasCaster = campaign.HasCaster(player);
         return places.SelectMany(
                 site => campaign.MerchantsAt(site).Select(merchant => merchant.Artifact).OfType<string>(),
                 (site, artifact) => (Order: (CampaignCommand)new BuyArtifact(site.Id, artifact), Artifact: campaign.Content.Artifacts[artifact]))
             .Concat(RoadLots.Artifacts(campaign, player))
-            .Where(offer => CanAfford(campaign, player, offer.Artifact.Price, perTurn))
+            .Where(offer => (hasCaster || !CasterLots.IsForCasters(offer.Artifact)) && CanAfford(campaign, player, offer.Artifact.Price, perTurn))
             .OrderByDescending(offer => offer.Artifact.Price).ThenBy(offer => offer.Artifact.Id, StringComparer.Ordinal)
             .Select(offer => offer.Order)
             .FirstOrDefault();

@@ -71,11 +71,11 @@ public class MagicTests
     [Fact]
     public void A_spell_by_itself_changes_speed_and_damage_as_much_as_it_says()
     {
-        // Neither a culture nor a race changes a captain, so nothing adds to what the spell does.
-        BattleSquad captain = AtTheGates().CreatePendingBattle().Squads[0];
+        // Neither a culture nor a race changes a mage, so nothing adds to what the spell does.
+        BattleSquad mage = AtTheGates().CreatePendingBattle().Squads[0];
         Assert.All(Content.Spells.Values.Select(spell => spell.Change).OfType<SquadChange>(), change =>
         {
-            SquadChange effect = captain.EffectOf(change);
+            SquadChange effect = mage.EffectOf(change);
             Assert.Equal((change.Speed, change.Attack), (effect.Speed, effect.Attack));
         });
     }
@@ -93,8 +93,8 @@ public class MagicTests
     public void Mana_lasts_for_all_battles_of_a_turn_and_comes_back_with_the_next_one()
     {
         Campaign campaign = AtTheGates();
-        Squad captain = campaign.State.Armies[0].Squads[0];
-        Assert.Equal((Content.Units["base:captain"].Mana, captain.Mana), (captain.Mana, campaign.FullMana(0, captain)));
+        Squad mage = campaign.State.Armies[0].Squads[0];
+        Assert.Equal((Content.Units["base:mage"].Mana, mage.Mana), (mage.Mana, campaign.FullMana(0, mage)));
 
         Battle battle = campaign.CreatePendingBattle();
         Assert.True(battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.Cast(0, battle.Squads.Count - 1))));
@@ -105,18 +105,18 @@ public class MagicTests
 
         BattleAi.PlayOut(battle);
         campaign.FinishPendingBattle(battle);
-        Assert.Equal(battle.Squads[0].Mana, captain.Mana);
-        Assert.True(captain.Mana < campaign.FullMana(0, captain));
+        Assert.Equal(battle.Squads[0].Mana, mage.Mana);
+        Assert.True(mage.Mana < campaign.FullMana(0, mage));
 
         CampaignTests.PlayRound(campaign);
-        Assert.Equal(campaign.FullMana(0, captain), captain.Mana);
+        Assert.Equal(campaign.FullMana(0, mage), mage.Mana);
 
         // A tower lends strength to everyone who casts, and to nobody else. What helps the whole realm counts once, however many towns have it.
         Squad soldiers = campaign.State.Armies[0].Squads[1];
         campaign.State.Sites[2].Buildings.Add(Tower);
         campaign.State.Sites[3].Buildings.Add(Tower);
         CampaignTests.PlayRound(campaign);
-        Assert.Equal(Content.Units["base:captain"].Mana + Content.Buildings[Tower].Mana, captain.Mana);
+        Assert.Equal(Content.Units["base:mage"].Mana + Content.Buildings[Tower].Mana, mage.Mana);
         Assert.Equal(0, soldiers.Mana);
     }
 
@@ -136,7 +136,7 @@ public class MagicTests
     /// <summary>The first player owns a temple and two towns, and stands before the guards of a camp.</summary>
     private static Campaign AtTheGates()
     {
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:heavy-infantry")], [new SquadSpec("base:warlord")], distance: 24) with
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:mage"), new SquadSpec("base:heavy-infantry")], [new SquadSpec("base:warlord")], distance: 24) with
         {
             Sites =
             [

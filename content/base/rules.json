@@ -79,6 +79,7 @@
     "closingSpeed": 2000,
     "collisions": 2,
     "mana": 7000,
+    "abilities": 7500,
     "skills": 5000,
     "swept": 2000,
     "crashes": 20000

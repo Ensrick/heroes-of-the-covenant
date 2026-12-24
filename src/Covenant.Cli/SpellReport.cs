@@ -16,7 +16,7 @@ internal sealed class SpellReport(GameContent content, IReadOnlyList<UnitDef> tr
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
     /// <summary>Every faith is measured with the same champion, so that only its spells count.</summary>
-    private readonly UnitDef _caster = content.Rules.StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
+    private readonly UnitDef _caster = Casters.Of(content);
 
     /// <summary>All that teaches spells, and null for those that need no library.</summary>
     private readonly string?[] _libraries =

@@ -106,7 +106,7 @@ internal static class KitReport
 
         // Their own spells would hurt them less anyway, so both sides cast those of a faith that has nothing to do with theirs.
         string faith = content.Faiths.Keys.Order(StringComparer.Ordinal).First(other => content.AttitudeOf(people.Faith, other) == Attitude.Distant);
-        UnitDef caster = content.Rules.StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
+        UnitDef caster = Casters.Of(content);
         int best = content.Rules.Equipment.Best;
         int[][] leads = [new int[best], new int[best], new int[best]];
         Parallel.For(0, 3 * best, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
