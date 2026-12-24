@@ -62,8 +62,8 @@ public sealed class MatchTests : IDisposable
     }
 
     /// <summary>
-    /// Somebody who is far stronger never loses. They win from both places, and it counts for them whichever of the two they are. A
-    /// game can stay open, because even they do not always find the last town in time.
+    /// Whoever has won in the world itself has won in the report, whichever of the two they are and wherever they began. One of them is
+    /// far stronger, so that the games are short, but who wins does not matter here.
     /// </summary>
     [Fact]
     public void A_victory_counts_for_whoever_has_won()
@@ -80,24 +80,22 @@ public sealed class MatchTests : IDisposable
             }).ToFrozenDictionary(unit => unit.Id),
         };
         Match match = new(content, Strong, Weak);
-        List<Match.Game> games = [];
-        for (ulong world = 0; world < 5 && games.Where(game => game.IsWon is not null).DistinctBy(game => game.IsSwapped).Count() < 2; world++)
+        Match.Game game = Enumerable.Range(0, 5).Select(world => match.Play((ulong)world, isSwapped: false)).First(game => game.IsWon is not null);
+
+        // The same world once more, only to see who is left there.
+        Campaign campaign = match.WorldOf(game.World, isSwapped: false).StartCampaign(content, game.World, humanStart: null);
+        while (campaign.State.Winner is null && campaign.State.Turn <= Match.LastTurn)
         {
-            games.AddRange([match.Play(world, isSwapped: false), match.Play(world, isSwapped: true)]);
+            CampaignAi.Step(campaign);
         }
 
-        Assert.DoesNotContain(games, game => game.IsWon == false);
-        Match.Game first = games.First(game => game is { IsSwapped: false, IsWon: true });
-        Match.Game second = games.First(game => game is { IsSwapped: true, IsWon: true });
-        Assert.True(first.IsWonByFirst);
-        Assert.False(second.IsWonByFirst);
-        Assert.InRange(first.End, 2, Match.LastTurn);
-        Assert.Equal(first, match.Play(first.World, isSwapped: false));
+        int winner = campaign.State.Winner!.Value;
+        Assert.Equal(game.End, campaign.State.Turn);
+        Assert.Equal(campaign.State.Players[winner].Faction.LeadingRace == Elf, game.IsWon);
+        Assert.Equal(winner == 0, game.IsWonByFirst);
 
-        // The same two the other way round, so that the strong one begins where they have just won.
-        Match.Game other = new Match(content, Weak, Strong).Play(first.World, isSwapped: true);
-        Assert.False(other.IsWon);
-        Assert.True(other.IsWonByFirst);
+        // Named the other way round and swapped, both begin where they were. So everything goes the same way, and the other one has won.
+        Assert.Equal(game with { IsSwapped = true, IsWon = !game.IsWon }, new Match(content, Weak, Strong).Play(game.World, isSwapped: true));
     }
 
     [Fact]
