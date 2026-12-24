@@ -1698,8 +1698,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Army rival = RivalOf(session);
         Meet(session, strong: session.HumanArmies.Single(), weak: rival);
 
-        // Alone against a whole army that comes at once, but tough enough to get out of it again.
-        Arrange(session, () => rival.Squads[0] = Squad.Fresh(session.Content, rival.Squads[0].Id, rival.Squads[0].Unit, level: 6));
+        // Alone against a whole army that comes at once, but just tough enough to get out of it again.
+        Check(Enumerable.Range(4, 20).Any(level =>
+        {
+            Arrange(session, () => rival.Squads[0] = Squad.Fresh(session.Content, rival.Squads[0].Id, rival.Squads[0].Unit, level));
+            return GetsAway(session, rival);
+        }), "somebody who is tough enough gets away from a whole army");
         await SendToArmy(rival.Position);
         Check(main.Dialog.Visible, "two right-clicks on the top of an army attack it");
         await Choose("Automatic");
@@ -1716,6 +1720,17 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Automatic");
         Check(session.Truth.State.Winner == session.HumanPlayer, "taking the last army and the last town of the last rival wins the game");
         await Photograph("won");
+    }
+
+    /// <summary>Whether an army will lose its place to the one army of the player, but not its life. Played ahead with the same dice in a copy of the game.</summary>
+    private static bool GetsAway(GameSession session, Army rival)
+    {
+        string file = Path.GetTempFileName();
+        SaveFile.Write(file, session.Map, session.Truth.State);
+        Campaign ahead = SaveFile.Load(file, session.Content).Campaign;
+        File.Delete(file);
+        ahead.Execute(new MoveArmy(session.HumanArmies.Single().Id, rival.Position));
+        return ahead.Execute(new FightAutomatically()).IsDone && ahead.FindArmy(rival.Id) is not null && ahead.SiteAt(rival.Position)?.Owner == session.HumanPlayer;
     }
 
     private async Task MakeAMap()

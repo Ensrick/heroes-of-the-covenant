@@ -25,6 +25,10 @@
 **Decided, not built yet**
 
 - What squads carry decides little of their strength, see [Equipment](equipment.md).
+- When a rider is killed by somebody of about normal size, the mount lives in about half of the cases. It wanders off
+  without aim, towards the edge of the field, and is gone there. When the rider was knocked down or thrown, or was
+  killed by a massive creature, the mount dies with them. This is only for the eye: a mount without a rider fights
+  nobody, cannot be chosen or hit, is in nobody's way and changes no number.
 
 **Provisional**
 
