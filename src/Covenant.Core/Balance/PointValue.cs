@@ -12,7 +12,8 @@ public static class PointValue
     /// <summary>The estimate takes the enemies to have no defence and no offence. Most of them have none.</summary>
     public static int Of(GameRules rules, UnitDef unit, int level = 1)
     {
-        long damagePerSecond = DamageInBattle(rules, unit, level) / rules.Pricing.Seconds;
+        (long charge, long shots, long blows) = DamageInBattle(rules, unit, level);
+        long damagePerSecond = (charge + shots + blows) / rules.Pricing.Seconds;
         long effectiveHealth = Combat.EffectiveHealth(Combat.AtLevel(rules, unit, unit.Health, level), unit.Armour) * (100 + unit.Defence) / 100
             * FixedMath.Whole / Combat.Landing(rules, unit);
         long squads = rules.Pricing.Squads;
@@ -24,25 +25,26 @@ public static class PointValue
     /// What one figure deals in the typical battle: a charge, shots at enemies who are still on their way,
     /// and then whatever hurts more, shooting or blows.
     /// </summary>
-    private static long DamageInBattle(GameRules rules, UnitDef unit, int level)
+    internal static (long Charge, long Shots, long Blows) DamageInBattle(GameRules rules, UnitDef unit, int level)
     {
         long time = rules.Pricing.Seconds * 1000L;
         long blow = Average(unit.Melee.Attack, unit.Melee.Accuracy);
         blow = blow * WhomASwingHits(rules, unit) / FixedMath.Whole;
-        long damage = ((long)Combat.AtLevel(rules, unit, unit.Charge?.Impact ?? 0, level) * rules.Pricing.Collisions)
+        long charge = ((long)Combat.AtLevel(rules, unit, unit.Charge?.Impact ?? 0, level) * rules.Pricing.Collisions)
             + FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, unit.Crash?.Impact ?? 0, level), rules.Pricing.Crashes);
+        long shots = 0;
         if (unit.Ranged is { } ranged)
         {
             long shot = Average(ranged.Attack, ranged.Accuracy);
             long supply = (long)ranged.Shots * ranged.IntervalMs;
-            long early = Math.Min(supply, Math.Max(0, ranged.Range - unit.Melee.Reach) * 1000L / rules.Pricing.ClosingSpeed);
+            long early = TimeToShoot(rules, unit);
             bool prefersShots = shot * unit.Melee.IntervalMs > blow * ranged.IntervalMs;
             long late = prefersShots ? Math.Min(supply - early, time) : 0;
-            damage += shot * (early + late) / ranged.IntervalMs;
+            shots = shot * (early + late) / ranged.IntervalMs;
             time -= late;
         }
 
-        return damage + (blow * time / unit.Melee.IntervalMs);
+        return (charge, shots, blow * time / unit.Melee.IntervalMs);
 
         // Everybody lands a critical hit now and then, so only a better or worse chance than the usual one changes what somebody
         // is worth.
@@ -50,6 +52,10 @@ public static class PointValue
             FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, attack, level), accuracy),
             Combat.AverageRoll(rules, Combat.CriticalChanceOf(rules, unit)), Combat.AverageRoll(rules, rules.CriticalChance));
     }
+
+    /// <summary>For how long somebody shoots at enemies who are still on their way, in milliseconds. 0 for whoever does not shoot.</summary>
+    internal static long TimeToShoot(GameRules rules, UnitDef unit) => unit.Ranged is not { } ranged ? 0
+        : Math.Min((long)ranged.Shots * ranged.IntervalMs, Math.Max(0, ranged.Range - unit.Melee.Reach) * 1000L / rules.Pricing.ClosingSpeed);
 
     /// <summary>How many whole blows one swing does in the typical battle, in basis points. It is one for everybody who hits only their victim.</summary>
     public static int WhomASwingHits(GameRules rules, UnitDef unit) => unit.Melee.Sweep is not { } sweep ? FixedMath.Whole
