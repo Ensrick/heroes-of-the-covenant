@@ -30,10 +30,10 @@ internal sealed partial class TownPicture : Control
     private const int MostPeople = 12;
     private static readonly Color Pointed = new(1, 1, 1, 0.6f);
 
-    /// <summary>How a sign can move away from others, the shortest way first.</summary>
+    /// <summary>How a sign can move away from others, the shortest way first. With the largest text and everything under way, one needs 48 points.</summary>
     private static readonly Vector2[] Ways =
     [
-        .. Enumerable.Range(-20, 41).SelectMany(across => Enumerable.Range(-20, 41).Select(down => new Vector2(across, down) * 2)).OrderBy(way => way.LengthSquared()),
+        .. Enumerable.Range(-32, 65).SelectMany(across => Enumerable.Range(-32, 65).Select(down => new Vector2(across, down) * 2)).OrderBy(way => way.LengthSquared()),
     ];
 
     private readonly TownPainter _painter = new();

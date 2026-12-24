@@ -174,7 +174,7 @@ internal sealed partial class SmokeTest
         foreach ((string text, Rect2 place) in notes)
         {
             Check(picture.GetGlobalRect().Encloses(place) && notes.Count(other => other.Place.Intersects(place)) == 1 && !picture.Names.Any(name => name.GetGlobalRect().Intersects(place)),
-                $"'{text}' at {place} can be read");
+                $"'{text}' at {place} can be read, beside {string.Join(" | ", notes)} and {string.Join(" | ", picture.Names.Select(name => (name.Text, name.GetGlobalRect())))}");
         }
     }
 }
