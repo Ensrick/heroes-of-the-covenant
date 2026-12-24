@@ -1359,6 +1359,11 @@ For each first thing it says how many of 100 players ever had it, and the turn o
 | whoever is stronger on turn 15 wins, of 100 games | 78 | 79 | 78 | 72 |
 | whoever is stronger on turn 20 wins, of 100 games | 88 | 87 | 85 | 80 |
 
+With armies without a largest size, shared experience and hiring on the road as well, the middle of the games ends by
+turn 32 on First Steps and by turn 30 in random worlds, and 31 and 21 of 400 are still open on turn 60. A player builds
+16.6 and 18.0 buildings in a game, and half of them have at least seven under way at once at some time. Whoever is
+stronger on turn 20 wins 83 and 82 of 100 games.
+
 Luck alone moves numbers like these by about 5 of 100. So games last a few turns longer, and more of them are still open
 on turn 60. New troops come as early as before, but the last building of an industry comes more than ten turns later and
 to far fewer players. That is what the turns are for. Whoever is stronger early does not win more often than before.
@@ -1425,11 +1430,20 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 272, 46, 82 | 288, 47, 65 | 28 |
-| Normal | 44, 337, 19 | 62, 309, 29 | 20 |
-| Hard | 17, 379, 4 | 24, 371, 5 | 18 |
+| Easy | 283, 33, 84 | 300, 38, 62 | 29 |
+| Normal | 77, 282, 41 | 126, 242, 32 | 21 to 22 |
+| Hard | 35, 357, 8 | 46, 340, 14 | 19 to 20 |
 
-This is with armies [without a largest size](world.md), experience for
+This is with buildings that [take turns](settlements.md#building-takes-time), and the beginner lets champions learn
+[skills](world.md#heroes) now, as anybody would who sees the game offer them. Without both the same 400 worlds gave:
+
+| Level | careful: won, lost, open | bold: won, lost, open |
+|---|---|---|
+| Easy | 272, 46, 82 | 288, 47, 65 |
+| Normal | 44, 337, 19 | 62, 309, 29 |
+| Hard | 17, 379, 4 | 24, 371, 5 |
+
+That was with armies [without a largest size](world.md), experience for
 [whoever was there](battles.md#who-learns-from-a-battle) and mercenaries who can be hired on the road. Together they
 help a beginner on the easy level a lot. Before them the same 400 worlds gave:
 
