@@ -336,8 +336,8 @@ public sealed class RaceByNatureTests : IDisposable
     public void A_race_like_another_one_has_it_too(string own, int march, int points, string resistance)
     {
         string model = MarshPack.Reedlings.Replace("\"skin\": \"8aa37a\"", "\"skin\": \"8aa37a\", \"march\": 12000", StringComparison.Ordinal);
-        GameContent content = MarshPack.Load(_folder, $$"""{{model}}, { "id": "marsh:heronfolk", "like": "marsh:reedfolk", "name": "Heron"{{own}} }""");
-        UnitDef light = content.Units["marsh:heronfolk-light-infantry"];
+        GameContent content = MarshPack.Load(_folder, $$"""{{model}}, { "id": "marsh:lampfolk", "like": "marsh:reedfolk", "name": "Lamplighter"{{own}} }""");
+        UnitDef light = content.Units["marsh:lampfolk-light-infantry"];
         UnitDef type = content.Units[Light];
         Assert.Equal((Share(type.March, march), type.Armour + points, points), (light.March, light.Armour, light.NaturalArmour));
         Assert.Equal(resistance, string.Join(' ', (light.Resistance ?? new Dictionary<string, int>()).Where(entry => entry.Value > 0).OrderBy(entry => entry.Key, StringComparer.Ordinal).Select(entry => $"{entry.Key}={entry.Value}")));

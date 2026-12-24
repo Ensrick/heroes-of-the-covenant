@@ -1,8 +1,9 @@
 namespace Covenant.Core.Definitions;
 
 /// <content>
-/// Which races are there under a faith and in a culture. A pack can let a race stand in for another one, see
-/// <see cref="BranchDef"/>. Nobody but these methods looks at that.
+/// Which races are there under a faith and in a culture, and in which form. A pack can let a race stand in for another one, see
+/// <see cref="BranchDef"/>, and give its types forms of their own, see <see cref="RaceTypeDef.Form"/>. Nobody but these methods looks
+/// at that.
 /// </content>
 public sealed partial record GameContent
 {
@@ -77,6 +78,25 @@ public sealed partial record GameContent
     {
         string[] races = [.. faction.Races.Select(race => RaceIn(Faiths[faction.Faith].Elements, faction.Culture, race))];
         return races.SequenceEqual(faction.Races) ? faction : faction with { Races = races };
+    }
+
+    /// <summary>
+    /// The version of a conventional type that a race has for a faction: the first of its forms that follows this one, or else the
+    /// usual version. No other place chooses a form. Everyone who is no such type stays who they are, and so does whoever is the
+    /// version of a race already.
+    /// </summary>
+    /// <param name="faction">Null for nobody, like a captive. They are always as usual.</param>
+    public UnitDef VersionOf(string race, string type, FactionDef? faction)
+    {
+        UnitDef unit = Units[type];
+        if (!unit.Conventional || (unit.Type ?? unit.Id) != unit.Id)
+        {
+            return unit;
+        }
+
+        RaceDef people = Races[race];
+        RaceTypeDef? form = faction is null ? null : people.FormsOf(type).FirstOrDefault(form => form.Follows?.Any(allegiance => allegiance.Fits(faction)) == true);
+        return Units[people.VersionOf(type, form?.Form)];
     }
 
     /// <summary>What the people of a squad are called and what they are like. Null if there is nothing to tell but the name of their race.</summary>

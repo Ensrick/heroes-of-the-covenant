@@ -51,8 +51,7 @@ public sealed partial record GameContent
     /// The version of a conventional type that the leading race of a faction has. Everyone else stays who they are, and so does
     /// whoever is the version of a race already.
     /// </summary>
-    public string VersionFor(FactionDef faction, string unit) =>
-        Units[unit] is { Conventional: true } type && (type.Race is null || Races[type.Race].Traits is null) ? Races[faction.LeadingRace].VersionOf(unit) : unit;
+    public string VersionFor(FactionDef faction, string unit) => VersionOf(faction.LeadingRace, unit, faction).Id;
 
     /// <summary>
     /// What somebody looks like who serves a faction, with the weapons that it has chosen and shields as its culture makes them.
@@ -109,7 +108,7 @@ public sealed partial record GameContent
 
     /// <summary>Everyone whom a faction can recruit. Those for whom less has to be built come first, then the cheaper ones.</summary>
     public IReadOnlyList<UnitDef> RecruitsOf(FactionDef faction) =>
-        [.. Units.Values.Where(unit => unit.IsFor(faction))
+        [.. Units.Values.Where(unit => unit is { Race: { } race, Type: { } type } ? faction.Races.Contains(race) && VersionOf(race, type, faction).Id == unit.Id : unit.IsFor(faction))
             .OrderBy(unit => unit.District is not null).ThenBy(unit => TierOf(unit.Building)).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
 
     /// <summary>Those of them who are neither troops of a race nor captains, in the same order.</summary>

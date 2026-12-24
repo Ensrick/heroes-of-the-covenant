@@ -39,16 +39,30 @@ public sealed record BranchExceptionDef(IReadOnlyList<string>? Elements = null, 
 }
 
 /// <summary>
-/// What a race has for one conventional type instead of its general <see cref="RaceTraits"/>. Figures are a number, and natural
-/// armour is in points. Everything else is in basis points of the type, not of the general traits, and whatever is null stays as
-/// those say.
+/// What a race has for one conventional type, or for several, instead of its general <see cref="RaceTraits"/>. Figures are a number,
+/// and natural armour is in points. Everything else is in basis points of the type, not of the general traits, and whatever is null
+/// stays as those say. With a <paramref name="Form"/> it is a version of its own beside the usual one, and then whatever is null stays
+/// as in the usual one. Only <see cref="GameContent.VersionOf(string, string, FactionDef)"/> decides who has it.
 /// </summary>
-/// <param name="Type">Id of the conventional type.</param>
+/// <param name="Type">Id of the conventional type. Null if it is about several.</param>
 /// <param name="People">What those who fight like that are called. Null for the name of the race.</param>
+/// <param name="Types">Ids of all types that it is about, in place of a single one.</param>
+/// <param name="Form">What its ids end with. Null for the usual version, which every race has of every type.</param>
+/// <param name="Follows">
+/// For a form only: the factions that have it. One entry that fits is enough, and the first form of a race that fits wins. Nobody has
+/// one that follows nobody, but whoever is there already stays who they are.
+/// </param>
 public sealed record RaceTypeDef(
-    string Type, string? People = null, string? Adjective = null, int? Figures = null, int? Health = null, int? Blow = null, int? Interval = null, int? Shot = null,
+    string? Type = null, string? People = null, string? Adjective = null, int? Figures = null, int? Health = null, int? Blow = null, int? Interval = null, int? Shot = null,
     int? Range = null, int? Accuracy = null, int? Mass = null, int? Speed = null, int? Radius = null, int? Reach = null, int? Size = null, int? Girth = null,
-    int? March = null, int? Armour = null, int? Impact = null, int? NaturalArmour = null);
+    int? March = null, int? Armour = null, int? Impact = null, int? NaturalArmour = null,
+    IReadOnlyList<string>? Types = null, string? Form = null, IReadOnlyList<AllegianceDef>? Follows = null)
+{
+    /// <summary>The ids of all types that it is about.</summary>
+    public IEnumerable<string> AllTypes() => Type is null ? Types ?? [] : [Type, .. Types ?? []];
+
+    public bool IsAbout(string type) => Type == type || Types?.Contains(type) == true;
+}
 
 /// <summary>What people of a race are like who serve one faith. It changes what is told about them and their colours, and no rule.</summary>
 /// <param name="Elements">The two of the faith, in any order. A pure one has the same twice.</param>
