@@ -363,10 +363,10 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             || Content.Buildings.Values.Any(other => other.After == building.Id && IsOfUse(other));
     }
 
-    /// <summary>Those among them that can begin now: whatever they extend stands, and nobody builds them yet.</summary>
+    /// <summary>Those among them that can begin now: they wait for nothing, see <see cref="WaitsFor"/>, and nobody builds them yet.</summary>
     public IReadOnlyList<BuildingDef> OffersAt(Site town) =>
         [.. BuildingsFor(town).Where(building => !town.Buildings.Contains(building.Id) && !town.UnderWay.Exists(work => work.Building == building.Id)
-            && (building.After is not { } before || town.Buildings.Contains(before)))];
+            && WaitsFor(town, building) is null)];
 
     /// <summary>Everyone for whom the buildings of a town are there: its own people, or those of its owner elsewhere if nobody here joins.</summary>
     public IReadOnlyList<UnitDef> TroopsOf(Site town) => RecruitsAt(town) is { Count: > 0 } people ? people : Content.RecruitsOf(State.Players[town.Owner].Faction);

@@ -205,6 +205,75 @@ public sealed class ConstructionTests : IDisposable
         Assert.Contains(House, capital.Buildings);
     }
 
+    /// <summary>It stands on the turn on which it would have stood anyway. But whoever lost the town in between gets no gold back any more.</summary>
+    [Fact]
+    public void Whoever_takes_their_town_back_goes_on_building_there()
+    {
+        (Campaign campaign, Site capital, Site village) = WithVillage();
+        (village.Followers, village.KeepsEveryone) = (100, true);
+        campaign.State.Armies[0].Position = new GridPoint(30, 30);
+        Assert.True(campaign.Execute(new ConstructBuilding(village.Id, House)).IsDone);
+        Assert.True(campaign.Execute(new GrowSettlement(village.Id)).IsDone);
+        Assert.True(campaign.Execute(new EndTurn()).IsDone);
+        Take(campaign.State.Armies[1]);
+        Assert.Equal(1, village.Owner);
+        while (campaign.State.ActivePlayer != 0)
+        {
+            Assert.True(campaign.Execute(new EndTurn()).IsDone);
+        }
+
+        campaign.State.Armies[1].Position = new GridPoint(24, 24);
+        Take(campaign.State.Armies[0]);
+        Assert.Equal((0, 2, 2), (village.Owner, campaign.State.Turn, village.UnderWay.Count));
+        Assert.All(village.UnderWay, work => Assert.Equal(0, campaign.RefundFor(work)));
+        int left = campaign.TurnsLeft(village.UnderWay[0]);
+        Assert.Equal(Content.Buildings[House].Turns - 1, left);
+        for (int turn = 1; turn < left; turn++)
+        {
+            Assert.DoesNotContain(CampaignTests.PlayRound(campaign), happened => happened is BuildingFinished);
+        }
+
+        Assert.Contains(new BuildingFinished(0, village.Id, House), CampaignTests.PlayRound(campaign));
+
+        // Calling the rest off brings nothing, and beginning it again costs all of the gold and all of the turns.
+        int gold = campaign.State.Players[0].Gold;
+        Assert.True(campaign.Execute(new CallOffBuilding(village.Id, null)).IsDone);
+        Assert.Equal(gold, campaign.State.Players[0].Gold);
+        (village.Followers, GrowthDef growth) = (100, campaign.GrowthOf(village)!);
+        Assert.Equal([new BuildingBegan(0, village.Id, null, campaign.State.Turn + growth.Turns)], campaign.Execute(new GrowSettlement(village.Id)).Events);
+        Assert.Equal(gold - growth.Price, campaign.State.Players[0].Gold);
+        Assert.NotNull(capital);
+
+        void Take(Army army)
+        {
+            army.Position = campaign.Map.Grid.Offset(village.Position, new GridPoint(1, 0));
+            village.Guards.Clear();
+            Assert.True(campaign.Execute(new MoveArmy(army.Id, village.Position)).IsDone);
+        }
+    }
+
+    /// <summary>What is there for the whole realm counts once, so whoever builds it in one town hears of it in the others.</summary>
+    [Fact]
+    public void Every_town_knows_what_is_under_way_in_another()
+    {
+        (Campaign campaign, Site capital, Site other) = WithVillage();
+        other.Place = "base:town";
+        BuildingDef tower = Content.Buildings[Tower];
+        Assert.Equal((null, tower), (campaign.WaitsFor(other, tower), campaign.WaitsFor(other, Content.Buildings[Library])));
+        Assert.True(campaign.Execute(new ConstructBuilding(capital.Id, Tower)).IsDone);
+        Assert.Equal((true, false), (campaign.IsUnderWayElsewhere(other, tower), campaign.IsUnderWayElsewhere(capital, tower)));
+
+        // The upgrade waits until it stands, not only until it has begun.
+        Assert.Equal(tower, campaign.WaitsFor(capital, Content.Buildings[Library]));
+        while (!capital.Buildings.Contains(Tower))
+        {
+            CampaignTests.PlayRound(campaign);
+        }
+
+        Assert.Equal((false, true), (campaign.IsUnderWayElsewhere(other, tower), campaign.StandsElsewhere(other, tower)));
+        Assert.Null(campaign.WaitsFor(capital, Content.Buildings[Library]));
+    }
+
     /// <summary>Whoever takes a town back later in the very turn in which something would have stood waits one more turn for it.</summary>
     [Fact]
     public void Nothing_stands_before_a_turn_of_its_owner_begins()
@@ -331,6 +400,22 @@ public sealed class ConstructionTests : IDisposable
         (capital.Followers, village.Owner, campaign.State.Players[0].Gold) = (10, Player.Nobody, 10_000);
         CampaignAi.PlayTurn(campaign, building => building is { Pays: true, Tier: 1 });
         Assert.InRange(capital.UnderWay.Count, 1, 2);
+    }
+
+    /// <summary>Those who would come from a village to work in the capital can also do so only once, however much is under way there already.</summary>
+    [Fact]
+    public void The_computer_counts_followers_from_elsewhere_only_once()
+    {
+        (Campaign campaign, Site capital, Site village) = WithVillage();
+        (capital.Followers, village.Followers, campaign.State.Players[0].Gold) = (0, 10 + Content.Rules.Followers.VillageKeeps, 10_000);
+        capital.Guards.AddRange(Enumerable.Range(0, campaign.FreeRoomAt(capital)).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:archer", level: 1)));
+        BuildingDef house = Content.Buildings[House];
+        int before = campaign.NetIncomeOnceBuilt(0);
+        Assert.Equal(before + (10 * house.IncomePerWorker), campaign.NetIncomeOnceBuilt(capital, house));
+        Assert.True(campaign.Execute(new ConstructBuilding(capital.Id, House)).IsDone);
+        Assert.Equal(before + (10 * house.IncomePerWorker), campaign.NetIncomeOnceBuilt(0));
+        CampaignAi.PlayTurn(campaign, building => building is { Pays: true, Tier: 1 });
+        Assert.InRange(capital.UnderWay.Count + village.UnderWay.Count, 1, 2);
     }
 
     /// <summary>The largest buildings pay late. While its army is small, squads are the better use of the gold.</summary>

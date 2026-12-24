@@ -369,14 +369,16 @@ public class WorkTests
         Assert.Equal((leaving, 10 - leaving), (campaign.ArrivingAt(near), capital.Followers));
     }
 
-    /// <summary>The computer builds in a village as soon as others would come to work there.</summary>
+    /// <summary>The computer builds in a village as soon as others would come to work there, who find nothing to do in the capital.</summary>
     [Theory]
     [InlineData(0, false)]
     [InlineData(10, true)]
     public void The_computer_builds_where_followers_would_come_to_work(int followers, bool builds)
     {
         (Campaign campaign, Site capital, _, _) = WithVillages(followers);
-        CampaignAi.PlayTurn(campaign, building => building.Pays);
+        capital.Buildings.Add("base:counting-house");
+        capital.Followers += campaign.PlaceOf(capital).Workplaces;
+        CampaignAi.PlayTurn(campaign, building => building.Id == "base:counting-house");
         Assert.Equal(builds, campaign.State.Sites.Exists(site => site != capital && site.UnderWay.Count > 0));
     }
 

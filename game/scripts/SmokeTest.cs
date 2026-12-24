@@ -1337,11 +1337,22 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await EndTurn();
         Check(village.KeepsEveryone && village.Followers >= 14, $"nobody leaves the village, so {village.Followers} live there");
 
-        Arrange(session, () => village.Followers = growth.Followers);
+        // Whoever takes a place can find something begun there for which it has no plot in the picture.
+        BuildingDef tooLarge = session.Content.Buildings["base:great-library"];
+        Arrange(session, () =>
+        {
+            village.Followers = growth.Followers;
+            village.UnderWay.Add(new Construction(tooLarge.Id, campaign.State.Turn - 1, campaign.State.Turn + 5, Paid: 0));
+        });
         await LookAt(village);
         await Choose("Enter village");
+        await Click(main.TownScreen.UnderWay.Single().GetGlobalRect().GetCenter());
+        Check(main.Dialog.Visible && WordsInDialog().Any(words => words.Contains("Nothing comes back", StringComparison.Ordinal)), $"a click on its line asks whether to call it off, not \"{string.Join(" | ", WordsInDialog())}\"");
+        await Choose("Call it off");
+        Check(village.UnderWay.Count == 0 && main.TownScreen.UnderWay.Count == 0, "and then nobody builds it any more");
         string name = village.Name;
-        await Choose(grow);
+        await DoubleClickAt(ButtonNamed(grow).GetGlobalRect().GetCenter());
+        Check(!main.Dialog.Visible && village.UnderWay.Count == 1, "a double click begins it once, and does not ask to end it");
         Check(village.Place != growth.Into && ButtonNamed($"Growing: {growth.Turns} turns left") is { Disabled: false }, "the village stays one until everything is done");
         await Photograph($"{pictures}village-growing");
         await Press(Key.Escape);
@@ -3139,11 +3150,21 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await NextFrames();
     }
 
-    /// <summary>The second of two quick clicks says that it is one.</summary>
     private async Task DoubleClickOn(GridPoint tile)
     {
         await ClickOn(tile);
-        Vector2 at = Shown.ToScreen(tile);
+        await ClickAgain(Shown.ToScreen(tile));
+    }
+
+    private async Task DoubleClickAt(Vector2 at)
+    {
+        await Click(at);
+        await ClickAgain(at);
+    }
+
+    /// <summary>The second of two quick clicks says that it is one.</summary>
+    private async Task ClickAgain(Vector2 at)
+    {
         main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = at, GlobalPosition = at }, inLocalCoords: true);
         main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at }, inLocalCoords: true);
         await NextFrames();

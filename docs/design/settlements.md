@@ -130,8 +130,10 @@ A little later the designer added:
   comes sooner, and nobody walks to a workplace that is not there yet.
 - What extends another building can begin only when that one stands.
 - Whoever takes a place gets what is being built there, and it goes on. Nobody else can see it from outside.
-- A building can be called off. In the turn in which it began all of the gold comes back, and later 50% of it. Whoever
-  took the place and did not pay for it gets nothing.
+- A building can be called off. In the turn in which it began all of the gold comes back, and later 50% of it. As soon
+  as somebody takes the place, nobody gets anything any more, also not whoever paid for it and takes the place back.
+- What [helps the whole realm](#districts) counts once. A card says so as soon as another town of the player is
+  building the same.
 - Villages follow the same rules. The step from a village to a town takes 12 turns, longer than any building, because it
   is the largest thing that can be built so far. Until then the village goes on as it is.
 - An upgrade that costs at least twice as much as what it extends never takes fewer turns than that. The game refuses
@@ -229,8 +231,8 @@ workers. The computer lets none of its villages grow.
 - The step counts those who live there and uses up nobody. It costs 1,000 gold and [takes 12
   turns](#building-takes-time). All buildings stay. What the village made by itself ends, and the town makes what every
   town does: a crystal village that grows brings no crystal of its own any more. The button says what changes.
-- The new town belongs to the people of the player who let it grow, and [keeps them](#captured-towns) whoever takes it. It
-  has no guilds yet. So it recruits nobody until it has built one, although the village did.
+- The new town belongs to the people of whoever owns it when it becomes one, and [keeps them](#captured-towns) whoever
+  takes it later. It has no guilds yet. So it recruits nobody until it has built one, although the village did.
 - New followers only come to villages. Whoever turns their last village into a town gets nobody any more.
 - The numbers are `ceiling`, `workplaces` and `grows` in `content/base/places.json`.
 

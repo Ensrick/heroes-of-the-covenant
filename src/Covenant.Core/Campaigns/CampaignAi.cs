@@ -144,7 +144,7 @@ public static class CampaignAi
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count + site.UnderWay.Count);
 
         // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
-        Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
+        Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count + town.UnderWay.Count).FirstOrDefault();
 
         // Whom a people calls shows who they are, so now and then it wants nothing else, once some of its own branch stands.
         bool hasBranch = focus is null
@@ -341,7 +341,7 @@ public static class CampaignAi
     /// <summary>
     /// The project that pays for itself the best, if there is the gold for it and it takes no longer than the rules say. The turns
     /// until it stands count as well, and so does everything that is under way already, because the same followers cannot work in
-    /// all of it. Nobody goes hungry for it: what is left of the gold still has to buy as much food as without it, and it has to
+    /// all of it, wherever they live now. Nobody goes hungry for it: what is left of the gold still has to buy as much food as without it, and it has to
     /// last until the project stands. Followers with nothing to do elsewhere will come to work in it, so it counts them.
     /// </summary>
     /// <param name="payback">Within how many turns from now it has to earn its price.</param>

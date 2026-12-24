@@ -113,6 +113,15 @@ internal sealed partial class SmokeTest
         Row(build)!.Hide!();
         Check(Row(build) is null, "and the player can put that away");
 
+        // Two that stand since the same turn share one line, in which both can be read.
+        (BuildingDef market, BuildingDef brewery) = (Building("market"), Building("brewery"));
+        Arrange(session, () => capital.UnderWay.AddRange(
+            ((BuildingDef[])[market, brewery]).Select(building => new Construction(building.Id, campaign.State.Turn, campaign.State.Turn + 1, building.Price))));
+        await EndTurn();
+        Check(Row($"Built: {capital.Name}")?.Detail == $"{market.Name},\n{brewery.Name}" && main.Message.Contains($"Built: {market.Name}, {brewery.Name}, at {capital.Name}.", StringComparison.Ordinal),
+            $"both of them are in the news: \"{main.Message}\" and {Listed()}");
+        await Photograph($"{pictures}built-two");
+
         BuildingDef Building(string id) => session.Content.Buildings[$"base:{id}"];
 
         string WordsOf(BuildingDef building) => Find<Button>(town).OfType<BuildingCard>().Single(card => card.Text == building.Name).Words;

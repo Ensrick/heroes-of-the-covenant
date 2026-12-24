@@ -241,6 +241,14 @@ public partial class TownScreen : Control
                 Grow(_town!);
             }
         });
+        _grow.GuiInput += input =>
+        {
+            // The first half of a double click has just begun it, and nobody wants to end it with the second one.
+            if (input is InputEventMouseButton { DoubleClick: true } && CampaignView.GrowingAt(_town!) is not null)
+            {
+                _grow.AcceptEvent();
+            }
+        };
         foreach (Control part in (Control[])[new HSeparator(), _aboutGrowth, _keep, _grow])
         {
             _growing.AddChild(part);
@@ -394,9 +402,11 @@ public partial class TownScreen : Control
         Clear(_underWay);
         Construction[] works = [.. ConstructionText.InOrder(town)];
         int shown = works.Length <= MostUnderWay ? works.Length : MostUnderWay - 1;
+        IReadOnlyList<BuildingDef> possible = Session.View.BuildingsFor(town);
         foreach (Construction work in works[..shown])
         {
-            BuildingDef? building = work.Building is { } id ? Session.Content.Buildings[id] : null;
+            // Whoever has taken the town may have no use for it. Then it has no place in the picture.
+            BuildingDef? building = possible.FirstOrDefault(other => other.Id == work.Building);
             AddLine(NameWithTime(work), building is null ? "A click asks whether to call it off." : "A click shows where.", () =>
             {
                 if (building is null)
@@ -412,7 +422,7 @@ public partial class TownScreen : Control
 
         if (shown < works.Length)
         {
-            BuildingDef? next = works[shown..].Select(work => work.Building).OfType<string>().Select(id => Session.Content.Buildings[id]).FirstOrDefault();
+            BuildingDef? next = works[shown..].Select(work => possible.FirstOrDefault(other => other.Id == work.Building)).OfType<BuildingDef>().FirstOrDefault();
             AddLine($"and {works.Length - shown} more", string.Join('\n', works[shown..].Select(NameWithTime)), () =>
             {
                 if (next is not null)
@@ -729,7 +739,7 @@ public partial class TownScreen : Control
         town.Buildings.Contains(building.Id) ? "built"
             : ConstructionText.LeftOf(Session.View, town, building) is { } left ? left
             : offers.Contains(building) ? ConstructionText.CostOf(building.Price, building.Turns)
-            : $"needs {Session.Content.Buildings[building.After!].Name}";
+            : $"needs {Session.View.WaitsFor(town, building)!.Name}";
 
     /// <summary>What one more click on the plot of a building does, or why the building has to wait although nothing else is missing.</summary>
     private static string NextFor(Site town, BuildingDef building, IReadOnlyList<BuildingDef> offers, int gold) =>
