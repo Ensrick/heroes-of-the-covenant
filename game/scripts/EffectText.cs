@@ -155,10 +155,10 @@ internal static class EffectText
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
     }
 
-    /// <summary>Gold and goods, like "5 gold, 15 drink".</summary>
+    /// <summary>Gold and goods, like "5 gold, 15 drink". Only of armaments one can count single ones.</summary>
     public static string Amounts(int gold, Goods goods)
     {
-        (int Amount, string Name)[] all = [(gold, "gold"), (goods.Food, "food"), (goods.Drink, "drink"), (goods.Armaments, "armaments"), (goods.Crystal, "crystal")];
+        (int Amount, string Name)[] all = [(gold, "gold"), (goods.Food, "food"), (goods.Drink, "drink"), (goods.Armaments, goods.Armaments == 1 ? "armament" : "armaments"), (goods.Crystal, "crystal")];
         return string.Join(", ", all.Where(entry => entry.Amount != 0).Select(entry => $"{entry.Amount} {entry.Name}"));
     }
 

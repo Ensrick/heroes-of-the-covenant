@@ -27,8 +27,17 @@ internal static class KitText
     public static string ThingsOf(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit)
     {
         string change = Joined(EffectText.Describe(SquadChange.Sum(content.KitChangesOf(unit, owner, kit))), BlessingText.Describe(content, owner, kit?.Blessing ?? 0));
-        string things = NameOf(content, unit, owner, kit) is { Length: > 0 } names ? names : kit is null ? "plain weapons and armour" : "weapons and armour";
-        return $"{things}{HowMade(unit, kit)}{(change.Length > 0 ? $" ({change})" : string.Empty)}";
+        string made = kit is null && NameOf(content, unit, owner).Length == 0 ? "plain weapons and armour" : ThingsOf(NameOf(content, unit, owner, kit), unit, kit);
+        return $"{made}{(change.Length > 0 ? $" ({change})" : string.Empty)}";
+    }
+
+    /// <summary>What somebody carries and how it is made, like "axes and shields, well made +1", without what it changes.</summary>
+    /// <param name="names">See <see cref="NameOf(GameContent, UnitDef, FactionDef?, Kit?)"/>. Empty for whoever has no choice.</param>
+    public static string ThingsOf(string names, UnitDef unit, Kit? kit)
+    {
+        // Where the steps differ, each kind is named with its own already.
+        string made = HowMade(unit, kit);
+        return names.Length > 0 ? names + made : IsEven(unit, kit) ? $"weapons and armour{made}" : made[2..];
     }
 
     /// <summary>
@@ -37,10 +46,13 @@ internal static class KitText
     /// </summary>
     public static string HowMade(UnitDef unit, Kit? kit)
     {
-        int[] steps = kit is null ? [] : [.. Kit.Kinds.Where(kind => GameContent.Uses(unit, kind)).Select(kit.StepsOf).Distinct()];
-        string made = steps is [var all] ? all > 0 ? $"{Made(all)} +{all}" : string.Empty : StepsOf(unit, kit, GearKinds.All);
+        int all = kit is not null && GameContent.Uses(unit, GearKind.Weapon) ? kit.StepsOf(GearKind.Weapon) : 0;
+        string made = !IsEven(unit, kit) ? StepsOf(unit, kit, GearKinds.All) : all > 0 ? $"{Made(all)} +{all}" : string.Empty;
         return (made.Length > 0 ? $", {made}" : string.Empty) + (kit is { Blessing: > 0 } ? $", {BlessingText.NameOf(kit.Blessing)}" : string.Empty);
     }
+
+    /// <summary>Whether everything that somebody uses is as good as the rest of it.</summary>
+    private static bool IsEven(UnitDef unit, Kit? kit) => kit is null || Kit.Kinds.Where(kind => GameContent.Uses(unit, kind)).Select(kit.StepsOf).Distinct().Count() <= 1;
 
     /// <summary>How much better things of some kinds are than usual, like "weapons +2, armour +1". Without a word about plain ones and about what nobody uses there.</summary>
     public static string StepsOf(UnitDef unit, Kit? kit, GearKinds kinds) =>

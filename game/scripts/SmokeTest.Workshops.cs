@@ -164,7 +164,7 @@ internal sealed partial class SmokeTest
         // With better workshops the numbers of one squad differ, on its card as well as in the window.
         Arrange(session, () => capital.Buildings.AddRange(["base:weaponsmith-2", "base:warriors-hall-3", "base:weaponsmith-3", "base:fletcher-2"]));
         await LookAt(capital);
-        Check(main.Squads.Any(card => card.Visible && card.TooltipText.Contains(", weapons +1, aim +1, shots +1 (", StringComparison.Ordinal)), "the card of a squad names each kind for itself where they differ");
+        Check(main.Squads.Any(card => card.Visible && card.TooltipText.Contains("Carries: weapons +1, aim +1, shots +1 (", StringComparison.Ordinal)), "the card of a squad names each kind for itself where they differ");
         await Choose("Equip");
         Check(ButtonNamed("Archer, level 2").Text.Contains("\nweapons +3, armour +1,\nshots +2, consecrated +1", StringComparison.Ordinal), $"a card has a number for every kind, not \"{ButtonNamed("Archer, level 2").Text}\"");
         await ScrollTo(ButtonNamed("Archer, level 2"));

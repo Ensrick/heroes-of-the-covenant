@@ -127,7 +127,7 @@ internal static class SmithText
         {
             (UnitDef unit, Kit kit) = (content.Units[only.Unit], blessed.GetValueOrDefault(only) ?? forged[only].Kit);
             string things = KitText.NameOf(content, unit, faction, kit);
-            return $"{unit.Name}: {(things.Length > 0 ? things : "weapons and armour")}{KitText.HowMade(unit, kit)}.";
+            return $"{unit.Name}: {KitText.ThingsOf(things, unit, kit)}.";
         }
 
         List<string> news = [];
