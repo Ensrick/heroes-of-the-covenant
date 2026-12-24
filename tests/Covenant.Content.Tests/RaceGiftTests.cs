@@ -202,6 +202,29 @@ public sealed class RaceGiftTests : IDisposable
     }
 
     /// <summary>
+    /// Captains also mind enemies whom they saw this turn and no longer see. These are not in what the player knows about the map now,
+    /// but a band that serves nobody has no faith there either.
+    /// </summary>
+    [Fact]
+    public void Whoever_is_out_of_sight_is_as_strong_as_before()
+    {
+        GameContent content = Marsh();
+        MapFile map = CampaignTests.Duel([new SquadSpec($"{Bell}-light-infantry")], [new SquadSpec("base:goblin")], distance: 4);
+        Campaign campaign = (map with { Starts = [map.Starts[0] with { Faction = Of(Both, Bell) }, map.Starts[1]] }).StartCampaign(content, 1, humanStart: 0);
+        List<Squad> squads = [Squad.Fresh(content, 901, $"{Bell}-heavy-infantry", level: 1), Squad.Fresh(content, 902, $"{Bell}-light-infantry", level: 3)];
+        GridPoint away = new(20, 20);
+        Army band = new() { Id = 900, Owner = Player.Nobody, Position = away, Squads = squads };
+        Army army = new() { Id = 900, Owner = 0, Position = away, Squads = squads };
+        int worth = campaign.WorthLeftOf(squads);
+        Assert.Equal(worth, campaign.StrengthWhenRested(band));
+        Assert.InRange(campaign.StrengthWhenRested(army) - worth - FixedMath.ApplyBasisPoints(worth, 300), -1, 1);
+
+        // It is the same number as soon as they are seen again.
+        campaign.State.Armies.Add(band);
+        Assert.Equal((worth, worth), (campaign.StrengthWhenRested(band), campaign.StrengthOf(squads)));
+    }
+
+    /// <summary>
     /// A people of three races, of whom one learns more slowly: 64, 80, 100 and 125 of 100. What the slow ones miss goes to nobody, so
     /// everybody else gets to the letter what they get beside people who learn as usual. The battle is the same one.
     /// </summary>

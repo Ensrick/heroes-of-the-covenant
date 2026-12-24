@@ -495,16 +495,18 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// How strong an army is at the beginning of its next turn, when all of its mana is back. Of others a player may not know all
     /// buildings that give mana, but never less than what is there now.
     /// </summary>
-    public int StrengthWhenRested(Army army) => StrengthWith(army.Squads, squad => Math.Max(squad.Mana, FullMana(army.Owner, squad)));
+    public int StrengthWhenRested(Army army) => StrengthWith(army.Squads, squad => Math.Max(squad.Mana, FullMana(army.Owner, squad)), army.Owner);
 
-    private int StrengthWith(IReadOnlyCollection<Squad> squads, Func<Squad, int> manaOf)
+    /// <param name="owner">Whom all of them serve, or null if whoever asks does not say.</param>
+    private int StrengthWith(IReadOnlyCollection<Squad> squads, Func<Squad, int> manaOf, int? owner = null)
     {
         IReadOnlyList<IBenefit> benefits = BenefitsOf(squads);
+        bool? haveFaith = owner is null ? null : owner != Player.Nobody;
         return squads.Sum(squad =>
         {
             UnitDef unit = Content.Units[squad.Unit];
             int worth = WorthLeftOf([squad]);
-            return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad) + StrengthOfGift(squad, unit, worth)
+            return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad) + StrengthOfGift(unit, worth)
                 + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
         });
 
@@ -517,18 +519,17 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         }
 
         static bool IsCarried(IBenefit benefit) => benefit is ArtifactDef;
+
+        // What a squad gains by the elements that its race carries in it. Whoever serves nobody has no faith, and gains nothing. Only
+        // few races have something to look it up for, and the first squad is enough, because all of one side serve the same.
+        int StrengthOfGift(UnitDef unit, int worth) =>
+            unit.Gift is { Worth: > 0 } gift && (haveFaith ??= !IsOfNobody(squads.First())) ? FixedMath.ApplyBasisPoints(worth, gift.Worth) : 0;
     }
 
-    /// <summary>What a squad gains in battle by the elements that its race carries in it. Guards and bands that serve nobody have no faith, so they gain nothing.</summary>
-    /// <param name="worth">What it is worth with its wounds.</param>
-    private int StrengthOfGift(Squad squad, UnitDef unit, int worth)
-    {
-        return unit.Gift is { Worth: > 0 } gift && !IsOfNobody() ? FixedMath.ApplyBasisPoints(worth, gift.Worth) : 0;
-
-        // Whoever asks how strong somebody is does not say whom they serve. Only few races have something to look it up for.
-        bool IsOfNobody() => State.Sites.Exists(site => site.Owner == Player.Nobody && site.Guards.Exists(guard => guard.Id == squad.Id))
+    /// <summary>Whether a squad is among the guards or in a band that serve nobody.</summary>
+    private bool IsOfNobody(Squad squad) =>
+        State.Sites.Exists(site => site.Owner == Player.Nobody && site.Guards.Exists(guard => guard.Id == squad.Id))
             || State.Armies.Exists(army => army.Owner == Player.Nobody && army.Squads.Exists(other => other.Id == squad.Id));
-    }
 
     /// <summary>
     /// Share of its experience that a squad keeps. A lord gets more than everybody else, and other champions all of it. Only ordinary
