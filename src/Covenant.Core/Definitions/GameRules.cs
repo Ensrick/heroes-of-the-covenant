@@ -259,13 +259,13 @@ public sealed record OpponentRules(
 /// <param name="Range">The longest way to a prey, in movement points.</param>
 /// <param name="Roam">How far a band without prey wanders in a turn to each side, in movement points over open ground.</param>
 /// <param name="ArtifactTier">Lairs of this tier of danger and above hold the artifacts.</param>
-/// <param name="SquadsPerTier">Room for squads in a lair, for each tier of danger above the first. So nobody joins those closest to a start.</param>
+/// <param name="SquadsPerTier">Room for squads in a lair, for each tier of danger above the first. So nobody joins those closest to a start. A lair can have less, see <see cref="PlaceDef.Most"/>.</param>
 public sealed record WildRules(
     int RefillTurns, int BandOdds, int BandsPerStart, int TurnsPerTier, int TurnsPerLevel, IReadOnlyList<LevelRange> Levels, int FightOdds, int Range, int Roam,
     int ArtifactTier, int SquadsPerTier)
 {
-    /// <summary>How many squads of creatures come together in a lair as time goes by. A map can put more of them there from the beginning.</summary>
-    public int RoomIn(PlaceDef lair) => SquadsPerTier * (lair.Tier - 1);
+    /// <summary>How many squads of creatures come together in a lair as time goes by: what its tier brings, but no more than it has room for. A map can put more of them there from the beginning.</summary>
+    public int RoomIn(PlaceDef lair) => Math.Min(SquadsPerTier * (lair.Tier - 1), lair.Most ?? int.MaxValue);
 }
 
 /// <param name="Distance">Where it begins, in movement points over open ground.</param>

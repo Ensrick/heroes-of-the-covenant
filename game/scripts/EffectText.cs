@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
@@ -87,10 +88,11 @@ internal static class EffectText
             .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt {whose} troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
             .. faction.Races.Distinct().Select(race => RaceText.Resists(content, content.Races[race])).Where(line => line.Length > 0),
             $"{(isYours ? "You" : "They")} recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
+            .. faction.Races.Distinct().Select(race => RaceText.Forms(content, content.Races[race], faction)).Where(line => line.Length > 0),
             .. races.Length > 1 ? [$"{(isYours ? "Your" : "Their")} primary race leads: {whose} first army and all guards are {races[0]}."] : Array.Empty<string>(),
             .. KitText.Describe(content, faction, isYours) is { Length: > 0 } kit ? [kit] : Array.Empty<string>(),
             .. changes.Where(entry => entry.Change != new SquadChange()).Select(entry => $"{entry.Who} {Does(entry.Change)}."),
-            .. faction.Races.Distinct().SelectMany(race => RaceText.Describe(content, content.Races[race])),
+            .. faction.Races.Distinct().SelectMany(race => RaceText.Describe(content, content.Races[race], faction)),
         ];
         return string.Join('\n', lines);
     }
@@ -131,6 +133,7 @@ internal static class EffectText
             (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
             (true, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),
             (place.OtherGuards is { Count: > 0 }, $"In random worlds they can also be: {string.Join("; ", (place.OtherGuards ?? []).Select(guards => Squads(content, guards.Select(squad => squad.Unit))))}"),
+            (place.Most is not null, $"Room for {Rooms(LairChecks.MostIn(content, place))} of creatures{(place.SendsBands ? " at most" : ", so nobody joins them and no bands set out")}"),
             (place.Room > 0, $"Its owner has room for {Rooms(place.Room)} of guards, each of them a follower"),
         ];
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));

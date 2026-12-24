@@ -20,13 +20,26 @@ internal static class MarshPack
         { "id": "marsh:belltowers", "name": "Belltowers", "races": ["base:human", "base:elf", "base:dwarf"] }
         """;
 
-    /// <summary>In the Delta they stand in for Dwarves, but not with Fire.</summary>
+    /// <summary>
+    /// In the Delta they stand in for Dwarves, but not with Fire. Some of their infantry and their archers are called Low Stilters there,
+    /// and under Air two tall ones make a squad of heavy infantry.
+    /// </summary>
     public const string Stilters = """
         {
           "id": "marsh:stiltfolk", "name": "Stilter",
           "branch": { "of": "base:dwarf", "cultures": ["marsh:delta"], "except": { "elements": ["base:fire"] } },
           "traits": { "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "march": 12000 },
-          "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 }]
+          "types": [
+            { "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 },
+            {
+              "type": "base:heavy-infantry", "form": "tall", "follows": [{ "culture": "marsh:delta", "faith": "base:air" }],
+              "people": "Tall Stilter", "adjective": "Tall Stilter", "figures": 2, "health": 19000, "blow": 19000, "mass": 15000
+            },
+            {
+              "types": ["base:light-infantry", "base:heavy-infantry", "base:archer"], "form": "low", "follows": [{ "culture": "marsh:delta" }],
+              "people": "Low Stilter", "adjective": "Low Stilter"
+            }
+          ]
         }
         """;
 

@@ -95,12 +95,14 @@ public static partial class ContentLoader
 
         foreach (UnitDef type in units.Values.Where(unit => unit.Conventional).ToArray())
         {
-            foreach (RaceDef race in races.Values)
+            // Every race has its usual version, and every form that it names comes on top of that.
+            foreach ((RaceDef race, RaceTypeDef? form) in races.Values.SelectMany(
+                race => race.FormsOf(type.Id).DistinctBy(form => form.Form).Prepend<RaceTypeDef?>(null), (race, form) => (race, form)))
             {
                 UnitDef version;
                 try
                 {
-                    version = race.VersionOf(type);
+                    version = race.VersionOf(type, form);
                 }
                 catch (OverflowException)
                 {
@@ -110,7 +112,7 @@ public static partial class ContentLoader
 
                 if (version.Id != type.Id && units.ContainsKey(version.Id))
                 {
-                    problems.Add($"{version.Id}: no unit can have this id, because it is the version of {type.Id} that {version.Race} has.");
+                    problems.Add($"{version.Id}: no unit can have this id, because it is {(form is null ? "the version" : $"the form '{form.Form}'")} of {type.Id} that {version.Race} has.");
                 }
 
                 units[version.Id] = version;
@@ -193,7 +195,7 @@ public static partial class ContentLoader
 
     internal static bool IsValidId(string id) => IdPattern().IsMatch(id);
 
-    [GeneratedRegex("^[a-z0-9-]+:[a-z0-9-]+$")]
+    [GeneratedRegex(@"^[a-z0-9-]+:[a-z0-9-]+\z")]
     private static partial Regex IdPattern();
 
     /// <summary>Sounds have no ids. A pack replaces those of the packs before it that belong to the same thing.</summary>
