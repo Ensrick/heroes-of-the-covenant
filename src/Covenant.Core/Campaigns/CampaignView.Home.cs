@@ -52,6 +52,19 @@ public partial class CampaignView
     public int? HomeIsBackOn(Site site) => MissingAt(site).Count == 0 ? null : Math.Max(State.Turn + 1, site.HomeBack ?? 0);
 
     /// <summary>
+    /// Whether more or stronger people defend a place by now than on a turn on which somebody saw it: all of them have gained a
+    /// level since then, or some were missing and have had the time to come back. Nobody is there right after a conquest, and the
+    /// first one takes longest.
+    /// </summary>
+    private bool HomeHasGrownSince(Site site, int turn)
+    {
+        GarrisonRules rules = Content.Rules.Garrisons;
+        int every = rules.HomeLevelTurns;
+        return (site.Home.Count > 0 && every > 0 && (State.Turn - 1) / every > (turn - 1) / every)
+            || (MissingAt(site).Count > 0 && State.Turn - turn >= (site.Home.Count > 0 ? rules.HomeTurns : rules.HomeNewOwner));
+    }
+
+    /// <summary>
     /// The level of the home defence of a place: that of guards who come there now, and one more every time that so many turns have
     /// passed. Places of nobody have their turn last, so theirs is there when the next turn begins, like that of everybody else.
     /// </summary>

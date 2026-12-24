@@ -1,6 +1,7 @@
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -82,6 +83,7 @@ internal sealed partial class SmokeTest
         }
 
         await ReadWhatDefendsTheCapital(pictures);
+        await RememberWhoDefendsATown(pictures);
     }
 
     /// <summary>A town of the player says how many defend it for nothing, and what guards add to that. All of it fits beside the largest text.</summary>
@@ -113,6 +115,36 @@ internal sealed partial class SmokeTest
         Settings.InterfaceScale = 1;
         main.GetTree().Root.EmitSignal(Viewport.SignalName.SizeChanged);
         await NextFrames();
+    }
+
+    /// <summary>Whoever leaves a town after a battle reads there later that some of those who fell have probably come back.</summary>
+    private async Task RememberWhoDefendsATown(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        Army army = session.HumanArmies.Single();
+        GridPoint start = army.Position;
+        Site town = campaign.State.Sites.Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town).MinBy(site => campaign.Map.Grid.Distance(start, site.Position))!;
+        Arrange(session, () =>
+        {
+            town.Home.RemoveRange(4, town.Home.Count - 4);
+            army.Position = StepsFrom(campaign, town.Position).First();
+        });
+        Arrange(session, () => army.Position = start);
+        string seen = $"That is how it was on turn {campaign.State.Turn}.";
+        int turn = campaign.State.Turn;
+        await ClickOn(town.Position);
+        Check(main.PlacePanel.Words.Contains(seen, StringComparison.Ordinal) && !main.PlacePanel.Words.Contains("By now", StringComparison.Ordinal), $"the panel of a town that is out of sight says how old that is, not \"{main.PlacePanel.Words}\"");
+        campaign.State.Turn += session.Content.Rules.Garrisons.HomeTurns;
+        session.RenewView();
+        await ClickOn(town.Position);
+        Check(main.PlacePanel.Words.Contains($"{seen} By now its defenders are probably stronger.", StringComparison.Ordinal), $"and later that more of them have come back, not \"{main.PlacePanel.Words}\"");
+        await MoveMouse(main.World.ToScreen(town.Position, above: 28), by: Vector2.One, held: 0);
+        await WaitUntil(() => main.World.HoverNote is not null);
+        Check(main.World.HoverNote!.Detail == $"Seen on turn {turn}, probably stronger now", $"the note at the mouse warns of it, too, not \"{main.World.HoverNote.Detail}\"");
+        await Photograph($"{pictures}town-out-of-sight");
     }
 
     /// <summary>Somebody has held this place for a long time, so its people defend it for them.</summary>

@@ -530,4 +530,5 @@ and maps carry their own format versions.
   first turn on, for you, for your rivals and in towns of nobody. They cost nothing, take no follower and never leave.
   Guards and armies come on top. Whoever falls comes back squad by squad, later for a new ruler than for the old one, and
   with time all of them gain levels. The panel of a place says how many defend it, who they are and when the next ones
-  come. Games that you play now get them, too.
+  come, and warns you when a place that you have not seen for a while is probably stronger now. Games that you play now
+  get them, too.

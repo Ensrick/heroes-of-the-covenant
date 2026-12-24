@@ -369,9 +369,9 @@ there.
 **Provisional**
 
 - Followers when the game begins: 14 in a capital, 3 in a smaller town, 3 in a village, 2 at a Great Temple and none in a
-  lair. They are `followers` in `content/base/places.json`. A capital
-  began with 6 until villages had so many [defenders](#home-defence). It has more now, because the villages that bring
-  new ones and pay for them are taken later. With 12 a careful beginner earned a seventh less on turn 10 than before.
+  lair. They are `followers` in `content/base/places.json`. A capital began with 6 until villages had so many
+  [defenders](#home-defence). It has more now, because the villages that bring new ones and pay for them are taken later.
+  With 12 a careful beginner earned a seventh less on turn 10 than before.
 - Fame is what the places of a player add up to: 4 for a capital, 2 for a smaller town or a Great Temple, 1 for a
   village. They are `fame` in `places.json`. The top line shows it and explains it in three lines: how much of it brings a
   new follower, where they come to, and what the followers of the player do now.
@@ -536,7 +536,9 @@ rivals and in towns of nobody alike.
   of each start has two thirds of such a group.
 - The panel of a place says how many defend it and how strong they are, and its explanation who they are: home defence,
   guards or an army. For its owner it also says on which turn the next squad comes back. Of others the player only knows
-  who stands there.
+  who stands there. If the player has not seen a place for a while, the panel and the note at the mouse say that its
+  defenders are probably stronger now: all of them have gained a level since then, or some were missing and have had the
+  time to come back.
 - The numbers are `homeTurns`, `homeNewOwner` and `homeLevelTurns` in `garrisons` in `content/base/rules.json`. How hard
   places are to take with them is told under [Balance](balance.md#villages-and-towns).
 

@@ -312,6 +312,69 @@ public class HomeDefenceTests
         Assert.NotNull(town.HomeBack);
     }
 
+    /// <summary>
+    /// What somebody saw long ago stays on their map as it was. Whoever knows the rules can tell when more of those who defend it stand
+    /// there again, and when all of them have gained a level.
+    /// </summary>
+    [Fact]
+    public void Whoever_has_not_looked_for_a_while_can_tell_that_a_place_is_stronger_by_now()
+    {
+        Campaign campaign = Start(CampaignTests.Map(Capital, Town("town", 4, 24)));
+        Site town = campaign.State.Sites[1];
+        Army army = campaign.State.Armies[0];
+        GridPoint start = army.Position;
+        FallAt(campaign, town, standing: 3);
+        LookAndLeave();
+        Assert.Equal(3, Known().Home.Count);
+        Assert.Equal([false, true], DoubtsIn(Turns));
+
+        // Everybody is there, so nothing happens until all of them gain a level.
+        PlayUntil((LevelTurns * 4) + 1);
+        LookAndLeave();
+        Assert.Equal(TownHome.Length, Known().Home.Count);
+        Assert.Equal([false, false, true], DoubtsIn(LevelTurns - 1));
+
+        // Nobody is there after a conquest, and that lasts longer.
+        Take(campaign, town, 1);
+        LookAndLeave();
+        Assert.Empty(Known().Home);
+        Assert.Equal([false, false, false, false, true], DoubtsIn(NewOwner));
+
+        Site Known() => campaign.ViewOf(0).State.Sites.Single(site => site.Id == town.Id);
+
+        void LookAndLeave()
+        {
+            army.Position = campaign.Map.Grid.Offset(town.Position, new GridPoint(-1, 0));
+            CampaignTests.PlayRound(campaign);
+            Assert.True(campaign.ViewOf(0).IsInSight(town.Position));
+            Assert.False(campaign.ViewOf(0).HaveGrownSince(Known(), campaign.ViewOf(0).SeenOn(Known())));
+            army.Position = start;
+        }
+
+        // For every one of the next turns whether the player has to expect more than they saw.
+        List<bool> DoubtsIn(int turns)
+        {
+            List<bool> doubts = [];
+            for (int turn = 0; turn < turns; turn++)
+            {
+                CampaignTests.PlayRound(campaign);
+                PlayerView view = campaign.ViewOf(0);
+                Assert.False(view.IsInSight(town.Position));
+                doubts.Add(view.HaveGrownSince(Known(), view.SeenOn(Known())));
+            }
+
+            return doubts;
+        }
+
+        void PlayUntil(int turn)
+        {
+            while (campaign.State.Turn < turn)
+            {
+                CampaignTests.PlayRound(campaign);
+            }
+        }
+    }
+
     /// <summary>The first of the list stay, and only computers have fewer. Whoever takes a place from one gets all of it.</summary>
     [Fact]
     public void An_easy_level_leaves_the_places_of_computers_fewer_defenders()
@@ -325,6 +388,9 @@ public class HomeDefenceTests
         Assert.Equal(TownHome.Take(2), theirs.Home.Select(squad => TypeOf(squad.Unit)));
         CampaignTests.PlayRound(campaign);
         Assert.Equal(2, theirs.Home.Count);
+
+        // Whoever chose the level knows that, so nobody expects more of them later.
+        Assert.Empty(campaign.ViewOf(0).MissingAt(theirs));
         Assert.Equal(TownHome, campaign.HomeOf(theirs, 0).Select(TypeOf));
     }
 
