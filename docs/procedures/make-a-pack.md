@@ -74,7 +74,7 @@ A name can have letters of any language:
 
 - An id only has the letters from a to z, numbers and hyphens. Save the files as UTF-8.
 - Write a letter and its accent as one sign: `Ö`, and not an `O` with a loose accent behind it. Both look the same, but
-  `validate` refuses the second one.
+  `validate` refuses the second one, also on the maps of a pack.
 - Lists of names stand in the order of the plain letters. Öremarsh comes where Oremarsh would, and Æblefen where
   Aeblefen would. This holds for the letters of Latin-1 and Latin Extended-A, like ł, ő or ū. Every other letter comes
   after Z.

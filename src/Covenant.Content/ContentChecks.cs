@@ -65,9 +65,13 @@ internal static class ContentChecks
             .Concat(MapGenerator.WantedPlaces
                 .Where(wanted => !content.Places.Values.Any(place => (place.Kind, place.Tier) == wanted))
                 .Select(wanted => $"Random worlds need a {wanted.Kind.ToString().ToLowerInvariant()} of tier {wanted.Tier}."))
-            .Concat(ContentNames.Of(content).Where(entry => entry.Name.Any(IsLooseAccent)).Distinct()
-                .Select(entry => $"{entry.Id}: a letter of the name '{entry.Name}' and its accent are two signs. Write both as one."));
+            .Concat(CheckNames(ContentNames.Of(content)));
     }
+
+    /// <summary>A letter and its accent have to be one sign in every name of a pack.</summary>
+    public static IEnumerable<string> CheckNames(IEnumerable<(string Id, string Name)> names) =>
+        names.Where(entry => entry.Name.Any(IsLooseAccent)).Distinct()
+            .Select(entry => $"{entry.Id}: a letter of the name '{entry.Name}' and its accent are two signs. Write both as one.");
 
     /// <summary>
     /// Whether this is an accent that some programs write behind its letter, instead of one sign for both. The two look the same as one,

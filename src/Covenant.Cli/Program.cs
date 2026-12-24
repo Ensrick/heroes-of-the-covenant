@@ -400,7 +400,7 @@ static int CheckMaps(string[] options)
         }
     });
     Console.WriteLine($"{count - failed} of {count} seeds gave a valid map of {size} tiles for {players} players, in {watch.Elapsed.TotalSeconds:F1} s.");
-    foreach (IGrouping<string, MapFile> group in worlds.GroupBy(world => world.Name.Split(": ")[^1]).OrderBy(group => group.Key, StringComparer.Ordinal))
+    foreach (IGrouping<string, MapFile> group in worlds.GroupBy(world => world.Name.Split(": ")[^1]).OrderBy(group => group.Key, NameOrder.Instance))
     {
         // The length of a road says more than the distance on paper.
         int[] ways = [.. group.Select(world => Pathfinder.CostsFrom(world.BuildWorld(content), new GridPoint(world.Starts[0].X, world.Starts[0].Y))[(world.Starts[1].Y * size) + world.Starts[1].X]).Order()];

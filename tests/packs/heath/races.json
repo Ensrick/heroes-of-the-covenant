@@ -8,11 +8,25 @@
   },
   {
     "id": "heath:mudfolk", "name": "Mudling",
-    "branch": { "of": "base:human", "cultures": ["base:norse", "base:celtic", "base:medieval-european", "heath:delta"] },
+    "branch": { "of": "base:human", "cultures": ["base:norse", "base:celtic", "base:medieval-european", "heath:delta"], "except": { "elements": ["base:earth"] } },
     "traits": { "adjective": "Mud", "health": 10000, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "skin": "7d6248" },
     "types": [
       { "type": "base:light-infantry", "people": "Great Mudling", "figures": 2, "health": 27000, "blow": 28000, "mass": 30000, "radius": 14000, "size": 15000, "naturalArmour": 12 },
       { "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500 }
+    ]
+  },
+  {
+    "id": "heath:kilnfolk", "name": "Kilnfolk",
+    "branch": { "of": "base:human", "elements": ["base:earth"], "beside": ["base:air"] },
+    "traits": { "adjective": "Kiln", "health": 9700, "blow": 9700, "interval": 10000, "shot": 9700, "range": 10000, "accuracy": 10000, "naturalArmour": 4, "skin": "a8653c" },
+    "types": [
+      { "type": "base:light-infantry", "figures": 8, "health": 7300, "blow": 7300, "size": 8600 },
+      { "type": "base:heavy-infantry", "people": "Great Kilnfolk", "adjective": "Great Kiln", "figures": 1, "health": 39000, "blow": 39000, "mass": 21000, "radius": 15500, "size": 14300 },
+      { "type": "base:archer", "figures": 2, "health": 23700, "blow": 23700, "shot": 23700 }
+    ],
+    "kinds": [
+      { "elements": ["base:earth", "base:earth"], "word": "Old", "text": "Their fire has never gone out.", "skin": "8f4a2a" },
+      { "elements": ["base:earth", "base:life"], "text": "They bake bread, too." }
     ]
   },
   {

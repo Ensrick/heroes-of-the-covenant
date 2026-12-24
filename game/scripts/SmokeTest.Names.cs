@@ -53,8 +53,7 @@ internal sealed partial class SmokeTest
         (string Id, string Name)[] names =
         [
             .. ContentNames.Of(content),
-            .. GameSession.LoadMaps(content).SelectMany(map =>
-                (string[])[map.Name, .. map.Starts.Select(start => start.Faction.Name), .. map.Sites.Select(site => site.Name), .. map.Events.Select(happening => happening.Name)], (map, name) => (map.Id, name)),
+            .. GameSession.LoadMaps(content).SelectMany(ContentNames.Of),
         ];
         foreach ((string typeface, Font font) in ((string, Font)[])[("usual", ThemeDB.FallbackFont), ("heading", Widgets.HeadingFont)])
         {

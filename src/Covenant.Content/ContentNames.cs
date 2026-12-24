@@ -29,6 +29,15 @@ public static class ContentNames
         .. All(content.Rules.Difficulties, level => level.Id, level => [level.Name]),
     ];
 
+    /// <summary>The same for a map, which also names its places, its people and what happens on it.</summary>
+    public static IEnumerable<(string Id, string Name)> Of(MapFile map) =>
+    [
+        (map.Id, map.Name),
+        .. map.Starts.Select(start => (start.Faction.Id, start.Faction.Name)),
+        .. map.Sites.Select(site => (site.Id, site.Name)),
+        .. map.Events.Select(happening => (happening.Id, happening.Name)),
+    ];
+
     private static IEnumerable<(string Id, string Name)> All<T>(IEnumerable<T> records, Func<T, string> idOf, Func<T, string[]> namesOf) =>
         records.OrderBy(idOf, StringComparer.Ordinal).SelectMany(record => namesOf(record).Select(name => (idOf(record), name)));
 }
