@@ -154,6 +154,30 @@ public sealed class RaceFormTests : IDisposable
         Assert.DoesNotContain(campaign.RecruitsAt(campaign.State.Sites[0]), unit => unit.Form is not null);
     }
 
+    /// <summary>Captives serve nobody, so there is nobody whom a form of theirs could follow, not even one that follows everybody.</summary>
+    [Fact]
+    public void Captives_are_as_usual()
+    {
+        const string Herons = """
+            {
+              "id": "marsh:heronfolk", "name": "Heron",
+              "traits": { "adjective": "Heron", "health": 10000, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000 },
+              "types": [{ "types": ["base:light-infantry", "base:heavy-infantry", "base:archer", "base:heavy-cavalry"], "form": "grey", "follows": [{}], "adjective": "Grey Heron" }]
+            }
+            """;
+        GameContent content = Marsh(Herons);
+        content = content with { Rules = content.Rules with { Captives = [.. content.Rules.Captives.Select(captives => captives with { Odds = FixedMath.Whole, Units = [Heavy, Light] })] } };
+        MapFile map = CampaignTests.Map(new MapSite("lair", "base:troll-cave", "Lair", 8, 4, 100, [new SquadSpec("base:wolf")]));
+        string[] captives = [.. Enumerable.Range(1, 60).Select(seed => map.StartCampaign(content, (ulong)seed, humanStart: 0)).Select(campaign =>
+        {
+            campaign.State.Artifacts.Clear();
+            return campaign.CaptiveOf(campaign.State.Sites[0])!.Unit;
+        }).Distinct().Order(StringComparer.Ordinal)];
+        Assert.Equal(content.Families().SelectMany(race => (string[])[content.Races[race].VersionOf(Heavy), content.Races[race].VersionOf(Light)]).Order(StringComparer.Ordinal), captives);
+        Assert.Contains("marsh:heronfolk-heavy-infantry", captives);
+        Assert.Equal("marsh:heronfolk-heavy-infantry-grey", content.VersionOf("marsh:heronfolk", Heavy, Heron(content, Earth)).Id);
+    }
+
     /// <summary>A map that names somebody by their race keeps them, whoever leads. Everybody else gets the form of the faction.</summary>
     [Fact]
     public void A_map_can_name_a_form()
