@@ -62,9 +62,10 @@ internal sealed class BattleTargets
 
     /// <param name="Harm">See <see cref="Battle.HarmOf"/>.</param>
     /// <param name="Shoots">Whether it shoots as long as nobody is close.</param>
+    /// <param name="KeepsDistance">Whether it stays away from everybody for that. Large creatures shoot and come all the same.</param>
     /// <param name="IsBusy">Whether it fights hand to hand.</param>
     /// <param name="IsHeld">Whether it stays where it is, because it fights, waits or has nowhere to go.</param>
-    private readonly record struct Look(long Harm, long Health, bool Shoots, bool IsBusy, bool IsHeld);
+    private readonly record struct Look(long Harm, long Health, bool Shoots, bool KeepsDistance, bool IsBusy, bool IsHeld);
 
     /// <param name="squads">All of the side who go on fighting.</param>
     /// <param name="dice">For the whims of the captain. They have to be the same each time.</param>
@@ -77,10 +78,11 @@ internal sealed class BattleTargets
         foreach (BattleSquad squad in battle.Squads.Where(squad => squad.IsActive))
         {
             bool shoots = squad.HasShotsLeft && !squad.FightsHandToHand;
+            bool keepsDistance = Battle.KeepsItsDistance(squad);
             bool isBusy = inMelee[squad.Index];
-            bool isHeld = (isBusy && StandsToFight(squad)) || Stands(squad, shoots) || (squad.Side != side && IsCornered(squad));
+            bool isHeld = (isBusy && StandsToFight(squad)) || Stands(squad, keepsDistance) || (squad.Side != side && IsCornered(squad));
             long health = squad.FigureList.Sum(figure => (long)Math.Max(0, figure.Health));
-            _looks[squad.Index] = new Look(Battle.HarmOf(squad, shoots), health, shoots, isBusy, isHeld);
+            _looks[squad.Index] = new Look(Battle.HarmOf(squad, shoots), health, shoots, keepsDistance, isBusy, isHeld);
         }
 
         _after = new long[_looks.Length];
@@ -106,7 +108,7 @@ internal sealed class BattleTargets
     /// <summary>Whether an enemy keeps away from all who fight hand to hand and on foot.</summary>
     public bool Teases(BattleSquad enemy)
     {
-        BattleSquad[] foot = Array.FindAll(_ours, squad => !_looks[squad.Index].Shoots && squad.Unit.Role != UnitRole.Cavalry);
+        BattleSquad[] foot = Array.FindAll(_ours, squad => !_looks[squad.Index].KeepsDistance && squad.Unit.Role != UnitRole.Cavalry);
         return foot.Length > 0 && Array.TrueForAll(foot, squad => KeepsAway(enemy, squad));
     }
 
@@ -185,7 +187,7 @@ internal sealed class BattleTargets
         long time = way * 1000 / Math.Max(1, squad.Speed);
 
         long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Harm / other.Health * _plan.Patience / (_plan.Patience + time);
-        score = other.Shoots ? score * _plan.Shooters / FixedMath.Whole : score;
+        score = other.KeepsDistance ? score * _plan.Shooters / FixedMath.Whole : score;
         if (!own.Shoots)
         {
             score = HasCover(enemy) ? score * Covered / FixedMath.Whole : score;
@@ -207,7 +209,7 @@ internal sealed class BattleTargets
         if (!_covers.TryGetValue(enemy, out bool isCovered))
         {
             BattlePoint centre = enemy.Centre;
-            isCovered = Array.Exists(_enemies, other => other != enemy && !_looks[other.Index].IsBusy && !_looks[other.Index].Shoots && other.Centre.SquaredDistanceTo(centre) < (long)Beside * Beside);
+            isCovered = Array.Exists(_enemies, other => other != enemy && !_looks[other.Index].IsBusy && !_looks[other.Index].KeepsDistance && other.Centre.SquaredDistanceTo(centre) < (long)Beside * Beside);
             _covers[enemy] = isCovered;
         }
 
@@ -216,10 +218,10 @@ internal sealed class BattleTargets
 
     /// <summary>Whether somebody can stay out of the reach of a squad for as long as they like, and means to do that.</summary>
     private bool KeepsAway(BattleSquad enemy, BattleSquad squad) =>
-        (long)enemy.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster && !_looks[enemy.Index].IsHeld && (_looks[enemy.Index].Shoots || !Battle.IsComingFor(enemy, squad));
+        (long)enemy.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster && !_looks[enemy.Index].IsHeld && (_looks[enemy.Index].KeepsDistance || !Battle.IsComingFor(enemy, squad));
 
-    /// <summary>Shooters only stop to shoot.</summary>
-    private static bool Stands(BattleSquad squad, bool shoots) => !shoots && squad.FigureList.TrueForAll(figure => !figure.IsAlive || figure.StandingMs >= StandingMs);
+    /// <summary>Shooters who keep away only stop to shoot.</summary>
+    private static bool Stands(BattleSquad squad, bool keepsDistance) => !keepsDistance && squad.FigureList.TrueForAll(figure => !figure.IsAlive || figure.StandingMs >= StandingMs);
 
     /// <summary>Riders who gallop past somebody can be struck, too, but that does not hold them.</summary>
     private static bool StandsToFight(BattleSquad squad) => squad.FigureList.Exists(figure => figure.IsAlive && figure.StandingMs >= StandingMs);
@@ -242,7 +244,7 @@ internal sealed class BattleTargets
         long squared = (wayX * wayX) + (wayY * wayY);
         return squared > 0 && Array.Exists(_enemies, enemy =>
         {
-            if (enemy == goal || _looks[enemy.Index].Shoots)
+            if (enemy == goal || _looks[enemy.Index].KeepsDistance)
             {
                 return false;
             }
@@ -270,7 +272,7 @@ internal sealed class BattleTargets
         List<(long Across, long Along)> between = [];
         foreach (BattleSquad enemy in _enemies)
         {
-            if (enemy == goal || _looks[enemy.Index].Shoots)
+            if (enemy == goal || _looks[enemy.Index].KeepsDistance)
             {
                 continue;
             }
@@ -316,13 +318,13 @@ internal sealed class BattleTargets
         foreach (BattleSquad riders in _enemies)
         {
             Look look = _looks[riders.Index];
-            if (look.IsBusy || look.Shoots)
+            if (look.IsBusy || look.KeepsDistance)
             {
                 continue;
             }
 
             // Whoever has set out for somebody else is no danger to them now.
-            BattleSquad? soft = _ours.Where(squad => _looks[squad.Index].Shoots && !_looks[squad.Index].IsBusy && (riders.Quarry < 0 || riders.Quarry == squad.Index)
+            BattleSquad? soft = _ours.Where(squad => _looks[squad.Index].KeepsDistance && !_looks[squad.Index].IsBusy && (riders.Quarry < 0 || riders.Quarry == squad.Index)
                     && (long)riders.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster)
                 .MinBy(squad => squad.Centre.SquaredDistanceTo(riders.Centre));
             if (soft is null || soft.Centre.SquaredDistanceTo(riders.Centre) > (long)Threat * Threat)
