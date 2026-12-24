@@ -2870,7 +2870,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         Arena arena = view.Battle.Arena;
         Rect2 inside = view.FreeArea().Grow(-10);
-        return view.ToScreen(Enumerable.Range(0, arena.Width * arena.Height).Select(index => BattlePoint.CentreOf(arena.CellAt(index))).Where(point => inside.HasPoint(view.ToScreen(point)))
+        return view.ToScreen(Enumerable.Range(0, arena.Width * arena.Height).Select(arena.CellAt).Where(arena.IsOpen).Select(BattlePoint.CentreOf).Where(point => inside.HasPoint(view.ToScreen(point)))
             .MaxBy(point => view.Battle.Figures.Where(figure => figure.IsAlive).Min(figure => figure.Position.SquaredDistanceTo(point))));
     }
 

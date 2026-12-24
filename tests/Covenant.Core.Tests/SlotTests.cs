@@ -289,6 +289,23 @@ public class SlotTests
         Assert.Equal(0, gaveUp);
     }
 
+    /// <summary>Those who wait would stay out if the only one on the field left. So a champion stays, however wounded.</summary>
+    [Fact]
+    public void A_wounded_champion_does_not_leave_as_the_last_one_while_others_wait()
+    {
+        UnitDef champion = BattleTests.Unit("champion", 1, 6000, 0, 1, 1000) with { Role = UnitRole.Champion, Price = 400 };
+        SquadSetup[] army = [.. BattleTests.Setups([champion, BattleTests.Spears, BattleTests.Spears]).Select(squad => squad with { CanFlee = true })];
+        Battle battle = new Encounter(BattleTests.Rules, army, BattleTests.Setups([.. Enumerable.Repeat(BattleTests.Spears, 4)]), slots: 1).Begin(1, 0);
+        bool wasInDanger = false;
+        PlayOut(battle, _ =>
+        {
+            BattleSquad first = battle.Squads[0];
+            wasInDanger |= first.IsActive && first.Strength * 5 < first.StrengthAtStart;
+            Assert.False(battle.IsCalledOff(Battle.Attacker) && battle.Waiting(Battle.Attacker).Count == 2);
+        });
+        Assert.True(wasInDanger);
+    }
+
     private static void RetreatWith(Battle battle, params int[] squads) =>
         Assert.All(squads, squad => Assert.True(battle.Give(new BattleCommand(Battle.Attacker, squad, SquadOrder.Retreat))));
 
