@@ -47,7 +47,8 @@ internal static class KitLots
         int PriceFor(Squad taker, Kit set)
         {
             Kit[] others = [.. campaign.NewSetsOf(player).Where(other => other.Squad == taker.Id).Select(other => other.Set), .. taker.Kit is { } now ? (Kit[])[now] : []];
-            return (Math.Max(0, set.Craft - others.Select(kit => kit.Craft).DefaultIfEmpty().Max()) * campaign.StepPriceOf(taker))
+            int steps = Kit.Kinds.Max(kind => set.StepsOf(kind) - others.Select(kit => kit.StepsOf(kind)).DefaultIfEmpty().Max());
+            return (Math.Max(0, steps) * campaign.StepPriceOf(taker))
                 + (Math.Max(0, set.Blessing - others.Select(kit => kit.Blessing).DefaultIfEmpty().Max()) * campaign.BlessingPriceOf(taker));
         }
     }

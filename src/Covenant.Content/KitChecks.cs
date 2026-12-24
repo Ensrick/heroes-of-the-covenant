@@ -32,7 +32,7 @@ internal static class KitChecks
             .. ContentChecks.InRange("rules", "equipment.best", rules.Best, 0, MostSteps),
             .. ContentChecks.InRange("rules", "equipment.stepPrice", rules.StepPrice, 1, FixedMath.Whole),
             .. rules.Blessing is { } blessing ? CheckBlessing(blessing) : [],
-            .. rules.Best > 0 && rules.Step is null ? (string[])["rules: equipment.best needs a 'step' that says what is better."] : [],
+            .. rules.Best > 0 && rules.EveryStep is null ? (string[])["rules: equipment.best needs 'steps' that say what is better."] : [],
             .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.tier", sets.Tier, 1, PlaceDef.HighestTier)),
             .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.odds", sets.Odds, 0, FixedMath.Whole)),
             .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.least", sets.Least, 1, sets.Most)),
@@ -67,6 +67,9 @@ internal static class KitChecks
 
     private static IEnumerable<string> CheckFamilies(string id, string part, IEnumerable<WeaponShape> weapons) =>
         weapons.Where(weapon => !weapon.HasFamily()).Distinct().Select(weapon => $"{id}: {part} can only name swords, spears, axes, maces and hammers, not '{NameOf(weapon)}'.");
+
+    /// <summary>What a file calls a kind of things.</summary>
+    public static string NameOf(GearKind kind) => System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(kind.ToString());
 
     private static string NameOf(WeaponShape weapon) => System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(weapon.ToString());
 }

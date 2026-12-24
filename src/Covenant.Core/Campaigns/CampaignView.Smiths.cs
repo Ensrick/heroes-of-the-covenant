@@ -22,6 +22,9 @@ public partial class CampaignView
     /// </summary>
     public int CraftAt(Site site) => Math.Min(Content.Rules.Equipment.Best, site.Buildings.Sum(building => Content.Buildings[building].Craft));
 
+    /// <summary>The same for one kind of things. Whoever makes any of them makes all of them equally well.</summary>
+    public int CraftAt(Site site, GearKind kind) => Enum.IsDefined(kind) ? CraftAt(site) : 0;
+
     /// <summary>The army of the owner that stands at a place, which its smiths can equip. Null for none.</summary>
     public Army? ArmyFor(Site site) => ArmyAt(site.Position) is { } army && army.Owner == site.Owner ? army : null;
 
@@ -56,8 +59,10 @@ public partial class CampaignView
     {
         UnitDef unit = Content.Units[squad.Unit];
         int craft = CraftAt(site);
-        int steps = Math.Max(craft - (squad.Kit?.Craft ?? 0), ChangesGrip(squad, site.Owner, grip) ? 1 : 0);
-        string? refusal = craft == 0 ? "refusal.no-smith" : RefusalFor(squad, unit, steps, NewSetsOf(site.Owner).Any(set => set.Squad == squad.Id && set.Set.Craft >= craft));
+        int better = GameContent.NumbersOf(unit, squad.Kit).Select(own => CraftAt(site, own.Kind) - own.Steps).DefaultIfEmpty(craft).Max();
+        int steps = Math.Max(better, ChangesGrip(squad, site.Owner, grip) ? 1 : 0);
+        bool hasNewSet = NewSetsOf(site.Owner).Any(set => set.Squad == squad.Id && Kit.Kinds.All(kind => set.Set.StepsOf(kind) >= CraftAt(site, kind)));
+        string? refusal = craft == 0 ? "refusal.no-smith" : RefusalFor(squad, unit, steps, hasNewSet);
         return new KitOffer(squad, refusal is null ? steps * StepPriceOf(squad) : 0, refusal);
     }
 

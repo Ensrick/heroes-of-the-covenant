@@ -168,7 +168,10 @@
   },
   "equipment": {
     "shield": { "armour": 20, "blows": -1500 },
-    "step": { "attack": 500, "armour": 5 },
+    "steps": {
+      "weapon": { "change": { "attack": 500 } },
+      "armour": { "change": { "armour": 5 } }
+    },
     "best": 3,
     "stepPrice": 1000,
     "blessing": { "attack": 200, "resistance": 500, "worth": 130, "price": 300, "odds": 2500 },

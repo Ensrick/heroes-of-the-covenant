@@ -39,7 +39,7 @@ internal static class SmithText
     {
         GameContent content = campaign.Content;
         Player player = campaign.State.Players[place.Owner];
-        string smiths = content.Rules.Equipment.Step is { } better ? $": with every + your squads {EffectText.Does(better)}" : string.Empty;
+        string smiths = content.Rules.Equipment.EveryStep is { } better ? $": with every + your squads {EffectText.Does(better)}" : string.Empty;
         (int craft, int blessing) = (campaign.CraftAt(place), campaign.BlessingAt(place));
         return string.Join('\n',
         [

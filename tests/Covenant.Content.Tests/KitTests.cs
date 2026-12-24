@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
@@ -218,6 +219,86 @@ public sealed class KitTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "rules.json"), rules.Replace("\"blows\": -1500", "\"blows\": -15000", StringComparison.Ordinal));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Contains("rules: equipment.shield.blows is -15000, outside", error.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Most kits need only one number. Whatever is better or worse than the weapons says so itself, and plain things are not the same as silence.</summary>
+    [Fact]
+    public void Each_kind_of_things_can_be_made_as_well_as_it_likes()
+    {
+        Kit even = new(2, WeaponShape.Axe, Grip.Shield, Blessing: 1);
+        Assert.Equal([2, 2, 2, 2], Of(even));
+        Assert.Equal([2, 0, 2, 2], Of(even with { Armour = 0 }));
+        foreach (GearKind kind in Kit.Kinds)
+        {
+            foreach (int steps in Enumerable.Range(0, 4))
+            {
+                Kit changed = even.With(kind, steps);
+                Assert.Equal(Kit.Kinds.Select(other => other == kind ? steps : 2), Of(changed));
+                Assert.Equal((even.Weapon, even.Grip, even.Blessing), (changed.Weapon, changed.Grip, changed.Blessing));
+                Assert.Equal(even, changed.With(kind, 2));
+            }
+        }
+
+        Assert.Equal(new Kit(3), Kit.Kinds.Aggregate(new Kit(0), (kit, kind) => kit.With(kind, 3)));
+        Assert.Equal([3, 2, 2, 1], Of(new Kit(3, Armour: 1, Bow: 0, Arrows: 1).AtLeast(new Kit(1, Armour: 2, Bow: 2, Arrows: 0))));
+
+        static IEnumerable<int> Of(Kit kit) => Kit.Kinds.Select(kit.StepsOf);
+    }
+
+    /// <summary>Whoever shoots uses all of it, and everybody else only what they fight with hand to hand and what protects them.</summary>
+    [Theory]
+    [InlineData(Light, 3, 3, 1)]
+    [InlineData(Skirmisher, 3, 3, 1, 2, 0)]
+    [InlineData("base:archer", 3, 3, 1, 2, 0)]
+    [InlineData("base:captain", 0)]
+    [InlineData("base:wolf", 0)]
+    public void A_squad_only_uses_what_it_needs(string unit, int best, params int[] numbers)
+    {
+        Kit kit = new(3, Armour: 1, Bow: 2, Arrows: 0);
+        Assert.Equal(numbers, GameContent.NumbersOf(Content.Units[unit], kit).Select(number => number.Steps));
+        Assert.All(GameContent.NumbersOf(Content.Units[unit], null), number => Assert.Equal(0, number.Steps));
+        Assert.Equal((best, 0), (GameContent.BestOf(Content.Units[unit], kit), GameContent.BestOf(Content.Units[unit], null)));
+        Assert.Equal(best, Content.LookOf(Content.Units[unit], Shields, kit).Craft);
+    }
+
+    [Fact]
+    public void Whoever_puts_on_a_set_keeps_whatever_of_theirs_is_better()
+    {
+        UnitDef archers = Content.Units["base:archer"];
+        UnitDef heavy = Content.Units[Heavy];
+        Kit found = new(2, WeaponShape.Sword, Grip.BothHands, Blessing: 1);
+        Assert.Equal(new Kit(3, WeaponShape.Axe, Grip.Shield, Blessing: 1, Armour: 2), Content.PutOn(new Kit(3, WeaponShape.Axe, Grip.Shield, Armour: 0), found, heavy));
+        Assert.Equal(new Kit(2, WeaponShape.Sword, Grip.BothHands, Blessing: 2, Armour: 3), Content.PutOn(new Kit(1, WeaponShape.Axe, Grip.Shield, Blessing: 2, Armour: 3), found, heavy));
+        Assert.Equal(new Kit(2, Blessing: 1, Bow: 3), Content.PutOn(new Kit(0, Bow: 3), found, archers));
+        Assert.Equal(new Kit(1, Armour: 0), Content.Fit(new Kit(1, WeaponShape.Sword, Grip.Shield, Armour: 0), archers));
+    }
+
+    /// <summary>What is only said of some kinds is kept, and whoever has nothing to say about them writes the same file as ever.</summary>
+    [Fact]
+    public void A_file_only_says_what_is_not_made_like_the_weapons()
+    {
+        foreach ((Kit kit, string text) in ((Kit, string)[])
+        [
+            (new Kit(2, WeaponShape.Axe, Grip.Shield, Blessing: 1), """{"craft":2,"weapon":"axe","grip":"shield","blessing":1}"""),
+            (new Kit(3), """{"craft":3}"""),
+            (new Kit(3, Armour: 0, Arrows: 1), """{"craft":3,"armour":0,"arrows":1}"""),
+        ])
+        {
+            JsonSerializerOptions options = new(ContentJson.Options) { WriteIndented = false };
+            Assert.Equal(text, JsonSerializer.Serialize(kit, options));
+            Assert.Equal(kit, JsonSerializer.Deserialize<Kit>(text, options));
+        }
+
+        Campaign campaign = CampaignTests.Start(CampaignTests.Map());
+        Squad heavy = campaign.State.Armies[0].Squads[0];
+        ulong[] hashes = [.. ((Kit[])[new Kit(2), new Kit(2, Armour: 0), new Kit(2, Bow: 0), new Kit(2, Arrows: 0), new Kit(2, Armour: 1)]).Select(HashWith)];
+        Assert.Equal(hashes.Length, hashes.Distinct().Count());
+
+        ulong HashWith(Kit kit)
+        {
+            heavy.Kit = kit;
+            return campaign.State.Hash();
+        }
     }
 
     /// <summary>A squad with nothing but what it carries and what its culture changes.</summary>

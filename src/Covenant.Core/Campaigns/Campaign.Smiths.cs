@@ -60,18 +60,17 @@ public sealed partial class Campaign
     private Kit Forged(Squad squad, Site site, Grip? grip)
     {
         UnitDef unit = Content.Units[squad.Unit];
-        int craft = Math.Max(CraftAt(site), squad.Kit?.Craft ?? 0);
 
         // What a temple has given to the old things goes on with the new ones.
-        int blessing = squad.Kit?.Blessing ?? 0;
+        Kit better = Kit.Kinds.Aggregate(squad.Kit ?? new Kit(0), (kit, kind) => kit.With(kind, Math.Max(CraftAt(site, kind), kit.StepsOf(kind))));
         if (unit.Arms is not { Hands: true })
         {
-            return new Kit(craft, Blessing: blessing);
+            return better with { Weapon = null, Grip = null };
         }
 
         Rng dice = Rng.ForPurpose(State.Seed, $"forge-{squad.Id}", State.Turn);
         IReadOnlyList<IReadOnlyList<WeaponShape>> families = Content.FamiliesOf(unit);
         IReadOnlyList<WeaponShape>? family = families.Count == 0 ? null : families[dice.Next(families.Count)];
-        return new Kit(craft, family?[dice.Next(family.Count)], grip ?? unit.GripFor(State.Players[site.Owner].Faction, squad.Kit), blessing);
+        return better with { Weapon = family?[dice.Next(family.Count)], Grip = grip ?? unit.GripFor(State.Players[site.Owner].Faction, squad.Kit) };
     }
 }

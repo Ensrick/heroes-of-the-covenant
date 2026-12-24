@@ -90,7 +90,7 @@ internal static class BuildingText
             (building.Pays, $"+{EffectText.Amounts(building.IncomePerWorker, building.YieldsPerWorker)} per turn from everyone who works in this district"),
             (building.Pays && IsFirst(campaign, town, building), $"Work for up to {campaign.PlaceOf(town).Workplaces} followers"),
             (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher{where}"),
-            (building.Craft > 0, $"Its smiths equip squads that stand here, up to +{CraftWith(campaign, building)}{(campaign.Content.Rules.Equipment.Step is { } step ? $". Every + is {EffectText.Describe(step)}" : string.Empty)}"),
+            (building.Craft > 0, $"Its smiths equip squads that stand here, up to +{CraftWith(campaign, building)}{(campaign.Content.Rules.Equipment.EveryStep is { } step ? $". Every + is {EffectText.Describe(step)}" : string.Empty)}"),
             (building.Blessing > 0, BlessingText.About(campaign, campaign.State.Players[town.Owner].Faction, building)),
             (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),

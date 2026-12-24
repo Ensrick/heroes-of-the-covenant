@@ -18,11 +18,34 @@ public sealed partial record GameContent
     public IReadOnlyList<SquadChange> KitChangesOf(UnitDef unit, FactionDef? owner, Kit? kit = null) =>
     [
         .. unit.GripFor(owner, kit) == Grip.Shield && Rules.Equipment.Shield is { } shield ? (SquadChange[])[shield] : [],
-        .. CraftOf(kit),
+        .. CraftOf(unit, kit),
     ];
 
-    /// <summary>What a kit changes in battle because it is better made, one step after the other.</summary>
-    public IEnumerable<SquadChange> CraftOf(Kit? kit) => kit is not null && Rules.Equipment.Step is { } step ? Enumerable.Repeat(step, kit.Craft) : [];
+    /// <summary>What a kit changes in battle for somebody who uses all of it because it is better made, one step after the other.</summary>
+    public IEnumerable<SquadChange> CraftOf(Kit? kit) => CraftOf(kit, Kit.Kinds);
+
+    /// <summary>The same for a squad, which only gets something out of what it uses.</summary>
+    public IEnumerable<SquadChange> CraftOf(UnitDef unit, Kit? kit) => CraftOf(kit, [.. Kit.Kinds.Where(kind => Uses(unit, kind))]);
+
+    /// <summary>Every step is one change, for all kinds together that have it. So there are as many of them as the best of the things has steps.</summary>
+    private IEnumerable<SquadChange> CraftOf(Kit? kit, IReadOnlyCollection<GearKind> kinds) => kit is null || Rules.Equipment.Steps is not { } steps ? []
+        : Enumerable.Range(1, kinds.Select(kit.StepsOf).DefaultIfEmpty().Max()).Select(step =>
+            SquadChange.Sum(kinds.Where(kind => kit.StepsOf(kind) >= step).Select(kind => steps.Of(kind)?.Change).OfType<SquadChange>()));
+
+    /// <summary>
+    /// Whether a squad has any use for better things of a kind. Whoever carries weapons has armour as well, but only those who shoot
+    /// or throw something need anything for that.
+    /// </summary>
+    public static bool Uses(UnitDef unit, GearKind kind) => unit.Arms is not null && (kind is GearKind.Weapon or GearKind.Armour || unit.Ranged is not null);
+
+    /// <summary>How well those things are made that a squad carries and has any use for, kind by kind.</summary>
+    /// <param name="kit">What it carries instead of the usual things, or null.</param>
+    /// <returns>Nothing for whoever takes no such things.</returns>
+    public static IReadOnlyList<(GearKind Kind, int Steps)> NumbersOf(UnitDef unit, Kit? kit) =>
+        [.. Kit.Kinds.Where(kind => Uses(unit, kind)).Select(kind => (kind, kit?.StepsOf(kind) ?? 0))];
+
+    /// <summary>How well the best of them are made. That is what one sees of a squad.</summary>
+    public static int BestOf(UnitDef unit, Kit? kit) => NumbersOf(unit, kit).Select(number => number.Steps).DefaultIfEmpty().Max();
 
     /// <summary>
     /// What the consecrated weapons of a squad add to its blows, shots and throws, as a share of their damage in basis points,
@@ -70,14 +93,22 @@ public sealed partial record GameContent
             : [];
 
     /// <summary>
-    /// What a squad carries once it has put on a set. The better of both counts, for craft and for consecration alike. Its weapons
-    /// and its way to fight only change if the set is better made than what it has.
+    /// What a squad carries once it has put on a set. The better of both counts, for every kind of things and for consecration alike.
+    /// Its weapons and its way to fight only change if the weapons of the set are better made than its own.
     /// </summary>
     /// <param name="now">What it carries until then instead of the usual things, or null.</param>
     /// <returns>Null for whoever takes no such things.</returns>
-    public Kit? PutOn(Kit? now, Kit set, UnitDef unit) =>
-        Fit(set, unit) is not { } fitting ? null
-            : (fitting.Craft > (now?.Craft ?? 0) ? fitting : now ?? new Kit(0)) with { Blessing = Math.Max(now?.Blessing ?? 0, set.Blessing) };
+    public Kit? PutOn(Kit? now, Kit set, UnitDef unit)
+    {
+        if (Fit(set, unit) is not { } fitting)
+        {
+            return null;
+        }
+
+        now ??= new Kit(0);
+        Kit worn = fitting.StepsOf(GearKind.Weapon) > now.StepsOf(GearKind.Weapon) ? now with { Weapon = fitting.Weapon, Grip = fitting.Grip } : now;
+        return worn.AtLeast(fitting) with { Blessing = Math.Max(now.Blessing, set.Blessing) };
+    }
 
     /// <summary>
     /// What a set becomes in the hands of a squad. It is always as well made. Whoever chooses between a shield and both hands gets
@@ -91,7 +122,7 @@ public sealed partial record GameContent
         {
             null => null,
             { Hands: true } arms => set with { Weapon = set.Weapon is { } weapon ? InTheHandsOf(arms, weapon) : null },
-            _ => new Kit(set.Craft, Blessing: set.Blessing),
+            _ => set with { Weapon = null, Grip = null },
         };
 
         WeaponShape? InTheHandsOf(ArmsDef arms, WeaponShape weapon) =>

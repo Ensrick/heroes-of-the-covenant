@@ -104,7 +104,7 @@ public sealed class SmithTests : IDisposable
         CommandResult result = campaign.Execute(new ForgeKit("home", riders.Id, Grip.BothHands));
         Assert.Equal(new KitImproved(0, "home", riders.Id, new Kit(2)), Assert.Single(result.Events));
         Assert.NotEqual(hash, campaign.State.Hash());
-        Assert.Equal(before.Armour + (2 * Content.Rules.Equipment.Step!.Armour), InBattle().Armour);
+        Assert.Equal(before.Armour + (2 * Content.Rules.Equipment.EveryStep!.Armour), InBattle().Armour);
 
         // They defend the place, but nobody can lead them away before the next turn. The captain can still go alone.
         GridPoint next = new(8, 4);

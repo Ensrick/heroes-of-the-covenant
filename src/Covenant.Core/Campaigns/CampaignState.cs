@@ -191,6 +191,14 @@ public sealed class CampaignState
         hash.Add((int?)kit?.Weapon ?? -1);
         hash.Add((int?)kit?.Grip ?? -1);
         hash.Add(kit?.Blessing ?? 0);
+
+        // Only for kits that are not equally well made everywhere, so that all others have the same state as before there were kinds.
+        if (kit is { Armour: not null } or { Bow: not null } or { Arrows: not null })
+        {
+            hash.Add(kit.StepsOf(GearKind.Armour));
+            hash.Add(kit.StepsOf(GearKind.Bow));
+            hash.Add(kit.StepsOf(GearKind.Arrows));
+        }
     }
 
     private static void AddArmy(StateHash hash, Army army)

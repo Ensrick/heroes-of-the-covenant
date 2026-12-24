@@ -74,7 +74,7 @@ public sealed record PathDef(string From, string To);
 /// <param name="Mana">Mana for everyone in the realm who has any.</param>
 /// <param name="Craft">
 /// How many steps better its smiths make weapons and armour for squads that stand at this very place, on top of what the other
-/// buildings there add. See <see cref="EquipmentRules.Step"/>.
+/// buildings there add. See <see cref="EquipmentRules.Steps"/>.
 /// </param>
 /// <param name="Blessing">How many steps more it consecrates weapons and armour, in the same way. See <see cref="EquipmentRules.Blessing"/>.</param>
 /// <param name="Asks">What has to stand before it begins, besides what it extends and the main building of its district. All of it. Null if there is nothing.</param>

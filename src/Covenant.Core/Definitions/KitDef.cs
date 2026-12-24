@@ -59,21 +59,65 @@ public static class WeaponShapes
 /// Weapons and armour for a whole squad that are better made than usual, as somebody finds them or as a squad carries them. A
 /// squad without a kit of its own has plain things, those that its race, its faction and its culture give to everybody.
 /// </summary>
-/// <param name="Craft">How well they are made: the number of steps above plain things.</param>
+/// <param name="Craft">
+/// How well the weapons for fighting hand to hand are made: the number of steps above plain things. The same goes for every other
+/// kind of which nothing else is said, so most kits need only this number. <see cref="StepsOf"/> says it for all of them.
+/// </param>
 /// <param name="Weapon">What they fight with hand to hand. Null if that is what they always have.</param>
 /// <param name="Grip">Whether there are shields. Null for those who have no choice.</param>
 /// <param name="Blessing">How often they are consecrated, whoever has made them. The elements are those of the faith of whoever carries them.</param>
-public sealed record Kit(int Craft, WeaponShape? Weapon = null, Grip? Grip = null, int Blessing = 0);
+/// <param name="Armour">How well the armour is made, if that is not as well as the weapons.</param>
+/// <param name="Bow">The same for what they shoot or throw with.</param>
+/// <param name="Arrows">The same for what they shoot or throw.</param>
+public sealed record Kit(
+    int Craft, WeaponShape? Weapon = null, Grip? Grip = null, int Blessing = 0, int? Armour = null, int? Bow = null, int? Arrows = null)
+{
+    /// <summary>All kinds of things, always in the same order.</summary>
+    public static IReadOnlyList<GearKind> Kinds { get; } = Enum.GetValues<GearKind>();
+
+    /// <summary>How well things of one kind are made: the number of steps above plain ones.</summary>
+    public int StepsOf(GearKind kind) => kind switch
+    {
+        GearKind.Weapon => Craft,
+        GearKind.Armour => Armour ?? Craft,
+        GearKind.Bow => Bow ?? Craft,
+        _ => Arrows ?? Craft,
+    };
+
+    /// <summary>
+    /// The same kit with things of one kind that are made as well as this. Nobody else may change <see cref="Craft"/>, because every
+    /// kind of which nothing is said would change with it.
+    /// </summary>
+    public Kit With(GearKind kind, int steps)
+    {
+        return this with { Craft = After(GearKind.Weapon), Armour = Own(GearKind.Armour), Bow = Own(GearKind.Bow), Arrows = Own(GearKind.Arrows) };
+
+        int After(GearKind other) => other == kind ? steps : StepsOf(other);
+
+        // A number that says nothing new is left out, so that kits that are the same look the same.
+        int? Own(GearKind other) => After(other) == After(GearKind.Weapon) ? null : After(other);
+    }
+
+    /// <summary>The same kit with the better things of both, kind by kind. What the weapons are does not change.</summary>
+    public Kit AtLeast(Kit other) => Kinds.Aggregate(this, (kit, kind) => kit.With(kind, Math.Max(kit.StepsOf(kind), other.StepsOf(kind))));
+}
 
 /// <summary>What the things that squads carry change in battle.</summary>
 /// <param name="Shield">What a shield changes about those who could fight with both hands instead. Null if it changes nothing.</param>
-/// <param name="Step">What every step of better made weapons and armour changes. Null if there are none.</param>
+/// <param name="Steps">What every step of better made things changes, kind by kind. Null if there are none.</param>
 /// <param name="Best">The most steps that there are, of craft and of consecration.</param>
 /// <param name="Sets">What the creatures of lairs guard, for every tier of danger where they guard any. Null for nowhere.</param>
 /// <param name="StepPrice">What smiths ask for one step, as a share of the price of the squad at its level, in basis points.</param>
 /// <param name="Blessing">What a temple does for weapons and armour. Null if nothing can be consecrated.</param>
 public sealed record EquipmentRules(
-    SquadChange? Shield = null, SquadChange? Step = null, int Best = 0, IReadOnlyList<SetDef>? Sets = null, int StepPrice = 1000, BlessingDef? Blessing = null);
+    SquadChange? Shield = null, GearSteps? Steps = null, int Best = 0, IReadOnlyList<SetDef>? Sets = null, int StepPrice = 1000, BlessingDef? Blessing = null)
+{
+    /// <summary>
+    /// What one step of all kinds changes together, or null if there are none. Its name is not a word that the rules knew before
+    /// there were kinds. Otherwise a pack that still uses that word would be read without an error, and lose its better things.
+    /// </summary>
+    public SquadChange? EveryStep => Steps is null ? null : SquadChange.Sum(Kit.Kinds.Select(kind => Steps.Of(kind)?.Change).OfType<SquadChange>());
+}
 
 /// <summary>What every step of consecration changes about the weapons and the armour of a squad, and what it costs.</summary>
 /// <param name="Attack">

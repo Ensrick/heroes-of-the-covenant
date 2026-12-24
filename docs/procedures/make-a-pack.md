@@ -117,7 +117,10 @@ strongest creature there. Without `captives`, or for a tier that is not in it, n
 
 ```json
 "equipment": {
-  "step": { "attack": 500, "armour": 5 },
+  "steps": {
+    "weapon": { "change": { "attack": 500 } },
+    "armour": { "change": { "armour": 5 } }
+  },
   "best": 3,
   "stepPrice": 1000,
   "blessing": { "attack": 200, "resistance": 500, "worth": 130, "price": 300, "odds": 2500 },
@@ -125,8 +128,10 @@ strongest creature there. Without `captives`, or for a tier that is not in it, n
 }
 ```
 
-`step` is what +1 changes about a squad, with the [same numbers as for customs](#what-cultures-and-races-change), and +2
-is twice that. `best` is the highest step there is. `stepPrice` is what smiths ask for one step, in basis points of what
+`steps` is what +1 changes about a squad, with the [same numbers as for customs](#what-cultures-and-races-change), and +2
+is twice that. Each kind of things has its own: `weapon` is what somebody fights with hand to hand, `armour` what protects
+them, `bow` whatever they shoot or throw with, and `arrows` what they shoot or throw. A kind that is left out is never any
+better. `best` is the highest step there is. `stepPrice` is what smiths ask for one step, in basis points of what
 the squad is worth. Smiths work wherever a building has `craft` in its record in `buildings.json`: how many steps better
 they work with it than without. `"craft": 1` in a smithy and in what extends it makes +1 and then +2. `sets` says for
 each tier of danger how often a lair holds a set for a whole squad, in basis points, and how good it is. Without `sets`,
