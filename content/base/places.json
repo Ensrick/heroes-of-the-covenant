@@ -25,8 +25,7 @@
     "home": [
       "base:light-infantry", "base:archer", "base:light-infantry", "base:archer", "base:light-infantry",
       "base:heavy-infantry", "base:archer", "base:light-infantry", "base:armoured-archer", "base:archer",
-      "base:light-infantry", "base:archer", "base:light-infantry", "base:heavy-infantry", "base:archer",
-      "base:light-infantry", "base:armoured-archer"
+      "base:light-infantry", "base:archer"
     ],
     "garrison": [
       {
@@ -71,8 +70,7 @@
     "guards": [],
     "home": [
       "base:light-infantry", "base:archer", "base:light-infantry", "base:archer", "base:light-infantry",
-      "base:heavy-infantry", "base:archer", "base:light-infantry", "base:archer", "base:light-infantry",
-      "base:armoured-archer", "base:archer", "base:light-infantry", "base:heavy-infantry"
+      "base:heavy-infantry", "base:archer", "base:light-infantry", "base:archer", "base:light-infantry"
     ],
     "garrison": [
       {

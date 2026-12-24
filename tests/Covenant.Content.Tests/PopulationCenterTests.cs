@@ -47,8 +47,8 @@ public class PopulationCenterTests
         Assert.All(villages.Where(village => village.Grows is not null), village =>
         {
             int town = Share(Content.Places[village.Grows!.Into]);
-            Assert.InRange(town, 170, 210);
-            Assert.InRange(Share(capital), town * 11 / 10, 260);
+            Assert.InRange(town, 105, 135);
+            Assert.InRange(Share(capital), town * 11 / 10, 180);
         });
     }
 

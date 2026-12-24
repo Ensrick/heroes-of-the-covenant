@@ -101,13 +101,13 @@
     "ownOdds": 5000,
     "favouredLots": 3,
     "reserve": 3,
-    "squadsFirst": 16,
+    "squadsFirst": 10,
     "skillMarch": 2500,
     "skillHealing": 400,
     "skillSight": 500,
     "skillLoot": 30,
     "gearAfter": 8,
-    "fullArmy": 20,
+    "fullArmy": 14,
     "latePayback": 20
   },
   "difficulties": [
