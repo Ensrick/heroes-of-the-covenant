@@ -461,6 +461,47 @@ It says nothing about which troops beat which. It also leaves out shields, cultu
 to 5% better, and one of only elven infantry of the Norse 10%, while the computer attacks a rival when it is no more
 than 10% weaker, and guards only when it is 1.6 times as strong.
 
+### Where only some fight at once
+
+At a [place](battles.md#battlefields) most of a large army may have to wait. **Provisional**: for whoever decides whether
+to go there, an army counts for less then. If `S` is the strength of all its squads, and `F` that of an average part of
+them that has room, it counts for the root of `F x (2S - F)`: as long as somebody waits, `F` stays the same, so each side
+loses strength as fast as the other one has on the field. If everybody has room, that is `S` again.
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- fields 300 slots=4
+```
+
+lets armies drawn by lot fight at such a place, 300 pairs of them four times each. How often the side with more squads
+won when it was so strong, in percent of the other side, and how often the stronger one won at all:
+
+| Room for | What counts | 85 to 100% | 100 to 115% | 115 to 135% | the stronger wins |
+|---|---|---|---|---|---|
+| 4 | all squads in full | 10% | 49% | 81% | 89.5% |
+| 4 | **less for those who wait, as it is** | 19% | 69% | 97% | 92.2% |
+| 6 | all squads in full | 5% | 44% | 86% | 91.3% |
+| 6 | **less for those who wait, as it is** | 11% | 73% | 98% | 94.8% |
+| 10 | all squads in full | 7% | 54% | 85% | 89.9% |
+| 10 | **less for those who wait, as it is** | 19% | 73% | 99% | 93.1% |
+
+So with the plain sum the side with more squads looked up to 15% stronger in battles that were even. The same report says
+in which order an army fights best. Each fought against itself in an order drawn by lot, two to three times as many squads
+as have room, a quarter of them wounded, in 600 battles for each number:
+
+| Who stands first | wins with room for 4 | for 6 | for 10 |
+|---|---|---|---|
+| another order drawn by lot | 49% | 49% | 53% |
+| **the strongest, as computers do it** | 82% | 90% | 92% |
+| the strongest, but every fourth one an archer | 74% | 87% | 89% |
+| the weakest | 64% | 68% | 79% |
+| archers | 62% | 61% | 64% |
+| riders | 47% | 49% | 43% |
+| a champion with spells, against the same army with the champion in the middle | 65% | 71% | 67% |
+| the champion last | 22% | 24% | 28% |
+
+The order is worth much, so a player who arranges an army well can win where it looks weaker. In whole campaigns between
+computers none of this shows: whoever knew nothing of slots (`opponents 200 slots=99`) won 189 of 400 games and lost 191.
+
 ## How often captains are right
 
 ```
