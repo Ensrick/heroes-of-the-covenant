@@ -2841,22 +2841,22 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Click(EmptiestSpot(view), MouseButton.Right, withCtrl: true);
         Check(ours[^1].Order.Kind == OrderKind.Move && view.Answers == 1, "a right-click on the ground with Ctrl sends them there, and the ground answers");
 
-        // Somebody who still has a way to go, so that one sees it, and an enemy whom nobody covers. Where both sides have met already,
-        // the mouse marks whoever stands in front, also one of their own.
-        BattleSquad[] enemies = [.. view.Battle.Squads.Where(squad => squad.Side != view.Side && squad.IsActive)];
-        BattleSquad target = enemies.FirstOrDefault(squad => InSight(squad).Any()) ?? enemies[0];
+        // Ours may stand in front of an enemy by now, and then the mouse is on them. The attackers still have a way to go, so
+        // that one sees it.
+        BattleSquad target = view.Battle.Squads.First(squad => squad.Side != view.Side && squad.IsActive && Uncovered(squad) is not null);
         BattleSquad attackers = ours[..^1].MaxBy(squad => squad.Centre.SquaredDistanceTo(target.Centre))!;
         await Click(SpotOn(view, attackers));
         Check(!view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "nobody is marked while the mouse rests on an own squad");
-        await MoveMouse(InSight(target).Append(SpotOn(view, target)).First(), Vector2.One, 0);
+        await MoveMouse(Uncovered(target)!.Value, Vector2.One, 0);
         Check(view.Pointed == target && view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Cross,
-            $"the enemy under the mouse is marked while somebody could attack them: {target.Unit.Name} of side {target.Side}, not {view.Pointed?.Unit.Name} of side {view.Pointed?.Side}");
-        await Click(SpotOn(view, target), MouseButton.Right);
+            $"the enemy under the mouse is marked while somebody could attack them, not {view.Pointed?.Unit.Name ?? "nobody"} of side {view.Pointed?.Side}");
+        await Click(Uncovered(target)!.Value, MouseButton.Right);
         await MoveMouse(EmptiestSpot(view), Vector2.One, 0);
         Check(attackers.Order == SquadOrder.AttackSquad(target.Index) && view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "and they stay marked while somebody goes for them");
         await Photograph("orders");
 
-        IEnumerable<Vector2> InSight(BattleSquad squad) => squad.Figures.Where(figure => figure.IsAlive).Select(figure => view.SpotOn(figure, amongAll: true)).OfType<Vector2>();
+        Vector2? Uncovered(BattleSquad squad) =>
+            squad.Figures.Where(figure => figure.IsAlive).Select(figure => view.SpotOn(figure, forBothSides: true)).FirstOrDefault(spot => spot is not null);
     }
 
     /// <summary>The view can be moved and zoomed like that of the world, and one key shows everybody again.</summary>
