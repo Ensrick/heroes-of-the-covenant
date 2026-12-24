@@ -151,9 +151,9 @@ public sealed class DeedTests : IDisposable
     /// <summary>However rich a lair is, nobody can live from emptying one after the other.</summary>
     [Theory]
     [InlineData(91, 30)]
-    [InlineData(270, 90)]
-    [InlineData(304, 100)]
-    [InlineData(2000, 100)]
+    [InlineData(180, 60)]
+    [InlineData(190, 60)]
+    [InlineData(2000, 60)]
     public void Nobody_carries_more_than_so_much_out_of_a_lair(int loot, int gold)
     {
         Campaign campaign = Start(Lucky, new MapSite(Lair, "base:sunken-crypt", "Lair", 6, 5, loot, [new SquadSpec("base:bandit")]));
