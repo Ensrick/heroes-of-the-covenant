@@ -530,6 +530,7 @@ public partial class Main : Node
         _heard.Clear();
         _told.Clear();
         _restful.Clear();
+        _letGo.Clear();
         _isWatching = false;
         _arrival = null;
         _knowsTheEnd = false;

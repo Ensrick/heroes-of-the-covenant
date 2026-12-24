@@ -443,8 +443,11 @@ to what level.
 - A button beside the one of the smiths opens the window of the healers, on the map and in the town. One answer heals
   the army for a price, and there is a card for everyone who has fallen, whoever fell last first. After a battle in
   which a hero has fallen the window says which place can bring them back, or what to build for it. The list at the left
-  leads there as well, while they could heal an army that has lost a fifth of its health, or bring somebody back for the
-  gold that there is. Whoever has lost a hero and has no healers reads there what to build.
+  leads there as well, while they could heal an army that has lost a fifth of its health, or bring somebody back. If the
+  gold is missing, it says how much, unless the player has a goal of their own. Whoever has lost a hero and has no
+  healers reads there what to build, and in its explanation what all of it takes and what the healers will ask. A
+  right-click takes somebody out of the list whom the player does not want back. When the first healers stand, the news
+  name everybody who can come back.
 - The computer uses them too, see [The computer player](world.md#the-computer-player), and
   [Balance](balance.md#healers) has what they change.
 

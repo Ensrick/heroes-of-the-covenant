@@ -540,5 +540,5 @@ and maps carry their own format versions.
   they give an army at their place 30% of its health at once, for a tenth of what the wounds are worth. They also bring
   back every hero whom you have lost, with their level and skills, for the price of a new one and 100 gold for each level
   above the first. A lord comes back as a hero, whom you can promote if you have no lord. Whoever is healed or comes back
-  stays there until your next turn. After a battle the window says where to go with those who fell, and rivals use healers
-  too.
+  stays there until your next turn. After a battle the window says where to go with those who fell, the list at the left
+  says what is still missing to bring them back, and rivals use healers too.
