@@ -148,6 +148,9 @@ internal sealed partial class SmokeTest
         await Photograph($"{pictures}damaged-own");
         await Choose("Enter town");
         Check(Find<Label>(main.TownScreen).Any(label => label.IsVisibleInTree() && label.Text.StartsWith(DeedText.Damaged, StringComparison.Ordinal)), "the town itself says why nothing is built");
+        BuildingCard[] cards = [.. Find<Button>(main.TownScreen).OfType<BuildingCard>()];
+        Check(cards.Length > 0 && cards.All(card => card.TooltipText.Contains(DeedText.Damaged, StringComparison.Ordinal) != capital.Buildings.Exists(building => session.Content.Buildings[building].Name == card.Text)),
+            "every building says it, too, unless it stands");
         await Photograph($"{pictures}damaged-town");
         await Press(Key.Escape);
     }

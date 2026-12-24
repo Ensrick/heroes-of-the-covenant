@@ -108,7 +108,7 @@ public static class Appraiser
         {
             List<SquadSetup> theirs = Duels.Setups([champion with { Mana = 0 }, .. Draw(troops, 2 * Stake, Rng.ForPurpose(seed, "ability", number))]);
             List<SquadSetup> ours = [theirs[0] with { Abilities = abilities }, .. theirs.Skip(1)];
-            DuelResult result = Duels.Play(rules, ours, theirs, 2, seed + (ulong)number, (tick, happened) =>
+            DuelResult result = Duels.Play(rules, ours, theirs, 2, seed + (ulong)number, watch: (tick, happened) =>
             {
                 if (happened is AbilityUsed used)
                 {
