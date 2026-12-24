@@ -395,6 +395,7 @@ internal static class ContentChecks
 
     private static IEnumerable<string> CheckCulture(CultureDef culture, GameContent content) =>
     [
+        .. culture.Races.Count == 0 ? (string[])[$"{culture.Id}: 'races' needs a race, or nobody can be of this culture."] : [],
         .. culture.Races.Where(race => !content.Races.ContainsKey(race)).Select(race => $"{culture.Id}: unknown race '{race}'."),
         .. culture.Races.GroupBy(race => race).Where(group => group.Count() > 1).Select(group => $"{culture.Id}: the race '{group.Key}' is listed twice."),
         .. (culture.Customs ?? []).SelectMany(custom => CheckChange(culture.Id, "customs", custom.Change)),

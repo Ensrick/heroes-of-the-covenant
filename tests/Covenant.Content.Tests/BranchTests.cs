@@ -292,6 +292,29 @@ public sealed class BranchTests : IDisposable
         Assert.Contains($"cannot have the race '{Reed}'", Assert.ThrowsAny<Exception>(() => SaveFile.Load(file, content)).ToString(), StringComparison.Ordinal);
     }
 
+    /// <summary>A pack can change the size of its squads. Those of a game from before still fight, and nobody has more health than they can have.</summary>
+    [Fact]
+    public void A_running_game_goes_on_with_squads_of_another_size()
+    {
+        GameContent before = Marsh(only: MarshPack.Reedlings.Replace("\"figures\": 3,", "\"figures\": 6,", StringComparison.Ordinal));
+        MapFile map = CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:bandit")]));
+        FactionDef tide = map.Starts[0].Faction with { Name = "Tide", Faith = "base:fire-water", Races = [Reed, Reed, Dwarf] };
+        map = map with { Starts = [map.Starts[0] with { Faction = tide, Squads = [new SquadSpec(Heavy, 2), new SquadSpec("base:captain")] }, map.Starts[1]] };
+        string file = Path.Combine(_folder, "old.save.json");
+        SaveFile.Write(file, map, map.StartCampaign(before, 1, humanStart: 0).State);
+
+        GameContent content = Marsh();
+        Campaign campaign = SaveFile.Load(file, content).Campaign;
+        Army army = campaign.State.Armies[0];
+        Assert.Equal((6, 3), (army.Squads[0].FigureHealth.Count, content.Units[army.Squads[0].Unit].Figures));
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(8, 4))).IsDone);
+        Battle battle = campaign.CreatePendingBattle();
+        BattleAi.PlayOut(battle);
+        campaign.FinishPendingBattle(battle);
+        CampaignTests.PlayRound(campaign);
+        Assert.All(army.Squads, squad => Assert.InRange(squad.FigureHealth.Count, 1, UnitDef.MaximumFigures));
+    }
+
     [Fact]
     public void Traits_and_types_change_what_they_name_and_nothing_else()
     {
@@ -332,24 +355,24 @@ public sealed class BranchTests : IDisposable
         GameContent content = Marsh();
         UnitDef light = content.Units["marsh:reedfolk-light-infantry"];
         UnitDef great = content.Units["marsh:reedfolk-heavy-infantry"];
-        FactionDef pale = content.Factions["base:order"] with { Faith = "base:death-water", Races = [Reed, Reed, Reed] };
-        Assert.Equal(new PeopleWords("Pale Reedling", "They wait below the water."), content.PeopleOf(light, pale.Faith));
-        Assert.Equal(new PeopleWords("Pale Great Reedling", "They wait below the water."), content.PeopleOf(great, pale.Faith));
+        FactionDef steam = content.Factions["base:order"] with { Faith = "base:fire-water", Races = [Reed, Reed, Reed] };
+        Assert.Equal(new PeopleWords("Steam Reedling", "They live where the water boils."), content.PeopleOf(light, steam.Faith));
+        Assert.Equal(new PeopleWords("Steam Great Reedling", "They live where the water boils."), content.PeopleOf(great, steam.Faith));
         Assert.Equal(new PeopleWords("Reedling", "The oldest of them."), content.PeopleOf(light, Water));
-        Assert.Equal(new PeopleWords("Great Reedling", string.Empty), content.PeopleOf(great, "base:fire-water"));
+        Assert.Equal(new PeopleWords("Great Reedling", string.Empty), content.PeopleOf(great, "base:death-water"));
         Assert.Equal(new PeopleWords("Reedling", string.Empty), content.PeopleOf(light, faith: null));
-        Assert.All((string[])["base:light-infantry", "base:elf-light-infantry", "base:captain", "base:wolf"], unit => Assert.Null(content.PeopleOf(content.Units[unit], pale.Faith)));
+        Assert.All((string[])["base:light-infantry", "base:elf-light-infantry", "base:captain", "base:wolf"], unit => Assert.Null(content.PeopleOf(content.Units[unit], steam.Faith)));
 
         // The colours of the kind, of the race and of the hair that everybody has.
-        Assert.Equal(("b9b9a8", "1c1c1c"), Colours(content.LookOf(light, pale)));
-        Assert.Equal(("8aa37a", LookDef.UsualHair), Colours(content.LookOf(light, pale with { Faith = "base:fire-water" })));
+        Assert.Equal(("c9b08a", "3a5a3a"), Colours(content.LookOf(light, steam)));
+        Assert.Equal(("8aa37a", LookDef.UsualHair), Colours(content.LookOf(light, steam with { Faith = "base:death-water" })));
         Assert.Equal(("8aa37a", LookDef.UsualHair), Colours(content.LookOf(light, owner: null)));
 
         // The faith of a squad counts before that of its ruler, also for the captains of a faction.
-        Assert.Equal(("b9b9a8", "1c1c1c"), Colours(content.LookOf(light, pale with { Faith = "base:fire" }, faith: "base:death-water")));
-        Assert.Equal(("8aa37a", LookDef.UsualHair), Colours(content.LookOf(light, pale, faith: Water)));
-        Assert.Equal(("b9b9a8", "1c1c1c"), Colours(content.LookOf(content.Units["base:captain"], pale)));
-        Assert.Equal(content.LookOf(light, pale) with { Skin = "8aa37a", Hair = LookDef.UsualHair }, content.LookOf(light, pale with { Faith = Water }));
+        Assert.Equal(("c9b08a", "3a5a3a"), Colours(content.LookOf(light, steam with { Faith = "base:fire" }, faith: "base:fire-water")));
+        Assert.Equal(("8aa37a", LookDef.UsualHair), Colours(content.LookOf(light, steam, faith: Water)));
+        Assert.Equal(("c9b08a", "3a5a3a"), Colours(content.LookOf(content.Units["base:captain"], steam)));
+        Assert.Equal(content.LookOf(light, steam) with { Skin = "8aa37a", Hair = LookDef.UsualHair }, content.LookOf(light, steam with { Faith = Water }));
 
         static (string, string) Colours(LookDef look) => (look.Skin, look.Hair);
     }
@@ -436,10 +459,12 @@ public sealed class BranchTests : IDisposable
     [InlineData("\"speed\": 10500, \"size\"", "\"speed\": 20001, \"size\"", "speed is 20001, outside 5000 to 20000")]
     [InlineData("\"speed\": 10400", "\"speed\": 4999", "speed is 4999, outside 5000 to 20000")]
     [InlineData("\"skin\": \"8aa37a\"", "\"skin\": \"green\"", "color 'green' must be six hex digits")]
-    [InlineData("\"skin\": \"b9b9a8\"", "\"skin\": \"pale\"", "color 'pale' must be six hex digits")]
-    [InlineData("[\"base:water\", \"base:death\"]", "[\"base:water\"]", "every entry of kinds needs two elements")]
-    [InlineData("[\"base:water\", \"base:death\"]", "[\"base:water\", \"marsh:mud\"]", "kinds names an unknown element, 'marsh:mud'")]
-    [InlineData("[\"base:water\", \"base:death\"]", "[\"base:water\", \"base:water\"]", "kinds has base:water and base:water twice")]
+    [InlineData("\"skin\": \"c9b08a\"", "\"skin\": \"sandy\"", "color 'sandy' must be six hex digits")]
+    [InlineData("[\"base:water\", \"base:fire\"]", "[\"base:water\"]", "every entry of kinds needs two elements")]
+    [InlineData("[\"base:water\", \"base:fire\"]", "[\"base:water\", \"marsh:mud\"]", "kinds names an unknown element, 'marsh:mud'")]
+    [InlineData("[\"base:water\", \"base:fire\"]", "[\"base:water\", \"base:water\"]", "kinds has base:water and base:water twice")]
+    [InlineData("\"word\": \"Steam\"", "\"word\": \" \"", "kinds: word is empty")]
+    [InlineData("\"people\": \"Great Reedling\"", "\"people\": \"\"", "people is empty")]
     public void Mistakes_are_named(string right, string wrong, string expected)
     {
         Assert.Contains(right, MarshPack.Reedlings, StringComparison.Ordinal);
@@ -457,6 +482,10 @@ public sealed class BranchTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "cultures.json"), """[{ "id": "marsh:reed-folk", "name": "Reed Folk", "races": ["base:elf", "marsh:reedfolk"] }]""");
         error = Assert.Throws<ContentException>(() => Marsh());
         Assert.Equal([$"marsh:reed-folk: '{Reed}' stands in for another race, so no culture lists it."], error.Problems);
+
+        File.WriteAllText(Path.Combine(_folder, "cultures.json"), """[{ "id": "marsh:nobody", "name": "Nobody", "races": [] }]""");
+        error = Assert.Throws<ContentException>(() => Marsh());
+        Assert.Equal(["marsh:nobody: 'races' needs a race, or nobody can be of this culture."], error.Problems);
     }
 
     /// <param name="faith">Of a ready-made faction that a pack could bring.</param>
