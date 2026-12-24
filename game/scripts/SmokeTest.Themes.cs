@@ -225,21 +225,21 @@ internal sealed partial class SmokeTest
     /// <summary>The explanation of whoever can join ends with a line about them, and the message says it once they have come.</summary>
     private async Task ReadOfRecruits(string pictures)
     {
-        (GameSession session, Army _) = await BeginWithBands();
-        CampaignState state = session.Truth.State;
-        Site capital = session.HumanPlaces.First();
-        Arrange(session, () => state.Players[session.HumanPlayer].Gold += 2000);
-        IReadOnlyList<UnitDef> troops = session.View.RecruitableTroops(capital);
-        foreach (UnitDef unit in (UnitDef[])[troops.First(unit => unit.Role == UnitRole.Infantry), troops.First(unit => unit.Role == UnitRole.Champion)])
+        // Only one can join in a turn.
+        foreach (UnitRole role in (UnitRole[])[UnitRole.Infantry, UnitRole.Champion])
         {
+            GameSession game = (await BeginWithBands()).Session;
+            Site capital = game.HumanPlaces.First();
+            Arrange(game, () => game.Truth.State.Players[game.HumanPlayer].Gold += 2000);
+            UnitDef unit = game.View.RecruitableTroops(capital).First(troop => troop.Role == role);
             await LookAt(capital);
             await Choose("Recruit");
             await RestMouseOn(ButtonNamed(unit.Name));
-            string line = Themes.ForRecruit(session.Content, unit, session.View.PeopleOf(capital), state.Players[session.HumanPlayer].Faction, capital.Id);
+            string line = Themes.ForRecruit(game.Content, unit, game.View.PeopleOf(capital), game.Truth.State.Players[game.HumanPlayer].Faction, capital.Id);
             string hint = ButtonNamed(unit.Name).TooltipText;
             Check(line.Length > 0 && hint.EndsWith($"\n\n{line}", StringComparison.Ordinal) != main.Dialog.IsCrowded, $"the explanation of {unit.Name} ends with a line about them if there is room for it, not \"{hint}\"");
             CheckTheExplanationShows();
-            string who = unit.Role.ToString().ToLowerInvariant();
+            string who = role.ToString().ToLowerInvariant();
             await Photograph($"{pictures}words-recruit-{who}");
             await Choose(unit.Name);
             Check(main.Message.StartsWith($"New at {capital.Name}: {unit.Name}.", StringComparison.Ordinal) && main.Message.EndsWith($" {line}", StringComparison.Ordinal), $"the message says it when they join, not \"{main.Message}\"");
@@ -248,7 +248,8 @@ internal sealed partial class SmokeTest
         }
 
         // Troops who come by an event are no recruits, but they have words, too.
-        Army ours = session.HumanArmies.First();
+        (GameSession session, Army ours) = await BeginWithBands();
+        CampaignState state = session.Truth.State;
         string[] friends = ["base:bandit", "base:goblin"];
         state.Events.Add(new MapEvent("test:friends", "Friends", ours.Position.X, ours.Position.Y, new EventCause(Turn: state.Turn + 1), new EventEffect("Somebody waits for you.", Troops: [.. friends.Select(unit => new SquadSpec(unit))])));
         await Press(Key.Enter);
