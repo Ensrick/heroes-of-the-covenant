@@ -261,12 +261,14 @@ public partial class BattleView : Node2D
         if (Array.Exists(_actors, actor => actor.Sprite is not null))
         {
             _sprites = new BattleSprites(RoomForSheets);
-            _sprites.Prepare([.. SpritePlayers]);
+            foreach (SpritePlayer sprite in SpritePlayers)
+            {
+                _sprites.Prepare(sprite);
+            }
         }
 
         _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell))];
         _places = [.. battle.Figures.Select(figure => BattleActor.TileOf(figure.Position))];
-        _seen = new Appearance?[_actors.Length];
         _crowd = new Crowd(
             [.. _actors.Select(actor => actor.Squad.Side)], [.. _actors.Select(actor => (float)actor.Squad.Unit.Radius / BattlePoint.Tile)],
             _places, [.. _rocks.Select(rock => new Vector2(rock.X + 0.5f, rock.Y + 0.5f))], new Vector2(battle.Arena.Width, battle.Arena.Height));
@@ -723,6 +725,7 @@ public partial class BattleView : Node2D
     private void DrawField()
     {
         _brush.Clear();
+        Array.Resize(ref _seen, _actors.Length);
         Array.Clear(_seen);
         _model.Outline = Math.Clamp(1 / _zoom, 0.7f, 1.8f);
         _effects.Pixel = 1 / _zoom;

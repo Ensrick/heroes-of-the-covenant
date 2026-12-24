@@ -23,12 +23,12 @@ internal sealed class BodyPictures : IDisposable
     private int _missing;
 
     /// <summary>Whether all of them are there.</summary>
-    public bool IsReady => _missing == 0;
+    public bool IsReady => _wanted.Count == 0 && _missing == 0;
 
     /// <summary>How much memory they take, in bytes.</summary>
     public long Size { get; private set; }
 
-    /// <summary>Asks for the frame of a sheet. It gets cut after <see cref="Begin"/>.</summary>
+    /// <summary>Asks for the frame of a sheet. The next <see cref="Update"/> begins to cut it.</summary>
     public void Add(SpriteSheet sheet, int frame)
     {
         if (_pictures.TryAdd((sheet.File, frame), null))
@@ -37,32 +37,17 @@ internal sealed class BodyPictures : IDisposable
         }
     }
 
-    /// <summary>Cuts all of them in the background, one after the other, so that whatever the battle shows first does not have to wait for them.</summary>
-    public void Begin()
-    {
-        (SpriteSheet Sheet, int Frame)[] wanted = [.. _wanted];
-        _missing = wanted.Length;
-        _cutting = Task.Run(() =>
-        {
-            foreach ((SpriteSheet sheet, int frame) in wanted)
-            {
-                if (_isOver)
-                {
-                    return;
-                }
-
-                using Image? whole = SpriteStore.Read(sheet.File);
-                _cut.Enqueue(((sheet.File, frame), whole is null ? null : SheetPress.Cut(whole, SheetPress.PlaceOf(sheet, frame))));
-            }
-        });
-    }
-
     /// <summary>The picture, or null while it is not there, and for a file that is broken.</summary>
     public Texture2D? Find(SpriteSheet sheet, int frame) => _pictures.GetValueOrDefault((sheet.File, frame));
 
     /// <summary>Has to be called for every picture of the battle.</summary>
     public void Update()
     {
+        if (_wanted.Count > 0)
+        {
+            Begin();
+        }
+
         for (int count = 0; count < AtOnce && _cut.TryDequeue(out ((string File, int Frame) Key, Image? Picture) done); count++)
         {
             _missing--;
@@ -91,5 +76,31 @@ internal sealed class BodyPictures : IDisposable
         }
 
         _pictures.Clear();
+    }
+
+    /// <summary>
+    /// Cuts what somebody has asked for since the last time, in the background and one after the other, so that whatever the battle
+    /// shows first does not have to wait for them. Whoever joins the battle later comes after all others.
+    /// </summary>
+    private void Begin()
+    {
+        (SpriteSheet Sheet, int Frame)[] wanted = [.. _wanted];
+        _wanted.Clear();
+        _missing += wanted.Length;
+        Task before = _cutting;
+        _cutting = Task.Run(() =>
+        {
+            before.Wait();
+            foreach ((SpriteSheet sheet, int frame) in wanted)
+            {
+                if (_isOver)
+                {
+                    return;
+                }
+
+                using Image? whole = SpriteStore.Read(sheet.File);
+                _cut.Enqueue(((sheet.File, frame), whole is null ? null : SheetPress.Cut(whole, SheetPress.PlaceOf(sheet, frame))));
+            }
+        });
     }
 }

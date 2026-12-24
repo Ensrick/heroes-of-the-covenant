@@ -58,15 +58,13 @@ internal sealed class BattleSprites : IDisposable
     /// <summary>Whether the pictures of everybody who can die are there, from every side.</summary>
     public bool HasBodies => _bodies.IsReady;
 
-    /// <summary>Everybody who may show in a battle.</summary>
-    public void Prepare(IReadOnlyCollection<SpritePlayer> players)
+    /// <summary>
+    /// Begins to load what somebody needs first: how they stand, go and strike, seen from where they look and close to it. How they
+    /// lie when they have died comes from every side, and stays.
+    /// </summary>
+    public void Prepare(SpritePlayer player)
     {
-        foreach (SpritePlayer player in players)
-        {
-            Prepare(player);
-        }
-
-        foreach (SpriteMotion death in players.Select(player => player.Sprites).Distinct().SelectMany(sprites => sprites.Motions).Where(motion => motion.Action == SpriteAction.Die))
+        foreach (SpriteMotion death in player.Sprites.Motions.Where(motion => motion.Action == SpriteAction.Die))
         {
             foreach (SpriteSheet sheet in death.Views)
             {
@@ -74,12 +72,6 @@ internal sealed class BattleSprites : IDisposable
             }
         }
 
-        _bodies.Begin();
-    }
-
-    /// <summary>Begins to load what somebody needs first: how they stand, go and strike, seen from where they look and close to it.</summary>
-    private void Prepare(SpritePlayer player)
-    {
         foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run))
         {
             for (int aside = -1; aside <= 1; aside++)
