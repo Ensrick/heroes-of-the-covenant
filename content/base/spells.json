@@ -23,7 +23,7 @@
     "range": 8000,
     "target": "foe",
     "durationMs": 25000,
-    "change": { "speed": -8000, "armour": -30 }
+    "change": { "speed": -8000, "armour": -36 }
   },
   {
     "id": "base:shelter",
@@ -505,7 +505,7 @@
     "range": 8000,
     "target": "friend",
     "durationMs": 15000,
-    "change": { "attack": 7000 }
+    "change": { "attack": 6500 }
   },
   {
     "id": "base:fire-burst",
