@@ -11,6 +11,9 @@ public partial class Main
 
     /// <summary>The list speaks of an army that has lost at least one of so many parts of its worth. For a few scratches nobody has to stay.</summary>
     private const int WorthATurn = 5;
+
+    /// <summary>Ids of the champions who have fallen and whom the player does not want to hear of any more. Healers can still bring them back.</summary>
+    private readonly HashSet<int> _letGo = [];
     private Button _healers = null!;
 
     /// <summary>One answer heals the army that stands there, and a card for every champion who has fallen brings them back.</summary>
@@ -32,8 +35,7 @@ public partial class Main
         string title = $"Healers: {place.Name}";
         if (offer.Refusal is not null || offer.Price > human.Gold)
         {
-            string tooDear = offer.Refusal is null ? $"\nTo heal them costs {EffectText.Gold(offer.Price)} gold." : string.Empty;
-            _dialog.Ask(title, HealerText.Introduce(campaign, place) + tooDear, Nothing, columns, back);
+            _dialog.Ask(title, HealerText.Introduce(campaign, place), Nothing, columns, back);
             return;
         }
 
@@ -79,45 +81,86 @@ public partial class Main
         SeeWhatHappened();
     }
 
-    /// <summary>One line in the list at the left while healers could heal an army or bring somebody back for the gold that the player has.</summary>
+    /// <summary>
+    /// The lines in the list at the left while healers could heal an army, or bring somebody back. If the gold is missing for that, it
+    /// says how much, unless the player has a goal of their own and saves for that.
+    /// </summary>
     private IEnumerable<TurnRow> Healers()
     {
         PlayerView view = _session.View;
-        Player human = view.State.Players[_session.HumanPlayer];
-        IReadOnlyList<Site> places = view.HealersOf(_session.HumanPlayer);
-        foreach (Site site in places.Where(IsWorthATurn))
+        int gold = view.State.Players[_session.HumanPlayer].Gold;
+        foreach (Site site in view.HealersOf(_session.HumanPlayer).Where(IsWorthATurn))
         {
-            int price = view.HealingOfferAt(site).Price;
-            yield return Row(site, $"Heal: {site.Name}", $"For {EffectText.Gold(price)} gold", "The healers there can give your army some of its health at once. It stays there for the rest of the turn.");
+            yield return new TurnRow(
+                TurnRowKind.Order, $"Heal: {site.Name}", "The healers there can give your army some of its health at once. It stays there for the rest of the turn.", () => ShowHealers(site))
+            {
+                Detail = $"For {EffectText.Gold(view.HealingOfferAt(site).Price)} gold",
+            };
         }
 
-        if (places.Count > 0 && human.Fallen.Where(fallen => view.PriceOfReturn(fallen.Hero) <= human.Gold).MaxBy(fallen => fallen.Hero.Level) is { } hero)
+        if (HeroToBringBack() is { } hero && (hero.Kind == TurnRowKind.Order || Goal is null))
         {
-            yield return Row(
-                places[0], $"Bring back: {_session.Content.Units[hero.Hero.Unit].Name}", $"Level {hero.Hero.Level}, for {EffectText.Gold(view.PriceOfReturn(hero.Hero))} gold",
-                $"Healers at {places[0].Name} can bring back champions who have fallen. It can wait as long as you like.");
+            yield return hero;
         }
 
         bool IsWorthATurn(Site site)
         {
             HealingOffer offer = view.HealingOfferAt(site);
             int whole = offer.Squads.Sum(view.WorthOf);
-            return offer.Refusal is null && offer.Price <= human.Gold && WorthATurn * (whole - view.WorthLeftOf(offer.Squads)) >= view.ArmyFor(site)!.Squads.Sum(view.WorthOf);
+            return offer.Refusal is null && offer.Price <= gold && WorthATurn * (whole - view.WorthLeftOf(offer.Squads)) >= view.ArmyFor(site)!.Squads.Sum(view.WorthOf);
+        }
+    }
+
+    private void ShowHealers(Site place)
+    {
+        ShowPlace(place);
+        AskHealers();
+    }
+
+    /// <summary>
+    /// The line for somebody whom healers of the player can bring back: the best of those for whom there is the gold, or how much is
+    /// missing for the best of all. Null without healers, or if nobody has fallen whom the player wants to hear of.
+    /// </summary>
+    private TurnRow? HeroToBringBack()
+    {
+        PlayerView view = _session.View;
+        if (view.HealersOf(_session.HumanPlayer) is not [{ } place, ..] || Missed() is not [{ } best, ..] missed)
+        {
+            return null;
         }
 
-        TurnRow Row(Site site, string text, string detail, string hint) => new(
-            TurnRowKind.Order,
-            text,
-            hint,
-            () =>
-            {
-                ShowPlace(site);
-                AskHealers();
-            })
-        {
-            Detail = detail,
-        };
+        int gold = view.State.Players[_session.HumanPlayer].Gold;
+        FallenHero hero = missed.FirstOrDefault(fallen => view.PriceOfReturn(fallen.Hero) <= gold) ?? best;
+        int price = view.PriceOfReturn(hero.Hero);
+        return RowFor(
+            hero,
+            price <= gold ? TurnRowKind.Order : TurnRowKind.Goal,
+            price <= gold ? $"Level {hero.Hero.Level}, for {EffectText.Gold(price)} gold" : $"{EffectText.Gold(price - gold)} gold missing",
+            $"{AskedFor(hero, $"the healers at {place.Name}")} It can wait as long as you like.",
+            () => ShowHealers(place));
     }
+
+    /// <summary>Those who have fallen and whom the player wants to hear of, the best first, and of two who are equal the one who fell first.</summary>
+    private IReadOnlyList<FallenHero> Missed() =>
+        [.. _session.View.State.Players[_session.HumanPlayer].Fallen.Where(fallen => !_letGo.Contains(fallen.Hero.Id)).OrderByDescending(fallen => fallen.Hero.Level)];
+
+    /// <summary>What it costs to have somebody back, as a whole sentence.</summary>
+    private string AskedFor(FallenHero hero, string who) =>
+        $"For the {_session.Content.Units[hero.Hero.Unit].Name}, level {hero.Hero.Level}, {who} ask {EffectText.Gold(_session.View.PriceOfReturn(hero.Hero))} gold.";
+
+    private TurnRow RowFor(FallenHero hero, TurnRowKind kind, string detail, string hint, Action pressed) => new(
+        kind,
+        $"Bring back: {_session.Content.Units[hero.Hero.Unit].Name}",
+        hint,
+        pressed,
+        () =>
+        {
+            _letGo.Add(hero.Hero.Id);
+            RefreshTurnList();
+        })
+    {
+        Detail = detail,
+    };
 
     /// <summary>For the plate where an army has come to a place of the player. Empty if healers there can do nothing for it.</summary>
     private string AboutHealers(Site place)
@@ -138,26 +181,23 @@ public partial class Main
     private IEnumerable<TurnRow> HealersToCome()
     {
         PlayerView view = _session.View;
-        if (Goal is not null || view.HealersOf(_session.HumanPlayer).Count > 0
-            || view.State.Players[_session.HumanPlayer].Fallen.MaxBy(fallen => fallen.Hero.Level) is not { } hero || HealerText.TownFor(_session) is not { } way)
+        if (Goal is not null || view.HealersOf(_session.HumanPlayer).Count > 0 || Missed() is not [{ } hero, ..] || HealerText.TownFor(_session) is not { } way)
         {
             yield break;
         }
 
         (Site town, BuildingDef building) = way;
         BuildingDef next = WayText.Next(view, town, building);
-        yield return new TurnRow(
+        yield return RowFor(
+            hero,
             TurnRowKind.Goal,
-            $"Bring back: {_session.Content.Units[hero.Hero.Unit].Name}",
-            $"Healers bring back champions who have fallen.{(next == building ? string.Empty : $" The {next.Name} has to stand before the {building.Name}.")} The {next.Name} costs {EffectText.Gold(next.Price)} gold and takes {ConstructionText.Turns(next.Turns)}.\nA click opens the {_session.Content.Districts[next.District].Name} of {town.Name}.",
+            ConstructionText.LeftOf(view, town, next) is { } left ? $"{next.Name}: {left}" : $"Build: {next.Name}",
+            $"Healers bring back champions who have fallen. {AskedFor(hero, "they")}\n{WayText.Explain(view, town, building)}\nA click opens the {_session.Content.Districts[next.District].Name} of {town.Name}.",
             () =>
             {
                 OpenPlace(town);
                 EnterTown();
                 _townScreen.PointAt(next);
-            })
-        {
-            Detail = ConstructionText.LeftOf(view, town, next) is { } left ? $"{next.Name}: {left}" : $"Build: {next.Name}",
-        };
+            });
     }
 }

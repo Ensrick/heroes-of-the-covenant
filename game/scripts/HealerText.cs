@@ -26,14 +26,14 @@ internal static class HealerText
             + (fallen == 0 ? "None of your champions has fallen." : $"They can bring back {(fallen == 1 ? "1 champion" : $"{fallen} champions")} of yours.");
     }
 
-    /// <summary>Above everything else in the window: what the player has, and what healers do.</summary>
+    /// <summary>Above everything else in the window: what the player has, what healers do, and what they ask if there is not enough gold for it.</summary>
     public static string Introduce(PlayerView campaign, Site place)
     {
         Player player = campaign.State.Players[place.Owner];
         HealingOffer offer = campaign.HealingOfferAt(place);
         return $"You have {EffectText.Gold(player.Gold)} gold. Whoever is healed or comes back stays here for the rest of the turn.\n"
             + $"Once in a turn healers give your army {Percent(campaign.HealingAt(place))} of its health, on top of rest. "
-            + (offer.Refusal is { } reason ? $"{WhyNot(reason)}\n" : $"{Wounded(offer.Squads.Count)} now.\n")
+            + (offer.Refusal is { } reason ? $"{WhyNot(reason)}\n" : $"{Wounded(offer.Squads.Count)} now{(offer.Price > player.Gold ? $", for {EffectText.Gold(offer.Price)} gold" : string.Empty)}.\n")
             + (player.Fallen.Count == 0 ? "None of your champions has fallen." : "Your champions who have fallen. They come back hardly alive, with all that they know and without artifacts:");
     }
 

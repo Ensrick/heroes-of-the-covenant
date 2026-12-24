@@ -42,7 +42,9 @@ internal sealed partial class SmokeTest
         await Choose("Continue");
         Arrange(session, () => rival.Position = far);
         await LookAt(capital);
-        Check(main.TurnList.Rows.SingleOrDefault(row => row.Text == ToBring) is { Kind: TurnRowKind.Goal, Detail: "Build: Mages' tower" }, $"the list knows what to build first: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Detail}"))}\"");
+        Check(main.TurnList.Rows.SingleOrDefault(row => row.Text == ToBring) is { Kind: TurnRowKind.Goal, Detail: "Build: Mages' tower" } first
+            && first.Hint.Contains("For the Captain, level 3, they ask 500 gold.\nWhat it takes: 150 gold, at least 8 turns\nMages' tower: 75 gold, 4 turns\nHealers: 75 gold, 4 turns\n", StringComparison.Ordinal),
+            $"the list knows what to build first, and what all of it takes: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Detail}, {row.Hint}"))}\"");
 
         // Healers need the tower. Their card says what they are good for.
         Arrange(session, () => capital.Buildings.AddRange(["base:mages-tower", "base:smithy"]));
@@ -59,11 +61,27 @@ internal sealed partial class SmokeTest
         Check(main.TurnList.Rows.Single(row => row.Text == ToBring).Detail == "Healers: 4 turns left", "the list says when they are ready");
         LetItStand(session, capital);
 
-        // Without enough gold the card says what it costs.
-        Arrange(session, () => player.Gold = 499);
+        string news = BuildingText.OpenedBy(session.View, capital, [session.Content.Buildings["base:healers"]]);
+        Check(news == "Can come back: Captain", $"the news of the first healers say for whom they are good, not \"{news}\"");
+
+        // Whoever is not wanted back is out of the list with a right-click. For the best of the others it says how much gold is missing.
+        Squad unwanted = Squad.Fresh(session.Content, 9999, "base:warrior", level: 1);
+        unwanted.FigureHealth.Clear();
+        Arrange(session, () =>
+        {
+            player.Gold = 499;
+            player.Fallen.Add(new FallenHero(1, unwanted));
+        });
         await LookAt(capital);
-        Check(!main.TurnList.Rows.Any(row => row.Text == ToBring), "nobody is led to something for which the gold is missing");
-        await Choose("Healers");
+        Check(main.TurnList.Rows.Single(row => row.Text.StartsWith("Bring back: ", StringComparison.Ordinal)) is { Kind: TurnRowKind.Order, Text: "Bring back: Warrior", Detail: "Level 1, for 300 gold" }, "the list names somebody for whom there is enough gold");
+        main.TurnList.Rows.Single(row => row.Text == "Bring back: Warrior").Hide!();
+        await NextFrames();
+        Check(main.TurnList.Rows.Single(row => row.Text.StartsWith("Bring back: ", StringComparison.Ordinal)) is { Kind: TurnRowKind.Goal, Text: ToBring, Detail: "1 gold missing" }, $"the list says how much is missing: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Detail}"))}\"");
+        Arrange(session, () => player.Fallen.RemoveAll(fallen => fallen.Hero == unwanted));
+
+        // Without enough gold the card says what it costs.
+        main.TurnList.Rows.Single(row => row.Text == ToBring).Pressed!();
+        await NextFrames();
         Check(ButtonNamed("Captain, level 3") is { Disabled: true } card && card.Text.Contains("\nBring back: 500 gold", StringComparison.Ordinal) && WordsInDialog().Any(words => words.Contains("No army of yours stands here.", StringComparison.Ordinal)),
             $"the window says whom they could bring back for how much: \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "healers-too-dear");
@@ -106,6 +124,34 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         Check(main.TurnList.Rows.Single(row => row.Text == $"Heal: {capital.Name}").Detail == $"For {EffectText.Gold(price)} gold", "the list leads to them too");
         await Photograph(pictures + "healers-place");
+
+        // Whoever cannot pay for it reads what it costs, and only then of those who have fallen, whose cards are below. However many
+        // they are, the window fits on the screen.
+        Arrange(session, () =>
+        {
+            player.Gold = price - 1;
+            foreach (int number in Enumerable.Range(1, 20))
+            {
+                Squad hero = Squad.Fresh(session.Content, 9999 + number, "base:warrior", level: number);
+                hero.FigureHealth.Clear();
+                player.Fallen.Add(new FallenHero(number, hero));
+            }
+        });
+        await LookAt(capital);
+        await Choose("Healers");
+        Check(WordsInDialog().Any(words => words.Contains($" need it now, for {EffectText.Gold(price)} gold.\n", StringComparison.Ordinal) && words.EndsWith("without artifacts:", StringComparison.Ordinal)) && !Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Heal ", StringComparison.Ordinal)),
+            $"the window says what is missing to heal the army: \"{string.Join(" | ", WordsInDialog())}\"");
+        Rect2 panel = main.Dialog.Panel.GetGlobalRect();
+        Check(main.Dialog.GetGlobalRect().Encloses(panel) && panel.Encloses(ButtonNamed("Back").GetGlobalRect()) && Find<Button>(main.Dialog.Panel).Count(button => button.Text.StartsWith("Warrior, level ", StringComparison.Ordinal)) == 20,
+            $"there is room for all who have fallen, not {panel} in {main.Dialog.GetGlobalRect()}");
+        await Photograph(pictures + "healers-many");
+        await Press(Key.Escape);
+        Arrange(session, () =>
+        {
+            player.Gold = 5000;
+            player.Fallen.Clear();
+        });
+        await LookAt(capital);
 
         // One answer heals everybody. That works once in a turn.
         int before = army.Squads.Sum(squad => squad.FigureHealth.Sum());

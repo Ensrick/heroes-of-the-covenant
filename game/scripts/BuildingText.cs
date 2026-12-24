@@ -55,14 +55,19 @@ internal static class BuildingText
         bool WaitsForIt(BuildingDef other) => campaign.Content.LacksOf(other, []).Any(options => options.Contains(building));
     }
 
-    /// <summary>What is new since these buildings stand in a town, for the news: who can join, and what can begin now. One short line each, or nothing.</summary>
+    /// <summary>
+    /// What is new since these buildings stand in a town, for the news: who can join, who can come back because these are the first
+    /// healers of the player, and what can begin now. One short line each, or nothing.
+    /// </summary>
     public static string OpenedBy(PlayerView campaign, Site town, IReadOnlyCollection<BuildingDef> finished)
     {
         bool isForVillages = campaign.IsForVillages(town);
         string[] joining = NamesOf(finished.Where(building => !isForVillages || !campaign.StandsElsewhere(town, building)).SelectMany(building => campaign.UnlockedBy(town, building)));
+        bool areFirstHealers = finished.Any(building => building.Healing > 0) && campaign.HealersOf(town.Owner).All(place => place == town);
+        string[] returning = NamesOf(areFirstHealers ? campaign.State.Players[town.Owner].Fallen.Select(fallen => campaign.Content.Units[fallen.Hero.Unit]) : []);
         string[] before = [.. town.Buildings.Except(finished.Select(building => building.Id))];
         string[] opened = [.. campaign.OffersAt(town).Where(offer => campaign.Content.LacksOf(offer, before).Count > 0).Select(offer => offer.Name)];
-        (string About, string[] Names)[] news = [(isForVillages ? "In your villages" : "Can join now", joining), ("Opens", opened)];
+        (string About, string[] Names)[] news = [(isForVillages ? "In your villages" : "Can join now", joining), ("Can come back", returning), ("Opens", opened)];
         return string.Join('\n', news.Where(entry => entry.Names.Length > 0).Select(entry => InShort(entry.About, entry.Names)));
     }
 
