@@ -388,8 +388,8 @@ much each is worth is told under [Balance](balance.md#skills).
 - Whoever is caught loses half of their full health, and nothing happens to the place. Nobody ever dies of it, and nobody
   learns anything from a deed.
 - Afterwards everybody in that realm is on watch for three turns, whether it worked or not: until then nobody can do
-  anything of the kind anywhere in it, no rival at all. Everybody sees that. In a lair they are only on watch if somebody
-  was caught there.
+  anything of the kind anywhere in it, no rival at all. Everybody sees that. At a lair only those who live there are on
+  watch.
 - The owner hears of it when their next turn begins, but learns who it was only if they caught somebody.
 - The dice belong to the turn, the place and the rogue, so nobody gets others by loading a game.
 - When a rogue is close enough, the panel of the place has a button that sends them. A window tells how likely it is and
