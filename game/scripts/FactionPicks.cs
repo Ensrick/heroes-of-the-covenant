@@ -66,6 +66,12 @@ internal sealed class FactionPicks
             };
         }
 
+        // Nobody chooses all of them only to read what each is good at.
+        foreach ((int entry, string? id) in _ids[Culture].Index())
+        {
+            _lists[Culture].GetPopup().SetItemTooltip(entry, id is null ? string.Empty : CultureText.AboutCustoms(content.Cultures[id]));
+        }
+
         Show(chosen);
     }
 
@@ -131,33 +137,11 @@ internal sealed class FactionPicks
         return EntriesOf((fitting.Length > 0 ? fitting : there).Select(race => (race, _content.Races[race].Name)));
     }
 
-    /// <summary>
-    /// Whom each culture has under the elements chosen now, or nobody would find a people that is only there in some. Whoever is there
-    /// with other elements is named as well. As long as the culture makes no difference, there is nothing to say.
-    /// </summary>
-    private string AboutCultures()
-    {
-        if (!_content.HasRacesOfCultures())
-        {
-            return Names[Culture];
-        }
-
-        IReadOnlyList<string> elements = Wish.Elements;
-        return string.Join('\n', _content.Cultures.Values.OrderBy(culture => culture.Name, StringComparer.Ordinal).Select(culture =>
-        {
-            RaceDef[] there = [.. _content.RacesFor(elements, culture.Id).Select(race => _content.Races[race]).Where(race => culture.Races.Contains(race.Branch?.Of ?? race.Id))];
-            RaceDef[] elsewhere = [.. _content.Races.Values.Where(race => race.Branch?.Cultures?.Contains(culture.Id) == true && !there.Contains(race))];
-            return $"{culture.Name}: {Listed(there)}{(elsewhere.Length > 0 ? $" ({(elements.Count > 0 ? "with other elements" : "with some elements")} also {Listed(elsewhere)})" : string.Empty)}";
-        }).Prepend(elements.Count > 0 ? "Whom each culture has with these elements:" : "Whom each culture has:"));
-
-        static string Listed(IEnumerable<RaceDef> races) => string.Join(", ", races.Select(race => race.Name).Order(StringComparer.Ordinal));
-    }
-
     /// <summary>Whether there are any people like that.</summary>
     private bool Fits(int number, string? id, string?[] chosen) => WishOf([.. chosen.Select((other, place) => place == number ? id : other)]).IsPossible(_content);
 
     private (string? Id, string Name)[] EntriesOf(IEnumerable<(string Id, string Name)> things) =>
-        [.. OrOpen(things.OrderBy(thing => thing.Name, StringComparer.Ordinal).Select(thing => ((string?)thing.Id, thing.Name)))];
+        [.. OrOpen(things.OrderBy(thing => thing.Name, NameOrder.Instance).Select(thing => ((string?)thing.Id, thing.Name)))];
 
     private IEnumerable<(string? Id, string Name)> OrOpen(IEnumerable<(string? Id, string Name)> all) => _canStayOpen ? all.Prepend((null, Open)) : all;
 
@@ -186,7 +170,7 @@ internal sealed class FactionPicks
             chosen[number] = _ids[number][list.Selected];
         }
 
-        _lists[Culture].TooltipText = AboutCultures();
+        _lists[Culture].TooltipText = CultureText.AboutPeoples(_content, Wish.Elements) is { Length: > 0 } peoples ? peoples : Names[Culture];
     }
 
     /// <summary>How wide a list has to be so that one can read all of an entry.</summary>
