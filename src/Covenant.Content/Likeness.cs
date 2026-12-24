@@ -143,7 +143,7 @@ internal sealed class Likeness
     private static IEnumerable<string> KeptOf(JsonElement whole, JsonObject own) => whole.EnumerateObject().SelectMany(field =>
         !own.TryGetPropertyValue(field.Name, out JsonNode? written) ? [field.Name]
         : field.Value.ValueKind == JsonValueKind.Object && written is JsonObject part ? KeptOf(field.Value, part).Select(name => $"{field.Name}.{name}")
-        : written is JsonArray list && IsMore(list) ? [$"the entries of {field.Name}"]
+        : written is JsonArray list && IsMore(list) && field.Value.GetArrayLength() >= list.Count ? [$"the entries of {field.Name}"]
         : Enumerable.Empty<string>());
 
     private static string LeftOutOf(JsonObject model, JsonElement whole)

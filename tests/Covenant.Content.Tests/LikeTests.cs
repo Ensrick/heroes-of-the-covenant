@@ -96,6 +96,18 @@ public sealed class LikeTests : IDisposable
         Assert.Equal((true, "base:larger-circle", "base:water"), (boar.Mercenary, boar.Building, Assert.Single(boar.Follows!).Faith));
     }
 
+    /// <summary>A new unit has nothing of its model there, so there are no entries to add to, and nobody claims that there were.</summary>
+    [Fact]
+    public void A_copy_cannot_add_to_whom_its_model_follows()
+    {
+        string creature = Base.Units.Values.Where(unit => !unit.TakesFollower && unit.Follows is { Count: > 0 }).MinBy(unit => unit.Id, StringComparer.Ordinal)!.Id;
+        Write("marsh", Creatures, $$"""[{ "id": "marsh:copy", "like": "{{creature}}", "glyph": "Co", "follows": ["...", { "faith": "base:water" }], "strongAgainst": ["...", "champion"] }]""");
+        UnitDef copy = ContentLoader.Load([Folders.BaseContent, Pack("marsh")], out IReadOnlyList<string> kept).Units["marsh:copy"];
+        Assert.Equal("base:water", Assert.Single(copy.Follows!).Faith);
+        Assert.Equal([.. Base.Units[creature].StrongAgainst, UnitRole.Champion], copy.StrongAgainst);
+        Assert.DoesNotContain("follows", Assert.Single(kept), StringComparison.Ordinal);
+    }
+
     /// <summary>In one pack, and over several of them. Whoever comes later is like what it finds.</summary>
     [Fact]
     public void Models_can_be_like_others_themselves()
@@ -172,6 +184,14 @@ public sealed class LikeTests : IDisposable
     [InlineData("""[{ "id": "marsh:reed-boar", "like": "base:boar", "glyph": "Rb" }, { "id": "marsh:reed-boar", "like": "marsh:reed-boar", "health": 4000 }]""", "id 'marsh:reed-boar' appears twice in this pack.")]
     [InlineData("""[{ "id": "marsh:reed-boar", "like": "base:boar", "glyph": "Rb", "health": -5 }]""", "marsh:reed-boar: health is -5, outside")]
     [InlineData("""[{ "id": "marsh:reed-boar", "like": "base:boar", "glyph": "Rb", "strongAgainst": ["cavalry", "..."] }]""", "'marsh:reed-boar': ")]
+    [InlineData("""[{ "id": "marsh:reed-boar", "like": "base:boar", "glyph": "Rb", "name": { "en": "Reed Boar" } }]""", "'marsh:reed-boar': ")]
+    [InlineData("""[{ "id": "marsh:reed-boar", "like": "base:boar", "glyph": "Rb", "health": { "most": 3500 } }]""", "'marsh:reed-boar': ")]
+    [InlineData("""[{ "id": "marsh:reed-boar", "like": "base:boar", "glyph": "Rb", "strongAgainst": { "role": "cavalry" } }]""", "'marsh:reed-boar': ")]
+    [InlineData("""[{ "id": "marsh:reed-boar", "like": "base:boar", "glyph": "Rb", "health": ["...", 3500] }]""", "'marsh:reed-boar': ")]
+    [InlineData("""[{ "id": "marsh:reed-boar", "like": "base:boar", "glyph": "Rb", "melee": ["...", { "attack": 210 }] }]""", "'marsh:reed-boar': ")]
+    [InlineData("""[{ "id": "marsh:reed-boar", "like": "base:boar", "glyph": "Rb", "strongAgainst": [null] }]""", "'marsh:reed-boar': ")]
+    [InlineData("""[{ "id": null, "like": "base:boar", "glyph": "Rb" }]""", "creatures.json: record 1: ")]
+    [InlineData("""[{ "id": "Reed Boar", "like": "base:boar", "glyph": "Rb" }]""", "creatures.json: id 'Reed Boar' must look like 'pack:name', in lower case.")]
     [InlineData("""[{ "id": "marsh:reed-boar", "like": "base:boar", "glyph": "Rb" ]""", "creatures.json: ")]
     [InlineData("""{ "id": "marsh:reed-boar", "like": "base:boar", "glyph": "Rb" }""", "creatures.json: ")]
     public void What_is_wrong_is_told_as_ever(string json, string expected)

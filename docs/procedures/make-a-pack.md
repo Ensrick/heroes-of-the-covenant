@@ -48,14 +48,15 @@ the new boars live in boar woods, too:
 ```
 
 - It works in every file whose records have an id, except for maps. The model comes from the open set, from a pack
-  before yours or from further up in your own, and it can be like another one itself. The version of a troop that a race
-  has, like `base:dwarf-light-infantry`, cannot be a model.
+  before yours or from further up in your own, where the files in `units` come in the order of their names. It can be
+  like another one itself. The version of a troop that a race has, like `base:dwarf-light-infantry`, cannot be a model.
 - What is in braces comes together field by field, like `melee` above. A list takes the place of the whole other list.
   If its first entry is `"..."`, it keeps the entries of the model and adds yours at the end.
 - `null` takes a field away, so that it is as usual: `"needs": null` for somebody who needs nothing. Something that
   always has to be written, like `ranged`, is `null` then, as for all who do not shoot.
 - A new unit never takes over who can recruit it, which is `follows`, `building`, `district`, `mercenary` and
-  `conventional`. Write what you want of that. It also needs a `glyph` of its own.
+  `conventional`. Write all that you want of that, because `"..."` finds nothing there. It also needs a `glyph` of its
+  own.
 - `validate` prints what each new record keeps, so you can see if you have forgotten something, like a name.
 
 ### What champions can learn
