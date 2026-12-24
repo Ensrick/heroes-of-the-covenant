@@ -320,7 +320,18 @@ static void CompareRaces(GameContent content, IReadOnlyList<UnitDef> troops, int
         Console.WriteLine($"{troops[row].Id,-26}{troops[row].Price,7}" + string.Concat(worth.Skip(row * races.Length).Take(races.Length).Select(gold => $"{gold,10}")));
     }
 
-    problems.AddRange(versions.Zip(worth).Where(version => Math.Abs(version.Second - version.First.Price) * 100 > version.First.Price * Tolerance)
+    // A form that differs only in its name fights the battles of the usual version, which are above.
+    UnitDef[] forms = [.. Branches.WithoutEquals([.. versions, .. troops.SelectMany(type => races.SelectMany(race => race.FormsOf(type.Id).Select(form => content.Units[race.VersionOf(type.Id, form.Form)])))], out string[] about).Except(versions)];
+    int[] worthOfForms = new int[forms.Length];
+    Parallel.For(0, forms.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, form =>
+        worthOfForms[form] = Appraiser.WorthOf(content.Rules, forms[form] with { Id = forms[form].Type! }, troops, Battles, edge, seed: 1));
+    for (int form = 0; form < forms.Length; form++)
+    {
+        Console.WriteLine($"{forms[form].Id}: price {forms[form].Price}, worth {worthOfForms[form]}. Only some faiths and cultures have this form.");
+    }
+
+    Array.ForEach(about, Console.WriteLine);
+    problems.AddRange(versions.Concat(forms).Zip(worth.Concat(worthOfForms)).Where(version => Math.Abs(version.Second - version.First.Price) * 100 > version.First.Price * Tolerance)
         .Select(version => $"{version.First.Id} costs {version.First.Price} but is worth {version.Second}."));
 }
 

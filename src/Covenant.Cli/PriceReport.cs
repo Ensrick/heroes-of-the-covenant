@@ -32,7 +32,7 @@ internal static class PriceReport
                 : $"No unit but champions has an id that begins with {string.Join(" or ", unknown)}.";
         }
 
-        UnitDef[] units = [.. all.Where(unit => Array.Exists(beginnings, beginning => IsMeant(unit, beginning)))];
+        UnitDef[] units = Branches.WithoutEquals([.. all.Where(unit => Array.Exists(beginnings, beginning => IsMeant(unit, beginning)))], out string[] about);
         UnitDef[] troops = [.. all.Where(unit => unit.Conventional && TypeOf(unit) == unit).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
         Stopwatch watch = Stopwatch.StartNew();
         if ((long)units.Length * battles > Many)
@@ -56,13 +56,13 @@ internal static class PriceReport
             Console.WriteLine($"{unit.Id,-34}{unit.Figures,8}{unit.Price,7}{PointValue.Of(content.Rules, unit),7}{worth[number],7}{100m * off / unit.Price,6:+0;-0;0}%{mark}");
         }
 
+        Array.ForEach(about, Console.WriteLine);
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
         return null;
 
         static bool IsMeant(UnitDef unit, string beginning) => unit.Id.StartsWith(beginning, StringComparison.Ordinal);
 
         // Itself for everybody who is no version of a type.
-        UnitDef TypeOf(UnitDef unit) => unit.Race is null || content.Races[unit.Race].Traits is null ? unit
-            : Array.Find(all, type => type.Conventional && type.Race is { } race && content.Races[race].Traits is null && content.Races[unit.Race].VersionOf(type.Id) == unit.Id)!;
+        UnitDef TypeOf(UnitDef unit) => unit.Type is { } type ? content.Units[type] : unit;
     }
 }
