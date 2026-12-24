@@ -1394,6 +1394,28 @@ change that by more than luck can do, so both stayed as they are. In the same 40
 
 So variety seems to be what costs games. But without it a rival calls hardly any creatures, and all of them look alike.
 
+### Guildhalls
+
+Since the guilds of the warriors and the thieves [begin with a hall](settlements.md#guilds), a town needs one more
+building before its first troops. A capital and a town begin with both halls, so it should make no difference there. The
+report above says whether it does, again from the same 400 games in each world, before and after:
+
+| | First Steps, before | after | random worlds, before | after |
+|---|---|---|---|---|
+| the middle of the games ends by turn | 32 | 30 | 30 | 31 |
+| nobody has won by turn 60, of 100 games | 8 | 8 | 5 | 6 |
+| buildings that a player builds in a game | 16.6 | 16.5 | 18.0 | 17.8 |
+| first new kind of troops | 61, 15 | 62, 15 | 58, 16 | 58, 15 |
+| first heavy troops | 12, 21 | 13, 24 | 10, 18 | 11, 18 |
+| first creature | 26, 34 | 30, 33 | 39, 26 | 40, 25 |
+| first spells | 47, 27 | 44, 28 | 64, 21 | 63, 22 |
+| first industry with all three buildings | 34, 32 | 35, 31 | 31, 31 | 28, 31 |
+
+All of that is luck. What a computer player draws by lot depends on how many squads and buildings it has, and two more
+buildings give it other lots. When the halls did not count for that, every number of the report stayed exactly as it was
+before. So a computer player has to pay for a hall too seldom for anybody to see it, and spells, creatures and heavy
+troops wait for nothing longer than before. The price of 50 gold and the 3 turns can stay.
+
 ## Single squads
 
 Squads that find no room in the largest army, or no way to it, attack nobody until they are three, and only take what
@@ -1617,9 +1639,8 @@ and 199, and 161 and 169.
   all their armies together, and want no more than twelve in one, so larger armies have hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
-- In one of ten random worlds the computer has not beaten a rival by turn 60 who does nothing at all, mostly because it
-  has not found them.
-- In 17 of 200 games between computer players on First Steps, and in 20 of 200 in random worlds, nobody has won by turn
+- In 5 or 6 of 400 random worlds the computer has not beaten a rival by turn 60 who does nothing at all.
+- In 33 of 400 games between computer players on First Steps, and in 23 of 400 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.
