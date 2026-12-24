@@ -344,6 +344,7 @@ one of its elements. This `races.json` lets Reedlings stand in for Elves in fait
   Water and Life offers Elves and Reedlings.
 - No culture lists a branch. It fits the cultures of its family.
 - A ready-made faction or a map can name the family or the branch. A new game takes the one that is there under its faith.
+  Two ready-made factions that would become the same people are refused.
 
 [Factions](../design/factions.md#race) says what a player sees of it.
 
