@@ -131,22 +131,17 @@ public class SlotTests
 
         // One squad less than a full army, which looks for its rival first.
         SquadSpec[] army = [.. Enumerable.Repeat(new SquadSpec("base:heavy-infantry", 2), content.Rules.ArmyMaximumSquads - 1)];
-        MapFile map = CampaignTests.Duel(army, [new SquadSpec("base:goblin")], distance: 24) with
-        {
-            Sites = [new MapSite("den", "base:wolf-den", "Den", 5, 4, 0, [.. Enumerable.Repeat(new SquadSpec("base:wolf"), 4)])],
-        };
-        Campaign campaign = map.StartCampaign(content, 1, humanStart: 1);
-        List<Squad> guards = campaign.State.Sites[0].Guards;
-        while (campaign.StrengthOf(guards) * (long)content.Rules.Opponent.SiteOdds < campaign.StrengthOf(campaign.State.Armies[0].Squads) * 9000L)
-        {
-            for (int number = 0; number < guards.Count; number++)
-            {
-                guards[number] = Squad.Fresh(content, guards[number].Id, "base:wolf", guards[number].Level + 1);
-            }
-        }
 
+        // Guards who are just weak enough for all of them.
+        Campaign campaign = Enumerable.Range(1, 50).Select(Meet).First(met =>
+            met.StrengthOf(met.State.Sites[0].Guards) * (long)content.Rules.Opponent.SiteOdds >= met.StrengthOf(met.State.Armies[0].Squads) * 9000L);
         MoveArmy attack = new(campaign.State.Armies[0].Id, campaign.State.Sites[0].Position);
         Assert.Equal(attacks, Equals(attack, CampaignAi.Decide(campaign.ViewOf(0))));
+
+        Campaign Meet(int level) => (CampaignTests.Duel(army, [new SquadSpec("base:goblin")], distance: 24) with
+        {
+            Sites = [new MapSite("den", "base:wolf-den", "Den", 5, 4, 0, [.. Enumerable.Repeat(new SquadSpec("base:wolf", level), 4)])],
+        }).StartCampaign(content, 1, humanStart: 1);
     }
 
     /// <summary>The army of the first player stands beside a den with four slots, and that of the other one far away.</summary>
