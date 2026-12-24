@@ -812,6 +812,8 @@ decides by it, and the player sees it before a battle. **Provisional**:
 - Skills count half of that (`pricing.skills`), so a rank of Fighting makes a captain about 11% stronger, and one of
   Archery everybody who shoots 7%. In a whole army that is about what the duels under [Skills](#skills) say about three
   ranks, and less than they say about one. Armour above 100 counts nothing, because it helps nobody.
+- A [race](factions.md#race) of a pack that carries the elements of its faith in it says itself how much stronger that
+  makes a squad. Guards and bands that serve nobody have no faith, so it does not count for them.
 - What one side loses in a battle is experience for the other, and for that only the price counts, with level and wounds.
 
 ```
@@ -1907,7 +1909,8 @@ times in a game. If only one of the two has built healers, that one wins 162 of 
   places by turn 40, where one without healers beats 21.4 and one with six squads 26.0. They are level 7.4 by then, and
   the one without healers is 7.1.
 - A [careful beginner](#a-beginner-on-every-level), who never goes to healers, loses 49 of 400 games on the easy level,
-  283 on the normal one and 373 on the hard one, and lost 52, 286 and 367 before.
+  283 on the normal one and 373 on the hard one, and lost 52, 286 and 367 before. That was before people
+  [defended their homes](#villages-and-towns).
 - What is in the table and about the beginner was measured again when healers came together with guildhalls and the new
   battlefields. The other numbers are from before that.
 
@@ -1966,28 +1969,29 @@ help a beginner on the easy level a lot. Before them the same 400 worlds gave:
 | Hard | 11, 388, 1 | 17, 379, 4 |
 
 Since then people [defend their homes](settlements.md#home-defence). 400 games for each row on the same worlds, right
-before, with [guildhalls](#guildhalls) and [battlefields that fit the armies](battles.md#battlefields), and now:
+before, with [guildhalls](#guildhalls), [battlefields that fit the armies](battles.md#battlefields) and
+[healers](#healers), and now:
 
 | Level | careful, before | now | bold, before | now | at home now |
 |---|---|---|---|---|---|
-| Easy | 270, 52, 78 | 282, 38, 80 | 297, 42, 61 | 308, 27, 65 | 39, 37, 324 |
-| Normal | 77, 286, 37 | 17, 325, 58 | 113, 253, 34 | 71, 267, 62 | 0, 360, 40 |
-| Hard | 22, 367, 11 | 0, 381, 19 | 44, 340, 16 | 15, 369, 16 | 0, 376, 24 |
+| Easy | 270, 49, 81 | 280, 32, 88 | 308, 37, 55 | 311, 21, 68 | 42, 38, 320 |
+| Normal | 83, 283, 34 | 12, 315, 73 | 108, 249, 43 | 64, 269, 67 | 0, 362, 38 |
+| Hard | 19, 373, 8 | 1, 390, 9 | 49, 344, 7 | 18, 375, 7 | 0, 373, 27 |
 
 - "At home" is somebody who never leaves their capital, and builds first what gives it more guards. Home defence should
   not be a way to stay in the game by doing nothing. On the normal level it is none, but on the easy level rivals grow so
-  slowly that they take the capital only in one of eleven games by turn 60. In an earlier version it was in three of
+  slowly that they take the capital only in one of ten games by turn 60. In an earlier version it was in three of
   eight without home defence, and in one of eight with it.
 - The normal level has become harder. It should not have cost more than half of the victories, or 5 of 100 games more.
-  That is true for the bold one, but the careful one wins 17 games instead of 77 and loses 10 of 100 more. It only
+  That is true for the bold one, but the careful one wins 12 games instead of 83 and loses 8 of 100 more. It only
   attacks a place of a rival that is worth up to 60% of its army, and for a capital that takes an army of about 3,300,
   and more with every guard and every level. On turn 20 it has one of 2,500, and the rival one of 3,300. How people do
   who plan better than these rules, nobody has measured.
 - On the easy level the places of rivals have only three tenths of their home defence. It is the only level with fewer
   defenders, because then the level is no longer fair, and one of them has to be.
 
-Those numbers of defenders and of squads in the armies of rivals were chosen among these, again in 400 games on the normal
-level for each row:
+Those numbers of defenders and of squads in the armies of rivals were chosen among these, before there were healers, again
+in 400 games on the normal level for each row:
 
 | Squads that defend a smaller town, a capital | squads that a computer wants first, and in all | something else | careful | bold |
 |---|---|---|---|---|
@@ -2022,12 +2026,12 @@ defence and now:
 
 | | turn 5 | turn 10 | turn 20 |
 |---|---|---|---|
-| army of the beginner | 1354, 1297 | 1826, 1772 | 2533, 2524 |
+| army of the beginner | 1354, 1297 | 1826, 1772 | 2533, 2522 |
 | their followers | 13.9, 18.8 | 24.0, 25.3 | 43.4, 43.6 |
-| gold that they have, and get every turn | 88 and 41, 86 and 40 | 95 and 55, 80 and 43 | 117 and 83, 108 and 79 |
+| gold that they have, and get every turn | 88 and 41, 86 and 40 | 95 and 55, 80 and 43 | 117 and 83, 110 and 79 |
 | their villages | 0.8, 0.3 | 1.5, 0.7 | 2.1, 1.4 |
-| army of the rival | 1379, 1234 | 2038, 1862 | 3190, 3277 |
-| followers of the rival | 12.7, 19.9 | 22.0, 28.2 | 47.5, 52.4 |
+| army of the rival | 1379, 1233 | 2038, 1862 | 3190, 3251 |
+| followers of the rival | 12.7, 19.9 | 22.0, 28.2 | 47.5, 52.5 |
 
 Half of the beginners have their first village by turn 7 instead of 3, and nine of ten by turn 12 instead of 9.
 

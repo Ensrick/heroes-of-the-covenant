@@ -4,6 +4,7 @@
     "branch": { "of": "base:elf", "cultures": ["base:norse", "base:celtic", "base:medieval-european", "heath:belltowers", "heath:lunamoor"] },
     "traits": { "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000, "accuracy": 10000, "armour": 12000 },
     "resistance": { "base:fire": 1500, "base:chaos": 1000 },
+    "gift": { "attack": 450, "worth": 350 },
     "weapons": { "blows": [["spear"], ["sword"]], "shot": "bow", "throw": "javelin" }
   },
   {
@@ -33,6 +34,7 @@
     "id": "heath:stiltfolk", "name": "Stilter",
     "branch": { "of": "base:dwarf", "cultures": ["base:norse", "base:celtic", "base:medieval-european", "heath:oremarsh"], "except": { "elements": ["base:earth"] } },
     "traits": { "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "march": 12000 },
+    "learning": 8500,
     "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 }]
   }
 ]

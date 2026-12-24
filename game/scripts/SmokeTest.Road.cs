@@ -174,7 +174,9 @@ internal sealed partial class SmokeTest
             temple.Owner = Player.Nobody;
             foreach (Traveller other in state.Travellers.Where(other => other != band))
             {
+                // Without anybody to hire. If the rival hired all of them there, a new band would set out for the player.
                 (other.Host, other.Site, other.Goal, other.Position, other.Until) = (rival, null, away.Id, away.Position, state.Turn + 999);
+                other.Squads.Clear();
             }
         });
 
@@ -220,7 +222,7 @@ internal sealed partial class SmokeTest
         {
             await EndTurn();
             Check(band.Position != road && army.Position == road && main.World.Plan is null && !main.TurnList.Rows.Any(row => row.Text.StartsWith("Mercenaries", StringComparison.Ordinal)),
-                $"an army that stays does not go after them, and is on {army.Position}, not {road}");
+                $"an army that stays does not go after them, and is on {army.Position}, not {road}, while they are on {band.Position} and the list has \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
         }
 
         // They pass a place. Whoever right-clicks that wants to go there.

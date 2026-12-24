@@ -72,7 +72,7 @@ public readonly record struct SpellChoice(int Side, int Squad, bool CastsAlone);
 /// <param name="Changes">What is different about the squad from the start to the end of the battle, or null.</param>
 /// <param name="Resistance">Element by element, see <see cref="GameContent.ResistanceOf(FactionDef?, UnitDef, Kit?)"/>. Null for nobody who resists anything.</param>
 /// <param name="CanFlee">Whether it gets away when it leaves the field and its side loses. Captains only order a retreat for those who do.</param>
-/// <param name="Magic">What consecrated weapons add to its blows, shots and throws, element by element, see <see cref="GameContent.MagicOf"/>. Null for nothing.</param>
+/// <param name="Magic">What its blows, shots and throws do of each element on top, see <see cref="GameContent.MagicOf(FactionDef?, UnitDef, Kit?)"/>. Null for nothing.</param>
 /// <param name="Abilities">What the champion can do, or null for nothing.</param>
 public sealed record SquadSetup(
     int SquadId, UnitDef Unit, int Level, IReadOnlyList<int> FigureHealth, int Mana = 0, IReadOnlyList<SpellDef>? Spells = null,
@@ -152,8 +152,8 @@ public sealed partial class BattleSquad
     public int ResistanceTo(string element) => _resistance.GetValueOrDefault(element);
 
     /// <summary>
-    /// What its consecrated weapons add to blows, shots and throws against somebody, as a share of the damage in basis points. Of
-    /// each element they are spared as much as of its spells.
+    /// What the elements in its weapons add to blows, shots and throws against somebody, as a share of the damage in basis points.
+    /// Of each element they are spared as much as of its spells.
     /// </summary>
     public int MagicAgainst(BattleSquad victims)
     {

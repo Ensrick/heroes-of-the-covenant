@@ -131,9 +131,9 @@ internal sealed class StrengthReport(GameContent content)
                 Share(new Encounter(content.Rules, WithoutMagic(encounter.Attackers, attacker.Owner), WithoutMagic(encounter.Defenders, campaign.OwnerAt(target)), encounter.Layout, encounter.Slots))));
         }
 
-        // What their people change about them stays.
+        // What their people change about them stays, and what they carry in them of their faith.
         SquadSetup[] WithoutMagic(IReadOnlyList<SquadSetup> squads, int owner) =>
-            [.. squads.Select(squad => squad with { Mana = 0, Spells = [], Abilities = null, Magic = null, Changes = [.. content.ChangesOf(state.Players[owner].Faction, squad.Unit), .. content.KitChangesOf(squad.Unit, state.Players[owner].Faction)] })];
+            [.. squads.Select(squad => squad with { Mana = 0, Spells = [], Abilities = null, Magic = content.MagicOf(state.Players[owner].Faction, squad.Unit, kit: null), Changes = [.. content.ChangesOf(state.Players[owner].Faction, squad.Unit), .. content.KitChangesOf(squad.Unit, state.Players[owner].Faction)] })];
 
         double Share(Encounter encounter) => Enumerable.Range(0, Battles).Average(number =>
         {

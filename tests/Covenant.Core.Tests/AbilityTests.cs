@@ -178,7 +178,7 @@ public class AbilityTests
     [Fact]
     public void Only_the_blow_itself_carries_over()
     {
-        UnitDef weak = Crowd with { Figures = 6, Health = 700, Melee = new MeleeDef(5, 1000, 700) };
+        UnitDef weak = Crowd with { Figures = 12, Health = 700, Melee = new MeleeDef(5, 1000, 700) };
         Battle battle = Start([(Champion with { Melee = Champion.Melee with { Attack = 2000 } }, Swing)], [weak], At(14, 13), At(17, 13));
         Assert.True(battle.Give(new AbilityCall(Battle.Attacker, 0, 0)));
         while (true)

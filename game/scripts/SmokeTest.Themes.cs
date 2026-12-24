@@ -284,7 +284,8 @@ internal sealed partial class SmokeTest
         bool isTight = main.Dialog.IsCrowded;
         Check(line.Length > 0 && main.PlacePanel.Words.Split('\n')[0] == $"{name}. {line}" != isTight, $"the panel of {site.Name} says who is there if there is room for it, not \"{main.PlacePanel.Words}\"");
         Check(main.PlacePanel.Explanation.Contains($"{name}. {line}", StringComparison.Ordinal) == isTight, $"where there is no room for it, the explanation of the name does, not \"{main.PlacePanel.Explanation}\"");
-        await ReadThePlate(site.Position, $"{name}, {(defenders.Count == 1 ? "1 defender" : $"{defenders.Count} defenders")}: strength {session.View.StrengthOf(defenders)}", string.Empty);
+        string many = isTight || session.View.PlaceOf(site).Kind == PlaceKind.Lair ? string.Empty : defenders.Count == 1 ? ", 1 defender" : $", {defenders.Count} defenders";
+        await ReadThePlate(site.Position, $"{name}{many}: strength {session.View.StrengthOf(defenders)}", string.Empty);
         await Photograph(picture);
         CheckNothingIsCutOff(Find<Label>(main.PlacePanel).Single(label => label.Text == main.PlacePanel.Words));
         Check(main.TurnList.Visible || defenders.Count > 7, $"above the panel of {site.Name} with one row of defenders there is still room for the list");

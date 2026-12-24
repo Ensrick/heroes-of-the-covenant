@@ -57,8 +57,9 @@ internal static class HomeText
     /// <summary>For the note at the mouse: whose army it is, or who holds the place there, and how many defend it.</summary>
     /// <param name="name">What they are called, or null if nobody says so.</param>
     /// <param name="isArmy">Whether that is an army, which stands beside those who defend the place.</param>
-    public static string Who(string? name, bool isArmy, int defenders) =>
-        name is null ? Defenders(defenders) : defenders == 0 ? name : $"{name}{(isArmy ? " and " : ", ")}{Defenders(defenders)}";
+    /// <param name="isBrief">Whether the name says enough: of a lair, as on its panel, and wherever large text leaves no room for more.</param>
+    public static string Who(string? name, bool isArmy, int defenders, bool isBrief) =>
+        name is null ? Defenders(defenders) : defenders == 0 || isBrief ? name : $"{name}{(isArmy ? " and " : ", ")}{Defenders(defenders)}";
 
     /// <summary>For a kind of place, whoever holds it.</summary>
     public static string Of(GameContent content, PlaceDef place) =>

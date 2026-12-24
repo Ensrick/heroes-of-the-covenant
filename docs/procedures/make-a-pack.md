@@ -567,8 +567,31 @@ their faith is, in hundredths of a percent, from 0 to 5000 for each element:
 ```
 
 It adds to what [their faith and consecrated armour give](../design/battles.md#resistance), and only the sum ends at
-`most` under `resistance` in `rules.json`. Heroes belong to no race, so they have none of it. All of this belongs to
-races, so the record of a single unit cannot have `naturalArmour` or `resistance`.
+`most` under `resistance` in `rules.json`. Heroes belong to no race, so they have none of it.
+
+Two more fields stand beside the `traits`, and most races have neither:
+
+```json
+"gift": { "attack": 400, "worth": 300 },
+"learning": 8000
+```
+
+- **`gift`** is for people who carry the elements of their faith in them. `attack` is how much more damage their blows,
+  throws and shots do of each element of that faith, in hundredths of a percent, from 0 to 2000. It is the faith of the
+  faction that they fight for, and a pure faith has its element twice, so here that is 4% of each of two elements, or 8%
+  of one. It takes the same road as [consecrated weapons](../design/equipment.md#consecration), adds to them, and is
+  resisted like them. A charge and spells gain nothing. `worth` is how much stronger it makes a squad on the map, in
+  hundredths of a percent of what the squad is worth, from 0 to 5000. With 0, whoever compares strengths does not know
+  of the gift. A gift needs both numbers. Guards and roaming bands that serve nobody have no faith, so they have nothing
+  of it, and it does not count for them.
+- **`learning`** is how much of the experience that others would keep the squads of a race keep, in hundredths of a
+  percent, from 5000 to 10000. Without it they learn like everybody else. It comes on top of what a people of several
+  races keeps, so with three races and 8000 it is 80% of 80%, which is 64%. What they miss goes to nobody. Lords and
+  other champions learn as ever.
+
+All of this belongs to races, so the record of a single unit cannot have `naturalArmour`, `resistance`, `gift` or
+`learning`. A gift is in no price: `prices` and `balance` count it in full in their battles, where nobody resists it, so
+make up for it in the `traits` if the race should be no stronger than others.
 
 ### A race that stands in for another
 
@@ -631,6 +654,7 @@ because that brings the Reedlings. The two entries with a `form` are [explained 
     "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000,
     "accuracy": 10000, "march": 12000
   },
+  "learning": 8000,
   "types": [
     { "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 },
     {
@@ -651,7 +675,8 @@ because that brings the Reedlings. The two entries with a `form` are [explained 
   "traits": {
     "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000,
     "accuracy": 10000, "armour": 12000
-  }
+  },
+  "gift": { "attack": 400, "worth": 300 }
 }
 ```
 

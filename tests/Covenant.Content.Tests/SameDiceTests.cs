@@ -34,8 +34,8 @@ public class SameDiceTests
 
     /// <summary>The computer leads four peoples of mixed races. Captives are freed in one of the worlds, and merchants offer weapons in both.</summary>
     [Theory]
-    [InlineData(2, 11893682767245861541UL)]
-    [InlineData(3, 6014204636477735989UL)]
+    [InlineData(2, 6268334581046169778UL)]
+    [InlineData(3, 9484357164963613385UL)]
     public void Every_machine_plays_the_same_campaign(int seed, ulong expected)
     {
         const int Turns = 25;
