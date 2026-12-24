@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Covenant.Content;
+using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
@@ -55,6 +56,10 @@ internal sealed class DeedReport(GameContent content, int games)
         public int Unmade { get; set; }
         public int Made { get; set; }
 
+        /// <summary>Turns that an army began with somebody who heals it by the usual rules, and how many of those with a tenth of its health missing.</summary>
+        public int Healers { get; set; }
+        public int Hurt { get; set; }
+
         /// <summary>Those who have done something since its last turn began.</summary>
         public List<int> Out { get; } = [];
     }
@@ -88,13 +93,21 @@ internal sealed class DeedReport(GameContent content, int games)
 
             if (IsWanted("tending"))
             {
-                PrintDuels("only one side is tended", Play(rules, Untended(rules)));
+                Game[] played = Play(rules, Untended(rules));
+                PrintDuels("only one side is tended", played);
+                Console.WriteLine($"  Of its armies with somebody who can heal, {PartHurt(played, side => side)} of 100 begin a turn with a tenth of their health missing, and {PartHurt(played, side => 1 - side)} of 100 on the other side.");
             }
         }
 
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
 
         bool IsWanted(string part) => parts.Length == 0 || parts.Contains(part);
+    }
+
+    private static string PartHurt(Game[] played, Func<int, int> side)
+    {
+        Realm[] realms = [.. played.Select((game, number) => game.Realms[side(WithIn(number))])];
+        return $"{realms.Sum(realm => realm.Hurt) * 100d / Math.Max(1, realms.Sum(realm => realm.Healers)):F1}";
     }
 
     private static GameContent Without(GameContent rules) => rules with { Rules = rules.Rules with { Deeds = null } };
@@ -231,6 +244,13 @@ internal sealed class DeedReport(GameContent content, int games)
         realm.Thieves += champions.Count(champion => campaign.AbilitiesOf(champion).Any(ability => ability.Deed is not null));
         realm.Fallen += realm.Out.Count(squad => !champions.Any(champion => champion.Id == squad));
         realm.Out.Clear();
+        foreach (Army army in campaign.State.Armies.Where(army => army.Owner == player && army.Squads.Exists(squad => campaign.AbilitiesOf(squad).Any(ability => ability.Tends > 0))))
+        {
+            long full = army.Squads.Sum(squad => (long)squad.FigureHealth.Count * Combat.AtLevel(campaign.Content.Rules, campaign.Content.Units[squad.Unit], campaign.Content.Units[squad.Unit].Health, squad.Level));
+            realm.Healers++;
+            realm.Hurt += army.Squads.Sum(squad => squad.FigureHealth.Sum(health => (long)health)) * 10 <= full * 9 ? 1 : 0;
+        }
+
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner == player))
         {
             // As if it had not been damaged, and then as if it still were.
