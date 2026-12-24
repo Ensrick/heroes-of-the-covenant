@@ -362,7 +362,7 @@ public sealed class BranchTests : IDisposable
         UnitDef[] mud = [.. ((string[])["light-infantry", "heavy-infantry", "archer", "light-infantry"]).Select(type => content.Units[$"{Mud}-{type}"])];
         UnitDef[] others = [.. ((string[])["light-infantry", "heavy-infantry", "archer", "light-infantry"]).Select(type => content.Units[$"base:{type}"])];
         Assert.Equal([2, 5, 5, 2], mud.Select(unit => unit.Figures));
-        Battle battle = new(content.Rules, ArenaFactory.Create(new Rng(3)), Duels.Setups(mud), Duels.Setups(others), new Rng(3));
+        Battle battle = new(content.Rules, ArenaFactory.Create(new Rng(3), squads: 4), Duels.Setups(mud), Duels.Setups(others), new Rng(3));
         Assert.Equal([2, 5, 5, 2], battle.Squads.Where(squad => squad.Side == Battle.Attacker).Select(squad => squad.Figures.Count));
         BattleAi.PlayOut(battle);
         Assert.True(battle.IsOver);

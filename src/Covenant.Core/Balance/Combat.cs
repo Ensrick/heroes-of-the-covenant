@@ -26,6 +26,25 @@ public static class Combat
     public static int StrengthOf(GameRules rules, UnitDef unit, int level, int health) =>
         FixedMath.MulDiv(WorthOf(rules, unit, level), health, (long)AtLevel(rules, unit, unit.Health, level) * unit.Figures);
 
+    /// <summary>
+    /// What an army is worth where only so many of its squads fight at once, to compare it with another one there. Whoever waits only
+    /// takes the place of the fallen, so many weak squads are worth less than a few strong ones. If each side loses strength as
+    /// fast as the other one has strength on the field, F (2 S - F) falls by the same on both sides, where S is all of the
+    /// strength of a side and F what is on the field. The root of that is a strength again, and S itself if nobody waits.
+    /// </summary>
+    /// <param name="strength">Of all its squads.</param>
+    /// <param name="slots">Null where everybody fights at once.</param>
+    public static int StrengthWithSlots(int strength, int squads, int? slots)
+    {
+        if (slots is not { } room || squads <= room)
+        {
+            return strength;
+        }
+
+        long fighting = (long)strength * room / squads;
+        return (int)FixedMath.Sqrt(fighting * ((2L * strength) - fighting));
+    }
+
     /// <summary>What the mana that is left adds to the strength of a caster. Spells grow with the level of whoever casts them, and so does this.</summary>
     public static int MagicOf(GameRules rules, UnitDef unit, int level, int mana) => FixedMath.ApplyBasisPoints(AtLevel(rules, unit, mana, level), rules.Pricing.Mana);
 

@@ -111,6 +111,8 @@ public partial class Main : Node
     /// <summary>Beside them: how the squads of both sides are.</summary>
     private BattleCards _ourCards = null!;
     private BattleCards _theirCards = null!;
+    private readonly ReserveLine _ourReserve = new(isOurs: true);
+    private readonly ReserveLine _theirReserve = new(isOurs: false);
 
     /// <summary>The buttons in the battle bar.</summary>
     private HBoxContainer _orders = null!;
@@ -443,6 +445,9 @@ public partial class Main : Node
     /// <summary>The cards of both sides in a battle.</summary>
     internal (BattleCards Ours, BattleCards Theirs) Cards => (_ourCards, _theirCards);
 
+    /// <summary>What stands above them where somebody has to wait.</summary>
+    internal (ReserveLine Ours, ReserveLine Theirs) Reserves => (_ourReserve, _theirReserve);
+
     internal TownScreen TownScreen => _townScreen;
 
     internal OverviewMap Overview => _overview;
@@ -473,7 +478,7 @@ public partial class Main : Node
 
     /// <summary>Everything that has to fit on the screen.</summary>
     internal IEnumerable<Control> Panels =>
-        new Control[] { _topBar, _turnList, _worldBar, _placeBar, _battleBar, _actions, _ourCards, _theirCards, _dialog.Panel }
+        new Control[] { _topBar, _turnList, _worldBar, _placeBar, _battleBar, _actions, _ourCards, _theirCards, _ourReserve, _theirReserve, _dialog.Panel }
             .Concat(_townScreen.Panels).Concat(_editor?.Panels ?? []).Where(panel => panel.IsVisibleInTree());
 
     internal bool IsPlayersTurn => _session.View.IsHumanTurn && !_isWatching && !IsArriving && _battleView is null && !_dialog.Visible;
@@ -1636,6 +1641,7 @@ public partial class Main : Node
             Above(
             [
                 new ForecastLabel(ExpectationOf(battle)),
+                .. Array.Exists(_fighters, side => side.HasReserve) ? [Words(SlotText.Rule(campaign.SlotsAt(battle.Target)!.Value))] : (Control[])[],
                 .. _fighters.Select(side => side.Show()),
                 .. warning.Length > 0 ? (Control[])[Words(warning)] : [],
                 ways,
@@ -1668,7 +1674,7 @@ public partial class Main : Node
 
     private Fighters FightersOf(string name, List<Squad> squads, int owner)
     {
-        return new(name, _session.View.StrengthOf(squads), [.. squads.Select(FighterOf)]);
+        return new(name, _session.View.StrengthOf(squads), [.. squads.Select(FighterOf)], _session.View.SlotsAt(_session.View.State.Pending!.Target));
 
         Fighter FighterOf(Squad squad)
         {
@@ -1717,6 +1723,7 @@ public partial class Main : Node
             Owners = owners,
             FreeArea = AreaBetweenBars,
             SeenArea = () => AreaBetweenBars() with { End = new Vector2(_topBar.Size.X, _battleBar.Position.Y) },
+            IsEnemyAtTheRight = FieldTurn.IsAtTheRight(WayToEnemy()),
             LandAround = LandAround,
             Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
             Houses = view.SiteAt(place)?.Houses ?? default,
@@ -1734,9 +1741,16 @@ public partial class Main : Node
         _battleBar.Show();
         _automatic.ButtonPressed = false;
         _retreat.Disabled = !_session.View.CanFlee(side);
-        _retreat.TooltipText = _retreat.Disabled ? NoWayOut : HasGuards(side) ? GuardsAreLost : string.Empty;
+        string[] warnings = [HasGuards(side) ? GuardsAreLost : string.Empty, _battleView.Battle.Waiting(side).Count > 0 ? SlotText.WhenAllRetreat : string.Empty];
+        _retreat.TooltipText = _retreat.Disabled ? NoWayOut : string.Join('\n', warnings.Where(warning => warning.Length > 0));
         RefreshBattleBar();
         Say(BattleHint);
+
+        GridPoint WayToEnemy()
+        {
+            GridPoint attacker = view.FindArmy(view.State.Pending!.AttackingArmy)!.Position;
+            return side == Battle.Attacker ? view.Map.Grid.Delta(attacker, place) : view.Map.Grid.Delta(place, attacker);
+        }
 
         Land LandAround(int x, int y)
         {
@@ -1757,6 +1771,8 @@ public partial class Main : Node
     {
         _ourCards.Refresh(view);
         _theirCards.Refresh(view);
+        _ourReserve.Refresh(view);
+        _theirReserve.Refresh(view);
         view.OnCard = _ourCards.Hovered ?? _theirCards.Hovered;
         Vector2 screen = GetViewport().GetVisibleRect().Size;
         float beside = (screen.X - _orders.GetCombinedMinimumSize().X) / 2 - 24;
@@ -1770,13 +1786,16 @@ public partial class Main : Node
         least = Math.Max(least, Math.Max(ours.Height, theirs.Height));
         (ours, theirs) = (CardLayout.For(_ourCards.Count, width - _ourCards.RoomForBar, least, screen.Y, isBeside), CardLayout.For(_theirCards.Count, width - _theirCards.RoomForBar, least, screen.Y, isBeside));
         float high = Math.Max(least, Math.Max(ours.Height, theirs.Height)) + (2 * (isBeside ? CardLayout.Margin : CardLayout.Gap));
+        float above = Math.Max(_ourReserve.Height, _theirReserve.Height);
         if (isBeside)
         {
             _ourCards.Place(ours, new Rect2(0, screen.Y - high, beside, high), hasFrame: true);
             _theirCards.Place(theirs, new Rect2(screen.X - beside, screen.Y - high, beside, high), hasFrame: true);
             (_battleBar.OffsetLeft, _battleBar.OffsetRight) = (_ourCards.Size.X, -_theirCards.Size.X);
             _actions.Place(_battleBar, aside: 0);
-            _cardsAbove = high - _battleBar.Size.Y;
+            _ourReserve.Place(new Rect2(0, 0, beside, screen.Y - high));
+            _theirReserve.Place(new Rect2(screen.X - beside, 0, beside, screen.Y - high));
+            _cardsAbove = high + above - _battleBar.Size.Y;
             return;
         }
 
@@ -1786,7 +1805,9 @@ public partial class Main : Node
         (float left, float right) = _actions.Visible ? (_actions.Position.X, _actions.Position.X + _actions.Size.X) : (screen.X / 2, screen.X / 2);
         _ourCards.Place(ours, new Rect2(0, top, left, high), hasFrame: false);
         _theirCards.Place(theirs, new Rect2(right, top, screen.X - right, high), hasFrame: false);
-        _cardsAbove = high;
+        _ourReserve.Place(new Rect2(0, 0, left, top));
+        _theirReserve.Place(new Rect2(right, 0, screen.X - right, top));
+        _cardsAbove = high + above;
     }
 
     /// <summary>Nobody buys anything in a battle, so what the top line says about it gets all of the room.</summary>
@@ -2540,6 +2561,8 @@ public partial class Main : Node
         _actions.Hide();
         _ourCards.Hide();
         _theirCards.Hide();
+        _ourReserve.Hide();
+        _theirReserve.Hide();
         ShowStores(true);
     }
 
@@ -2952,6 +2975,8 @@ public partial class Main : Node
         _actions.Hide();
         _interface.AddChild(_ourCards = new BattleCards(isOurs: true) { Describe = left => FighterOf(left).Show(left) });
         _interface.AddChild(_theirCards = new BattleCards(isOurs: false) { Describe = left => FighterOf(left).Show(left) });
+        _interface.AddChild(_ourReserve);
+        _interface.AddChild(_theirReserve);
 
         _townScreen = new TownScreen
         {

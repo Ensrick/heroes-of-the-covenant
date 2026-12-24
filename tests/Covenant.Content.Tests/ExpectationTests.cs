@@ -99,6 +99,26 @@ public class ExpectationTests
         Assert.DoesNotContain(real, Enumerable.Range(0, Encounter.UsualForecast).Select(number => known.Begin(view.State.Seed, number).Hash()));
     }
 
+    /// <summary>Two armies that the map shows straight above each other fight from corner to corner, and the others from side to side.</summary>
+    [Fact]
+    public void A_battle_looks_like_the_map_did_before_it()
+    {
+        Campaign campaign = CampaignTests.Start(CampaignTests.Duel([new("base:captain", 3), new("base:light-infantry")], [new("base:warlord", 3), new("base:goblin")], distance: 6));
+        (Army ours, Army theirs) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        foreach (GridPoint way in Torus.Directions)
+        {
+            ours.Position = campaign.Map.Grid.Wrap(new GridPoint(theirs.Position.X - way.X, theirs.Position.Y - way.Y));
+            FieldLayout expected = way.X == way.Y ? FieldLayout.Corners : FieldLayout.Sides;
+            Assert.Equal(expected, campaign.EncounterAt(theirs.Position, ours.Squads, ours.Owner).Layout);
+            Assert.Equal(expected, campaign.EncounterAt(theirs.Position, ours.Squads[1..], ours.Owner).Layout);
+            Assert.Equal(expected, campaign.EncounterAt(ours.Position, theirs.Squads, theirs.Owner).Layout);
+        }
+
+        // From farther away it does not matter yet from where they will come.
+        ours.Position = campaign.Map.Grid.Wrap(new GridPoint(theirs.Position.X - 2, theirs.Position.Y - 2));
+        Assert.Equal(FieldLayout.Sides, campaign.EncounterAt(theirs.Position, ours.Squads, ours.Owner).Layout);
+    }
+
     /// <summary>The guards may have changed since somebody was there. A sign that knew that would betray a secret.</summary>
     [Fact]
     public void Captains_only_know_what_the_player_knows()

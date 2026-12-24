@@ -201,11 +201,7 @@ internal sealed partial class SmokeTest
     private async Task FightWithMany(string size, int squads)
     {
         string name = $"{size}{squads}-a-side";
-        await WalkIntoBattle($"{name}-world", session => Arrange(session, () =>
-        {
-            Resize(session, session.HumanArmies.Single().Squads, squads);
-            Resize(session, session.Truth.SiteAt(TempleOf(session).Position)!.Guards, squads);
-        }));
+        await AttackAnArmy(new GridPoint(1, -1), squads);
         SquadCard[] cards = CardsIn(main.Dialog);
         Check(cards.Length == 2 * squads && cards.All(card => card.Size.Y >= 72), $"the window before the battle shows both sides, {cards.Length} squads");
         await Photograph($"{name}-before");

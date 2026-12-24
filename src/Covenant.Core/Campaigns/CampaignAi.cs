@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
@@ -80,6 +81,11 @@ public static class CampaignAi
             if (SkillLots.Choose(campaign, player, learns) is { } lesson)
             {
                 return lesson;
+            }
+
+            if (ArmyOrder.Choose(campaign, player) is { } order)
+            {
+                return order;
             }
 
             if (ChoosePurchase(campaign, player, builds) is { } purchase)
@@ -495,9 +501,9 @@ public static class CampaignAi
             return [];
         }
 
-        int strength = campaign.StrengthOf(army.Squads);
         IEnumerable<GridPoint> homes = campaign.State.Sites.Where(CouldLiveIn)
-            .Where(town => town.Owner != Player.Nobody || strength >= campaign.StrengthOf(campaign.DefendersAt(town.Position))).Select(town => town.Position);
+            .Where(town => town.Owner != Player.Nobody || campaign.StrengthAt(town.Position, army.Squads) >= campaign.StrengthAt(town.Position, campaign.DefendersAt(town.Position)))
+            .Select(town => town.Position);
         IEnumerable<GridPoint> rivals = Targets(campaign, player).Where(target => KeepsAlive(campaign, target)).Select(target => target.Position);
         return Closest(homes).Concat(Closest(rivals)).Distinct();
 
@@ -555,7 +561,7 @@ public static class CampaignAi
             yield break;
         }
 
-        long strength = (long)campaign.StrengthOf(army.Squads) * FixedMath.Whole;
+        int strength = campaign.StrengthOf(army.Squads);
         int perTurn = campaign.NetIncomeOf(army.Owner);
 
         // Whoever runs out of gold looks for places that pay first. A full army has nothing left to wait for, so it
@@ -563,7 +569,8 @@ public static class CampaignAi
         // before they look around.
         bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
         bool isHunting = army.Squads.Count >= rules.Opponent.FullArmy || campaign.State.Turn > PatienceOf(campaign, army.Owner);
-        ILookup<bool, Target> targets = Targets(campaign, army.Owner).Where(target => strength >= target.Needed).ToLookup(IsFirstChoice);
+        ILookup<bool, Target> targets = Targets(campaign, army.Owner)
+            .Where(target => Combat.StrengthWithSlots(strength, army.Squads.Count, campaign.SlotsAt(target.Position)) * (long)FixedMath.Whole >= target.Needed).ToLookup(IsFirstChoice);
         IEnumerable<GridPoint> others = Closest(targets[false]);
         foreach (GridPoint goal in isHunting ? Closest(targets[true].Where(target => threats.IsAlarming(target.Position) || KeepsAlive(campaign, target))) : [])
         {
@@ -615,7 +622,7 @@ public static class CampaignAi
         Target TargetAt(GridPoint position, int other, List<Squad> defenders)
         {
             OpponentRules rules = campaign.Content.Rules.Opponent;
-            return new Target(position, other, campaign.StrengthOf(defenders) * (long)(other == Player.Nobody ? rules.SiteOdds : campaign.State.Players[owner].RivalOdds ?? rules.RivalOdds));
+            return new Target(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? rules.SiteOdds : campaign.State.Players[owner].RivalOdds ?? rules.RivalOdds));
         }
     }
 
@@ -629,6 +636,6 @@ public static class CampaignAi
     private readonly record struct Project(Site Town, BuildingDef Building);
 
     /// <param name="Owner">Number of the player to whom it belongs, or <see cref="Player.Nobody"/>.</param>
-    /// <param name="Needed">How strong an army should be for it, in basis points of strength.</param>
+    /// <param name="Needed">How strong an army should be there, in basis points of strength.</param>
     private readonly record struct Target(GridPoint Position, int Owner, long Needed);
 }

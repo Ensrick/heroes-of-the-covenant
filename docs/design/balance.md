@@ -95,6 +95,59 @@ report prints a fingerprint of all of them, and it stayed the same.
   random worlds. On First Steps it is 190 and 171, which can be chance. So it would play better with that, but
   [battlefields with few places](battles.md#battlefields) may change it again.
 
+## How battles begin
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- fields 400
+```
+
+lets equal armies drawn by lot fight on [battlefields](battles.md#battlefields) of both kinds, from side to side and from
+corner to corner. `gap=16` behind it sets how many tiles are between the first lines, and other numbers say how many
+squads there are. The first shot, the first blow or collision, in the middle of 400 battles and in nine of ten, and the
+end, in seconds:
+
+| Squads a side | shot before | now | blow before | now | nine of ten before | now | end before | now |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 10.3 | 3.7 | 18.4 | 12.5 | never | never | 43 | 39 |
+| 2 | 7.0 | 2.9 | 9.7 | 4.5 | never | never | 53 | 50 |
+| 5 | 7.2 | 2.9 | 9.0 | 3.9 | 13.2 | 5.6 | 65 | 63 |
+| 8 | 8.2 | 3.0 | 9.2 | 4.0 | 12.5 | 5.2 | 72 | 70 |
+| 12 | 11.2 | 3.8 | 11.9 | 4.5 | 12.6 | 5.1 | 78 | 73 |
+| 20 | 7.2 | 3.9 | 8.0 | 4.5 | 10.5 | 5.0 | 86 | 80 |
+| 40 | 0.1 | 4.3 | 0.3 | 5.3 | 0.5 | 7.3 | 94 | 90 |
+
+Before, the armies stood about 27 tiles apart on a field of one size, whoever they were, and forty squads did not fit on
+it. In a battle of one squad against one, both of them often shoot, and then nobody comes to blows for long or at all.
+With a hundred squads, in 200 battles, it takes 8 or 9 seconds: everybody keeps in step with the slowest, and those may
+stand in the last of six lines.
+
+A shorter way should help those who have to come close and hurt those who shoot. The average margin of armies of one
+kind, about eight squads, against others drawn by lot at the same price, in percent of health:
+
+| Army | before | now, sides | now, corners |
+|---|---|---|---|
+| infantry | -12.4 | -11.6 | -10.9 |
+| archers | 5.1 | 3.7 | 3.7 |
+| archers behind infantry | -2.3 | -3.4 | -1.0 |
+| riders | 19.0 | 20.2 | 18.7 |
+| riders and archers | -7.9 | -2.0 | -2.6 |
+| riders and infantry | -5.8 | -5.7 | -6.1 |
+
+Half of all battles are fought as the attacker. The first column comes from 400 of them for each number and is wrong by
+about 2, the others from 1,600 and are wrong by about 1. An army that is better by 10% leads by 38, so what the archers
+lost is less than one hundredth of their price. No conventional unit is worth more than 7% more or less than it costs.
+Before, that was 6%. At 14 tiles archers no longer lead at all, and at 18 it takes five seconds until somebody is hit.
+
+Up to twenty squads whoever attacks wins as often as whoever defends. With forty the attacker wins 53% of 1,600 battles
+from side to side and 55% from corner to corner. With a hundred it is 58% and 64% of 200, on both kinds of fields for a
+reason that nobody has looked for yet. All of these are small edges, since one of 5% of an army already wins nine
+battles in ten, and more of them the larger the armies are. Corners help those who leave: when an army of half the
+strength [flees in time](#what-a-retreat-saves), its champion lives in 49 of 100 battles, and in 34 of 100 from side to
+side, because two edges are close to a corner.
+
+Of the spells, two were no longer worth their mana. The computer casts Fair Wind while an army still walks, and it was
+worth only 39 gold, so it gives 17 armour now instead of 14. Shelter was worth 76, so it gives 26 instead of 33.
+
 ## Measured prices
 
 The formula assumes that everyone can reach an enemy. Swarms, range, speed, charges and spears break that, and then it
@@ -634,6 +687,10 @@ If only level and wounds counted, whoever has more magic would win nearly half o
 here, because the champions of both sides know about as many. They count so that a choice can be seen in the strength,
 and for an army whose champions know far more than others. In full they would promise more than they keep.
 
+Since armies meet on [closer fields](battles.md#battlefields) and only so many fight at once at places, 300 games made
+3,100 pairs, and whoever is stronger won 88.9% of all battles and 81.0% of the close ones. So the strength says as much
+as before.
+
 An older run with 4,424 pairs compared prices for mana. With 0.5 or 0.9 gold for a point instead of 0.7 the number told
 less by a trifle. It also helps the computer to choose its fights: of 600 games (`opponents 300 mana=0`), whoever left
 out the mana won 216 and lost 274.
@@ -641,6 +698,47 @@ out the mana won 216 and lost 274.
 It says nothing about which troops beat which. It also leaves out shields, cultures and races. They make a usual army 2
 to 5% better, and one of only elven infantry of the Norse 10%, while the computer attacks a rival when it is no more
 than 10% weaker, and guards only when it is 1.6 times as strong.
+
+### Where only some fight at once
+
+At a [place](battles.md#battlefields) most of a large army may have to wait. **Provisional**: for whoever decides whether
+to go there, an army counts for less then. If `S` is the strength of all its squads, and `F` that of an average part of
+them that has room, it counts for the root of `F x (2S - F)`: as long as somebody waits, `F` stays the same, so each side
+loses strength as fast as the other one has on the field. If everybody has room, that is `S` again.
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- fields 300 slots=4
+```
+
+lets armies drawn by lot fight at such a place, 300 pairs of them four times each. How often the side with more squads
+won when it was so strong, in percent of the other side, and how often the stronger one won at all:
+
+| Room for | What counts | 85 to 100% | 100 to 115% | 115 to 135% | the stronger wins |
+|---|---|---|---|---|---|
+| 4 | all squads in full | 10% | 49% | 81% | 89.5% |
+| 4 | **less for those who wait, as it is** | 19% | 69% | 97% | 92.2% |
+| 6 | all squads in full | 5% | 44% | 86% | 91.3% |
+| 6 | **less for those who wait, as it is** | 11% | 73% | 98% | 94.8% |
+| 10 | all squads in full | 7% | 54% | 85% | 89.9% |
+| 10 | **less for those who wait, as it is** | 19% | 73% | 99% | 93.1% |
+
+So with the plain sum the side with more squads looked up to 15% stronger in battles that were even. The same report says
+in which order an army fights best. Each fought against itself in an order drawn by lot, two to three times as many squads
+as have room, a quarter of them wounded, in 600 battles for each number:
+
+| Who stands first | wins with room for 4 | for 6 | for 10 |
+|---|---|---|---|
+| another order drawn by lot | 49% | 49% | 53% |
+| **the strongest, as computers do it** | 82% | 90% | 92% |
+| the strongest, but every fourth one an archer | 74% | 87% | 89% |
+| the weakest | 64% | 68% | 79% |
+| archers | 62% | 61% | 64% |
+| riders | 47% | 49% | 43% |
+| a champion with spells, against the same army with the champion in the middle | 65% | 71% | 67% |
+| the champion last | 22% | 24% | 28% |
+
+The order is worth much, so a player who arranges an army well can win where it looks weaker. In whole campaigns between
+computers none of this shows: whoever knew nothing of slots (`opponents 200 slots=99`) won 189 of 400 games and lost 191.
 
 ## How often captains are right
 
@@ -675,6 +773,9 @@ which is what they [warn of](battles.md#what-captains-expect):
   games, `forecasts 60 9 5 3`, 1.1% of the victories were lost that captains expect after 9 battles, 1.2% after 5 and
   1.4% after 3. Of the defeats 0.5%, 1.2% and 3.6% were won. After 3 battles they only know victory, defeat and "it can
   go either way".
+- They stayed as right since armies meet on [closer fields](battles.md#battlefields) and only so many fight at once at
+  places. In another 60 games with 7,927 battles they expected 7,036 victories, of which 99.1% were won, and 513
+  defeats, of which 1.1% were. Of 162 battles that could go either way 44% were won.
 
 The strength alone, which the swords used to stand for, says less. It is much closer since it
 [counts mana and artifacts](#strength). Before, an attacker who looked barely stronger won nearly always, because

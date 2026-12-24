@@ -19,12 +19,12 @@
   down, and it is good against smaller, weaker units. When they group up and surround it, it can crash through them like
   cavalry, or swing and hit many of them, and knock them everywhere, see [Large creatures](#large-creatures).
 - Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
+- The player always stands at the bottom of the field, close to the enemy, and the field is as large as the armies need,
+  see [Battlefields](#battlefields).
 
 **Decided, not built yet**
 
 - What squads carry decides little of their strength, see [Equipment](equipment.md).
-- The player always stands at the bottom of the field, and places let only so many in at once, see
-  [Battlefields](#battlefields).
 
 **Provisional**
 
@@ -41,8 +41,9 @@
 - After the last blow the field stays for two and a half seconds. Whoever falls gets to the ground, the winners raise
   their arms, and large letters say how it ended. Once they stand there, a click, Enter or Esc goes on at once.
 - The field is open ground like that where the armies met on the map, with a few rocks that nobody can cross. Around it
-  lies what the map shows there, and the place that is attacked stands beside the field, on the side of its defenders.
-  Only the rocks change the fight.
+  lies what the map shows there. The place that is attacked stands behind its defenders. When those are the player, who
+  begins at the lower end, it stands beside the field instead, as close to them as it can without hiding anybody. Only
+  the rocks change the fight.
 - The ground of the field shows where it is. Tilled land lies before a village, paving with gaps before a temple, a road
   and cobbles before a town, bare earth and bones before a lair, and rails before a mine. Leaves, puddles, stones and
   sand lie where the map shows woods, marshes, hills and water. All of it is flat, hides nobody and stops nobody. Behind
@@ -112,10 +113,7 @@
 **Decided**
 
 - An army can be as large as its player can feed and pay.
-- The player arranges the order in which the squads of an army stand, see
-  [The world](world.md).
-
-**Decided, not built yet**
+- The player arranges the order in which the squads of an army stand, see [The world](world.md).
 
 - The player always begins at the bottom of the field as they see it, whoever attacks whom. The field is a diamond, and
   their army stands in one of three ways: at the lowest corner, along the lower right side, or along the lower left side.
@@ -130,10 +128,41 @@
 
 **Provisional**
 
-- Which of the three ways it is follows from where the armies stand on the map: whoever has the enemy above them on the
-  screen begins at the lowest corner, and otherwise on the side that fits best.
-- Both sides have the same number of slots, also those who defend a place.
+- Which of the three ways it is follows from where the armies stand on the map just before the battle. If the map shows
+  one straight above the other, the player begins at the lowest corner. If the enemy is farther to the right, the player
+  begins along the lower left side, and the enemy stands along the upper right one. If the enemy is farther to the left,
+  it is the other way round.
+- A battle from corner to corner has the same rules as one from side to side. The lines stand across the way to the enemy,
+  and whoever retreats leaves over the edges that meet in their own corner. No rule knows who watches: only the picture
+  is turned.
+- From one first line to the other it is 16 tiles, however large the armies are. Up to six squads stand side by side, 4
+  tiles apart. In a larger army the lines are longer and there are more of them, 3 tiles behind each other: about three
+  times as many squads stand side by side as one behind the other.
+- The larger army decides how large the field is, so that its lines have room for riders on both wings and behind them.
+  For one squad it is 25 by 13 tiles, for eight 37 by 33, and for forty 49 by 53.
+- A field has about one tile with a rock for every hundred tiles, never where somebody lines up, and never so that a part
+  of the field is shut off.
+- At a place, the field is as large as one in the open for as many squads as the place has slots, whoever comes.
+- Both sides have the same number of slots, also those who defend a place. Where an army stands in a place, its squads
+  come before the guards.
 - Whoever has left the field alive frees their slot, too, but does not come back in the same battle.
+- The next squad comes in 1.5 seconds after a slot is free. It comes over the own edge, as close to its fighting friends
+  as possible, but at least 8 tiles away from every enemy and 3 from other friends. If enemies are everywhere, it comes
+  in where they are farthest away.
+- Without an order a new squad follows its closest friends who fight, or else the closest who are there, and takes on
+  whoever is in the way. If nobody is there, it waits at the edge. If all others of the player are selected at that
+  moment, it is selected too.
+- A side has lost when it has nobody on the field and nobody waiting. If everybody whom it has on the field retreats, the
+  battle is given up, and nobody else comes in. That ends when one of them is told something else.
+- Captains count those who wait when they judge whether a battle is lost. A wounded champion does not leave the field as
+  the last one while others wait.
+- When a battle is lost, those who never came in go with those who got away: attackers are still with their army, and an
+  army that defended a place leaves with it if it has a way out, and is lost otherwise. Guards of the place are lost
+  with it.
+- What champions do for their whole army counts from the beginning, even while they wait.
+- In the armies of computer players the strongest squads stand first. Creatures and guards keep the order in which they
+  came. How strong an army is at a place, for whoever decides whether to go there, counts those who wait
+  [for less](balance.md#where-only-some-fight-at-once).
 - Slots of each place, `slots` in `content/base/places.json`:
 
   | Place | Slots |
@@ -677,8 +706,8 @@ one of the player. Captains give this order too, in automatic battles and agains
   enemy, because beside a squad that stands still they would march past them. Archers go with the others, on foot and
   mounted: alone in front they would have the whole enemy army after them.
 - Most defenders let the attacker come, because whoever walks arrives one after the other. They go to meet them once
-  somebody is within 14 tiles, so that their riders are not caught standing, and at once if the archers of the attacker
-  shoot farther or do more damage in the same time.
+  somebody is within 14 tiles, which is soon, so that their riders are not caught standing, and at once if the archers
+  of the attacker shoot farther or do more damage in the same time.
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
   a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
   it. It keeps its mana when nothing is worth it.
