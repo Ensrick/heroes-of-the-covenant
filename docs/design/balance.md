@@ -1497,6 +1497,9 @@ on the same worlds:
   How people do who plan better than these rules, nobody has measured.
 - On the easy level the places of rivals have only three tenths of their home defence. With four tenths, 120 and 101 games
   stayed open.
+- On the normal level they have all of it. With six tenths the careful and the bold one win 16 and 29 of the same 400
+  games and lose 355 and 343, and with three tenths they win 18 and 37 and lose 359 and 338. So with three tenths about
+  half of the victories come back that home defence cost them, and they lose hardly fewer games.
 
 This is what the careful one and the rival have on the normal level, on average, before and now:
 
