@@ -360,6 +360,25 @@ public sealed class RaceFormTests : IDisposable
         }
     }
 
+    /// <summary>Whoever lends the pictures lends those for better armour as well, and in the same size.</summary>
+    [Fact]
+    public void A_form_in_better_armour_borrows_the_pictures_for_it()
+    {
+        GameContent content = Marsh();
+        FactionDef heron = Heron(content, Air) with { Grip = Grip.Shield };
+        UnitDef tall = content.Units[$"{Stilt}-heavy-infantry-tall"];
+        foreach (string lender in (string[])[tall.Id, $"{Stilt}-heavy-infantry", "base:dwarf-heavy-infantry", Heavy])
+        {
+            GameContent some = content with
+            {
+                Sprites = ((int?[])[null, 2]).ToFrozenDictionary(armour => new SpriteKey(lender, Armour: armour), armour => new SpriteDef(lender, FramesPerSecond: 10, Scale: 1, [], Armour: armour)),
+            };
+            UnitPictures[] shown = [.. ((Kit?[])[null, new Kit(3, Armour: 1), new Kit(0, Armour: 2)]).Select(kit => some.PicturesOf(tall, heron, kit)!.Value)];
+            Assert.Equal(((string, int?)[])[(lender, null), (lender, null), (lender, 2)], shown.Select(pictures => (pictures.Sprites.Unit, pictures.Sprites.Armour)));
+            Assert.Single(shown.Select(pictures => (pictures.Width, pictures.Height)).Distinct());
+        }
+    }
+
     [Theory]
     [InlineData(Tall, "\"form\": \"tall\"", "marsh:stiltfolk: types, base:heavy-infantry as 'tall': a form needs 'follows', or nobody knows who has it. An empty list is for nobody.")]
     [InlineData(Tall, "\"follows\": []", "marsh:stiltfolk: types, base:heavy-infantry: 'follows' says who has a form, and this has none. Without a 'form' it is for everybody.")]

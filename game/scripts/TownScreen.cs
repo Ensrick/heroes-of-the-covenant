@@ -125,8 +125,8 @@ public partial class TownScreen : Control
     /// <summary>The part of the screen that the town may cover.</summary>
     public Func<Rect2> FreeArea { get; set; } = null!;
 
-    /// <summary>What a unit of a player looks like, with its faith if that is not the one of the player.</summary>
-    public Func<UnitDef, int, string?, Person> PersonOf { get; set; } = null!;
+    /// <summary>What a unit of a player looks like, with what it carries if that is not the usual things, and with its faith if that is not the one of the player.</summary>
+    public Func<UnitDef, int, Kit?, string?, Person> PersonOf { get; set; } = null!;
 
     public Action<Site, BuildingDef> Build { get; set; } = null!;
 
@@ -371,7 +371,7 @@ public partial class TownScreen : Control
             Session.ColorOf(town.Owner),
             campaign.PlaceOf(town).Appearance,
             town.Followers,
-            [.. town.Guards.Select(guard => PersonOf(Session.Content.Units[guard.Unit], town.Owner, guard.Faith))]);
+            [.. town.Guards.Select(guard => PersonOf(Session.Content.Units[guard.Unit], town.Owner, guard.Kit, guard.Faith))]);
 
         _name.Text = town.Name;
         PlaceDef place = campaign.PlaceOf(town);
@@ -771,7 +771,7 @@ public partial class TownScreen : Control
                 building.Name,
                 press,
                 Explain(town, building) + aim,
-                recruit is null ? null : PersonOf(recruit, town.Owner, town.People?.Faith),
+                recruit is null ? null : PersonOf(recruit, town.Owner, null, town.People?.Faith),
                 isBuilt ? ChoiceState.Done : isOffered || work is not null ? ChoiceState.NotNow : ChoiceState.Locked,
                 IsTooDear: isOffered && building.Price > gold,
                 KeepsLook: work is not null || isForLater),

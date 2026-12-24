@@ -135,8 +135,9 @@ public sealed partial record GameContent
 
     /// <summary>
     /// What a set becomes in the hands of a squad. It is always as well made. Whoever chooses between a shield and both hands gets
-    /// the weapons and the shields of the set, or what their race and their type can use instead. Everybody else keeps the look
-    /// of what they have.
+    /// the weapons and the shields of the set, or what their race and their type can use instead. Whoever belongs to no race, like a
+    /// creature, only changes between a shield and both hands and keeps its kind of weapon, as in a workshop. Everybody else keeps the
+    /// look of what they have.
     /// </summary>
     /// <returns>Null for whoever takes no such things, like creatures and champions.</returns>
     public Kit? Fit(Kit set, UnitDef unit)
@@ -149,7 +150,8 @@ public sealed partial record GameContent
         };
 
         WeaponShape? InTheHandsOf(ArmsDef arms, WeaponShape weapon) =>
-            unit.Race is { } race && Races[race].Weapons is { } own ? own.Nearest(weapon, arms)
+            unit.Race is not { } race ? null
+            : Races[race].Weapons is { } own ? own.Nearest(weapon, arms)
             : arms.Never?.Contains(weapon) == true ? null : weapon;
     }
 }

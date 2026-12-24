@@ -94,6 +94,134 @@ public sealed class PictureTests : IDisposable
         Assert.Null(Shown(content, "base:archer", Norse));
     }
 
+    /// <summary>
+    /// A pack has the records on the left. "2" is for armour from step 2 on, and "all" is for everybody. Whose armour is better looks
+    /// like it, whatever they hold, but nobody who fights with both hands may show a shield if there is a record without one.
+    /// </summary>
+    [Theory]
+    [InlineData("all, 2", Grip.Shield, 0, "all")]
+    [InlineData("all, 2", Grip.Shield, 1, "all")]
+    [InlineData("all, 2", Grip.Shield, 2, "2")]
+    [InlineData("all, 2", Grip.BothHands, 3, "2")]
+    [InlineData("all, 1, 3", Grip.Shield, 2, "1")]
+    [InlineData("2", Grip.Shield, 1, null)]
+    [InlineData("shield, 2", Grip.Shield, 2, "2")]
+    [InlineData("shield, 2, shield 1", Grip.Shield, 2, "2")]
+    [InlineData("shield, 2, shield 2", Grip.Shield, 2, "shield 2")]
+    [InlineData("all, bothHands 2", Grip.Shield, 2, "all")]
+    [InlineData("shield, 2", Grip.BothHands, 2, "2")]
+    [InlineData("all, shield 2", Grip.BothHands, 2, "all")]
+    [InlineData("bothHands, 2", Grip.BothHands, 2, "bothHands")]
+    [InlineData("bothHands, 2, bothHands 1", Grip.BothHands, 2, "bothHands 1")]
+    [InlineData("spear, norse, 1", Grip.Shield, 1, "1")]
+    [InlineData("spear 1, norse 1, 1", Grip.Shield, 1, "spear 1")]
+    [InlineData("shield 1, spear norse 1", Grip.Shield, 1, "shield 1")]
+    [InlineData("norse 1, 1, axe 1", Grip.Shield, 1, "norse 1")]
+    public void Better_armour_shows_whatever_somebody_holds(string pack, Grip grip, int armour, string? shown)
+    {
+        GameContent content = With([.. pack.Split(", ").Select(KeyOf)]);
+        Assert.Equal(shown is null ? null : KeyOf(shown), Shown(content, Light, Norse with { Grip = grip }, new Kit(0, Armour: armour)));
+
+        static SpriteKey KeyOf(string words) => words.Split(' ').Aggregate(new SpriteKey(Light), (key, word) =>
+            word == "all" ? key
+            : word == "norse" ? key with { Culture = "base:norse" }
+            : int.TryParse(word, out int steps) ? key with { Armour = steps }
+            : Enum.TryParse(word, ignoreCase: true, out Grip holds) ? key with { Grip = holds }
+            : key with { Weapon = Enum.Parse<WeaponShape>(word, ignoreCase: true) });
+    }
+
+    /// <summary>The two promises of the table above, for every pack that has any of these eight records.</summary>
+    [Fact]
+    public void Nobody_shows_a_shield_or_older_armour_if_there_is_something_better()
+    {
+        SpriteKey[] all = [.. ((int?[])[null, 1, 3]).SelectMany(armour => ((Grip?[])[null, Grip.Shield, Grip.BothHands]).Select(grip => new SpriteKey(Light, Grip: grip, Armour: armour))).Skip(1)];
+        for (int pack = 0; pack < 1 << all.Length; pack++)
+        {
+            SpriteKey[] records = [.. all.Where((_, number) => (pack >> number & 1) > 0)];
+            GameContent content = With(records);
+            foreach (Grip grip in Enum.GetValues<Grip>())
+            {
+                for (int armour = 0; armour <= 3; armour++)
+                {
+                    SpriteKey[] fitting = [.. records.Where(key => (key.Grip ?? grip) == grip && (key.Armour ?? 0) <= armour)];
+                    SpriteKey[] free = [.. fitting.Where(key => key.Grip == Grip.BothHands)];
+                    SpriteKey[] wanted = free.Length > 0 ? free : fitting;
+                    SpriteKey? shown = Shown(content, Light, Norse with { Grip = grip }, new Kit(0, Armour: armour));
+                    if (wanted.Length == 0)
+                    {
+                        Assert.Null(shown);
+                        continue;
+                    }
+
+                    Assert.Contains(shown!.Value, wanted);
+                    Assert.Equal(wanted.Max(key => key.Armour ?? 0), shown.Value.Armour ?? 0);
+                }
+            }
+        }
+    }
+
+    /// <summary>Only the armour counts, whoever lends the pictures. Whoever takes no better things looks as always.</summary>
+    [Fact]
+    public void Whoever_borrows_pictures_borrows_those_for_better_armour()
+    {
+        SpriteKey[] keys = [new(Light), new(Light, Armour: 2), new(Captain), new(Captain, Armour: 1), new("base:archer"), new("base:archer", Armour: 1)];
+        GameContent content = With(keys);
+        FactionDef dwarves = Norse with { Races = ["base:dwarf", "base:dwarf", "base:dwarf"] };
+        Assert.Equal((keys[0], keys[1]), (Shown(content, Dwarf, dwarves, new Kit(3, Armour: 1)), Shown(content, Dwarf, dwarves, new Kit(0, Armour: 2))));
+        Assert.Equal(content.PicturesOf(content.Units[Dwarf], dwarves)!.Value with { Sprites = content.Sprites[keys[1]] }, content.PicturesOf(content.Units[Dwarf], dwarves, new Kit(2)));
+        Assert.Equal((keys[4], keys[5]), (Shown(content, "base:dwarf-archer", dwarves, new Kit(1, Armour: 0)), Shown(content, "base:dwarf-archer", dwarves, new Kit(0, Armour: 1))));
+        Assert.Equal(keys[2], Shown(content, Captain, dwarves, new Kit(3)));
+
+        // A pack can let captains take better things.
+        UnitDef armed = Content.Units[Captain] with { Arms = new ArmsDef() };
+        content = content with { Units = Content.Units.Values.Select(unit => unit.Id == Captain ? armed : unit).ToFrozenDictionary(unit => unit.Id) };
+        Assert.Equal((keys[2], keys[3]), (Shown(content, Captain, dwarves), Shown(content, Captain, dwarves, new Kit(0, Armour: 3))));
+
+        // Pictures of their own race still come first, or somebody would turn into a human with every step.
+        Assert.Equal(new SpriteKey(Dwarf), Shown(With([.. keys, new SpriteKey(Dwarf)]), Dwarf, dwarves, new Kit(3)));
+    }
+
+    [Fact]
+    public void A_pack_names_pictures_for_better_armour()
+    {
+        Write(Record(Light), Record(Light, "\"armour\": 2"), Record(Light, "\"armour\": 3"), Record(Light, "\"grip\": \"shield\", \"armour\": 2"));
+        GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
+        Assert.Equal(
+            [new SpriteKey(Light), new SpriteKey(Light, Armour: 2), new SpriteKey(Light, Grip: Grip.Shield, Armour: 2), new SpriteKey(Light, Armour: 3)],
+            content.Sprites.Keys.OrderBy(key => key.Armour).ThenBy(key => key.Grip));
+        Assert.All(content.Sprites, made => Assert.Equal(made.Key, SpriteKey.Of(made.Value)));
+        Assert.Equal(new SpriteKey(Light, Armour: 3), Shown(content, Light, Norse, new Kit(3)));
+
+        // Whoever writes the list of a pack anew, like the engine when it presses sheets, keeps the field and adds none.
+        Assert.Contains("\"armour\": 3", JsonSerializer.Serialize(content.Sprites[new SpriteKey(Light, Armour: 3)], ContentJson.Options), StringComparison.Ordinal);
+        Assert.DoesNotContain("armour", JsonSerializer.Serialize(content.Sprites[new SpriteKey(Light)], ContentJson.Options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Armour_that_nobody_ever_wears_is_named()
+    {
+        Write(
+            Record(Light, "\"armour\": 0"), Record(Light, "\"armour\": 4, \"grip\": \"shield\""), Record("base:wolf", "\"armour\": 1"), Record(Captain, "\"armour\": 2"),
+            Record("base:archer", "\"armour\": 1, \"weapon\": \"dagger\""), Record("base:archer", "\"weapon\": \"dagger\", \"armour\": 1"), Record("mod:nobody", "\"armour\": 1"));
+        Assert.Equal(
+            [
+                "sprites.json: base:archer with dagger and armour 1 appears twice in this pack.",
+                "sprites.json: base:captain with armour 2: they never take better armour, because their unit has no 'arms', so there cannot be an 'armour'.",
+                "sprites.json: base:light-infantry with armour 0: 'armour' begins at 1. Leave it out for those with plain armour.",
+                "sprites.json: base:light-infantry with shield and armour 4: nobody ever has armour as good as that, because equipment.best in rules.json is 3.",
+                "sprites.json: base:wolf with armour 1: they never take better armour, because their unit has no 'arms', so there cannot be an 'armour'.",
+                "sprites.json: unknown unit 'mod:nobody'.",
+            ],
+            Problems());
+
+        Write(Record(Light, "\"armor\": 2"));
+        Assert.Contains("'armor'", Assert.Single(Problems()), StringComparison.Ordinal);
+        Write(Record(Light, "\"armour\": 2.5"));
+        Assert.Contains("armour", Assert.Single(Problems()), StringComparison.Ordinal);
+
+        string[] Problems() => [.. Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder)).Problems.Order(StringComparer.Ordinal)];
+    }
+
     [Fact]
     public void A_pack_names_pictures_for_a_way_to_fight_and_a_weapon()
     {
@@ -167,12 +295,12 @@ public sealed class PictureTests : IDisposable
 
     private static GameContent With(params SpriteKey[] keys) => Content with
     {
-        Sprites = keys.ToFrozenDictionary(key => key, key => new SpriteDef(key.Unit, FramesPerSecond: 10, Scale: 1, [], Dyed: true, key.Culture, key.Grip, key.Weapon)),
+        Sprites = keys.ToFrozenDictionary(key => key, key => new SpriteDef(key.Unit, FramesPerSecond: 10, Scale: 1, [], Dyed: true, key.Culture, key.Grip, key.Weapon, key.Armour)),
     };
 
     /// <summary>Which record shows somebody, or null if the game draws them.</summary>
     private static SpriteKey? Shown(GameContent content, string unit, FactionDef? owner, Kit? kit = null) =>
-        content.PicturesOf(content.Units[unit], owner, kit) is { Sprites: var made } ? new SpriteKey(made.Unit, made.Culture, made.Grip, made.Weapon) : null;
+        content.PicturesOf(content.Units[unit], owner, kit) is { Sprites: var made } ? SpriteKey.Of(made) : null;
 
     /// <param name="motions">What it has beside the four that no pictures go without.</param>
     private static string Record(string unit, string? more = null, string[]? motions = null)

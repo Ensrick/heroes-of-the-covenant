@@ -9,6 +9,9 @@ internal static class KitText
     /// <summary>For whoever chooses between the two ways to fight.</summary>
     public const string AboutGrips = "How your infantry fights.\nShields: it holds longer, also under arrows.\nBoth hands: it hits harder, but falls sooner.";
 
+    /// <summary>The same where a pack lets others choose, too.</summary>
+    public const string AboutGripsOfOthers = "How they fight.\nShields: they hold longer, also under arrows.\nBoth hands: they hit harder, but fall sooner.";
+
     public static string NameOf(Grip grip) => grip switch
     {
         Grip.Shield => "Shields",
@@ -56,24 +59,33 @@ internal static class KitText
         _ => "shots",
     };
 
-    /// <summary>What a squad with a choice carries, like "spears and shields". Empty for others: one sees what they have, and it never changes.</summary>
+    /// <summary>
+    /// What a squad with a choice carries, like "spears and shields", or "club and shield" for somebody who is always alone. Empty for
+    /// others: one sees what they have, and it never changes.
+    /// </summary>
     public static string NameOf(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit = null)
     {
         LookDef look = content.LookOf(unit, owner, kit);
+        bool isAlone = unit.Figures == 1;
         string[] thrown = look.Shot == WeaponShape.None ? [] : [Several(look.Shot)];
         return unit.GripFor(owner, kit) switch
         {
             null => string.Empty,
-            Grip.BothHands => EffectText.Listed([.. thrown, $"{SeveralGreat(look.Weapon)} for both hands"]),
-            _ => EffectText.Listed([Several(look.Weapon), "shields", .. thrown]),
+            Grip.BothHands => EffectText.Listed([.. thrown, $"{Great(look.Weapon, isAlone)} for both hands"]),
+            _ => EffectText.Listed([isAlone ? One(look.Weapon) : Several(look.Weapon), isAlone ? "shield" : "shields", .. thrown]),
         };
     }
 
-    /// <summary>What a set holds for whoever has a choice, like "swords and shields" or "great axes".</summary>
+    /// <summary>
+    /// What a set holds for whoever has a choice, like "swords and shields" or "great axes". Those who keep their own kind of weapon
+    /// still change how they fight.
+    /// </summary>
     public static string NameOf(Kit set) => (set.Weapon, set.Grip) switch
     {
-        (null, _) => "weapons and armour",
-        ({ } weapon, Grip.BothHands) => SeveralGreat(weapon),
+        (null, null) => "weapons and armour",
+        (null, Grip.BothHands) => "great weapons",
+        (null, _) => "weapons and shields",
+        ({ } weapon, Grip.BothHands) => Great(weapon, isAlone: false),
         ({ } weapon, _) => $"{Several(weapon)} and shields",
     };
 
@@ -132,13 +144,14 @@ internal static class KitText
         static int Back(int share) => 100 * Mathf.RoundToInt((1_000_000f / Math.Max(1, 10_000 + share)) - 100);
     }
 
-    public static string Several(WeaponShape weapon) => weapon switch
+    public static string Several(WeaponShape weapon) => weapon == WeaponShape.Staff ? "staves" : $"{One(weapon)}s";
+
+    private static string One(WeaponShape weapon) => weapon switch
     {
-        WeaponShape.None => "weapons",
-        WeaponShape.Staff => "staves",
-        WeaponShape.ThrowingAxe => "throwing axes",
-        _ => $"{weapon.ToString().ToLowerInvariant()}s",
+        WeaponShape.None => "weapon",
+        WeaponShape.ThrowingAxe => "throwing axe",
+        _ => weapon.ToString().ToLowerInvariant(),
     };
 
-    private static string SeveralGreat(WeaponShape weapon) => $"{(weapon == WeaponShape.Spear ? "long" : "great")} {Several(weapon)}";
+    private static string Great(WeaponShape weapon, bool isAlone) => $"{(weapon == WeaponShape.Spear ? "long" : "great")} {(isAlone ? One(weapon) : Several(weapon))}";
 }

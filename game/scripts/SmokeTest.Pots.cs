@@ -20,7 +20,7 @@ internal sealed partial class SmokeTest
         string own = GameSession.ContentFolder;
         string folder = FolderWithBase();
         WriteThrowers(Path.Combine(folder, "marsh"));
-        TestSheets.Paint(Path.Combine(folder, "painted"), units: [], free: [], throwers: [Ogre]);
+        TestSheets.Paint(Path.Combine(folder, "painted"), units: [], free: [], armoured: [], throwers: [Ogre]);
         GameSession.ContentFolder = folder;
         double before = Settings.BattleSpeed;
         await ThrowInPictures();

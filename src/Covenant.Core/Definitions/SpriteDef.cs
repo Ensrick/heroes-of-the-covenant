@@ -62,11 +62,16 @@ public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList
 /// <param name="Culture">Id of the <see cref="CultureDef"/> whose people look like that, or null for everybody who has no pictures of their own.</param>
 /// <param name="Grip">Whether they are for those with a shield or for those who fight with both hands. Null for both.</param>
 /// <param name="Weapon">What those carry whom they show, for blows, shots or throws. Null for any weapon.</param>
+/// <param name="Armour">Only for squads whose armour is made at least so many steps better than plain armour. Null for everybody.</param>
 public sealed record SpriteDef(
-    string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null);
+    string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null,
+    int? Armour = null);
 
 /// <summary>Whom the pictures of a <see cref="SpriteDef"/> show. Nobody asks for what is null.</summary>
-public readonly record struct SpriteKey(string Unit, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null);
+public readonly record struct SpriteKey(string Unit, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null, int? Armour = null)
+{
+    public static SpriteKey Of(SpriteDef sprites) => new(sprites.Unit, sprites.Culture, sprites.Grip, sprites.Weapon, sprites.Armour);
+}
 
 /// <summary>The pictures that show somebody.</summary>
 /// <param name="Width">How much wider than in the pictures they are, in basis points. Whoever has pictures of their own is exactly like them.</param>
