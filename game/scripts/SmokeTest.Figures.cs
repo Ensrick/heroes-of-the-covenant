@@ -10,15 +10,16 @@ internal sealed partial class SmokeTest
 {
     /// <summary>
     /// An armourer makes better armour for a squad. His window shows what the pack has for it before anybody pays, and once it is
-    /// theirs, the card and the map show it as well. After that a creature gets some, which none of the open set takes.
+    /// theirs, the card and the map show it as well. After that a creature and a champion have some, which none of the open set takes.
     /// </summary>
     private async Task WearBetterArmour()
     {
         const string Giant = "base:giant";
+        const string Captain = "base:captain";
         GameContent content = GameSession.LoadContent();
         content = content with
         {
-            Units = content.Units.Values.Select(unit => unit.Id == Giant ? unit with { Arms = new ArmsDef(Hands: true) } : unit).ToFrozenDictionary(unit => unit.Id),
+            Units = content.Units.Values.Select(unit => unit.Id is Giant or Captain ? unit with { Arms = new ArmsDef(Hands: unit.Id == Giant) } : unit).ToFrozenDictionary(unit => unit.Id),
         };
         GameSession session = NewGame("Order", content, GameSession.LoadMaps(content)[0]);
         main.StartSession(session);
@@ -73,6 +74,14 @@ internal sealed partial class SmokeTest
         string card = CardOf(giant).TooltipText;
         Check(card.Contains($"One swing hits up to {unit.Melee.Sweep!.Targets} ", StringComparison.Ordinal) && card.Contains("Break out when ", StringComparison.Ordinal) && card.Contains("Carries: great club for both hands, weapons +1, armour +2", StringComparison.Ordinal),
             $"its card says what it carries, and still how it swings and how it breaks out, not only \"{card}\"");
+
+        // A champion with better armour wears it, too, where the player chooses who leads.
+        Squad captain = first.Squads.First(squad => squad.Unit == Captain);
+        Arrange(session, () => (captain.Kit, state.Players[session.HumanPlayer].Lord) = (new Kit(0, Armour: TestSheets.BetterArmour), null));
+        await ClickOnArmy(capital.Position);
+        await Pick("Choose a lord");
+        Check(ButtonNamed($"{content.Units[Captain].Name}, level {captain.Level}").TooltipText.Contains("armour +2", StringComparison.Ordinal), "the window that asks who should lead shows them with what they have");
+        await Press(Key.Escape);
 
         SquadCard CardOf(Squad squad) => main.Squads.ElementAt(army.Squads.IndexOf(squad));
 

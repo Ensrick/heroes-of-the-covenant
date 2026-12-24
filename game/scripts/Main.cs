@@ -997,8 +997,8 @@ public partial class Main : Node
             return new Choice(
                 $"{unit.Name}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}{(skills.Length > 0 ? $"\n{skills}" : string.Empty)}",
                 () => Promote(champion),
-                Explain(unit, champion.Level, _session.HumanPlayer, skills: SkillText.About(_session.View, champion)),
-                PersonOf(unit, champion.Faith));
+                Explain(unit, champion.Level, _session.HumanPlayer, skills: SkillText.About(_session.View, champion), kit: champion.Kit),
+                PersonOf(unit, _session.HumanPlayer, champion.Kit, champion.Faith));
         }
     }
 
