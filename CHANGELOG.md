@@ -625,3 +625,4 @@ and maps carry their own format versions.
   the squads that wait at home, too. Nobody of its armies gets better things of a kind that costs more than it helps.
 - For packs: pictures can be for squads whose armour is made at least so well, so that a squad looks better once it is.
   Its cards, the map, the battle and the windows of merchants and workshops all show it.
+- For packs: a creature can take better weapons and armour, if its record says so. In the open set none does.

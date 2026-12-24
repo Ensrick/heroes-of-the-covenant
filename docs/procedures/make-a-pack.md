@@ -141,6 +141,11 @@ for each tier of danger how often a lair holds a set for a whole squad, in basis
 `sets`, or for a tier that is not in it, there never is one. Only units with `arms` in their record take either. Those
 of `"arms": {}` just get better, and those of `"arms": { "hands": true }` also change their weapons and their shields.
 
+No creature of the open set takes better things, but yours can: give it `arms` like anybody else. With `"hands": true`
+it fights with a shield or with both hands as its faction has chosen, and behind a shield where it guards a lair.
+Whoever belongs to no race always keeps its kind of weapon. How it swings and breaks out, and how heavy it is, stays as
+it is.
+
 `blessing` is what consecration does with every step, in basis points: `attack` is how much more damage of each of the two
 elements of a faith weapons do, `resistance` how much harm of any spell the armour spares its squad, `worth` how much the
 [strength](../design/balance.md#strength) of a squad counts for it, `price` what a temple asks, in the same way as a
