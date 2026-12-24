@@ -36,7 +36,7 @@ internal sealed partial class SmokeTest
             state.Players[session.HumanPlayer].Gold = 5000;
         });
         await ClickOnArmy(capital.Position);
-        Check(main.World.Selected == army, "a click selects the squad that has just been recruited");
+        Check(main.World.Selected?.Id == army.Id, "a click selects the squad that has just been recruited");
         await WaitUntil(() => CardOf(light).HasStill && main.World.Pictured.IsReady);
         Texture2D before = CardOf(light).Still!.Texture;
         Check(!OnTheMap(), "nobody on the map has better armour yet");

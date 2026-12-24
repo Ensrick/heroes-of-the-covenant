@@ -117,14 +117,11 @@ public sealed class CreatureGearTests : IDisposable
         Assert.Equal(GearKinds.Weapon | GearKinds.Armour, order.Kinds & (GearKinds.Weapon | GearKinds.Armour));
         Assert.True(campaign.Execute(order).IsDone);
         Assert.Contains(army.Squads, squad => squad.Unit == unit && squad.Kit is { Craft: 1 });
-        Assert.Null(KitLots.Choose(Rival(Bare), 1, army));
 
-        Campaign Rival(string other)
-        {
-            army.Squads.RemoveAll(squad => squad.Unit == unit);
-            army.Squads.AddRange(Enumerable.Range(0, 8).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), other, level: 1)));
-            return campaign;
-        }
+        // For as many without arms it orders nothing.
+        army.Squads.RemoveAll(squad => squad.Unit == unit);
+        army.Squads.AddRange(Enumerable.Range(0, 8).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), Bare, level: 1)));
+        Assert.Null(KitLots.Choose(campaign, 1, army));
     }
 
     /// <summary>Better things make it stronger by the same estimate as for everybody. What it costs does not depend on what it can take.</summary>
