@@ -144,7 +144,7 @@ public sealed class RaceByNatureTests : IDisposable
         Assert.Equal((usual + 12, true), (armour, strength > less));
 
         int ArmourOf(UnitDef unit, params SquadChange[] changes) =>
-            new Battle(content.Rules, ArenaFactory.Create(new Rng(1)), Duels.Setups([unit], changesOf: _ => changes), Duels.Setups([content.Units[Light]]), new Rng(1)).Squads[0].Armour;
+            new Battle(content.Rules, ArenaFactory.Create(new Rng(1), squads: 1), Duels.Setups([unit], changesOf: _ => changes), Duels.Setups([content.Units[Light]]), new Rng(1)).Squads[0].Armour;
 
         static (int Armour, int Strength) OnTheMap(GameContent content)
         {
