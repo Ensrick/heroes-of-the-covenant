@@ -571,6 +571,39 @@ Captains should use the first kind in at least nine of ten battles.
 An ability that helps can still do harm at the wrong time. See what Stand Together did to
 [a side that has to run](#what-a-retreat-saves).
 
+### Abilities on the map
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- deeds 400
+```
+
+lets two computer players play whole games in random worlds up to turn 60, and counts what their rogues
+[steal and damage](world.md#deeds-of-rogues). In the last column only one side does so. 400 games stand behind each row,
+and 100 behind the first one. So the last column is right to 5 of 100 games, and in the first row to 10:
+
+| Rogues of a computer | deeds that a realm suffers in 20 turns | thefts from lairs in 20 turns | gold that a rogue brings in a turn | games won, of 100 decided ones |
+|---|---|---|---|---|
+| only do what is in reach by chance | 0.03 | 0.08 | 0.6 | 57 |
+| go where they can do it on the same day | 0.34 | 1.59 | 19.5 | 47 |
+| the same, but not to a lair that their army clears soon | 0.39 | 0.58 | 10.9 | 49 |
+| the same, and for two days to a rival | 0.56 | 0.60 | 10.5 | 48 |
+
+**Provisional**: a rogue should bring 5 to 20 gold in a turn, so that a price of 250 comes back in half a game, and
+whoever uses all of this should win 47 to 60 of 100 games.
+
+- For computers, deeds are worth about what they cost. While a rogue is away, the army lacks a strong squad. Gold from a
+  lair that the army would have cleared anyway was no gain at all, and only made games two turns longer.
+- Between two computers they stay rare. Two of three realms have a rogue at some time, but seldom one of a rival's
+  places within two days of it. In the worst 20 turns a realm suffered 3 deeds in one of ten games, and 7 at most, which
+  is as often as three turns on watch allow.
+- A realm loses less than 1% of what its places make by all that.
+- 18 of 1,648 rogues fell before their next turn began, because nobody goes where an enemy could get them.
+- Half of all games ended by turn 30, with deeds and without.
+
+With `tending` one side heals its army with the mana that its mages have left, and the other does not. Whoever does it
+begins 3.2 of 100 turns with a tenth or more of the health of such an army missing, and the others 5.0. In two times 400
+games they won 48 of 100 decided ones, so nobody wins by it.
+
 ## Skills
 
 ```
@@ -1451,13 +1484,17 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 264, 57, 79 | 285, 47, 68 | 28 |
-| Normal | 34, 352, 14 | 44, 338, 18 | 19 |
-| Hard | 6, 391, 3 | 11, 383, 6 | 17 to 18 |
+| Easy | 253, 74, 73 | 277, 57, 66 | 28 |
+| Normal | 33, 355, 12 | 44, 344, 12 | 20 |
+| Hard | 9, 388, 3 | 13, 381, 6 | 17 to 18 |
 
-In the same worlds the careful one won 272, 44 and 17 games on the three levels while the captain of the first army still
-cast, and lost 46, 337 and 379. The bold one won 288, 62 and 24, and lost 47, 309 and 371. So since only mages cast, it is
-a little harder everywhere, by 1 to 5 of 100 games.
+Before champions had [abilities on the map](#abilities-on-the-map), the careful one won 264, 34 and 6 games on the three
+levels in the same worlds, and lost 57, 352 and 391. The bold one won 285, 44 and 11, and lost 47, 338 and 383. These
+beginners steal and damage nothing themselves, and on the easy level that costs them 2 to 3 of 100 games.
+
+While the captain of the first army still cast, the careful one won 272, 44 and 17 games and lost 46, 337 and 379. The
+bold one won 288, 62 and 24, and lost 47, 309 and 371. So since only mages cast, it is a little harder everywhere, by 1 to
+5 of 100 games.
 
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
@@ -1470,8 +1507,8 @@ Right before the guards of the [first fights](#first-fights), [critical hits](#c
 
 All of these together made the game harder for beginners. With 40% the careful one won only 127 games on the easy level
 then and lost 202, and the bold one 151 and 183. With 25% they lost 58 and 51. So places pay a rival 30% there, and the
-careful one lost a quarter of the games again. By now it is one in seven. On the normal level the careful one still wins
-only 34 games instead of 71, and the bold one 44 instead of 91. That is where somebody has to play better than these rules
+careful one lost a quarter of the games again. By now it is one in five. On the normal level the careful one still wins
+only 33 games instead of 71, and the bold one 44 instead of 91. That is where somebody has to play better than these rules
 do.
 
 One reason is that the careful one only attacks guards who are up to half as strong as its army. Those of a temple are
