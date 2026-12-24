@@ -87,6 +87,14 @@ public sealed class CampaignState
             hash.Add(player.FameLeftOver);
             hash.Add(player.DirectsFollowers ? 1 : 0);
             hash.Add(player.TradeDeal);
+
+            // Only with a goal, so that whoever has none has the same state as before there were any.
+            if (player.Goal is { } goal)
+            {
+                hash.Add(goal.Site);
+                hash.Add(goal.Building);
+            }
+
             foreach (NewSet set in player.NewSets)
             {
                 hash.Add(set.Squad);
@@ -281,6 +289,9 @@ public sealed class Player
     /// </summary>
     public bool DirectsFollowers { get; set; }
 
+    /// <summary>The building for which the player gathers what it takes. Null without one, and always for the computer. Nobody else knows.</summary>
+    public BuildingGoal? Goal { get; set; }
+
     /// <summary>For how many more turns the player trades at the better prices of a merchant. Nobody else knows.</summary>
     public int TradeDeal { get; set; }
 
@@ -296,6 +307,9 @@ public sealed class Player
     /// <summary>The story of the game as the player lived it. It stays empty for the computer.</summary>
     public Chronicle Chronicle { get; init; } = new();
 }
+
+/// <summary>A building that somebody wants to stand in one of their own places one day. It does not stand there yet.</summary>
+public sealed record BuildingGoal(string Site, string Building);
 
 /// <summary>Weapons and armour for a whole squad that nobody has put on yet.</summary>
 /// <param name="Squad">Id of the squad that will.</param>

@@ -345,29 +345,6 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>What a settlement can become when enough followers live there. Null when it stays what it is.</summary>
     public GrowthDef? GrowthOf(Site site) => PlaceOf(site).Grows;
 
-    /// <summary>
-    /// Everything that can stand in a town or a village one day, district by district. What it has no room for is left out, and so is
-    /// what nobody would have any use for: a pack can have faiths without spells, and peoples without creatures.
-    /// </summary>
-    public IReadOnlyList<BuildingDef> BuildingsFor(Site town)
-    {
-        FactionDef owner = State.Players[town.Owner].Faction;
-        IReadOnlyList<SpellDef> spells = Content.SpellsOf(owner.Faith);
-        IReadOnlyList<UnitDef> troops = TroopsOf(town);
-        return [.. Content.Buildings.Values.Where(building => PlaceOf(town).HasRoomFor(building) && IsOfUse(building))
-            .OrderBy(building => building.District, StringComparer.Ordinal).ThenBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal)];
-
-        bool IsOfUse(BuildingDef building) => building.Pays || building.Room > 0 || (building.Mana > 0 && spells.Count > 0)
-            || spells.Any(spell => spell.Building == building.Id)
-            || troops.Any(unit => unit.Building == building.Id || (building.Training > 0 && unit.Building is { } own && Content.Buildings[own].District == building.District))
-            || Content.Buildings.Values.Any(other => other.After == building.Id && IsOfUse(other));
-    }
-
-    /// <summary>Those among them that can begin now: whatever they extend stands, and nobody builds them yet.</summary>
-    public IReadOnlyList<BuildingDef> OffersAt(Site town) =>
-        [.. BuildingsFor(town).Where(building => !town.Buildings.Contains(building.Id) && !town.UnderWay.Exists(work => work.Building == building.Id)
-            && (building.After is not { } before || town.Buildings.Contains(before)))];
-
     /// <summary>Everyone for whom the buildings of a town are there: its own people, or those of its owner elsewhere if nobody here joins.</summary>
     public IReadOnlyList<UnitDef> TroopsOf(Site town) => RecruitsAt(town) is { Count: > 0 } people ? people : Content.RecruitsOf(State.Players[town.Owner].Faction);
 

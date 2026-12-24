@@ -34,7 +34,7 @@ public partial class CampaignView
         bool isForVillages = IsForVillages(town);
         string race = (isForVillages ? State.Players[town.Owner].Faction : PeopleOf(town)).LeadingRace;
         IReadOnlyCollection<string> standing = isForVillages ? BuildingsOf(town.Owner) : town.Buildings;
-        bool isFirst = building.After is null && !standing.Any(id => Content.Buildings[id].District == building.District);
+        bool isFirst = Content.BeginsDistrict(building, standing);
         return [.. TroopsOf(town).Where(unit => (unit.Building == building.Id || (isFirst && unit.District == building.District)) && (unit.Race is null || unit.Race == race))
             .OrderBy(unit => unit.District is not null)];
     }

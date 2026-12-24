@@ -22,10 +22,10 @@ public class BuildingTests
         (Site site, Player player) = (campaign.State.Sites[0], campaign.State.Players[0]);
         BuildingDef house = Content.Buildings[House];
         int income = campaign.IncomeOf(site);
-        Refuse(campaign, "refusal.nothing-to-build", Vaults);
+        Refuse(campaign, "refusal.needs-building", Vaults);
         CampaignTests.Raise(campaign, site, House);
         Assert.Equal((1000 - house.Price, income + (site.Followers * house.IncomePerWorker)), (player.Gold, campaign.IncomeOf(site)));
-        Refuse(campaign, "refusal.nothing-to-build", House);
+        Refuse(campaign, "refusal.stands-already", House);
         CampaignTests.Raise(campaign, site, Vaults);
         Assert.Equal([.. Content.Places["base:capital"].Buildings!, House, Vaults], site.Buildings);
     }
@@ -35,7 +35,7 @@ public class BuildingTests
     {
         Campaign campaign = WithTowns();
         Site site = campaign.State.Sites[0];
-        Refuse(campaign, "refusal.nothing-to-build", Vaults);
+        Refuse(campaign, "refusal.needs-building", Vaults);
         Assert.DoesNotContain(Content.Buildings[Vaults], campaign.OffersAt(site));
         Assert.Contains(Content.Buildings["base:light-armoury"], campaign.OffersAt(site));
         Assert.All(campaign.OffersAt(site), building => Assert.True(building.After is not { } before || site.Buildings.Contains(before), building.Id));
@@ -57,7 +57,7 @@ public class BuildingTests
     {
         Campaign campaign = WithTowns();
         Refuse(campaign, "refusal.nothing-to-build", "test:nothing");
-        Refuse(campaign, "refusal.nothing-to-build", "base:barracks", site: "village");
+        Refuse(campaign, "refusal.no-room-to-build", "base:barracks", site: "village");
         Refuse(campaign, "refusal.not-your-place", House, site: "nowhere");
         campaign.State.Players[0].Gold = Content.Buildings[House].Price - 1;
         Refuse(campaign, "refusal.no-gold", House);

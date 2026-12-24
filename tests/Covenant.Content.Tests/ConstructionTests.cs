@@ -64,8 +64,8 @@ public sealed class ConstructionTests : IDisposable
 
         // Nothing is begun twice, and what extends something else waits until that stands.
         Assert.Empty(campaign.OffersAt(capital));
-        Assert.Equal("refusal.nothing-to-build", campaign.Execute(new ConstructBuilding(capital.Id, House)).Refusal);
-        Assert.Equal("refusal.nothing-to-build", campaign.Execute(new ConstructBuilding(capital.Id, Library)).Refusal);
+        Assert.Equal("refusal.stands-already", campaign.Execute(new ConstructBuilding(capital.Id, House)).Refusal);
+        Assert.Equal("refusal.needs-building", campaign.Execute(new ConstructBuilding(capital.Id, Library)).Refusal);
 
         // Each of them stands after its own number of turns, the first of a turn first.
         List<(int Turn, string Building)> finished = [];
@@ -228,7 +228,7 @@ public sealed class ConstructionTests : IDisposable
 
         // Meanwhile it goes on as a village, and can also build what a village can.
         Assert.True(campaign.Execute(new ConstructBuilding(village.Id, Brewery)).IsDone);
-        Assert.Equal("refusal.nothing-to-build", campaign.Execute(new ConstructBuilding(village.Id, "base:barracks")).Refusal);
+        Assert.Equal("refusal.no-room-to-build", campaign.Execute(new ConstructBuilding(village.Id, "base:barracks")).Refusal);
         for (int turn = 1; turn < growth.Turns; turn++)
         {
             CampaignTests.PlayRound(campaign);

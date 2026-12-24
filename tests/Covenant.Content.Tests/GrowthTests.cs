@@ -38,7 +38,7 @@ public sealed class GrowthTests : IDisposable
         Assert.Contains(House, offers);
         foreach (string building in (string[])["base:barracks", "base:mages-tower", "base:guardhouse", "base:vaults"])
         {
-            Assert.Equal("refusal.nothing-to-build", campaign.Execute(new ConstructBuilding(village.Id, building)).Refusal);
+            Assert.Equal("refusal.no-room-to-build", campaign.Execute(new ConstructBuilding(village.Id, building)).Refusal);
         }
 
         // It still recruits whom the guilds of the realm train, and raises no guards of its own.

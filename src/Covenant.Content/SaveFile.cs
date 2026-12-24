@@ -232,6 +232,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "a town builds something that stands already, that no loaded pack provides, or that takes an impossible time.";
         }
 
+        if (state.Players.Index().Any(player => player.Item.Goal is { } goal && !(campaign.Content.Buildings.ContainsKey(goal.Building)
+            && state.Sites.Exists(site => site.Id == goal.Site && site.Owner == player.Index && !site.Buildings.Contains(goal.Building)))))
+        {
+            yield return "a player wants a building that stands already or that no loaded pack provides, or at a place that is not theirs.";
+        }
+
         string[] carried = [.. state.Travellers.Select(traveller => traveller.Artifact).OfType<string>()];
         foreach (string artifact in state.Artifacts.Select(artifact => artifact.Id).Concat(carried).Distinct().Where(artifact => !campaign.Content.Artifacts.ContainsKey(artifact)))
         {

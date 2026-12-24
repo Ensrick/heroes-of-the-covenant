@@ -15,12 +15,59 @@ public sealed partial class Campaign
             return "refusal.not-your-place";
         }
 
-        if (OffersAt(site).FirstOrDefault(offer => offer.Id == order.Building) is not { } building)
+        if (!Content.Buildings.TryGetValue(order.Building, out BuildingDef? building))
         {
             return "refusal.nothing-to-build";
         }
 
-        return Begin(site, building.Id, building.Price, building.Turns);
+        return WhyNot(site, building) is [var lack, ..] ? RefusalFor(lack) : Begin(site, building.Id, building.Price, building.Turns);
+    }
+
+    private static string RefusalFor(Lack lack) => lack.Kind switch
+    {
+        LackKind.Stands or LackKind.UnderWay => "refusal.stands-already",
+        LackKind.NoRoom => "refusal.no-room-to-build",
+        LackKind.Building => "refusal.needs-building",
+        _ => "refusal.nothing-to-build",
+    };
+
+    /// <summary>Nobody aims at what can never stand there. Other buildings and gold can come, so they do not matter.</summary>
+    private string? Aim(SetGoal order)
+    {
+        if (State.ActivePlayer == Player.Nobody)
+        {
+            return "refusal.not-your-place";
+        }
+
+        if (order.Goal is { } goal)
+        {
+            if (State.Sites.Find(site => site.Id == goal.Site) is not { } site || site.Owner != State.ActivePlayer)
+            {
+                return "refusal.not-your-place";
+            }
+
+            if (!Content.Buildings.TryGetValue(goal.Building, out BuildingDef? building))
+            {
+                return "refusal.nothing-to-build";
+            }
+
+            if (WhyNot(site, building).FirstOrDefault(lack => lack.Kind != LackKind.Building) is { } lack)
+            {
+                return RefusalFor(lack);
+            }
+        }
+
+        State.Players[State.ActivePlayer].Goal = order.Goal;
+        return null;
+    }
+
+    /// <summary>The owner of a place wants nothing there any more, or this building not any more.</summary>
+    private void EndGoal(Site site, string? building = null)
+    {
+        if (site.Owner != Player.Nobody && State.Players[site.Owner] is { Goal: { } goal } owner && goal.Site == site.Id && (building is null || goal.Building == building))
+        {
+            owner.Goal = null;
+        }
     }
 
     private string? Grow(GrowSettlement order)
@@ -84,6 +131,7 @@ public sealed partial class Campaign
                 if (work.Building is { } building)
                 {
                     site.Buildings.Add(building);
+                    EndGoal(site, building);
                     _events.Add(new BuildingFinished(player, site.Id, building));
                 }
                 else
