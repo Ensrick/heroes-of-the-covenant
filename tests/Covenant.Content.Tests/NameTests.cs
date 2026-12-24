@@ -100,7 +100,7 @@ public sealed class NameTests : IDisposable
         _ = MarshPack.Load(_folder, race.Replace("e\\u0304", "ē", StringComparison.Ordinal), cultures: cultures.Replace("O\\u0308", "Ö", StringComparison.Ordinal));
     }
 
-    /// <summary>CI plays the self-test with this pack too. It gives the open cultures other names, adds more, and has a race for each of the usual ones.</summary>
+    /// <summary>CI plays the self-test with this pack too. It gives the open cultures other names, adds more, and has another race for each of the usual ones there.</summary>
     [Fact]
     public void The_pack_for_the_self_test_changes_who_lives_in_the_open_cultures()
     {
@@ -108,7 +108,7 @@ public sealed class NameTests : IDisposable
         Assert.All(Base.Cultures.Values, culture => Assert.NotEqual(culture.Name, content.Cultures[culture.Id].Name));
         Assert.True(content.Cultures.Count > Base.Cultures.Count);
         Assert.All(Base.Races.Keys, race => Assert.Contains(content.Races.Values, other => other.Branch?.Of == race));
-        Assert.Contains(content.ReadyMadeFactions(), faction => faction.Races.All(race => !Base.Races.ContainsKey(race)));
+        Assert.All(content.ReadyMadeFactions(), faction => Assert.DoesNotContain(faction.Races, Base.Races.ContainsKey));
         Assert.Contains(ContentNames.Of(content), entry => entry.Name.Contains('ū', StringComparison.Ordinal));
     }
 }
