@@ -601,7 +601,7 @@ because they stay with their army most of the time.
 - A realm loses less than 1% of what its places make by all that.
 - After 14 of 1,683 deeds the rogue fell before their next turn began. Computers send nobody where an enemy could get
   them.
-- Half of all games ended by turn 30, with deeds and without.
+- Half of all games ended by turn 31, and by turn 30 without deeds.
 
 A player can send a rogue out only to steal. With `led` both sides begin with one rogue more, and one side does that:
 they always go to the lair or the place of a rival that brings the most gold for each day, as far as the player knows
