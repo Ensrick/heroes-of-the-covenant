@@ -168,7 +168,7 @@ public sealed class PictureTests : IDisposable
         GameContent content = With(keys);
         FactionDef dwarves = Norse with { Races = ["base:dwarf", "base:dwarf", "base:dwarf"] };
         Assert.Equal((keys[0], keys[1]), (Shown(content, Dwarf, dwarves, new Kit(3, Armour: 1)), Shown(content, Dwarf, dwarves, new Kit(0, Armour: 2))));
-        Assert.Equal(content.PicturesOf(content.Units[Dwarf], dwarves)! with { Sprites = content.Sprites[keys[1]] }, content.PicturesOf(content.Units[Dwarf], dwarves, new Kit(2)));
+        Assert.Equal(content.PicturesOf(content.Units[Dwarf], dwarves)!.Value with { Sprites = content.Sprites[keys[1]] }, content.PicturesOf(content.Units[Dwarf], dwarves, new Kit(2)));
         Assert.Equal((keys[4], keys[5]), (Shown(content, "base:dwarf-archer", dwarves, new Kit(1, Armour: 0)), Shown(content, "base:dwarf-archer", dwarves, new Kit(0, Armour: 1))));
         Assert.Equal(keys[2], Shown(content, Captain, dwarves, new Kit(3)));
 

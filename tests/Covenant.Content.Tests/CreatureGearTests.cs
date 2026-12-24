@@ -182,16 +182,12 @@ public sealed class CreatureGearTests : IDisposable
     [Fact]
     public void Without_better_things_it_fights_as_before()
     {
-        (Battle before, Battle after) = (Fight(Content.Units[Bare]), Fight(Content.Units[Armed]));
-        int events = 0;
-        while (!before.IsOver)
-        {
-            IReadOnlyList<BattleEvent> happened = [.. before.Step()];
-            Assert.Equal(happened, [.. after.Step()]);
-            events += happened.Count;
-        }
+        List<(int Tick, BattleEvent Event)> before = PlayOut(Fight(Content.Units[Bare]));
+        Assert.Equal(before, PlayOut(Fight(Content.Units[Armed])));
+        Assert.True(before.Count > 50, $"Only {before.Count} things happened.");
 
-        Assert.True(after.IsOver && events > 50, $"Only {events} things happened.");
+        // Somebody with better things does not fight like that.
+        Assert.NotEqual(before, PlayOut(Fight(Content.Units[Armed], Content.KitChangesOf(Content.Units[Armed], owner: null, new Kit(1)))));
     }
 
     /// <summary>With a shield and the best things it is still as heavy, swings at several at once and runs down whoever hems it in.</summary>
@@ -205,14 +201,9 @@ public sealed class CreatureGearTests : IDisposable
         Assert.Equal((giant.Melee, giant.Crash, giant.Mass, giant.Radius), (unit.Melee, unit.Crash, unit.Mass, unit.Radius));
         Battle battle = Fight(unit, Content.KitChangesOf(unit, owner: null, new Kit(3)));
         Assert.Equal((giant.Armour + 30 + (id == Shielded ? 20 : 0), Fight(giant).Squads[0].Impact), (battle.Squads[0].Armour, battle.Squads[0].Impact));
-        (int crashes, int most) = (0, 0);
-        while (!battle.IsOver)
-        {
-            BattleEvent[] happened = [.. battle.Step()];
-            crashes += happened.Count(one => one is CrashBegun { Figure: 0 });
-            most = Math.Max(most, happened.OfType<FigureHit>().Where(hit => hit is { ByFigure: 0, Kind: HitKind.Blow }).Select(hit => hit.Figure).Distinct().Count());
-        }
-
+        List<(int Tick, BattleEvent Event)> happened = PlayOut(battle);
+        int crashes = happened.Count(one => one.Event is CrashBegun { Figure: 0 });
+        int most = happened.Where(one => one.Event is FigureHit { ByFigure: 0, Kind: HitKind.Blow }).GroupBy(one => one.Tick).Select(swing => swing.DistinctBy(one => ((FigureHit)one.Event).Figure).Count()).DefaultIfEmpty().Max();
         Assert.True(crashes > 0 && most > 1, $"{crashes} times it has run somebody down, and its best swing has hit {most}.");
     }
 
@@ -237,6 +228,14 @@ public sealed class CreatureGearTests : IDisposable
     {
         UnitDef light = Content.Units[Light];
         return new Battle(Content.Rules, new Arena(40, 26), Duels.Setups([unit], changesOf: _ => changes ?? []), Duels.Setups([light, light, light]), new Rng(1));
+    }
+
+    /// <summary>Captains lead both sides. Everything that happens, and when.</summary>
+    private static List<(int Tick, BattleEvent Event)> PlayOut(Battle battle)
+    {
+        List<(int Tick, BattleEvent Event)> happened = [];
+        BattleAi.PlayOut(battle, one => happened.Add((battle.Tick, one)));
+        return happened;
     }
 
     /// <summary>The army of the player stands at its capital with 10,000 gold, and beside it is a lair with a set of weapons and armour.</summary>
