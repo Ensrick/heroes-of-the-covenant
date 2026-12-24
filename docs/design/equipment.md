@@ -98,7 +98,8 @@ its people yet.
   faith. The bonus counts once for each of the two elements of the faith: a set with +2 gives +2 of each element, or +4
   of an element that the faith has twice. Damage of an element meets the usual protection and the resistance against
   that element. Consecrated armour gives [resistances](battles.md#resistance). The game shows whole numbers and counts
-  more exactly.
+  more exactly. A pack can have a [race](factions.md#race) that carries its faith in it, so that plain weapons in its
+  hands do damage of it. In the open set none does.
 
 **Provisional**
 
@@ -175,6 +176,8 @@ its people yet.
   takes its share, or adds to it. So weapons of Order do 4% more to people who do not care, and 4.8% to those of Chaos.
 - The horses of a charge gain nothing. A spear that stops a charge does.
 - A critical hit multiplies all of its damage, the part of the consecration as well.
+- What a [race](factions.md#race) of a pack does of an element by nature is the same thing, and both add up. The card of a
+  squad has a line for each of them.
 - Each step spares the squad 5% of all harm from spells, whatever their element. That adds up with what its faith gives
   it, and in a pack its race, and 80% is still the most.
 - The elements are those of the faith that a squad fights for, whoever has consecrated its things. So a set from

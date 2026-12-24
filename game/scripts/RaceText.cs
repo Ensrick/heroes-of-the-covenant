@@ -27,6 +27,38 @@ internal static class RaceText
     public static string Resists(GameContent content, RaceDef race) =>
         ResistanceOf(content, race.Resistance) is { Length: > 0 } less ? $"{race.Adjective} troops resist by nature: {less}." : string.Empty;
 
+    /// <summary>What the weapons of somebody do because their people carry their faith in them, like "+4% damage of Air, +4% of Earth". Empty for nothing.</summary>
+    /// <param name="owner">Whom they fight for. Nobody else has a faith.</param>
+    public static string GiftOf(GameContent content, FactionDef? owner, UnitDef unit) =>
+        string.Join(", ", Gift(content, owner, unit.Gift).Select((of, number) => $"+{of.Share} {(number == 0 ? "damage " : string.Empty)}of {of.Element}"));
+
+    /// <summary>The same as a sentence about the troops of a race. Empty for nothing.</summary>
+    public static string Strikes(GameContent content, RaceDef race, FactionDef faction) =>
+        string.Join(" and ", Gift(content, faction, race.Gift).Select((of, number) => $"{of.Share} {(number == 0 ? "more damage " : string.Empty)}of {of.Element}")) is { Length: > 0 } more
+            ? $"{race.Adjective} troops do {more} by nature." : string.Empty;
+
+    /// <summary>
+    /// How much of their experience the ordinary squads of a faction keep, for the middle of a sentence: "who keep 80% of their
+    /// experience, but Stilter troops only 64%". Races that learn more slowly than the best of them are named.
+    /// </summary>
+    public static string LearningOf(GameContent content, FactionDef faction)
+    {
+        IGrouping<int, string>[] shares =
+        [
+            .. faction.Races.Distinct().Select(race => content.Races[race])
+                .GroupBy(race => FixedMath.ApplyBasisPoints(content.Rules.ExperienceByRaces[faction.RaceCount - 1], race.Learning), race => race.Adjective).OrderByDescending(same => same.Key),
+        ];
+        string[] slower = [.. shares.Skip(1).Select(same => $"{EffectText.Listed([.. same])} troops only {Percent(same.Key)}")];
+        return $"who keep {Percent(shares[0].Key)} of their experience{(slower.Length == 0 ? string.Empty : $", but {EffectText.Listed(slower)}")}";
+    }
+
+    /// <summary>
+    /// The same for the end of the line with the level of a squad, like ", learns 20% less than others". Empty for everybody who learns
+    /// like others, and so for lords, champions and creatures.
+    /// </summary>
+    public static string LearningOf(GameContent content, UnitDef unit) =>
+        content.LearningOf(unit) is < FixedMath.Whole and var share ? $", learns {Percent(FixedMath.Whole - share)} less than others" : string.Empty;
+
     /// <summary>
     /// Which forms of a race a faction has, like "Stilter troops here include Low Stilter and Tall Stilter (2 in a squad)." The first
     /// of them are those of the cheapest type. Empty for everybody who only has the usual versions, or forms that are called like them.
@@ -74,6 +106,9 @@ internal static class RaceText
             yield return $"{race.Adjective} troops have {(traits.All(own => own.NaturalArmour == armour) ? string.Empty : "up to ")}{armour} armour by nature, on top of what they wear.";
         }
     }
+
+    private static IEnumerable<(string Share, string Element)> Gift(GameContent content, FactionDef? owner, GiftDef? gift) => owner is null || gift is not { Attack: > 0 } ? []
+        : content.Faiths[owner.Faith].Elements.GroupBy(element => element).Select(element => (Percent(element.Count() * gift.Attack), content.Elements[element.Key].Name));
 
     /// <summary>Whom a faction has of a race, and the types that they come from.</summary>
     private static IEnumerable<(UnitDef Unit, UnitDef Type)> TroopsOf(GameContent content, RaceDef race, FactionDef faction) =>

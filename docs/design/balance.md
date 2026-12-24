@@ -706,6 +706,8 @@ their champions add to that. The computer decides by it, and the player sees it 
 - Skills count half of that (`pricing.skills`), so a rank of Fighting makes a captain about 11% stronger, and one of
   Archery everybody who shoots 7%. In a whole army that is about what the duels under [Skills](#skills) say about three
   ranks, and less than they say about one. Armour above 100 counts nothing, because it helps nobody.
+- A [race](factions.md#race) of a pack that carries the elements of its faith in it says itself how much stronger that
+  makes a squad. Guards and bands that serve nobody have no faith, so it does not count for them.
 - What one side loses in a battle is experience for the other, and for that only the price counts, with level and wounds.
 
 ```

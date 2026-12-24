@@ -606,6 +606,11 @@ and maps carry their own format versions.
   above the first. A lord comes back as a hero, whom you can promote if you have no lord. Whoever is healed or comes back
   stays there until your next turn. After a battle the window says where to go with those who fell, the list at the left
   says what is still missing to bring them back, and rivals use healers too.
+- For packs: a race can carry the elements of its faith in it, as `gift`. Its blows, throws and shots do a small share of
+  extra damage of each of them, like consecrated weapons, and the strength on the map counts it. A race can also learn
+  more slowly than others, as `learning`: its squads keep a smaller share of their experience, and what they miss goes
+  to nobody. Cards and the text about a faction say both, and the window after a battle names everybody who has learned
+  another amount than most. `covenant offers` has a column for each. The open set has no such race.
 - Everybody whom you meet has a name and a line, like "Wolf pack: strength 230" and what you see or hear of them: in a
   lair, at a place that nobody owns, in a band, and in a lair that is empty now. A band is of the same kind as its lair,
   also in saved games. Saves of today keep working. Whoever you can recruit, hire or free has a line, too.
