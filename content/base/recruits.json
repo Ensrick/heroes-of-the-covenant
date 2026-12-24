@@ -1,0 +1,207 @@
+[
+  {
+    "id": "base:any-infantry",
+    "roles": ["infantry"],
+    "lines": ["They put down their bundles and ask where they are needed."]
+  },
+  {
+    "id": "base:any-archer",
+    "roles": ["missile"],
+    "lines": ["They have good eyes, and stand where they can see far."]
+  },
+  {
+    "id": "base:any-cavalry",
+    "roles": ["cavalry"],
+    "lines": ["They look after their animals first, and then after themselves."]
+  },
+  {
+    "id": "base:any-creature",
+    "roles": ["creature"],
+    "lines": ["Everybody makes a little more room for them than they need."]
+  },
+  {
+    "id": "base:any-hero",
+    "roles": ["champion"],
+    "lines": ["They look at the others for a while, and then take a place among them."]
+  },
+  {
+    "id": "base:light-infantry",
+    "units": ["base:light-infantry"],
+    "lines": ["They have tied up their bundles twice. One of them asks when there is something to eat."]
+  },
+  {
+    "id": "base:skirmisher",
+    "units": ["base:skirmisher"],
+    "lines": ["They throw pebbles at a post while they wait. Most of the pebbles hit."]
+  },
+  {
+    "id": "base:heavy-infantry",
+    "units": ["base:heavy-infantry"],
+    "lines": ["They help each other with the straps, and nobody sits down again afterwards."]
+  },
+  {
+    "id": "base:light-cavalry",
+    "units": ["base:light-cavalry"],
+    "lines": ["Their animals do not want to stand still, and neither do they."]
+  },
+  {
+    "id": "base:mounted-archer",
+    "units": ["base:mounted-archer"],
+    "lines": ["They ride one round without touching the reins, to show that they can."]
+  },
+  {
+    "id": "base:heavy-cavalry",
+    "units": ["base:heavy-cavalry"],
+    "lines": ["Each of them needs a stool and a friend to get into the saddle."]
+  },
+  {
+    "id": "base:archer",
+    "units": ["base:archer"],
+    "lines": ["They pace out the ground, and argue about how far it is."]
+  },
+  {
+    "id": "base:armoured-archer",
+    "units": ["base:armoured-archer"],
+    "lines": ["Their gloves are cut open at the fingertips. All the rest is buckled tight."]
+  },
+  {
+    "id": "base:ranger",
+    "units": ["base:ranger"],
+    "lines": ["Nobody saw them come. They ask for water, and drink it standing."]
+  },
+  {
+    "id": "base:warrior",
+    "units": ["base:warrior"],
+    "lines": ["Everything that they own fits into one small bag. They put it down beside the others."]
+  },
+  {
+    "id": "base:rogue",
+    "units": ["base:rogue"],
+    "lines": ["They shake your hand, and then they give you your purse back."]
+  },
+  {
+    "id": "base:mage",
+    "units": ["base:mage"],
+    "lines": ["They read while they walk, and step over every root without looking."]
+  },
+  {
+    "id": "base:wolf",
+    "units": ["base:wolf"],
+    "lines": ["They lie down where they can see everybody."]
+  },
+  {
+    "id": "base:marble-guardian",
+    "units": ["base:marble-guardian"],
+    "lines": ["Every step leaves a little white dust on the ground."]
+  },
+  {
+    "id": "base:ogre",
+    "units": ["base:ogre"],
+    "lines": ["The bench breaks. They sit down on the ground and ask for more bread."]
+  },
+  {
+    "id": "base:cave-troll",
+    "units": ["base:cave-troll"],
+    "lines": ["They have to turn sideways to come through the gate."]
+  },
+  {
+    "id": "base:lion",
+    "units": ["base:lion"],
+    "lines": ["They yawn, and everybody takes a step back."]
+  },
+  {
+    "id": "base:unicorn",
+    "units": ["base:unicorn"],
+    "lines": ["They drink first, and all the others at the trough make room."]
+  },
+  {
+    "id": "base:boar",
+    "units": ["base:boar"],
+    "lines": ["They have dug up half of the garden before anybody can shut the gate."]
+  },
+  {
+    "id": "base:giant",
+    "units": ["base:giant"],
+    "lines": ["Somebody climbs on a roof to talk to them."]
+  },
+  {
+    "id": "base:demon",
+    "units": ["base:demon"],
+    "lines": ["The paint on the gate blisters as they walk through it."]
+  },
+  {
+    "id": "base:ghost",
+    "units": ["base:ghost"],
+    "lines": ["They come through the wall, and then go back to use the door."]
+  },
+  {
+    "id": "base:skeleton",
+    "units": ["base:skeleton"],
+    "lines": ["One of them picks up a finger from the ground and puts it back on."]
+  },
+  {
+    "id": "base:walking-tree",
+    "units": ["base:walking-tree"],
+    "lines": ["A bird has its nest up there. It comes along."]
+  },
+  {
+    "id": "base:sun-rider",
+    "units": ["base:sun-rider"],
+    "lines": ["All shadows around them point away from them."]
+  },
+  {
+    "id": "base:water-horse",
+    "units": ["base:water-horse"],
+    "lines": ["There is a puddle wherever they have stood."]
+  },
+  {
+    "id": "base:wild-hunter",
+    "units": ["base:wild-hunter"],
+    "lines": ["Their horses make no sound on the stones."]
+  },
+  {
+    "id": "base:fire-hound",
+    "units": ["base:fire-hound"],
+    "lines": ["Nobody has to light the stove while they sleep beside it."]
+  },
+  {
+    "id": "base:living-armour",
+    "units": ["base:living-armour"],
+    "lines": ["They open their visors to greet you. There is nobody inside."]
+  },
+  {
+    "id": "base:valkyrie",
+    "units": ["base:valkyrie"],
+    "lines": ["They look at everybody for a moment, one after the other, as if they were counting."]
+  },
+  {
+    "id": "base:fire-giant",
+    "units": ["base:fire-giant"],
+    "lines": ["They hold a hand into the trough, and the water begins to steam."]
+  },
+  {
+    "id": "base:water-spirit",
+    "units": ["base:water-spirit"],
+    "lines": ["They climb out of the well and wring out their hair."]
+  },
+  {
+    "id": "base:outlaw-archer",
+    "units": ["base:outlaw-archer"],
+    "lines": ["They ask for the money first, and count it twice."]
+  },
+  {
+    "id": "base:bandit",
+    "units": ["base:bandit"],
+    "lines": ["They know the way to your treasury. They say that it was a guess."]
+  },
+  {
+    "id": "base:goblin",
+    "units": ["base:goblin"],
+    "lines": ["They ask what is for supper, and are content with the answer."]
+  },
+  {
+    "id": "base:wolf-rider",
+    "units": ["base:wolf-rider"],
+    "lines": ["They keep their animals away from the sheep. It is not easy."]
+  }
+]

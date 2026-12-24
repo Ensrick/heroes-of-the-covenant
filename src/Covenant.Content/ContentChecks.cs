@@ -26,6 +26,7 @@ internal static class ContentChecks
             .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
             .Concat(BranchChecks.Run(content))
             .Concat(KitChecks.Run(content))
+            .Concat(ThemeChecks.Run(content))
             .Concat(content.Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).SelectMany(faction => CheckFaction(faction, content)));
         foreach (TerrainDef terrain in content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal))
         {

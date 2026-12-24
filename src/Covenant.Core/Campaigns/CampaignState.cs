@@ -469,8 +469,14 @@ public sealed class Army
 
     public required List<Squad> Squads { get; init; }
 
+    /// <summary>
+    /// The id of the <see cref="ThemeDef"/> of a band: that of the lair that it comes from, whatever becomes of it. Null for the armies
+    /// of players and where nobody knows it. Only <see cref="Themes"/> reads this, and it is no part of <see cref="CampaignState.Hash"/>.
+    /// </summary>
+    public string? Folk { get; init; }
+
     /// <summary>What it is like right now, for those who remember it later.</summary>
-    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Squads = [.. Squads.Select(squad => squad.Copy())] };
+    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Folk = Folk, Squads = [.. Squads.Select(squad => squad.Copy())] };
 }
 
 public sealed class Site
@@ -532,6 +538,12 @@ public sealed class Site
     public required List<Squad> Guards { get; init; }
 
     /// <summary>
+    /// The id of the <see cref="ThemeDef"/> of those who hold it while it belongs to nobody. A lair that is empty remembers who has left. Null where
+    /// nobody knows it, and for every other place of a player. Only <see cref="Themes"/> reads this, and it is no part of <see cref="CampaignState.Hash"/>.
+    /// </summary>
+    public string? Folk { get; set; }
+
+    /// <summary>
     /// What anyone can see of it right now. Nobody knows how much loot there is, what the owner does here, how many
     /// followers live here, or when an empty lair fills again.
     /// </summary>
@@ -547,6 +559,7 @@ public sealed class Site
         EmptyUntil = EmptyUntil is null ? null : int.MaxValue,
         Buildings = [.. Buildings],
         Guards = [.. Guards.Select(squad => squad.Copy())],
+        Folk = Folk,
     };
 }
 

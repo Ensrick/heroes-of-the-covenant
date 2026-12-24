@@ -109,9 +109,16 @@ public sealed record PlaceDef(
     /// <summary>Whether people live here who belong to somebody: a town, a village or a temple, but neither a lair nor a hamlet.</summary>
     public bool IsSettled => Kind is not (PlaceKind.Lair or PlaceKind.Hamlet);
 
+    /// <summary>All groups who can hold it, the usual one first.</summary>
+    public IReadOnlyList<IReadOnlyList<SquadSpec>> Groups => [Guards, .. OtherGuards ?? []];
+
     /// <summary>Those who hold it this time. Without a choice nobody throws a dice.</summary>
-    public IReadOnlyList<SquadSpec> DrawGuards(Rng dice) =>
-        OtherGuards is not { Count: > 0 } others || dice.Next(others.Count + 1) is not (> 0 and var other) ? Guards : others[other - 1];
+    /// <param name="among">Some of its <see cref="Groups"/>, if nobody else can come. The dice are thrown for them all the same.</param>
+    public IReadOnlyList<SquadSpec> DrawGuards(Rng dice, IReadOnlyList<IReadOnlyList<SquadSpec>>? among = null)
+    {
+        among ??= Groups;
+        return OtherGuards is { Count: > 0 } ? among[dice.Next(among.Count)] : Guards;
+    }
 
     public int UsualLoot => (LootMinimum + LootMaximum) / 2;
 }

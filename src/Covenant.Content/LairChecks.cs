@@ -33,7 +33,7 @@ public static class LairChecks
     public sealed record Start(string Name, IReadOnlyList<(Site Site, int Share)> Near);
 
     /// <summary>All groups who can hold a place, the usual one first.</summary>
-    public static IEnumerable<IReadOnlyList<SquadSpec>> GroupsOf(PlaceDef place) => (place.OtherGuards ?? []).Prepend(place.Guards);
+    public static IEnumerable<IReadOnlyList<SquadSpec>> GroupsOf(PlaceDef place) => place.Groups;
 
     /// <param name="later">So many levels more than on the first turn.</param>
     public static int WorthOf(GameContent content, IEnumerable<SquadSpec> group, int later = 0) =>

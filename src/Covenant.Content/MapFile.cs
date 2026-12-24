@@ -256,6 +256,7 @@ public sealed record MapFile(
                 Guards = CreateSquads(content, state, owner == Player.Nobody ? site.Guards
                     : place.Garrison.Select(squad => squad with { Unit = content.VersionFor(Starts[owner].Faction, squad.Unit) })),
             });
+            state.Sites[^1].Folk = Themes.Draw(content, state, state.Sites[^1]);
         }
 
         Campaign campaign = new(content, world, state);

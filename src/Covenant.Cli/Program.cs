@@ -11,6 +11,8 @@ using Covenant.Core.World;
 
 const string Usage = """
     covenant validate [packs]                    Check every content file and map.
+    covenant words [packs]                       Name everybody whom one can meet or recruit and of whom the packs say nothing
+                                                 of their own, only what fits anybody. It never fails for that.
     covenant balance [packs]                     Print what each unit and each spell is worth, and which unit beats
                                                  which. Fails when a spell or someone who can be recruited is far from
                                                  the price, when a conventional troop type beats all others or none, or
@@ -113,6 +115,7 @@ try
     return args switch
     {
         ["validate", .. string[] packs] => Validate(OrAll(packs)),
+        ["words", .. string[] packs] => ListMissingWords(OrAll(packs)),
         ["balance", .. string[] packs] => Balance(OrAll(packs)),
         ["prices", .. string[] rest] => PriceReport.Print(rest) is { } problem ? Fail(problem) : 0,
         ["offers", .. string[] packs] => ListOffers(OrAll(packs)),
@@ -171,6 +174,23 @@ static int Validate(IReadOnlyList<string> packs)
     }
 
     Console.WriteLine($"OK: {content.ReadyMadeFactions().Count} ready-made factions, {content.Units.Count} units, {content.Terrains.Count} terrains, {maps} maps.");
+    if (ThemeChecks.Missing(content).Count is > 0 and int missing)
+    {
+        Console.WriteLine($"Without words of their own: {missing}, see covenant words.");
+    }
+
+    return 0;
+}
+
+static int ListMissingWords(IReadOnlyList<string> packs)
+{
+    IReadOnlyList<string> missing = ThemeChecks.Missing(ContentLoader.Load(packs));
+    foreach (string line in missing)
+    {
+        Console.WriteLine(line);
+    }
+
+    Console.WriteLine(missing.Count == 0 ? "OK: everybody has words of their own." : $"Without words of their own: {missing.Count}.");
     return 0;
 }
 
