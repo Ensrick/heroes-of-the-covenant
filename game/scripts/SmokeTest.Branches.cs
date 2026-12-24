@@ -168,6 +168,9 @@ internal sealed partial class SmokeTest
         Check(mud.Contains("2 figures, each with 3105 health and 17 armour, 12 of it by nature\n", StringComparison.Ordinal), $"a type of a race has squads of its own size, and armour by nature, not \"{mud}\"");
         Check(!ButtonNamed("Mud Archer").TooltipText.Contains("by nature", StringComparison.Ordinal), "nobody else says anything about that");
         await Photograph($"{size}recruit-a-branch");
+        await RestMouseOn(ButtonNamed("Mud Light Infantry"));
+        await Photograph($"{size}armour-by-nature");
+        await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
         await Choose("Back");
         GameSession.ContentFolder = own;
         Directory.Delete(folder, recursive: true);
@@ -239,7 +242,9 @@ internal sealed partial class SmokeTest
                 ]),
             $"one reads what they have by nature, not \"{string.Join(" / ", lines)}\"");
         Check(about.Text.Contains(" 10% more.\nReed troops resist by nature: spells of Water hurt them 15% less.\n", StringComparison.Ordinal), $"what a race resists stands below what the faith gives, not \"{about.Text}\"");
-        await ScrollTo(about);
+
+        // The spells stand below it, so its last lines are in sight as soon as the last one of them is.
+        await ScrollTo(Summary().Explained[^1]);
         await Photograph($"{size}nature-of-a-race");
     }
 
