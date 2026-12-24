@@ -46,7 +46,8 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
         if (plan.EndsInBattle)
         {
             string attack = $"Attack: {view.StrengthOf(marching)} against {view.StrengthOf(view.DefendersAt(plan.Path.Destination))}";
-            return new MapNote(attack, Banner.ColorOf(danger), stages.Count == 1 ? order : $"{time}. {order}", expected);
+            string[] details = [SlotText.Share(view.SlotsAt(plan.Path.Destination), marching.Count), stages.Count == 1 ? order : $"{time}. {order}"];
+            return new MapNote(attack, Banner.ColorOf(danger), string.Join('\n', details.Where(detail => detail.Length > 0)), expected);
         }
 
         return view.ArmyAt(plan.Path.Destination) is null ? new MapNote(view.IsExplored(plan.Path.Destination) ? time : $"{time}, or {(stages.Count > 2 ? "longer" : "later")}", Colors.White, order)

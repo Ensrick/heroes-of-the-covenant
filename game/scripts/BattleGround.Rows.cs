@@ -33,7 +33,7 @@ internal sealed partial class BattleGround
     }
 
     /// <summary>A point behind one of the far edges.</summary>
-    /// <param name="isRight">Behind the edge at the upper right, where the place stands, or the one at the upper left.</param>
+    /// <param name="isRight">Behind the edge at the upper right, or the one at the upper left.</param>
     /// <param name="along">From the farthest corner of the field, in tiles.</param>
     /// <param name="far">How far behind the edge.</param>
     private Vector2 Behind(bool isRight, float along, float far) => _field.Position + (isRight ? new Vector2(along, -far) : new Vector2(-far, along));
@@ -124,13 +124,15 @@ internal sealed partial class BattleGround
         switch (_place?.Shape)
         {
             case PlaceShape.Castle or PlaceShape.Town:
-                if (isRight)
+                // The wall is where the place is. From the farthest corner one sees it on both sides.
+                bool hasWall = isRight != _isMirrored || _attackers is { X: 1, Y: 1 };
+                if (hasWall)
                 {
                     Wall(2.3f);
                 }
 
-                Row(isRight ? 4.6f : 2.6f, 2.9f, 1.4f, 2.6f, House(4.4f));
-                Row(isRight ? 7.6f : 5.8f, 3.1f, 1.4f, 2.6f, House(4.8f));
+                Row(hasWall ? 4.6f : 2.6f, 2.9f, 1.4f, 2.6f, House(4.4f));
+                Row(hasWall ? 7.6f : 5.8f, 3.1f, 1.4f, 2.6f, House(4.8f));
                 break;
             case PlaceShape.Village:
                 Row(2.9f, 5.6f, 1.4f, 2.4f, House(4.3f));
@@ -221,11 +223,12 @@ internal sealed partial class BattleGround
                     {
                         if (_houses == HouseShape.Longhouse)
                         {
-                            _scenery.Palisade(Ground.ToView(spot.X - Half, spot.Y), Ground.ToView(spot.X + Half, spot.Y), 1.45f, 8);
+                            Vector2 half = isRight ? new Vector2(Half, 0) : new Vector2(0, -Half);
+                            _scenery.Palisade(Ground.ToView(spot.X - half.X, spot.Y - half.Y), Ground.ToView(spot.X + half.X, spot.Y + half.Y), 1.45f, 8);
                         }
                         else
                         {
-                            _scenery.Rampart(spot, Half, 1.45f);
+                            _scenery.Rampart(spot, Half, 1.45f, isAlongX: isRight);
                         }
                     });
                 }

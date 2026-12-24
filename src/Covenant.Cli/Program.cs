@@ -73,6 +73,11 @@ const string Usage = """
     covenant travellers [games] [changes] ...    Report how mercenaries and merchants spend their time, and how often players
                                                  hire somebody. "players=4" plays only such worlds, "only=computers" or
                                                  "only=beginner" only those rows, and a change is like stay=5,roamMost=6.
+    covenant fields [battles] [squads] ...       Report how soon battles begin on the fields that armies of so many squads get,
+                                                 and whether the field helps the attacker or one kind of army. "gap=16" lets them
+                                                 start 16 tiles apart. "slots=4" looks at places instead where 4 squads of
+                                                 each side fight at once: whether strength still tells who wins there, and which
+                                                 order of an army is best.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
     covenant fights [battles] [packs]            Report what the places around a start cost the army that everybody begins
                                                  with, how much one battle differs from the next, and how good shooters
@@ -129,6 +134,7 @@ try
         ["giants", .. string[] rest] => TestGiants(rest),
         ["armies", .. string[] rest] => TimeArmies(rest),
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
+        ["fields", .. string[] rest] => LookAtFields(rest),
         _ => Fail(Usage),
     };
 }
@@ -542,5 +548,22 @@ static int TimeArmies(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     new ArmyReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? [.. options.Select(int.Parse)] : [12, 30, 60, 100]);
+    return 0;
+}
+
+static int LookAtFields(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    int[] slots = [.. options.Where(option => option.StartsWith("slots=", StringComparison.Ordinal)).Select(option => int.Parse(option["slots=".Length..]))];
+    if (slots.Length > 0)
+    {
+        Array.ForEach(slots, number => new SlotReport(content, [.. StandardTroops(content)], number).Print(int.TryParse(options[0], out int pairs) ? pairs : 400));
+        return 0;
+    }
+
+    string[] gaps = [.. options.Where(option => option.StartsWith("gap=", StringComparison.Ordinal))];
+    int[] numbers = [.. options.Except(gaps).Select(int.Parse)];
+    new FieldReport(content, [.. StandardTroops(content)], gaps.Length > 0 ? int.Parse(gaps[0]["gap=".Length..]) * BattlePoint.Tile : Formation.UsualGap)
+        .Print(numbers.Length > 0 ? numbers[0] : 400, numbers.Length > 1 ? numbers[1..] : [1, 2, 3, 5, 8, 12, 20, 40]);
     return 0;
 }

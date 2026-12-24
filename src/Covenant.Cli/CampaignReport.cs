@@ -292,6 +292,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         PrintGames("nobody frees captives", WithoutCaptives, null);
         PrintGames("nobody finds sets", WithoutSets, null);
         PrintGames("nobody has smiths", WithoutSmiths, null);
+        PrintGames("twelve fight anywhere", new Handicap(World: Changes.Apply(_content, "slots=12")), null);
         foreach (FactionDef faction in factions)
         {
             PrintGames($"{faction.Name} is idle", new Handicap(IsIdle: true), faction);
@@ -398,7 +399,9 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             while (state.Winner is null && state.ActivePlayer == mover)
             {
                 war.Watch(campaign);
-                events.AddRange(mover == handicapped ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(campaign));
+
+                // Battles are the same for both, whatever one of them thinks about them.
+                events.AddRange(mover == handicapped && state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(campaign));
             }
 
             result = result with

@@ -84,6 +84,11 @@ internal sealed partial class PlacePanel : VBoxContainer
         }
 
         AddNews(campaign, site, isOurs, lines);
+        if (!isOurs)
+        {
+            lines.Add(SlotText.About(place.Slots));
+        }
+
         _words.Text = string.Join('\n', lines);
         _words.Visible = lines.Count > 0;
         _signs.Visible = _signs.GetChildren().OfType<Control>().Any(sign => sign.Visible);
@@ -146,7 +151,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _strength.Text = site.Owner == campaign.Viewer && !isLair ? $"{site.Guards.Count} of {campaign.RoomAt(site)}" : $"strength {strength}";
         _strength.TooltipText = (site.Guards.Count == 0 ? "No guards" : $"Guards: {EffectText.Squads(campaign.Content, site.Guards.Select(squad => squad.Unit))}. Strength {strength}")
             + (isLair ? "." : site.Owner == Player.Nobody ? $". Whoever takes it has room for {EffectText.Rooms(campaign.RoomAt(site))} of guards." : $". Room for {EffectText.Rooms(campaign.RoomAt(site))}.")
-            + HowTheyGrow(campaign, site)
+            + HowTheyGrow(campaign, site) + $" {SlotText.About(campaign.PlaceOf(site).Slots)}"
             + (attack is not { } ours || campaign.DefendersAt(site.Position) is not { Count: > 0 } defenders ? string.Empty
                 : $"\nYour strength {ours}, theirs {campaign.StrengthOf(defenders)}" + (defenders.Count > site.Guards.Count ? ", with the army there." : ".") + $"\n{expected.Replace("\n", ".\n", StringComparison.Ordinal)}.");
         while (_guards.GetChildCount() < site.Guards.Count)

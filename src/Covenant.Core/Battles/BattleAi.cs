@@ -63,7 +63,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
 
     public void Act(Battle battle)
     {
-        if (battle.Tick % ThinkTicks != 0)
+        if (battle.Tick % ThinkTicks != 0 || !IsAnyoneThere(battle))
         {
             return;
         }
@@ -75,6 +75,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
         BattlePlan own = plan ?? BattlePlan.All[drawn];
         int aside = dice.Between(-1, 1) * own.Aside;
         BattleTargets? targets = choice is null ? new(battle, side, own, ours, dice) : null;
+        int staying = ours.Length;
         BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, targets is null ? 0 : aside, goesToMeet: targets is not null && own.GoesToMeet);
         foreach (BattleSquad squad in battle.Squads)
         {
@@ -83,7 +84,8 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
                 continue;
             }
 
-            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share) ? SquadOrder.Retreat : Decide(battle, squad, line, targets);
+            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share, isLast: staying == 1 && battle.HasReserve(side)) ? SquadOrder.Retreat : Decide(battle, squad, line, targets);
+            staying -= order.Kind == OrderKind.Retreat ? 1 : 0;
             int pace = order.Kind == OrderKind.Advance ? line.PaceOf(squad) : 0;
             if (squad.Order != order || squad.Pace != pace)
             {
@@ -99,7 +101,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
     /// </summary>
     public void Cast(Battle battle)
     {
-        if (battle.Tick % ThinkTicks != 0)
+        if (battle.Tick % ThinkTicks != 0 || !IsAnyoneThere(battle))
         {
             return;
         }
@@ -120,6 +122,9 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
         }
     }
 
+    /// <summary>Whether the other side has anybody on the field. Between two waves of it, everybody goes on with what they were told.</summary>
+    private bool IsAnyoneThere(Battle battle) => battle.Squads.Any(squad => squad.Side != side && squad.IsActive);
+
     /// <summary>Plays the rest of a battle with an AI on both sides. Automatic battles are exactly this.</summary>
     /// <param name="watch">Is told everything that happens. It cannot change anything.</param>
     public static void PlayOut(Battle battle, Action<BattleEvent>? watch = null)
@@ -138,13 +143,14 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
     }
 
     /// <param name="share">See <see cref="ShareOf"/>.</param>
-    private static bool ShouldLeave(BattleSquad squad, long share) => share < AsGoodAsLost
-        || (share < DangerousForChampions && squad.Unit.Role == UnitRole.Champion && squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * 2 < FullHealth(squad));
+    /// <param name="isLast">Whether others wait, and nobody else is there. If a champion left then, they would not come in any more.</param>
+    private static bool ShouldLeave(BattleSquad squad, long share, bool isLast) => share < AsGoodAsLost
+        || (!isLast && share < DangerousForChampions && squad.Unit.Role == UnitRole.Champion && squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * 2 < FullHealth(squad));
 
     /// <summary>Whether the battle has cost this side so much already that nobody can blame them for leaving.</summary>
     private bool HasFought(Battle battle)
     {
-        long before = 0;
+        long before = battle.StrengthInReserve(side);
         long lost = 0;
         foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side))
         {
@@ -154,11 +160,11 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
         return lost * LeastLost >= before;
     }
 
-    /// <summary>What everybody on this side who goes on fighting is worth, in basis points of what the enemy has.</summary>
+    /// <summary>What everybody on this side who goes on fighting is worth, in basis points of what the enemy has. Those who wait count, too.</summary>
     private long ShareOf(Battle battle)
     {
-        long ours = 0;
-        long theirs = 0;
+        long ours = battle.StrengthInReserve(side);
+        long theirs = battle.StrengthInReserve(1 - side);
         foreach (BattleSquad squad in battle.Squads.Where(IsFighting))
         {
             (ours, theirs) = squad.Side == side ? (ours + squad.Strength, theirs) : (ours, theirs + squad.Strength);

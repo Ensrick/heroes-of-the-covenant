@@ -41,12 +41,12 @@ internal sealed class Crowd(int[] sides, float[] radii, Vector2[] at, Vector2[] 
     private readonly List<int>[] _people = [.. Enumerable.Range(0, SquaresOf(size)).Select(_ => new List<int>())];
     private readonly Vector2[][] _rocks = [.. Enumerable.Range(0, SquaresOf(size)).Select(square => Array.FindAll(rocks, rock => SquareOf(rock, size) == square))];
 
-    private readonly Vector2[] _at = [.. at];
-    private readonly Vector2[] _aside = new Vector2[at.Length];
-    private readonly Vector2[] _step = new Vector2[at.Length];
+    private Vector2[] _at = [.. at];
+    private Vector2[] _aside = new Vector2[at.Length];
+    private Vector2[] _step = new Vector2[at.Length];
 
     /// <summary>Whom the last call of <see cref="Move"/> left out. They hide nobody.</summary>
-    private readonly bool[] _isGone = new bool[at.Length];
+    private bool[] _isGone = new bool[at.Length];
 
     /// <summary>Where somebody is drawn.</summary>
     public Vector2 PlaceOf(int figure) => _at[figure] + _aside[figure];
@@ -56,6 +56,18 @@ internal sealed class Crowd(int[] sides, float[] radii, Vector2[] at, Vector2[] 
 
     /// <summary>How far somebody has walked since the last picture.</summary>
     public Vector2 StepOf(int figure) => _step[figure];
+
+    /// <summary>Takes in a squad that has come later. Its figures get the next numbers.</summary>
+    /// <param name="places">Where they stand in the beginning.</param>
+    public void Add(int side, float radius, IReadOnlyCollection<Vector2> places)
+    {
+        sides = [.. sides, .. places.Select(_ => side)];
+        radii = [.. radii, .. places.Select(_ => radius)];
+        _at = [.. _at, .. places];
+        Array.Resize(ref _aside, _at.Length);
+        Array.Resize(ref _step, _at.Length);
+        Array.Resize(ref _isGone, _at.Length);
+    }
 
     /// <param name="places">Where everybody is now.</param>
     /// <param name="isGone">Whoever has fallen or left.</param>

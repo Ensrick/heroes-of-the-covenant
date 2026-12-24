@@ -76,7 +76,9 @@ it shows nothing that the player does not know.
 
 `Torus.StraightStep` says how many movement points a step over open ground takes. Marches, sight and nearly all other
 distances are counted in these points, so that they do not depend on how fine the grid is. What does is listed under
-[The grid](docs/design/world.md#the-grid). The battlefield has constants of its own, in `Arena`.
+[The grid](docs/design/world.md#the-grid). The battlefield has constants of its own, in `Arena`, and `Formation` says
+how large it is for an army and where its squads line up. The simulation knows two sides and not who watches:
+`FieldTurn` alone turns the field for the picture, so that the player is at the lower end of it.
 
 A `TravelField` searches the world outwards from one tile, only as far as somebody asks, and gives the costs and the
 ways to as many goals as they like. An army of the computer uses one of them for everything that it thinks about.

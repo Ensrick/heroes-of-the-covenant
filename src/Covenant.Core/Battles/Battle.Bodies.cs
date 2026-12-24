@@ -31,10 +31,10 @@ public sealed partial class Battle
     private const int StepBackMs = 150;
 
     /// <summary>Who stood in one place when the tick began, or was not able to go anywhere. Everybody else is on their way.</summary>
-    private readonly bool[] _stands;
+    private bool[] _stands;
 
     /// <summary>Who of them stood and fought hand to hand.</summary>
-    private readonly bool[] _fights;
+    private bool[] _fights;
 
     /// <summary>Everybody who is on the field, and how far the widest of them reaches from their middle.</summary>
     private readonly FigureGrid _grid;

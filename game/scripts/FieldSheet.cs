@@ -10,27 +10,25 @@ internal sealed partial class FieldSheet : Control
     private const int Columns = 3;
     private const int NameSize = 18;
 
-    private readonly (string Name, Brush Ground)[] _fields;
+    private readonly (string Name, Vector2 Size, Brush Ground)[] _fields;
 
-    public FieldSheet((string Name, Brush Ground)[] fields)
+    /// <param name="fields">Their sizes are those of the fields as they are shown, in tiles.</param>
+    public FieldSheet((string Name, Vector2 Size, Brush Ground)[] fields)
     {
         _fields = fields;
         MouseFilter = MouseFilterEnum.Ignore;
         SetAnchorsPreset(LayoutPreset.FullRect);
     }
 
-    /// <summary>Of every field on it, in tiles.</summary>
-    public static readonly Vector2 Tiles = new(40, 26);
-
     public override void _Ready()
     {
         Vector2 cell = GetViewportRect().Size / new Vector2(Columns, OnOne / Columns);
         for (int number = 0; number < _fields.Length; number++)
         {
-            (string name, Brush ground) = _fields[number];
+            (string name, Vector2 size, Brush ground) = _fields[number];
             Control frame = new() { ClipContents = true, Position = cell * new Vector2(number % Columns, number / Columns), Size = cell - new Vector2(3, 3), MouseFilter = MouseFilterEnum.Ignore };
-            Vector2 middle = Ground.ToView(Tiles.X / 2, (Tiles.Y / 2) - 2);
-            float zoom = cell.X / ((Tiles.X + Tiles.Y) * Ground.TileWidth / 2);
+            Vector2 middle = Ground.ToView((size.X / 2) - 1, (size.Y / 2) - 1);
+            float zoom = cell.X / ((size.X + size.Y) * Ground.TileWidth / 2);
             Node2D picture = new() { Scale = new Vector2(zoom, zoom), Position = (cell / 2) - (middle * zoom) };
             picture.Draw += () => ground.DrawOn(picture);
             frame.AddChild(picture);
