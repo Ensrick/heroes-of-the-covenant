@@ -1225,7 +1225,7 @@ of the second say:
   moves first wins 399 and loses 364. That is with [guildhalls](#guildhalls), and right before Order won 403 and Chaos
   355. When [battlefields that fit the armies](battles.md#battlefields) came, it was 408 and 355, and 413 and 350 before
   them. Before captains [chose whom they fight](#captains-who-choose), and before skills and smiths, it was 409 and 324,
-  and 67 open, and half of the games ended by turn 34 and 33. Since people defend their homes it is 414 and 334, and 52
+  and 67 open, and half of the games ended by turn 34 and 33. Since people defend their homes it is 387 and 352, and 61
   stay open, as told below.
 - No single reason for that has turned up. When Order won 415 and lost 323, before the computer filled its army first, it
   still won 196 and lost 170 with the two sides exchanged on First Steps, 237 and 137 there with only their armies
@@ -1264,22 +1264,22 @@ Two equal computer players, 400 games on each world, right before both and right
 So computers grow as fast as before. They still attack guards who are worth up to 62% of their army. Order wins more often
 than Chaos, 419 and 316 of all these games after and 401 and 326 before. The difference has not grown by more than chance.
 
-People who [defend their homes](settlements.md#home-defence) make whole campaigns longer. 400 games on each world, right
-before and now:
+People who [defend their homes](settlements.md#home-defence) make whole campaigns longer. 400 games on each world, both
+with [healers](#healers), right before and now:
 
 | | First Steps, before | now | random, before | now |
 |---|---|---|---|---|
-| battles in a game | 42.3 | 47.0 | 39.9 | 43.6 |
-| squads recruited | 17.9 | 29.6 | 20.7 | 29.0 |
-| squads hired | 11.1 | 16.3 | 10.8 | 15.4 |
-| half of the games end by turn | 30 | 36 | 29 | 32 |
-| nine of ten end by turn | 53 | 57 | 49 | 52 |
-| Order wins, Chaos wins | 205, 179 | 213, 156 | 213, 166 | 201, 178 |
-| whoever moves first wins | 208 | 207 | 191 | 204 |
-| still open on turn 60 | 16 | 31 | 21 | 21 |
+| battles in a game | 42.2 | 46.7 | 39.7 | 43.0 |
+| squads recruited | 18.0 | 28.6 | 20.1 | 27.9 |
+| squads hired | 10.8 | 15.8 | 10.6 | 14.9 |
+| half of the games end by turn | 30 | 35 | 29 | 32 |
+| nine of ten end by turn | 56 | after 60 | 50 | 50 |
+| Order wins, Chaos wins | 203, 171 | 186, 172 | 206, 173 | 201, 180 |
+| whoever moves first wins | 201 | 181 | 187 | 207 |
+| still open on turn 60 | 26 | 42 | 21 | 19 |
 
-No more than 5 of 100 games more should stay open than before, and that was the reason for some of the numbers. The same
-games with others:
+No more than 5 of 100 games more should stay open than before, and that was the reason for some of the numbers. They were
+chosen among these before there were healers, when 16 and 21 games were open without anybody who defends their home:
 
 | Squads that defend a smaller town, a capital | squads that a computer wants first, and in all | open on First Steps | in random worlds |
 |---|---|---|---|
@@ -2091,8 +2091,9 @@ homes](#villages-and-towns). The same report in 200 worlds with all of that:
   all their armies together, and want no more than 14 in one, so larger armies have hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
-- In 2 or 6 of 400 random worlds the computer has not beaten a rival by turn 60 who does nothing at all.
-- In 31 of 400 games between computer players on First Steps, and in 21 of 400 in random worlds, nobody has won by turn
+- In 2 or 7 of 400 random worlds, and in 2 or 3 of 400 games on First Steps, the computer has not beaten a rival by turn
+  60 who does nothing at all.
+- In 42 of 400 games between computer players on First Steps, and in 19 of 400 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.
