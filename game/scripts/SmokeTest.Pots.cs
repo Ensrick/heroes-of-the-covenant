@@ -112,6 +112,9 @@ internal sealed partial class SmokeTest
         const string Throws = "Throws 3 times: 400 damage of Water, 80% hit, up to 6 tiles, and 50% of that to every other enemy within 1 tile";
         Check(words.Contains(Throws, StringComparison.Ordinal), $"the card says \"{Throws}\", and not only \"{words}\"");
         await Photograph($"pots-card{(screen.Size.Y < 600 ? "-large" : string.Empty)}");
+
+        // With larger text the screen has fewer points, so the card would lie at its edge, and there the mouse moves the view.
+        await MoveMouse(new Vector2(60, 60), by: Vector2.One, held: 0);
     }
 
     /// <summary>The same two as in tests/packs/marsh, which the exported game does not have.</summary>
