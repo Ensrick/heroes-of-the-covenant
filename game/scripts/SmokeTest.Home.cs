@@ -88,7 +88,7 @@ internal sealed partial class SmokeTest
         await RememberWhoDefendsATown(pictures);
     }
 
-    /// <summary>A town of the player says how many defend it for nothing, and what guards add to that. All of it fits beside the largest text.</summary>
+    /// <summary>A town of the player says how many defend it for free, and what guards add to that. All of it fits beside the largest text.</summary>
     private async Task ReadWhatDefendsTheCapital(string pictures)
     {
         GameSession session = NewGame("Order");
@@ -103,7 +103,7 @@ internal sealed partial class SmokeTest
         await Photograph($"{pictures}own-capital-defended");
         await Choose("Enter town");
         await Open(TownPart.Guards);
-        Check(Find<Label>(main.TownScreen.Strip).Any(text => text.Text.Contains($"Home defence: {EffectText.Rooms(capital.Home.Count)} for nothing.", StringComparison.Ordinal)), "the town says how many defend it for nothing");
+        Check(Find<Label>(main.TownScreen.Strip).Any(text => text.Text.Contains($"Home defence: {EffectText.Rooms(capital.Home.Count)} for free.", StringComparison.Ordinal)), "the town says how many defend it for nothing");
         await Photograph($"{pictures}own-capital-guards");
         await Open(TownPart.Recruit);
         await Press(Key.Escape);

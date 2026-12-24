@@ -34,7 +34,7 @@ internal static class HomeText
         string rooms = EffectText.Rooms(campaign.RoomAt(site));
         (bool IsPresent, string Text)[] lines =
         [
-            (site.Home.Count > 0, $"Home defence: {EffectText.Squads(campaign.Content, site.Home.Select(squad => squad.Unit))}.{(isOurs ? " They defend this place for nothing." : string.Empty)}"),
+            (site.Home.Count > 0, $"Home defence: {EffectText.Squads(campaign.Content, site.Home.Select(squad => squad.Unit))}.{(isOurs ? " They defend this place for free." : string.Empty)}"),
             (hasHome && campaign.HomeIsBackOn(site) is not null, WhoIsMissing(campaign, site)),
             (true, (site.Guards.Count == 0 ? "No guards." : $"Guards: {EffectText.Squads(campaign.Content, site.Guards.Select(squad => squad.Unit))}.")
                 + (place.Kind == PlaceKind.Lair || site.Owner == Player.Nobody ? string.Empty : $" Room for {rooms}.")),
@@ -47,7 +47,7 @@ internal static class HomeText
 
     /// <summary>For the words above the guards of a place of the player. Empty where nobody defends their home.</summary>
     public static string About(PlayerView campaign, Site site) => !HasHome(campaign, site) ? string.Empty
-        : campaign.HomeIsBackOn(site) is null ? $"Home defence: {EffectText.Rooms(site.Home.Count)} for nothing. Guards come on top."
+        : campaign.HomeIsBackOn(site) is null ? $"Home defence: {EffectText.Rooms(site.Home.Count)} for free. Guards come on top."
         : WhoIsMissing(campaign, site);
 
     /// <summary>After a conquest: how long the player has to hold a place alone. Empty where nobody will defend it, or somebody does already.</summary>
