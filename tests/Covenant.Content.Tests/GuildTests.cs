@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
@@ -55,6 +56,33 @@ public sealed class GuildTests
     }
 
     /// <summary>
+    /// Whoever trains at a building for which two guilds have to come together joins because it stands. Nobody has to lead them
+    /// there, so its owner needs neither the hero of the one guild nor of the other.
+    /// </summary>
+    [Fact]
+    public void Troops_of_two_guilds_need_no_hero()
+    {
+        UnitDef elite = Content.Units["base:light-infantry"] with { Id = "test:elite", Building = "test:academy" };
+        GameContent content = WithAcademy with { Units = WithAcademy.Units.Values.Append(elite).ToFrozenDictionary(unit => unit.Id) };
+        (Campaign campaign, Site town) = InAnEmptyTown("base:capital", content: content);
+        (town.Followers, campaign.State.Players[0].Gold) = (5, 1000);
+        BuildingDef academy = content.Buildings["test:academy"];
+        IReadOnlyList<BuildingDef> way = content.NeededFor(academy, []);
+        foreach (BuildingDef step in way)
+        {
+            Assert.DoesNotContain("test:elite", campaign.RecruitableTroops(town).Select(unit => unit.Id));
+            CampaignTests.Raise(campaign, town, step.Id);
+        }
+
+        Assert.Equal(academy, way[^1]);
+        campaign.State.Armies.RemoveAll(army => army.Owner == 0);
+        campaign.State.Players[0].Lord = null;
+        Assert.True(campaign.Execute(new RecruitSquad(town.Id, "test:elite")).IsDone);
+        Squad squad = Assert.Single(campaign.State.Armies.Where(army => army.Owner == 0).SelectMany(army => army.Squads));
+        Assert.Equal("test:elite", squad.Unit);
+    }
+
+    /// <summary>
     /// Nothing stands in a town that has grown out of a village, and nobody joins there. The computer begins with the guild of its own
     /// branch, and never pays for a hall that this one does not need.
     /// </summary>
@@ -97,10 +125,10 @@ public sealed class GuildTests
     }
 
     /// <summary>The first player has one place where nothing stands, and the rival has only an army that is too strong to attack.</summary>
-    private static (Campaign Campaign, Site Town) InAnEmptyTown(string place, ulong seed = 1)
+    private static (Campaign Campaign, Site Town) InAnEmptyTown(string place, ulong seed = 1, GameContent? content = null)
     {
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 28) with { Sites = [new MapSite("home", place, "Home", 8, 16, 0, [])] };
-        Campaign campaign = map.StartCampaign(Content, seed, humanStart: 0);
+        Campaign campaign = map.StartCampaign(content ?? Content, seed, humanStart: 0);
         Site town = campaign.State.Sites[0];
         town.Owner = 0;
         town.Buildings.Clear();
