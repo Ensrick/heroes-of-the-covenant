@@ -21,8 +21,31 @@ internal static class BuildingChecks
         [
             .. unknown, .. strange, .. endless,
             .. unknown.Length + strange.Length + endless.Length > 0 ? []
-                : content.Places.Values.OrderBy(place => place.Id, StringComparer.Ordinal).SelectMany(place => CheckPlace(place, buildings, content)),
+                : FindTrades(buildings, content).Concat(FindIdle(buildings, content))
+                    .Concat(content.Places.Values.OrderBy(place => place.Id, StringComparer.Ordinal).SelectMany(place => CheckPlace(place, buildings, content))),
         ];
+    }
+
+    /// <summary>
+    /// Guilds are for fighting and industries for living, and nobody needs one of them for the other. A district is taken for a guild
+    /// if everything there waits for a main building in which nobody works. It says so even where something else would be enough.
+    /// </summary>
+    private static IEnumerable<string> FindTrades(IReadOnlyList<BuildingDef> buildings, GameContent content)
+    {
+        foreach (BuildingDef building in buildings.Where(building => !building.Pays && content.Districts[building.District].Main is { } main && !content.Buildings[main].Pays))
+        {
+            if (AllNeedsOf(building, content).Find(needed => needed.Pays) is { } trade)
+            {
+                yield return $"{building.Id}: belongs to a guild, so '{trade.Id}', in which followers work, can never have to stand first.";
+            }
+        }
+    }
+
+    /// <summary>Nobody can ever build these, because the game only offers what is of use.</summary>
+    private static IEnumerable<string> FindIdle(IReadOnlyList<BuildingDef> buildings, GameContent content)
+    {
+        HashSet<string> useful = content.UsefulFor([.. content.Units.Values], [.. content.Spells.Values]);
+        return buildings.Where(building => !useful.Contains(building.Id)).Select(building => $"{building.Id}: does nothing, and nothing that does something needs it.");
     }
 
     /// <summary>A building can only extend one of a lower tier. So none of them can wait for itself, and every town has room for what it begins.</summary>
@@ -83,6 +106,18 @@ internal static class BuildingChecks
         .. (building.Asks ?? []).SelectMany(ask => content.Buildings.Values
             .Where(step => content.WayTo(step) is var way && ask.Of.Contains(way[0].Id) && way.Count <= ask.Steps)),
     ];
+
+    /// <summary>The same with everything that those need in turn. Nothing may wait for itself.</summary>
+    private static List<BuildingDef> AllNeedsOf(BuildingDef building, GameContent content)
+    {
+        List<BuildingDef> all = [.. NeedsOf(building, content).Distinct()];
+        for (int next = 0; next < all.Count; next++)
+        {
+            all.AddRange(NeedsOf(all[next], content).Distinct().Except(all).ToArray());
+        }
+
+        return all;
+    }
 
     private static IEnumerable<string> CheckPlace(PlaceDef place, IReadOnlyList<BuildingDef> buildings, GameContent content)
     {

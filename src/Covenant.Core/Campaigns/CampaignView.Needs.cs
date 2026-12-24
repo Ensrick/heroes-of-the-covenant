@@ -60,30 +60,8 @@ public partial class CampaignView
             .ThenBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal),
     ];
 
-    /// <summary>Ids of all buildings that do something for a town or its owner, and of those that have to stand before any of them, in this town or in a larger one.</summary>
-    private HashSet<string> UsefulIn(Site town)
-    {
-        IReadOnlyList<SpellDef> spells = Content.SpellsOf(State.Players[town.Owner].Faction.Faith);
-        IReadOnlyList<UnitDef> troops = TroopsOf(town);
-        Queue<BuildingDef> found = new(Content.Buildings.Values.Where(DoesSomething));
-        HashSet<string> useful = [];
-        while (found.TryDequeue(out BuildingDef? building))
-        {
-            if (useful.Add(building.Id))
-            {
-                foreach (BuildingDef needed in Content.LacksOf(building, []).SelectMany(options => options))
-                {
-                    found.Enqueue(needed);
-                }
-            }
-        }
-
-        return useful;
-
-        bool DoesSomething(BuildingDef building) => building.Pays || building.Room > 0 || (building.Mana > 0 && spells.Count > 0)
-            || spells.Any(spell => spell.Building == building.Id)
-            || troops.Any(unit => unit.Building == building.Id || (building.Training > 0 && unit.Building is { } own && Content.Buildings[own].District == building.District));
-    }
+    /// <summary>Ids of all buildings that are of use for a town or its owner, in this town or in a larger one.</summary>
+    private HashSet<string> UsefulIn(Site town) => Content.UsefulFor(TroopsOf(town), Content.SpellsOf(State.Players[town.Owner].Faction.Faith));
 }
 
 /// <summary>What can keep a building from beginning.</summary>

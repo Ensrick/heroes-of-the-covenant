@@ -158,7 +158,8 @@ public static class CampaignAi
         // Where the people of a town join nobody, its buildings only bring those who come to villages and temples.
         Lazy<UnitDef[]> elsewhere = new(() => [.. places.Where(site => !campaign.PlaceOf(site).HasGuilds).SelectMany(campaign.RecruitsAt).Distinct()]);
 
-        // Whatever has to stand before a building of its branch counts as part of it, like the hall of a guild.
+        // Whatever has to stand before a building of its branch counts as part of it, like the hall of a guild. Nobody buys the hall
+        // of another one, because it does nothing by itself.
         Ways troopWays = new(content, town => TroopsFor(town).Select(unit => unit.Building).OfType<string>());
         Ways creatureWays = new(content, town => campaign.TroopsOf(town).Where(IsCreature).Select(unit => unit.Building).OfType<string>());
         Ways branchWays = new(content, town => branch.Where(building => campaign.PlaceOf(town).HasRoomFor(content.Buildings[building])));
@@ -166,7 +167,8 @@ public static class CampaignAi
         Project[] offers = [.. towns.SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
             .Where(project => builds?.Invoke(project.Building) != false && (project.Building.Mana > 0 || LeadsToTroops(project)
                 || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
-        Project[] projects = [.. offers.Where(project => !BringsTroops(project) || IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project)))];
+        Project[] projects = [.. offers.Where(project => IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project))
+            || (!BringsTroops(project) && content.DoesSomething(project.Building, content.Units.Values, content.Spells.Values)))];
         Project[] guilds = [];
         if (!hasTroops && !Array.Exists(underWay, LeadsToTroops))
         {

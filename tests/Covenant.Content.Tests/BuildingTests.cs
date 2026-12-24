@@ -39,6 +39,10 @@ public class BuildingTests
         Assert.DoesNotContain(Content.Buildings[Vaults], campaign.OffersAt(site));
         Assert.Contains(Content.Buildings["base:light-armoury"], campaign.OffersAt(site));
         Assert.All(campaign.OffersAt(site), building => Assert.True(building.After is not { } before || site.Buildings.Contains(before), building.Id));
+
+        // The tower stands for the hall of the mages, and everything in their guild waits for it.
+        Refuse(campaign, "refusal.needs-building", "base:library");
+        Assert.Equal(["base:mages-tower"], campaign.OffersAt(site).Where(building => building.District == GuildContent.Mages).Select(building => building.Id));
     }
 
     [Fact]
@@ -107,14 +111,20 @@ public class BuildingTests
         Assert.Empty(campaign.RecruitableTroops(village));
     }
 
-    /// <summary>Any building of a guild lets its hero join, in the town that has it and at the villages of the realm.</summary>
-    [Fact]
-    public void Any_building_of_a_guild_lets_its_hero_join()
+    /// <summary>
+    /// The hall of a guild lets its hero join, in the town that has it and at the villages of the realm. In a pack without halls any
+    /// building of the guild does.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_first_building_of_a_guild_lets_its_hero_join(bool hasHalls)
     {
-        Campaign campaign = WithTowns();
+        Campaign campaign = WithTowns(content: hasHalls ? Content : GuildContent.WithoutHalls);
         (Site first, Site second, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
         first.Buildings.Remove("base:barracks");
-        first.Buildings.Add("base:stables");
+        Assert.Equal(hasHalls, first.Buildings.Contains(GuildContent.Hall));
+        first.Buildings.AddRange(hasHalls ? [] : ["base:stables"]);
         second.Buildings.Add("base:mages-tower");
         Assert.Equal(["base:rogue", "base:warrior"], Heroes(first));
         Assert.Equal(["base:mage", "base:rogue", "base:warrior"], Heroes(second));
@@ -217,7 +227,7 @@ public class BuildingTests
         Campaign campaign = WithTowns();
         campaign.State.Sites.ForEach(site => site.Buildings.Clear());
         BuildingBegan first = CampaignAi.PlayTurn(campaign).OfType<BuildingBegan>().First();
-        Assert.Contains(Content.Units.Values, unit => unit.Building is { } own && Content.WayTo(Content.Buildings[own]).Any(step => step.Id == first.Building));
+        Assert.Contains(Content.Units.Values, unit => unit.Building is { } own && Content.NeededFor(Content.Buildings[own], []).Any(step => step.Id == first.Building));
     }
 
     /// <summary>
@@ -284,6 +294,7 @@ public class BuildingTests
         // The rival stays where it is and is far too strong to attack, so that nothing ends the game early.
         campaign.State.Armies.Where(army => army.Owner == 1).SelectMany(army => army.Squads).ToList().ForEach(squad => squad.Level = 60);
         List<string> roots = [];
+        List<string> halls = [];
         int built = 0;
         for (int step = 0; step < 200 && campaign.State.Turn <= 60 && campaign.State.Winner is null; step++)
         {
@@ -297,9 +308,10 @@ public class BuildingTests
             foreach (BuildingFinished finished in CampaignAi.PlayTurn(campaign).OfType<BuildingFinished>().Where(finished => finished.Player == 0))
             {
                 built++;
+                halls.AddRange(((string[])[GuildContent.Hall, GuildContent.Lodge]).Where(hall => hall == finished.Building));
                 if (Content.Units.Values.Any(unit => unit.Building == finished.Building))
                 {
-                    roots.Add(Content.WayTo(Content.Buildings[finished.Building])[0].Id);
+                    roots.Add(Content.BranchOf(Content.Buildings[finished.Building]).Id);
                 }
             }
         }
@@ -309,13 +321,16 @@ public class BuildingTests
         string[] others = [.. roots.SkipWhile(root => root == own)];
         Assert.All(others, root => Assert.Equal("base:mages-tower", root));
         Assert.Equal(creatureOdds > 0 && own != "base:mages-tower", others.Length > 0);
+
+        // It only pays for the hall that its branch needs.
+        Assert.Equal(own == "base:mages-tower" ? null : Content.FirstOf(Content.Buildings[own].District)!.Id, halls.Distinct().SingleOrDefault());
     }
 
     [Fact]
     public void The_computer_trains_only_troops_that_it_can_recruit()
     {
         Campaign campaign = WithTowns(content: Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole } } });
-        campaign.State.Sites.ForEach(site => site.Buildings.RemoveAll(building => building != "base:barracks"));
+        campaign.State.Sites.ForEach(site => site.Buildings.RemoveAll(building => building is not (GuildContent.Hall or "base:barracks")));
 
         // A small army keeps gold for its next squad, so there has to be enough for that and for a building.
         campaign.State.Players[0].Gold = 3000;

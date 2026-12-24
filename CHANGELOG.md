@@ -524,6 +524,11 @@ and maps carry their own format versions.
   all your places. The news say when it stands, and a click on them leads there. Another click on a building under way
   calls it off. In the same turn all of the gold comes back, and later half of it.
 - A pack can say more about what has to stand before a building: a main building for which its whole district waits, and
-  buildings of any branch in the same town, also one of several. The open set does not do so yet. An order that cannot be
-  carried out says what is missing.
+  buildings of any branch in the same town, also one of several. An order that cannot be carried out says what is missing.
 - The game can remember a building at which you aim, also in a save. No screen shows it yet.
+- The guilds of the warriors and the thieves begin with a guildhall, like that of the mages with its tower. It brings the
+  hero of the guild, and everything else there waits for it. Both stand in every capital and town from the beginning. A
+  village that has grown into a town builds them, for 50 gold in 3 turns each. In a game that you go on with they stand
+  wherever something needs them, and nobody pays for them.
+- The game refuses a pack with a building that does nothing and that nothing needs, or with a guild that needs a building
+  in which followers work.

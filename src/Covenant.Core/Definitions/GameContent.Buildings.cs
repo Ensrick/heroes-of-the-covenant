@@ -103,6 +103,37 @@ public sealed partial record GameContent
     public bool BeginsDistrict(BuildingDef building, IReadOnlyCollection<string> standing) => !standing.Any(id => Buildings[id].District == building.District)
         && !LacksOf(building, standing).Any(options => options.All(option => option.District == building.District));
 
+    /// <summary>
+    /// Ids of all buildings that do something for whoever has these troops and spells, and of those that have to stand before any
+    /// of them. A hero who comes with a guild is no reason to build it: there have to be others who come from there, or spells.
+    /// </summary>
+    public HashSet<string> UsefulFor(IReadOnlyCollection<UnitDef> troops, IReadOnlyCollection<SpellDef> spells)
+    {
+        Queue<BuildingDef> found = new(Buildings.Values.Where(building => DoesSomething(building, troops, spells)));
+        HashSet<string> useful = [];
+        while (found.TryDequeue(out BuildingDef? building))
+        {
+            if (useful.Add(building.Id))
+            {
+                foreach (BuildingDef needed in LacksOf(building, []).SelectMany(options => options))
+                {
+                    found.Enqueue(needed);
+                }
+            }
+        }
+
+        return useful;
+    }
+
+    /// <summary>
+    /// The same for one building, without what comes after it. The hall of a guild does nothing by itself: it only brings the hero,
+    /// and everybody else needs it.
+    /// </summary>
+    public bool DoesSomething(BuildingDef building, IReadOnlyCollection<UnitDef> troops, IReadOnlyCollection<SpellDef> spells) =>
+        building.Pays || building.Room > 0 || building.Craft > 0 || building.Blessing > 0 || (building.Mana > 0 && spells.Count > 0)
+            || spells.Any(spell => spell.Building == building.Id)
+            || troops.Any(unit => unit.Building is { } own && (own == building.Id || (building.Training > 0 && Buildings.TryGetValue(own, out BuildingDef? home) && home.District == building.District)));
+
     /// <summary>What a champion of a guild could learn from other guilds, and at which buildings. The open set has none yet, and no rule asks for it.</summary>
     /// <param name="guild">Id of the district that brings the champion.</param>
     public IReadOnlyList<(BuildingDef Building, PathDef Path)> PathsFor(string guild) =>

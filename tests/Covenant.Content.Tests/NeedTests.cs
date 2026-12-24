@@ -36,10 +36,10 @@ public sealed class NeedTests : IDisposable
         Assert.Equal("Stands", Lacks(capital, Academy));
 
         // A smaller town has room for less, and a village only for what gives work.
-        Assert.Equal("NoRoom, Building test:warriors-hall", Lacks(village, Barracks));
+        Assert.Equal("NoRoom, Building base:warriors-hall", Lacks(village, Barracks));
         village.Place = "base:town";
         Assert.Equal("NoRoom, Building base:larger-library", Lacks(village, "base:great-library"));
-        Assert.Equal("Building test:warriors-hall", Lacks(village, Barracks));
+        Assert.Equal("Building base:warriors-hall", Lacks(village, Barracks));
 
         string Lacks(Site town, string building) => string.Join(", ", campaign.WhyNot(town, campaign.Content.Buildings[building])
             .Select(lack => $"{lack.Kind} {string.Join(" or ", lack.AnyOf.Select(option => option.Id))}".TrimEnd()));

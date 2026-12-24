@@ -290,6 +290,22 @@ public sealed class ContentTests : IDisposable
         "mod:loft: waits for itself, or for something that does.")]
     [InlineData(
         "buildings.json",
+        """
+        [{ "id": "mod:hut", "name": "Hut", "district": "base:warriors-guild", "tier": 1, "price": 10, "turns": 1, "room": 1, "asks": [{ "of": ["base:stables", "base:smithy"] }] },
+         { "id": "mod:shed", "name": "Shed", "district": "base:warriors-guild", "tier": 1, "price": 10, "turns": 1, "room": 1, "asks": [{ "of": ["mod:hut"] }] }]
+        """,
+        "mod:hut: belongs to a guild, so 'base:smithy', in which followers work, can never have to stand first.",
+        "mod:shed: belongs to a guild, so 'base:smithy', in which followers work, can never have to stand first.")]
+    [InlineData(
+        "buildings.json",
+        """
+        [{ "id": "mod:hut", "name": "Hut", "district": "base:garrison", "tier": 1, "price": 10, "turns": 1 },
+         { "id": "mod:shed", "name": "Shed", "district": "base:garrison", "tier": 2, "price": 10, "turns": 1, "after": "mod:hut", "training": 1 }]
+        """,
+        "mod:hut: does nothing, and nothing that does something needs it.",
+        "mod:shed: does nothing, and nothing that does something needs it.")]
+    [InlineData(
+        "buildings.json",
         """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 1, "asks": [{ "of": ["base:counting-house"], "steps": 3 }] }]""",
         "base:town: has room for 'mod:hut' but not for 'base:mint', which can have to stand first.")]
     [InlineData(
@@ -594,7 +610,7 @@ public sealed class ContentTests : IDisposable
         Assert.Equal(DistrictShape.Houses, ContentLoader.Load(Folders.BaseContent, _folder).Districts["mod:harbour"].Shape);
     }
 
-    /// <summary>The open set says little about what buildings need, but a pack can say more. See docs/procedures/make-a-pack.md.</summary>
+    /// <summary>The open set says something about what buildings need, but a pack can say more. See docs/procedures/make-a-pack.md.</summary>
     [Fact]
     public void A_pack_can_say_what_has_to_stand_before_a_building()
     {
@@ -602,15 +618,15 @@ public sealed class ContentTests : IDisposable
         Write("districts.json", """[{ "id": "mod:harbour", "name": "Harbour", "main": "mod:quay" }]""");
         Write("buildings.json", """
             [{ "id": "mod:quay", "name": "Quay", "district": "mod:harbour", "tier": 1, "price": 50, "turns": 2 },
-             { "id": "mod:school", "name": "School", "district": "mod:harbour", "tier": 3, "price": 100, "turns": 3,
-               "asks": [{ "of": ["base:barracks", "base:range"], "steps": 2 }, { "of": ["base:smithy"] }],
+             { "id": "mod:school", "name": "School", "district": "mod:harbour", "tier": 3, "price": 100, "turns": 3, "room": 1,
+               "asks": [{ "of": ["base:barracks", "base:range"], "steps": 2 }, { "of": ["base:guardhouse"] }],
                "paths": [{ "from": "base:warriors-guild", "to": "base:thieves-guild" }] }]
             """);
         GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
         BuildingDef school = content.Buildings["mod:school"];
         Assert.Equal([2, 1], school.Asks!.Select(ask => ask.Steps));
         Assert.Equal([new PathDef("base:warriors-guild", "base:thieves-guild")], school.Paths!);
-        Assert.Equal(["mod:quay", "base:smithy", "base:archers-armoury", "mod:school"], content.NeededFor(school, ["base:range"]).Select(building => building.Id));
+        Assert.Equal(["mod:quay", "base:guardhouse", "base:archers-armoury", "mod:school"], content.NeededFor(school, ["base:range"]).Select(building => building.Id));
     }
 
     /// <summary>The picture of a building follows from what it is for. Its neighbours have no say in it, nor has its owner.</summary>
@@ -619,8 +635,8 @@ public sealed class ContentTests : IDisposable
     {
         WritePack();
         Write("buildings.json", """
-            [{ "id": "mod:academy", "name": "Academy", "district": "base:mages-guild", "tier": 2, "price": 50, "turns": 2, "after": "base:mages-tower" },
-             { "id": "mod:kennels", "name": "Kennels", "district": "base:warriors-guild", "tier": 1, "price": 50, "turns": 2 }]
+            [{ "id": "mod:academy", "name": "Academy", "district": "base:mages-guild", "tier": 2, "price": 50, "turns": 2, "room": 1 },
+             { "id": "mod:kennels", "name": "Kennels", "district": "base:warriors-guild", "tier": 1, "price": 50, "turns": 2, "room": 1 }]
             """);
         foreach (GameContent content in (GameContent[])[ContentLoader.Load(Folders.BaseContent), ContentLoader.Load(Folders.BaseContent, _folder)])
         {
@@ -1151,6 +1167,9 @@ internal static class Folders
     public static string BaseContent { get; } = Path.Combine(FindRoot(), "content", "base");
 
     public static string Sounds { get; } = Path.Combine(FindRoot(), "content", "sounds");
+
+    /// <summary>Games that older versions have written, exactly as they did.</summary>
+    public static string OldSaves { get; } = Path.Combine(FindRoot(), "tests", "Covenant.Content.Tests", "Saves");
 
     private static string FindRoot()
     {

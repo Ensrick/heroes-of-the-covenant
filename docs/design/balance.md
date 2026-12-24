@@ -1068,13 +1068,13 @@ because the gold goes into something else. At 60 of 100 it would be a waste of g
 player comes closest to that, with 52 won. Doing without brewing or the temple costs the most, 36 won and 39 or 40 lost.
 Half of these games end by turn 39 to 44. Buildings pay back over time, so they are worth more in a longer game.
 
-Then one of the two begins with two other buildings that belong together, instead of the barracks and the archery range,
-and its troops only ever come from there: from the barracks and the light armoury, from the stables and the coursers,
-from the archery range and its armoury, or from the mages' tower and the summoning circle. If each of them wins about
-half of the games, there is more than one good way to begin. Three of them do, 41 to 47 of 100, but the archery range
-wins 59. The stables won 68 before mercenaries came. With 200 games per row they won 123 of 200 then and 98 now. Keeping
-to one branch helps by itself, and a head start in it helps too, which is why the computer now buys its buildings for
-troops in one branch only.
+Then one of the two begins with two other buildings that belong together, instead of the barracks and the archery range
+and their guildhalls. The hall of the guild in which it builds stands as well, and its troops only ever come from there:
+from the barracks and the light armoury, from the stables and the coursers, from the archery range and its armoury, or
+from the mages' tower and the summoning circle. If each of them wins about half of the games, there is more than one
+good way to begin. Three of them do, 41 to 47 of 100, but the archery range wins 59. The stables won 68 before
+mercenaries came. With 200 games per row they won 123 of 200 then and 98 now. Keeping to one branch helps by itself, and
+a head start in it helps too, which is why the computer now buys its buildings for troops in one branch only.
 
 The next two paragraphs are from before mercenaries and merchants [stayed longer](#mercenaries-and-merchants). They
 visit both players about equally often: 7.9 and 7.9 times in a game on First Steps, 8.6 and 8.9 times on random worlds,

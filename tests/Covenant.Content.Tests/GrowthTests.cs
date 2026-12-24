@@ -138,10 +138,12 @@ public sealed class GrowthTests : IDisposable
         Assert.Equal((ruler, false), (village.People, village.KeepsEveryone));
         Assert.Equal(25, campaign.WorkAt(village)[0].Workers);
 
-        // It needs guilds of its own from now on, and it keeps its people whoever takes it.
+        // It needs guilds of its own from now on, and it keeps its people whoever takes it. With the hall comes only the hero.
         Assert.Empty(campaign.RecruitableTroops(village));
+        CampaignTests.Raise(campaign, village, GuildContent.Hall);
+        Assert.All(campaign.RecruitableTroops(village), unit => Assert.NotNull(unit.District));
         CampaignTests.Raise(campaign, village, "base:barracks");
-        Assert.NotEmpty(campaign.RecruitableTroops(village));
+        Assert.Contains(campaign.RecruitableTroops(village), unit => unit.TakesFollower);
         village.Owner = 1;
         Assert.Equal(ruler, campaign.PeopleOf(village));
     }

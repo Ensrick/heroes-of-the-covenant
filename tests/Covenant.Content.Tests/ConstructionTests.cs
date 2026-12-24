@@ -241,9 +241,10 @@ public sealed class ConstructionTests : IDisposable
         Assert.Contains(new SettlementGrew(0, village.Id, "base:village", growth.Into), CampaignTests.PlayRound(campaign));
         Assert.Equal((PlaceKind.Town, false, null), (campaign.PlaceOf(village).Kind, village.KeepsEveryone, CampaignView.GrowingAt(village)));
 
-        // Its guilds are still to be built.
+        // Its guilds are still to be built, and they begin with their halls.
         Assert.Empty(campaign.RecruitableTroops(village));
-        Assert.True(campaign.Execute(new ConstructBuilding(village.Id, "base:barracks")).IsDone);
+        Assert.Equal("refusal.needs-building", campaign.Execute(new ConstructBuilding(village.Id, "base:barracks")).Refusal);
+        Assert.True(campaign.Execute(new ConstructBuilding(village.Id, GuildContent.Hall)).IsDone);
         Assert.NotNull(capital);
     }
 

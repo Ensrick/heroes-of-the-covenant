@@ -554,7 +554,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
   computers win as often without that, but a human could walk into place after place.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
-  the archery range or the mages' tower, and what extends them. A branch that the customs of its culture are made for is
+  the archery range or the mages' tower, what extends them, and the guildhall that they need if it does not stand yet. It
+  never buys a guildhall only for the hero of the guild. A branch that the customs of its culture are made for is
   three times as likely as any other: the barracks for Norse people, and the stables for medieval Europeans. In half
   of its purchases it wants troops of that branch whom nobody has from the beginning, first the building for them and then
   them, so armies of rivals differ. Otherwise it still recruits whoever else it can. Once three
