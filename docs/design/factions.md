@@ -166,7 +166,23 @@ their place under every faith with Water but one:
   Water with 15%. That adds to what their faith and consecrated armour give them: under the pure faith of Water they
   resist it with 35%, and Fire hurts them 20% more, like all of that faith. Reedlings who serve nobody have the 15% too,
   because it comes from their bodies. See [Resistance](battles.md#resistance).
-- Before a game the text about a faction names the distance, the natural armour and the resistance of its races.
+- A race can have a form of a type that is only there for some faiths and cultures, with a name, numbers and a size of
+  the squad of its own. In the example some troops of the Stilters are Low Stilters in the Delta, who only have another
+  name, and under Air two Tall Stilters make a squad of heavy infantry there:
+
+  | Heavy infantry of the Stilters | Who they are | Figures in a squad |
+  |---|---|---|
+  | Delta, Air | Tall Stilter | 2 |
+  | Delta, any other faith without Fire | Low Stilter | 4 |
+  | none, because they serve nobody | Stilter | 4 |
+
+  (**Provisional**) A faction always has exactly one version of each of the nine types of a race. It is the same one in
+  its first army, on guard, among its recruits and in a town that somebody else captures, because there the faith and
+  the culture of the town count. Whoever serves nobody, like captives and mercenaries, has the usual version. Price,
+  needs, offence and defence stay those of the type, and weapons those of the race. A game that runs already keeps its
+  squads as they are.
+- Before a game the text about a faction names the forms, the distance, the natural armour and the resistance of its
+  races, like "Stilter troops here include Low Stilter and Tall Stilter (2 in a squad)."
 - Its people can have another word before their name and other colours under each faith. That shows in the explanation of
   a squad, and no rule asks for it.
 

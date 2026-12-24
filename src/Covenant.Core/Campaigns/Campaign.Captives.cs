@@ -30,8 +30,7 @@ public sealed partial class Campaign
         if (Content.Units[unit].Conventional)
         {
             IReadOnlyList<string> races = Content.Families();
-            string version = Content.Races[races[dice.Next(races.Count)]].VersionOf(unit);
-            unit = Content.Units.ContainsKey(version) ? version : unit;
+            unit = Content.VersionOf(races[dice.Next(races.Count)], unit, faction: null).Id;
         }
 
         // The creatures are as strong as the distance and the turn make them, and so is whoever they could catch.
