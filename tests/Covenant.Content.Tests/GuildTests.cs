@@ -62,24 +62,24 @@ public sealed class GuildTests
     [Fact]
     public void Troops_of_two_guilds_need_no_hero()
     {
-        UnitDef elite = Content.Units["base:light-infantry"] with { Id = "test:elite", Building = "test:academy" };
-        GameContent content = WithAcademy with { Units = WithAcademy.Units.Values.Append(elite).ToFrozenDictionary(unit => unit.Id) };
+        UnitDef elite = Content.Units["base:light-infantry"] with { Building = "test:academy" };
+        GameContent content = WithAcademy with { Units = WithAcademy.Units.Values.Select(unit => unit.Id == elite.Id ? elite : unit).ToFrozenDictionary(unit => unit.Id) };
         (Campaign campaign, Site town) = InAnEmptyTown("base:capital", content: content);
         (town.Followers, campaign.State.Players[0].Gold) = (5, 1000);
         BuildingDef academy = content.Buildings["test:academy"];
         IReadOnlyList<BuildingDef> way = content.NeededFor(academy, []);
         foreach (BuildingDef step in way)
         {
-            Assert.DoesNotContain("test:elite", campaign.RecruitableTroops(town).Select(unit => unit.Id));
+            Assert.DoesNotContain(elite.Id, campaign.RecruitableTroops(town).Select(unit => unit.Id));
             CampaignTests.Raise(campaign, town, step.Id);
         }
 
         Assert.Equal(academy, way[^1]);
         campaign.State.Armies.RemoveAll(army => army.Owner == 0);
         campaign.State.Players[0].Lord = null;
-        Assert.True(campaign.Execute(new RecruitSquad(town.Id, "test:elite")).IsDone);
+        Assert.True(campaign.Execute(new RecruitSquad(town.Id, elite.Id)).IsDone);
         Squad squad = Assert.Single(campaign.State.Armies.Where(army => army.Owner == 0).SelectMany(army => army.Squads));
-        Assert.Equal("test:elite", squad.Unit);
+        Assert.Equal(elite.Id, squad.Unit);
     }
 
     /// <summary>
