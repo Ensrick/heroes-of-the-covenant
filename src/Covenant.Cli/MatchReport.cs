@@ -55,7 +55,7 @@ internal static class MatchReport
             .. EveryPeople.PairsOf(content).Select((peoples, number) => (peoples, (ulong)number))
                 .Where(pair => words.Count == 0 || pair.peoples.Any(people => words.Any(word => people.ToString().Contains(word, StringComparison.OrdinalIgnoreCase)))),
         ];
-        Console.WriteLine($"Every faith in every culture once, each against the next one, in small random worlds and led by the computer. After turn {EveryPeople.SavedAfter} the game is saved and loaded. Then both go on to turn {EveryPeople.LastTurn}, and have to be the same after every turn.");
+        Console.WriteLine($"Every faith in every culture once, each against the next one, in random worlds and led by the computer. After turn {EveryPeople.SavedAfter} the game is saved and loaded. Then both go on to turn {EveryPeople.LastTurn}, and have to be the same after every turn. Whoever wins before that plays again in another world.");
         Console.WriteLine("\"Recruits\" are the squads of each race that they picked, in that order. \"Others\" are creatures, champions and the people of captured towns. None of this says who is stronger.");
         EveryPeople.Game[] games = new EveryPeople.Game[pairs.Length];
         Parallel.For(0, pairs.Length, Threads, number => games[number] = EveryPeople.Play(content, pairs[number].Peoples, pairs[number].World));

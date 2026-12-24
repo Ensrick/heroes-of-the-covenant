@@ -414,11 +414,12 @@ The first line names them.
 dotnet run --project src/Covenant.Cli -c Release -- match every content/base content/marsh
 ```
 
-lets every faith play once in every culture: each of them against the next one, in small random worlds, led by the
-computer. After ten turns it saves the game and loads it again. Then both go on for ten more turns and have to stay the
-same. It prints a line for each people and ends with everything that went wrong. It fails when
+lets every faith play once in every culture: each of them against the next one, in random worlds, led by the computer.
+After ten turns it saves the game and loads it again. Then both go on for ten more turns and have to stay the same.
+Whoever wins before that plays again in another world. It prints a line for each people and ends with everything that
+went wrong. It fails when
 
-- a game breaks off, or goes another way after it was loaded,
+- a game breaks off, goes another way after it was loaded, or never lasts long enough to be saved,
 - somebody begins with troops who are not of the leading race, or with other races than they have picked,
 - somebody recruits nobody in 20 turns, or nobody ever recruits a race that others have picked.
 

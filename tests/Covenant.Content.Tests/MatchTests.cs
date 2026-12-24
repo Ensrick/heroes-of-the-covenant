@@ -199,6 +199,17 @@ public sealed class MatchTests : IDisposable
         Assert.Contains(game.Parts, part => part.Recruits.Any(race => race.Squads > 0));
     }
 
+    /// <summary>Such a game was never loaded and played on, so the two meet again in another world.</summary>
+    [Theory]
+    [InlineData(EveryPeople.SavedAfter, true, true)]
+    [InlineData(EveryPeople.SavedAfter + 1, true, false)]
+    [InlineData(EveryPeople.LastTurn, null, false)]
+    public void A_game_that_ends_before_it_is_saved_is_over_early(int turns, bool? hasWon, bool isEarly)
+    {
+        FactionWish people = EveryPeople.Of(Base)[0];
+        Assert.Equal(isEarly, new EveryPeople.Game(0, [new(people, turns, hasWon, [], 0, 0), new(people, turns, !hasWon, [], 0, 0)], []).IsOverEarly);
+    }
+
     /// <summary>A check that cannot fail would be none.</summary>
     [Fact]
     public void Whatever_goes_wrong_in_a_game_of_everybody_is_named()

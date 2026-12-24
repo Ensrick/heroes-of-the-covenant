@@ -14,6 +14,12 @@ public static class EveryPeople
 
     public const int LastTurn = 20;
 
+    /// <summary>In so many worlds at most two peoples meet until a game of theirs lasts long enough to be saved.</summary>
+    private const int MostWorlds = 5;
+
+    /// <summary>How far the numbers of these worlds are apart, so that nobody else plays there.</summary>
+    private const ulong NextWorld = 1000;
+
     /// <param name="People">Who they are. Its text is a line that <see cref="Match.Read"/> takes.</param>
     /// <param name="Turns">How many turns they played.</param>
     /// <param name="HasWon">Null if both went on to the last turn.</param>
@@ -23,7 +29,11 @@ public static class EveryPeople
     public sealed record Part(FactionWish People, int Turns, bool? HasWon, IReadOnlyList<(string Race, int Squads)> Recruits, int Others, int Battles);
 
     /// <param name="Problems">What went wrong, a line for each. Empty if all is well.</param>
-    public sealed record Game(ulong World, IReadOnlyList<Part> Parts, IReadOnlyList<string> Problems);
+    public sealed record Game(ulong World, IReadOnlyList<Part> Parts, IReadOnlyList<string> Problems)
+    {
+        /// <summary>Whether somebody won before the game was saved, so that it says nothing about how it goes on after that.</summary>
+        public bool IsOverEarly => Parts.Any(part => part.HasWon is not null && part.Turns <= SavedAfter);
+    }
 
     /// <summary>
     /// Everybody whom there can be, one people for each faith in each culture, in the order of the ids. They pick as many different
@@ -62,19 +72,32 @@ public static class EveryPeople
         return [.. all.Chunk(2).Select(pair => pair.Length == 2 ? pair : [pair[0], all[0]])];
     }
 
-    /// <summary>Lets two peoples play in a small random world. It never throws because of them: whatever goes wrong is one of the problems.</summary>
+    /// <summary>
+    /// Lets two peoples play in a random world, and in another one if the game is over before it was saved. It never throws because of
+    /// them: whatever goes wrong is one of the problems.
+    /// </summary>
     /// <param name="later">The content with which the saved game goes on, or null for the same.</param>
     public static Game Play(GameContent content, IReadOnlyList<FactionWish> peoples, ulong world, GameContent? later = null)
+    {
+        Game game = PlayIn(content, peoples, world, later);
+        for (int worlds = 1; worlds < MostWorlds && game is { IsOverEarly: true, Problems.Count: 0 }; worlds++)
+        {
+            game = PlayIn(content, peoples, world + ((ulong)worlds * NextWorld), later);
+        }
+
+        return game is { IsOverEarly: true, Problems.Count: 0 } ? game with { Problems = [$"{TitleOf(game.World, peoples)}: in {MostWorlds} worlds somebody always won before turn {SavedAfter + 1}."] } : game;
+    }
+
+    private static Game PlayIn(GameContent content, IReadOnlyList<FactionWish> peoples, ulong world, GameContent? later)
     {
         List<string> problems = [];
         List<CampaignEvent> events = [];
         Campaign? campaign = null;
         try
         {
-            // The world has the room that a single player has otherwise, so they meet sooner. A save needs a human player. The
-            // computer plays for them, too.
+            // A save needs a human player. The computer plays for them, too.
             IReadOnlyList<FactionDef> factions = Factions.ForGame(content, peoples, [], world);
-            MapFile map = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players: 1), factions), world);
+            MapFile map = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(factions.Count), factions), world);
             campaign = map.StartCampaign(content, world, humanStart: 0);
             problems.AddRange(CheckBeginning(campaign, peoples));
             GoOn(campaign, SavedAfter, events);
@@ -100,8 +123,10 @@ public static class EveryPeople
             problems.Add($"it broke off on turn {campaign?.State.Turn ?? 0}: {error}");
         }
 
-        return new Game(world, campaign is null ? [] : PartsOf(campaign, peoples, events), [.. problems.Select(problem => $"World {world}, \"{string.Join("\" against \"", peoples)}\": {problem}")]);
+        return new Game(world, campaign is null ? [] : PartsOf(campaign, peoples, events), [.. problems.Select(problem => $"{TitleOf(world, peoples)}: {problem}")]);
     }
+
+    private static string TitleOf(ulong world, IReadOnlyList<FactionWish> peoples) => $"World {world}, \"{string.Join("\" against \"", peoples)}\"";
 
     /// <summary>Races that somebody has picked, but of whom nobody has ever recruited a squad. That takes many games to say.</summary>
     public static IReadOnlyList<string> CheckRaces(IEnumerable<Game> games) =>
