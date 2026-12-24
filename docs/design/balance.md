@@ -587,9 +587,11 @@ and 100 behind the first one. So the last column is right to 5 of 100 games, and
 | go where they can do it on the same day | 0.34 | 1.59 | 19.5 | 47 |
 | the same, but not to a lair that their army clears soon | 0.39 | 0.58 | 10.9 | 49 |
 | the same, and for two days to a rival | 0.56 | 0.60 | 10.5 | 48 |
+| **the same, and no more than 60 gold out of a lair** | 0.59 | 0.59 | 2.9 | 48 |
 
-**Provisional**: a rogue should bring 5 to 20 gold in a turn, so that a price of 250 comes back in half a game, and
-whoever uses all of this should win 47 to 60 of 100 games.
+**Provisional**: a rogue who does nothing but steal should bring 5 to 20 gold in a turn, so that a price of 250 comes back
+in half a game, and whoever uses all of this should win 47 to 60 of 100 games. The rogues of a computer bring less,
+because they stay with their army most of the time.
 
 - For computers, deeds are worth about what they cost. While a rogue is away, the army lacks a strong squad. Gold from a
   lair that the army would have cleared anyway was no gain at all, and only made games two turns longer.
@@ -597,9 +599,29 @@ whoever uses all of this should win 47 to 60 of 100 games.
   places within two days of it. In the worst 20 turns a realm suffered 3 deeds in one of ten games, and 7 at most, which
   is as often as three turns on watch allow.
 - A realm loses less than 1% of what its places make by all that.
-- After 18 of 1,648 deeds the rogue fell before their next turn began. Computers send nobody where an enemy could get
+- After 14 of 1,683 deeds the rogue fell before their next turn began. Computers send nobody where an enemy could get
   them.
 - Half of all games ended by turn 30, with deeds and without.
+
+A player can send a rogue out only to steal. With `led` both sides begin with one rogue more, and one side does that:
+they always go to the lair or the place of a rival that brings the most gold for each day, as far as the player knows
+them, and rest only when they are hurt too badly. 400 games stand behind each row, always in the same worlds:
+
+| What a rogue takes out of a lair | gold in a turn | gold in a game | games won, of 100 decided ones |
+|---|---|---|---|
+| a third of what is there | 49 | 1,200 | 43 |
+| a third, 150 gold at most | 32 | 770 | 40 |
+| a third, 100 gold at most | 26 | 620 | 40 |
+| **a third, 60 gold at most** | 19 | 440 | 42 |
+| a fifth | 32 | 760 | 41 |
+| a tenth | 16 | 370 | 41 |
+
+- Without a limit such a rogue brought a quarter of what all places of the realm make together, because strong
+  lairs can hold more than 2,000 gold. With 60 gold they pay back their price in about 14 turns.
+- Whoever does nothing else with a rogue wins less often than whoever keeps them in the army. So it is worth a detour,
+  and not a way to live.
+- They live for 24 turns on average and fall in two of three games, because they do not look out for armies. 2 of 9 tries
+  fail.
 
 With `tending` one side heals its army with the mana that its mages have left, and the other does not. Whoever does it
 begins 3.2 of 100 turns with a tenth or more of the health of such an army missing, and the others 5.0. In two times 400
