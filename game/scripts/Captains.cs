@@ -55,7 +55,8 @@ internal sealed partial class Captains : Node
         if (!_known.TryGetValue(key, out Expectation? expectation))
         {
             _known[key] = expectation = new Expectation();
-            _waiting.Add(new Question(key, expectation, () => encounter.Foresee(side, lord, seed, Encounter.UsualForecast)));
+            int battles = Forecast.BattlesFor(encounter.Attackers.Count + encounter.Defenders.Count);
+            _waiting.Add(new Question(key, expectation, () => encounter.Foresee(side, lord, seed, battles)));
         }
 
         return expectation;
