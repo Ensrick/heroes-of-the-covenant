@@ -264,14 +264,14 @@ internal sealed partial class SmokeTest
         await Choose("Continue");
     }
 
-    /// <summary>A click on a place, and the mouse on it. The panel has the name and the line, and the plate has the name.</summary>
+    /// <summary>A click on a place, and the mouse on it. The panel has the name and the line, or its explanation, and the plate has the name.</summary>
     private async Task ReadOfThoseAt(GameSession session, Site site, string picture)
     {
         (string name, string line) = (Themes.Of(session.Content, site)!.Name, Themes.LineAt(session.Content, site));
         await ClickOn(site.Position);
         bool isTight = main.Dialog.IsCrowded;
-        Check(line.Length > 0 && main.PlacePanel.Words.Split('\n')[0] == (isTight ? $"{name}." : $"{name}. {line}"), $"the panel of {site.Name} says who is there, not \"{main.PlacePanel.Words}\"");
-        Check(main.PlacePanel.Explanation.Contains($"{name}. {line}", StringComparison.Ordinal) == isTight, $"where there is only room for the name, the explanation has the rest, not \"{main.PlacePanel.Explanation}\"");
+        Check(line.Length > 0 && main.PlacePanel.Words.Split('\n')[0] == $"{name}. {line}" != isTight, $"the panel of {site.Name} says who is there if there is room for it, not \"{main.PlacePanel.Words}\"");
+        Check(main.PlacePanel.Explanation.Contains($"{name}. {line}", StringComparison.Ordinal) == isTight, $"where there is no room for it, the explanation of the name does, not \"{main.PlacePanel.Explanation}\"");
         await ReadThePlate(site.Position, $"{name}: strength {session.View.StrengthOf(site.Guards)}", string.Empty);
         await Photograph(picture);
         CheckNothingIsCutOff(Find<Label>(main.PlacePanel).Single(label => label.Text == main.PlacePanel.Words));

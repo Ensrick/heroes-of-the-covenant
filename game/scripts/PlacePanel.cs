@@ -60,15 +60,15 @@ internal sealed partial class PlacePanel : VBoxContainer
     /// <param name="expected">What the captains expect of that attack.</param>
     /// <param name="stateOf">What the card of a guard shows.</param>
     /// <param name="recruits">Whether anybody could be recruited here if there were followers for it.</param>
-    /// <param name="isCrowded">Whether the text is as large as it gets. Then a long panel would leave no room for the list above it.</param>
+    /// <param name="isCrowded">Whether the text is as large as it gets. Then a longer panel would leave no room for the list above it.</param>
     public void Show(PlayerView campaign, Site site, string owner, int? attack, string expected, Func<Squad, SquadState> stateOf, bool recruits, bool isCrowded)
     {
         PlaceDef place = campaign.PlaceOf(site);
         bool isOurs = site.Owner == campaign.Viewer;
         bool isLair = place.Kind == PlaceKind.Lair;
         _name.Text = $"{site.Name}, {owner}";
-        bool isTight = isCrowded && site.Guards.Count > 0;
         string folk = ThemeText.At(campaign.Content, site);
+        bool isTight = isCrowded && site.Guards.Count > 0;
         string[] explanation =
         [
             isLair || place.Healing == 0 ? string.Empty : $"Armies heal faster here and need {(FixedMath.Whole - campaign.Content.Rules.Garrisons.ArmyNeeds) / 100}% less.",
@@ -85,7 +85,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _fame.Text = $"{place.Fame}";
         _fame.TooltipText = $"Brings {place.Fame} fame to its owner.";
         ShowGuards(campaign, site, attack, expected, stateOf);
-        List<string> lines = folk.Length == 0 ? [] : [isTight ? ThemeText.At(campaign.Content, site, isShort: true) : folk];
+        List<string> lines = isTight || folk.Length == 0 ? [] : [folk];
         ShowFollowers(campaign, site, isOurs && place.IsSettled, recruits, lines);
         if (place.Kind == PlaceKind.Hamlet)
         {

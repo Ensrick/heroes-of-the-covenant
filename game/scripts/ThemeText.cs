@@ -44,15 +44,14 @@ internal static class ThemeText
     /// For the panel of a place: who holds it for nobody, or what they have left behind in a lair. The name is what ties a lair to
     /// its bands. Empty for all other places.
     /// </summary>
-    /// <param name="isShort">Whether there is only room for the name.</param>
-    public static string At(GameContent content, Site site, bool isShort = false)
+    public static string At(GameContent content, Site site)
     {
         string line = Themes.LineAt(content, site);
         return Themes.MomentAt(content, site) switch
         {
             null => string.Empty,
             Moment.Empty => line,
-            _ => Themes.Of(content, site) is not { } theme ? string.Empty : isShort ? $"{theme.Name}." : And($"{theme.Name}.", line),
+            _ => Themes.Of(content, site) is { } theme ? And($"{theme.Name}.", line) : string.Empty,
         };
     }
 

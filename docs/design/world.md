@@ -490,9 +490,9 @@ side wins clearly less often, so villages do matter.
   line about what they have left behind, and so has the window after the battle. The plate at the mouse and the window
   before a battle have the name, and for a band the line as well.
 - Squads keep the names of their units, and reports and the journal call everybody who belongs to nobody "Creatures".
-- With the largest text there is less room. Then the plate has no line, and neither have the message when a turn begins,
-  the panel of a place that somebody holds and the explanations of recruits. A click on a band still tells it, and so
-  does the explanation of the name of that place.
+- With the largest text there is less room. Then the plate, the message when a turn begins and the explanations of
+  recruits go without the line. A click on a band still tells it. The panel of a place that somebody holds has it in the
+  explanation of its name, together with who they are, so that the list above the panel stays in sight.
 
 So clearing the lairs near your villages keeps them safer, for a while.
 
