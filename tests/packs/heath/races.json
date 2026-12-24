@@ -10,7 +10,7 @@
   {
     "id": "heath:mudfolk", "name": "Mudling",
     "branch": { "of": "base:human", "cultures": ["base:norse", "base:celtic", "base:medieval-european", "heath:delta"], "except": { "elements": ["base:earth"] } },
-    "traits": { "adjective": "Mud", "health": 10000, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "skin": "7d6248" },
+    "traits": { "adjective": "Mud", "health": 7500, "blow": 8750, "interval": 9250, "shot": 10000, "range": 10000, "accuracy": 10000, "skin": "7d6248" },
     "types": [
       { "type": "base:light-infantry", "people": "Great Mudling", "figures": 2, "health": 27000, "blow": 28000, "mass": 30000, "radius": 14000, "size": 15000, "naturalArmour": 12 },
       { "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500 }
