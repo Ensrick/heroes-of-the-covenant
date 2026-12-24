@@ -23,7 +23,10 @@ set. Blows alone give the usual damage per second of those that land. On top of 
   each of its swings a fifth of the others whom it could hit, with their share of the damage. They seldom all stand
   there. A giant hits six at most, five of them for half, so a swing counts as 1.5 blows,
 - for a shooter, all shots that hit while an enemy comes closer at 2 tiles per second. After that it goes on shooting
-  as long as it has shots, if that hurts more than its blows.
+  as long as it has shots, if that hurts more than its blows. A shot that
+  [bursts](battles.md#shots-of-an-element-and-shots-that-burst) counts for two others within one tile, with their share of
+  the damage, and for more or fewer with a wider or a narrower burst. That is `burst` in the rules about prices. Nobody in
+  the open set has one, so it is a guess until somebody measures it with `covenant prices` for a pack that does.
 
 The estimate takes the enemies to have no defence, so offence adds nothing to it. Most enemies have none.
 

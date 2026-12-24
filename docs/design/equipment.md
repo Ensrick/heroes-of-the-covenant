@@ -133,7 +133,9 @@ its people yet.
 
 - Everything that a squad carries is plain, or +1, +2 or +3: well made, finely made and masterly made. It has a number
   for its weapons, one for its armour, and one each for its bows and for its arrows if it shoots or throws. Crossbows,
-  javelins and throwing axes count like bows and arrows.
+  javelins and throwing axes count like bows and arrows. Whoever throws
+  [an element](battles.md#shots-of-an-element-and-shots-that-burst) has neither of the two, because no fletcher makes hot
+  water. That is a stand-in.
 - The first step of a workshop makes +1, the second +2 and the third +3:
 
 | Workshop | Every step gives | For one step a squad pays |

@@ -623,3 +623,8 @@ and maps carry their own format versions.
   brings 1 fame.
 - The computer builds workshops for an army of eight squads and more when they are worth their price for it, and equips
   the squads that wait at home, too. Nobody of its armies gets better things of a kind that costs more than it helps.
+- Content packs can have somebody whose shots are of an element, so that only resistance helps against them, and shots
+  that burst where they come down and hit everybody of the enemy around. Such shots go where most enemies stand
+  together. A large creature with a few of them throws them and then fights hand to hand. A pack can also have pictures
+  of what flies, which leaves the hand that throws it. Nobody in the open set does any of this. `covenant giants` takes
+  the folders of packs too, to measure them.

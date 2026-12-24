@@ -64,6 +64,42 @@ the new boars live in boar woods, too:
   own.
 - `validate` prints what each new record keeps, so you can see if you have forgotten something, like a name.
 
+### Somebody who throws at crowds
+
+Nobody in the open set does that. These two throw hot water. The ogre has three large pots and then fights with his club,
+and the others are skirmishers with small ones:
+
+```json
+[{
+  "id": "marsh:kettle-ogre", "like": "base:ogre", "name": "Kettle Ogre", "glyph": "Ko", "price": 240,
+  "ranged": {
+    "attack": 400, "intervalMs": 3000, "range": 6000, "shots": 3, "projectileSpeed": 10000, "accuracy": 8000,
+    "force": 2000, "element": "base:water", "burst": { "radius": 1000, "share": 5000 }
+  },
+  "look": { "shot": "javelin" }
+}, {
+  "id": "marsh:pot-thrower", "like": "base:skirmisher", "name": "Pot Thrower", "glyph": "Pt",
+  "ranged": { "attack": 120, "element": "base:water", "burst": { "radius": 800, "share": 5000 } }
+}]
+```
+
+| In `ranged` | What it means |
+|---|---|
+| `element` | Id of an element. Only resistance against it helps, and no armour or defence, so there cannot be an `offence` |
+| `burst.radius` | How far around the place where a shot comes down others are hit, in thousandths of a tile, up to the edge of their body: 500 to 4,000 |
+| `burst.share` | What those others get of the damage and of the force, in hundredths of a percent: 1,000 to 10,000 |
+
+- Each of the two works without the other. Steel can burst, and hot water can hit only one.
+- [Battles](../design/battles.md#shots-of-an-element-and-shots-that-burst) has the rules. `shots` is how many there are in
+  one battle, and `intervalMs` the time between two of them.
+- Better bows and arrows are nothing for whoever throws an element.
+- What they are worth is a guess until you have measured it, because the estimate knows neither armour nor how close your
+  enemies stand. `prices 400 marsh: content/base folder/of/your/pack` lets them fight and says what price would fit, and
+  `giants 200 squads content/base folder/of/your/pack` says how many squads somebody large is a match for. See
+  [Balance](../design/balance.md).
+- They can have [pictures](#pictures-for-a-unit) of what they throw. Without them, the game draws what `look` names in
+  the colour of the element.
+
 ### Names in any language
 
 A name can have letters of any language:
@@ -726,8 +762,23 @@ map while it leads an army. In the editor and until the pictures are loaded the 
 | `idle`, `walk`, `attack`, `die` | Every unit needs these. With several motions for `attack`, they take turns |
 | `run` | Whoever is fast enough. Without it they walk faster |
 | `shoot`, `cast` | A shot, a spell. Without the first they strike, and without the second they stand |
+| `shot` | Not them but what flies when they shoot or throw. Without it the game draws an arrow, a javelin or an axe |
 | `block`, `flinch`, `stagger` | Wards off a blow, is pushed a little, reels and can do nothing |
 | `thrown`, `land`, `lie`, `rise` | Is thrown down, hits the ground, lies there, gets up. Without them `die` stands in |
+
+**What flies.** `shot` has eight views as well, for the direction in which it flies over the ground, and `x` and `y` are
+the point of the picture that follows the path. Its frames go round and round. It keeps its colours, has no `contact`, and
+the game draws nothing else of it, not even a shadow. It leaves from where a view of `shoot` says with `from`, in
+pixels of that sheet, counted from `x` and `y` to the right and down. So a hand above the ground is below zero:
+
+```json
+{ "action": "shoot", "frames": 24, "contact": 13, "views": [
+  { "file": "kettle/shoot-0.png", "width": 300, "height": 320, "columns": 6, "x": 150, "y": 290, "from": [[62, -214]] }
+] },
+{ "action": "shot", "frames": 1, "views": [
+  { "file": "kettle/pot-0.png", "width": 60, "height": 48, "columns": 1, "x": 30, "y": 24 }
+] }
+```
 
 Sheets need much memory, more than five bytes for every pixel with their smaller copies. Leave three or four empty
 pixels at every edge of a frame, or its neighbours shine through when the game shows it smaller, but no more than that.
