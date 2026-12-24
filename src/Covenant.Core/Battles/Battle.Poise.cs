@@ -18,7 +18,7 @@ public sealed partial class Battle
         int share = hit.Kind switch
         {
             HitKind.Blow or HitKind.Spear => FixedMath.ApplyBasisPoints(unit.Melee.Force ?? rules.Blow, hit.Share),
-            HitKind.Shot => unit.Ranged?.Force ?? rules.Shot,
+            HitKind.Shot or HitKind.Burst => FixedMath.ApplyBasisPoints(unit.Ranged?.Force ?? rules.Shot, hit.Share),
             HitKind.Impact => FixedMath.ApplyBasisPoints(rules.Charge, hit.Share),
             _ => 0,
         };

@@ -34,7 +34,7 @@ public sealed partial class Battle
         }
 
         bool quarryOnly = squad.Order.Kind == OrderKind.Attack;
-        figure.Victim = ClosestVictim(squad, figure, quarry, squad.Range, quarryOnly, before);
+        figure.Victim = ranged.Burst is { } burst ? BestVictim(squad, figure, burst, quarry, quarryOnly, before) : ClosestVictim(squad, figure, quarry, squad.Range, quarryOnly, before);
         if (figure.Victim >= 0 && figure.Cooldown <= 0)
         {
             Shoot(squad, figure, ranged, before);
@@ -54,8 +54,9 @@ public sealed partial class Battle
         long distance = FixedMath.Sqrt(before[figure.Id].SquaredDistanceTo(before[figure.Victim]));
         int flight = Math.Max(1, (int)(distance * TicksPerSecond / ranged.ProjectileSpeed));
         bool willHit = _rng.Chance(squad.Accuracy);
-        _projectiles.Add(new Projectile(figure.Id, figure.Victim, squad.RangedAttack, Tick + flight, willHit));
-        _events.Add(new ShotFired(figure.Id, figure.Victim, flight, willHit));
+        BattlePoint? place = willHit || ranged.Burst is null ? null : PlaceOfMiss(before[figure.Victim]);
+        _projectiles.Add(new Projectile(figure.Id, figure.Victim, squad.RangedAttack, Tick + flight, willHit, place));
+        _events.Add(new ShotFired(figure.Id, figure.Victim, flight, willHit, place));
         if (squad.FigureList.TrueForAll(member => !member.IsAlive || member.ShotsLeft == 0))
         {
             _events.Add(new SquadOutOfShots(squad.Index));
@@ -120,8 +121,8 @@ public sealed partial class Battle
     }
 
     /// <summary>
-    /// Damage per second that a figure does to its victim at the moment, after armour, with critical hits, and with a wide swing to
-    /// those beside it. 0 if it has nobody to fight.
+    /// Damage per second that a figure does to its victim at the moment, after armour, with critical hits, and with a wide swing or a
+    /// shot that bursts to those beside it. 0 if it has nobody to fight.
     /// </summary>
     public long DamagePerSecond(BattleFigure figure)
     {
@@ -131,8 +132,8 @@ public sealed partial class Battle
         }
 
         BattleSquad squad = _squadOfFigure[figure.Id];
-        long damage = DamageOfOne(squad, _squadOfFigure[figure.Victim], squad.Unit.Ranged is not null && !squad.FightsHandToHand && !IsInReach(figure, _figures[figure.Victim]));
-        return squad.Unit.Melee.Sweep is null ? damage : damage * WhomASwingHits(squad.Unit) / FixedMath.Whole;
+        bool shoots = squad.Unit.Ranged is not null && !squad.FightsHandToHand && !IsInReach(figure, _figures[figure.Victim]);
+        return DamageOfOne(squad, _squadOfFigure[figure.Victim], shoots) * (shoots ? WhomABurstHits(squad.Unit) : WhomASwingHits(squad.Unit)) / FixedMath.Whole;
     }
 
     /// <summary>The same for one figure of a squad, whoever it fights.</summary>
@@ -143,12 +144,21 @@ public sealed partial class Battle
             : DamageOf(squad.MeleeAttack, HitKind.Blow) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.MeleeInterval;
 
         long DamageOf(int attack, HitKind kind) =>
-            (long)Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, others.Unit, others.Armour, MagicOf(squad, kind, others))
-                * squad.AverageRoll / FixedMath.Whole * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
+            (long)ExpectedOf(squad, others, attack, kind) * squad.AverageRoll / FixedMath.Whole * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
     }
 
+    /// <summary>
+    /// What a hit does before the roll. Armour and defence help against steel. Against a shot of an element only resistance does, as
+    /// against a spell, whose damage has it counted already. Consecrated weapons add their share to both.
+    /// </summary>
+    private int ExpectedOf(BattleSquad squad, BattleSquad victims, int attack, HitKind kind) =>
+        kind == HitKind.Spell ? Math.Max(1, attack)
+        : kind is HitKind.Shot or HitKind.Burst && squad.Unit.Ranged?.Element is { } element
+            ? Math.Max(1, FixedMath.ApplyBasisPoints(attack, FixedMath.Whole - victims.ResistanceTo(element) + squad.MagicAgainst(victims)))
+        : Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, victims.Unit, victims.Armour, MagicOf(squad, kind, victims));
+
     /// <summary>How much defence a hit goes through. Riders charge, and spearmen meet them, with the weapon of their blows.</summary>
-    private static int OffenceOf(UnitDef unit, HitKind kind) => kind == HitKind.Shot ? unit.Ranged?.Offence ?? 0 : unit.Melee.Offence;
+    private static int OffenceOf(UnitDef unit, HitKind kind) => kind is HitKind.Shot or HitKind.Burst ? unit.Ranged?.Offence ?? 0 : unit.Melee.Offence;
 
     /// <summary>What consecrated weapons add to a hit. All of them are part of it but the horse of a rider who charges.</summary>
     private static int MagicOf(BattleSquad squad, HitKind kind, BattleSquad victims) => kind is HitKind.Impact or HitKind.Spell ? 0 : squad.MagicAgainst(victims);
@@ -164,7 +174,11 @@ public sealed partial class Battle
 
             // Being missed is alarming enough to look for the shooter.
             NoticeShot(_squadOfFigure[projectile.At], _squadOfFigure[projectile.By].Index);
-            if (projectile.WillHit)
+            if (_squadOfFigure[projectile.By].Unit.Ranged?.Burst is { } burst)
+            {
+                Burst(projectile, burst);
+            }
+            else if (projectile.WillHit)
             {
                 _hits.Add(new PendingHit(projectile.By, projectile.At, projectile.Attack, HitKind.Shot));
             }
@@ -206,18 +220,16 @@ public sealed partial class Battle
                 }
             }
 
-            // Armour and defence help against weapons, and resistance, already counted, against spells. Only blows and shots can be
-            // critical: a charge and a spear against it are strong enough, and a spell costs as much mana as it hurts.
-            int expected = hit.Kind == HitKind.Spell
-                ? Math.Max(1, hit.Attack)
-                : Combat.ExpectedDamage(_rules, hit.Attack, OffenceOf(attacker, hit.Kind), attacker, target.Unit, target.Armour, MagicOf(_squadOfFigure[hit.By], hit.Kind, target));
+            // Only blows and shots can be critical: a charge and a spear against it are strong enough, a spell costs as much mana as
+            // it hurts, and whoever only stands beside a shot that bursts was not aimed at.
+            int expected = ExpectedOf(_squadOfFigure[hit.By], target, hit.Attack, hit.Kind);
             int criticalChance = hit.Kind is HitKind.Blow or HitKind.Shot ? _squadOfFigure[hit.By].CriticalChance : 0;
             (int damage, bool isCritical) = Combat.RollDamage(_rules, expected, criticalChance, _rng);
 
             // Damage beyond a kill carries over to the squad. Without this, overkill would make
             // single strong figures much weaker than their price against swarms. Riders hit everyone
-            // in their way separately, and so do large creatures with a swing, so theirs does not.
-            bool isForOne = hit.Kind == HitKind.Impact || StrikesEverybody(attacker);
+            // in their way separately, and so do large creatures with a swing and shots that burst, so theirs does not.
+            bool isForOne = hit.Kind == HitKind.Impact || StrikesEverybody(attacker) || IsOfBurst(hit, attacker);
             BattleFigure? victim = _figures[hit.At].IsAlive ? _figures[hit.At] : isForOne ? null : target.FigureList.Find(figure => figure.IsAlive);
             BattleFigure? struck = victim;
             while (victim is not null && damage > 0)
@@ -240,7 +252,7 @@ public sealed partial class Battle
             {
                 React(hit, struck);
             }
-            else if (struck is not null && StrikesEverybody(attacker))
+            else if (struck is not null && (StrikesEverybody(attacker) || IsOfBurst(hit, attacker)))
             {
                 Hurl(hit, struck);
             }
@@ -249,8 +261,10 @@ public sealed partial class Battle
         _hits.Clear();
     }
 
-    private readonly record struct Projectile(int By, int At, int Attack, int LandsAt, bool WillHit);
+    /// <param name="Place">Where it comes down if it bursts and misses. Null for every other one, which follows whom it was meant for.</param>
+    private readonly record struct Projectile(int By, int At, int Attack, int LandsAt, bool WillHit, BattlePoint? Place = null);
 
-    /// <param name="Share">Share of its full force behind it. It is less for riders without full momentum, and for those whom a wide swing hits beside its victim.</param>
-    private readonly record struct PendingHit(int By, int At, int Attack, HitKind Kind, int Share = FixedMath.Whole);
+    /// <param name="Share">Share of its full force behind it. It is less for riders without full momentum, and for those whom a wide swing or a burst hits beside its victim.</param>
+    /// <param name="From">Where a shot has burst that throws somebody away from there. Null for all others, who are thrown away from the attacker.</param>
+    private readonly record struct PendingHit(int By, int At, int Attack, HitKind Kind, int Share = FixedMath.Whole, BattlePoint? From = null);
 }

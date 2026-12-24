@@ -16,6 +16,9 @@ public enum HitKind
     /// <summary>A charge that ended on a ready spear.</summary>
     Spear,
     Spell,
+
+    /// <summary>Hit by a shot that burst beside them. It was meant for somebody else, or for nobody any more.</summary>
+    Burst,
 }
 
 /// <param name="IsCritical">Whether it was a critical hit. If some of it carries over to the next figure of the squad, only the first one says so.</param>
@@ -39,7 +42,11 @@ public sealed record CrashBegun(int Figure) : BattleEvent;
 
 public sealed record FigureDied(int Figure, int Squad) : BattleEvent;
 
-public sealed record ShotFired(int ByFigure, int AtFigure, int FlightTicks, bool WillHit) : BattleEvent;
+/// <param name="Place">Where a shot comes down that bursts and misses. Null for all others.</param>
+public sealed record ShotFired(int ByFigure, int AtFigure, int FlightTicks, bool WillHit, BattlePoint? Place = null) : BattleEvent;
+
+/// <summary>A shot of somebody with a <see cref="BurstDef"/> has come down. Whoever it hits is hit in the same tick.</summary>
+public sealed record ShotBurst(int ByFigure, BattlePoint At) : BattleEvent;
 
 public sealed record SquadOutOfShots(int Squad) : BattleEvent;
 

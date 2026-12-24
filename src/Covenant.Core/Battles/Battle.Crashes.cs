@@ -285,10 +285,15 @@ public sealed partial class Battle
 
     /// <summary>
     /// From where a hit throws somebody. That is where the attacker stands, but whoever is in the way of a crashing creature goes
-    /// more to the side than ahead of it, or it would run into them again and again.
+    /// more to the side than ahead of it, or it would run into them again and again. In a burst everybody flies outwards.
     /// </summary>
     private BattlePoint OriginOf(PendingHit hit, BattleFigure victim)
     {
+        if (hit.From is { } place)
+        {
+            return place;
+        }
+
         BattleFigure attacker = _figures[hit.By];
         if (hit.Kind != HitKind.Impact || attacker.Crash is null)
         {
