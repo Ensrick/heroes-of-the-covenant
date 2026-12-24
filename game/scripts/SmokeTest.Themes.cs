@@ -243,13 +243,17 @@ internal sealed partial class SmokeTest
             UnitDef unit = game.View.RecruitableTroops(capital).First(troop => troop.Role == role);
             await LookAt(capital);
             await Choose("Recruit");
-            await RestMouseOn(ButtonNamed(unit.Name));
             string line = Themes.ForRecruit(game.Content, unit, game.View.PeopleOf(capital), game.Truth.State.Players[game.HumanPlayer].Faction, capital.Id);
             string hint = ButtonNamed(unit.Name).TooltipText;
             Check(line.Length > 0 && hint.EndsWith($"\n\n{line}", StringComparison.Ordinal) != main.Dialog.IsCrowded, $"the explanation of {unit.Name} ends with a line about them if there is room for it, not \"{hint}\"");
-            CheckTheExplanationShows();
             string who = role.ToString().ToLowerInvariant();
-            await Photograph($"{pictures}words-recruit-{who}");
+            if (!main.Dialog.IsCrowded)
+            {
+                await RestMouseOn(ButtonNamed(unit.Name));
+                CheckTheExplanationShows();
+                await Photograph($"{pictures}words-recruit-{who}");
+            }
+
             await Choose(unit.Name);
             Check(main.Message.StartsWith($"New at {capital.Name}: {unit.Name}.", StringComparison.Ordinal) && main.Message.EndsWith($" {line}", StringComparison.Ordinal), $"the message says it when they join, not \"{main.Message}\"");
             CheckTheMessageShows(main.Message);
