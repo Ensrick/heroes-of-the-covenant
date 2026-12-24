@@ -166,6 +166,21 @@ public sealed class LikeTests : IDisposable
         Assert.Equal("Reed Archer", content.Units["marsh:reed-people-archer"].Name);
     }
 
+    /// <summary>Two races cannot take the same place, and what is told about the people of one is not true of another. Their squads can be alike.</summary>
+    [Fact]
+    public void A_race_like_one_that_stands_in_for_another_says_itself_where_it_does()
+    {
+        Write("marsh", "races.json", $$"""
+            [{{MarshPack.Reedlings}},
+             { "id": "marsh:saltfolk", "like": "marsh:reedfolk", "name": "Saltling", "traits": { "adjective": "Salt" }, "branch": { "of": "base:elf", "elements": ["base:fire"] } }]
+            """);
+        GameContent content = ContentLoader.Load([Folders.BaseContent, Pack("marsh")], out IReadOnlyList<string> kept);
+        (RaceDef reed, RaceDef salt) = (content.Races[MarshPack.Reedfolk], content.Races["marsh:saltfolk"]);
+        AssertSame(reed with { Id = "marsh:saltfolk", Name = "Saltling", Traits = reed.Traits! with { Adjective = "Salt" }, Branch = new("base:elf", ["base:fire"]), Kinds = null }, salt);
+        Assert.Equal(3, content.Units["marsh:saltfolk-heavy-infantry"].Figures);
+        Assert.EndsWith("It goes without kinds.", Assert.Single(kept), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("""[{ "id": "marsh:reed-boar", "like": "base:bore", "glyph": "Rb" }]""", "creatures.json: 'marsh:reed-boar' is like 'base:bore', which nothing before it provides.")]
     [InlineData("""[{ "id": "marsh:first", "like": "marsh:second", "glyph": "Fi" }, { "id": "marsh:second", "like": "base:boar", "glyph": "Se" }]""", "'marsh:first' is like 'marsh:second', which nothing before it provides.")]
