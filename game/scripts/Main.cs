@@ -1563,6 +1563,7 @@ public partial class Main : Node
         [
             can.Length > 0 ? $"You can {can} here" : string.Empty,
             AboutSmiths(place),
+            AboutHealers(place),
             isHurt && _session.View.PlaceOf(place).Healing > 0 ? "Your wounded heal faster here" : string.Empty,
         ];
         return string.Join('\n', offers.Where(offer => offer.Length > 0).DefaultIfEmpty("Nothing else to do here in this turn"));
@@ -1845,6 +1846,7 @@ public partial class Main : Node
             .. DescribeCaptives(result),
             .. DescribeSets(result),
             .. result.Events.Select(Rumour).OfType<string>(),
+            AfterDeath(),
             BattleNews.WhatNow(_session, result.Events, _fighters[0]),
         ];
 
@@ -2712,6 +2714,7 @@ public partial class Main : Node
         _followers.Visible = isOurs && place.IsSettled;
         _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
         SmithText.Dress(_equip, campaign, site, isOurs);
+        HealerText.Dress(_healers, campaign, site, isOurs);
 
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
         _ways.Visible = _followers.Visible;
@@ -2786,6 +2789,10 @@ public partial class Main : Node
         "refusal.nobody-better-off" => "Nobody in your army here would be better off with that.",
         "refusal.no-army-here" => "You need an army at this place.",
         "refusal.no-smith" => "No smith works here.",
+        "refusal.no-healers" => "No healers work here.",
+        "refusal.nobody-wounded" => "Nobody here is wounded.",
+        "refusal.healed-today" => "Healers can only help the same squad once in a turn.",
+        "refusal.nobody-fallen" => "None of your champions has fallen.",
         "refusal.no-temple" => "No temple here consecrates anything.",
         "refusal.takes-no-gear" => "They keep the weapons and armour that they have.",
         "refusal.has-new-set" => "They put on something as good when the turn ends.",
@@ -2891,6 +2898,7 @@ public partial class Main : Node
         _followers = Widgets.Button("Followers", AskAboutFollowers);
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
         _equip = Widgets.Button("Equip", AskWhomToEquip);
+        _healers = Widgets.Button("Healers", AskHealers);
 
         // Next to the followers. The top line and the bar of the armies have no room left with large text.
         _ways = Widgets.Toggle("On the way (W)", Nothing);
@@ -2902,9 +2910,12 @@ public partial class Main : Node
 
         // What is done in the town, side by side. With large text one more line would leave no room for the list above it.
         HBoxContainer inTown = new();
-        _build.SizeFlagsHorizontal = _equip.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        inTown.AddChild(_build);
-        inTown.AddChild(_equip);
+        foreach (Button button in (Button[])[_build, _equip, _healers])
+        {
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            inTown.AddChild(button);
+        }
+
         placeColumn.AddChild(inTown);
         placeColumn.AddChild(_theirPeople);
         foreach (Button button in (Button[])[_recruit, _followers, _travellers, _ways])
@@ -2969,6 +2980,7 @@ public partial class Main : Node
             SendElsewhere = (town, followers) => AskWhereToSend(town, followers, Nothing),
             Travellers = AskAboutTravellers,
             Equip = AskWhomToEquip,
+            Healers = AskHealers,
             NextTown = ShowNextTown,
             Leave = LeaveTown,
         };
