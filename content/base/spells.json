@@ -23,7 +23,7 @@
     "range": 8000,
     "target": "foe",
     "durationMs": 25000,
-    "change": { "speed": -8000, "armour": -30 }
+    "change": { "speed": -8000, "armour": -36 }
   },
   {
     "id": "base:shelter",
@@ -37,7 +37,7 @@
     "target": "friend",
     "radius": 5000,
     "durationMs": 20000,
-    "change": { "armour": 31 }
+    "change": { "armour": 26 }
   },
   {
     "id": "base:thorns",
@@ -92,7 +92,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 2440,
+    "damage": 2600,
     "durationMs": 20000,
     "change": { "attack": -3500 }
   },
@@ -119,7 +119,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 1040,
+    "damage": 1200,
     "durationMs": 30000,
     "change": { "armour": -32 }
   },
@@ -369,7 +369,7 @@
     "target": "friend",
     "radius": 7000,
     "durationMs": 25000,
-    "change": { "speed": 5000, "armour": 14 }
+    "change": { "speed": 5000, "armour": 17 }
   },
   {
     "id": "base:squall",
@@ -397,7 +397,7 @@
     "range": 15000,
     "target": "foe",
     "radius": 6000,
-    "damage": 2080
+    "damage": 1950
   },
   {
     "id": "base:boulder",
@@ -423,7 +423,7 @@
     "range": 6000,
     "target": "friend",
     "durationMs": 45000,
-    "change": { "speed": -4000, "armour": 105 }
+    "change": { "speed": -4000, "armour": 115 }
   },
   {
     "id": "base:mud",
@@ -518,7 +518,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 2000,
-    "damage": 3320
+    "damage": 3200
   },
   {
     "id": "base:white-heat",

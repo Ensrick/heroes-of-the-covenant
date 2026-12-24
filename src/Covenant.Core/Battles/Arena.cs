@@ -1,3 +1,4 @@
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
 namespace Covenant.Core.Battles;
@@ -19,24 +20,35 @@ public readonly record struct BattlePoint(int X, int Y)
     }
 }
 
-/// <summary>A battlefield. Unlike the world it has edges.</summary>
+/// <summary>
+/// A battlefield. Unlike the world it has edges. It alone knows which way each side faces and which edge is whose, so all rules hold
+/// for every <see cref="FieldLayout"/>.
+/// </summary>
 public sealed class Arena
 {
     /// <summary>How long a straight and a diagonal step count on the battlefield. The world has steps of its own, see <see cref="Torus"/>.</summary>
     public const int StraightStep = 100;
     public const int DiagonalStep = 141;
 
+    /// <summary>How much of a way along the diagonal goes along each side of a tile, in basis points.</summary>
+    private const int DiagonalShare = 7_071;
+
     private readonly bool[] _blocked;
 
     /// <summary>For every cell where each of the <see cref="Torus.Directions"/> leads, or -1.</summary>
     private readonly int[] _ways;
 
-    public Arena(int width, int height, IEnumerable<GridPoint>? blocked = null)
+    /// <param name="layout">Only a square has corners that are alike for both sides.</param>
+    /// <param name="gap">See <see cref="Gap"/>.</param>
+    public Arena(int width, int height, IEnumerable<GridPoint>? blocked = null, FieldLayout layout = FieldLayout.Sides, int gap = Formation.UsualGap)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 16);
-        ArgumentOutOfRangeException.ThrowIfLessThan(height, 8);
+        ArgumentOutOfRangeException.ThrowIfLessThan(height, layout == FieldLayout.Corners ? width : 8);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(height, layout == FieldLayout.Corners ? width : int.MaxValue);
         Width = width;
         Height = height;
+        Layout = layout;
+        Gap = gap;
         _blocked = new bool[width * height];
         foreach (GridPoint cell in blocked ?? [])
         {
@@ -52,6 +64,50 @@ public sealed class Arena
     public int Width { get; }
 
     public int Height { get; }
+
+    public FieldLayout Layout { get; }
+
+    /// <summary>From the first line of one side to that of the other when the battle begins, if there is room.</summary>
+    public int Gap { get; }
+
+    public BattlePoint Middle => new(Width * BattlePoint.Tile / 2, Height * BattlePoint.Tile / 2);
+
+    /// <summary>From the middle straight back to the end of the field where a side comes from.</summary>
+    public int HalfLength => Layout == FieldLayout.Sides ? Width * BattlePoint.Tile / 2 : Slant(Width * BattlePoint.Tile);
+
+    /// <summary>How wide the field is for those who stand so far from the middle, on their own side of it.</summary>
+    public int WidthAt(int way) => Layout == FieldLayout.Sides ? Height * BattlePoint.Tile : 2 * (HalfLength - way);
+
+    /// <summary>
+    /// The point that is so far ahead of another one, towards the end of the enemy, and so far to one side of it. That is always the
+    /// same side, for both armies.
+    /// </summary>
+    public BattlePoint Beside(BattlePoint from, int side, int ahead, int aside)
+    {
+        int onwards = side == Battle.Attacker ? ahead : -ahead;
+        return Layout == FieldLayout.Sides
+            ? new BattlePoint(from.X + onwards, from.Y + aside)
+            : new BattlePoint(from.X + Slant(onwards - aside), from.Y + Slant(onwards + aside));
+    }
+
+    /// <summary>How far a point is from the middle, seen like in <see cref="Beside"/> by the attacker.</summary>
+    public (int Ahead, int Aside) FromMiddle(BattlePoint point)
+    {
+        (int x, int y) = (point.X - Middle.X, point.Y - Middle.Y);
+        return Layout == FieldLayout.Sides ? (x, y) : (Slant(x + y), Slant(y - x));
+    }
+
+    /// <summary>The tiles where a side comes from, and where it leaves the field. In a corner those are both edges that meet there.</summary>
+    public IEnumerable<GridPoint> EdgeOf(int side)
+    {
+        int column = side == Battle.Attacker ? 0 : Width - 1;
+        int row = side == Battle.Attacker ? 0 : Height - 1;
+        IEnumerable<GridPoint> edge = Enumerable.Range(0, Height).Select(y => new GridPoint(column, y));
+        return Layout == FieldLayout.Sides ? edge : edge.Union(Enumerable.Range(0, Width).Select(x => new GridPoint(x, row)));
+    }
+
+    /// <summary>How far somebody comes along each side of a tile who goes so far along its diagonal.</summary>
+    internal static int Slant(int length) => FixedMath.ApplyBasisPoints(length, DiagonalShare);
 
     public bool Contains(GridPoint cell) => cell.X >= 0 && cell.Y >= 0 && cell.X < Width && cell.Y < Height;
 
@@ -145,6 +201,13 @@ public sealed class Arena
 
     public GridPoint NearestOpen(GridPoint wish) =>
         NearestCell(wish, index => !_blocked[index]) ?? throw new InvalidOperationException("The arena has no open cell.");
+
+    /// <summary>Whether everybody can walk from every open cell to every other one.</summary>
+    public bool IsWhole()
+    {
+        int[] reachable = DistancesTo([NearestOpen(new GridPoint(0, 0))]);
+        return !_blocked.Index().Any(cell => !cell.Item && reachable[cell.Index] == int.MaxValue);
+    }
 
     /// <summary>
     /// Whether a straight walk stays on open cells and cuts no corner. This is exact, so a figure that

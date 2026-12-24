@@ -96,10 +96,10 @@ internal sealed class FightReport(GameContent content, MapFile map)
     /// <summary>What happens at every place of the first three tiers, as it is on the first turn.</summary>
     private void PrintPlaces((Campaign Campaign, Army Army)[] peoples, int each)
     {
-        (string Kind, IReadOnlyList<SquadSpec> Guards)[] groups =
+        (string Kind, int? Slots, IReadOnlyList<SquadSpec> Guards)[] groups =
         [
             .. content.Places.Values.Where(place => place.Tier <= 3 && place is not { Kind: PlaceKind.Town, Tier: 1 }).OrderBy(place => place.Kind).ThenBy(place => place.Tier).ThenBy(place => place.Id, StringComparer.Ordinal)
-                .SelectMany(place => (place.OtherGuards ?? []).Prepend(place.Guards).Select(guards => ($"{place.Kind} {place.Tier}", guards))).DistinctBy(group => (group.Item1, Title(group.guards))),
+                .SelectMany(place => (place.OtherGuards ?? []).Prepend(place.Guards).Select(guards => ($"{place.Kind} {place.Tier}", (int?)place.Slots, guards))).DistinctBy(group => (group.Item1, Title(group.guards))),
         ];
         Result[][][] results = [.. groups.Select(_ => new Result[Ways.Length][])];
         int[] shares = new int[groups.Length];
@@ -108,7 +108,7 @@ internal sealed class FightReport(GameContent content, MapFile map)
             shares[group] = Share(peoples[0], groups[group].Guards);
             for (int way = 0; way < Ways.Length; way++)
             {
-                results[group][way] = Play(peoples, groups[group].Guards, Ways[way], each, health: 100);
+                results[group][way] = Play(peoples, groups[group].Guards, groups[group].Slots, Ways[way], each, health: 100);
             }
         });
         Console.WriteLine($"The army that everybody begins with, {Title(peoples[0].Army.Squads.Select(squad => new SquadSpec(squad.Unit, squad.Level)))}, attacks places of nobody, {each * peoples.Length} battles for each way to lead.");
@@ -145,8 +145,8 @@ internal sealed class FightReport(GameContent content, MapFile map)
                 Result[][] onOneField = [.. peoples.Select(_ => Array.Empty<Result>())];
                 Parallel.For(0, peoples.Length, Threads, people =>
                 {
-                    perPeople[people] = Play([peoples[people]], guards, Ways[0], each, health);
-                    onOneField[people] = Play([peoples[people]], guards, Ways[0], each, health, field: people);
+                    perPeople[people] = Play([peoples[people]], guards, slots: null, Ways[0], each, health);
+                    onOneField[people] = Play([peoples[people]], guards, slots: null, Ways[0], each, health, field: people);
                 });
 
                 // Peoples differ too, and nobody is surprised by that. So only what differs for the same one counts.
@@ -186,8 +186,9 @@ internal sealed class FightReport(GameContent content, MapFile map)
         Console.WriteLine();
     }
 
+    /// <param name="slots">Of the place where they stand. Null for the open, where everybody fights at once.</param>
     /// <param name="field">Number of the one field on which all of them fight. Null for another one every time.</param>
-    private Result[] Play((Campaign Campaign, Army Army)[] peoples, IReadOnlyList<SquadSpec> guards, Way way, int each, int health, int? field = null) =>
+    private Result[] Play((Campaign Campaign, Army Army)[] peoples, IReadOnlyList<SquadSpec> guards, int? slots, Way way, int each, int health, int? field = null) =>
         [.. peoples.SelectMany(people =>
         {
             Encounter encounter = Against(people, guards);
@@ -196,12 +197,13 @@ internal sealed class FightReport(GameContent content, MapFile map)
                 Spells = way.HasSpells ? squad.Spells : null,
                 FigureHealth = [.. squad.FigureHealth.Select(full => full * health / 100)],
             })];
-            return Enumerable.Range(0, each).Select(number => Play(new Encounter(content.Rules, ours, encounter.Defenders), way, people.Campaign.State.Players[0].Lord, field ?? number, number));
+            return Enumerable.Range(0, each).Select(number => Play(
+                new Encounter(content.Rules, ours, encounter.Defenders, number % 2 == 0 ? FieldLayout.Sides : FieldLayout.Corners, slots), way, people.Campaign.State.Players[0].Lord, field ?? number, number));
         })];
 
     private Result Play(Encounter encounter, Way way, int? lord, int field, int dice)
     {
-        Battle battle = new(content.Rules, ArenaFactory.Create(Rng.ForPurpose(5, "arena", field)), encounter.Attackers, encounter.Defenders, Rng.ForPurpose(5, "battle", dice));
+        Battle battle = new(content.Rules, ArenaFactory.Create(Rng.ForPurpose(5, "arena", field), encounter.Slots ?? Math.Max(encounter.Attackers.Count, encounter.Defenders.Count), encounter.Layout), encounter.Attackers, encounter.Defenders, Rng.ForPurpose(5, "battle", dice), encounter.Slots);
         Action<Battle> lead = way.Begin(Battle.Attacker);
         BattleAi computer = new(Battle.Defender);
         while (!battle.IsOver)
