@@ -168,10 +168,14 @@ jobs:
   # This pack gives the cultures of the open set other names and adds more cultures and races. The game has to go on working with
   # such a pack, so its self-test must not count on any name.
   pack:
-    name: Play with an invented pack
+    name: Play with an invented pack (part ${{ matrix.part }} of 4)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -185,7 +189,7 @@ jobs:
           set -o pipefail
           cp -r tests/packs/heath build/game/content/
           chmod +x build/game/HeroesOfTheCovenant.x86_64
-          build/game/HeroesOfTheCovenant.x86_64 --headless -- --smoke-test 2>&1 | tee smoke.log
+          build/game/HeroesOfTheCovenant.x86_64 --headless -- --smoke-test "--part=${{ matrix.part }}/4" 2>&1 | tee smoke.log
           grep -q "SMOKE TEST PASSED" smoke.log
 
   export:

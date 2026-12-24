@@ -2398,6 +2398,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         string own = GameSession.ContentFolder;
         string folder = FolderWithBase();
+        GameSession.ContentFolder = folder;
 
         // Whoever leads the army of the player shows on the world map.
         GameSession first = NewGame("Order");
@@ -2405,7 +2406,6 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
         string painted = Path.Combine(folder, "painted");
         TestSheets.Paint(painted, units, free: [.. units.Where(unit => GameContent.HasChoice(first.Content.Units[unit]))]);
-        GameSession.ContentFolder = folder;
         if (SheetPress.CanPress)
         {
             Check(SheetPress.Run(painted) == 0 && !File.ReadAllText(Path.Combine(painted, "sprites.json")).Contains(".png"), "the sheets of a pack can be pressed");

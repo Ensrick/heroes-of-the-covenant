@@ -119,7 +119,10 @@ internal sealed partial class SmokeTest
             BattleSquad[] both = [.. view.Battle.Squads.Where(squad => squad.Unit.Id == unit).OrderBy(squad => squad.Side == view.Side ? 0 : 1)];
             LookDef[] looks = [.. ((Army[])[ours, theirs]).Select(army => content.LookOf(content.Units[unit], session.FactionOf(army.Owner)))];
             Check(looks[0].Shield != ShieldShape.None && !looks[0].Great && looks[1].Great && looks[1].Shield == ShieldShape.None, $"one sees which {content.Units[unit].Name} has a shield");
-            Check(both[0].Armour == both[1].Armour + content.Rules.Equipment.Shield!.Armour, $"and that one has more armour, {both[0].Armour} and not {both[1].Armour}");
+
+            // The customs of a culture can be about armour, too.
+            int[] customs = [.. ((Army[])[ours, theirs]).Select(army => SquadChange.Sum(content.ChangesOf(session.FactionOf(army.Owner)!, content.Units[unit])).Armour)];
+            Check(both[0].Armour - customs[0] == both[1].Armour - customs[1] + content.Rules.Equipment.Shield!.Armour, $"and that one has more armour, {both[0].Armour} and not {both[1].Armour}");
         }
 
         await Photograph("shields-and-both-hands");
