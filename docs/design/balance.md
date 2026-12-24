@@ -1360,9 +1360,9 @@ For each first thing it says how many of 100 players ever had it, and the turn o
 | whoever is stronger on turn 20 wins, of 100 games | 88 | 92 | 85 | 80 |
 
 With armies without a largest size, shared experience and hiring on the road as well, the middle of the games ends by
-turn 32 on First Steps and by turn 30 in random worlds, and 31 and 21 of 400 are still open on turn 60. A player builds
-16.6 and 18.0 buildings in a game, and half of them have at least seven under way at once at some time. Whoever is
-stronger on turn 20 wins 83 and 82 of 100 games.
+turn 31 on First Steps and by turn 30 in random worlds, and 21 and 15 of 400 are still open on turn 60. A player builds
+15.6 and 17.1 buildings in a game, and half of them have at least seven under way at once at some time. Whoever is
+stronger on turn 20 wins 80 and 84 of 100 games.
 
 Luck alone moves numbers like these by about 5 of 100. So games last a few turns longer, and more of them are still open
 on turn 60. New troops come as early as before, but the last building of an industry comes about ten turns later and
@@ -1431,9 +1431,9 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 283, 33, 84 | 300, 38, 62 | 29 |
-| Normal | 77, 282, 41 | 126, 242, 32 | 21 to 22 |
-| Hard | 35, 357, 8 | 46, 340, 14 | 19 to 20 |
+| Easy | 278, 41, 81 | 296, 32, 72 | 29 |
+| Normal | 74, 290, 36 | 119, 245, 36 | 21 to 22 |
+| Hard | 27, 366, 7 | 46, 342, 12 | 19 |
 
 This is with buildings that [take turns](settlements.md#building-takes-time), and the beginner lets champions learn
 [skills](world.md#heroes) now, as anybody would who sees the game offer them. Without both the same 400 worlds gave:
