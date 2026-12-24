@@ -99,6 +99,13 @@ internal static class SmithText
     public static Kit? KitFor(GameContent content, KitOffer offer, Grip? grip) =>
         grip is not null && offer.IsDrawn && content.Units[offer.Squad.Unit].Arms is { Hands: true } ? (offer.Squad.Kit ?? new Kit(0)) with { Grip = grip } : offer.Squad.Kit;
 
+    /// <summary>
+    /// The same with the armour that they make for it, because a pack can show better armour with other pictures. The figures that the
+    /// game draws itself only show how good the best things are that somebody has now.
+    /// </summary>
+    public static Kit? KitThen(GameContent content, KitOffer offer, Grip? grip) =>
+        offer.Then is { } then ? (KitFor(content, offer, grip) ?? new Kit(0)).With(GearKind.Armour, then.StepsOf(GearKind.Armour)) : KitFor(content, offer, grip);
+
     /// <summary>What the workshops have made and the temple has consecrated, for the line at the top.</summary>
     /// <param name="forged">What squads carry whom the workshops have equipped.</param>
     /// <param name="blessed">The same for the temple. Many are in both.</param>

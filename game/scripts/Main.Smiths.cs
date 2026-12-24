@@ -29,7 +29,7 @@ public partial class Main
         Player human = campaign.State.Players[_session.HumanPlayer];
         EquipBy who = by ?? UsualAt(place).By;
 
-        // Champions and creatures would only be in the way here.
+        // Whoever takes nothing would only be in the way here, like champions and nearly all creatures.
         KitOffer[] offers = [.. OffersOf(place, who, grip).Where(offer => content.Units[offer.Squad.Unit].Arms is not null)];
         IReadOnlyList<KitOffer> paid = CampaignView.Affordable(offers, human.Gold);
         int possible = offers.Count(offer => offer.Refusal is null);
@@ -59,7 +59,7 @@ public partial class Main
                 SmithText.Describe(campaign, place, offer, grip, who),
                 offer.Refusal is null && !isTooDear ? () => Equip(place, [offer], grip, who, goesOn: true) : null,
                 SmithText.Explain(campaign, place, offer, grip),
-                PersonOf(content.Units[offer.Squad.Unit], _session.HumanPlayer, SmithText.KitFor(content, offer, grip), offer.Squad.Faith),
+                PersonOf(content.Units[offer.Squad.Unit], _session.HumanPlayer, SmithText.KitFor(content, offer, grip), offer.Squad.Faith, SmithText.KitThen(content, offer, grip)),
                 IsTooDear: isTooDear);
         }
     }
@@ -136,9 +136,11 @@ public partial class Main
             return null;
         }
 
+        // A pack can let others choose as well.
+        bool isInfantry = Array.TrueForAll(offers, offer => _session.Content.Units[offer.Squad.Unit] is { Arms.Hands: false } or { Role: UnitRole.Infantry });
         Grip?[] grips = [null, .. Enum.GetValues<Grip>()];
         return RowOf(
-            "Infantry gets:",
+            isInfantry ? "Infantry gets:" : "They get:",
             grips.Select(grip =>
             {
                 Button button = Widgets.Toggle(grip is { } way ? KitText.NameOf(way) : "As now", () => AskWhomToEquip(grip, by));
