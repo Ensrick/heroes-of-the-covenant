@@ -927,11 +927,13 @@ public partial class BattleView : Node2D
             DrawHealth(squad);
         }
 
-        // Whatever comes first stays closest to its squad. A shield says nothing about who holds, so it never leaves the banner.
+        // Whatever comes first stays closest to its squad. A shield says nothing about who holds, so it never leaves the banner,
+        // and that keeps the room for it.
         foreach (BattleSquad squad in Battle.Squads.Where(IsHolding))
         {
             Vector2 place = PlaceAbove(squad, line: 0, 9) - new Vector2(0, 5);
-            DrawShield(place + MakeRoom(new Rect2(place - new Vector2(9, 9), ShieldSize), squad, "shield"), StrengthOf(squad));
+            _captions.Keep(new Rect2(place - new Vector2(9, 9), ShieldSize));
+            DrawShield(place, StrengthOf(squad));
         }
 
         // The player waits for the name.
@@ -1359,7 +1361,7 @@ public partial class BattleView : Node2D
         }
 
         _banners.Place(
-            [.. Battle.Squads.Select(squad => (squad.Index, RankOf(squad), HealthOf(squad) < 1, (IReadOnlyList<(int, Vector2)>)heads[squad.Index]))],
+            [.. Battle.Squads.Select(squad => (squad.Index, RankOf(squad), HealthOf(squad) < 1, IsHolding(squad), (IReadOnlyList<(int, Vector2)>)heads[squad.Index]))],
             Stage(), BannerSize, seconds);
     }
 

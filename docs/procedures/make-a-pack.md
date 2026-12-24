@@ -384,7 +384,28 @@ The `traits` of a race say how its versions of the nine types differ from those 
 percent of their numbers: 10000 is the same, and 9000 is 10% less. Every race but one has them, and all of these: an
 `adjective` for the names of its troops, `health`, `blow` and `shot` for the damage, `interval` for the time between two
 blows, `range` and `accuracy`. `mass`, `speed`, `radius` for the room that a figure takes and `reach` for its blows are as
-usual unless you say otherwise.
+usual unless you say otherwise. So are these four:
+
+| Trait | What it is | From | To |
+|---|---|---|---|
+| `march` | how far a squad goes on the map in a turn. An army goes only as far as its slowest squad | 5000 | 20000 |
+| `impact` | the damage of a charge, for those who charge | 5000 | 20000 |
+| `armour` | what they wear. With 0 they wear nothing | 0 | 20000 |
+| `naturalArmour` | points of armour that everybody has on top of it, also those who wear nothing. It is no share | 0 | 50 |
+
+A pack does not load if share and points of a type come to more than 100 armour, because the rest would help nobody.
+`prices` compares battles, so it says nothing about `march`: that comes on top of what it finds.
+
+`resistance` stands beside the `traits` of a race. It says how much less spells of an element hurt its people, whatever
+their faith is, in hundredths of a percent, from 0 to 5000 for each element:
+
+```json
+"resistance": { "base:water": 1500 }
+```
+
+It adds to what [their faith and consecrated armour give](../design/battles.md#resistance), and only the sum ends at
+`most` under `resistance` in `rules.json`. Heroes belong to no race, so they have none of it. All of this belongs to
+races, so the record of a single unit cannot have `naturalArmour` or `resistance`.
 
 ### A race that stands in for another
 
@@ -399,6 +420,7 @@ one of its elements, in some cultures, or both. This `races.json` lets Reedlings
     "adjective": "Reed", "health": 9000, "blow": 9500, "interval": 8500, "shot": 10000, "range": 10500, "accuracy": 10500,
     "speed": 10400, "size": 9400, "girth": 9000, "skin": "8aa37a"
   },
+  "resistance": { "base:water": 1500 },
   "types": [{
     "type": "base:heavy-infantry", "people": "Great Reedling", "adjective": "Great Reed", "figures": 3,
     "health": 13000, "blow": 13500, "mass": 13000, "speed": 10500, "size": 11500
@@ -444,9 +466,9 @@ because that brings the Reedlings:
   "branch": { "of": "base:dwarf", "cultures": ["marsh:delta"], "except": { "elements": ["base:fire"] } },
   "traits": {
     "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000,
-    "accuracy": 10000
+    "accuracy": 10000, "march": 12000
   },
-  "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500 }]
+  "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 }]
 },
 {
   "id": "marsh:bellfolk", "name": "Bellfounder",
@@ -455,7 +477,7 @@ because that brings the Reedlings:
   },
   "traits": {
     "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000,
-    "accuracy": 10000
+    "accuracy": 10000, "armour": 12000
   }
 }
 ```
@@ -470,8 +492,9 @@ The first line names them.
 - **`types`** says what a single type has instead of the traits of its race. `figures` is their number in a squad, from
   1 to 8. Everything else counts in hundredths of a percent of the type, not of the traits: 13000 is 30% more than a
   figure of that type has in the unit files. `health`, `blow`, `shot` and `mass` can be from a fifth to five times as
-  much, so that two figures can stand in for six. `interval`, `range`, `accuracy`, `speed`, `radius`, `reach`, `size`
-  and `girth` can be from half to twice as much. What you leave out is that of the traits. `adjective` begins the name
+  much, so that two figures can stand in for six. `interval`, `range`, `accuracy`, `speed`, `radius`, `reach`, `size`,
+  `girth`, `march` and `impact` can be from half to twice as much, `armour` from nothing to twice as much, and
+  `naturalArmour` is in points here too. What you leave out is that of the traits. `adjective` begins the name
   of the troops, and `people` is what the figures are called. The price stays the same, so `covenant prices
   marsh:reedfolk` tells how close you are.
 - **`kinds`** says what its people are like under one faith: `elements` are the two of the faith in any order, or the

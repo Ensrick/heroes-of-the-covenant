@@ -428,12 +428,18 @@ internal static class ContentChecks
         {
             foreach ((string trait, int value) in race.Traits is not { } traits ? [] : ((string, int)[])
                 [("health", traits.Health), ("blow", traits.Blow), ("interval", traits.Interval), ("shot", traits.Shot), ("range", traits.Range), ("accuracy", traits.Accuracy),
-                    ("mass", traits.Mass), ("speed", traits.Speed), ("radius", traits.Radius), ("reach", traits.Reach), ("size", traits.Size), ("girth", traits.Girth)])
+                    ("mass", traits.Mass), ("speed", traits.Speed), ("radius", traits.Radius), ("reach", traits.Reach), ("size", traits.Size), ("girth", traits.Girth),
+                    ("march", traits.March), ("impact", traits.Impact)])
             {
                 foreach (string problem in InRange(race.Id, trait, value, FixedMath.Whole / 2, 2 * FixedMath.Whole))
                 {
                     yield return problem;
                 }
+            }
+
+            foreach (string problem in race.Traits is not { } own ? [] : BranchChecks.CheckArmour(race.Id, own.Armour, own.NaturalArmour))
+            {
+                yield return problem;
             }
 
             foreach (string problem in race.Deeper is not { } deeper ? []

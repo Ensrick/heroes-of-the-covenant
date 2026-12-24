@@ -286,6 +286,7 @@ and maps carry their own format versions.
   infantry costs 300 gold instead of 315, and unicorns 350 instead of 320.
 - Two of the four groups who can guard a Great Temple are a little stronger, because armies that begin closer together
   forgive more.
+- The shield of a squad that holds its place always stands right above its banner, and never on another one.
 - At places, only so many squads of each side fight at once, and the field is only as large as they need: 4 in the
   smallest lairs, 6 to 12 in larger ones, at hamlets, villages and temples, 20 in towns and 30 in capitals. The others
   wait. When a squad has fallen or left, the next one of the army comes in over its own edge of the field, for both
@@ -294,6 +295,8 @@ and maps carry their own format versions.
   Computer players let their strongest squads stand first, and know that those who wait count for less.
 - A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
   if Humans did.
+- With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above
+  the edge.
 
 ### Added
 
@@ -559,6 +562,18 @@ and maps carry their own format versions.
   the explanation of the list of cultures names the races of each. A game that runs already keeps its races, even if a
   pack changes later where they stand in. `covenant offers` lists whom every faith and culture can recruit, with numbers.
   The open set has no such race.
+- For packs: a race can march farther or less far on the map, charge harder or softer, and wear more or less armour. It
+  can have armour by nature, too, on top of what it wears. All of it holds for the whole race or for single types of
+  troops. A race can also resist spells of single elements by nature, on top of what its faith and consecrated armour
+  give. Cards and the text about a faction tell the player. The open set has no such race.
 - `covenant match` lets two peoples of your choice play whole games against each other, twice in every world with
   swapped places, and reports how they do in short, middling and long games. `covenant match every` lets every faith
   play once in every culture, saves and loads each game on the way, and fails when anything goes wrong.
+- Everybody whom you meet has a name and a line, like "Wolf pack: strength 230" and what you see or hear of them: in a
+  lair, at a place that nobody owns, in a band, and in a lair that is empty now. A band is of the same kind as its lair,
+  also in saved games. Saves of today keep working. Whoever you can recruit, hire or free has a line, too.
+- When your turn begins, the list at the left and the message say which bands of creatures have come into sight. A click
+  leads there.
+- For packs: `themes.json` names those who live in lairs and march in bands, and `recruits.json` has lines for whoever
+  joins, also for single cultures, races and faiths. A theme can give one lair of a random world a name of its own.
+  `covenant words` lists everybody without words of their own. The words of the open set are plain ones.

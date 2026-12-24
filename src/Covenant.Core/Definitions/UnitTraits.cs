@@ -145,13 +145,16 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
             return [main, .. against];
         }
 
+        // Bare skin is no heavy armour, however hard it is.
+        int worn = unit.Armour - unit.NaturalArmour;
+
         // Of whatever else stands out only the first, where a charge says already that it hits hard. That somebody is slow is
         // worth knowing in any case.
         (bool IsPresent, UnitTrait Trait)[] others =
         [
             (unit.Stealthy, UnitTrait.HardToSee),
             (main != UnitTrait.HitsHard && hitsHard && unit.Charge is null, UnitTrait.HitsHard),
-            (main != UnitTrait.Tough && unit.Armour >= Heavy && Percent(unit.Armour, Usual(_troops, other => other.Armour)) >= VeryMuch, UnitTrait.HeavyArmour),
+            (main != UnitTrait.Tough && worn >= Heavy && Percent(worn, Usual(_troops, other => other.Armour - other.NaturalArmour)) >= VeryMuch, UnitTrait.HeavyArmour),
             (main is not (UnitTrait.Fast or UnitTrait.Charges or UnitTrait.ChargesHard) && speed >= Much, UnitTrait.Fast),
         ];
         return [main, .. others.Where(other => other.IsPresent).Select(other => other.Trait).Take(1), .. speed <= Little ? [UnitTrait.Slow] : Array.Empty<UnitTrait>()];
