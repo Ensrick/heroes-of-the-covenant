@@ -70,7 +70,7 @@ public readonly record struct SpellChoice(int Side, int Squad, bool CastsAlone);
 /// <param name="Mana">What the caster still has.</param>
 /// <param name="Spells">What the caster knows, or null.</param>
 /// <param name="Changes">What is different about the squad from the start to the end of the battle, or null.</param>
-/// <param name="Resistance">Element by element, see <see cref="GameContent.ResistanceOf"/>. Null for nobody who resists anything.</param>
+/// <param name="Resistance">Element by element, see <see cref="GameContent.ResistanceOf(FactionDef?, UnitDef, Kit?)"/>. Null for nobody who resists anything.</param>
 /// <param name="CanFlee">Whether it gets away when it leaves the field and its side loses. Captains only order a retreat for those who do.</param>
 /// <param name="Magic">What consecrated weapons add to its blows, shots and throws, element by element, see <see cref="GameContent.MagicOf"/>. Null for nothing.</param>
 public sealed record SquadSetup(

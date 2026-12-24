@@ -7,7 +7,7 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>What the troops of a race have by nature: how far they march, how hard they charge, and what their skin is good for. See docs/design/factions.md.</summary>
+/// <summary>What the troops of a race have by nature: how far they march, how hard they charge, what their skin is good for, and which spells hurt them less. See docs/design/factions.md.</summary>
 public sealed class RaceByNatureTests : IDisposable
 {
     private const string Light = "base:light-infantry";
@@ -15,6 +15,9 @@ public sealed class RaceByNatureTests : IDisposable
     private const string Archer = "base:archer";
     private const string Riders = "base:heavy-cavalry";
     private const string Captain = "base:captain";
+    private const string Water = "base:water";
+    private const string Fire = "base:fire";
+    private const string Reed = MarshPack.Reedfolk;
     private const string Mud = MarshPack.Mudfolk;
     private const string Stilt = MarshPack.Stiltfolk;
     private const string Bell = MarshPack.Bellfolk;
@@ -197,6 +200,103 @@ public sealed class RaceByNatureTests : IDisposable
         Assert.Contains(expected, Assert.Throws<ContentException>(() => Marsh(stilters)).Message, StringComparison.Ordinal);
     }
 
+    /// <summary>What the faith gives, what the race has by nature and what consecrated armour adds are one number for each element.</summary>
+    [Fact]
+    public void What_a_race_resists_adds_to_everything_else()
+    {
+        GameContent content = Marsh();
+        FactionDef water = Base.Factions["base:order"] with { Faith = Water };
+        UnitDef reed = content.Units[$"{Reed}-light-infantry"];
+        UnitDef human = content.Units[Light];
+        Assert.Equal([(Fire, -2000), (Water, 3500)], Told(content.ResistanceOf(water, reed, null)));
+        Assert.Equal([(Fire, -2000), (Water, 2000)], Told(content.ResistanceOf(water, human, null)));
+        Assert.Equal(content.ResistanceOf(water), content.ResistanceOf(water, human, null));
+
+        // Another faith takes nothing of it away, but its opposite does.
+        Assert.Equal([("base:chaos", -2000), ("base:order", 2000), (Water, 1500)], Told(content.ResistanceOf(Base.Factions["base:order"], reed, null)));
+        Assert.Equal([(Fire, 2000), (Water, -500)], Told(content.ResistanceOf(water with { Faith = Fire }, reed, null)));
+
+        // Every + of a consecrated armour is 5% of each element.
+        Kit blessed = new(0, Blessing: 3);
+        IReadOnlyDictionary<string, int> better = content.ResistanceOf(water, reed, blessed)!;
+        Assert.Equal((content.Elements.Count, 5000, -500, 1500), (better.Count, better[Water], better[Fire], better["base:life"]));
+
+        // Whoever serves nobody has no faith, and nothing consecrated helps them, but their body is the same.
+        Assert.Equal([(Water, 1500)], Told(content.ResistanceOf(null, reed, blessed)));
+        Assert.Null(content.ResistanceOf(null, human, blessed));
+        Assert.All(Base.Units.Values, unit => Assert.Null(unit.Resistance));
+        Assert.Equal([(Water, 1500)], Told(Duels.Setups([reed])[0].Resistance));
+        Assert.Null(Duels.Setups([human])[0].Resistance);
+
+        static (string, int)[] Told(IReadOnlyDictionary<string, int>? resistance) => [.. resistance!.OrderBy(entry => entry.Key, StringComparer.Ordinal).Select(entry => (entry.Key, entry.Value))];
+    }
+
+    /// <summary>Nobody gets above the most that there is, and what is lost to an opposite is counted before that.</summary>
+    [Fact]
+    public void Only_the_sum_ends_at_the_most()
+    {
+        GameContent content = Marsh();
+        FactionDef water = Base.Factions["base:order"] with { Faith = Water };
+        RaceDef race = content.Races[Reed] with { Resistance = new Dictionary<string, int> { [Water] = 5000, [Fire] = 5000 } };
+        UnitDef unit = race.VersionOf(content.Units[Light]);
+        Kit blessed = new(0, Blessing: 3);
+        Assert.Equal((7000, 3000), Of(content, null));
+        Assert.Equal((8000, 4500), Of(content, blessed));
+        GameContent strict = content with { Rules = content.Rules with { Resistance = content.Rules.Resistance with { Most = 4000 } } };
+        Assert.Equal((4000, 3000), Of(strict, null));
+        Assert.Equal((4000, 4000), Of(strict, blessed));
+
+        (int, int) Of(GameContent rules, Kit? kit) => rules.ResistanceOf(water, unit, kit) is { } all ? (all[Water], all[Fire]) : default;
+    }
+
+    /// <summary>On the way from the map into a battle nothing of it gets lost, neither for the squads of a player nor for the guards of nobody.</summary>
+    [Fact]
+    public void Spells_and_consecrated_weapons_of_an_element_hurt_them_less()
+    {
+        GameContent content = Marsh();
+        FactionDef water = Base.Factions["base:order"] with { Faith = Water, Races = [Reed, Reed, Reed] };
+        MapFile map = CampaignTests.Map(new MapSite("lair", "base:cursed-keep", "Lair", 8, 4, 100, [new SquadSpec($"{Reed}-heavy-infantry"), new SquadSpec("base:wolf")]));
+        Campaign campaign = (map with { Starts = [new MapStart(water, 4, 4, [new SquadSpec($"{Reed}-light-infantry"), new SquadSpec(Captain)]), map.Starts[1]] }).StartCampaign(content, 1, humanStart: 0);
+        Army army = campaign.State.Armies[0];
+        army.Squads[0].Kit = new Kit(0, Blessing: 2);
+        Battle battle = campaign.EncounterAt(Camp, army.Squads, army.Owner).Begin(seed: 1, number: 0);
+        BattleSquad own = Find($"{Reed}-light-infantry");
+        BattleSquad guard = Find($"{Reed}-heavy-infantry");
+        BattleSquad wolf = Find("base:wolf");
+        Assert.Equal([4500, 2000, 1500, 0], ((BattleSquad[])[own, Find(Captain), guard, wolf]).Select(squad => squad.ResistanceTo(Water)));
+        Assert.Equal([-1000, -2000, 0, 0], ((BattleSquad[])[own, Find(Captain), guard, wolf]).Select(squad => squad.ResistanceTo(Fire)));
+
+        // Two steps of a pure faith add 8% of Water to every blow.
+        Assert.Equal((800, 680), (own.MagicAgainst(wolf), own.MagicAgainst(guard)));
+
+        SpellDef weakens = content.Spells.Values.Where(spell => spell is { Element: Water, Target: SpellTarget.Foe, Change: not null }).MinBy(spell => spell.Id, StringComparer.Ordinal)!;
+        Assert.Equal(FixedMath.ApplyBasisPoints(weakens.DurationMs, 8500), Battle.DurationOf(weakens, guard));
+        Assert.Equal(1000 * 85 / 100, Battle.Resisted(1000, weakens, guard));
+        Assert.Equal(weakens.DurationMs, Battle.DurationOf(weakens, wolf));
+        Assert.Equal(weakens.DurationMs, Battle.DurationOf(weakens with { Target = SpellTarget.Friend }, guard));
+
+        BattleSquad Find(string unit) => battle.Squads.Single(squad => squad.Unit.Id == unit);
+    }
+
+    [Theory]
+    [InlineData("\"base:water\": 5001", "marsh:reedfolk: resistance.base:water is 5001, outside 0 to 5000.")]
+    [InlineData("\"base:water\": -1", "marsh:reedfolk: resistance.base:water is -1, outside 0 to 5000.")]
+    [InlineData("\"base:water\": 1500, \"marsh:mud\": 100", "marsh:reedfolk: resistance names an unknown element, 'marsh:mud'.")]
+    [InlineData("\"base:water\": 5000, \"base:fire\": 5000, \"base:earth\": 0", null)]
+    public void A_race_resists_elements_that_exist_and_no_more_than_half(string resistance, string? expected)
+    {
+        const string right = "\"base:water\": 1500";
+        Assert.Contains(right, MarshPack.Reedlings, StringComparison.Ordinal);
+        string reedlings = MarshPack.Reedlings.Replace(right, resistance, StringComparison.Ordinal);
+        if (expected is null)
+        {
+            Assert.NotNull(Marsh(reedlings));
+            return;
+        }
+
+        Assert.Contains(expected, Assert.Throws<ContentException>(() => Marsh(reedlings)).Message, StringComparison.Ordinal);
+    }
+
     /// <summary>It belongs to races. Whoever writes it in the record of a unit reads that it is no field there, instead of wondering why nothing happens.</summary>
     [Fact]
     public void No_unit_has_it_in_its_own_record()
@@ -204,6 +304,8 @@ public sealed class RaceByNatureTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_folder, "units"));
         File.WriteAllText(Path.Combine(_folder, "units", "marsh.json"), """[{ "id": "marsh:heron", "like": "base:wolf", "naturalArmour": 12 }]""");
         Assert.Contains("'naturalArmour'", Assert.Throws<ContentException>(() => Marsh()).Message, StringComparison.Ordinal);
+        File.WriteAllText(Path.Combine(_folder, "units", "marsh.json"), """[{ "id": "marsh:heron", "like": "base:wolf", "resistance": { "base:water": 1500 } }]""");
+        Assert.Contains("'resistance'", Assert.Throws<ContentException>(() => Marsh()).Message, StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(_folder, "units", "marsh.json"), """[{ "id": "marsh:heron", "like": "base:wolf", "armour": 12 }]""");
         Assert.Equal((12, 0), (Marsh().Units["marsh:heron"].Armour, Marsh().Units["marsh:heron"].NaturalArmour));
     }

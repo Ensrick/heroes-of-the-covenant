@@ -543,4 +543,5 @@ and maps carry their own format versions.
   The open set has no such race.
 - For packs: a race can march farther or less far on the map, charge harder or softer, and wear more or less armour. It
   can have armour by nature, too, on top of what it wears. All of it holds for the whole race or for single types of
-  troops. Cards and the text about a faction tell the player. The open set has no such race.
+  troops. A race can also resist spells of single elements by nature, on top of what its faith and consecrated armour
+  give. Cards and the text about a faction tell the player. The open set has no such race.

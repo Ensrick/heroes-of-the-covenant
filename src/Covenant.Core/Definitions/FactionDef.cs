@@ -83,14 +83,21 @@ public sealed record CustomDef(SquadChange Change, UnitRole? Role = null);
 /// <param name="Branch">Null for a race of its own, like most. The others stand in for one of those under some faiths or in some cultures.</param>
 /// <param name="Types">What single types of its troops have instead of the general traits. Null if there are none.</param>
 /// <param name="Kinds">What its people are like under single faiths. Null if they are the same everywhere.</param>
+/// <param name="Resistance">
+/// What its people resist whatever their faith is, element by element, in basis points. It comes from their body, so they have it
+/// also where they serve nobody. Null for nothing. See <see cref="GameContent.ResistanceOf(FactionDef?, UnitDef, Kit?)"/>.
+/// </param>
 public sealed record RaceDef(
     string Id, string Name, RaceTraits? Traits = null, IReadOnlyList<SquadChange>? Deeper = null, RaceWeapons? Weapons = null, BranchDef? Branch = null,
-    IReadOnlyList<RaceTypeDef>? Types = null, IReadOnlyList<KindDef>? Kinds = null)
+    IReadOnlyList<RaceTypeDef>? Types = null, IReadOnlyList<KindDef>? Kinds = null, IReadOnlyDictionary<string, int>? Resistance = null)
 {
+    /// <summary>More than this nobody resists of a single element by nature.</summary>
+    public const int MostResistance = FixedMath.Whole / 2;
+
     public string Adjective => Traits?.Adjective ?? Name;
 
     /// <summary>The version of a conventional type that this race has.</summary>
-    public UnitDef VersionOf(UnitDef type) => TraitsFor(type) is not { } traits ? type with { Race = Id, Look = LookOf(type) } : type with
+    public UnitDef VersionOf(UnitDef type) => TraitsFor(type) is not { } traits ? type with { Race = Id, Look = LookOf(type), Resistance = Resistance } : type with
     {
         Id = VersionOf(type.Id),
         Name = $"{traits.Adjective} {type.Name}",
@@ -118,6 +125,7 @@ public sealed record RaceDef(
         March = FixedMath.ApplyBasisPoints(type.March, traits.March),
         Charge = type.Charge is not { } charge ? null : charge with { Impact = FixedMath.ApplyBasisPoints(charge.Impact, traits.Impact) },
         Look = LookOf(type),
+        Resistance = Resistance,
     };
 
     /// <summary>The id of that version.</summary>

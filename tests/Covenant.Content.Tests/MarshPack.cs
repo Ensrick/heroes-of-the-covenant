@@ -47,6 +47,7 @@ internal static class MarshPack
             "adjective": "Reed", "health": 9000, "blow": 9500, "interval": 8500, "shot": 10000, "range": 10500, "accuracy": 10500,
             "speed": 10400, "size": 9400, "girth": 9000, "skin": "8aa37a"
           },
+          "resistance": { "base:water": 1500 },
           "types": [
             {
               "type": "base:heavy-infantry", "people": "Great Reedling", "adjective": "Great Reed", "figures": 3,

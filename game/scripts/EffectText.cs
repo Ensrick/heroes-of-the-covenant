@@ -30,6 +30,7 @@ internal static class EffectText
         people = unit.Ranged is null ? people with { Range = 0 } : people;
         string introduction = UnitText.Introduce(content, unit);
         PeopleWords? who = content.PeopleOf(unit, faith ?? owner?.Faith);
+        string nature = RaceText.ResistanceOf(content, unit.Resistance);
         (bool IsPresent, string Text)[] lines =
         [
             (true, introduction),
@@ -49,6 +50,7 @@ internal static class EffectText
             (true, $"{Combat.CriticalChanceOf(rules, unit) / 100}% of {(isOne ? "the" : "their")} hits are critical, for {Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage"),
             (unit.Avoidance > 0, $"Avoid {unit.Avoidance / 100}% of the blows and shots that would hit"),
             (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
+            (nature.Length > 0, $"By nature: {nature}"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells"),
             (unit.GripFor(owner) is not null || kit is not null, KitText.Describe(content, unit, owner, kit)),
@@ -83,6 +85,7 @@ internal static class EffectText
         [
             .. faith.Text.Length > 0 ? [$"{faith.Name}: {faith.Text}"] : Array.Empty<string>(),
             .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt {whose} troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
+            .. faction.Races.Distinct().Select(race => RaceText.Resists(content, content.Races[race])).Where(line => line.Length > 0),
             $"{(isYours ? "You" : "They")} recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
             .. races.Length > 1 ? [$"{(isYours ? "Your" : "Their")} primary race leads: {whose} first army and all guards are {races[0]}."] : Array.Empty<string>(),
             .. KitText.Describe(content, faction, isYours) is { Length: > 0 } kit ? [kit] : Array.Empty<string>(),

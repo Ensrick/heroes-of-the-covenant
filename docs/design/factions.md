@@ -155,13 +155,17 @@ their place under every faith with Water but one:
   armour of Bellfounders is a fifth better, and the heavy cavalry of the Stilters charges half as hard again, because
   only two of them do the work of three.
 - A race can also have armour by nature: up to 50 points for everybody, or for single types, on top of what they wear.
-  With 12 points heavy infantry has 72 instead of 60, and archers, who wear nothing, have 12. In battle it is one armour:
-  a shield or better work adds to it, a spell takes from it, and it ends at 100 like all armour. The card says how much
-  of it is by nature. When it says what a unit is good at, "heavy armour" is only what they wear.
+  With 12 points heavy infantry has 72 instead of 60, and archers, who wear nothing, have 12. In battle it is one
+  armour: a shield or better work adds to it, a spell takes from it, and it ends at 100 like all armour. The card says
+  how much of it is by nature. When it says what a unit is good at, "heavy armour" is only what they wear.
 - A race can march farther or less far on the map than others, from half as far to twice as far. All Stilters go 20%
   farther. An army still goes only as far as its slowest squad, so heavy infantry of another race slows them down as
   before. Logistics adds the same distance as for everybody.
-- Before a game the text about a faction names the distance and the natural armour of its races.
+- A race can resist spells of single elements by nature, whatever its faith is, up to 50% of each. The Reedlings resist
+  Water with 15%. That adds to what their faith and consecrated armour give them: under the pure faith of Water they
+  resist it with 35%, and Fire hurts them 20% more, like all of that faith. Reedlings who serve nobody have the 15% too,
+  because it comes from their bodies. See [Resistance](battles.md#resistance).
+- Before a game the text about a faction names the distance, the natural armour and the resistance of its races.
 - Its people can have another word before their name and other colours under each faith. That shows in the explanation of
   a squad, and no rule asks for it.
 

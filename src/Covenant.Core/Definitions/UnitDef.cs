@@ -143,6 +143,12 @@ public sealed record UnitDef(
     /// </summary>
     public int NaturalArmour { get; internal init; }
 
+    /// <summary>
+    /// What the people of its race resist by nature, see <see cref="RaceDef.Resistance"/>. Null for everybody else. What a squad resists
+    /// in the end is told by <see cref="GameContent.ResistanceOf(FactionDef?, UnitDef, Kit?)"/>.
+    /// </summary>
+    public IReadOnlyDictionary<string, int>? Resistance { get; internal init; }
+
     /// <summary>How a squad of it holds its weapons: as its faction has chosen, or behind shields if it fights for nobody.</summary>
     /// <param name="owner">Null for nobody.</param>
     /// <param name="kit">What the squad carries instead of the usual things, or null.</param>

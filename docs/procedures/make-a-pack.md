@@ -323,6 +323,17 @@ usual unless you say otherwise. So are these four:
 A pack does not load if share and points of a type come to more than 100 armour, because the rest would help nobody.
 `prices` compares battles, so it says nothing about `march`: that comes on top of what it finds.
 
+`resistance` stands beside the `traits` of a race. It says how much less spells of an element hurt its people, whatever
+their faith is, in hundredths of a percent, from 0 to 5000 for each element:
+
+```json
+"resistance": { "base:water": 1500 }
+```
+
+It adds to what [their faith and consecrated armour give](../design/battles.md#resistance), and only the sum ends at
+`most` under `resistance` in `rules.json`. Heroes belong to no race, so they have none of it. All of this belongs to
+races, so the record of a single unit cannot have `naturalArmour` or `resistance`.
+
 ### A race that stands in for another
 
 With a `branch` a race is not there for everybody. It stands in for another one, its family, under the faiths that have
@@ -336,6 +347,7 @@ one of its elements, in some cultures, or both. This `races.json` lets Reedlings
     "adjective": "Reed", "health": 9000, "blow": 9500, "interval": 8500, "shot": 10000, "range": 10500, "accuracy": 10500,
     "speed": 10400, "size": 9400, "girth": 9000, "skin": "8aa37a"
   },
+  "resistance": { "base:water": 1500 },
   "types": [{
     "type": "base:heavy-infantry", "people": "Great Reedling", "adjective": "Great Reed", "figures": 3,
     "health": 13000, "blow": 13500, "mass": 13000, "speed": 10500, "size": 11500

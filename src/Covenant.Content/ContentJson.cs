@@ -61,7 +61,7 @@ public static class ContentJson
             return;
         }
 
-        string[] given = [JsonNamingPolicy.CamelCase.ConvertName(nameof(UnitDef.NaturalArmour))];
+        string[] given = [.. ((string[])[nameof(UnitDef.NaturalArmour), nameof(UnitDef.Resistance)]).Select(JsonNamingPolicy.CamelCase.ConvertName)];
         foreach (JsonPropertyInfo property in type.Properties.Where(property => given.Contains(property.Name)).ToArray())
         {
             type.Properties.Remove(property);

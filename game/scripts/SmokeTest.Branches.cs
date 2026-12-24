@@ -25,6 +25,7 @@ internal sealed partial class SmokeTest
               "adjective": "Reed", "health": 9000, "blow": 9500, "interval": 8500, "shot": 10000, "range": 10500, "accuracy": 10500,
               "speed": 10400, "size": 9400, "girth": 9000, "skin": "8aa37a"
             },
+            "resistance": { "base:water": 1500 },
             "types": [
               {
                 "type": "base:heavy-infantry", "people": "Great Reedling", "adjective": "Great Reed", "figures": 3,
@@ -133,6 +134,7 @@ internal sealed partial class SmokeTest
         await NextFrames();
         Control[] army = [.. Summary().Explained.Where(figure => figure.TooltipText.Contains("Steam ", StringComparison.Ordinal))];
         Check(army.Length > 0 && army.All(figure => figure.TooltipText.Contains("Reedling: They live where the water boils.", StringComparison.Ordinal)), "a squad says who its people are");
+        Check(army.All(figure => figure.TooltipText.Contains("\nBy nature: spells of Water hurt them 15% less\n", StringComparison.Ordinal)), "and what spells hurt them less");
         Check(army.All(figure => figure.GetChild<Portrait>(0).Person.Look is { Skin: "c9b08a", Hair: "3a5a3a" }), "and they have the colours of their faith");
         await RestMouseOn(army[0]);
         await Photograph($"{size}people-of-a-faith");
@@ -236,6 +238,7 @@ internal sealed partial class SmokeTest
                     "Mud troops have up to 12 armour by nature, on top of what they wear.",
                 ]),
             $"one reads what they have by nature, not \"{string.Join(" / ", lines)}\"");
+        Check(about.Text.Contains(" 10% more.\nReed troops resist by nature: spells of Water hurt them 15% less.\n", StringComparison.Ordinal), $"what a race resists stands below what the faith gives, not \"{about.Text}\"");
         await ScrollTo(about);
         await Photograph($"{size}nature-of-a-race");
     }

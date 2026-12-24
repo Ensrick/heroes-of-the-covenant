@@ -11,7 +11,23 @@ internal static class RaceText
         : unit.NaturalArmour == unit.Armour ? $"{unit.Armour} armour by nature"
         : $"{unit.Armour} armour, {unit.NaturalArmour} of it by nature";
 
-    /// <summary>A sentence for everything that somebody who leads them should know. None for a race that has nothing of the kind.</summary>
+    /// <summary>What somebody resists whatever their faith is, like "spells of Water and Earth hurt them 15% less, those of Fire 10% less". Empty for nothing.</summary>
+    public static string ResistanceOf(GameContent content, IReadOnlyDictionary<string, int>? resistance)
+    {
+        string[] parts =
+        [
+            .. (resistance ?? new Dictionary<string, int>()).Where(entry => entry.Value > 0).GroupBy(entry => entry.Value, entry => content.Elements[entry.Key].Name)
+                .OrderByDescending(same => same.Key).Select((same, number) =>
+                    $"{(number == 0 ? "spells" : "those")}{(same.Count() == content.Elements.Count ? string.Empty : $" of {EffectText.Listed([.. same])}")}{(number == 0 ? " hurt them" : string.Empty)} {Percent(same.Key)} less"),
+        ];
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>The same as a sentence about the troops of a race. Empty for nothing.</summary>
+    public static string Resists(GameContent content, RaceDef race) =>
+        ResistanceOf(content, race.Resistance) is { Length: > 0 } less ? $"{race.Adjective} troops resist by nature: {less}." : string.Empty;
+
+    /// <summary>A sentence for everything else that somebody who leads them should know. None for a race that has nothing of the kind.</summary>
     public static IEnumerable<string> Describe(GameContent content, RaceDef race)
     {
         RaceTraits[] traits =
@@ -37,7 +53,7 @@ internal static class RaceText
         {
             yield return $"{race.Adjective} troops have {(traits.All(own => own.NaturalArmour == armour) ? string.Empty : "up to ")}{armour} armour by nature, on top of what they wear.";
         }
-
-        static string Percent(int share) => $"{EffectText.Number(Math.Abs(share) / 100f)}%";
     }
+
+    private static string Percent(int share) => $"{EffectText.Number(Math.Abs(share) / 100f)}%";
 }

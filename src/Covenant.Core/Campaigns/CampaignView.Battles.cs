@@ -26,12 +26,12 @@ public partial class CampaignView
     {
         IReadOnlyList<SpellDef> spells = owner == Player.Nobody ? [] : SpellsOf(owner);
 
-        // Everyone resists what the faction that they fight for resists, whoever they are.
+        // Everyone resists what the faction that they fight for resists, whoever they are. What their race has by nature comes on top.
         IReadOnlyList<IBenefit> benefits = BenefitsOf(squads);
         FactionDef? faction = owner == Player.Nobody ? null : State.Players[owner].Faction;
         return [.. squads.Select(squad => new SquadSetup(
             squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, Content.Units[squad.Unit].Mana > 0 ? spells : [],
-            ChangesFor(squad, benefits, owner), faction is null ? null : Content.ResistanceOf(faction, squad.Kit), canFlee(squad), Content.MagicOf(faction, squad.Kit)))];
+            ChangesFor(squad, benefits, owner), Content.ResistanceOf(faction, Content.Units[squad.Unit], squad.Kit), canFlee(squad), Content.MagicOf(faction, squad.Kit)))];
     }
 
     /// <summary>What is different about a squad from the start to the end of a battle.</summary>

@@ -21,6 +21,7 @@ internal static class BranchChecks
                 .Select(race => $"{culture.Id}: '{race}' stands in for another race, so no culture lists it.")),
             .. races.SelectMany(race => CheckTypes(race, content)),
             .. races.SelectMany(race => CheckKinds(race, content)),
+            .. races.SelectMany(race => CheckResistance(race, content)),
         ];
     }
 
@@ -100,6 +101,12 @@ internal static class BranchChecks
     [
         .. ContentChecks.InRange(id, "armour", share ?? FixedMath.Whole, 0, 2 * FixedMath.Whole),
         .. ContentChecks.InRange(id, "naturalArmour", points ?? 0, 0, RaceTraits.MostNaturalArmour),
+    ];
+
+    private static IEnumerable<string> CheckResistance(RaceDef race, GameContent content) =>
+    [
+        .. CheckElements(race.Id, "resistance", race.Resistance?.Keys ?? [], content),
+        .. (race.Resistance ?? new Dictionary<string, int>()).SelectMany(entry => ContentChecks.InRange(race.Id, $"resistance.{entry.Key}", entry.Value, 0, RaceDef.MostResistance)),
     ];
 
     private static IEnumerable<string> CheckKinds(RaceDef race, GameContent content)
