@@ -23,7 +23,7 @@
     "range": 8000,
     "target": "foe",
     "durationMs": 25000,
-    "change": { "speed": -8000, "armour": -30 }
+    "change": { "speed": -8000, "armour": -36 }
   },
   {
     "id": "base:shelter",
@@ -119,7 +119,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 1040,
+    "damage": 1200,
     "durationMs": 30000,
     "change": { "armour": -32 }
   },
@@ -518,7 +518,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 2000,
-    "damage": 3320
+    "damage": 3200
   },
   {
     "id": "base:white-heat",
