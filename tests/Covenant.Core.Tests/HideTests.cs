@@ -73,6 +73,34 @@ public class HideTests
         Assert.True(battle.Squads[Hidden].IsHidden);
     }
 
+    /// <summary>A swing hits everybody beside its victim, but whoever weighs one cannot know of somebody whom they do not see.</summary>
+    [Fact]
+    public void Nobody_counts_on_a_swing_at_somebody_who_hides()
+    {
+        SweepDef sweep = new(Arc: 360, Targets: 5, Share: 6000);
+        UnitDef alone = Crowd with { Figures = 1 };
+        AbilityDef anytime = Hide with { Hide = Hide.Hide! with { Clear = 0, UnhurtMs = 0 } };
+        Battle battle = Start([(Rogue, anytime), (alone, null)], [alone with { Melee = new MeleeDef(100, 1000, 5000) }], At(14, 12), At(14, 14), At(16, 13), Bolt);
+        Assert.All(battle.Squads, squad => LeadByHandTests.Give(battle, squad.Index, SquadOrder.Hold));
+        BattleSquad foe = battle.Squads[2];
+        WaitForAVictim();
+        Assert.Equal(1, battle.WouldHitBeside(foe, sweep));
+
+        Assert.True(battle.Give(new AbilityCall(Battle.Attacker, Hidden, 0)));
+        WaitForAVictim();
+        Assert.Equal((true, 0), (battle.Squads[Hidden].IsHidden, battle.WouldHitBeside(foe, sweep)));
+
+        void WaitForAVictim()
+        {
+            do
+            {
+                battle.Step();
+                Assert.True(battle.Tick < 60 * Battle.TicksPerSecond);
+            }
+            while (foe.Figures[0].Victim < 0);
+        }
+    }
+
     /// <summary>He is still on the field, so nobody has won. Nobody knows what to do either, until they see him again.</summary>
     [Fact]
     public void The_battle_goes_on_when_the_last_one_hides()

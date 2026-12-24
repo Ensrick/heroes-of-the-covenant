@@ -31,12 +31,15 @@ public sealed partial class Battle
         }
     }
 
-    /// <summary>How many a blow of a squad would hit beside those whom it strikes now, if it had such a swing.</summary>
+    /// <summary>
+    /// How many a blow of a squad would hit beside those whom it strikes now, if it had such a swing, as far as its side can see. A
+    /// swing also hits somebody who hides, but nobody can count on that.
+    /// </summary>
     internal int WouldHitBeside(BattleSquad squad, SweepDef sweep)
     {
         BattlePoint[] now = [.. _figures.Select(figure => figure.Position)];
         return squad.FigureList.Where(figure => figure.IsAlive && figure.Victim >= 0 && _figures[figure.Victim].IsAlive && IsInReach(figure, _figures[figure.Victim]))
-            .Sum(figure => BesideVictim(squad, figure, sweep, now).Count());
+            .Sum(figure => BesideVictim(squad, figure, sweep, now).Count(other => CanSee(squad.Side, _squadOfFigure[other])));
     }
 
     private IEnumerable<int> BesideVictim(BattleSquad squad, BattleFigure figure, SweepDef sweep, BattlePoint[] before)

@@ -27,7 +27,7 @@ public enum DeedKind
 }
 
 /// <summary>How somebody hides in the middle of a battle.</summary>
-/// <param name="Clear">No enemy may be this close, in milli-tiles from edge to edge.</param>
+/// <param name="Clear">No enemy may be this close, in milli-tiles from the middle of one figure to that of another.</param>
 /// <param name="UnhurtMs">For this long nobody may have hurt them.</param>
 /// <param name="StrikesHardMs">Their first blow is critical, and so are all others in this time after it.</param>
 public sealed record HideDef(int Clear, int UnhurtMs, int StrikesHardMs);
