@@ -8,7 +8,7 @@
     "castMs": 1000,
     "range": 6000,
     "target": "friend",
-    "healing": 2200,
+    "healing": 2500,
     "durationMs": 20000,
     "change": { "armour": 25 }
   },
