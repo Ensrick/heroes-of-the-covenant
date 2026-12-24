@@ -15,12 +15,12 @@ internal sealed partial class SmokeTest
         CheckForms("Low Stilter");
         Set(row: 0, "Air", "Air");
         CheckForms("Low Stilter and Tall Stilter (2 in a squad)");
-        Control first = Summary().Explained.First(figure => figure.TooltipText.StartsWith("Low Stilter Light Infantry", StringComparison.Ordinal));
-        Check(first.TooltipText.Contains("Low Stilter", StringComparison.Ordinal) && !Summary().Explained.Any(figure => figure.TooltipText.StartsWith("Stilter Light Infantry", StringComparison.Ordinal)), "the first army has the form too");
-        await RestMouseOn(first);
-        await Photograph($"{size}form-of-a-race");
-        await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
+        string[] infantry = [.. Summary().Explained.Select(figure => figure.TooltipText.Split(':')[0]).Where(name => name.EndsWith("Light Infantry", StringComparison.Ordinal))];
+        Check(infantry.Length > 0 && infantry.All(name => name == "Low Stilter Light Infantry"), $"the first army has the form too, not \"{string.Join(", ", infantry)}\"");
 
+        // The spells stand below the text, so all of it is in sight as soon as the last one of them is.
+        await ScrollTo(Summary().Explained[^1]);
+        await Photograph($"{size}forms-of-a-race");
         await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
         GameSession session = main.Session!;

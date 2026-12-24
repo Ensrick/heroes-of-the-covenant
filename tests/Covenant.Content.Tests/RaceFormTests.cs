@@ -145,11 +145,10 @@ public sealed class RaceFormTests : IDisposable
     public void A_captured_town_has_the_forms_of_its_own_people()
     {
         GameContent content = Marsh();
-        Campaign campaign = Homes(Heron(content, Earth) with { Races = [Human, Human, Human] }, Heron(content, "base:air-earth") with { Id = "test:others", Name = "Others" })
+        Campaign campaign = Homes(Heron(content, "base:air-earth") with { Races = [Human, Human, Human] }, Heron(content, Air) with { Id = "test:others", Name = "Others" })
             .StartCampaign(content, 1, humanStart: 0);
         Site town = campaign.State.Sites[1];
         town.Owner = 0;
-        town.People = town.People! with { Faith = Air };
         Assert.Contains(campaign.RecruitsAt(town), unit => unit.Id == $"{Stilt}-heavy-infantry-tall");
         Assert.DoesNotContain(campaign.RecruitsAt(town), unit => unit.Id is $"{Stilt}-heavy-infantry-low" or $"{Stilt}-heavy-infantry");
         Assert.DoesNotContain(campaign.RecruitsAt(campaign.State.Sites[0]), unit => unit.Form is not null);

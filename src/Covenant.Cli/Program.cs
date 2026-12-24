@@ -321,7 +321,8 @@ static void CompareRaces(GameContent content, IReadOnlyList<UnitDef> troops, int
     }
 
     // A form that differs only in its name fights the battles of the usual version, which are above.
-    UnitDef[] forms = [.. Branches.WithoutEquals([.. versions, .. troops.SelectMany(type => races.SelectMany(race => race.FormsOf(type.Id).Select(form => content.Units[race.VersionOf(type.Id, form.Form)])))], out string[] about).Except(versions)];
+    IEnumerable<UnitDef> all = troops.SelectMany(type => races.SelectMany(race => race.FormsOf(type.Id).Select(form => content.Units[race.VersionOf(type.Id, form.Form)])));
+    UnitDef[] forms = [.. Branches.WithoutEquals([.. versions, .. all], out string[] about).Except(versions)];
     int[] worthOfForms = new int[forms.Length];
     Parallel.For(0, forms.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, form =>
         worthOfForms[form] = Appraiser.WorthOf(content.Rules, forms[form] with { Id = forms[form].Type! }, troops, Battles, edge, seed: 1));
