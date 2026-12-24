@@ -115,13 +115,15 @@ public sealed class WorkshopLotsTests
         Assert.Null(KitLots.ChooseAtHome(campaign, 1, leading));
     }
 
-    /// <summary>A better knife is worth less to an archer than it costs, and so is a better aim to somebody with four javelins.</summary>
+    /// <summary>
+    /// A better knife is worth less to an archer than it costs, and so is a better sword to heavy cavalry, whose best blow is its charge.
+    /// </summary>
     [Theory]
     [InlineData("base:archer", GearKinds.Armour | GearKinds.Bow | GearKinds.Arrows)]
     [InlineData("base:heavy-infantry", GearKinds.Weapon | GearKinds.Armour)]
-    [InlineData("base:heavy-cavalry", GearKinds.Weapon | GearKinds.Armour)]
+    [InlineData("base:heavy-cavalry", GearKinds.Armour)]
     [InlineData("base:ranger", GearKinds.Armour | GearKinds.Bow | GearKinds.Arrows)]
-    [InlineData("base:skirmisher", GearKinds.Weapon | GearKinds.Armour)]
+    [InlineData("base:skirmisher", GearKinds.Armour | GearKinds.Bow | GearKinds.Arrows)]
     public void Nobody_gets_what_is_worth_less_than_it_costs(string unit, GearKinds expected)
     {
         Campaign campaign = Computer(unit, 9, gold: 1000, string.Join(' ', Workshops.Of(1)));

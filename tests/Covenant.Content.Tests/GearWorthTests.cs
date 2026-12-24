@@ -20,7 +20,7 @@ public sealed class GearWorthTests
     [InlineData("base:skirmisher", GearKind.Arrows, 420, 830, 1220)]
     [InlineData("base:heavy-infantry", GearKind.Weapon, 720, 1400, 2040)]
     [InlineData("base:heavy-infantry", GearKind.Armour, 310, 610, 900)]
-    [InlineData("base:light-cavalry", GearKind.Weapon, 320, 620, 920)]
+    [InlineData("base:light-cavalry", GearKind.Weapon, 320, 620, 930)]
     [InlineData("base:mounted-archer", GearKind.Weapon, 20, 40, 60)]
     [InlineData("base:mounted-archer", GearKind.Bow, 750, 1450, 2120)]
     [InlineData("base:mounted-archer", GearKind.Arrows, 690, 1340, 1950)]

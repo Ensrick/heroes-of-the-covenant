@@ -22,18 +22,18 @@ public sealed class GearAsBeforeTests : IDisposable
     /// <summary>All nine types of troops, and the outsiders who carry weapons.</summary>
     [Theory]
     [InlineData("base:light-infantry", 78992462542987784UL)]
-    [InlineData("base:skirmisher", 10967942946439663725UL)]
+    [InlineData("base:skirmisher", 10044983730604859750UL)]
     [InlineData("base:heavy-infantry", 8957129757683570164UL)]
-    [InlineData("base:light-cavalry", 4908705787722422721UL)]
-    [InlineData("base:mounted-archer", 10392574943908835937UL)]
-    [InlineData("base:heavy-cavalry", 13767869817727950309UL)]
-    [InlineData("base:archer", 1441165662603821537UL)]
-    [InlineData("base:armoured-archer", 1983756532532678966UL)]
-    [InlineData("base:ranger", 6040207774527094151UL)]
+    [InlineData("base:light-cavalry", 3595915484534927724UL)]
+    [InlineData("base:mounted-archer", 9422459570444945167UL)]
+    [InlineData("base:heavy-cavalry", 554665217823280491UL)]
+    [InlineData("base:archer", 16172730944598857102UL)]
+    [InlineData("base:armoured-archer", 6491624353675925833UL)]
+    [InlineData("base:ranger", 15320561576947382469UL)]
     [InlineData("base:bandit", 16853933652995637895UL)]
-    [InlineData("base:outlaw-archer", 5929533591567677574UL)]
+    [InlineData("base:outlaw-archer", 1956596434743101217UL)]
     [InlineData("base:goblin", 18132852373206588162UL)]
-    [InlineData("base:wolf-rider", 781860166840940142UL)]
+    [InlineData("base:wolf-rider", 17673269574686474734UL)]
     public void Every_kit_is_worth_what_it_was(string unit, ulong expected)
     {
         MapFile map = CampaignTests.Map(Home, Away);

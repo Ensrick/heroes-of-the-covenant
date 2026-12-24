@@ -256,7 +256,7 @@ public sealed record OpponentRules(
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int HealersAfter = 3, int HeroPremium = FixedMath.Whole,
-    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 17_500);
+    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

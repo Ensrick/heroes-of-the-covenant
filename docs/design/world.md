@@ -610,9 +610,10 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   all of their march. An army in which somebody could march and would get nothing does not wait for the rest, and nobody
   waits as long as the leading army has fewer than three squads.
 - Once its leading army has eight squads, it works out which [workshop](equipment.md#workshops) would help it the most:
-  what its squads would gain from it in 15 turns, against its price, what it uses up in that time, and a part of the
-  halls that it still needs. If that is worth it, it builds the hall first and then the workshop, one after the other.
-  If the gold for the next of them is there within two turns, it buys nothing else until then. Luck has no say in it.
+  what its squads would be worth more with it, against its price, what it uses up in 15 turns, and a part of the halls
+  that it still needs. The gain counts two and a half times, because better squads need no more followers and goods than
+  others. If that is worth it, it builds the hall first and then the workshop, one after the other. If the gold for the
+  next of them is there within two turns, it buys nothing else until then. Luck has no say in it.
 - It has [healers](settlements.md#healers) heal an army that stands with them and has lost a third of what it is worth to
   wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
   same turn. It brings back the fallen hero who adds the most strength to its leading army for the gold, if that strength
