@@ -526,9 +526,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             unit.Gift is { Worth: > 0 } gift && (haveFaith ??= !IsOfNobody(squads.First())) ? FixedMath.ApplyBasisPoints(worth, gift.Worth) : 0;
     }
 
-    /// <summary>Whether a squad is among the guards or in a band that serve nobody.</summary>
+    /// <summary>Whether a squad is among those who defend a place, or in a band, that serve nobody.</summary>
     private bool IsOfNobody(Squad squad) =>
-        State.Sites.Exists(site => site.Owner == Player.Nobody && site.Guards.Exists(guard => guard.Id == squad.Id))
+        State.Sites.Exists(site => site.Owner == Player.Nobody && (site.Guards.Exists(guard => guard.Id == squad.Id) || site.Home.Exists(other => other.Id == squad.Id)))
             || State.Armies.Exists(army => army.Owner == Player.Nobody && army.Squads.Exists(other => other.Id == squad.Id));
 
     /// <summary>
