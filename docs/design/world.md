@@ -310,6 +310,8 @@ The numbers are in `lord` of `content/base/rules.json`.
 - Heroes have secondary skills, and a specialization of their own. They help in battle or on the way. Examples are
   faster marches, better scouting, or archery.
 - Endurance decides how far someone can march in a turn. That is not built yet.
+- What a hero can do in battle beside fighting belongs to their class: mages cast spells, and warriors and rogues have
+  [abilities](battles.md#abilities).
 
 **Provisional**: which skills there are, and how a hero learns them
 
@@ -347,7 +349,8 @@ much each is worth is told under [Balance](balance.md#skills).
 
 - How endurance goes together with the rule that the slowest squad sets the pace, and with Logistics.
 - If you should see the specialization of a champion before you hire them.
-- If all six skills stay, what they are called, and if there should be more, like one for mana.
+- If all six skills stay, what they are called, and if there should be more, like one for mana, or for the abilities of a
+  class.
 
 ## Towns, temples, villages and gold
 

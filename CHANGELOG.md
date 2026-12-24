@@ -266,6 +266,11 @@ and maps carry their own format versions.
 - Mercenaries and merchants stay longer, and the longer the more people live at the place: 4 turns in a small village, 7
   in a town with 100 followers and up to 12 in a city, instead of 3 everywhere. They spend much less of their time on
   the road. When you have hired a whole band, another one sets out from far away.
+- Only mages cast spells now. Captains, warlords, warriors and rogues have no mana any more, in games that you play now
+  too, and a window says so once when you load one. They have abilities instead. The first army has no caster, so a mage
+  from the mages' guild is worth more, and that guild says when nobody of yours casts yet. The strength of an army counts
+  abilities as it counted the mana.
+- The switch Cast Alone is called Act Alone. It is for abilities too, and the next battle begins with what you chose last.
 
 ### Added
 
@@ -515,3 +520,8 @@ and maps carry their own format versions.
   them to see the way, and again to go: the window opens as soon as your army stands beside them. If they walk on, your
   army goes after them as long as you see them. A click on them says what it takes, and the list at the left tells which
   of your armies stand with somebody. Computer players deal with whomever they pass, too.
+- Champions have abilities for battles. Captains, warlords and warriors let the squads around them stand together
+  against charges and heavy blows, strike at several enemies at once, and lead from the front: whoever fights beside
+  them does more damage. Rogues hide, and strike hard at whom they choose. Mages ward the squads around them against
+  shots and spells. What is used with a button or a digit is there once in every battle. Your captains and your rivals
+  use all of it as well.

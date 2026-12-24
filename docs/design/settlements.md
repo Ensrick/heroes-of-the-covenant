@@ -265,10 +265,12 @@ end. How sieges work, with walls to fight on.
   | | Master tamers | 4 | 150 | tamers | one more level |
 
 - Every guild lets one hero join, with any of its buildings: the warrior, the rogue and the mage, as working titles. All
-  factions have the same three until the designer gives each its own. Like every champion they cast the spells of their
-  faith. The warrior fights best, the rogue shoots and is hard to notice in an army, and the mage has half again as much
-  mana. The warrior costs 300 gold like the champions who begin a campaign, the rogue 250 and the mage 225, because
-  they fight less well. See [How far levels reach](balance.md#how-far-levels-reach).
+  factions have the same three until the designer gives each its own. Only the mage casts the spells of their faith, and
+  all three have [abilities](battles.md#abilities) for battles. The warrior fights best and helps the troops around, and
+  the rogue shoots, is hard to notice in an army and can hide in battle. The warrior costs 300 gold like the champions who
+  begin a campaign, the rogue 250 and the mage 225, because they fight less well. See
+  [How far levels reach](balance.md#how-far-levels-reach).
+- What a guild says about buildings for casters, like a library, says as well when nobody of the player casts yet.
 - A hero who stays in a town, in an army that stands there, gives the recruits of their guild one more level. The number
   is `heroTraining` in `content/base/rules.json`.
 

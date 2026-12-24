@@ -502,15 +502,16 @@ automatic battles, and the prices that they measure, stay as they were.
 
 **Provisional**. The numbers are in `content/base/spells.json`, and [Factions](factions.md#spells) says who knows what.
 
-- Champions cast. They need mana, and their realm has to know the spell.
+- [Mages cast](#abilities). They need mana, and their realm has to know the spell.
 - The player casts with a selected champion. Its spells are square buttons in the row of actions above the orders, and
   the keys 1 to 9 choose them in the same order.
 - Champions also cast alone, and choose [as the captains do](#how-the-computer-leads-squads). What the player tells them
   comes first: while they walk, retreat or cast a spell of the player, they choose none. Without an order, and on an
   advance, they go up to 3 tiles closer for a spell. Whoever holds a place or attacks somebody only casts on those in
   reach. Afterwards they go on with what they were told.
-- The switch Cast Alone beside the spells, and the key C, turn that off and on for the selected champions. It is on at the
-  start, shines while it is on, and says On or Off. Captains respect it too when they take over.
+- The switch Act Alone beside the spells, and the key C, turn that off and on for the selected champions, for their spells
+  and for their [abilities](#abilities). It shines while it is on, and says On or Off. Captains respect it too when they
+  take over. The next battle begins with what the player chose last, and the first one with On.
 - While a spell is aimed, a ring shows how far it reaches from where the caster stands, and the rings of exactly those
   squads light up that it would reach. If the target is too far away, a line shows the way that the caster has to go
   first.
@@ -538,8 +539,7 @@ automatic battles, and the prices that they measure, stay as they were.
   [races](factions.md#race) can change the same numbers for a whole battle, and also the time between two attacks and how
   far a shot goes. All of it adds up with spells.
 - Damage, healing and mana grow with the level of the caster like health does. The mages' tower and the two larger
-  libraries each give all casters of the realm 60 mana on top of the 120 that a champion has, about enough for one more
-  spell.
+  libraries each give all casters of the realm 60 mana on top of the 180 that a mage has, about enough for one more spell.
 - Mana returns at the start of every turn. Whoever fights twice before that has to make do with the rest.
 - A spell costs as much mana as one cast of it is worth in gold, see [Balance](balance.md#spells). So none of them is
   better than the others, and the situation decides.
@@ -588,6 +588,71 @@ it against magic. Nothing gives it against the four forces of one kind yet, and 
 - Whose elements count for creatures and for mercenaries: their own, or those of the faction that they fight for.
 - Which spells people with two different elements in their faith know. For now three of each element, see
   [Factions](factions.md#spells).
+
+## Abilities
+
+**Decided**
+
+- Warriors and rogues cast no spells. They have abilities instead. Those of a warrior are about their own strength, and
+  about leadership and tactics that help the army. A rogue can offer some of that too, but is above all good at hiding,
+  stealing and sabotage. Mages have magical abilities that can help troops, but help mainly with spells.
+
+**Provisional**: which abilities there are, what they are called, and all numbers. They are in
+`content/base/abilities.json`.
+
+- A captain and a warlord are warriors.
+- What a champion does when told to is there once in every battle. It has a square button in the row of actions above the
+  orders, and the keys 1 to 9 count through the abilities and then through the spells. It costs nothing, works at once,
+  and changes no order. Other abilities work by themselves.
+
+  | Ability | Whose | When | What it does |
+  |---|---|---|---|
+  | Heavy Blows | warriors | once, for 8 s | Every blow hits up to 3 enemies in front, all but the first for 60% of the damage, and with twice the force |
+  | Stand Together | warriors | once, for 15 s | The champion and all own squads within 5 tiles have 40 more armour and are half as fast, and nothing throws them back or knocks them down |
+  | Leads From the Front | warriors | by itself | While they fight hand to hand, and 3 s longer, all other own squads within 4 tiles do 20% more damage, with blows and with shots |
+  | Hide | rogues | once, for up to 12 s | No enemy sees them, and the blows out of hiding are critical |
+  | Ward | mages | by itself | They and all own squads within 5 tiles take 30% less damage from shots and spells |
+
+- Two champions with the same ability do not add up. The second one only makes it last longer.
+- Stand Together belongs to those who are there when it is called, wherever they go afterwards.
+- What the first blow of Heavy Blows does beyond a kill goes on to the next enemy as always. What it does to the others
+  beyond a kill is lost.
+- Whoever has fallen or left the field helps nobody any more. Whoever only retreats still does.
+- Nobody uses an ability while they lie on the ground, fly or reel.
+
+Hiding:
+
+- A rogue can hide while no enemy whom they see is within 3 tiles, and once nobody has hurt them for 2 s.
+- Nobody can attack, shoot at or cast on somebody who hides. Whoever was after them does something else. The captains
+  know no more than a player does.
+- On the field, an enemy who hides is gone, with their banner. A line above the field says that somebody has hidden, and
+  their card says so as long as it lasts. The player still sees who of their own side hides, and reads above them for how
+  long.
+- They do not shoot or cast then, and strike only at the squad that they were told to attack. With any other order they
+  walk past everybody without a blow.
+- Their body is still there. Whatever hits them all the same, like a spell on somebody beside them or an arrow that is
+  already on its way, ends it.
+- So does their own first blow. This one and all others in the next 5 s are [critical](#blows-and-shots), and until then
+  they do not shoot.
+- All of these blows together never fell a champion of the same level who was in full health. A test sees to that.
+- When the last one of a side hides, the battle goes on.
+
+What the screen shows:
+
+- While the mouse rests on the button of an ability that helps others, a ring shows how far it reaches, and those whom it
+  would help now light up. The explanation counts them.
+- Above a champion a line says for two seconds what they have done, and above everybody whom it helps stands its name as
+  long as it lasts.
+- The card of a squad says what helps it now because somebody is near.
+- All of that, and the name on the button, only stands in for pictures and signs that the designer makes.
+
+**Open**
+
+- What an ability looks like, for whoever uses it and for those around.
+- Everybody in a battle is seen by both sides, but for a rogue who hides. If others should be able to hide, or if a side
+  should see only what is close to its own people.
+- If a rogue who hides could do more than walk and strike.
+- Schools of the guilds that teach better abilities.
 
 ## What captains expect
 
@@ -682,6 +747,12 @@ one of the player. Captains give this order too, in automatic battles and agains
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
   a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
   it. It keeps its mana when nothing is worth it.
+- Champions use an [ability](#abilities) once it is worth about as much as it is on average, also counted in gold, and
+  never before anybody fights. For that the captain looks at whom it would help, how hard they fight and are hit at that
+  moment, and how many enemies a heavy blow would reach. That nobody is thrown down any more is not counted. A rogue hides
+  once the lines have met, for the enemy whom the blows out of hiding hurt most among those whom they can reach in time,
+  mostly somebody dear and soft like a champion or an archer. In a battle that a player leads, a rogue only hides without
+  being told to on the way to somebody whom the player has chosen.
 - A change of speed only counts for squads on their way: what they gain or lose in time, as a part of what they are
   worth. So the computer hurries its own before they meet the enemy, slows those who come, and leaves those who stand or
   fight.
