@@ -21,19 +21,19 @@ public sealed class GearAsBeforeTests : IDisposable
 
     /// <summary>All nine types of troops, and the outsiders who carry weapons.</summary>
     [Theory]
-    [InlineData("base:light-infantry", 0UL)]
-    [InlineData("base:skirmisher", 0UL)]
-    [InlineData("base:heavy-infantry", 0UL)]
-    [InlineData("base:light-cavalry", 0UL)]
-    [InlineData("base:mounted-archer", 0UL)]
-    [InlineData("base:heavy-cavalry", 0UL)]
-    [InlineData("base:archer", 0UL)]
-    [InlineData("base:armoured-archer", 0UL)]
-    [InlineData("base:ranger", 0UL)]
-    [InlineData("base:bandit", 0UL)]
-    [InlineData("base:outlaw-archer", 0UL)]
-    [InlineData("base:goblin", 0UL)]
-    [InlineData("base:wolf-rider", 0UL)]
+    [InlineData("base:light-infantry", 78992462542987784UL)]
+    [InlineData("base:skirmisher", 10967942946439663725UL)]
+    [InlineData("base:heavy-infantry", 8957129757683570164UL)]
+    [InlineData("base:light-cavalry", 4908705787722422721UL)]
+    [InlineData("base:mounted-archer", 10392574943908835937UL)]
+    [InlineData("base:heavy-cavalry", 13767869817727950309UL)]
+    [InlineData("base:archer", 1441165662603821537UL)]
+    [InlineData("base:armoured-archer", 1983756532532678966UL)]
+    [InlineData("base:ranger", 6040207774527094151UL)]
+    [InlineData("base:bandit", 16853933652995637895UL)]
+    [InlineData("base:outlaw-archer", 5929533591567677574UL)]
+    [InlineData("base:goblin", 18132852373206588162UL)]
+    [InlineData("base:wolf-rider", 781860166840940142UL)]
     public void Every_kit_is_worth_what_it_was(string unit, ulong expected)
     {
         MapFile map = CampaignTests.Map(Home, Away);
@@ -76,6 +76,6 @@ public sealed class GearAsBeforeTests : IDisposable
         string file = Path.Combine(_folder, "again.json");
         SaveFile.Write(file, map, campaign.State);
         string number = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)));
-        Assert.True(number == "", number);
+        Assert.StartsWith("09A8B7C0680C047F28856AD23451BB1024B68EF21DD98B2A", number, StringComparison.Ordinal);
     }
 }

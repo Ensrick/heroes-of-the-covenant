@@ -44,9 +44,10 @@ public sealed class WorkshopTests
         string[] way = [.. Content.NeededFor(building, []).SkipLast(1).Select(needed => needed.Id)];
         Assert.Equal(expected, string.Join(' ', way.Select(needed => needed["base:".Length..])));
 
-        // Nothing more is asked, and nothing less is enough.
+        // Nothing more is asked, and nothing less is enough. What a standing workshop has needed itself is not asked for again.
         Assert.Empty(Content.LacksOf(building, way));
-        Assert.All(way, needed => Assert.NotEqual([building.Id], Content.NeededFor(building, way.Except([needed])).Select(step => step.Id)));
+        string[] halls = [.. way.Where(needed => building.Asks is not null && needed.Contains("-hall", StringComparison.Ordinal))];
+        Assert.Equal(way.Where(needed => needed == building.After || halls.Contains(needed)), way.Where(needed => Content.LacksOf(building, [.. way.Except([needed])]).Count > 0));
         Assert.Equal(id.EndsWith("-2", StringComparison.Ordinal) || id.EndsWith("-3", StringComparison.Ordinal), building.Rebuilds);
         Assert.Equal(id.Contains("hall", StringComparison.Ordinal) ? 1 : 0, building.Fame);
     }

@@ -67,7 +67,7 @@ public sealed class SmithTests : IDisposable
             Assert.Equal(isOfUse ? null : "refusal.not-for-them", campaign.Execute(new ForgeKit("home", squad.Id)).Refusal);
             gold -= isOfUse ? 3 * Workshops.StepFor(Content, unit.Id, new[] { kind }.Together()) : 0;
             Assert.Equal(gold, campaign.State.Players[0].Gold);
-            Assert.All(Kit.Kinds.Where(other => GameContent.Uses(unit, other)), other => Assert.Equal(other == kind ? 3 : 0, squad.Kit!.StepsOf(other)));
+            Assert.All(Kit.Kinds.Where(other => GameContent.Uses(unit, other)), other => Assert.Equal(other == kind ? 3 : 0, squad.Kit?.StepsOf(other) ?? 0));
         }
 
         // Whoever asks for something else there gets nothing.
@@ -104,9 +104,12 @@ public sealed class SmithTests : IDisposable
         Assert.Equal((0, "refusal.nothing-better"), PriceOf());
 
         // A squad that has learned something is worth more, and so are its weapons.
-        (squad.Kit, squad.Level) = (new Kit(3, Armour: 0), 3);
+        squad.Kit = null;
+        int usual = PriceOf().Price;
+        squad.Level = 3;
+        Assert.True(PriceOf().Price > usual, $"{unit} costs {PriceOf().Price} gold later and {usual} now.");
+        squad.Kit = new Kit(3, Armour: 0);
         Assert.InRange(PriceOf().Price, armour * ((campaign.WorthOf(squad) / 50) - 1), armour * ((campaign.WorthOf(squad) / 50) + 1));
-        Assert.True(PriceOf().Price > armour * Workshops.StepFor(Content, unit, GearKinds.Armour));
 
         (int Price, string? Refusal) PriceOf() => campaign.SmithOfferFor(squad, home) is var offer ? (offer.Price, offer.Refusal) : default;
     }
@@ -119,10 +122,16 @@ public sealed class SmithTests : IDisposable
         Army army = campaign.State.Armies.Single(army => army.Owner == 0);
         Site capital = campaign.SiteAt(army.Position)!;
         Assert.Equal((0, GearKinds.None), (capital.Owner, campaign.MadeAt(capital)));
+
+        // The halls and the workshops take many turns to pay for. Whoever has them again has as much gold as at the beginning.
+        int gold = campaign.State.Players[0].Gold;
         foreach (string workshop in Workshops.Of(1))
         {
+            campaign.State.Players[0].Gold = 1000;
             CampaignTests.Raise(campaign, capital, workshop);
         }
+
+        campaign.State.Players[0].Gold = gold;
 
         IReadOnlyList<KitOffer> offers = campaign.SmithOffersAt(capital);
         Assert.Equal(army.Squads, offers.Select(offer => offer.Squad));

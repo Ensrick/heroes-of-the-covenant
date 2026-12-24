@@ -121,7 +121,11 @@ public sealed class SetTests : IDisposable
         SquadChange step = Content.Rules.Equipment.EveryStep!;
         Assert.Equal(before.Armour + (3 * step.Armour), after.Armour);
         Assert.True(after.MeleeAttack > before.MeleeAttack);
-        Assert.InRange(after.MeleeAttack, (before.MeleeAttack * (FixedMath.Whole + (3 * step.Blows)) / FixedMath.Whole) - 1, (before.MeleeAttack * (FixedMath.Whole + (3 * step.Blows)) / FixedMath.Whole) + 1);
+
+        // It is a share of what they are without any changes, like everything else that lasts.
+        int better = before.MeleeAttack * (FixedMath.Whole + before.EffectOf(new SquadChange(Blows: 3 * step.Blows)).Blows) / FixedMath.Whole;
+        Assert.InRange(after.MeleeAttack, better - 1, better + 1);
+        Assert.InRange(after.MeleeAttack - before.MeleeAttack, 3 * step.Blows * Content.Units[Riders].Melee.Attack / FixedMath.Whole, 3 * step.Blows * before.MeleeAttack / FixedMath.Whole);
 
         // Whoever beats them learns no more than before, because experience comes from what somebody is, not from what they carry.
         Assert.True(campaign.StrengthOf(army.Squads) > strength, "Better weapons should make an army stronger.");
@@ -294,7 +298,7 @@ public sealed class SetTests : IDisposable
         LookDef great = Content.LookOf(heavy, order, new Kit(3, WeaponShape.Hammer, Grip.BothHands));
         Assert.Equal(usual with { Weapon = WeaponShape.Axe, Craft = 1 }, axes);
         Assert.Equal((WeaponShape.Hammer, ShieldShape.None, true, 3), (great.Weapon, great.Shield, great.Great, great.Craft));
-        Assert.Equal((0, 20, 15), (SquadChange.Sum(Content.KitChangesOf(heavy, order with { Grip = Grip.BothHands })).Armour, Content.KitChangesOf(heavy, order)[0].Armour,
+        Assert.Equal((0, 20, 3 * Content.Rules.Equipment.EveryStep!.Armour), (SquadChange.Sum(Content.KitChangesOf(heavy, order with { Grip = Grip.BothHands })).Armour, Content.KitChangesOf(heavy, order)[0].Armour,
             SquadChange.Sum(Content.KitChangesOf(heavy, order, new Kit(3, WeaponShape.Hammer, Grip.BothHands))).Armour));
     }
 
