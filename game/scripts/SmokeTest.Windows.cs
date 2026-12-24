@@ -209,7 +209,7 @@ internal sealed partial class SmokeTest
         }
 
         string[] shown = [.. Find<Button>(main.TurnList).Select(button => button.Text)];
-        Check(shown.Contains(text), $"the player can read the line \"{text}\" in the list, not only \"{string.Join(" | ", shown)}\"");
+        Check(shown.Contains(text), $"the player can read the line \"{text}\" in the list, not only \"{string.Join(" | ", shown)}\", below the message \"{main.Message}\"");
         Button row = Find<Button>(main.TurnList).Single(button => button.Text == text);
         Label below = Find<Label>(row).Single();
         float room = row.Size.X - row.GetThemeStylebox("normal").GetMinimumSize().X;

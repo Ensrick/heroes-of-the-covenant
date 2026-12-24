@@ -25,8 +25,9 @@ public partial class Main
         [
             .. bands.Select((band, number) => new News(ThemeText.InSight(_session, band), band.Position, $"strength {view.StrengthOf(band.Squads)}")
             {
-                // The top line is full of other things, so only the closest one speaks there. The others do when the player looks at them.
-                Sentence = ThemeText.Sighted(_session, band, hasLine: number == 0),
+                // The top line is full of other things, so only the closest one speaks there. The others do when the player looks at them. With
+                // the largest text all of them do, because a long message would leave no room for the list below it.
+                Sentence = ThemeText.Sighted(_session, band, hasLine: number == 0 && !_dialog.IsCrowded),
                 Open = () =>
                 {
                     _world.Show(band.Position);

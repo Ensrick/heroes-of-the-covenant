@@ -47,7 +47,7 @@ public sealed class ThemeTests : IDisposable
         Assert.NotEqual(Heard(content, At(Camp, "Bandit camp", "base:bandit")).Line, Heard(content, At(Camp, "Lantern Hall", "base:bandit")).Line);
 
         // The place alone does not make anybody a thief, nor does the name alone, and the first squad says who all of them are.
-        Assert.Equal("base:anybody", Themes.Of(content, At(Camp, "Lantern Hall", "base:ogre", "base:bandit"))?.Id);
+        Assert.Equal("base:ogres", Themes.Of(content, At(Camp, "Lantern Hall", "base:ogre", "base:bandit"))?.Id);
         Assert.Equal("base:bandits", Themes.Of(content, At("base:village", "Lantern Hall", "base:bandit"))?.Id);
         Assert.Equal("base:wolf-den", Themes.Of(content, At("base:wolf-den", "Lantern Hall", "base:wolf"))?.Id);
     }

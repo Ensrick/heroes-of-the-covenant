@@ -35,7 +35,9 @@ internal sealed partial class SmokeTest
         (string name, string line, int strength) = WordsOf(session, trolls);
         Check(session.View.FindArmy(trolls.Id) is not null && NewsOfBands().SequenceEqual([$"{name} in sight"]), $"the player hears of the band that has come, not of \"{string.Join(" | ", NewsOfBands())}\"");
         CheckTheMessageShows(main.Message);
-        Check(main.Message.Contains($"{name} in sight, strength {strength}. {line}", StringComparison.Ordinal), $"the message says what one sees of it, not \"{main.Message}\"");
+        Check(
+            main.Message.Contains($"{name} in sight, strength {strength}.", StringComparison.Ordinal) && main.Message.Contains(line, StringComparison.Ordinal) != main.Dialog.IsCrowded,
+            $"the message says what one sees of it if there is room for that, not \"{main.Message}\"");
         await Photograph(pictures + "band-in-sight");
         await CheckNewsInTheList($"{name} in sight", $"Strength {strength}");
         await Pick($"{name} in sight");
@@ -58,7 +60,7 @@ internal sealed partial class SmokeTest
         }
 
         await EndTurn();
-        Check(NewsOfBands().Length == 2 && !NewsOfBands().Contains($"{name} in sight"), $"of three new ones the player hears of two, and of the first one never again, not of \"{string.Join(" | ", NewsOfBands())}\"");
+        Check(NewsOfBands().Length == 2 && !NewsOfBands().Contains($"{name} in sight"), $"of three new ones the player hears of two, and of the first one never again, not of \"{string.Join(" | ", NewsOfBands())}\": {main.Message} {string.Join(" | ", session.Truth.State.Armies.Select(army => $"{army.Id} of {army.Owner} at {army.Position}"))}");
         CheckTheMessageShows(main.Message);
         await Photograph(pictures + "bands-in-sight");
     }
