@@ -220,8 +220,6 @@ internal sealed partial class SmokeTest
         Label below = Find<Label>(row).Single();
         float room = row.Size.X - row.GetThemeStylebox("normal").GetMinimumSize().X;
         Check(below.Text == detail && WidthOf(row, text) <= room && detail.Split('\n').All(line => WidthOf(below, line) <= below.Size.X), $"the list says \"{text}: {detail}\", and nothing is cut off, not \"{row.Text}: {below.Text}\"");
-
-        static float WidthOf(Control control, string words) => control.GetThemeFont("font").GetStringSize(words, fontSize: control.GetThemeFontSize("font_size")).X;
     }
 
     /// <summary>What the game has to say shows at once, also beside an open window that has the rest of the screen for itself.</summary>

@@ -264,9 +264,10 @@ internal sealed partial class SmokeTest
                 Check(WidthOf(below, step) <= below.Size.X, $"\"{step}\" is not cut off");
             }
         }
-
-        static float WidthOf(Control control, string words) => control.GetThemeFont("font").GetStringSize(words, fontSize: control.GetThemeFontSize("font_size")).X;
     }
+
+    /// <summary>How wide these words are in the letters of a control, without the margins around them.</summary>
+    private static float WidthOf(Control control, string words) => control.GetThemeFont("font").GetStringSize(words, fontSize: control.GetThemeFontSize("font_size")).X;
 
     /// <summary>The list of the town marks a building. The plate in the picture is another matter: with the largest text there are plots that leave it hardly any room.</summary>
     private async Task CheckTheListMarks(BuildingDef building)

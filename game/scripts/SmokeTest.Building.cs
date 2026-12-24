@@ -66,7 +66,7 @@ internal sealed partial class SmokeTest
         string waits = $"First: {tower.Name} ({tower.Turns}\u00a0turns)\n";
         Check(WordsOf(library).StartsWith(waits, StringComparison.Ordinal) && WordsOf(Building("tamers")).StartsWith(waits, StringComparison.Ordinal),
             $"what needs one of them says how long it still waits for it, not \"{WordsOf(library)}\" and \"{WordsOf(Building("tamers"))}\"");
-        Check(town.UnderWay.Select(line => line.Text).SequenceEqual([$"{yard.Name}, 1 turn left", $"{house.Name}, {house.Turns} turns left", $"{tower.Name}, {tower.Turns} turns left"]),
+        Check(town.UnderWay.Select(line => line.Text).SequenceEqual([$"{yard.Name} in 1 turn", $"{house.Name} in {house.Turns} turns", $"{tower.Name} in {tower.Turns} turns"]),
             $"the town lists what is under way: {string.Join(" | ", town.UnderWay.Select(line => line.Text))}");
         CheckNotesOf(town.Picture, 3);
         await Photograph($"{pictures}town-under-way");
@@ -139,6 +139,15 @@ internal sealed partial class SmokeTest
         Check(all.Length > 4 && player.Gold == 5000 - all.Sum(building => building.Price) && town.UnderWay.Count == 4 && town.UnderWay[^1].Text == $"and {all.Length - 3} more",
             $"the town lists {all.Length} buildings under way: {string.Join(" | ", town.UnderWay.Select(line => line.Text))}");
         CheckNotesOf(town.Picture, all.Length);
+
+        // The time stands at the end of a line, so it is the first thing that would be cut off.
+        Button first = town.UnderWay[0];
+        float room = first.Size.X - first.GetThemeStylebox("normal").GetMinimumSize().X;
+        foreach (string text in session.Content.Buildings.Values.Select(building => $"{building.Name} in {ConstructionText.Turns(building.Turns)}"))
+        {
+            Check(WidthOf(first, text) <= room, $"\"{text}\" is not cut off in the list of what is under way");
+        }
+
         await Photograph($"{pictures}town-all-under-way");
         await Press(Key.Escape);
 

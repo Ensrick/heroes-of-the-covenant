@@ -438,7 +438,8 @@ public partial class TownScreen : Control
             });
         }
 
-        string NameWithTime(Construction work) => $"{ConstructionText.NameOf(Session.View, town, work)}, {ConstructionText.Left(Session.View.TurnsLeft(work))}";
+        // Short, like in the list at the left. The largest text has just enough room for the longest names of the game.
+        string NameWithTime(Construction work) => $"{ConstructionText.NameOf(Session.View, town, work)} in {ConstructionText.Turns(Session.View.TurnsLeft(work))}";
 
         void AddLine(string text, string hint, Action press)
         {
