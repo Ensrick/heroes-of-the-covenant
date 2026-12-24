@@ -91,7 +91,7 @@ public sealed partial class Battle
     /// Whether a side sees a squad. Everybody sees everything in a battle but an enemy who hides. Whoever looks for enemies asks this,
     /// for captains as for players. A body is in the way all the same, and whoever hits it by chance hits it.
     /// </summary>
-    public bool CanSee(int side, BattleSquad squad) => squad.Side == side || !squad.IsHidden;
+    public static bool CanSee(int side, BattleSquad squad) => squad.Side == side || !squad.IsHidden;
 
     /// <summary>Whether a squad of the enemy, or of the own side, is there to be attacked or to be cast on.</summary>
     private bool CanFind(BattleSquad squad, int target) => IsActive(target) && CanSee(squad.Side, _squads[target]);

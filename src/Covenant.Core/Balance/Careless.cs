@@ -24,13 +24,13 @@ public static class Careless
 
         foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side && squad.IsActive).ToArray())
         {
-            bool isBusy = squad.Told.Kind == OrderKind.Attack && battle.Squads[squad.Told.TargetSquad].IsActive && battle.CanSee(side, battle.Squads[squad.Told.TargetSquad]);
+            bool isBusy = squad.Told.Kind == OrderKind.Attack && battle.Squads[squad.Told.TargetSquad].IsActive && Battle.CanSee(side, battle.Squads[squad.Told.TargetSquad]);
             if (isBusy || (squad.Unit.Role != UnitRole.Champion && battle.Tick < LeadTicks))
             {
                 continue;
             }
 
-            if (battle.Squads.Where(enemy => enemy.Side != side && enemy.IsActive && battle.CanSee(side, enemy)).MinBy(enemy => enemy.Centre.SquaredDistanceTo(squad.Centre)) is { } closest)
+            if (battle.Squads.Where(enemy => enemy.Side != side && enemy.IsActive && Battle.CanSee(side, enemy)).MinBy(enemy => enemy.Centre.SquaredDistanceTo(squad.Centre)) is { } closest)
             {
                 battle.Give(new BattleCommand(side, squad.Index, SquadOrder.AttackSquad(closest.Index)));
             }

@@ -417,7 +417,7 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
         int found = -1;
         foreach (BattleSquad enemy in battle.Squads)
         {
-            if (enemy.Side == squad.Side || !enemy.IsActive || !battle.CanSee(squad.Side, enemy))
+            if (enemy.Side == squad.Side || !enemy.IsActive || !Battle.CanSee(squad.Side, enemy))
             {
                 continue;
             }

@@ -71,7 +71,7 @@ internal sealed class BattleTargets
     public BattleTargets(Battle battle, int side, BattlePlan plan, BattleSquad[] squads, Rng dice)
     {
         (_battle, _plan, _ours) = (battle, plan, squads);
-        _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive && battle.CanSee(side, squad))];
+        _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive && Battle.CanSee(side, squad))];
         bool[] inMelee = battle.InMelee();
         _looks = new Look[battle.Squads.Count];
         foreach (BattleSquad squad in battle.Squads.Where(squad => squad.IsActive))
@@ -112,7 +112,7 @@ internal sealed class BattleTargets
 
     private void Join(BattleSquad squad, SquadOrder order, int sign)
     {
-        if (order.TargetSquad >= 0 && IsAfter(order, order.TargetSquad) && _battle.Squads[order.TargetSquad].IsActive && _battle.CanSee(squad.Side, _battle.Squads[order.TargetSquad]))
+        if (order.TargetSquad >= 0 && IsAfter(order, order.TargetSquad) && _battle.Squads[order.TargetSquad].IsActive && Battle.CanSee(squad.Side, _battle.Squads[order.TargetSquad]))
         {
             _after[order.TargetSquad] += sign * squad.Strength;
             _blows[order.TargetSquad] += sign * _battle.DamagePerSecond(squad, _battle.Squads[order.TargetSquad], _looks[squad.Index].Shoots);

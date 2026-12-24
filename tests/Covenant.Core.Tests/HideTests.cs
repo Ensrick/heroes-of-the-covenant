@@ -35,11 +35,11 @@ public class HideTests
         LeadByHandTests.Give(battle, 2, SquadOrder.AttackSquad(Hidden));
         LeadByHandTests.Give(battle, 3, SquadOrder.Cast(0, Hidden));
         Run(battle, 500);
-        Assert.True(battle.CanSee(Battle.Defender, battle.Squads[Hidden]));
+        Assert.True(Battle.CanSee(Battle.Defender, battle.Squads[Hidden]));
 
         Assert.True(battle.Give(new AbilityCall(Battle.Attacker, Hidden, 0)));
-        Assert.True(battle.CanSee(Battle.Attacker, battle.Squads[Hidden]));
-        Assert.False(battle.CanSee(Battle.Defender, battle.Squads[Hidden]));
+        Assert.True(Battle.CanSee(Battle.Attacker, battle.Squads[Hidden]));
+        Assert.False(Battle.CanSee(Battle.Defender, battle.Squads[Hidden]));
         Assert.False(battle.Give(new BattleCommand(Battle.Defender, 1, SquadOrder.AttackSquad(Hidden))));
         Assert.False(battle.Give(new BattleCommand(Battle.Defender, 3, SquadOrder.Cast(0, Hidden))));
 

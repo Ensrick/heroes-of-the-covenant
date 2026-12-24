@@ -74,7 +74,7 @@ public sealed partial class BattleAi
             return null;
         }
 
-        if (squad.Order.Kind == OrderKind.Attack && battle.Squads[squad.Order.TargetSquad] is { IsActive: true } target && battle.CanSee(squad.Side, target))
+        if (squad.Order.Kind == OrderKind.Attack && battle.Squads[squad.Order.TargetSquad] is { IsActive: true } target && Battle.CanSee(squad.Side, target))
         {
             return squad.Order;
         }
@@ -95,7 +95,7 @@ public sealed partial class BattleAi
         long best = 0;
         foreach (BattleSquad victim in victims)
         {
-            if (victim.Side == squad.Side || !IsFighting(victim) || !battle.CanSee(squad.Side, victim))
+            if (victim.Side == squad.Side || !IsFighting(victim) || !Battle.CanSee(squad.Side, victim))
             {
                 continue;
             }

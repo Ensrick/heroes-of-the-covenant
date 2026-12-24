@@ -71,12 +71,12 @@ public class AbilityTests
         Assert.False(battle.Give(new AbilityCall(Battle.Attacker, 0, 1)));
         Assert.False(battle.Give(new AbilityCall(Battle.Attacker, 0, -1)));
         Assert.False(battle.Give(new AbilityCall(Battle.Defender, 1, 0)));
-        Assert.Equal(AbilityHurdle.None, Battle.HurdleFor(battle.Squads[0], 0));
+        Assert.Equal(AbilityHurdle.None, battle.HurdleFor(battle.Squads[0], 0));
         Assert.True(battle.Give(new AbilityCall(Battle.Attacker, 0, 0)));
         Assert.False(battle.Give(new AbilityCall(Battle.Attacker, 0, 0)));
         Run(battle, 10_000);
         Assert.True(battle.Squads[0].IsUsed(0));
-        Assert.Equal(AbilityHurdle.Used, Battle.HurdleFor(battle.Squads[0], 0));
+        Assert.Equal(AbilityHurdle.Used, battle.HurdleFor(battle.Squads[0], 0));
         Assert.False(battle.Give(new AbilityCall(Battle.Attacker, 0, 0)));
     }
 
@@ -123,7 +123,7 @@ public class AbilityTests
             Assert.True(battle.Tick < 60 * Battle.TicksPerSecond);
         }
 
-        Assert.Equal(AbilityHurdle.Down, Battle.HurdleFor(battle.Squads[0], 0));
+        Assert.Equal(AbilityHurdle.Down, battle.HurdleFor(battle.Squads[0], 0));
         Assert.False(battle.Give(new AbilityCall(Battle.Attacker, 0, 0)));
         while (battle.Figures[0].IsInterrupted || battle.Figures[0].Thrown != default)
         {

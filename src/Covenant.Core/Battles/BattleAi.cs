@@ -238,7 +238,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
             {
                 SquadOrder order = SquadOrder.Cast(number, target.Index);
                 long worth = !IsWithin(spell, target) ? 0
-                    : battle.AffectedBy(spell, target).Where(squad => battle.CanSee(caster.Side, squad)).Sum(squad => WorthOf(battle, caster, spell, squad, dealt[squad.Index], taken[squad.Index])) * 100 / spell.Mana;
+                    : battle.AffectedBy(spell, target).Where(squad => Battle.CanSee(caster.Side, squad)).Sum(squad => WorthOf(battle, caster, spell, squad, dealt[squad.Index], taken[squad.Index])) * 100 / spell.Mana;
                 worth = caster.Order == order ? worth * 4 / 3 : worth;
                 if (worth > best)
                 {
@@ -263,7 +263,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
         long[] taken = new long[battle.Squads.Count];
         foreach (BattleFigure figure in battle.Figures)
         {
-            long damage = battle.CanSee(side, battle.SquadOf(figure.Id)) ? battle.DamagePerSecond(figure) : 0;
+            long damage = Battle.CanSee(side, battle.SquadOf(figure.Id)) ? battle.DamagePerSecond(figure) : 0;
             if (damage > 0)
             {
                 BattleSquad victims = battle.SquadOf(figure.Victim);
@@ -325,7 +325,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
         }
 
         BattlePoint centre = squad.Centre;
-        long[] ways = [.. battle.Squads.Where(enemy => enemy.Side != squad.Side && enemy.IsActive && battle.CanSee(squad.Side, enemy)).Select(enemy => centre.SquaredDistanceTo(enemy.Centre))];
+        long[] ways = [.. battle.Squads.Where(enemy => enemy.Side != squad.Side && enemy.IsActive && Battle.CanSee(squad.Side, enemy)).Select(enemy => centre.SquaredDistanceTo(enemy.Centre))];
         if (ways.Length == 0)
         {
             return 0;
@@ -344,7 +344,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
     private static bool IsFollowed(Battle battle, BattleSquad squad) => battle.Squads.Any(enemy =>
     {
         long distance = squad.Centre.SquaredDistanceTo(enemy.Centre);
-        return enemy.Side != squad.Side && IsFighting(enemy) && battle.CanSee(squad.Side, enemy)
+        return enemy.Side != squad.Side && IsFighting(enemy) && Battle.CanSee(squad.Side, enemy)
             && (distance <= (long)AtEase * AtEase || (distance <= (long)Flight * Flight && ComesFor(enemy, squad)));
     });
 
@@ -363,7 +363,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
         }
 
         BattlePoint centre = squad.Centre;
-        BattleSquad[] enemies = [.. battle.Squads.Where(enemy => enemy.Side != squad.Side && IsFighting(enemy) && battle.CanSee(squad.Side, enemy))];
+        BattleSquad[] enemies = [.. battle.Squads.Where(enemy => enemy.Side != squad.Side && IsFighting(enemy) && Battle.CanSee(squad.Side, enemy))];
         if (enemies.Where(enemy => ComesFor(enemy, squad)).MinBy(enemy => centre.SquaredDistanceTo(enemy.Centre)) is not { } nearest)
         {
             return null;
