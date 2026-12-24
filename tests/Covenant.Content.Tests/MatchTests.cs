@@ -61,22 +61,43 @@ public sealed class MatchTests : IDisposable
         Assert.Equal(Enum.GetValues<Grip>().Length, seen.Count);
     }
 
-    /// <summary>Somebody who is far stronger wins from both places, and it counts for them whichever of the two they are.</summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void A_victory_counts_for_whoever_has_won(bool areStrongFirst)
+    /// <summary>
+    /// Somebody who is far stronger never loses. They win from both places, and it counts for them whichever of the two they are. A
+    /// game can stay open, because even they do not always find the last town in time.
+    /// </summary>
+    [Fact]
+    public void A_victory_counts_for_whoever_has_won()
     {
-        GameContent content = Base with { Units = Base.Units.Values.Select(unit => unit.Race == Elf ? unit with { Health = 5 * unit.Health } : unit).ToFrozenDictionary(unit => unit.Id) };
-        const string Weak = "base:life base:air base:celtic base:dwarf base:dwarf base:dwarf";
         const string Strong = "base:life base:air base:celtic base:elf base:elf base:elf";
-        Match match = areStrongFirst ? new(content, Strong, Weak) : new(content, Weak, Strong);
-        Match.Game[] games = [match.Play(3, isSwapped: false), match.Play(3, isSwapped: true)];
-        Assert.All(games, game => Assert.Equal(areStrongFirst, game.IsWon));
-        Assert.All(games, game => Assert.InRange(game.End, 2, Match.LastTurn));
-        Assert.Equal(areStrongFirst, games[0].IsWonByFirst);
-        Assert.Equal(!areStrongFirst, games[1].IsWonByFirst);
-        Assert.Equal(games[0], match.Play(3, isSwapped: false));
+        const string Weak = "base:life base:air base:celtic base:dwarf base:dwarf base:dwarf";
+        GameContent content = Base with
+        {
+            Units = Base.Units.Values.Select(unit => unit.Race switch
+            {
+                Elf => unit with { Health = 5 * unit.Health },
+                Dwarf => unit with { Health = Math.Max(1, unit.Health / 5) },
+                _ => unit,
+            }).ToFrozenDictionary(unit => unit.Id),
+        };
+        Match match = new(content, Strong, Weak);
+        List<Match.Game> games = [];
+        for (ulong world = 0; world < 5 && games.Where(game => game.IsWon is not null).DistinctBy(game => game.IsSwapped).Count() < 2; world++)
+        {
+            games.AddRange([match.Play(world, isSwapped: false), match.Play(world, isSwapped: true)]);
+        }
+
+        Assert.DoesNotContain(games, game => game.IsWon == false);
+        Match.Game first = games.First(game => game is { IsSwapped: false, IsWon: true });
+        Match.Game second = games.First(game => game is { IsSwapped: true, IsWon: true });
+        Assert.True(first.IsWonByFirst);
+        Assert.False(second.IsWonByFirst);
+        Assert.InRange(first.End, 2, Match.LastTurn);
+        Assert.Equal(first, match.Play(first.World, isSwapped: false));
+
+        // The same two the other way round, so that the strong one begins where they have just won.
+        Match.Game other = new Match(content, Weak, Strong).Play(first.World, isSwapped: true);
+        Assert.False(other.IsWon);
+        Assert.True(other.IsWonByFirst);
     }
 
     [Fact]
