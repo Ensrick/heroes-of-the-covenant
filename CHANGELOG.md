@@ -611,3 +611,12 @@ and maps carry their own format versions.
   more slowly than others, as `learning`: its squads keep a smaller share of their experience, and what they miss goes
   to nobody. Cards and the text about a faction say both, and the window after a battle names everybody who has learned
   another amount than most. `covenant offers` has a column for each. The open set has no such race.
+- Everybody whom you meet has a name and a line, like "Wolf pack: strength 230" and what you see or hear of them: in a
+  lair, at a place that nobody owns, in a band, and in a lair that is empty now. A band is of the same kind as its lair,
+  also in saved games. Saves of today keep working. Whoever you can recruit, hire or free has a line, too.
+- When your turn begins, the list at the left and the message say which bands of creatures have come into sight. A click
+  leads there.
+- For packs: `themes.json` names those who live in lairs and march in bands, and `recruits.json` has lines for whoever
+  joins, also for single cultures, races and faiths. A theme can give one lair of a random world a name of its own.
+  `covenant words` lists everybody without words of their own. The words of the open set are plain ones.
+- With the largest text the explanation of whoever can be recruited has fewer lines, so that it fits beside the mouse.

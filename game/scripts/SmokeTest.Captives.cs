@@ -76,6 +76,8 @@ internal sealed partial class SmokeTest
         string own = session.HumanArmies.Last().Squads[^1].Specialization is { } skill ? $" Specialization: {session.Content.Skills[skill].Name}." : string.Empty;
         Check(own.Length > 0 == (unit.Role == UnitRole.Champion), $"a champion has a specialization and nobody else does, not \"{own}\"");
         Check(SaidInDialog($"You free {who}: {unit.Name}, level 3.{own} They join your army."), $"the window after the battle says who joins, not \"{string.Join(" | ", WordsInDialog())}\"");
+        string line = Themes.ForRecruit(session.Content, unit, people: null, session.View.State.Players[session.HumanPlayer].Faction, lair.Id);
+        Check(line.Length > 0 && SaidInDialog(line), $"and what one sees of them, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(CardsInDialog() == fighters + 1, "and shows them");
         await Photograph(picture);
     }

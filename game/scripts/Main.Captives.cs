@@ -10,10 +10,14 @@ public partial class Main
     private IEnumerable<CaptiveFreed> FreedIn(CommandResult result) => result.Events.OfType<CaptiveFreed>().Where(freed => freed.Player == _session.HumanPlayer);
 
     /// <summary>For the window after the battle: who it is, and to which army they belong now.</summary>
-    private IEnumerable<string> DescribeCaptives(CommandResult result) => FreedIn(result).Select(freed =>
+    private IEnumerable<string> DescribeCaptives(CommandResult result) => FreedIn(result).SelectMany(freed =>
     {
         UnitDef unit = _session.Content.Units[freed.Unit];
-        return $"You free {(unit.Figures == 1 ? "a captive" : "a captive squad")}: {unit.Name}, level {freed.Level}.{OwnSkillOf(freed.Squad)} They join your army.";
+        return (string[])
+        [
+            $"You free {(unit.Figures == 1 ? "a captive" : "a captive squad")}: {unit.Name}, level {freed.Level}.{OwnSkillOf(freed.Squad)} They join your army.",
+            ThemeText.OfCaptive(_session.View, freed),
+        ];
     });
 
     /// <summary>Their card, above those of the squads that have fought, because nobody expects it.</summary>

@@ -369,6 +369,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             {
                 // Creatures stay where there is something to eat.
                 site.Guards.AddRange(army.Squads);
+                site.Folk = army.Folk;
                 State.Armies.Remove(army);
                 _events.Add(new ArmyDestroyed(army.Id));
             }
@@ -383,6 +384,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         State.Players[army.Owner].Gold += loot;
         site.Loot = 0;
         site.EmptyUntil = isLair ? site.EmptyUntil ?? (State.Turn + Wild.DrawRefillTurns(this, site)) : null;
+        site.Folk = isLair ? site.Folk : null;
         int loser = site.Owner;
         ChangeOwner(site, army.Owner);
         Scatter(site, loser);

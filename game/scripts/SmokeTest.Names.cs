@@ -44,7 +44,7 @@ internal sealed partial class SmokeTest
     private static FactionDef ReadyMade(string name) => GameSession.LoadContent().ReadyMadeFactions().Single(faction => faction.Name == name);
 
     /// <summary>
-    /// Every letter of every name in the content is in both typefaces. One that is not shows as an empty box, and nobody can read
+    /// Every letter of every name in the content is in both typefaces, and that of every line in the usual one. One that is not shows as an empty box, and nobody can read
     /// it. A pack can use letters that no name of the open set has.
     /// </summary>
     private static void ReadEveryName()
@@ -62,6 +62,13 @@ internal sealed partial class SmokeTest
                 string missing = string.Concat(name.Where(letter => !font.HasChar(letter)).Distinct());
                 Check(missing.Length == 0, $"the {typeface} typeface has every letter of '{name}', the name of {id}, and not all but '{missing}'");
             }
+        }
+
+        // No heading has a whole line.
+        foreach ((string id, string line) in ContentNames.LinesOf(content))
+        {
+            string missing = string.Concat(line.Where(letter => !ThemeDB.FallbackFont.HasChar(letter)).Distinct());
+            Check(missing.Length == 0, $"the usual typeface has every letter of '{line}' in {id}, and not all but '{missing}'");
         }
     }
 }

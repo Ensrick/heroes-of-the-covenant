@@ -26,6 +26,7 @@ internal static class ContentChecks
             .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
             .Concat(BranchChecks.Run(content))
             .Concat(KitChecks.Run(content))
+            .Concat(ThemeChecks.Run(content))
             .Concat(content.Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).SelectMany(faction => CheckFaction(faction, content)));
         foreach (TerrainDef terrain in content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal))
         {
@@ -78,7 +79,7 @@ internal static class ContentChecks
     /// Whether this is an accent that some programs write behind its letter, instead of one sign for both. The two look the same as one,
     /// but a name with them is cut between the letter and its accent where there is little room, and stands in another place in lists.
     /// </summary>
-    private static bool IsLooseAccent(char letter) => letter is >= '\u0300' and <= '\u036F';
+    public static bool IsLooseAccent(char letter) => letter is >= '\u0300' and <= '\u036F';
 
     public static IEnumerable<string> CheckSquads(string id, IEnumerable<SquadSpec> squads, GameContent content)
     {
