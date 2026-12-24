@@ -45,6 +45,23 @@ public class SlotTests
         File.Delete(file);
     }
 
+    /// <summary>Only whoever was on the field has part in what the others lost, and not whoever waited outside until it was over.</summary>
+    [Fact]
+    public void Whoever_never_came_in_learns_nothing()
+    {
+        (Campaign campaign, _) = BesideDen(squads: 7, guards: 1);
+        Army army = campaign.State.Armies[0];
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, campaign.State.Sites[0].Position)).IsDone);
+        Battle battle = campaign.CreatePendingBattle();
+        BattleAi.PlayOut(battle);
+        int[] waiting = [.. battle.Waiting(Battle.Attacker).Select(squad => squad.SquadId)];
+        Assert.NotEmpty(waiting);
+        BattleResolved resolved = Assert.Single(campaign.FinishPendingBattle(battle).Events.OfType<BattleResolved>());
+        Assert.Equal(BattleOutcome.AttackerWins, resolved.Outcome);
+        Assert.All(army.Squads, squad => Assert.Equal(waiting.Contains(squad.Id), squad.Experience == 0));
+        Assert.DoesNotContain(resolved.Learned.Keys, waiting.Contains);
+    }
+
     /// <summary>They have not lost a blow, so nothing is different for them.</summary>
     [Fact]
     public void Whoever_never_came_in_stays_with_an_army_that_gives_up()

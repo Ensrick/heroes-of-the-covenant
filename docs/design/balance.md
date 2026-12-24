@@ -149,7 +149,8 @@ Of the spells, two were no longer worth their mana. The computer casts Fair Wind
 worth only 39 gold, so it gives 17 armour now instead of 14. Shelter was worth 76, so it gives 26 instead of 31.
 
 Heavy infantry costs 300 now instead of 315. It was worth 306 with both hands, but 283 with shields, 282 as dwarves and
-323 as elves, and the first two of these were more than 10% below the price.
+323 as elves, and the second and third of these were more than 10% below the price. Now it is 302, 276, 279 and 319.
+Unicorns cost 350 instead of 320: in 3,000 battles they are worth 366, where it was 334 at the old distance.
 
 ## Measured prices
 
@@ -441,11 +442,11 @@ worth the same. The balance report measures how much gold the infantry is worth 
 
 | | Price | Both hands | Shields |
 |---|---|---|---|
-| Light infantry | 110 | 116 | 118 |
-| Skirmishers | 150 | 149 | 158 |
-| Heavy infantry | 315 | 313 | 296 |
+| Light infantry | 110 | 109 | 110 |
+| Skirmishers | 150 | 149 | 157 |
+| Heavy infantry | 300 | 302 | 276 |
 
-- A whole army, drawn from all nine types, is 0.7% better if its infantry has shields. These numbers come from 800
+- A whole army, drawn from all nine types, is 0.4% better if its infantry has shields. These numbers come from 800
   battles each. CI fails when it is more than 2%, or when troops with shields are worth 10% more or less than they cost.
 - In whole campaigns both are even. `peoples 400` lets Order and Chaos take turns in who has shields, because nobody can
   meet their own people. Whoever has them wins 179 games and loses 185, and 36 stay open. Before the last changes of
@@ -463,9 +464,9 @@ weapons, and then armies whose health and damage are higher by just what the str
 
 | Everybody has | Counts for the strength | An army that much better leads by | They lead by |
 |---|---|---|---|
-| +1 | 4.6% | 6.3% | 6.3% |
-| +2 | 9.1% | 9.4% | 9.3% |
-| +3 | 13.7% | 11.5% | 11.4% |
+| +1 | 4.6% | 6.0% | 6.0% |
+| +2 | 9.1% | 9.7% | 9.4% |
+| +3 | 13.7% | 11.7% | 11.6% |
 
 A lead is measured against that of an army that is 10% better, and grows ever more slowly, because a small edge wins most
 battles already. So only the last two columns can be compared. CI fails when they are more than 2% apart.

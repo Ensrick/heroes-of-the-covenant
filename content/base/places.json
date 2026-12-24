@@ -152,11 +152,11 @@
     "room": 4,
     "lootMinimum": 0,
     "lootMaximum": 0,
-    "guards": [{ "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 }],
+    "guards": [{ "unit": "base:bandit", "level": 2 }, { "unit": "base:bandit", "level": 2 }, { "unit": "base:goblin", "level": 2 }, { "unit": "base:outlaw-archer", "level": 2 }],
     "otherGuards": [
       [{ "unit": "base:ogre", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 }],
       [{ "unit": "base:ghost", "level": 1 }, { "unit": "base:skeleton", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }],
-      [{ "unit": "base:skeleton", "level": 1 }, { "unit": "base:skeleton", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }]
+      [{ "unit": "base:skeleton", "level": 2 }, { "unit": "base:skeleton", "level": 2 }, { "unit": "base:restless-dead", "level": 2 }]
     ],
     "garrison": [
       {

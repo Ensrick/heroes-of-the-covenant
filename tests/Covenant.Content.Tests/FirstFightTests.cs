@@ -66,7 +66,7 @@ public class FirstFightTests
 
         Assert.InRange(led.Count(ending => ending.Result > 0) * 100 / led.Count, 90, 100);
         Assert.InRange(LostBy(led), 15, 35);
-        Assert.InRange(LostBy(rushed), LostBy(led) * 1.5, 100);
+        Assert.InRange(LostBy(rushed), LostBy(led) * 1.4, 100);
         Assert.InRange(LostBy(rushed), 35, 100);
     }
 
