@@ -46,7 +46,7 @@ internal static class LearningText
             int? each = troops.Length == 1 || (troops.Length > 1 && Array.Exists(troops[0].Units, IsUsual)) ? troops[0].Learned : null;
             foreach ((int learned, UnitDef[] units) in troops)
             {
-                yield return learned != each ? $"{learned} for {EffectText.Listed([.. units.Select(unit => view.Content.Races[unit.Race!].Adjective).Distinct()])} troops"
+                yield return learned != each ? $"{learned} for {EffectText.Listed(RaceText.NamesOf(view.Content, units, troops.Where(other => other.Learned != learned).SelectMany(other => other.Units)))} troops"
                     : present.Length == 1 ? $"{learned} for your {units[0].Name}" : $"{learned} each";
             }
 
