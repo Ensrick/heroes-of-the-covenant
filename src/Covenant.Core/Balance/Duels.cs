@@ -57,12 +57,18 @@ public static class Duels
         return new DuelResult(wins, losses, battles - wins - losses, (int)(margin / battles), (int)(ticks / battles), casts);
     }
 
-    /// <summary>Healthy squads of level 1 who fight for nobody, so they resist only what their race does by nature.</summary>
+    /// <summary>
+    /// Healthy squads of level 1 who fight for nobody, so they resist only what their race does by nature. Whoever carries the
+    /// elements of a faith in them strikes with those of one that nobody here resists. Otherwise a report would find them too weak.
+    /// </summary>
     /// <param name="changesOf">What is different about each of them, see <see cref="GameContent.ChangesOf"/>.</param>
     public static List<SquadSetup> Setups(
         IReadOnlyList<UnitDef> units, IReadOnlyList<SpellDef>? spells = null, Func<UnitDef, IReadOnlyList<SquadChange>>? changesOf = null) =>
         [.. units.Select((unit, index) => new SquadSetup(
-            index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)], unit.Mana, unit.Mana > 0 ? spells : null, changesOf?.Invoke(unit), unit.Resistance))];
+            index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)], unit.Mana, unit.Mana > 0 ? spells : null, changesOf?.Invoke(unit), unit.Resistance, Magic: OfNoFaith(unit)))];
+
+    /// <summary>Every faith has two elements, or one of them twice.</summary>
+    private static Dictionary<string, int>? OfNoFaith(UnitDef unit) => unit.Gift is { Attack: > 0 } gift ? new() { [string.Empty] = 2 * gift.Attack } : null;
 
     private static int HealthShare(Battle battle, int side)
     {

@@ -317,8 +317,8 @@ and maps carry their own format versions.
 
 ### Added
 
-- The game remembers every hero whom you lose, with their level and skills, so that healers can bring them back in a later
-  build. That works for games that you play now, too, for everybody who falls from this build on.
+- The game remembers every hero whom you lose, with their level and skills, so that healers can bring them back. That
+  works for games that you play now, too, for everybody who falls from this build on.
 - Hamlets: fields with a mill, pastures, fishing huts, vineyards and mines around every start, under weak guards. Their
   flour, grapes and ore go to the closest settlement of whoever holds them, where a town counts for three times as much as
   a village. There they become food, drink, gold, armaments and crystal once the building for it stands. The panel of a
@@ -613,6 +613,26 @@ and maps carry their own format versions.
   map names the next step and leads to it, until the building stands. A saved game keeps the goal, and rivals do not
   know of it. A right-click on the line or another click on the card puts it away.
 - The news of a finished building say who can join now and what can be built from now on.
+- Healers, a building of the mages' guild that needs only the tower: 75 gold, 4 turns and 2 crystal per turn. Once a turn
+  they give an army at their place 30% of its health at once, for a tenth of what the wounds are worth. They also bring
+  back every hero whom you have lost, with their level and skills, for the price of a new one and 100 gold for each level
+  above the first. A lord comes back as a hero, whom you can promote if you have no lord. Whoever is healed or comes back
+  stays there until your next turn. After a battle the window says where to go with those who fell, the list at the left
+  says what is still missing to bring them back, and rivals use healers too.
+- For packs: a race can carry the elements of its faith in it, as `gift`. Its blows, throws and shots do a small share of
+  extra damage of each of them, like consecrated weapons, and the strength on the map counts it. A race can also learn
+  more slowly than others, as `learning`: its squads keep a smaller share of their experience, and what they miss goes
+  to nobody. Cards and the text about a faction say both, and the window after a battle names everybody who has learned
+  another amount than most. `covenant offers` has a column for each. The open set has no such race.
+- Everybody whom you meet has a name and a line, like "Wolf pack: strength 230" and what you see or hear of them: in a
+  lair, at a place that nobody owns, in a band, and in a lair that is empty now. A band is of the same kind as its lair,
+  also in saved games. Saves of today keep working. Whoever you can recruit, hire or free has a line, too.
+- When your turn begins, the list at the left and the message say which bands of creatures have come into sight. A click
+  leads there.
+- For packs: `themes.json` names those who live in lairs and march in bands, and `recruits.json` has lines for whoever
+  joins, also for single cultures, races and faiths. A theme can give one lair of a random world a name of its own.
+  `covenant words` lists everybody without words of their own. The words of the open set are plain ones.
+- With the largest text the explanation of whoever can be recruited has fewer lines, so that it fits beside the mouse.
 - Packs can say of a culture, an artifact, a spell or better things how often shots hit, how hard they hit, and how many
   somebody brings to a battle.
 - Four workshops in the guilds of a town make things better for the squads of an army that stands there. The Armourer

@@ -12,13 +12,14 @@ public sealed record Inhabitants(IReadOnlyList<SquadSpec> Squads, int Loot)
     /// guard as much more gold as they are worth more.
     /// </summary>
     /// <param name="distance">From the closest start, in movement points over open ground.</param>
+    /// <param name="among">Some of the groups of the place, if nobody else can come, see <see cref="PlaceDef.DrawGuards"/>.</param>
     /// <param name="others">Units who would have joined them by now, one squad after the other, if there is room. They are no more experienced than the rest.</param>
-    public static Inhabitants Draw(GameContent content, PlaceDef lair, int distance, int turn, Rng dice, IEnumerable<string>? others = null)
+    public static Inhabitants Draw(GameContent content, PlaceDef lair, int distance, int turn, Rng dice, IEnumerable<string>? others = null, IReadOnlyList<IReadOnlyList<SquadSpec>>? among = null)
     {
         WildRules rules = content.Rules.Wild;
         LevelRange levels = rules.Levels.Last(range => range.Distance <= distance);
         int later = turn / rules.TurnsPerLevel;
-        IReadOnlyList<SquadSpec> creatures = lair.DrawGuards(dice);
+        IReadOnlyList<SquadSpec> creatures = lair.DrawGuards(dice, among);
         SquadSpec[] squads = [.. creatures.Select(squad =>
             squad with { Level = Math.Min(squad.Level - 1 + dice.Between(levels.Lowest, levels.Highest) + later, Combat.MaximumLevel) })];
         squads = [.. squads, .. (others ?? []).Take(Math.Max(0, rules.RoomIn(lair) - squads.Length)).Select(unit => new SquadSpec(unit, squads.Min(squad => squad.Level)))];

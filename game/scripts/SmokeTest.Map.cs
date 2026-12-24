@@ -90,7 +90,8 @@ internal sealed partial class SmokeTest
         await MoveMouse(main.World.ToScreen(temple.Position, above: 28), by: Vector2.One, held: 0);
         Check(Pointer.Shape == Input.CursorShape.Cross && main.World.HoverNote is null, "the mouse over a guarded place means a fight, and has to rest there for more");
         await WaitUntil(() => main.World.HoverNote is not null);
-        Check(main.World.HoverNote is { } note && note.Title == $"Guards: strength {theirs}" && note.Detail == $"Your strength {ours}", $"the map compares both sides, not \"{main.World.HoverNote}\"");
+        string guards = Themes.Of(session.Content, temple)!.Name;
+        Check(main.World.HoverNote is { } note && note.Title == $"{guards}: strength {theirs}" && note.Detail == $"Your strength {ours}", $"the map compares both sides, not \"{main.World.HoverNote}\"");
         await Photograph("under-the-mouse");
         Check(main.World.HoverNote!.Expected.StartsWith("Your captains expect: a victory, ", StringComparison.Ordinal), $"and says what the captains expect, not \"{main.World.HoverNote.Expected}\"");
         await ClickOn(temple.Position, above: 28, MouseButton.Right);

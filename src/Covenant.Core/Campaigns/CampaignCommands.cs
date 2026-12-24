@@ -158,6 +158,19 @@ public sealed record ForgeKit(string Site, int Squad, Grip? Grip = null, GearKin
 /// <param name="Squad">Its id.</param>
 public sealed record ConsecrateKit(string Site, int Squad) : CampaignCommand;
 
+/// <summary>
+/// Pays the healers at a place of one's own to heal the army that stands there, once in a turn and on top of its rest. Whoever is
+/// healed stays there for the rest of the turn. See <see cref="CampaignView.HealingOfferAt"/>.
+/// </summary>
+public sealed record HealArmy(string Site) : CampaignCommand;
+
+/// <summary>
+/// Pays the healers at a place of one's own to bring back a champion who has fallen, with all that they have learned, but hardly
+/// alive. They join the army there, or form a new one, and stay for the rest of the turn. See <see cref="CampaignView.PriceOfReturn"/>.
+/// </summary>
+/// <param name="Hero">Id of the squad, one of <see cref="Player.Fallen"/>.</param>
+public sealed record BringBackHero(string Site, int Hero) : CampaignCommand;
+
 public sealed record EndTurn : CampaignCommand;
 
 public abstract record CampaignEvent;
@@ -181,7 +194,7 @@ public sealed record ArtifactTaken(int Player, string Artifact, int Squad) : Cam
 /// <param name="Defender">Player who was attacked, or <see cref="Player.Nobody"/>.</param>
 /// <param name="AttackerExperience">
 /// The share in the experience that each squad of the attacker had who was on the field, or 0 when none of them is left. Ordinary
-/// squads keep <see cref="CampaignView.ExperienceShareOf(int)"/> of it.
+/// squads keep <see cref="CampaignView.ExperienceShareOf(int, Squad)"/> of it.
 /// </param>
 /// <param name="Loot">Gold found by the attacker.</param>
 /// <param name="Left">What is left of every squad that fought, first of the attacker's. An army that got away is left too, but not guards who did.</param>
@@ -304,6 +317,14 @@ public sealed record KitImproved(int Player, string Site, int Squad, Kit Kit) : 
 /// <param name="Squad">Its id.</param>
 /// <param name="Kit">What it carries now.</param>
 public sealed record KitConsecrated(int Player, string Site, int Squad, Kit Kit) : CampaignEvent;
+
+/// <summary>Healers have healed an army.</summary>
+/// <param name="Squads">How many of its squads they have worked for.</param>
+public sealed record ArmyHealed(int Player, string Site, int Army, int Squads) : CampaignEvent;
+
+/// <summary>Healers have brought back a champion who had fallen.</summary>
+/// <param name="Army">The army they belong to now, which may be new.</param>
+public sealed record HeroReturned(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit, int Level) : CampaignEvent;
 
 /// <summary>A player has bought the artifact of a merchant. Unless a champion has taken it at once, it lies at the place.</summary>
 /// <param name="Site">The place where the merchant stayed, or null on the road.</param>

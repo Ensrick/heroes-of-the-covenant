@@ -2,6 +2,7 @@ using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Game;
 
@@ -10,7 +11,8 @@ internal static class LearningText
 {
     /// <summary>
     /// How much each of them has learned, and what is not obvious about it: how many shared it, and who had no part in it. A lord
-    /// learns faster than other champions, and the squads of a people of several races more slowly.
+    /// learns faster than other champions, the squads of a people of several races more slowly, and those of some races more slowly
+    /// than the others.
     /// </summary>
     /// <param name="ours">Those who fought for the player.</param>
     /// <returns>Nothing when nobody has learned anything.</returns>
@@ -30,19 +32,27 @@ internal static class LearningText
             + (lost == 0 ? string.Empty : lost == 1 ? " One squad is lost, and its share with it." : $" {lost} squads are lost, and their shares with them.")
             + (waited == 0 ? string.Empty : waited == 1 ? " One squad was not on the field and learns nothing." : $" {waited} squads were not on the field and learn nothing.");
 
-        // All of a kind learn the same, so nobody has to read a line for each of a hundred squads.
+        // All of a kind learn the same, so nobody has to read a line for each of a hundred squads. Whoever has learned as much as most
+        // of them has no name in it, and everybody who has learned another amount is named.
         IEnumerable<string> Amounts()
         {
             int? lord = view.State.Players[view.Viewer].Lord;
-            int[] others = [.. learners.Where(squad => squad.Id != lord).OrderBy(squad => IsChampion(squad)).Select(squad => battle.Learned[squad.Id]).Distinct()];
-            if (others.Length > 0)
+            ILookup<bool, Squad> others = learners.Where(squad => squad.Id != lord).ToLookup(squad => UnitOf(squad).Role == UnitRole.Champion);
+            (int Learned, UnitDef[] Units)[] troops =
+            [
+                .. others[false].GroupBy(squad => battle.Learned[squad.Id], UnitOf).Select(same => (same.Key, Units: same.ToArray()))
+                    .OrderByDescending(same => Array.Exists(same.Units, IsUsual)).ThenByDescending(same => same.Key),
+            ];
+            int? each = troops.Length == 1 || (troops.Length > 1 && Array.Exists(troops[0].Units, IsUsual)) ? troops[0].Learned : null;
+            foreach ((int learned, UnitDef[] units) in troops)
             {
-                yield return present.Length == 1 ? $"{others[0]} for your {NameOf(learners[0])}" : $"{others[0]} each";
+                yield return learned != each ? $"{learned} for {EffectText.Listed([.. units.Select(unit => view.Content.Races[unit.Race!].Adjective).Distinct()])} troops"
+                    : present.Length == 1 ? $"{learned} for your {units[0].Name}" : $"{learned} each";
             }
 
-            if (others.Length > 1)
+            foreach (int learned in others[true].Select(squad => battle.Learned[squad.Id]).Distinct().Where(amount => amount != each))
             {
-                yield return $"{others[1]} for champions";
+                yield return present.Length == 1 ? $"{learned} for your {UnitOf(learners[0]).Name}" : troops.Length == 0 ? $"{learned} each" : $"{learned} for champions";
             }
 
             if (Array.Find(learners, squad => squad.Id == lord) is { } leader)
@@ -51,9 +61,9 @@ internal static class LearningText
             }
         }
 
-        bool IsChampion(Squad squad) => view.Content.Units[squad.Unit].Role == UnitRole.Champion;
+        UnitDef UnitOf(Squad squad) => view.Content.Units[squad.Unit];
 
-        string NameOf(Squad squad) => view.Content.Units[squad.Unit].Name;
+        bool IsUsual(UnitDef unit) => view.Content.LearningOf(unit) == FixedMath.Whole;
     }
 
     /// <summary>The same for one squad, below everything else that its card says. Empty for those of others, and for the fallen.</summary>
