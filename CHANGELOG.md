@@ -565,3 +565,6 @@ and maps carry their own format versions.
   can have armour by nature, too, on top of what it wears. All of it holds for the whole race or for single types of
   troops. A race can also resist spells of single elements by nature, on top of what its faith and consecrated armour
   give. Cards and the text about a faction tell the player. The open set has no such race.
+- `covenant match` lets two peoples of your choice play whole games against each other, twice in every world with
+  swapped places, and reports how they do in short, middling and long games. `covenant match every` lets every faith
+  play once in every culture, saves and loads each game on the way, and fails when anything goes wrong.
