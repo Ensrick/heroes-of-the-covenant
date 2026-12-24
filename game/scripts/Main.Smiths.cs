@@ -5,7 +5,7 @@ using Godot;
 
 namespace Covenant.Game;
 
-// How the player has the smiths and the temple of a place equip the army that stands there. One click opens the window and another one
+// How the player has the workshops and the temple of a place equip the army that stands there. One click opens the window and another one
 // equips everybody. Nothing has to be put on, sorted or repaired afterwards.
 public partial class Main
 {
@@ -68,20 +68,20 @@ public partial class Main
     /// <param name="grip">See <see cref="CampaignView.SmithOfferFor"/>.</param>
     private IReadOnlyList<KitOffer> OffersOf(Site place, EquipBy by, Grip? grip = null) => by switch
     {
-        EquipBy.Smiths => _session.View.SmithOffersAt(place, grip),
+        EquipBy.Workshops => _session.View.SmithOffersAt(place, grip),
         EquipBy.Temple => _session.View.TempleOffersAt(place),
         _ => _session.View.EquipOffersAt(place, grip),
     };
 
     /// <summary>
-    /// Who works for the army when nobody has chosen, and whom the player can pay them for: smiths and temple together, or only one of them
+    /// Who works for the army when nobody has chosen, and whom the player can pay them for: workshops and temple together, or only one of them
     /// if the other is not there or if the gold is not enough for both.
     /// </summary>
     private (EquipBy By, IReadOnlyList<KitOffer> Paid) UsualAt(Site place)
     {
         PlayerView view = _session.View;
-        EquipBy all = (view.CraftAt(place) > 0 ? EquipBy.Smiths : 0) | (view.BlessingAt(place) > 0 ? EquipBy.Temple : 0);
-        foreach (EquipBy by in ((EquipBy[])[EquipBy.Both, EquipBy.Smiths, EquipBy.Temple]).Where(by => all.HasFlag(by)))
+        EquipBy all = (view.MadeAt(place) != GearKinds.None ? EquipBy.Workshops : 0) | (view.BlessingAt(place) > 0 ? EquipBy.Temple : 0);
+        foreach (EquipBy by in ((EquipBy[])[EquipBy.Both, EquipBy.Workshops, EquipBy.Temple]).Where(by => all.HasFlag(by)))
         {
             if (CampaignView.Affordable(OffersOf(place, by), view.State.Players[_session.HumanPlayer].Gold) is { Count: > 0 } paid)
             {
@@ -113,25 +113,25 @@ public partial class Main
         return null;
     }
 
-    /// <summary>Smiths, temple or both, for whoever does not want to pay for everything. Null where one of them can do nothing.</summary>
+    /// <summary>Workshops, temple or both, for whoever does not want to pay for everything. Null where one of them can do nothing.</summary>
     private HFlowContainer? WorkersFor(Site place, KitOffer[] offers, Grip? grip, EquipBy by)
     {
         return offers.Any(offer => _session.View.SmithOfferFor(offer.Squad, place, grip).Refusal is null) && offers.Any(offer => _session.View.TempleOfferFor(offer.Squad, place).Refusal is null)
-            ? RowOf("Equipped by:", ((EquipBy[])[EquipBy.Both, EquipBy.Smiths, EquipBy.Temple]).Select(who => Widgets.Toggle(NameOf(who), () => AskWhomToEquip(grip, who))), by == EquipBy.Both ? 0 : by == EquipBy.Smiths ? 1 : 2)
+            ? RowOf("Equipped by:", ((EquipBy[])[EquipBy.Both, EquipBy.Workshops, EquipBy.Temple]).Select(who => Widgets.Toggle(NameOf(who), () => AskWhomToEquip(grip, who))), by == EquipBy.Both ? 0 : by == EquipBy.Workshops ? 1 : 2)
             : null;
 
         static string NameOf(EquipBy who) => who switch
         {
-            EquipBy.Smiths => "Only smiths",
+            EquipBy.Workshops => "Only workshops",
             EquipBy.Temple => "Only the temple",
-            _ => "Smiths and temple",
+            _ => "Workshops and temple",
         };
     }
 
     /// <summary>Shields or both hands for whoever has that choice. Null if nobody here can change it now.</summary>
     private HFlowContainer? GripsFor(Site place, KitOffer[] offers, Grip? chosen, EquipBy by)
     {
-        if (!Array.Exists(offers, offer => Enum.GetValues<Grip>().Any(grip => _session.Content.Units[offer.Squad.Unit].Arms!.Hands && _session.View.SmithOfferFor(offer.Squad, place, grip).Refusal is null)))
+        if (!Array.Exists(offers, offer => Enum.GetValues<Grip>().Any(grip => _session.Content.Units[offer.Squad.Unit].Arms!.Hands && _session.View.SmithOfferFor(offer.Squad, place, grip).IsDrawn)))
         {
             return null;
         }
@@ -196,11 +196,11 @@ public partial class Main
         SeeWhatHappened(goesOn ? () => AskWhomToEquip(grip, by) : null);
     }
 
-    /// <summary>One line in the list at the left while an army stands where smiths or a temple could do something for it, for the gold that the player has.</summary>
+    /// <summary>One line in the list at the left while an army stands where workshops or a temple could do something for it, for the gold that the player has.</summary>
     private IEnumerable<TurnRow> Smiths()
     {
         PlayerView view = _session.View;
-        foreach (Site site in _session.HumanPlaces.Where(site => view.CraftAt(site) > 0 || view.BlessingAt(site) > 0))
+        foreach (Site site in _session.HumanPlaces.Where(site => view.MadeAt(site) != GearKinds.None || view.BlessingAt(site) > 0))
         {
             (EquipBy by, IReadOnlyList<KitOffer> paid) = UsualAt(site);
             int squads = paid.Count;
@@ -220,29 +220,30 @@ public partial class Main
     }
 
     /// <summary>
-    /// What to build for better weapons and armour, for whoever has no smith anywhere. It is the last of all goals, because an army
+    /// What to build for better weapons and armour, for whoever has no workshop anywhere. It is the last of all goals, because an army
     /// can do without. Whoever has a goal of their own knows already what to build.
     /// </summary>
     private IEnumerable<TurnRow> SmithsToCome()
     {
         PlayerView view = _session.View;
-        if (Goal is not null || _session.HumanPlaces.Any(site => view.CraftAt(site) > 0)
-            || _session.Content.Buildings.Values.Where(building => building is { Craft: > 0, After: null }).MinBy(building => (building.Tier, building.Price)) is not { } first
+        if (Goal is not null || _session.HumanPlaces.Any(site => view.MadeAt(site) != GearKinds.None)
 
-            // Where the largest buildings fit in, the smiths can become the best. But one that is under way comes first.
-            || _session.HumanPlaces.Where(site => view.BuildingsFor(site).Contains(first)).MaxBy(site => (IsUnderWay(site, first), view.PlaceOf(site).Ceiling)) is not { } town)
+            // Where the largest buildings fit in, the workshop can become the best. But one that is under way comes first.
+            || _session.HumanPlaces.Where(site => view.BuildingsFor(site).Any(IsWorkshop))
+                .MaxBy(site => (view.UnderWayAt(site).Any(IsWorkshop), view.PlaceOf(site).Ceiling)) is not { } town
+            || (view.UnderWayAt(town).FirstOrDefault(IsWorkshop) ?? BestWorkshopFor(town)) is not { } first)
         {
             yield break;
         }
 
-        // Smiths can need something else first, even if they extend no other building.
+        // A workshop can need something else first, even if it extends no other building.
         BuildingDef next = WayText.Next(view, town, first);
         string? left = ConstructionText.LeftOf(view, town, next);
 
         yield return new TurnRow(
             TurnRowKind.Goal,
             "Better weapons and armour",
-            $"Smiths make them for squads that stand at the same place.{(next == first ? string.Empty : $" The {next.Name} has to stand before the {first.Name}.")} The {next.Name} {(left is null ? $"costs {EffectText.Gold(next.Price)} gold and takes {ConstructionText.Turns(next.Turns)}" : $"is being built, {left}")}.\nA click opens the {_session.Content.Districts[next.District].Name} of {town.Name}.",
+            $"The {first.Name} makes them for squads that stand in the same town.{(next == first ? string.Empty : $" The {next.Name} has to stand before the {first.Name}.")} The {next.Name} {(left is null ? $"costs {EffectText.Gold(next.Price)} gold and takes {ConstructionText.Turns(next.Turns)}" : $"is being built, {left}")}.\nA click opens the {_session.Content.Districts[next.District].Name} of {town.Name}.",
             () =>
             {
                 OpenPlace(town);
@@ -254,27 +255,45 @@ public partial class Main
         };
     }
 
-    /// <summary>For the plate where an army has come to a place of the player. Empty if neither smiths nor a temple there can do anything for it.</summary>
+    private static bool IsWorkshop(BuildingDef building) => building.Crafts is not null;
+
+    /// <summary>The first workshop for whoever has none: the one that helps their largest army the most, with everything that it still needs.</summary>
+    private BuildingDef? BestWorkshopFor(Site town)
+    {
+        PlayerView view = _session.View;
+        Squad[] squads = [.. _session.HumanArmies.MaxBy(army => view.WorthLeftOf(army.Squads))?.Squads ?? []];
+
+        // Whatever is under way for one of them comes first, because the view plans nothing for that a second time.
+        return view.BuildingsFor(town).FirstOrDefault(building => IsWorkshop(building) && view.Content.NeededFor(building, town.Buildings).Any(step => IsUnderWay(town, step)))
+            ?? view.WorkshopPlansFor(town, squads).FirstOrDefault()?.Building
+            ?? view.BuildingsFor(town).Where(IsWorkshop).MinBy(building => (building.Tier, building.Price));
+    }
+
+    /// <summary>For the plate where an army has come to a place of the player. Empty if neither a workshop nor a temple there can do anything for it.</summary>
     private string AboutSmiths(Site place)
     {
         PlayerView view = _session.View;
-        (int craft, int blessing, int gold) = (view.CraftAt(place), view.BlessingAt(place), view.State.Players[_session.HumanPlayer].Gold);
+        (int blessing, int gold) = (view.BlessingAt(place), view.State.Players[_session.HumanPlayer].Gold);
         (EquipBy by, IReadOnlyList<KitOffer> paid) = UsualAt(place);
         string when = string.Empty;
         if (paid.Count == 0)
         {
-            // Whoever has marched too far today can come back to it. Smiths or a temple of whom they can pay nothing are not worth a word.
-            by = (IsForTomorrow(view.SmithOffersAt(place), view.StepPriceOf) ? EquipBy.Smiths : 0) | (IsForTomorrow(view.TempleOffersAt(place), view.BlessingPriceOf) ? EquipBy.Temple : 0);
+            // Whoever has marched too far today can come back to it. Workshops or a temple of whom they can pay nothing are not worth a word.
+            by = (IsForTomorrow(view.SmithOffersAt(place), CheapestStepOf) ? EquipBy.Workshops : 0) | (IsForTomorrow(view.TempleOffersAt(place), view.BlessingPriceOf) ? EquipBy.Temple : 0);
             when = " next turn";
         }
 
+        (string Name, int Steps)[] workshops = SmithText.WorkshopsAt(view, place);
         return by switch
         {
-            EquipBy.Smiths => $"Smiths can equip your army{when}, up to +{craft}",
+            EquipBy.Workshops => workshops is [{ } only] ? $"The {only.Name} can equip your army{when}, up to +{only.Steps}" : $"{workshops.Length} workshops can equip your army{when}",
             EquipBy.Temple => $"The temple can consecrate weapons{when}, up to +{blessing}",
-            EquipBy.Both => $"Smiths and temple can equip your army{when}",
+            EquipBy.Both => $"Workshops and temple can equip your army{when}",
             _ => string.Empty,
         };
+
+        int CheapestStepOf(Squad squad) => Kit.Kinds.Where(kind => view.CraftAt(place, kind) > (squad.Kit?.StepsOf(kind) ?? 0) && GameContent.Uses(view.Content.Units[squad.Unit], kind))
+            .Select(kind => view.StepPriceOf(squad, kind)).DefaultIfEmpty(int.MaxValue).Min();
 
         bool IsForTomorrow(IReadOnlyList<KitOffer> offers, Func<Squad, int> priceOf) => offers.Any(offer => offer.Refusal == "refusal.too-tired" && priceOf(offer.Squad) <= gold);
     }

@@ -30,9 +30,8 @@ internal static class KitChecks
         return
         [
             .. ContentChecks.InRange("rules", "equipment.best", rules.Best, 0, MostSteps),
-            .. ContentChecks.InRange("rules", "equipment.stepPrice", rules.StepPrice, 1, FixedMath.Whole),
             .. rules.Blessing is { } blessing ? CheckBlessing(blessing) : [],
-            .. rules.Best > 0 && rules.EveryStep is null ? (string[])["rules: equipment.best needs 'steps' that say what is better."] : [],
+            .. rules.Best > 0 && (rules.Steps is null || rules.Steps == new GearSteps()) ? (string[])["rules: equipment.best needs 'steps' that say what is better."] : [],
             .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.tier", sets.Tier, 1, PlaceDef.HighestTier)),
             .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.odds", sets.Odds, 0, FixedMath.Whole)),
             .. all.SelectMany(sets => ContentChecks.InRange("rules", "equipment.sets.least", sets.Least, 1, sets.Most)),

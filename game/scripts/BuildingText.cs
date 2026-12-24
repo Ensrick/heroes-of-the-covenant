@@ -33,15 +33,22 @@ internal static class BuildingText
             (spells.Length > 0 && isNews, Capital($"{fresh}spells: {Few(spells)}")),
             (building.Pays, Pay(campaign, town, building, isBuilt)),
             (building.Training > 0 && (isNews || !isForVillages), $"+{Levels(building.Training)} for {(isForVillages ? "recruits" : "these recruits")}{where}"),
-            (building.Craft > 0, $"Equips armies, up to +{CraftWith(campaign, building)}"),
+            (building.Crafts is not null, string.Join('\n', MadeWith(campaign, building).Select(made => $"Better {made.What} here, up to +{made.Steps}"))),
             (building.Blessing > 0, $"Consecrates weapons, up to +{BlessingText.StepsWith(campaign, building)}"),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
             (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
+            (building.Fame > 0 && isNews, $"{building.Fame} more fame"),
             (!isNews, $"You {(campaign.StandsElsewhere(town, building) ? "have" : "get")} its {known} already"),
             (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)} per turn"),
         ];
         string[] lines = [.. effects.Where(effect => effect.IsPresent).Select(effect => effect.Text)];
-        if (Array.Exists(effects[1..], effect => effect.IsPresent))
+        if (Array.Exists(effects[1..], effect => effect.IsPresent) && building.Fame == 0)
+        {
+            return lines;
+        }
+
+        // Fame alone is no reason to build a larger hall, so its card also says what it opens.
+        if (!campaign.Content.Buildings.Values.Any(WaitsForIt))
         {
             return lines;
         }
@@ -90,10 +97,11 @@ internal static class BuildingText
             (building.Pays, $"+{EffectText.Amounts(building.IncomePerWorker, building.YieldsPerWorker)} per turn from everyone who works in this district"),
             (building.Pays && IsFirst(campaign, town, building), $"Work for up to {campaign.PlaceOf(town).Workplaces} followers"),
             (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher{where}"),
-            (building.Craft > 0, $"Its smiths equip squads that stand here, up to +{CraftWith(campaign, building)}{(campaign.Content.Rules.Equipment.EveryStep is { } step ? $". Every + is {EffectText.Describe(step)}" : string.Empty)}"),
+            (building.Crafts is not null, string.Join('\n', Kit.Kinds.Where(kind => StepsWith(campaign, building, kind) > 0).Select(kind => AboutCraft(campaign, building, kind)))),
             (building.Blessing > 0, BlessingText.About(campaign, campaign.State.Players[town.Owner].Faction, building)),
             (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
+            (building.Fame > 0, $"{building.Fame} more fame. Every {campaign.Content.Rules.Followers.Fame} points bring you a new follower each turn"),
             (known.Length > 0, campaign.StandsElsewhere(town, building) ? $"You have its {known} already, because another town of yours has one" : $"You get its {known} already, because another town of yours is building one"),
             (building.Needs != default && !isWaiting, $"-{EffectText.Amounts(0, building.Needs)} per turn"),
             (change != 0, $"If it stood already, you would have {Math.Abs(change)} gold {(change > 0 ? "more" : "less")} per turn"),
@@ -168,12 +176,34 @@ internal static class BuildingText
             (isForVillages && building.Training > 0, "training"),
             (SpellsOf(campaign, town, building).Length > 0, "spells"),
             (building.Mana > 0, "mana"),
+            (building.Fame > 0, "fame"),
         ];
         return EffectText.Listed([.. all.Where(entry => entry.IsPresent).Select(entry => entry.Name)]);
     }
 
-    /// <summary>How good weapons and armour are made with it, together with everything that has to stand before it.</summary>
-    private static int CraftWith(PlayerView campaign, BuildingDef building) => Math.Min(campaign.Content.Rules.Equipment.Best, campaign.Content.NeededFor(building, []).Sum(part => part.Craft));
+    /// <summary>How good things of one kind are made with a building that makes them, together with everything that has to stand before it. 0 if it makes none.</summary>
+    private static int StepsWith(PlayerView campaign, BuildingDef building, GearKind kind) => building.Crafts is not { } crafts || crafts.Of(kind) == 0 ? 0
+        : Math.Min(campaign.Content.Rules.Equipment.Best, campaign.Content.NeededFor(building, []).Sum(part => part.Crafts?.Of(kind) ?? 0));
+
+    /// <summary>What a building makes better, and how good. Whatever is as good as something else stands beside it.</summary>
+    private static IEnumerable<(string What, int Steps)> MadeWith(PlayerView campaign, BuildingDef building) => Kit.Kinds
+        .Select(kind => (Kind: kind, Steps: StepsWith(campaign, building, kind))).Where(made => made.Steps > 0)
+        .GroupBy(made => made.Steps).Select(made => (EffectText.Listed([.. made.Select(entry => WhatOf(entry.Kind))]), made.Key));
+
+    private static string WhatOf(GearKind kind) => kind == GearKind.Bow ? "aim and range" : KitText.NameOf(kind);
+
+    /// <summary>What a workshop does for whom, with what every step of it is good for.</summary>
+    private static string AboutCraft(PlayerView campaign, BuildingDef building, GearKind kind)
+    {
+        string every = campaign.Content.Rules.Equipment.Steps?.Of(kind) is { } step ? $". Every + is {EffectText.Describe(step.Change)}" : string.Empty;
+        string whom = kind switch
+        {
+            GearKind.Weapon => "For whoever fights hand to hand, archers with the weapon at their side too",
+            GearKind.Armour => "For all your troops",
+            _ => "For whoever shoots or throws",
+        };
+        return $"Squads that stand here get better {WhatOf(kind)}, up to +{StepsWith(campaign, building, kind)}{every}\n{whom}";
+    }
 
     private static bool IsFirst(PlayerView campaign, Site town, BuildingDef building) =>
         campaign.Content.BeginsDistrict(building, town.Buildings);

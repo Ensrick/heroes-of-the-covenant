@@ -7,7 +7,7 @@ namespace Covenant.Cli;
 
 /// <summary>
 /// Whether it is as good to carry shields as to fight with both hands, which are the numbers of the unit files, and whether better
-/// weapons and armour are worth in battle what they count for the strength of an army.
+/// things of each kind are worth in battle what they count for the strength of an army.
 /// </summary>
 internal static class KitReport
 {
@@ -50,17 +50,28 @@ internal static class KitReport
         }
     }
 
-    /// <summary>How strong whole armies are whose weapons and armour are all better made, and how much stronger the game takes them for.</summary>
+    /// <summary>How strong whole armies are whose things of one kind, or of all of them, are better made, and how much stronger the game takes them for.</summary>
     /// <param name="troops">The conventional types as they are in the unit files.</param>
     /// <param name="edge">See <see cref="Appraiser.EdgeOfTenPercent"/>.</param>
     public static void PrintCraft(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
     {
         const int Tolerance = 200;
+
+        // An army that is much better wins nearly everything, so beyond this its lead says hardly any more how much better it is.
+        const int MostToCompare = 1000;
         GameContent plain = WithoutCustoms(content);
         FactionDef people = PeopleWith(content, Grip.BothHands);
+        (string Name, Kit Kit)[] kits =
+        [
+            .. from kind in Kit.Kinds
+               where content.Rules.Equipment.Steps?.Of(kind) is not null
+               from steps in Enumerable.Range(1, content.Rules.Equipment.Best)
+               select ($"{kind.ToString().ToLowerInvariant()} +{steps}", new Kit(0).With(kind, steps)),
+            .. Enumerable.Range(1, content.Rules.Equipment.Best).Select(steps => ($"all of it +{steps}", new Kit(steps))),
+        ];
 
         // Everybody in the same army costs about as much, so the usual gain of a type is that of the army.
-        int[] counted = [.. Enumerable.Range(1, content.Rules.Equipment.Best).Select(craft => (int)troops.Average(type => Combat.GainFrom(type, SquadChange.Sum(content.CraftOf(new Kit(craft))))))];
+        int[] counted = [.. kits.Select(kit => (int)troops.Average(type => GearWorth.GainFrom(content.Rules, type, SquadChange.Sum(content.CraftOf(type, kit.Kit)))))];
         int[] leads = new int[counted.Length];
         int[] expected = new int[counted.Length];
         Parallel.For(0, 2 * counted.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
@@ -68,21 +79,21 @@ internal static class KitReport
             int step = row / 2;
             if (row % 2 == 0)
             {
-                leads[step] = Appraiser.LeadOf(plain, people, troops, Battles, edge, seed: 1, new Kit(step + 1));
+                leads[step] = Appraiser.LeadOf(plain, people, troops, Battles, edge, seed: 1, kits[step].Kit);
             }
             else
             {
                 expected[step] = Appraiser.LeadOfBetter(content.Rules, troops, counted[step], Battles, edge, seed: 1);
             }
         });
-        Console.WriteLine($"Better weapons and armour for a whole army, from {Battles} battles each. They should lead by as much as an army whose figures are all better by what the strength counts for them.");
+        Console.WriteLine($"Better things for a whole army of all types, from {Battles} battles each. They should lead by as much as an army whose figures are all better by what the strength counts for them. Above {MostToCompare / 100}% a lead hardly grows any more.");
         Console.WriteLine($"{"everybody has",-15}{"leads by",10}{"counts for",12}{"which leads by",16}");
         for (int step = 0; step < leads.Length; step++)
         {
-            Console.WriteLine($"{$"+{step + 1}",-15}{leads[step] / 100m,9:F1}%{counted[step] / 100m,11:F1}%{expected[step] / 100m,15:F1}%");
-            if (Math.Abs(leads[step] - expected[step]) > Tolerance)
+            Console.WriteLine($"{kits[step].Name,-15}{leads[step] / 100m,9:F1}%{counted[step] / 100m,11:F1}%{expected[step] / 100m,15:F1}%");
+            if (Math.Abs(leads[step] - expected[step]) > Tolerance && Math.Min(leads[step], expected[step]) <= MostToCompare)
             {
-                problems.Add($"Weapons and armour of +{step + 1} count for {counted[step] / 100m:F1}% more strength. An army that much better leads by {expected[step] / 100m:F1}%, but they lead by {leads[step] / 100m:F1}%.");
+                problems.Add($"Better things ({kits[step].Name}) count for {counted[step] / 100m:F1}% more strength. An army that much better leads by {expected[step] / 100m:F1}%, but they lead by {leads[step] / 100m:F1}%.");
             }
         }
     }

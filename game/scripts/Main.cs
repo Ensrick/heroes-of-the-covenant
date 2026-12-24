@@ -575,6 +575,12 @@ public partial class Main : Node
         _topBar.Show();
         ShowWorld();
         GoOn();
+
+        // An older game has got something that it did not have when it was saved.
+        if (SmithText.TellMoved(session.View, session.Truth.CaughtUp) is { Length: > 0 } moved)
+        {
+            Say(moved);
+        }
     }
 
     /// <summary>Leads to whatever comes next: the end, a battle, the moves of the others, or the player's turn.</summary>
@@ -2811,7 +2817,8 @@ public partial class Main : Node
         "refusal.cannot-use-set" => "They would not be better off with these.",
         "refusal.nobody-better-off" => "Nobody in your army here would be better off with that.",
         "refusal.no-army-here" => "You need an army at this place.",
-        "refusal.no-smith" => "No smith works here.",
+        "refusal.no-smith" => "Nobody here makes that.",
+        "refusal.not-for-them" => "Nothing that is made here is for them.",
         "refusal.no-temple" => "No temple here consecrates anything.",
         "refusal.takes-no-gear" => "They keep the weapons and armour that they have.",
         "refusal.has-new-set" => "They put on something as good when the turn ends.",

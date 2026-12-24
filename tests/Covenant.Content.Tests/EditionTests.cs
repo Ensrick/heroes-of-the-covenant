@@ -16,6 +16,9 @@ public sealed class EditionTests : IDisposable
     private const string Coursers = "base:coursers";
     private const string Range = "base:range";
     private const string Library = "base:library";
+    private const string Smithy = "base:smithy";
+    private const string Forges = "base:weaponsmiths";
+    private const string GreatForge = "base:armourers";
 
     private static readonly GameContent Content = OpenSet;
 
@@ -59,6 +62,100 @@ public sealed class EditionTests : IDisposable
 
         Assert.Empty(state.Sites[1].UnderWay);
         Assert.Equal(6, state.Sites[1].Buildings.Count);
+    }
+
+    /// <summary>
+    /// Smiths work for the guilds since the second edition. Whatever stands and whatever is under way stays that, with everything that
+    /// it needs first, and nobody pays anything. What they make for the realm stays with the forges, so the only new thing is what
+    /// workshops cost every turn.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_game_from_before_the_workshops_gets_them_where_its_smiths_are(bool isOlderThanHalls)
+    {
+        Campaign campaign = Before();
+        (Site capital, Site town, Site away) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
+        capital.Buildings.AddRange([Smithy, Forges]);
+        away.Buildings.Add(Smithy);
+        campaign.State.Players[0].Knowledge.Sites.Single(seen => seen.Site.Id == away.Id).Site.Buildings.Add(Smithy);
+        capital.UnderWay.Add(new Construction(GreatForge, 1, 9, 150));
+        town.UnderWay.Add(new Construction(Smithy, 1, 4, 75));
+        campaign.State.Players[0].Goal = new BuildingGoal(town.Id, Forges);
+        (int gold, int income) = (campaign.State.Players[0].Gold, campaign.NetIncomeOf(0));
+
+        Campaign loaded = Open(OldFileOf(campaign, isOlderThanHalls ? null : 1));
+        CampaignState state = loaded.State;
+        Assert.Equal((CampaignState.NewestEdition, gold), (state.Edition, state.Players[0].Gold));
+        string[] stands = [Hall, "base:warriors-hall-2", "base:warriors-hall-3", Smithy, "base:weaponsmith", "base:armourer", Forges, "base:weaponsmith-2", "base:armourer-2"];
+        Assert.Equal(stands.Order(StringComparer.Ordinal), state.Sites[0].Buildings.Except(["base:barracks", Lodge, Range]).Order(StringComparer.Ordinal));
+        Assert.Equal([(GreatForge, 1, 9, 150), ("base:weaponsmith-3", 1, 9, 0), ("base:armourer-3", 1, 9, 0)], state.Sites[0].UnderWay.Select(work => (work.Building, work.Begun, work.Stands, work.Paid)));
+        Assert.Equal([(Smithy, 75), ("base:weaponsmith", 0), ("base:armourer", 0)], state.Sites[1].UnderWay.Select(work => (work.Building, work.Paid)));
+        Assert.Contains("base:warriors-hall-2", state.Sites[1].Buildings);
+        Assert.Equal((2, 2, 0, 0), (loaded.CraftAt(state.Sites[0], GearKind.Weapon), loaded.CraftAt(state.Sites[0], GearKind.Armour), loaded.CraftAt(state.Sites[0], GearKind.Bow), loaded.CraftAt(state.Sites[0], GearKind.Arrows)));
+        Assert.Equal(new BuildingGoal("riverside", Forges), state.Players[0].Goal);
+
+        // Rivals get the same, and whoever has seen their town remembers it with everything.
+        string[] theirs = ["base:weaponsmith", "base:armourer", "base:warriors-hall-2"];
+        Assert.Empty(theirs.Except(state.Sites[2].Buildings));
+        Assert.Empty(theirs.Except(state.Players[0].Knowledge.Sites.Single(seen => seen.Site.Id == "away").Site.Buildings));
+
+        // Everything on the way to a building stands before it, as in every town.
+        Assert.All(state.Sites, site => Assert.All(site.Buildings.Index(), building => Assert.Empty(Content.LacksOf(Content.Buildings[building.Item], site.Buildings[..building.Index]))));
+
+        // Only the four workshops that stand cost anything, two armaments each.
+        string[] all = [.. state.Sites[0].Buildings];
+        Assert.Equal(new Goods(Armaments: 4 * 2), Goods.Sum(all.Select(building => Content.Buildings[building].Needs)));
+        Assert.True(loaded.NetIncomeOf(0) < income);
+        state.Sites[0].Buildings.RemoveAll(building => Content.Buildings[building].Crafts is not null);
+        Assert.Equal(income, loaded.NetIncomeOf(0));
+        state.Sites[0].Buildings.Clear();
+        state.Sites[0].Buildings.AddRange(all);
+
+        // Somebody can tell the player, and no file keeps it.
+        Assert.Equal(
+            ["capital base:weaponsmith False", "capital base:armourer False", "capital base:weaponsmith-2 False", "capital base:armourer-2 False", "capital base:weaponsmith-3 True", "capital base:armourer-3 True",
+                "riverside base:weaponsmith True", "riverside base:armourer True"],
+            loaded.CaughtUp.Where(moved => moved.Owner == 0).Select(moved => $"{moved.Site} {moved.Building} {moved.IsUnderWay}"));
+        Campaign again = Open(Save(loaded));
+        Assert.Empty(again.CaughtUp);
+        for (int turn = 0; turn < 6; turn++)
+        {
+            Assert.Equal(loaded.State.Hash(), again.State.Hash());
+            CampaignTests.PlayRound(loaded);
+            CampaignTests.PlayRound(again);
+        }
+    }
+
+    /// <summary>
+    /// A village has no guilds. What its smiths could do is not lost: the largest town of its owner has it, if that has no smiths of its
+    /// own, and only once for all villages together. Whoever has no town loses it.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false, "base:weaponsmith base:armourer")]
+    [InlineData(true, true, "")]
+    [InlineData(false, false, "")]
+    public void Smiths_of_a_village_move_to_the_largest_town(bool hasTown, bool hasSmiths, string expected)
+    {
+        Campaign campaign = Before();
+        (Site capital, Site town, Site away) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
+        away.Owner = 0;
+        foreach (Site village in new[] { town, away })
+        {
+            (village.Place, village.Guards) = ("base:village", []);
+            village.Buildings.Clear();
+            village.Buildings.Add(Smithy);
+        }
+
+        capital.Owner = hasTown ? 0 : 1;
+        capital.Buildings.AddRange(hasSmiths ? [Hall, "base:warriors-hall-2", "base:warriors-hall-3", Smithy, "base:weaponsmith", "base:armourer", Forges] : [Hall]);
+        campaign.State.Players[0].Knowledge.Sites.Clear();
+        Campaign loaded = Open(OldFileOf(campaign, edition: 1));
+        Assert.Equal([Smithy], loaded.State.Sites[1].Buildings);
+        Assert.Equal([Smithy], loaded.State.Sites[2].Buildings);
+        Assert.Equal(expected, string.Join(' ', loaded.CaughtUp.Where(moved => !moved.Building.EndsWith("-2", StringComparison.Ordinal)).Select(moved => moved.Building)));
+        Assert.All(loaded.CaughtUp, moved => Assert.Equal("capital", moved.Site));
+        Assert.Equal(expected.Length > 0, loaded.State.Sites[0].Buildings.Contains("base:warriors-hall-2") && !hasSmiths);
     }
 
     /// <summary>
@@ -159,12 +256,18 @@ public sealed class EditionTests : IDisposable
         return campaign;
     }
 
-    /// <summary>What a game of today looks like in a file of a build that knew nothing of editions.</summary>
-    private string OldFileOf(Campaign campaign)
+    /// <summary>What a game of today looks like in a file of an older build.</summary>
+    /// <param name="edition">The edition of its content, or null for one that knew nothing of editions.</param>
+    private string OldFileOf(Campaign campaign, int? edition = null)
     {
         string file = Save(campaign);
         JsonNode save = JsonNode.Parse(File.ReadAllText(file))!;
         Assert.True(save["state"]!.AsObject().Remove("edition"));
+        if (edition is { } number)
+        {
+            save["state"]!["edition"] = number;
+        }
+
         File.WriteAllText(file, save.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         return file;
     }

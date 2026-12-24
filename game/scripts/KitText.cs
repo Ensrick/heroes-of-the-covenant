@@ -17,7 +17,7 @@ internal static class KitText
 
     /// <summary>
     /// One line about a squad that has a choice, or whose weapons and armour are better than usual, like
-    /// "Carries: axes and shields, finely made +2 (+10% damage, +30 armour, -15% damage of blows)".
+    /// "Carries: axes and shields, finely made +2 (+15% damage of blows, +40 armour)".
     /// </summary>
     /// <param name="owner">Whom it fights for, or null for nobody.</param>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
@@ -28,12 +28,33 @@ internal static class KitText
     {
         string change = Joined(EffectText.Describe(SquadChange.Sum(content.KitChangesOf(unit, owner, kit))), BlessingText.Describe(content, owner, kit?.Blessing ?? 0));
         string things = NameOf(content, unit, owner, kit) is { Length: > 0 } names ? names : kit is null ? "plain weapons and armour" : "weapons and armour";
-        return $"{things}{HowMade(kit)}{(change.Length > 0 ? $" ({change})" : string.Empty)}";
+        return $"{things}{HowMade(unit, kit)}{(change.Length > 0 ? $" ({change})" : string.Empty)}";
     }
 
-    /// <summary>What is better than usual about somebody's things, for after their name, like ", well made +1, consecrated +2". Empty if nothing is.</summary>
-    public static string HowMade(Kit? kit) =>
-        (kit is { Craft: > 0 } ? $", {Made(kit.Craft)} +{kit.Craft}" : string.Empty) + (kit is { Blessing: > 0 } ? $", {BlessingText.NameOf(kit.Blessing)}" : string.Empty);
+    /// <summary>
+    /// What is better than usual about somebody's things, for after their name, like ", well made +1, consecrated +2". If some of it is
+    /// better made than the rest, it says so of each kind, like ", weapons +2, armour +1". Empty if nothing is.
+    /// </summary>
+    public static string HowMade(UnitDef unit, Kit? kit)
+    {
+        int[] steps = kit is null ? [] : [.. Kit.Kinds.Where(kind => GameContent.Uses(unit, kind)).Select(kit.StepsOf).Distinct()];
+        string made = steps is [var all] ? all > 0 ? $"{Made(all)} +{all}" : string.Empty : StepsOf(unit, kit, GearKinds.All);
+        return (made.Length > 0 ? $", {made}" : string.Empty) + (kit is { Blessing: > 0 } ? $", {BlessingText.NameOf(kit.Blessing)}" : string.Empty);
+    }
+
+    /// <summary>How much better things of some kinds are than usual, like "weapons +2, armour +1". Without a word about plain ones and about what nobody uses there.</summary>
+    public static string StepsOf(UnitDef unit, Kit? kit, GearKinds kinds) =>
+        kit is null ? string.Empty
+            : Joined([.. Kit.Kinds.Where(kind => kinds.Include(kind) && GameContent.Uses(unit, kind) && kit.StepsOf(kind) > 0).Select(kind => $"{NameOf(kind)} +{kit.StepsOf(kind)}")]);
+
+    /// <summary>What a workshop makes better, in a word that fits bows, crossbows and javelins alike.</summary>
+    public static string NameOf(GearKind kind) => kind switch
+    {
+        GearKind.Weapon => "weapons",
+        GearKind.Armour => "armour",
+        GearKind.Bow => "aim",
+        _ => "shots",
+    };
 
     /// <summary>What a squad with a choice carries, like "spears and shields". Empty for others: one sees what they have, and it never changes.</summary>
     public static string NameOf(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit = null)

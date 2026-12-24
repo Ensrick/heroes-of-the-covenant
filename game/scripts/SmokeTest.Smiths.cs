@@ -14,7 +14,7 @@ internal sealed partial class SmokeTest
     ];
 
     /// <summary>
-    /// The smiths of a town equip the largest army with two clicks. Whoever wants to can choose single squads and how the
+    /// The workshops of a town equip the largest army with two clicks. Whoever wants to can choose single squads and how the
     /// infantry fights, and everybody can see what it costs, what it is good for, and why somebody gets nothing.
     /// </summary>
     /// <param name="pictures">What the names of the pictures begin with.</param>
@@ -27,19 +27,28 @@ internal sealed partial class SmokeTest
         Army army = session.HumanArmies.Single();
         Player player = session.Truth.State.Players[session.HumanPlayer];
         const string ToBuild = "Better weapons and armour";
+        const string Hall = "Warriors' guildhall II";
 
-        // Without a smith there is no button for them, and the list knows what to build.
+        // Without a workshop there is no button for it, and the list knows what to build. The army has heavy infantry, so it wants
+        // better weapons for them, and before that a larger hall.
         Arrange(session, () => (player.Gold, army.Position) = (5000, StepsFrom(session.Truth, capital.Position).First()));
         await LookAt(capital);
-        Check(!ButtonsNamed("Equip").Any() && !SmithRows().Any() && main.TurnList.Rows[^1].Text == ToBuild && main.TurnList.Rows[^1].Detail == "Build: Smithy",
-            $"the last goal in the list is a smithy: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Detail}"))}\"");
+        Check(!ButtonsNamed("Equip").Any() && !SmithRows().Any() && main.TurnList.Rows[^1].Text == ToBuild && main.TurnList.Rows[^1].Detail == $"Build: {Hall}",
+            $"the last goal in the list is the hall that a workshop needs: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Detail}"))}\"");
         main.TurnList.Rows[^1].Pressed!();
         await NextFrames();
-        Check(main.TownScreen.Town == capital && ButtonNamed("Smithy") is { Disabled: false }, "a click opens the town where the smithy can be built");
+        Check(main.TownScreen.Town == capital && ButtonNamed(Hall) is { Disabled: false }, "a click opens the town where the hall can be built");
         await Photograph(pictures + "smiths-to-build");
-        await Choose("Smithy");
+        await Choose(Hall);
         await Press(Key.Escape);
-        Check(main.TurnList.Rows.Single(row => row.Text == ToBuild).Detail == "Smithy: 3 turns left", $"the list knows that it is under way, not only \"{main.TurnList.Rows[^1].Detail}\"");
+        Check(main.TurnList.Rows.Single(row => row.Text == ToBuild).Detail == $"{Hall}: 6 turns left", $"the list knows that it is under way, not only \"{main.TurnList.Rows[^1].Detail}\"");
+        LetItStand(session, capital);
+        await LookAt(capital);
+        Check(main.TurnList.Rows.Single(row => row.Text == ToBuild).Detail == "Build: Weaponsmith", $"after the hall comes the workshop, not \"{main.TurnList.Rows[^1].Detail}\"");
+        main.TurnList.Rows.Single(row => row.Text == ToBuild).Pressed!();
+        await NextFrames();
+        await Choose("Weaponsmith");
+        await Press(Key.Escape);
         LetItStand(session, capital);
         await Choose("Enter town");
         Check(ButtonNamed("Equip") is { Disabled: true } locked && locked.TooltipText.StartsWith("Bring an army here to equip it.", StringComparison.Ordinal), "with it comes the button, which says what is missing");
@@ -47,16 +56,17 @@ internal sealed partial class SmokeTest
         await Press(Key.Escape);
         Check(!main.TurnList.Rows.Any(row => row.Text == ToBuild), "and the list has done its work");
 
-        // An army comes home and hears of it on the plate over the town.
+        // An army comes home and hears of it on the plate over the town. By now there is a workshop for everything.
         Arrange(session, () =>
         {
+            capital.Buildings.AddRange(["base:armourer", "base:thieves-hall-2", "base:bowyer", "base:fletcher"]);
             army.Squads.RemoveRange(1, army.Squads.Count - 1);
             army.Squads.AddRange(ManySquads.Select((unit, number) => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1 + (number % 3))));
         });
         await LookAt(capital.Position);
         await SendTo(capital.Position);
         await WaitUntil(() => !main.World.IsMarching);
-        Check(main.World.Answer is { } arrived && arrived.Detail.Contains("Smiths can equip your army, up to +1", StringComparison.Ordinal), $"the map says what the smiths can do, not \"{main.World.Answer}\"");
+        Check(main.World.Answer is { } arrived && arrived.Detail.Contains("4 workshops can equip your army", StringComparison.Ordinal), $"the map says what the workshops can do, not \"{main.World.Answer}\"");
 
         // It only stays for a while, so this does not wait until the captains have looked at everything around.
         await NextFrames();
@@ -72,34 +82,37 @@ internal sealed partial class SmokeTest
         KitOffer[] offers = Offers();
         int price = offers.Sum(offer => offer.Price);
         string all = $"Equip all 10 squads: {EffectText.Gold(price)} gold";
-        Check(offers.Length == 10 && WordsInDialog().First() == $"Equip: {capital.Name}" && OnScreen(all) && ButtonNamed("Archer, level 2").Text.Contains($"+0 to +1: {Offer("base:archer").Price} gold", StringComparison.Ordinal),
+        Check(offers.Length == 10 && WordsInDialog().First() == $"Equip: {capital.Name}" && OnScreen(all) && ButtonNamed("Archer, level 2").Text.Contains($"everything +1: {Offer("base:archer").Price} gold", StringComparison.Ordinal),
             $"the window has a price for everybody and for all together, not \"{string.Join(" | ", Find<Button>(main.Dialog.Panel).Select(button => button.Text))}\"");
         Check(!Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith(NameOf("base:lion"), StringComparison.Ordinal)), "nobody shows who takes no weapons");
         await Photograph(pictures + "smiths");
         await Click(CenterOf(ButtonNamed(all)));
-        Check(!main.Dialog.Visible && player.Gold == 5000 - 75 - price && army.Squads.Count(squad => squad.Kit?.Craft == 1) == 10 && Offers().Length == 0 && main.Message == "10 squads have well made weapons and armour now, +1.",
+        Check(!main.Dialog.Visible && player.Gold == 5000 - 100 - 75 - price && army.Squads.Count(squad => squad.Kit?.Craft == 1) == 10 && Offers().Length == 0 && main.Message == "10 squads have well made weapons and armour now, +1.",
             $"two clicks equip an army for {price} gold: \"{main.Message}\", {player.Gold} gold left");
         Check(!SmithRows().Any(), "afterwards the list does not lead there any more");
         await Photograph(pictures + "smiths-done");
         await ClickEquip();
-        Check(ButtonNamed("Archer, level 2") is { Disabled: true } done && done.Text.Contains("+1, the best here", StringComparison.Ordinal), "and the window says that nothing is better here");
+        Check(ButtonNamed("Archer, level 2") is { Disabled: true } done && done.Text.Contains("everything +1, the best here", StringComparison.Ordinal), "and the window says that nothing is better here");
         await Press(Key.Escape);
 
-        // With better smiths and little gold, the player sees whom it is enough for and who is too dear.
+        // With a better weaponsmith and little gold, the player sees whom it is enough for and who is too dear.
         int infantry = 0;
         Arrange(session, () =>
         {
-            capital.Buildings.Add("base:weaponsmiths");
+            capital.Buildings.Add("base:weaponsmith-2");
             Rest(army);
             Squad heavy = army.Squads.First(squad => squad.Unit == "base:heavy-infantry");
-            (player.Gold, infantry) = (3 * session.Truth.StepPriceOf(army.Squads[1]), heavy.Id);
+            (player.Gold, infantry) = (3 * session.Truth.StepPriceOf(army.Squads[1], GearKind.Weapon), heavy.Id);
         });
         await LookAt(capital);
         await ClickEquip();
         IReadOnlyList<KitOffer> paid = CampaignView.Affordable(Offers(), player.Gold);
-        Check(paid.Count is > 0 and < 10 && OnScreen($"Equip {paid.Count} of 10 squads: {paid.Sum(offer => offer.Price)} gold") && Find<Button>(main.Dialog.Panel).OfType<ChoiceButton>().Any(button => button.Disabled) && WordsInDialog().Any(words => words.Contains("Smiths, up to +2: ", StringComparison.Ordinal) && words.Contains($"Your gold is enough for {SmithText.NamesOf(session.Content, paid)}.", StringComparison.Ordinal)),
+        Check(paid.Count is > 0 and < 10 && OnScreen($"Equip {paid.Count} of 10 squads: {paid.Sum(offer => offer.Price)} gold") && Find<Button>(main.Dialog.Panel).OfType<ChoiceButton>().Any(button => button.Disabled) && WordsInDialog().Any(words => words.Contains("Here work: Weaponsmith up to +2, Armourer up to +1, Bowyer up to +1, Fletcher up to +1.", StringComparison.Ordinal) && words.Contains($"Your gold is enough for {SmithText.NamesOf(session.Content, paid)}.", StringComparison.Ordinal)),
             "with little gold the first ones are equipped, and those who are too dear are locked");
         await Photograph(pictures + "smiths-too-dear");
+
+        // Only their weapons can still get better, so the card says nothing else.
+        Check(Find<Button>(main.Dialog.Panel).Any(button => button.Text.Contains("\nweapons +2: ", StringComparison.Ordinal)), "a card names what gets better, and nothing else");
 
         // One squad after the other, and with both hands instead of shields.
         player.Gold = 5000;
@@ -118,13 +131,13 @@ internal sealed partial class SmokeTest
         Check(main.Dialog.Visible && chosen.Kit is { Craft: 2, Grip: Grip.BothHands } && player.Gold == before - one && chosen.Movement == 0 && ButtonNamed("Both hands").ButtonPressed,
             $"one more click equips one squad, and the window stays for the next: {chosen.Kit}, {before - player.Gold} gold");
         await Press(Key.Escape);
-        Check(!main.Dialog.Visible && main.Message.StartsWith("Heavy Infantry: ", StringComparison.Ordinal) && main.Message.EndsWith(", finely made +2.", StringComparison.Ordinal), $"the message says what they have got, not \"{main.Message}\"");
+        Check(!main.Dialog.Visible && main.Message.StartsWith("Heavy Infantry: ", StringComparison.Ordinal) && main.Message.EndsWith(", weapons +2, armour +1.", StringComparison.Ordinal), $"the message says what they have got, not \"{main.Message}\"");
         await Photograph(pictures + "smiths-one-done");
 
         // Whoever has marched too far has to wait for the next turn.
         Arrange(session, () => army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday) = (0, false)));
         await LookAt(capital);
-        Check(!SmithRows().Any(), "nobody is led to smiths who cannot do anything today");
+        Check(!SmithRows().Any(), "nobody is led to workshops that cannot do anything today");
         await ClickEquip();
         Check(!Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Equip ", StringComparison.Ordinal)) && ButtonNamed("Ranger, level 1").Text.Contains("tired until next turn", StringComparison.Ordinal), "the window says why nobody can be equipped now");
         await Photograph(pictures + "smiths-too-tired");
@@ -147,7 +160,7 @@ internal sealed partial class SmokeTest
         async Task ClickEquip()
         {
             await Choose("Equip");
-            Check(main.Dialog.Visible, "the button opens the window of the smiths");
+            Check(main.Dialog.Visible, "the button opens the window of the workshops");
         }
     }
 }

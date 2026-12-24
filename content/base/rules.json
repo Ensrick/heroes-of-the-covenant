@@ -107,7 +107,10 @@
     "skillLoot": 30,
     "gearAfter": 8,
     "fullArmy": 12,
-    "latePayback": 20
+    "latePayback": 20,
+    "workshopsAfter": 8,
+    "workshopTurns": 15,
+    "workshopWorth": 17500
   },
   "difficulties": [
     {
@@ -169,11 +172,12 @@
   "equipment": {
     "shield": { "armour": 20, "blows": -1500 },
     "steps": {
-      "weapon": { "change": { "attack": 500 } },
-      "armour": { "change": { "armour": 5 } }
+      "weapon": { "change": { "blows": 1500 }, "price": 300 },
+      "armour": { "change": { "armour": 10 }, "price": 200 },
+      "bow": { "change": { "aim": 800, "range": 1000 }, "price": 150 },
+      "arrows": { "change": { "shots": 1500, "supply": 2500 }, "price": 150 }
     },
     "best": 3,
-    "stepPrice": 1000,
     "blessing": { "attack": 200, "resistance": 500, "worth": 130, "price": 300, "odds": 2500 },
     "sets": [
       { "tier": 1, "odds": 3333, "least": 1, "most": 1 },

@@ -26,7 +26,7 @@ internal sealed partial class SmokeTest
         Arrange(session, () =>
         {
             player.Gold = 500;
-            capital.Buildings.Add("base:smithy");
+            capital.Buildings.AddRange(["base:warriors-hall-2", "base:weaponsmith"]);
             army.Squads.RemoveRange(1, army.Squads.Count - 1);
             army.Squads.AddRange(((string[])["base:light-infantry", "base:heavy-infantry", "base:heavy-cavalry", "base:archer"]).Select(unit => Squad.Fresh(session.Content, state.TakeId(), unit, level: 1)));
             army.Position = StepsFrom(session.Truth, capital.Position).First();
@@ -49,12 +49,12 @@ internal sealed partial class SmokeTest
             $"without an army the merchant sells no sets, and says why: \"{string.Join(" | ", sets.Select(set => set.Text))}\"");
         await Press(Key.Escape);
 
-        // Whoever comes to a merchant sees at once what there is for whom, and that there are smiths as well.
+        // Whoever comes to a merchant sees at once what there is for whom, and that there is a workshop as well.
         await SendTo(capital.Position);
         await WaitUntil(() => main.Dialog.Visible);
         sets = Sets();
         Check(Array.TrueForAll(sets, set => !set.Disabled) && EndsWith(sets[0], "For your Heavy Cavalry, or great swords for infantry") && EndsWith(sets[1], "Consecrated +2, for your Heavy Cavalry, or spears and shields for infantry")
-            && WordsInDialog().Any(words => words.Contains("better weapons and better trade.", StringComparison.Ordinal) && words.Contains(" Smiths can equip your army, up to +1.", StringComparison.Ordinal)),
+            && WordsInDialog().Any(words => words.Contains("better weapons and better trade.", StringComparison.Ordinal) && words.Contains(" The Weaponsmith can equip your army, up to +1.", StringComparison.Ordinal)),
             $"the window says who would take a set, and that riders keep their lances, not \"{string.Join(" | ", sets.Select(set => set.Text).Concat(WordsInDialog()))}\"");
         await ScrollTo(sets[0]);
         await RestMouseOn(sets[0]);
@@ -78,8 +78,8 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "ware-too-dear");
         await Press(Key.Escape);
 
-        // An army that has marched too far hears of the smiths as well, but only if it could pay them.
-        foreach ((int gold, bool isEnough) in ((int, bool)[])[(49, true), (5, false)])
+        // An army that has marched too far hears of the workshop as well, but only if it could pay for it.
+        foreach ((int gold, bool isEnough) in ((int, bool)[])[(49, true), (2, false)])
         {
             Arrange(session, () =>
             {
@@ -88,7 +88,7 @@ internal sealed partial class SmokeTest
             });
             await LookAt(capital);
             await Choose("Travellers");
-            Check(WordsInDialog().Any(words => words.Contains("Smiths can equip your army next turn, up to +1.", StringComparison.Ordinal)) == isEnough, $"with {gold} gold the smiths {(isEnough ? "can" : "cannot")} do something in the next turn: \"{string.Join(" | ", WordsInDialog())}\"");
+            Check(WordsInDialog().Any(words => words.Contains("The Weaponsmith can equip your army next turn, up to +1.", StringComparison.Ordinal)) == isEnough, $"with {gold} gold the workshop {(isEnough ? "can" : "cannot")} do something in the next turn: \"{string.Join(" | ", WordsInDialog())}\"");
             await Press(Key.Escape);
         }
 

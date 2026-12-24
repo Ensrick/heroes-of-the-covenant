@@ -8,6 +8,28 @@
     "turns": 3
   },
   {
+    "id": "base:warriors-hall-2",
+    "name": "Warriors' guildhall II",
+    "district": "base:warriors-guild",
+    "tier": 2,
+    "price": 100,
+    "turns": 6,
+    "after": "base:warriors-hall",
+    "fame": 1,
+    "rebuilds": true
+  },
+  {
+    "id": "base:warriors-hall-3",
+    "name": "Warriors' guildhall III",
+    "district": "base:warriors-guild",
+    "tier": 3,
+    "price": 150,
+    "turns": 8,
+    "after": "base:warriors-hall-2",
+    "fame": 1,
+    "rebuilds": true
+  },
+  {
     "id": "base:barracks",
     "name": "Barracks",
     "district": "base:warriors-guild",
@@ -79,12 +101,106 @@
     "training": 1
   },
   {
+    "id": "base:weaponsmith",
+    "name": "Weaponsmith",
+    "district": "base:warriors-guild",
+    "tier": 1,
+    "price": 75,
+    "turns": 3,
+    "needs": { "armaments": 2 },
+    "crafts": { "weapon": 1 },
+    "asks": [{ "of": ["base:warriors-hall"], "steps": 2 }]
+  },
+  {
+    "id": "base:weaponsmith-2",
+    "name": "Weaponsmith II",
+    "district": "base:warriors-guild",
+    "tier": 2,
+    "price": 100,
+    "turns": 6,
+    "after": "base:weaponsmith",
+    "needs": { "armaments": 2 },
+    "crafts": { "weapon": 1 },
+    "rebuilds": true
+  },
+  {
+    "id": "base:weaponsmith-3",
+    "name": "Weaponsmith III",
+    "district": "base:warriors-guild",
+    "tier": 3,
+    "price": 150,
+    "turns": 8,
+    "after": "base:weaponsmith-2",
+    "needs": { "armaments": 2 },
+    "crafts": { "weapon": 1 },
+    "rebuilds": true,
+    "asks": [{ "of": ["base:warriors-hall"], "steps": 3 }]
+  },
+  {
+    "id": "base:armourer",
+    "name": "Armourer",
+    "district": "base:warriors-guild",
+    "tier": 1,
+    "price": 75,
+    "turns": 3,
+    "needs": { "armaments": 2 },
+    "crafts": { "armour": 1 },
+    "asks": [{ "of": ["base:warriors-hall"], "steps": 2 }]
+  },
+  {
+    "id": "base:armourer-2",
+    "name": "Armourer II",
+    "district": "base:warriors-guild",
+    "tier": 2,
+    "price": 100,
+    "turns": 6,
+    "after": "base:armourer",
+    "needs": { "armaments": 2 },
+    "crafts": { "armour": 1 },
+    "rebuilds": true
+  },
+  {
+    "id": "base:armourer-3",
+    "name": "Armourer III",
+    "district": "base:warriors-guild",
+    "tier": 3,
+    "price": 150,
+    "turns": 8,
+    "after": "base:armourer-2",
+    "needs": { "armaments": 2 },
+    "crafts": { "armour": 1 },
+    "rebuilds": true,
+    "asks": [{ "of": ["base:warriors-hall"], "steps": 3 }]
+  },
+  {
     "id": "base:thieves-hall",
     "name": "Thieves' guildhall",
     "district": "base:thieves-guild",
     "tier": 1,
     "price": 50,
     "turns": 3
+  },
+  {
+    "id": "base:thieves-hall-2",
+    "name": "Thieves' guildhall II",
+    "district": "base:thieves-guild",
+    "tier": 2,
+    "price": 75,
+    "turns": 6,
+    "after": "base:thieves-hall",
+    "fame": 1,
+    "rebuilds": true
+  },
+  {
+    "id": "base:thieves-hall-3",
+    "name": "Thieves' guildhall III",
+    "district": "base:thieves-guild",
+    "tier": 3,
+    "price": 125,
+    "turns": 8,
+    "after": "base:thieves-hall-2",
+    "fame": 1,
+    "rebuilds": true
   },
   {
     "id": "base:range",
@@ -130,6 +246,78 @@
     "turns": 8,
     "after": "base:practice-yard",
     "training": 1
+  },
+  {
+    "id": "base:bowyer",
+    "name": "Bowyer",
+    "district": "base:thieves-guild",
+    "tier": 1,
+    "price": 50,
+    "turns": 3,
+    "needs": { "armaments": 1 },
+    "crafts": { "bow": 1 },
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 2 }]
+  },
+  {
+    "id": "base:bowyer-2",
+    "name": "Bowyer II",
+    "district": "base:thieves-guild",
+    "tier": 2,
+    "price": 75,
+    "turns": 5,
+    "after": "base:bowyer",
+    "needs": { "armaments": 1 },
+    "crafts": { "bow": 1 },
+    "rebuilds": true
+  },
+  {
+    "id": "base:bowyer-3",
+    "name": "Bowyer III",
+    "district": "base:thieves-guild",
+    "tier": 3,
+    "price": 100,
+    "turns": 7,
+    "after": "base:bowyer-2",
+    "needs": { "armaments": 1 },
+    "crafts": { "bow": 1 },
+    "rebuilds": true,
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 3 }]
+  },
+  {
+    "id": "base:fletcher",
+    "name": "Fletcher",
+    "district": "base:thieves-guild",
+    "tier": 1,
+    "price": 50,
+    "turns": 3,
+    "needs": { "armaments": 1 },
+    "crafts": { "arrows": 1 },
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 2 }]
+  },
+  {
+    "id": "base:fletcher-2",
+    "name": "Fletcher II",
+    "district": "base:thieves-guild",
+    "tier": 2,
+    "price": 75,
+    "turns": 5,
+    "after": "base:fletcher",
+    "needs": { "armaments": 1 },
+    "crafts": { "arrows": 1 },
+    "rebuilds": true
+  },
+  {
+    "id": "base:fletcher-3",
+    "name": "Fletcher III",
+    "district": "base:thieves-guild",
+    "tier": 3,
+    "price": 100,
+    "turns": 7,
+    "after": "base:fletcher-2",
+    "needs": { "armaments": 1 },
+    "crafts": { "arrows": 1 },
+    "rebuilds": true,
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 3 }]
   },
   {
     "id": "base:mages-tower",
@@ -312,29 +500,29 @@
     "price": 75,
     "turns": 3,
     "yieldsPerWorker": { "armaments": 2 },
-    "craft": 1
+    "becomes": ["base:weaponsmith", "base:armourer"]
   },
   {
     "id": "base:weaponsmiths",
-    "name": "Weaponsmiths",
+    "name": "Forges",
     "district": "base:smithing",
     "tier": 2,
     "price": 100,
     "turns": 6,
     "after": "base:smithy",
     "yieldsPerWorker": { "armaments": 2 },
-    "craft": 1
+    "becomes": ["base:weaponsmith-2", "base:armourer-2"]
   },
   {
     "id": "base:armourers",
-    "name": "Armourers",
+    "name": "Great forge",
     "district": "base:smithing",
     "tier": 4,
     "price": 150,
     "turns": 8,
     "after": "base:weaponsmiths",
     "yieldsPerWorker": { "armaments": 2 },
-    "craft": 1
+    "becomes": ["base:weaponsmith-3", "base:armourer-3"]
   },
   {
     "id": "base:town-temple",

@@ -173,8 +173,8 @@ public static class CampaignAi
         Project[] offers = [.. towns.SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
             .Where(project => builds?.Invoke(project.Building) != false && (project.Building.Mana > 0 || LeadsToTroops(project)
                 || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
-        Project[] projects = [.. offers.Where(project => IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project))
-            || (!BringsTroops(project) && content.DoesSomething(project.Building, content.Units.Values, content.Spells.Values)))];
+        Project[] projects = [.. offers.Where(project => !IsForWorkshops(project.Building) && (IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project))
+            || (!BringsTroops(project) && content.DoesSomething(project.Building, content.Units.Values, content.Spells.Values))))];
         Project[] guilds = [];
         if (!hasTroops && !Array.Exists(underWay, LeadsToTroops))
         {
@@ -319,6 +319,10 @@ public static class CampaignAi
         bool LeadsToTroops(Project project) => troopWays.Contain(project);
 
         bool IsOfOwnBranch(Project project) => focus is null || branch.Contains(project.Building.Id) || branchWays.Contain(project);
+
+        // Workshops and the higher ranks of a guildhall, which bring nobody. Whether they are worth it is no matter of luck.
+        bool IsForWorkshops(BuildingDef building) => building.Crafts is not null
+            || (building.After is not null && content.IsMain(content.WayTo(building)[0]) && !content.DoesSomething(building, content.Units.Values, content.Spells.Values));
 
         // Nobody needs training for troops that do not come yet, or more room as long as there is some for guards.
         bool IsWorthIt(Project project) => (project.Building.Room == 0 || campaign.FreeRoomAt(project.Town) == 0)

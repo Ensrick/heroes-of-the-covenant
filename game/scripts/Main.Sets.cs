@@ -83,7 +83,7 @@ public partial class Main
             if (offer.Set.Blessing > 0)
             {
                 // Whoever has better ones already takes over nothing else.
-                bool keepsItsOwn = offer.Taker?.Kit?.Craft >= offer.Set.Craft;
+                bool keepsItsOwn = taker is not null && Kit.Kinds.Where(kind => GameContent.Uses(taker, kind)).All(kind => offer.Taker!.Kit?.StepsOf(kind) >= offer.Set.StepsOf(kind));
                 what = $"{BlessingText.NameOf(offer.Set.Blessing)}{(keepsItsOwn ? $". Your {taker!.Name} would keep their own and take over that" : $", {what}")}";
             }
 

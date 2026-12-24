@@ -32,6 +32,14 @@ public sealed partial record GameContent
         : Enumerable.Range(1, kinds.Select(kit.StepsOf).DefaultIfEmpty().Max()).Select(step =>
             SquadChange.Sum(kinds.Where(kind => kit.StepsOf(kind) >= step).Select(kind => steps.Of(kind)?.Change).OfType<SquadChange>()));
 
+    /// <summary>The same kit without a word about what a squad has no use for, so that kits are the same if there is no difference for it.</summary>
+    public static Kit WornBy(UnitDef unit, Kit kit) => kit with
+    {
+        Armour = Uses(unit, GearKind.Armour) ? kit.Armour : null,
+        Bow = Uses(unit, GearKind.Bow) ? kit.Bow : null,
+        Arrows = Uses(unit, GearKind.Arrows) ? kit.Arrows : null,
+    };
+
     /// <summary>
     /// Whether a squad has any use for better things of a kind. Whoever carries weapons has armour as well, but only those who shoot
     /// or throw something need anything for that.

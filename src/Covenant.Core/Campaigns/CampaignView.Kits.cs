@@ -45,7 +45,7 @@ public partial class CampaignView
 
     /// <summary>What a squad gains in battle because its weapons and armour are better made and consecrated, as a share of its worth in basis points.</summary>
     private int GainFromKit(UnitDef unit, Kit? kit) =>
-        Combat.GainFrom(unit, SquadChange.Sum(Content.CraftOf(unit, kit))) + ((kit?.Blessing ?? 0) * (Content.Rules.Equipment.Blessing?.Worth ?? 0));
+        GearWorth.GainFrom(Content.Rules, unit, SquadChange.Sum(Content.CraftOf(unit, kit))) + ((kit?.Blessing ?? 0) * (Content.Rules.Equipment.Blessing?.Worth ?? 0));
 
     private int GainFromNewSet(int player, Squad squad) => NewSetsOf(player).Where(set => set.Squad == squad.Id).Sum(set => GainFrom(set.Set, squad));
 

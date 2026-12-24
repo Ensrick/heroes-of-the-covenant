@@ -107,10 +107,9 @@ public sealed record Kit(
 /// <param name="Steps">What every step of better made things changes, kind by kind. Null if there are none.</param>
 /// <param name="Best">The most steps that there are, of craft and of consecration.</param>
 /// <param name="Sets">What the creatures of lairs guard, for every tier of danger where they guard any. Null for nowhere.</param>
-/// <param name="StepPrice">What smiths ask for one step, as a share of the price of the squad at its level, in basis points.</param>
 /// <param name="Blessing">What a temple does for weapons and armour. Null if nothing can be consecrated.</param>
 public sealed record EquipmentRules(
-    SquadChange? Shield = null, GearSteps? Steps = null, int Best = 0, IReadOnlyList<SetDef>? Sets = null, int StepPrice = 1000, BlessingDef? Blessing = null)
+    SquadChange? Shield = null, GearSteps? Steps = null, int Best = 0, IReadOnlyList<SetDef>? Sets = null, BlessingDef? Blessing = null)
 {
     /// <summary>
     /// What one step of all kinds changes together, or null if there are none. Its name is not a word that the rules knew before

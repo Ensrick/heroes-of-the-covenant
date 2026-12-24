@@ -37,13 +37,13 @@ internal sealed partial class SmokeTest
             $"the temple says that it consecrates, not \"{string.Join(" | ", lines)}\" and \"{temple.TooltipText}\"");
         await Photograph(pictures + "temple-to-build");
         await Press(Key.Escape);
-        Arrange(session, () => capital.Buildings.AddRange(["base:smithy", "base:town-temple"]));
+        Arrange(session, () => capital.Buildings.AddRange(["base:warriors-hall-2", "base:thieves-hall-2", "base:weaponsmith", "base:armourer", "base:bowyer", "base:fletcher", "base:town-temple"]));
 
         // An army comes home and hears of both.
         await LookAt(capital.Position);
         await SendTo(capital.Position);
         await WaitUntil(() => !main.World.IsMarching);
-        Check(main.World.Answer is { } arrived && arrived.Detail.Contains("Smiths and temple can equip your army", StringComparison.Ordinal), $"the map says who works there, not \"{main.World.Answer}\"");
+        Check(main.World.Answer is { } arrived && arrived.Detail.Contains("Workshops and temple can equip your army", StringComparison.Ordinal), $"the map says who works there, not \"{main.World.Answer}\"");
         await SavePicture(pictures + "temple-arrived");
         await WaitUntil(() => main.World.Answer is null);
 
@@ -53,7 +53,7 @@ internal sealed partial class SmokeTest
         int price = Prices(session.View.EquipOffersAt(capital));
         string all = $"Equip all 10 squads: {EffectText.Gold(price)} gold";
         string card = ButtonNamed("Heavy Infantry, level 3").Text;
-        Check(ButtonNamed("Smiths and temple").ButtonPressed && ButtonsNamed(all).Any() && card.Contains(" gold\n+0 to +1, consecrated +1\nshields, weapon by lot", StringComparison.Ordinal)
+        Check(ButtonNamed("Workshops and temple").ButtonPressed && ButtonsNamed(all).Any() && card.Contains(" gold\neverything +1, consecrated +1\nshields, weapon by lot", StringComparison.Ordinal)
             && WordsInDialog().Any(words => words.Contains("Temple, up to +1: with every + your squads do 4% more damage of Order, and spells hurt 5% less.", StringComparison.Ordinal)),
             $"the window says what both of them do and what it costs together, not \"{card}\" and \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "temple-and-smiths");
@@ -74,15 +74,15 @@ internal sealed partial class SmokeTest
         Check(!main.Dialog.Visible && player.Gold == 5000 - alone && army.Squads.Count(squad => squad.Kit is { Craft: 0, Blessing: 1 }) == 10 && main.Message == "10 squads have consecrated weapons and armour now, +1.",
             $"the temple consecrates everybody for {alone} gold: \"{main.Message}\", {player.Gold} gold left");
 
-        // They stay for the rest of the turn anyway, so the smiths can still work for them.
+        // They stay for the rest of the turn anyway, so the workshops can still work for them.
         await ClickEquip();
-        Check(!ButtonsNamed("Only the temple").Any() && ButtonsNamed($"Equip all 10 squads: {EffectText.Gold(price - alone)} gold").Any(), "and the smiths work for the same squads on the same day");
+        Check(!ButtonsNamed("Only the temple").Any() && ButtonsNamed($"Equip all 10 squads: {EffectText.Gold(price - alone)} gold").Any(), "and the workshops work for the same squads on the same day");
         await Click(CenterOf(ButtonNamed($"Equip all 10 squads: {EffectText.Gold(price - alone)} gold")));
         Check(player.Gold == 5000 - price && army.Squads.Count(squad => squad.Kit is { Craft: 1, Blessing: 1 }) == 10, $"both together cost as much as at once, {price} gold and not {5000 - player.Gold}");
         Check(main.Squads.Count(squad => squad.Visible && squad.TooltipText.Contains(", well made +1, consecrated +1 (", StringComparison.Ordinal)) == 10, "the cards say what everybody carries");
         await Photograph(pictures + "temple-done");
         await ClickEquip();
-        Check(ButtonNamed("Archer, level 2") is { Disabled: true } done && done.Text.Contains("+1, consecrated +1, the best here", StringComparison.Ordinal), "and nothing here is better");
+        Check(ButtonNamed("Archer, level 2") is { Disabled: true } done && done.Text.Contains("everything +1, consecrated +1, the best here", StringComparison.Ordinal), "and nothing here is better");
         await Press(Key.Escape);
 
         // Most players take what the window offers first: everybody gets both with one click, and one line tells of it.

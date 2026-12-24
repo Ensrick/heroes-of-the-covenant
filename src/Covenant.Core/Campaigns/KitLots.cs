@@ -8,8 +8,8 @@ namespace Covenant.Core.Campaigns;
 internal static class KitLots
 {
     /// <summary>
-    /// A set of a merchant may cost this much more than smiths would ask for the same steps, in basis points. Smiths are not
-    /// everywhere, and the army has to stay with them.
+    /// A set of a merchant may cost this much more than what it makes of the squad that takes it, in basis points. Better squads
+    /// need no more followers and no more goods, and nobody has to stay anywhere for a set.
     /// </summary>
     private const int DearestSet = 15_000;
 
@@ -25,8 +25,8 @@ internal static class KitLots
             : ChooseGear(campaign, player, leading, site);
 
     /// <summary>
-    /// The set of a merchant that makes the most of a squad there. The gold has to last, and smiths must not make the same for
-    /// much less.
+    /// The set of a merchant that makes the most of a squad there. The gold has to last, and it must not cost much more than what
+    /// it is good for.
     /// </summary>
     /// <returns>Null for none.</returns>
     private static SetOffer? ChooseSet(CampaignView campaign, int player, IReadOnlyList<SetOffer> offers)
@@ -38,19 +38,10 @@ internal static class KitLots
 
         int perTurn = campaign.NetIncomeOf(player);
         return offers
-            .Where(offer => offer is { Refusal: null, Taker: { } taker } && offer.Price <= FixedMath.ApplyBasisPoints(PriceFor(taker, offer.Set), DearestSet)
+            .Where(offer => offer is { Refusal: null, Taker: { } taker } && offer.Price <= FixedMath.ApplyBasisPoints(campaign.GainFrom(offer.Set, taker), DearestSet)
                 && CampaignAi.CanAfford(campaign, player, offer.Price, perTurn))
             .OrderByDescending(offer => campaign.GainFrom(offer.Set, offer.Taker!)).ThenBy(offer => offer.Price).ThenBy(offer => offer.Number)
             .FirstOrDefault();
-
-        // What smiths and a temple would ask for the same.
-        int PriceFor(Squad taker, Kit set)
-        {
-            Kit[] others = [.. campaign.NewSetsOf(player).Where(other => other.Squad == taker.Id).Select(other => other.Set), .. taker.Kit is { } now ? (Kit[])[now] : []];
-            int steps = Kit.Kinds.Max(kind => set.StepsOf(kind) - others.Select(kit => kit.StepsOf(kind)).DefaultIfEmpty().Max());
-            return (Math.Max(0, steps) * campaign.StepPriceOf(taker))
-                + (Math.Max(0, set.Blessing - others.Select(kit => kit.Blessing).DefaultIfEmpty().Max()) * campaign.BlessingPriceOf(taker));
-        }
     }
 
     /// <summary>
@@ -63,7 +54,7 @@ internal static class KitLots
     private static CampaignCommand? ChooseGear(CampaignView campaign, int player, Army leading, Site site)
     {
         bool staysAnyway = CampaignView.MovementLeft(leading.Squads) == 0;
-        return campaign.CraftAt(site) > 0 && NextOf(campaign, player, campaign.SmithOffersAt(site), staysAnyway) is { } next ? new ForgeKit(site.Id, next.Squad.Id)
+        return campaign.MadeAt(site) != GearKinds.None && NextOf(campaign, player, campaign.SmithOffersAt(site), staysAnyway) is { } next ? new ForgeKit(site.Id, next.Squad.Id)
             : campaign.BlessingAt(site) > 0 && NextOf(campaign, player, campaign.TempleOffersAt(site), staysAnyway) is { } blessed ? new ConsecrateKit(site.Id, blessed.Squad.Id)
             : null;
     }
@@ -86,10 +77,10 @@ internal static class KitLots
         int march = CampaignView.MovementLeft(leading.Squads);
         int couldWear = leading.Squads.Count(squad => campaign.Content.Units[squad.Unit].Arms is not null);
         return campaign.State.Sites
-            .Where(site => site.Owner == leading.Owner && site.Position != leading.Position && campaign.CraftAt(site) > 0 && costs.IsWithin(site.Position, march - 1))
+            .Where(site => site.Owner == leading.Owner && site.Position != leading.Position && campaign.MadeAt(site) != GearKinds.None && costs.IsWithin(site.Position, march - 1))
             .Select(site => (Site: site, Offers: (KitOffer[])[.. leading.Squads.Select(squad => campaign.SmithOfferFor(squad, site)).Where(offer => offer.Refusal is null)]))
             .Where(place => 2 * place.Offers.Length >= couldWear && NextOf(campaign, leading.Owner, place.Offers, staysAnyway: false) is not null)
-            .OrderByDescending(place => campaign.CraftAt(place.Site)).ThenBy(place => costs.CostOf(place.Site.Position)).ThenBy(place => place.Site.Id, StringComparer.Ordinal)
+            .OrderByDescending(place => Kit.Kinds.Sum(kind => campaign.CraftAt(place.Site, kind))).ThenBy(place => costs.CostOf(place.Site.Position)).ThenBy(place => place.Site.Id, StringComparer.Ordinal)
             .Select(place => place.Site).FirstOrDefault();
     }
 

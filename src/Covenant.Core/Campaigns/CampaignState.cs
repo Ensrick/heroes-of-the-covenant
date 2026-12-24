@@ -16,7 +16,7 @@ public sealed class CampaignState
     /// How often the content of the game has changed in a way that running games follow. New games begin with it, and
     /// <see cref="Campaign.CatchUp"/> does for all others what they have missed.
     /// </summary>
-    public const int NewestEdition = 1;
+    public const int NewestEdition = 2;
 
     public required ulong Seed { get; init; }
 

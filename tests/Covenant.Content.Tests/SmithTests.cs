@@ -5,7 +5,7 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>Smiths who equip the army that stands at their place: how well, for whom, for how much, and when the computer has it done.</summary>
+/// <summary>Workshops that equip the army which stands at their place: how well, for whom, for how much, and when the computer has it done.</summary>
 public sealed class SmithTests : IDisposable
 {
     private const string Captain = "base:captain";
@@ -15,9 +15,6 @@ public sealed class SmithTests : IDisposable
     private const string Riders = "base:heavy-cavalry";
     private const string Archers = "base:archer";
     private const string Wolves = "base:wolf";
-
-    /// <summary>What stands in a place that makes weapons and armour of +1, +2 and +3.</summary>
-    private static readonly string[] Smiths = ["base:smithy", "base:weaponsmiths", "base:armourers"];
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly MapSite Home = new("home", "base:capital", "Home", 4, 4, 0, []);
@@ -32,19 +29,49 @@ public sealed class SmithTests : IDisposable
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
-    public void Every_building_of_the_smiths_makes_everything_a_step_better(int buildings)
+    public void Every_step_of_the_workshops_makes_everything_a_step_better(int buildings)
     {
         Campaign campaign = Start(buildings, [Captain, Archers]);
 
         // What stands in another town of the same player does not help here.
         campaign.State.Sites[1].Owner = 0;
-        campaign.State.Sites[1].Buildings.AddRange(Smiths);
-        Assert.Equal(buildings, campaign.CraftAt(campaign.State.Sites[0]));
+        campaign.State.Sites[1].Buildings.AddRange(Workshops.Of(3));
+        Assert.All(Kit.Kinds, kind => Assert.Equal(buildings, campaign.CraftAt(campaign.State.Sites[0], kind)));
         Squad archers = campaign.State.Armies[0].Squads[1];
         CommandResult result = campaign.Execute(new ForgeKit("home", archers.Id));
         Assert.Equal(buildings == 0 ? "refusal.no-smith" : null, result.Refusal);
         Assert.Equal(buildings == 0 ? null : new Kit(buildings), archers.Kit);
-        Assert.Equal(1000 - (StepFor(Archers) * buildings), campaign.State.Players[0].Gold);
+        Assert.Equal(1000 - (Workshops.StepFor(Content, Archers) * buildings), campaign.State.Players[0].Gold);
+    }
+
+    /// <summary>One workshop makes things of one kind, for everybody who uses them, and says nothing about the others.</summary>
+    [Theory]
+    [InlineData(GearKind.Weapon, 3, 0, 0, 0)]
+    [InlineData(GearKind.Armour, 0, 3, 0, 0)]
+    [InlineData(GearKind.Bow, 0, 0, 3, 0)]
+    [InlineData(GearKind.Arrows, 0, 0, 0, 3)]
+    public void A_workshop_makes_one_kind_better(GearKind kind, int weapon, int armour, int bow, int arrows)
+    {
+        Campaign campaign = Start(0, [Captain, Archers, Light, Riders]);
+        Site home = campaign.State.Sites[0];
+        home.Buildings.AddRange(Workshops.Of(3, new[] { kind }.Together()));
+        Assert.Equal(new[] { kind }.Together(), campaign.MadeAt(home));
+        Assert.Equal([weapon, armour, bow, arrows], Kit.Kinds.Select(other => campaign.CraftAt(home, other)));
+
+        // Archers fight with the weapon at their side too, and everybody has armour. But only some of them shoot.
+        int gold = campaign.State.Players[0].Gold;
+        foreach (Squad squad in campaign.State.Armies[0].Squads.Skip(1))
+        {
+            UnitDef unit = Content.Units[squad.Unit];
+            bool isOfUse = kind is GearKind.Weapon or GearKind.Armour || unit.Ranged is not null;
+            Assert.Equal(isOfUse ? null : "refusal.not-for-them", campaign.Execute(new ForgeKit("home", squad.Id)).Refusal);
+            gold -= isOfUse ? 3 * Workshops.StepFor(Content, unit.Id, new[] { kind }.Together()) : 0;
+            Assert.Equal(gold, campaign.State.Players[0].Gold);
+            Assert.All(Kit.Kinds.Where(other => GameContent.Uses(unit, other)), other => Assert.Equal(other == kind ? 3 : 0, squad.Kit!.StepsOf(other)));
+        }
+
+        // Whoever asks for something else there gets nothing.
+        Assert.Equal("refusal.no-smith", campaign.Execute(new ForgeKit("home", campaign.State.Armies[0].Squads[1].Id, Kinds: GearKinds.All & ~new[] { kind }.Together())).Refusal);
     }
 
     [Theory]
@@ -57,22 +84,29 @@ public sealed class SmithTests : IDisposable
     [InlineData("base:ranger")]
     [InlineData(Heavy)]
     [InlineData(Riders)]
-    public void A_step_costs_a_tenth_of_the_squad(string unit)
+    public void Every_kind_has_its_price(string unit)
     {
-        int price = StepFor(unit);
         Campaign campaign = Start(3, [Captain, unit]);
         Squad squad = campaign.State.Armies[0].Squads[1];
         Site home = campaign.State.Sites[0];
-        Assert.Equal((3 * price, null), PriceOf());
-        squad.Kit = new Kit(2);
-        Assert.Equal((price, null), PriceOf());
+        GearKind[] used = [.. Kit.Kinds.Where(kind => GameContent.Uses(Content.Units[unit], kind))];
+        Assert.Equal(Content.Units[unit].Ranged is null ? 2 : 4, used.Length);
+        int[] each = [.. used.Select(kind => Workshops.StepFor(Content, unit, new[] { kind }.Together()))];
+        Assert.Equal(each, used.Select(kind => campaign.StepPriceOf(squad, kind)));
+        Assert.Equal(used.Select(kind => Content.Rules.Equipment.Steps!.Of(kind)!.Price), used.Select(kind => kind switch { GearKind.Weapon => 300, GearKind.Armour => 200, _ => 150 }));
+
+        // With a shield heavy infantry has all the armour that there is after two steps.
+        int armour = unit == Heavy ? 2 : 3;
+        Assert.Equal((used.Zip(each).Sum(kind => kind.Second * (kind.First == GearKind.Armour ? armour : 3)), null), PriceOf());
+        squad.Kit = new Kit(armour - 1);
+        Assert.Equal((used.Zip(each).Sum(kind => kind.Second * (kind.First == GearKind.Armour ? 1 : 4 - armour)), null), PriceOf());
         squad.Kit = new Kit(3);
         Assert.Equal((0, "refusal.nothing-better"), PriceOf());
 
         // A squad that has learned something is worth more, and so are its weapons.
-        (squad.Kit, squad.Level) = (new Kit(2), 3);
-        Assert.InRange(PriceOf().Price, (campaign.WorthOf(squad) / 10) - 1, (campaign.WorthOf(squad) / 10) + 1);
-        Assert.True(PriceOf().Price > price);
+        (squad.Kit, squad.Level) = (new Kit(3, Armour: 0), 3);
+        Assert.InRange(PriceOf().Price, armour * ((campaign.WorthOf(squad) / 50) - 1), armour * ((campaign.WorthOf(squad) / 50) + 1));
+        Assert.True(PriceOf().Price > armour * Workshops.StepFor(Content, unit, GearKinds.Armour));
 
         (int Price, string? Refusal) PriceOf() => campaign.SmithOfferFor(squad, home) is var offer ? (offer.Price, offer.Refusal) : default;
     }
@@ -84,8 +118,12 @@ public sealed class SmithTests : IDisposable
         Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: 0);
         Army army = campaign.State.Armies.Single(army => army.Owner == 0);
         Site capital = campaign.SiteAt(army.Position)!;
-        Assert.Equal((0, 0), (capital.Owner, campaign.CraftAt(capital)));
-        CampaignTests.Raise(campaign, capital, Smiths[0]);
+        Assert.Equal((0, GearKinds.None), (capital.Owner, campaign.MadeAt(capital)));
+        foreach (string workshop in Workshops.Of(1))
+        {
+            CampaignTests.Raise(campaign, capital, workshop);
+        }
+
         IReadOnlyList<KitOffer> offers = campaign.SmithOffersAt(capital);
         Assert.Equal(army.Squads, offers.Select(offer => offer.Squad));
         int price = offers.Sum(offer => offer.Price);
@@ -122,7 +160,7 @@ public sealed class SmithTests : IDisposable
     {
         Campaign campaign = Start(1, [Captain, Wolves, Light, Archers]);
         Army army = campaign.State.Armies[0];
-        campaign.State.Sites[1].Buildings.AddRange(Smiths);
+        campaign.State.Sites[1].Buildings.AddRange(Workshops.Of(3));
         ulong before = campaign.State.Hash();
         Refuse("refusal.takes-no-gear", "home", army.Squads[0]);
         Refuse("refusal.takes-no-gear", "home", army.Squads[1]);
@@ -131,20 +169,20 @@ public sealed class SmithTests : IDisposable
         Refuse("refusal.no-army-here", "home", campaign.State.Armies[1].Squads[0]);
         Assert.Equal(before, campaign.State.Hash());
 
-        campaign.State.Players[0].Gold = 10;
+        campaign.State.Players[0].Gold = Workshops.StepFor(Content, Light) - 1;
         Refuse("refusal.no-gold", "home", army.Squads[2]);
         army.Squads[2].Movement = 0;
         Refuse("refusal.too-tired", "home", army.Squads[2]);
         army.Position = new GridPoint(6, 4);
         Refuse("refusal.no-army-here", "home", army.Squads[3]);
         Assert.Empty(campaign.SmithOffersAt(campaign.State.Sites[0]));
-        Assert.Equal(10, campaign.State.Players[0].Gold);
+        Assert.Equal(Workshops.StepFor(Content, Light) - 1, campaign.State.Players[0].Gold);
         Assert.All(army.Squads, squad => Assert.Null(squad.Kit));
 
         void Refuse(string refusal, string site, Squad squad) => Assert.Equal(refusal, campaign.Execute(new ForgeKit(site, squad.Id)).Refusal);
     }
 
-    /// <summary>With shields or with both hands: whoever changes it pays for one step at least, and everybody else goes on as before.</summary>
+    /// <summary>With shields or with both hands: whoever changes it pays for one step of weapons at least, and everybody else goes on as before.</summary>
     [Fact]
     public void Infantry_can_change_how_it_fights()
     {
@@ -152,16 +190,23 @@ public sealed class SmithTests : IDisposable
         Site home = campaign.State.Sites[0];
         (Squad heavy, Squad archers) = (campaign.State.Armies[0].Squads[1], campaign.State.Armies[0].Squads[2]);
         Assert.Equal(Grip.Shield, campaign.State.Players[0].Faction.Grip);
-        Assert.Equal(Enumerable.Repeat(StepFor(Heavy), 3), ((Grip?[])[null, Grip.Shield, Grip.BothHands]).Select(grip => campaign.SmithOfferFor(heavy, home, grip).Price));
+        int weapons = Workshops.StepFor(Content, Heavy, GearKinds.Weapon);
+        Assert.Equal(Enumerable.Repeat(Workshops.StepFor(Content, Heavy), 3), ((Grip?[])[null, Grip.Shield, Grip.BothHands]).Select(grip => campaign.SmithOfferFor(heavy, home, grip).Price));
 
         Assert.True(campaign.Execute(new ForgeKit("home", heavy.Id)).IsDone);
         Assert.Equal((1, Grip.Shield), (heavy.Kit!.Craft, heavy.Kit.Grip));
         CampaignTests.PlayRound(campaign);
         Assert.Equal("refusal.nothing-better", campaign.SmithOfferFor(heavy, home).Refusal);
         Assert.Equal("refusal.nothing-better", campaign.SmithOfferFor(heavy, home, Grip.Shield).Refusal);
-        Assert.Equal(StepFor(Heavy), campaign.SmithOfferFor(heavy, home, Grip.BothHands).Price);
+        Assert.Equal(weapons, campaign.SmithOfferFor(heavy, home, Grip.BothHands).Price);
 
-        // Better things than the smiths can make stay as good as they are.
+        // Whoever only makes armour has no other weapons for them.
+        home.Buildings.Remove(Workshops.BranchOf(GearKind.Weapon));
+        Assert.Equal("refusal.nothing-better", campaign.SmithOfferFor(heavy, home, Grip.BothHands).Refusal);
+        home.Buildings.Add(Workshops.BranchOf(GearKind.Weapon));
+        Assert.Equal("refusal.nothing-better", campaign.SmithOfferFor(heavy, home, Grip.BothHands, GearKinds.Armour).Refusal);
+
+        // Better things than the workshops can make stay as good as they are.
         heavy.Kit = heavy.Kit with { Craft = 3 };
         Assert.True(campaign.Execute(new ForgeKit("home", heavy.Id, Grip.BothHands)).IsDone);
         Assert.Equal((3, Grip.BothHands), (heavy.Kit.Craft, heavy.Kit.Grip));
@@ -259,12 +304,12 @@ public sealed class SmithTests : IDisposable
     {
         Campaign campaign = Start(1, [Captain, Light, Riders, Archers, Heavy]);
         IReadOnlyList<KitOffer> offers = campaign.SmithOffersAt(campaign.State.Sites[0]);
-        (int light, int riders, int archers, int heavy) = (StepFor(Light), StepFor(Riders), StepFor(Archers), StepFor(Heavy));
+        (int light, int riders, int archers, int heavy) = (Workshops.StepFor(Content, Light), Workshops.StepFor(Content, Riders), Workshops.StepFor(Content, Archers), Workshops.StepFor(Content, Heavy));
         Assert.Equal([0, light, riders, archers, heavy], offers.Select(offer => offer.Price));
         Assert.Equal([Light, Archers], For(light + archers));
         Assert.Equal([Light, Riders], For(light + riders));
         Assert.Equal([Light, Riders, Archers, Heavy], For(light + riders + archers + heavy));
-        Assert.Empty(For(archers - 1));
+        Assert.Empty(For(Math.Min(archers, light) - 1));
 
         IEnumerable<string> For(int gold) => CampaignView.Affordable(offers, gold).Select(offer => offer.Squad.Unit);
     }
@@ -308,8 +353,8 @@ public sealed class SmithTests : IDisposable
     [Fact]
     public void The_computer_does_not_stay_for_a_few_coins()
     {
-        Assert.DoesNotContain(CampaignAi.PlayTurn(Computer(squads: 9, gold: 25)), happened => happened is KitImproved);
-        Campaign campaign = Computer(squads: 9, gold: 25);
+        Assert.DoesNotContain(CampaignAi.PlayTurn(Computer(squads: 9, gold: 15)), happened => happened is KitImproved);
+        Campaign campaign = Computer(squads: 9, gold: 15);
         campaign.State.Armies[1].Squads[1].Movement = 0;
         Assert.Contains(CampaignAi.PlayTurn(campaign), happened => happened is KitImproved);
     }
@@ -340,9 +385,12 @@ public sealed class SmithTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "pack.json"), """{ "id": "mod", "name": "Mod", "version": "1.0.0" }""");
         foreach ((string file, string before, string after, string problem) in ((string, string, string, string)[])
         [
-            ("rules.json", "\"stepPrice\": 1000", "\"stepPrice\": 0", "rules: equipment.stepPrice is 0, outside 1 to 10000"),
+            ("rules.json", "\"weapon\": { \"change\": { \"blows\": 1500 }, \"price\": 300 }", "\"weapon\": { \"change\": { \"blows\": 1500 }, \"price\": 0 }", "rules: equipment.steps.weapon.price is 0, outside 1 to 10000"),
+            ("rules.json", "\"armour\": { \"change\": { \"armour\": 10 }, \"price\": 200 }", "\"armour\": { \"change\": { \"armour\": 10 }, \"price\": 10001 }", "rules: equipment.steps.armour.price is 10001, outside 1 to 10000"),
             ("rules.json", "\"gearAfter\": 8", "\"gearAfter\": -1", "rules: opponent.gearAfter is -1, outside 0 to 1000"),
-            ("buildings.json", "\"craft\": 1", "\"craft\": 11", "base:smithy: craft is 11, outside 0 to 10"),
+            ("buildings.json", "\"crafts\": { \"weapon\": 1 }", "\"crafts\": { \"weapon\": 11 }", "base:weaponsmith: crafts.weapon is 11, outside 0 to 10"),
+            ("buildings.json", "\"crafts\": { \"bow\": 1 }", "\"crafts\": {}", "base:bowyer: 'crafts' says what is made better there, and it is empty"),
+            ("buildings.json", "\"fame\": 1", "\"fame\": 101", "base:warriors-hall-2: fame is 101, outside 0 to 100"),
         ])
         {
             string own = File.ReadAllText(Path.Combine(Folders.BaseContent, file));
@@ -353,16 +401,13 @@ public sealed class SmithTests : IDisposable
         }
     }
 
-    /// <summary>What one step costs for a squad of level 1: a tenth of its price, rounded.</summary>
-    private static int StepFor(string unit) => (Content.Units[unit].Price + 5) / 10;
-
-    /// <summary>The army of a player stands at its capital, in which so many buildings of the smiths stand. The player has 1000 gold.</summary>
+    /// <summary>The army of a player stands at its capital, where the workshops for every kind have so many steps. The player has 1000 gold.</summary>
     private static Campaign Start(int smiths, IReadOnlyList<string> squads)
     {
         MapFile map = CampaignTests.Map(Home, Away);
         Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [.. squads.Select(unit => new SquadSpec(unit))] }, map.Starts[1]] }).StartCampaign(Content, seed: 1, humanStart: 0);
         campaign.State.Players[0].Gold = 1000;
-        campaign.State.Sites[0].Buildings.AddRange(Smiths[..smiths]);
+        campaign.State.Sites[0].Buildings.AddRange(Workshops.Of(smiths));
         campaign.State.Travellers.Clear();
         return campaign;
     }
@@ -371,7 +416,7 @@ public sealed class SmithTests : IDisposable
     private static Campaign Computer(int squads, int gold)
     {
         Campaign campaign = Start(1, [Captain, Light]);
-        campaign.State.Sites[1].Buildings.Add(Smiths[0]);
+        campaign.State.Sites[1].Buildings.AddRange(Workshops.Of(1));
         campaign.State.Players[1].Gold = 0;
         Army army = campaign.State.Armies[1];
         army.Squads.Clear();

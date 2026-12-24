@@ -13,12 +13,15 @@ public sealed class BuildingBranchTests
     /// <summary>
     /// Every building of the open set by the branch to which it belongs, without the "base:" of their ids. The computer decides for one
     /// of them for a whole game, so whatever changes about guilds, nothing may move to another branch without anybody noticing. The
-    /// main building of a guild is no decision for any of them, but whoever needs the tower instead of extending it begins there.
+    /// main building of a guild is no decision for any of them, but whoever needs the tower instead of extending it begins there, and
+    /// whoever wants a workshop with the larger hall that it needs.
     /// </summary>
     private static readonly Dictionary<string, string> Branches = new()
     {
-        ["warriors-hall"] = "warriors-hall",
-        ["thieves-hall"] = "thieves-hall",
+        ["warriors-hall"] = "warriors-hall warriors-hall-2 warriors-hall-3",
+        ["thieves-hall"] = "thieves-hall thieves-hall-2 thieves-hall-3",
+        ["warriors-hall-2"] = "weaponsmith weaponsmith-2 weaponsmith-3 armourer armourer-2 armourer-3",
+        ["thieves-hall-2"] = "bowyer bowyer-2 bowyer-3 fletcher fletcher-2 fletcher-3",
         ["barracks"] = "barracks light-armoury heavy-armoury",
         ["stables"] = "stables coursers destriers",
         ["drill-ground"] = "drill-ground weapon-masters",
@@ -36,9 +39,12 @@ public sealed class BuildingBranchTests
     [Fact]
     public void Every_building_belongs_to_the_branch_that_it_always_had()
     {
-        string[] expected = [.. Branches.SelectMany(branch => branch.Value.Split(' '), (branch, building) => $"base:{building} of base:{branch.Key}").Order(StringComparer.Ordinal)];
-        Assert.Equal(expected, BranchesOf(Content));
-        Assert.Equal(expected.Except([$"{Lodge} of {Lodge}", $"{Hall} of {Hall}"]), BranchesOf(WithoutHalls));
+        string[] younger = [Hall, Lodge, $"{Hall}-2", $"{Lodge}-2"];
+        Assert.Equal(Listed(Branches), BranchesOf(Content));
+        Assert.Equal(Listed(Branches.Where(branch => !younger.Contains($"base:{branch.Key}"))), BranchesOf(WithoutHalls));
+
+        static string[] Listed(IEnumerable<KeyValuePair<string, string>> branches) =>
+            [.. branches.SelectMany(branch => branch.Value.Split(' '), (branch, building) => $"base:{building} of base:{branch.Key}").Order(StringComparer.Ordinal)];
 
         static string[] BranchesOf(GameContent content) =>
             [.. content.Buildings.Values.Select(building => $"{building.Id} of {content.BranchOf(building).Id}").Order(StringComparer.Ordinal)];
@@ -69,6 +75,9 @@ public sealed class BuildingBranchTests
     [InlineData("base:destriers", "base:warriors-hall base:barracks base:stables", "base:destriers")]
     [InlineData("test:shed", "", "base:warriors-hall test:shed")]
     [InlineData("base:warriors-hall", "", "base:warriors-hall")]
+    [InlineData("base:weaponsmith", "", "base:warriors-hall base:warriors-hall-2 base:weaponsmith")]
+    [InlineData("base:armourer-3", "", "base:warriors-hall base:warriors-hall-2 base:armourer base:armourer-2 base:warriors-hall-3 base:armourer-3")]
+    [InlineData("base:fletcher-2", "base:thieves-hall base:range", "base:thieves-hall-2 base:fletcher base:fletcher-2")]
     public void The_main_building_comes_first(string building, string standing, string expected) => Assert.Equal(expected, Way(WithAcademy, building, standing));
 
     /// <summary>Two steps of one of two branches, and a smithy.</summary>

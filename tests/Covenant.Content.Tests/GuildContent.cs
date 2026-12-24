@@ -24,7 +24,10 @@ internal static class GuildContent
         new BuildingDef("test:workshop", "Workshop", Warriors, 1, 60, 2, Training: 1, Asks: [new AskDef(["base:smithy", "base:guardhouse"])]),
         new BuildingDef("test:shed", "Shed", Warriors, 1, 40, 2, Training: 1));
 
-    /// <summary>As the open set was until December 2026: guilds begin with any of their buildings, and what needs the tower extends it.</summary>
+    /// <summary>
+    /// As the open set was until December 2026: guilds begin with any of their buildings, and what needs the tower extends it. Without
+    /// halls there are no workshops either, because every one of them needs a larger hall.
+    /// </summary>
     public static GameContent WithoutHalls { get; } = RemoveHalls(OpenSet);
 
     /// <summary>Adds buildings, or puts them in the place of those with the same ids.</summary>
@@ -41,7 +44,7 @@ internal static class GuildContent
             content.Buildings["base:tamers"] with { After = "base:summoning-circle", Asks = null });
         return before with
         {
-            Buildings = before.Buildings.Values.Where(building => building.Id is not (Hall or Lodge)).ToFrozenDictionary(building => building.Id),
+            Buildings = before.Buildings.Values.Where(building => building.Crafts is null && content.WayTo(building)[0].Id is not (Hall or Lodge)).ToFrozenDictionary(building => building.Id),
             Districts = content.Districts.Values.Select(district => district with { Main = null }).ToFrozenDictionary(district => district.Id),
             Places = content.Places.Values.Select(place => place with { Buildings = place.Buildings?.Except([Hall, Lodge]).ToArray() }).ToFrozenDictionary(place => place.Id),
         };

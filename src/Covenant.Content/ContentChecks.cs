@@ -268,6 +268,9 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.gearAfter", rules.Opponent.GearAfter, 0, 1000),
         .. InRange("rules", "opponent.fullArmy", rules.Opponent.FullArmy, 1, 1000),
         .. InRange("rules", "opponent.latePayback", rules.Opponent.LatePayback, 0, 1000),
+        .. InRange("rules", "opponent.workshopsAfter", rules.Opponent.WorkshopsAfter, 0, 1000),
+        .. InRange("rules", "opponent.workshopTurns", rules.Opponent.WorkshopTurns, 0, 1000),
+        .. InRange("rules", "opponent.workshopWorth", rules.Opponent.WorkshopWorth, 0, 100 * FixedMath.Whole),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
@@ -330,7 +333,11 @@ internal static class ContentChecks
         .. InRange("rules", "charge.braceDamage", rules.Charge.BraceDamage, 0, 10 * FixedMath.Whole),
         .. CheckPoise(rules.Poise),
         .. CheckChange("rules", "equipment.shield", rules.Equipment.Shield),
-        .. Kit.Kinds.SelectMany(kind => CheckChange("rules", $"equipment.steps.{KitChecks.NameOf(kind)}.change", rules.Equipment.Steps?.Of(kind)?.Change)),
+        .. Kit.Kinds.Where(kind => rules.Equipment.Steps?.Of(kind) is not null).SelectMany(kind => (IEnumerable<string>)
+        [
+            .. CheckChange("rules", $"equipment.steps.{KitChecks.NameOf(kind)}.change", rules.Equipment.Steps!.Of(kind)!.Change),
+            .. InRange("rules", $"equipment.steps.{KitChecks.NameOf(kind)}.price", rules.Equipment.Steps.Of(kind)!.Price, 1, FixedMath.Whole),
+        ]),
         .. KitChecks.CheckCraft(rules.Equipment),
         .. InRange("rules", "pricing.squads", rules.Pricing.Squads, 1, 20),
         .. InRange("rules", "pricing.seconds", rules.Pricing.Seconds, 1, 300),
@@ -546,7 +553,9 @@ internal static class ContentChecks
         .. CheckGoods(building.Id, "needs", building.Needs),
         .. InRange(building.Id, "training", building.Training, 0, 10),
         .. InRange(building.Id, "mana", building.Mana, 0, 1000),
-        .. InRange(building.Id, "craft", building.Craft, 0, KitChecks.MostSteps),
+        .. building.Crafts is { } crafts ? Kit.Kinds.SelectMany(kind => InRange(building.Id, $"crafts.{KitChecks.NameOf(kind)}", crafts.Of(kind), 0, KitChecks.MostSteps)) : [],
+        .. building.Crafts == new CraftDef() ? (string[])[$"{building.Id}: 'crafts' says what is made better there, and it is empty."] : [],
+        .. InRange(building.Id, "fame", building.Fame, 0, 100),
         .. InRange(building.Id, "blessing", building.Blessing, 0, KitChecks.MostSteps),
         .. InRange(building.Id, "room", building.Room, 0, MapFile.MostGuards),
     ];

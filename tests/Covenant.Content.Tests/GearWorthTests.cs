@@ -9,13 +9,7 @@ public sealed class GearWorthTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
-    private static readonly Dictionary<GearKind, SquadChange> Steps = new()
-    {
-        [GearKind.Weapon] = new(Blows: 1500),
-        [GearKind.Armour] = new(Armour: 10),
-        [GearKind.Bow] = new(Range: 1000, Aim: 800),
-        [GearKind.Arrows] = new(Shots: 1500, Supply: 2500),
-    };
+    private static readonly Dictionary<GearKind, SquadChange> Steps = Kit.Kinds.ToDictionary(kind => kind, kind => Content.Rules.Equipment.Steps!.Of(kind)!.Change);
 
     /// <summary>For +1, +2 and +3 of one kind alone, in basis points.</summary>
     [Theory]

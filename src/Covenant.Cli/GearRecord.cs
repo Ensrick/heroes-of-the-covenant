@@ -3,13 +3,13 @@ using Covenant.Core.Definitions;
 
 namespace Covenant.Cli;
 
-/// <summary>Who gets better weapons and armour from smiths and temples in one campaign, and how many wear any later in the game.</summary>
+/// <summary>Who gets better weapons and armour from workshops and temples in one campaign, and how many wear any later in the game.</summary>
 internal sealed class GearRecord(GameContent content, int players)
 {
     /// <summary>On this turn it counts who wears something better. Most games still go on then, and armies are full.</summary>
     public const int Late = 40;
 
-    /// <summary>Squads that the smiths of each player have equipped. Whoever comes twice counts twice.</summary>
+    /// <summary>Squads that the workshops of each player have equipped. Whoever comes twice counts twice.</summary>
     public int[] Forged { get; } = new int[players];
 
     /// <summary>Squads whose weapons and armour the temples of each player have consecrated, in the same way.</summary>
