@@ -50,6 +50,7 @@ internal static class BattleNews
         [
             .. taken.Select(place => (true, place)),
             (isOurs && isLair && isOurAttack, $"{site?.Name} is empty now."),
+            (isOurs && isLair && isOurAttack, site is null ? string.Empty : ThemeText.At(session.Content, site)),
             (isOurs && !isLair && !isOurAttack, $"{site?.Name} is still yours."),
             (result == 0 && (ourLeft == 0 || theirLeft == 0), "Nobody is left on the field."),
             (result == 0 && ourLeft > 0 && theirLeft > 0, "Nobody was hurt for a minute, so "

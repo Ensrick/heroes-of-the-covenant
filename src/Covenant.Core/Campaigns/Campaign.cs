@@ -114,6 +114,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 GiveSet order => Give(order),
                 ForgeKit order => Forge(order),
                 ConsecrateKit order => Consecrate(order),
+                HealArmy order => Heal(order),
+                BringBackHero order => BringBack(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -367,6 +369,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             {
                 // Creatures stay where there is something to eat.
                 site.Guards.AddRange(army.Squads);
+                site.Folk = army.Folk;
                 State.Armies.Remove(army);
                 _events.Add(new ArmyDestroyed(army.Id));
             }
@@ -381,6 +384,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         State.Players[army.Owner].Gold += loot;
         site.Loot = 0;
         site.EmptyUntil = isLair ? site.EmptyUntil ?? (State.Turn + Wild.DrawRefillTurns(this, site)) : null;
+        site.Folk = isLair ? site.Folk : null;
         int loser = site.Owner;
         ChangeOwner(site, army.Owner);
         Scatter(site, loser);
@@ -645,7 +649,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         foreach (Squad hero in fought.Where(squad => squad.FigureHealth.Count == 0 && Content.Units[squad.Unit].Role == UnitRole.Champion))
         {
-            (hero.Movement, hero.StaysToday) = (0, false);
+            (hero.Movement, hero.StaysToday, hero.HealedToday) = (0, false, false);
             State.Players[owner].Fallen.Add(new FallenHero(State.Turn, hero));
         }
     }
@@ -863,7 +867,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             army.HasFled = false;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.March);
-            army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday, squad.Mana) = (Content.Units[squad.Unit].March + gained, false, FullMana(owner, squad)));
+            army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday, squad.HealedToday, squad.Mana) = (Content.Units[squad.Unit].March + gained, false, false, FullMana(owner, squad)));
         }
     }
 
@@ -980,35 +984,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             UnitDef unit = Content.Units[squad.Unit];
             int[] health = [.. squad.FigureHealth.OrderDescending()];
+            List<int> fitting = HealthWith(health.Take(unit.Figures), unit, Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level), health.Skip(unit.Figures).Sum());
             squad.FigureHealth.Clear();
-            squad.FigureHealth.AddRange(health.Take(unit.Figures));
-            Heal(squad, unit, Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level), health.Skip(unit.Figures).Sum());
-        }
-    }
-
-    /// <summary>Living figures recover first. What is left over brings fallen ones back, so a surviving squad regrows.</summary>
-    /// <param name="share">Part of the squad's full health, in basis points.</param>
-    private void Heal(Squad squad, int share)
-    {
-        UnitDef unit = Content.Units[squad.Unit];
-        int full = Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level);
-        Heal(squad, unit, full, FixedMath.ApplyBasisPoints(full * unit.Figures, share));
-    }
-
-    private static void Heal(Squad squad, UnitDef unit, int full, int healing)
-    {
-        for (int figure = 0; figure < squad.FigureHealth.Count; figure++)
-        {
-            int given = Math.Min(healing, full - squad.FigureHealth[figure]);
-            squad.FigureHealth[figure] += given;
-            healing -= given;
-        }
-
-        while (healing > 0 && squad.FigureHealth.Count < unit.Figures)
-        {
-            int given = Math.Min(healing, full);
-            squad.FigureHealth.Add(given);
-            healing -= given;
+            squad.FigureHealth.AddRange(fitting);
         }
     }
 }

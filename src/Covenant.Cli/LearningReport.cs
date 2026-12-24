@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using Covenant.Content;
+using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
 namespace Covenant.Cli;
@@ -21,6 +23,7 @@ internal sealed class LearningReport(GameContent content, int games)
     private static readonly Company[] Companies =
     [
         new("champion alone", Squads: 0),
+        new("champion healed", Squads: 0, IsHealed: true),
         new("champion and 3", Squads: 3),
         new("champion and 6", Squads: 6),
         new("champion and 12", Squads: 12),
@@ -40,7 +43,8 @@ internal sealed class LearningReport(GameContent content, int games)
     /// <param name="AreCheap">Whether they are the cheapest troops that there are, and not those with whom a lord begins.</param>
     /// <param name="Others">What all of them are told in a battle that the champion seeks and then fights alone. Null when everybody fights.</param>
     /// <param name="Raids">See <see cref="Wanderer"/>.</param>
-    private sealed record Company(string Name, int Squads, bool AreCheap = false, SquadOrder? Others = null, bool Raids = false);
+    /// <param name="IsHealed">Whether the champion gets every turn what healers do, wherever they are. That is more than anybody can have who has to go home for it.</param>
+    private sealed record Company(string Name, int Squads, bool AreCheap = false, SquadOrder? Others = null, bool Raids = false, bool IsHealed = false);
 
     /// <summary>The leading army of a player at the beginning of a turn.</summary>
     /// <param name="Turn">Which one of <see cref="Turns"/>.</param>
@@ -65,6 +69,7 @@ internal sealed class LearningReport(GameContent content, int games)
         Console.WriteLine($"{games} random worlds for every row, up to turn {Turns[^1]}. For every turn: level of the best champion / average level of the others in the leading army, squads in it, its strength,");
         Console.WriteLine("all the experience of its people, and places of nobody that were taken by force so far. Whoever has no army left counts as level 0 with 0 squads, and not at all among the others.");
         Console.WriteLine("Champions with their company only look for guards whom they can beat, and nobody joins them. Computers and beginners play whole games, and count as long as those go on.");
+        Console.WriteLine("The champion who is healed gets every turn what healers give an army at their place, without going there.");
         Console.WriteLine("Tricks: cheap squads who fight, who only stand there or who leave at once, and raids on guards who are up to three times as strong, whenever the champion should get away from them.");
         foreach (string change in options.Where(option => !IsFilter(option)).Prepend(string.Empty))
         {
@@ -135,6 +140,7 @@ internal sealed class LearningReport(GameContent content, int games)
         army.Squads.RemoveAll(squad => squad.Id != state.Players[0].Lord);
         army.Squads.AddRange(Enumerable.Range(0, company.Squads).Select(number => Squad.Fresh(content, state.TakeId(), kinds[number % kinds.Length], level: 1)));
         Wanderer wanderer = new(campaign, player: 0, Fight, fightsAlone: company.Others is not null, company.Raids);
+        int healed = 0;
         Game game = Watch(campaign, () =>
         {
             if (state.Pending is not null)
@@ -144,6 +150,12 @@ internal sealed class LearningReport(GameContent content, int games)
             else if (state.ActivePlayer == 0)
             {
                 state.Players[0].Gold = Plenty;
+                if (company.IsHealed && healed < state.Turn)
+                {
+                    healed = state.Turn;
+                    HealChampions(campaign, player: 0);
+                }
+
                 wanderer.PlayTurn();
             }
             else if (state.ActivePlayer == Player.Nobody)
@@ -169,6 +181,19 @@ internal sealed class LearningReport(GameContent content, int games)
             {
                 campaign.Execute(new FightAutomatically());
             }
+        }
+    }
+
+    /// <summary>What the best healers of the content give back to every champion of a player in a turn.</summary>
+    private static void HealChampions(Campaign campaign, int player)
+    {
+        GameContent content = campaign.Content;
+        int share = content.Buildings.Values.Max(building => building.Healing);
+        foreach (Squad champion in campaign.ChampionsOf(player))
+        {
+            UnitDef unit = content.Units[champion.Unit];
+            int full = Combat.AtLevel(content.Rules, unit, unit.Health, champion.Level);
+            champion.FigureHealth[0] = Math.Min(full, champion.FigureHealth[0] + FixedMath.ApplyBasisPoints(full, share));
         }
     }
 

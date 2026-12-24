@@ -31,10 +31,10 @@ public partial class Dialog : Control
 
     /// <summary>The answer that ends all explanations. It is as small as the one that goes on.</summary>
     internal const string NoMoreLessons = "No more explanations";
+    private const int MostProblemsShown = 6;
 
     /// <summary>With less height than this, large text needs the room that windows have around it otherwise.</summary>
-    internal const float LeastHeight = 500;
-    private const int MostProblemsShown = 6;
+    private const float LeastHeight = 500;
 
     /// <summary>How dark it gets behind a question, and behind one that stands aside to show what it is about.</summary>
     private const float Dark = 0.45f;

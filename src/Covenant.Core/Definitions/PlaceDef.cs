@@ -123,9 +123,16 @@ public sealed record PlaceDef(
     /// <summary>Whether bands can set out from a lair. Where there is only room for one squad, that one stays at home.</summary>
     public bool SendsBands => Most is not 1;
 
+    /// <summary>All groups who can hold it, the usual one first.</summary>
+    public IReadOnlyList<IReadOnlyList<SquadSpec>> Groups => [Guards, .. OtherGuards ?? []];
+
     /// <summary>Those who hold it this time. Without a choice nobody throws a dice.</summary>
-    public IReadOnlyList<SquadSpec> DrawGuards(Rng dice) =>
-        OtherGuards is not { Count: > 0 } others || dice.Next(others.Count + 1) is not (> 0 and var other) ? Guards : others[other - 1];
+    /// <param name="among">Some of its <see cref="Groups"/>, if nobody else can come. The dice are thrown for them all the same.</param>
+    public IReadOnlyList<SquadSpec> DrawGuards(Rng dice, IReadOnlyList<IReadOnlyList<SquadSpec>>? among = null)
+    {
+        among ??= Groups;
+        return OtherGuards is { Count: > 0 } ? among[dice.Next(among.Count)] : Guards;
+    }
 
     public int UsualLoot => (LootMinimum + LootMaximum) / 2;
 }

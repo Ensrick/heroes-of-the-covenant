@@ -78,9 +78,10 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Defeats">See <see cref="WarRecord.Defeats"/>.</param>
     /// <param name="Gear">Better weapons and armour from smiths and temples, and who wears any.</param>
     /// <param name="Buildings">What the players have built, and when.</param>
+    /// <param name="Healers">Whose champions have fallen, and what healers have done.</param>
     private readonly record struct Result(
         int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless, int[] Freed, int Strong, int[] Sets, int[] EarlySets,
-        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings);
+        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers);
 
     public void Print()
     {
@@ -216,6 +217,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         PrintDuels("finds no sets", RandomWorld, WithoutSets);
         PrintDuels("has no smiths", RandomWorld, WithoutSmiths);
         PrintDuels("consecrates nothing", RandomWorld, WithoutTemples);
+        PrintDuels("builds no healers", RandomWorld, new Handicap(Builds: building => building.Healing == 0));
         Console.WriteLine("Nothing new in a district: if they win about half of the games, it is worth its price, but nobody has to have it.");
         PrintDuels("no new building", RandomWorld, new Handicap(Builds: _ => false));
         foreach (DistrictDef district in _content.Districts.Values.OrderBy(district => district.Id, StringComparer.Ordinal))
@@ -386,6 +388,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         WarRecord war = new(_content, state.Players.Count);
         GearRecord gear = new(_content, state.Players.Count);
         BuildRecord buildings = new(_content, campaign);
+        HealerRecord healers = new(_content, state.Players.Count);
         while (state.Winner is null && state.Turn <= LastTurn)
         {
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
@@ -436,6 +439,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
 
             gear.Watch(state, turn, mover, events);
             buildings.Watch(turn, mover, events);
+            healers.Watch(state, events);
             foreach (CaptiveFreed captive in events.OfType<CaptiveFreed>())
             {
                 result.Freed[captive.Player]++;
@@ -465,7 +469,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         }
 
         string? faction = state.Winner is { } winner and not Player.Nobody ? state.Players[winner].Faction.Name : null;
-        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn, Clashes = war.Clashes, Defeats = [.. war.Defeats()], Gear = gear, Buildings = buildings };
+        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn, Clashes = war.Clashes, Defeats = [.. war.Defeats()], Gear = gear, Buildings = buildings, Healers = healers };
     }
 
     /// <summary>

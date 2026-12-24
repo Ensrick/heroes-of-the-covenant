@@ -24,7 +24,7 @@ public sealed class BuildingBranchTests
         ["drill-ground"] = "drill-ground weapon-masters",
         ["range"] = "range archers-armoury rangers-lodge",
         ["practice-yard"] = "practice-yard master-archers",
-        ["mages-tower"] = "mages-tower library larger-library great-library summoning-circle larger-circle great-circle tamers master-tamers",
+        ["mages-tower"] = "mages-tower library larger-library great-library summoning-circle larger-circle great-circle tamers master-tamers healers",
         ["counting-house"] = "counting-house vaults mint",
         ["market"] = "market bakers granary",
         ["brewery"] = "brewery cellars great-brewery",
@@ -118,7 +118,7 @@ public sealed class BuildingBranchTests
         Assert.Equal((1, 2), (Content.StepsOf(Tower, standing), Content.StepsOf("base:library", standing)));
 
         BuildingDef school = new("test:school", "School", "base:garrison", 1, 50, 2, Asks: [new AskDef([Tower], Steps: 3)]);
-        Assert.Equal(["base:larger-library", "base:summoning-circle"], Assert.Single(WithoutHalls.And(school).LacksOf(school, ["base:mages-tower", "base:library"])).Select(building => building.Id).Order(StringComparer.Ordinal));
+        Assert.Equal(["base:healers", "base:larger-library", "base:summoning-circle"], Assert.Single(WithoutHalls.And(school).LacksOf(school, ["base:mages-tower", "base:library"])).Select(building => building.Id).Order(StringComparer.Ordinal));
         school = school with { Asks = [new AskDef([Tower], Steps: 6)] };
         Assert.Equal(6 + 1, WithoutHalls.And(school).NeededFor(school, []).Count);
     }

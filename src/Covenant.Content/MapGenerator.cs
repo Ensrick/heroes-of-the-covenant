@@ -168,7 +168,33 @@ public static class MapGenerator
                 [.. Enumerable.Range(0, grid.Height).Select(y => new string(tiles, y * grid.Width, grid.Width))],
                 [.. starts.Zip(settings.Factions, (start, faction) => new MapStart(
                     faction, start.X, start.Y, content.StartingArmyOf(faction)))],
-                sites);
+                WithHomes(content, grid, starts, sites));
+    }
+
+    /// <summary>
+    /// A theme with a home gives its name to one lair that its people can hold from the beginning: the one that is farthest from its closest
+    /// start. So nobody meets the same famous place twice in a world. No dice are thrown for it, and nothing else about the world changes.
+    /// </summary>
+    private static List<MapSite> WithHomes(GameContent content, Torus grid, List<GridPoint> starts, List<MapSite> sites)
+    {
+        foreach (ThemeDef theme in content.Themes.Values.Where(theme => theme.Home is not null).OrderBy(theme => theme.Id, StringComparer.Ordinal))
+        {
+            if (sites.Exists(site => site.Name == theme.Home))
+            {
+                continue;
+            }
+
+            MapSite? home = sites
+                .Where(site => content.Places[site.Place] is { Kind: PlaceKind.Lair } place && site.Name == place.Name && site.Guards.Count > 0
+                    && Themes.Fitting(content, site.Place, theme.Home!, site.Guards[0].Unit).Contains(theme))
+                .MaxBy(site => starts.Min(start => grid.Distance(start, new GridPoint(site.X, site.Y))));
+            if (home is not null)
+            {
+                sites[sites.IndexOf(home)] = home with { Name = theme.Home! };
+            }
+        }
+
+        return sites;
     }
 
     private static char[] PaintTerrain(Torus grid, LandscapeDef landscape, Rng rng)

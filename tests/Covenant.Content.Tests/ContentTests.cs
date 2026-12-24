@@ -680,6 +680,7 @@ public sealed class ContentTests : IDisposable
             Assert.Equal(["base:drill-ground", "base:master-archers", "base:practice-yard", "base:weapon-masters"], For(BuildingUse.Practice));
             Assert.Equal(["base:coursers", "base:destriers", "base:stables"], For(BuildingUse.Horses));
             Assert.Equal(["base:great-library", "base:larger-library", "base:library", "base:mages-tower"], For(BuildingUse.Spells));
+            Assert.Equal(["base:healers"], For(BuildingUse.Healing));
 
             string[] For(BuildingUse use) => [.. content.Buildings.Values.Where(building => content.UseOf(building) == use).Select(building => building.Id).Order(StringComparer.Ordinal)];
         }

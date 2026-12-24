@@ -23,9 +23,10 @@ what is there. It cannot contain code.
    itself, and a pack can only replace all of it.
 4. Check the pack: `dotnet run --project src/Covenant.Cli -c Release -- validate` names every mistake. `balance` shows
    what your units and spells are worth, `prices marsh:` does it for the units of your pack alone within a minute or
-   two, `lairs` looks at your lairs and whoever lives there, and `campaigns` lets the computer play with them. `offers`
-   lists whom every faith and culture can recruit, with their numbers, for a spreadsheet or a script. `match every`
-   [plays a short game](#does-everybody-work) with each of them, and `match` lets two of them play against each other.
+   two, `lairs` looks at your lairs and whoever lives there, `words` names everybody without words of their own, and
+   `campaigns` lets the computer play with them. `offers` lists whom every faith and culture can recruit, with their
+   numbers, for a spreadsheet or a script. `match every` [plays a short game](#does-everybody-work) with each of them,
+   and `match` lets two of them play against each other.
 5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
    names.
 6. Whoever builds the game can let it test itself with the pack: `godot --headless --path game -- --smoke-test`. It asks
@@ -144,6 +145,23 @@ place, `setPrice` what each step of one costs in gold, `blessingPrice` what each
 consecrated, and `setTurns` after how many turns they are one step better.
 Without `sets` they sell none.
 
+### Healers
+
+Healers work wherever a building has `healing` in its record in `buildings.json`: how much of its health they give an army
+that stands there, once in a turn, in basis points. With several such buildings in one town it adds up. `healers` in
+`rules.json` says what they ask:
+
+```json
+"healers": { "price": 1000, "perLevel": 100 }
+```
+
+`price` is what they ask for healing, in basis points of what the wounds are worth, and `perLevel` how much gold every
+level above the first adds to the price of a champion whom they bring back. The rest of that price is the one of the
+unit. Without `healers` the game takes the numbers above. Without a building that has `healing` nobody comes back. In
+`opponent`, `healAt` is how much of the worth of an army has to be lost to wounds before the computer has it healed, in
+basis points, `healersAfter` the least level of a fallen champion for whom it builds healers, and `heroPremium` how much
+it pays for one: at 10000 as much gold as their strength is worth, and at 15000 half as much again.
+
 ### How far things are
 
 Distances in the world are counted in movement points, and a step over open ground costs 50 of them. So a `march` of 650
@@ -210,9 +228,9 @@ place that has no room for what it needs. Two more things are refused:
 - A building without workers in a district whose `main` has none either, which is a guild, if it needs a building in which
   followers work. That also counts if something else would be enough, or if only something that it needs asks for it.
 - A building that does nothing, unless something that does something needs it. A building does something with
-  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `craft` or `blessing`, if a unit or a spell names it in
-  `building`, or with `training` if the building of any unit is in its district. `paths` alone are not enough as long as
-  nobody can learn that way.
+  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `craft`, `blessing` or `healing`, if a unit or a spell names it
+  in `building`, or with `training` if the building of any unit is in its district. `paths` alone are not enough as long
+  as nobody can learn that way.
 
 The guilds of the open set have a `main` since December 2026: `base:warriors-hall`, `base:thieves-hall` and
 `base:mages-tower`. Your pack does not have to change for that. A building that it adds to one of these guilds waits for
@@ -326,6 +344,71 @@ nobody ever joins them:
   the guards of other places.
 - Whoever makes a map can still put more creatures there. In a game that was saved before the pack had `most`, all who
   live there stay, too. In both cases nobody joins them.
+
+### Words for whom one meets
+
+`themes.json` says who those are who belong to nobody: what they are called together, and what one sees or hears where
+they are. A lair and a band that sets out from it have the same theme, so somebody who meets the band can tell where it
+comes from.
+
+```json
+[
+  {
+    "id": "marsh:lantern-thieves", "name": "Lantern thieves", "places": ["base:bandit-camp"], "units": ["base:bandit"],
+    "lair": ["One blue lantern hangs over the gate. Every other lamp in the camp is dark."],
+    "empty": ["The hook over the gate still swings. The blue lantern is gone."],
+    "road": ["The last of them carries a blue lantern, and it is not lit."],
+    "guards": ["A blue lantern stands on the doorstep. Nobody has lit it."]
+  },
+  {
+    "id": "marsh:lantern-hall", "like": "marsh:lantern-thieves", "home": "Lantern Hall",
+    "lair": ["Forty hooks for lanterns are in the wall of the hall. There is a name below each of them."]
+  }
+]
+```
+
+- `lair` is for those who live in a lair, `empty` for one that they have left, `road` for a band, and `guards` for those
+  who hold any other place. Bands of nearly every lair can take a village, so the theme of a lair needs all four. Nobody
+  sets out from a lair where `most` is 1, so there `lair` and `empty` are enough.
+- Each is a list. Chance picks one of its lines, and the same place or band always has the same one.
+- The first squad of a group says who all of them are. A theme fits if every condition that it has is true: the place is
+  in `places`, the first squad is in `units`, and the place has the name in `home`. A conventional type in `units`
+  stands for the versions that all races have of it, and for their [forms](#a-form-for-some-factions). `home` counts 4,
+  `places` 2 and `units` 1, and the highest sum wins. Between equals chance decides, once.
+- If a theme has no line for a moment, the next one that fits speaks. `base:anybody` has no conditions, so it always fits.
+- A random world gives the name in `home` to one lair that they can hold from the beginning, the farthest one, so there
+  is never a second one. On a map of your own you write it yourself.
+- A theme with another id that is `like` that of a lair keeps its `places`. For guards and bands elsewhere write
+  `"places": null`, or it never fits there.
+- To say something else about those of the open set, change their theme: `{ "id": "base:wolves", "like": "base:wolves",
+  "name": "Marsh wolves", "road": ["..."] }`. A list that begins with `"..."` keeps the lines that are there.
+- A name has at most 24 letters. It stands before a colon, a comma or a full stop, as in "Lantern thieves: strength
+  230", or before "in sight", so it can be one or many. A line has at most 170, and no line break. Say what one sees or
+  hears, and nothing that is only true at some times: the same line is there by day and by night, in every land and for
+  every number of them. For the letters the same holds as for [names](#names-in-any-language).
+
+`recruits.json` has the words about whoever joins a player:
+
+```json
+[
+  {
+    "id": "marsh:reed-archers", "units": ["base:archer"], "cultures": ["base:celtic"], "races": ["marsh:reedfolk"],
+    "lines": ["They try every string on the reeds along the road."]
+  }
+]
+```
+
+- Here `cultures` counts 16, `races` 8, `elements` 4, `units` 2 and `roles` 1. Whoever sends them has the culture and
+  the faith, which needs all `elements`. A hero is of their leading race. Nobody sends mercenaries, captives and troops
+  from events, so nothing about a culture or a faith is true for them.
+- `grip` is `shield` or `bothHands`, for a line that speaks of one. It counts nothing, and is never true for somebody
+  who has no choice.
+- `roles` stands alone: it is for plain lines where there are no others, like `{ "id": "base:any-archer", "roles":
+  ["missile"], "lines": ["..."] }` in the open set. All other conditions need `units`, or they would speak for the
+  bandits who can be hired there, too.
+
+`words` names every group and every recruit of whom only a line speaks that fits anybody, and `validate` says how many
+there are. That is no mistake.
 
 ### How many fight at a place
 
