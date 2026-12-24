@@ -43,7 +43,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await Choose("Enter town");
         await Open(TownPart.Recruit);
-        Check(ButtonNamed(shooter.Name).TooltipText.EndsWith("\nA click shows where to build it: Thieves' guild", StringComparison.Ordinal), $"a dark card says where a click leads, not \"{ButtonNamed(shooter.Name).TooltipText}\"");
+        Check(ButtonNamed(shooter.Name).TooltipText.EndsWith(ThemeText.Below("\nA click shows where to build it: Thieves' guild", ThemeText.OfRecruit(session.View, capital, shooter), main.Dialog.IsCrowded), StringComparison.Ordinal), $"a dark card says where a click leads, not \"{ButtonNamed(shooter.Name).TooltipText}\"");
         await Choose(shooter.Name);
         await IsLedTo(capital, lodge);
         Check(main.Message == $"Build the {lodge.Name} for the {shooter.Name}.", $"the top line says what to do, not \"{main.Message}\"");
@@ -73,7 +73,7 @@ internal sealed partial class SmokeTest
         await LookAt(small);
         await Choose("Enter town");
         await Open(TownPart.Recruit);
-        Check(ButtonNamed(creature.Name) is { Disabled: true } never && never.TooltipText.EndsWith($"\nThis town has no room for the {circle.Name}", StringComparison.Ordinal),
+        Check(ButtonNamed(creature.Name) is { Disabled: true } never && never.TooltipText.EndsWith(ThemeText.Below($"\nThis town has no room for the {circle.Name}", ThemeText.OfRecruit(session.View, small, creature), main.Dialog.IsCrowded), StringComparison.Ordinal),
             $"a card that leads nowhere says why, not \"{ButtonNamed(creature.Name).TooltipText}\"");
         await Press(Key.Escape);
     }

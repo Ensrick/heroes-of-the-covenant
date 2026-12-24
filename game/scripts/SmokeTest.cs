@@ -174,6 +174,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ConsecrateAnArmy(string.Empty);
         await BuyASet(string.Empty);
         await SeeALairGrow();
+        await HearOfEverybody(string.Empty);
+        await WithTheLargestText(() => HearOfEverybody("large-"));
     }
 
     private async Task PlayToTheEnd()

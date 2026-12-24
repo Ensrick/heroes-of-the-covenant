@@ -55,6 +55,10 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
   the price. After that the town shows the district that it showed last, until you begin or load another game.
 - The explanation of a card opens beside the list, and that of a recruit or a guard above the strip, so that the cards
   next to it stay in sight.
+- The explanation of everybody who can join ends with a line about what one sees or hears of them, and the message says
+  it when they have joined. It is the same for mercenaries, captives and troops who come by an event. The card itself
+  only has what one needs to choose. A pack can have other lines for a culture, a race or a faith, see [Words for whom
+  one meets](../procedures/make-a-pack.md#words-for-whom-one-meets).
 - A paved street leads from the gate at the front to the well, where up to twelve of the followers stand. In a capital it
   goes on to the keep, and in other towns to a second gate. The guards stand there and at the front gate. Small houses
   along the walls show how many followers live in the town, and are only there to look at.

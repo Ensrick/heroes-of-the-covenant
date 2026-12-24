@@ -11,6 +11,9 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class PlacePanel : VBoxContainer
 {
+    /// <summary>As many guards as stand beside each other. Beside the bar of a long list there is room for one less.</summary>
+    private const int InARow = 7;
+
     private readonly Label _name = Widgets.Heading(24);
     private readonly HFlowContainer _signs = new();
     private readonly SignLabel _gold = new(SignShape.Gold);
@@ -50,6 +53,9 @@ internal sealed partial class PlacePanel : VBoxContainer
     /// <summary>One for each guard.</summary>
     public IEnumerable<SquadCard> Cards => _guards.GetChildren().OfType<SquadCard>().Where(card => card.IsVisibleInTree());
 
+    /// <summary>What it explains about the place itself.</summary>
+    public string Explanation => _name.TooltipText;
+
     /// <summary>Everything that it says in words.</summary>
     public string Words => _words.Text;
 
@@ -57,14 +63,21 @@ internal sealed partial class PlacePanel : VBoxContainer
     /// <param name="expected">What the captains expect of that attack.</param>
     /// <param name="stateOf">What the card of a guard shows.</param>
     /// <param name="recruits">Whether anybody could be recruited here if there were followers for it.</param>
-    public void Show(PlayerView campaign, Site site, string owner, int? attack, string expected, Func<Squad, SquadState> stateOf, bool recruits)
+    /// <param name="isCrowded">Whether the text is as large as it gets. Below more than one row of guards there is little room left then.</param>
+    public void Show(PlayerView campaign, Site site, string owner, int? attack, string expected, Func<Squad, SquadState> stateOf, bool recruits, bool isCrowded)
     {
         PlaceDef place = campaign.PlaceOf(site);
         bool isOurs = site.Owner == campaign.Viewer;
         bool isLair = place.Kind == PlaceKind.Lair;
         _name.Text = $"{site.Name}, {owner}";
-        _name.TooltipText = isLair || place.Healing == 0 ? string.Empty
-            : $"Armies heal faster here and need {(FixedMath.Whole - campaign.Content.Rules.Garrisons.ArmyNeeds) / 100}% less.";
+        bool isTight = isCrowded && site.Guards.Count > InARow;
+        string folk = ThemeText.At(campaign.Content, site);
+        string[] explanation =
+        [
+            isLair || place.Healing == 0 ? string.Empty : $"Armies heal faster here and need {(FixedMath.Whole - campaign.Content.Rules.Garrisons.ArmyNeeds) / 100}% less.",
+            isTight ? folk : string.Empty,
+        ];
+        _name.TooltipText = string.Join('\n', explanation.Where(part => part.Length > 0));
         Goods yields = campaign.YieldsOf(site);
         ShowPay(_gold, campaign.IncomeOf(site), "gold");
         ShowPay(_food, yields.Food, "food");
@@ -75,7 +88,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _fame.Text = $"{place.Fame}";
         _fame.TooltipText = $"Brings {place.Fame} fame to its owner.";
         ShowGuards(campaign, site, attack, expected, stateOf);
-        List<string> lines = [];
+        List<string> lines = folk.Length == 0 ? [] : [isTight ? ThemeText.At(campaign.Content, site, isShort: true) : folk];
         ShowFollowers(campaign, site, isOurs && place.IsSettled, recruits, lines);
         if (place.Kind == PlaceKind.Hamlet)
         {
@@ -172,8 +185,6 @@ internal sealed partial class PlacePanel : VBoxContainer
             }
         }
 
-        // Beside the bar of a long list there is room for one card less.
-        const int InARow = 7;
         _guards.Columns = CardRows.AreLong(site.Guards.Count, InARow) ? InARow - 1 : InARow;
         CardRows.Fit(_guardList, site.Guards.Count, _guards.Columns, height: 54);
         _guardList.Visible = site.Guards.Count > 0;
