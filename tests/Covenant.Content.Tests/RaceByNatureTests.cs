@@ -41,14 +41,14 @@ public sealed class RaceByNatureTests : IDisposable
         {
             UnitDef usual = plain.VersionOf(type);
             Assert.Equal((type.March, type.Armour, type.Charge, 0), (usual.March, usual.Armour, usual.Charge, usual.NaturalArmour));
-            Assert.All(Versions(march: 12000), version => Assert.Equal(usual with { March = type.March * 12 / 10 }, version));
-            Assert.All(Versions(armour: 5000), version => Assert.Equal(usual with { Armour = type.Armour / 2 }, version));
+            Assert.All(Versions(march: 12000), version => Assert.Equal(usual with { March = Share(type.March, 12000) }, version));
+            Assert.All(Versions(armour: 5000), version => Assert.Equal(usual with { Armour = Share(type.Armour, 5000) }, version));
             Assert.All(Versions(armour: 0), version => Assert.Equal(usual with { Armour = 0 }, version));
-            Assert.All(Versions(impact: 15000), version => Assert.Equal(usual with { Charge = type.Charge is { } charge ? charge with { Impact = charge.Impact * 3 / 2 } : null }, version));
+            Assert.All(Versions(impact: 15000), version => Assert.Equal(usual with { Charge = type.Charge is { } charge ? charge with { Impact = Share(charge.Impact, 15000) } : null }, version));
 
             // Points help whoever wears nothing, too, and a share never touches them.
             Assert.All(Versions(points: 12), version => Assert.Equal((type.Armour + 12, 12), (version.Armour, version.NaturalArmour)));
-            Assert.All(Versions(armour: 5000, points: 12), version => Assert.Equal((usual with { Armour = (type.Armour / 2) + 12 }).ToString(), version.ToString().Replace("NaturalArmour = 12", "NaturalArmour = 0", StringComparison.Ordinal)));
+            Assert.All(Versions(armour: 5000, points: 12), version => Assert.Equal((usual with { Armour = Share(type.Armour, 5000) + 12 }).ToString(), version.ToString().Replace("NaturalArmour = 12", "NaturalArmour = 0", StringComparison.Ordinal)));
 
             UnitDef[] Versions(int? march = null, int? armour = null, int? impact = null, int? points = null) =>
             [
@@ -72,15 +72,15 @@ public sealed class RaceByNatureTests : IDisposable
         UnitDef mud = content.Units[$"{Mud}-light-infantry"];
         Assert.Equal((17, 12), (mud.Armour, mud.NaturalArmour));
         Assert.All(Types.Where(type => type.Id != Light), type => Assert.Equal((type.Armour, 0), (Version(Mud, type).Armour, Version(Mud, type).NaturalArmour)));
-        Assert.All(Types, type => Assert.Equal((type.March * 12 / 10, type.Armour), (Version(Stilt, type).March, Version(Stilt, type).Armour)));
-        Assert.All(Types, type => Assert.Equal((type.March, type.Armour * 12 / 10), (Version(Bell, type).March, Version(Bell, type).Armour)));
+        Assert.All(Types, type => Assert.Equal((Share(type.March, 12000), type.Armour), (Version(Stilt, type).March, Version(Stilt, type).Armour)));
+        Assert.All(Types, type => Assert.Equal((type.March, Share(type.Armour, 12000)), (Version(Bell, type).March, Version(Bell, type).Armour)));
         Assert.All(
             Types.Where(type => type.Charge is not null),
-            type => Assert.Equal(type.Charge!.Impact * (type.Id == Riders ? 15 : 10) / 10, Version(Stilt, type).Charge!.Impact));
+            type => Assert.Equal(Share(type.Charge!.Impact, type.Id == Riders ? 15000 : FixedMath.Whole), Version(Stilt, type).Charge!.Impact));
 
-        // Two of the riders of the Stilters hit with their charge like three usual ones.
+        // Two of the riders of the Stilters hit with their charge like three usual ones. Each of them is rounded up by half a point.
         UnitDef rider = Version(Stilt, content.Units[Riders]);
-        Assert.Equal(content.Units[Riders].Charge!.Impact * content.Units[Riders].Figures, rider.Charge!.Impact * rider.Figures);
+        Assert.InRange((rider.Charge!.Impact * rider.Figures) - (content.Units[Riders].Charge!.Impact * content.Units[Riders].Figures), 0, 1);
 
         // The open set has nothing of all this, with the pack or without it.
         Assert.All(Base.Units.Values, unit => Assert.Equal((unit.Armour, unit.March, unit.Charge, 0), Numbers(content.Units[unit.Id])));
@@ -98,7 +98,7 @@ public sealed class RaceByNatureTests : IDisposable
     {
         GameContent content = Marsh();
         int usual = content.Units[Heavy].March;
-        int farther = usual * 12 / 10;
+        int farther = Share(usual, 12000);
         Assert.Equal(farther, Rested([$"{Stilt}-heavy-infantry", $"{Stilt}-light-infantry"]));
         Assert.Equal(farther, Rested([Light, $"{Stilt}-heavy-infantry"]));
         Assert.Equal(usual, Rested([$"{Stilt}-heavy-infantry", $"{Stilt}-light-infantry", Heavy]));
@@ -138,20 +138,23 @@ public sealed class RaceByNatureTests : IDisposable
         Assert.Equal((12, 12), (bare.Armour, bare.NaturalArmour));
         Assert.Equal(-38, ArmourOf(bare, new SquadChange(Armour: -50)));
 
-        // The same on the way from the map into a battle, where everybody sees it: whoever fights, and whoever weighs them.
-        (int armour, int strength) = OnTheMap(content);
-        (int usual, int less) = OnTheMap(Marsh());
-        Assert.Equal((usual + 12, true), (armour, strength > less));
+        // The same on the way from the map into a battle. Whoever plays the battle ahead sees it. The strength on the map goes by the
+        // price, which is that of the type, as with everything else that a race does better or worse.
+        (int armour, int strength, int won) = OnTheMap(Marsh(MarshPack.Mudlings.Replace("\"naturalArmour\": 12", "\"naturalArmour\": 50", StringComparison.Ordinal)));
+        (int usual, int same, int less) = OnTheMap(Marsh());
+        Assert.Equal((usual + 38, same), (armour, strength));
+        Assert.True(won > less, $"with 38 points more they win {won} of 40 battles, and without them {less}");
 
         int ArmourOf(UnitDef unit, params SquadChange[] changes) =>
             new Battle(content.Rules, ArenaFactory.Create(new Rng(1), squads: 1), Duels.Setups([unit], changesOf: _ => changes), Duels.Setups([content.Units[Light]]), new Rng(1)).Squads[0].Armour;
 
-        static (int Armour, int Strength) OnTheMap(GameContent content)
+        static (int Armour, int Strength, int Won) OnTheMap(GameContent content)
         {
-            Campaign campaign = CampaignTests.Duel([new SquadSpec($"{Mud}-heavy-infantry")], [new SquadSpec("base:goblin")], distance: 4).StartCampaign(content, 1, humanStart: 0);
+            Campaign campaign = CampaignTests.Duel([new SquadSpec($"{Mud}-light-infantry")], [new SquadSpec(Light)], distance: 4).StartCampaign(content, 1, humanStart: 0);
             Army army = campaign.State.Armies[0];
-            Battle battle = campaign.EncounterAt(Camp, army.Squads, army.Owner).Begin(seed: 1, number: 0);
-            return (battle.Squads.Single(squad => squad.SquadId == army.Squads[0].Id).Armour, campaign.StrengthOf(army.Squads));
+            Encounter encounter = campaign.EncounterAt(Camp, army.Squads, army.Owner);
+            int armour = encounter.Begin(seed: 1, number: 0).Squads.Single(squad => squad.SquadId == army.Squads[0].Id).Armour;
+            return (armour, campaign.StrengthOf(army.Squads), encounter.Foresee(Battle.Attacker, lord: null, seed: 1, battles: 40).Won);
         }
     }
 
@@ -306,9 +309,12 @@ public sealed class RaceByNatureTests : IDisposable
         Assert.Contains("'naturalArmour'", Assert.Throws<ContentException>(() => Marsh()).Message, StringComparison.Ordinal);
         File.WriteAllText(Path.Combine(_folder, "units", "marsh.json"), """[{ "id": "marsh:heron", "like": "base:wolf", "resistance": { "base:water": 1500 } }]""");
         Assert.Contains("'resistance'", Assert.Throws<ContentException>(() => Marsh()).Message, StringComparison.Ordinal);
-        File.WriteAllText(Path.Combine(_folder, "units", "marsh.json"), """[{ "id": "marsh:heron", "like": "base:wolf", "armour": 12 }]""");
+        File.WriteAllText(Path.Combine(_folder, "units", "marsh.json"), """[{ "id": "marsh:heron", "like": "base:wolf", "glyph": "Hn", "armour": 12 }]""");
         Assert.Equal((12, 0), (Marsh().Units["marsh:heron"].Armour, Marsh().Units["marsh:heron"].NaturalArmour));
     }
+
+    /// <summary>As the rules count shares, which round to the nearest number.</summary>
+    private static int Share(int number, int share) => FixedMath.ApplyBasisPoints(number, share);
 
     private static IEnumerable<UnitDef> Types => Base.Units.Values.Where(unit => unit is { Conventional: true, Race: "base:human" });
 
