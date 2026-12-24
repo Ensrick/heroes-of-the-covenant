@@ -55,12 +55,14 @@ internal sealed partial class SmokeTest
             "id": "marsh:mudfolk", "name": "Mudling",
             "branch": { "of": "base:human", "elements": ["base:water"], "beside": ["base:life"] },
             "traits": { "adjective": "Mud", "health": 10000, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "skin": "7d6248" },
-            "types": [{ "type": "base:light-infantry", "figures": 2, "health": 27000, "blow": 28000, "mass": 30000, "radius": 14000, "size": 15000, "naturalArmour": 12 }]
+            "types": [{ "type": "base:light-infantry", "figures": 2, "health": 27000, "blow": 28000, "mass": 30000, "radius": 14000, "size": 15000, "naturalArmour": 12 }],
+            "learning": 9000
           },
           {
             "id": "marsh:stiltfolk", "name": "Stilter",
             "branch": { "of": "base:dwarf", "cultures": ["marsh:delta"], "except": { "elements": ["base:fire"] } },
             "traits": { "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "march": 12000 },
+            "learning": 8000,
             "types": [
               { "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 },
               {
@@ -76,7 +78,8 @@ internal sealed partial class SmokeTest
           {
             "id": "marsh:bellfolk", "name": "Bellfounder",
             "branch": { "of": "base:elf", "cultures": ["marsh:belltowers", "base:norse"], "except": { "elements": ["base:water"] } },
-            "traits": { "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000, "accuracy": 10000, "armour": 12000 }
+            "traits": { "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000, "accuracy": 10000, "armour": 12000 },
+            "gift": { "attack": 400, "worth": 300 }
           }
         ]
         """;
@@ -205,6 +208,8 @@ internal sealed partial class SmokeTest
         Check(cards.Length > 0 && cards.All(card => card.LeastWidth <= card.Size.X), "the words of all recruits fit on their cards");
         await Choose("Back");
         await RecruitForms(size);
+        await LearnAtTheirOwnPace(size);
+        await CarryTheirFaith(size);
         await PlayWithLettersOfAnyLanguage(size);
         GameSession.ContentFolder = own;
         Directory.Delete(folder, recursive: true);
@@ -269,7 +274,10 @@ internal sealed partial class SmokeTest
         {
             Traits = race.Traits! with { NaturalArmour = 5 },
             Resistance = content.Elements.Keys.Order(StringComparer.Ordinal).Index().ToDictionary(element => element.Item, element => element.Index % 3 == 0 ? 2500 : 500),
+            Gift = new GiftDef(450, 300),
+            Learning = 8500,
         };
+        content = content with { Races = content.Races.Values.Select(kept => kept.Id == race.Id ? race : kept).ToFrozenDictionary(kept => kept.Id) };
         string end = string.Join('\n', card.TooltipText.Split('\n')[^2..]);
         const float Frame = 20;
         int lines = main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
@@ -279,7 +287,8 @@ internal sealed partial class SmokeTest
         {
             string text = $"{EffectText.Describe(content, race.VersionOf(type), level: 1, new Goods(Food: 4, Drink: 4, Armaments: 2), owner: faction)}\n{end}";
             string[] broken = ExplanationMover.Broken(text, isNarrow: true, room).Split('\n');
-            Check(text.Contains("\nBy nature: spells of ", StringComparison.Ordinal) && broken.Length <= room, $"{room} lines are enough for \"{string.Join(" / ", broken)}\"");
+            Check(text.Contains("\nBy nature: spells of ", StringComparison.Ordinal) && text.Contains("\nBy nature: +4.5% damage of ", StringComparison.Ordinal)
+                && text.Contains("\nLearn 15% less from battles than others\n", StringComparison.Ordinal) && broken.Length <= room, $"{room} lines are enough for \"{string.Join(" / ", broken)}\"");
         }
     }
 
@@ -342,6 +351,9 @@ internal sealed partial class SmokeTest
                     "Mud troops have up to 12 armour by nature, on top of what they wear.",
                 ]),
             $"one reads what they have by nature, not \"{string.Join(" / ", lines)}\"");
+        Check(
+            about.Text.Contains("\nYou recruit Stilter, Reed and Mud troops, who keep 80% of their experience, Mud troops only 72%, Stilter troops only 64%.\n", StringComparison.Ordinal),
+            $"and how fast they learn, not \"{about.Text}\"");
         Check(about.Text.Contains(" 10% more.\nReed troops resist by nature: spells of Water hurt them 15% less.\n", StringComparison.Ordinal), $"what a race resists stands below what the faith gives, not \"{about.Text}\"");
 
         // The spells stand below it, so its last lines are in sight as soon as the last one of them is.
