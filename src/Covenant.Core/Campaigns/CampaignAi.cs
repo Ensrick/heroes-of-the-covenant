@@ -90,6 +90,10 @@ public static class CampaignAi
             // The leading army goes first, so that the others know where to follow.
             leading = LeadingArmyOf(campaign, player)?.Id;
             threats = new Threats(campaign, player);
+            if (DeedLots.Choose(campaign, player, threats, haveMarched: false) is { } deed)
+            {
+                return deed;
+            }
         }
 
         // Every step costs movement, so a turn always comes to its end.
@@ -97,7 +101,9 @@ public static class CampaignAi
             .Where(army => army.Owner == player && CampaignView.MovementLeft(army.Squads) > 0)
             .OrderByDescending(army => army.Id == leading)
             .Select(army => ChooseStep(campaign, army, threats))
-            .FirstOrDefault(step => step is not null) ?? (player == Player.Nobody ? null : ChooseGuard(campaign, player)) ?? (CampaignCommand)new EndTurn();
+            .FirstOrDefault(step => step is not null)
+            ?? (threats is null ? null : DeedLots.Choose(campaign, player, threats, haveMarched: true) ?? (CampaignCommand?)ChooseGuard(campaign, player))
+            ?? new EndTurn();
     }
 
     /// <summary>

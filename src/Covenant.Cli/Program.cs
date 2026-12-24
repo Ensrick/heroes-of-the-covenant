@@ -67,6 +67,9 @@ const string Usage = """
     covenant travellers [games] [changes] ...    Report how mercenaries and merchants spend their time, and how often players
                                                  hire somebody. "players=4" plays only such worlds, "only=computers" or
                                                  "only=beginner" only those rows, and a change is like stay=5,roamMost=6.
+    covenant deeds [games] [parts] ...           Report what champions steal and damage in whole games ("count"), how often a side wins
+                                                 that alone does it ("deeds"), or that alone is healed by its mages ("tending").
+                                                 Without any part it is all of them. Changes are like watch=5,stolenTurns=3.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
     covenant fights [battles]                    Report what the places around a start cost the army that everybody begins
                                                  with, how much one battle differs from the next, and how good shooters
@@ -105,6 +108,7 @@ try
         ["skills", .. string[] rest] => PlayWithSkills(rest),
         ["captains", .. string[] rest] => TestCaptains(rest),
         ["travellers", .. string[] rest] => FollowTravellers(rest),
+        ["deeds", .. string[] rest] => CountDeeds(rest),
         ["scale", .. string[] rest] => Scale(rest),
         ["learning", .. string[] rest] => Learn(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
@@ -482,6 +486,12 @@ static int Learn(string[] options)
 static int FollowTravellers(string[] options)
 {
     new TravellerReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
+    return 0;
+}
+
+static int CountDeeds(string[] options)
+{
+    new DeedReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
     return 0;
 }
 

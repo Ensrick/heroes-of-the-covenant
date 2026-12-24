@@ -1,0 +1,117 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+
+namespace Covenant.Content.Tests;
+
+/// <summary>How computer players let their champions steal and damage. See docs/design/world.md.</summary>
+public sealed class DeedLotsTests
+{
+    private const string Village = "village";
+    private static readonly GameContent Content = TestContent.WithoutSkills;
+
+    [Fact]
+    public void A_champion_alone_steals_what_is_in_reach()
+    {
+        Campaign campaign = Start([new SquadSpec("base:rogue")], "base:village");
+        Assert.Equal("base:steal", Assert.IsType<DoDeed>(Decide(campaign)).Ability);
+    }
+
+    /// <summary>Whoever is about to attack a place would rather have nobody join its guards.</summary>
+    [Fact]
+    public void Before_an_attack_the_place_is_damaged()
+    {
+        Campaign campaign = Start([new SquadSpec("base:rogue")], "base:village");
+        campaign.State.Armies.Add(new Army { Id = campaign.State.TakeId(), Owner = 0, Position = new GridPoint(1, 12), Squads = [.. Enumerable.Range(0, 9).Select(_ => Fresh(campaign, "base:heavy-infantry"))] });
+        campaign.Begin();
+        Assert.Equal("base:sabotage", Assert.IsType<DoDeed>(Decide(campaign)).Ability);
+    }
+
+    /// <summary>Whoever can have all of it does not take a little.</summary>
+    [Fact]
+    public void A_place_that_nobody_guards_is_taken()
+    {
+        Campaign campaign = Start([new SquadSpec("base:rogue")], "base:village", guards: 0);
+        Assert.IsType<MoveArmy>(Decide(campaign));
+    }
+
+    [Fact]
+    public void A_lord_does_nothing_of_that()
+    {
+        Campaign campaign = Start([new SquadSpec("base:rogue")], "base:village");
+        campaign.State.Players[0].Lord = campaign.State.Armies[0].Squads[0].Id;
+        Assert.IsNotType<DoDeed>(Decide(campaign));
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(3, true)]
+    public void It_waits_for_good_odds(int level, bool goes)
+    {
+        Campaign campaign = Start([new SquadSpec("base:rogue")], "base:capital");
+        Site town = campaign.State.Sites[0];
+        town.Guards.Add(Fresh(campaign, "base:rogue"));
+        campaign.State.Armies[0].Squads[0].Level = level;
+        campaign.Begin();
+        Assert.Equal(goes, Decide(campaign) is DoDeed);
+    }
+
+    /// <summary>It would be the end of the march for everybody, so an army goes on first.</summary>
+    [Fact]
+    public void An_army_does_not_wait_for_a_thief()
+    {
+        Campaign campaign = Start([new SquadSpec("base:rogue", 5), new SquadSpec("base:heavy-infantry", 5), new SquadSpec("base:heavy-infantry", 5)], "base:village", guards: 1);
+        Assert.IsType<MoveArmy>(Decide(campaign));
+    }
+
+    [Fact]
+    public void Nobody_alone_stays_where_an_enemy_can_get_them()
+    {
+        Campaign campaign = Start([new SquadSpec("base:rogue")], "base:village");
+        campaign.State.Armies[1].Position = new GridPoint(8, 8);
+        campaign.Begin();
+        Assert.IsNotType<DoDeed>(Decide(campaign));
+    }
+
+    /// <summary>A refused order would end the turn of a computer player.</summary>
+    [Fact]
+    public void Many_thieves_give_no_order_that_is_refused()
+    {
+        MapFile map = MapFile.Load(Path.Combine(Folders.BaseContent, "maps", "first-steps.map.json"), Content);
+        map = map with { Starts = [.. map.Starts.Select(start => start with { Squads = [.. start.Squads, new SquadSpec("base:rogue", 3), new SquadSpec("base:rogue", 5)] })] };
+        int deeds = 0;
+        for (ulong seed = 0; seed < 4; seed++)
+        {
+            Campaign campaign = map.StartCampaign(Content, seed, humanStart: null);
+            while (campaign.State.Winner is null && campaign.State.Turn <= 50)
+            {
+                int player = campaign.State.ActivePlayer;
+                CampaignCommand command = CampaignAi.Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player));
+                string? refusal = campaign.Execute(command).Refusal;
+                Assert.True(refusal is null, $"Seed {seed}, turn {campaign.State.Turn}, player {player}: {command} was refused: {refusal}");
+                deeds += command is DoDeed ? 1 : 0;
+            }
+        }
+
+        Assert.NotEqual(0, deeds);
+    }
+
+    private static CampaignCommand Decide(Campaign campaign) => CampaignAi.Decide(campaign.ViewOf(0));
+
+    private static Squad Fresh(Campaign campaign, string unit) => Squad.Fresh(Content, campaign.State.TakeId(), unit, 1);
+
+    /// <summary>The first player stands two tiles away from a place of the second one, whose army is far away.</summary>
+    private static Campaign Start(IReadOnlyList<SquadSpec> army, string place, int guards = 4)
+    {
+        MapFile map = CampaignTests.Duel(army, [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 3)], distance: 24) with { Sites = [new MapSite(Village, place, "Easton", 6, 6, 0, [])] };
+        Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: null);
+        campaign.State.Sites[0].Owner = 1;
+        campaign.State.Sites[0].Guards.AddRange(Enumerable.Range(0, guards).Select(_ => Fresh(campaign, "base:heavy-infantry")));
+        campaign.State.Players.ForEach(player => (player.Gold, player.Lord) = (0, null));
+
+        // Nobody else becomes a lord.
+        campaign.State.Players[0].Lord = -1;
+        campaign.Begin();
+        return campaign;
+    }
+}
