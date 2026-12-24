@@ -195,7 +195,7 @@ public static partial class ContentLoader
 
     internal static bool IsValidId(string id) => IdPattern().IsMatch(id);
 
-    [GeneratedRegex("^[a-z0-9-]+:[a-z0-9-]+$")]
+    [GeneratedRegex(@"^[a-z0-9-]+:[a-z0-9-]+\z")]
     private static partial Regex IdPattern();
 
     /// <summary>Sounds have no ids. A pack replaces those of the packs before it that belong to the same thing.</summary>

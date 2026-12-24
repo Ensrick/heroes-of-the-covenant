@@ -172,13 +172,14 @@ their place under every faith with Water but one:
   | Heavy infantry of the Stilters | Who they are | Figures in a squad |
   |---|---|---|
   | Delta, Air | Tall Stilter | 2 |
-  | Delta, any other faith | Low Stilter | 4 |
+  | Delta, any other faith without Fire | Low Stilter | 4 |
   | none, because they serve nobody | Stilter | 4 |
 
   (**Provisional**) A faction always has exactly one version of each of the nine types of a race. It is the same one in
   its first army, on guard, among its recruits and in a town that somebody else captures, because there the faith and
-  the culture of the town count. Whoever serves nobody has the usual version. Price, needs, offence and defence stay
-  those of the type, and weapons those of the race. A game that runs already keeps its squads as they are.
+  the culture of the town count. Whoever serves nobody, like captives and mercenaries, has the usual version. Price,
+  needs, offence and defence stay those of the type, and weapons those of the race. A game that runs already keeps its
+  squads as they are.
 - Before a game the text about a faction names the forms, the distance, the natural armour and the resistance of its
   races, like "Stilter troops here include Low Stilter and Tall Stilter (2 in a squad)."
 - Its people can have another word before their name and other colours under each faith. That shows in the explanation of
