@@ -54,6 +54,18 @@ public sealed partial class Campaign
             site.People = site.People is { } people ? Content.PeopleNow(people) : null;
         }
 
+        // A story stays in the words in which it was told. But it also has the ids of captives, and no id in a game may be an old one.
+        foreach (List<ChronicleEntry> entries in State.Players.Select(player => player.Chronicle.Entries))
+        {
+            for (int number = 0; number < entries.Count; number++)
+            {
+                if (entries[number].Ids is { } ids && !ids.All(Content.Units.ContainsKey))
+                {
+                    entries[number] = entries[number] with { Ids = [.. ids.Select(id => Content.UnitNow(id, []))] };
+                }
+            }
+        }
+
         // A guard is one of the people of its place, before anybody else. Whoever has the faith of the squad comes before all others.
         IEnumerable<FactionDef> PeopleBehind(Squad squad, int owner, Site? site)
         {
