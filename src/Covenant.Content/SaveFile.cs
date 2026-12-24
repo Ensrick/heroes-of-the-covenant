@@ -87,6 +87,14 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         campaign.NameSpecializations();
         campaign.FillBands();
         campaign.FitSquads();
+        if (save.State.Sites.Exists(site => site.HomeBack is null))
+        {
+            // The same for those who defend their homes. Such a save does not say how many of them its level leaves to the computer.
+            save.State.Players.FindAll(player => !player.IsHuman).ForEach(player =>
+                player.Home ??= content.Rules.Difficulties.FirstOrDefault(level => level.Income == player.Income && level.RivalOdds == player.RivalOdds)?.Home);
+            campaign.CallUpHomes();
+        }
+
         return (map, campaign);
     }
 
@@ -284,10 +292,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "a player trades with a merchant for an impossible time.";
         }
 
-        List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Guards), .. state.Travellers.SelectMany(traveller => traveller.Squads)];
+        List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Defenders()), .. state.Travellers.SelectMany(traveller => traveller.Squads)];
         FallenHero[] fallen = [.. state.Players.SelectMany(player => player.Fallen)];
         Squad[] dead = [.. fallen.Select(entry => entry.Hero)];
-        foreach (Squad squad in squads.Concat(remembered.SelectMany(site => site.Guards)).Concat(passed.SelectMany(army => army.Squads)).Concat(dead))
+        foreach (Squad squad in squads.Concat(remembered.SelectMany(site => site.Defenders())).Concat(passed.SelectMany(army => army.Squads)).Concat(dead))
         {
             if (!campaign.Content.Units.TryGetValue(squad.Unit, out UnitDef? unit))
             {

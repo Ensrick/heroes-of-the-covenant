@@ -39,8 +39,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Player who would defend a tile, or <see cref="Player.Nobody"/>.</summary>
     public int OwnerAt(GridPoint point) => ArmyAt(point)?.Owner ?? SiteAt(point)?.Owner ?? Player.Nobody;
 
-    /// <summary>The army on a tile, side by side with the guards of the site there. Empty when nobody would defend it.</summary>
-    public List<Squad> DefendersAt(GridPoint point) => [.. ArmyAt(point)?.Squads ?? [], .. SiteAt(point)?.Guards ?? []];
+    /// <summary>The army on a tile, side by side with the guards of the site there and those who defend their homes. Empty when nobody would defend it.</summary>
+    public List<Squad> DefendersAt(GridPoint point) => [.. ArmyAt(point)?.Squads ?? [], .. SiteAt(point)?.Defenders() ?? []];
 
     /// <summary>Gold that the places of a player pay every turn, with what the followers who work there make.</summary>
     public int IncomeOf(int player) => RealmOf(player).Income;
@@ -526,9 +526,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             unit.Gift is { Worth: > 0 } gift && (haveFaith ??= !IsOfNobody(squads.First())) ? FixedMath.ApplyBasisPoints(worth, gift.Worth) : 0;
     }
 
-    /// <summary>Whether a squad is among the guards or in a band that serve nobody.</summary>
+    /// <summary>Whether a squad is among those who defend a place, or in a band, that serve nobody.</summary>
     private bool IsOfNobody(Squad squad) =>
-        State.Sites.Exists(site => site.Owner == Player.Nobody && site.Guards.Exists(guard => guard.Id == squad.Id))
+        State.Sites.Exists(site => site.Owner == Player.Nobody && (site.Guards.Exists(guard => guard.Id == squad.Id) || site.Home.Exists(other => other.Id == squad.Id)))
             || State.Armies.Exists(army => army.Owner == Player.Nobody && army.Squads.Exists(other => other.Id == squad.Id));
 
     /// <summary>
@@ -548,7 +548,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         owner == Player.Nobody ? FixedMath.Whole : Content.Rules.ExperienceByRaces[State.Players[owner].Faction.RaceCount - 1];
 
     public bool IsHostile(int owner, GridPoint point) =>
-        ArmyAt(point) is { } army ? army.Owner != owner : SiteAt(point) is { Guards.Count: > 0 } site && site.Owner != owner;
+        ArmyAt(point) is { } army ? army.Owner != owner : SiteAt(point) is { IsDefended: true } site && site.Owner != owner;
 
     /// <summary>A free tile that an army on this point can step onto, as far from the other point as possible.</summary>
     internal GridPoint? FreeTileBeside(GridPoint point, GridPoint awayFrom)
@@ -576,7 +576,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     private protected HashSet<GridPoint> HostileTo(int owner)
     {
         HashSet<GridPoint> held = [.. State.Armies.Select(army => army.Position)];
-        HashSet<GridPoint> hostile = [.. State.Sites.Where(site => site.Guards.Count > 0 && site.Owner != owner && !held.Contains(site.Position)).Select(site => site.Position)];
+        HashSet<GridPoint> hostile = [.. State.Sites.Where(site => site.IsDefended && site.Owner != owner && !held.Contains(site.Position)).Select(site => site.Position)];
         hostile.UnionWith(State.Armies.Where(army => army.Owner != owner).Select(army => army.Position));
         return hostile;
     }

@@ -90,6 +90,58 @@ internal static class SheetPress
     public static void FillBlocks(Image image) =>
         image.Crop((image.GetWidth() + Block - 1) / Block * Block, (image.GetHeight() + Block - 1) / Block * Block);
 
+    /// <summary>Where a frame is in its sheet, in pixels.</summary>
+    public static Rect2I PlaceOf(SpriteSheet sheet, int frame) =>
+        new(frame % sheet.Columns * sheet.Width, frame / sheet.Columns * sheet.Height, sheet.Width, sheet.Height);
+
+    /// <summary>
+    /// One frame of a sheet, with colours times their opacity and smaller copies, but not pressed. Of a pressed sheet only the
+    /// blocks around the frame are unpacked, because the whole of it takes many times as long as to read it.
+    /// </summary>
+    /// <returns>Null for a sheet that cannot be unpacked. The engine says so in the log.</returns>
+    public static Image? Cut(Image sheet, Rect2I frame)
+    {
+        using Image? around = Unpack(sheet, ref frame);
+        Image? cut = around?.GetRegion(frame);
+        cut?.GenerateMipmaps();
+        return cut;
+    }
+
+    /// <summary>A part of the sheet that has all of the frame in it. The frame is somewhere else there.</summary>
+    private static Image? Unpack(Image sheet, ref Rect2I frame)
+    {
+        const int Bytes = 16;
+        byte[] pressed = sheet.GetData();
+        Image around;
+        if (sheet.GetFormat() == Image.Format.BptcRgba)
+        {
+            Vector2I first = frame.Position / Block;
+            Vector2I size = ((frame.End + new Vector2I(Block - 1, Block - 1)) / Block) - first;
+            int row = (sheet.GetWidth() + Block - 1) / Block * Bytes;
+            byte[] blocks = new byte[size.X * size.Y * Bytes];
+            for (int y = 0; y < size.Y; y++)
+            {
+                Array.Copy(pressed, ((first.Y + y) * row) + (first.X * Bytes), blocks, y * size.X * Bytes, size.X * Bytes);
+            }
+
+            around = Image.CreateFromData(size.X * Block, size.Y * Block, useMipmaps: false, sheet.GetFormat(), blocks);
+            frame.Position -= first * Block;
+        }
+        else
+        {
+            around = Image.CreateFromData(sheet.GetWidth(), sheet.GetHeight(), sheet.HasMipmaps(), sheet.GetFormat(), pressed);
+        }
+
+        if (around.IsCompressed() && around.Decompress() != Error.Ok)
+        {
+            around.Dispose();
+            return null;
+        }
+
+        around.Convert(Image.Format.Rgba8);
+        return around;
+    }
+
     private static Error Press(string original, string pressed)
     {
         using Image image = new();

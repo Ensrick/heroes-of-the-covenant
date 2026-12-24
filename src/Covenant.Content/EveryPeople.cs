@@ -178,7 +178,7 @@ public static class EveryPeople
 
             string[] strangers =
             [
-                .. state.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads).Concat(state.Sites.Where(site => site.Owner == player).SelectMany(site => site.Guards))
+                .. state.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads).Concat(state.Sites.Where(site => site.Owner == player).SelectMany(site => site.Defenders()))
                     .Select(squad => campaign.Content.Units[squad.Unit]).Where(unit => unit.Conventional && unit.Race != faction.LeadingRace).Select(unit => unit.Id).Distinct(),
             ];
             if (strangers.Length > 0)

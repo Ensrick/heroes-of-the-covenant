@@ -22,14 +22,14 @@ public static class LairChecks
     /// <summary>Whatever lies within so many turns of marching counts as close.</summary>
     public const int Turns = 3;
 
-    /// <summary>So many places that cost nearly nothing lie close to every start.</summary>
-    private const int WeakPlaces = 4;
+    /// <summary>So many places that cost nearly nothing lie close to every start. Villages are none of them, because many defend them.</summary>
+    private const int WeakPlaces = 3;
 
     /// <summary>In so many random worlds every lair has been chosen at least twice.</summary>
     private const int EnoughWorlds = 30;
 
     /// <param name="Name">The world and the number of the player there.</param>
-    /// <param name="Near">The guarded places of nobody close by, and what their guards are worth in percent of the army that begins there.</param>
+    /// <param name="Near">The places of nobody close by that somebody defends, and what those are worth in percent of the army that begins there.</param>
     public sealed record Start(string Name, IReadOnlyList<(Site Site, int Share)> Near);
 
     /// <summary>All groups who can hold a place, the usual one first.</summary>
@@ -78,6 +78,7 @@ public static class LairChecks
     /// <summary>
     /// Somebody who is slow needs places that the army they began with can still take: those of the first tier, which are worth no more
     /// than two thirds of it. The guards of the temple never become stronger than all of it. Nobody joins the guards of that tier.
+    /// Villages and towns are for those who grow.
     /// </summary>
     public static IReadOnlyList<string> OfGrowth(GameContent content)
     {
@@ -86,7 +87,7 @@ public static class LairChecks
         return
         [
             .. from place in Ordered(content)
-               where place is { Tier: 1, Kind: not PlaceKind.Town }
+               where place is { Tier: 1, Kind: not (PlaceKind.Town or PlaceKind.Village) }
                let most = place.Kind == PlaceKind.Temple ? 100 : 66
                from guards in GroupsOf(place)
                let worth = WorthOf(content, guards, later)
@@ -133,8 +134,8 @@ public static class LairChecks
             TravelField ways = campaign.TravelCosts(army, reach);
             int ours = campaign.StrengthOf(army.Squads);
             return new Start($"{world.Name}, player {army.Owner + 1}", [.. campaign.State.Sites
-                .Where(site => site.Owner == Player.Nobody && site.Guards.Count > 0 && ways.IsWithin(site.Position, reach))
-                .Select(site => (site, campaign.StrengthOf(site.Guards) * 100 / ours))]);
+                .Where(site => site.Owner == Player.Nobody && site.Defenders().Count > 0 && ways.IsWithin(site.Position, reach))
+                .Select(site => (site, campaign.StrengthOf(site.Defenders()) * 100 / ours))]);
         }).ToArray();
     })];
 

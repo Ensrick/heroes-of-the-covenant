@@ -81,5 +81,5 @@ internal static class LearningText
     }
 
     private static IEnumerable<Squad> SquadsOf(PlayerView view) =>
-        view.State.Armies.Where(army => army.Owner == view.Viewer).SelectMany(army => army.Squads).Concat(view.State.Sites.Where(site => site.Owner == view.Viewer).SelectMany(site => site.Guards));
+        view.State.Armies.Where(army => army.Owner == view.Viewer).SelectMany(army => army.Squads).Concat(view.State.Sites.Where(site => site.Owner == view.Viewer).SelectMany(site => site.Defenders()));
 }

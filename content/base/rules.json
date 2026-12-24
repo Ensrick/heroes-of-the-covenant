@@ -87,6 +87,7 @@
   },
   "opponent": {
     "siteOdds": 16000,
+    "placeOdds": 12500,
     "rivalOdds": 9000,
     "plannedTurns": 10,
     "payback": 10,
@@ -107,7 +108,7 @@
     "skillSight": 500,
     "skillLoot": 30,
     "gearAfter": 8,
-    "fullArmy": 12,
+    "fullArmy": 14,
     "latePayback": 20,
     "healAt": 3333,
     "healersAfter": 3,
@@ -118,7 +119,8 @@
       "id": "easy",
       "name": "Easy",
       "income": 3000,
-      "rivalOdds": 14000
+      "rivalOdds": 14000,
+      "home": 3000
     },
     {
       "id": "normal",
@@ -168,7 +170,10 @@
   },
   "garrisons": {
     "needs": 1000,
-    "armyNeeds": 5000
+    "armyNeeds": 5000,
+    "homeTurns": 2,
+    "homeNewOwner": 5,
+    "homeLevelTurns": 24
   },
   "equipment": {
     "shield": { "armour": 20, "blows": -1500 },

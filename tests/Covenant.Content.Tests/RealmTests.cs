@@ -379,7 +379,7 @@ public class RealmTests
                 new MapSite("village", "base:village", "Village", 28, 16, 0, []),
             ],
         };
-        Campaign campaign = CampaignTests.Start(map);
+        Campaign campaign = map.StartCampaign(TestContent.WithoutHomes, seed: 1, humanStart: 0);
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 11).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 5)));
         campaign.State.Players[0].Gold = 100_000;
         for (int turn = 0; turn < 20; turn++)

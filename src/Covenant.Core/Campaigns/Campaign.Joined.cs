@@ -85,7 +85,7 @@ public sealed partial class Campaign
         return
         [
             .. armies.SelectMany(army => army.Squads, (army, squad) => (squad, army.Owner, (Site?)null)),
-            .. sites.SelectMany(site => site.Guards, (site, squad) => (squad, site.Owner, site)),
+            .. sites.SelectMany(site => site.Defenders(), (site, squad) => (squad, site.Owner, site)),
             .. State.Travellers.SelectMany(traveller => traveller.Squads, (_, squad) => (squad, Player.Nobody, (Site?)null)),
         ];
     }

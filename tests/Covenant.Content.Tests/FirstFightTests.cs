@@ -72,7 +72,7 @@ public class FirstFightTests
 
     /// <summary>
     /// Within three turns of every start there are several places that cost nearly nothing, some that cost something, and at least
-    /// one that is dangerous and worth it. Nobody has to go there first.
+    /// one that is dangerous and worth it. Nobody has to go there first. Villages are none of the weak ones, because many defend them.
     /// </summary>
     [Fact]
     public void Every_start_has_weak_places_and_a_dangerous_one_close_by()

@@ -30,6 +30,9 @@ internal sealed class SpriteStore(long room) : IDisposable
     /// <summary>Whether there is nothing left to load.</summary>
     public bool IsIdle => _reading.Count == 0 && !HasNext;
 
+    /// <summary>Whether a sheet is there. Asking does not keep it there.</summary>
+    public bool Has(string file) => _sheets.TryGetValue(file, out Sheet? sheet) && sheet.Texture is not null;
+
     private bool HasNext => _waiting.TryPeek(out _, out int order) && (order < 0 || _size < _roomToPrepare);
 
     /// <summary>The sheet, or null while it is not there. Then it is loaded before all those that somebody only might need.</summary>
