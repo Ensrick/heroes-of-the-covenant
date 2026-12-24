@@ -46,7 +46,7 @@ public enum SpriteAction
 /// </param>
 /// <param name="From">
 /// Only for <see cref="SpriteAction.Shoot"/>: where the shot leaves, in pixels to the right of X and below Y, so a hand above the
-/// ground is below zero. One point, or null if a shot leaves where the game has it for everybody.
+/// ground is below zero. One point, or null if these pictures do not say it.
 /// </param>
 public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y, IReadOnlyList<IReadOnlyList<int>>? From = null);
 
@@ -76,4 +76,9 @@ public readonly record struct SpriteKey(string Unit, string? Culture = null, Gri
 /// <summary>The pictures that show somebody.</summary>
 /// <param name="Width">How much wider than in the pictures they are, in basis points. Whoever has pictures of their own is exactly like them.</param>
 /// <param name="Height">How much higher.</param>
-public readonly record struct UnitPictures(SpriteDef Sprites, int Width = FixedMath.Whole, int Height = FixedMath.Whole);
+/// <param name="Shot">
+/// Whose pictures show what they shoot or throw. Mostly it is the same record, or else another one of the same unit that fits them, too.
+/// Null if the game draws it.
+/// </param>
+/// <param name="Hand">In the same way, whose pictures say where a shot leaves. Null if it leaves where the game has it for everybody.</param>
+public readonly record struct UnitPictures(SpriteDef Sprites, int Width = FixedMath.Whole, int Height = FixedMath.Whole, SpriteDef? Shot = null, SpriteDef? Hand = null);

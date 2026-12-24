@@ -24,6 +24,13 @@ internal interface ISpriteState
     public (SpriteSheet Sheet, int Frame)? Shown { get; set; }
 }
 
+/// <summary>A motion, and the pictures to which it belongs. They say how large and how fast it is.</summary>
+internal readonly record struct Pictured(SpriteDef Sprites, SpriteMotion Motion)
+{
+    /// <summary>Null if there are no such pictures.</summary>
+    public static Pictured? Of(SpriteDef? sprites, SpriteAction action) => sprites is null ? null : new Pictured(sprites, sprites.Motions.First(motion => motion.Action == action));
+}
+
 /// <summary>
 /// Finds the picture that shows somebody in a battle: what they do, how far they are with it, and from where they are seen. The
 /// battle decides when a blow strikes and how long somebody lies on the ground, and the pictures keep to that.
@@ -54,6 +61,9 @@ internal sealed class SpritePlayer : ISpriteState
     private readonly SpriteDef _sprites;
     private readonly BattleFigure _figure;
     private readonly BattleSquad _squad;
+
+    /// <summary>The throw whose pictures say where the hand is. It may belong to another record than the one that shows the thrower.</summary>
+    private readonly Pictured? _throw;
 
     /// <summary>The first motion for every action.</summary>
     private readonly SpriteMotion?[] _motions = new SpriteMotion?[Enum.GetValues<SpriteAction>().Length];
@@ -88,6 +98,7 @@ internal sealed class SpritePlayer : ISpriteState
         SpriteDef sprites = pictures.Sprites;
         (_sprites, _figure, _squad) = (sprites, figure, squad);
         Size = SizeOf(pictures);
+        (Missile, _throw) = (Pictured.Of(pictures.Shot, SpriteAction.Shot), Pictured.Of(pictures.Hand, SpriteAction.Shoot));
         foreach (SpriteMotion motion in sprites.Motions.Reverse())
         {
             _motions[(int)motion.Action] = motion;
@@ -124,10 +135,10 @@ internal sealed class SpritePlayer : ISpriteState
     public (SpriteSheet Sheet, int Frame)? Shown { get; set; }
 
     /// <summary>The pictures of what it throws, or null if the game draws that.</summary>
-    public SpriteMotion? Missile => Find(SpriteAction.Shot);
+    public Pictured? Missile { get; }
 
-    /// <summary>From where its shots leave, from its feet and in points of the view. Null if its pictures do not say it.</summary>
-    public Vector2? Hand => Find(SpriteAction.Shoot)?.Views[View].From is [[int x, int y]] ? new Vector2(x, y) * Size / _sprites.Scale : null;
+    /// <summary>From where its shots leave, from its feet and in points of the view. Null if no pictures say it.</summary>
+    public Vector2? Hand => _throw is { } made && made.Motion.Views[View].From is [[int x, int y]] ? new Vector2(x, y) * Size / made.Sprites.Scale : null;
 
     /// <summary>Whether it is alive and has been thrown down.</summary>
     public bool IsDown => _downMs > 0;

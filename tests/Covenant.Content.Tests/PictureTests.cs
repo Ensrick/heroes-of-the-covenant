@@ -119,15 +119,8 @@ public sealed class PictureTests : IDisposable
     [InlineData("norse 1, 1, axe 1", Grip.Shield, 1, "norse 1")]
     public void Better_armour_shows_whatever_somebody_holds(string pack, Grip grip, int armour, string? shown)
     {
-        GameContent content = With([.. pack.Split(", ").Select(KeyOf)]);
-        Assert.Equal(shown is null ? null : KeyOf(shown), Shown(content, Light, Norse with { Grip = grip }, new Kit(0, Armour: armour)));
-
-        static SpriteKey KeyOf(string words) => words.Split(' ').Aggregate(new SpriteKey(Light), (key, word) =>
-            word == "all" ? key
-            : word == "norse" ? key with { Culture = "base:norse" }
-            : int.TryParse(word, out int steps) ? key with { Armour = steps }
-            : Enum.TryParse(word, ignoreCase: true, out Grip holds) ? key with { Grip = holds }
-            : key with { Weapon = Enum.Parse<WeaponShape>(word, ignoreCase: true) });
+        GameContent content = With([.. pack.Split(", ").Select(record => KeyFrom(Light, record))]);
+        Assert.Equal(shown is null ? null : KeyFrom(Light, shown), Shown(content, Light, Norse with { Grip = grip }, new Kit(0, Armour: armour)));
     }
 
     /// <summary>The two promises of the table above, for every pack that has any of these eight records.</summary>
@@ -269,6 +262,81 @@ public sealed class PictureTests : IDisposable
         static IReadOnlyList<SpriteSheet> Views(SpriteDef sprites, SpriteAction action) => sprites.Motions.Single(motion => motion.Action == action).Views;
     }
 
+    /// <summary>
+    /// The records are written as above, with "shot" for one that has pictures of what flies and "from" for one that says where the hand
+    /// is. What a record lacks comes from the next one that fits, or somebody would throw something else as soon as they get better
+    /// armour. Nothing comes from a record that does not fit.
+    /// </summary>
+    [Theory]
+    [InlineData("all shot from", Grip.Shield, 0, "all", "all", "all")]
+    [InlineData("all shot from, 2", Grip.Shield, 2, "2", "all", "all")]
+    [InlineData("all shot from, 2 shot from", Grip.Shield, 2, "2", "2", "2")]
+    [InlineData("all shot from, 2 shot from", Grip.Shield, 1, "all", "all", "all")]
+    [InlineData("all shot, 2 from", Grip.Shield, 3, "2", "all", "2")]
+    [InlineData("all shot from, 1 shot, 3", Grip.Shield, 3, "3", "1", "all")]
+    [InlineData("all shot from, bothHands", Grip.BothHands, 0, "bothHands", "all", "all")]
+    [InlineData("all shot from, bothHands, bothHands 2 from", Grip.BothHands, 2, "bothHands 2", "all", "bothHands 2")]
+    [InlineData("all shot from, shield, 2", Grip.Shield, 2, "2", "all", "all")]
+    [InlineData("all shot from, norse", Grip.Shield, 0, "norse", "all", "all")]
+    [InlineData("all, 2 shot from", Grip.Shield, 1, "all", null, null)]
+    [InlineData("all, shield shot from", Grip.BothHands, 3, "all", null, null)]
+    [InlineData("all, throwingAxe shot from", Grip.Shield, 3, "all", null, null)]
+    [InlineData("all, 2", Grip.Shield, 2, "2", null, null)]
+    [InlineData("2 shot from", Grip.Shield, 1, null, null, null)]
+    public void Whoever_gets_better_armour_goes_on_throwing_the_same(string pack, Grip grip, int armour, string? shown, string? shot, string? hand)
+    {
+        const string Thrower = "base:skirmisher";
+        GameContent content = WithShots(Thrower, pack);
+        UnitPictures? pictures = content.PicturesOf(content.Units[Thrower], Norse with { Grip = grip }, new Kit(0, Armour: armour));
+        Assert.Equal((KeyOf(shown), KeyOf(shot), KeyOf(hand)), (Key(pictures?.Sprites), Key(pictures?.Shot), Key(pictures?.Hand)));
+
+        SpriteKey? KeyOf(string? words) => words is null ? null : KeyFrom(Thrower, words);
+    }
+
+    /// <summary>People of another race may throw something else and are not as large, so only records of one unit complete each other.</summary>
+    [Fact]
+    public void Nobody_throws_what_only_another_unit_has_pictures_of()
+    {
+        const string Dwarves = "base:dwarf-skirmisher";
+        FactionDef owner = Norse with { Races = ["base:dwarf", "base:dwarf", "base:dwarf"] };
+        GameContent content = WithShots("base:skirmisher", "all shot from, 2");
+        UnitPictures borrowed = content.PicturesOf(content.Units[Dwarves], owner, new Kit(2))!.Value;
+        SpriteDef usual = content.Sprites[new SpriteKey("base:skirmisher")];
+        Assert.Equal((content.Sprites[new SpriteKey("base:skirmisher", Armour: 2)], usual, usual), (borrowed.Sprites, borrowed.Shot, borrowed.Hand));
+        Assert.Equal((9750, 7800), (borrowed.Width, borrowed.Height));
+
+        SpriteDef own = usual with { Unit = Dwarves, Motions = [] };
+        content = content with { Sprites = content.Sprites.Values.Append(own).ToFrozenDictionary(SpriteKey.Of) };
+        Assert.Equal(new UnitPictures(own), content.PicturesOf(content.Units[Dwarves], owner, new Kit(2)));
+    }
+
+    [Fact]
+    public void Pictures_for_better_armour_have_a_throw_of_their_own()
+    {
+        const string Thrower = "base:skirmisher";
+        Write(
+            Record(Thrower, motions: [Motion("shoot", view: "\"from\": [[4, -12]]"), Motion("shot")]),
+            Record(Thrower, "\"armour\": 2, \"grip\": \"bothHands\"", [Motion("shoot", view: "\"from\": [[7, -20]]"), Motion("shot")]));
+        GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
+        Assert.Equal([4, -12], HandOf(Grip.BothHands, 1));
+        Assert.Equal([4, -12], HandOf(Grip.Shield, 2));
+        Assert.Equal([7, -20], HandOf(Grip.BothHands, 3));
+
+        // Whoever presses the sheets writes the list anew, and nothing of it gets lost.
+        SpriteDef armoured = content.Sprites[new SpriteKey(Thrower, Grip: Grip.BothHands, Armour: 2)];
+        SpriteDef again = JsonSerializer.Deserialize<SpriteDef>(JsonSerializer.Serialize(armoured, ContentJson.Options), ContentJson.Options)!;
+        Assert.Equal(SpriteKey.Of(armoured), SpriteKey.Of(again));
+        Assert.Equal(armoured.Motions.Select(motion => (motion.Action, motion.Views.Count, motion.Views[0].File)), again.Motions.Select(motion => (motion.Action, motion.Views.Count, motion.Views[0].File)));
+        Assert.All(again.Motions.Single(motion => motion.Action == SpriteAction.Shoot).Views, view => Assert.Equal([7, -20], Assert.Single(view.From!)));
+
+        int[] HandOf(Grip grip, int armour)
+        {
+            UnitPictures shown = content.PicturesOf(content.Units[Thrower], Norse with { Grip = grip }, new Kit(0, Armour: armour))!.Value;
+            Assert.Equal((shown.Sprites, shown.Sprites), (shown.Shot, shown.Hand));
+            return [.. shown.Hand!.Motions.Single(motion => motion.Action == SpriteAction.Shoot).Views[0].From![0]];
+        }
+    }
+
     [Fact]
     public void Mistakes_in_what_somebody_throws_are_named()
     {
@@ -276,7 +344,8 @@ public sealed class PictureTests : IDisposable
             Record("base:archer", motions: [Motion("shoot", view: "\"from\": [[1, 2], [3, 4]]"), Motion("shot", "\"contact\": 2")]),
             Record("base:skirmisher", motions: [Motion("shoot", view: "\"from\": [[9000, -9000]]"), Motion("shot", views: 7)]),
             Record("base:dwarf-archer", motions: [Motion("shoot", view: "\"from\": [[1]]"), Motion("cast", view: "\"from\": [[1, 2]]")]),
-            Record(Light, motions: [Motion("shoot"), Motion("shot", "\"stride\": 5")]));
+            Record(Light, motions: [Motion("shoot"), Motion("shot", "\"stride\": 5")]),
+            Record(Light, "\"armour\": 2", [Motion("shot")]));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Equal(
             [
@@ -284,6 +353,7 @@ public sealed class PictureTests : IDisposable
                 "sprites.json: base:archer: shot: what flies has no 'contact'. The motion of whoever throws is 'shoot'.",
                 "sprites.json: base:dwarf-archer: cast: 'from' belongs to 'shoot'.",
                 "sprites.json: base:dwarf-archer: shoot: 'any.png': a point of 'from' has two numbers, not 1.",
+                "sprites.json: base:light-infantry with armour 2: they neither shoot nor throw anything, so there cannot be a 'shot'.",
                 "sprites.json: base:light-infantry: shot: stride is 5, outside 0 to 0.",
                 "sprites.json: base:light-infantry: they neither shoot nor throw anything, so there cannot be a 'shot'.",
                 "sprites.json: base:skirmisher: shoot: 'any.png': from.x is 9000, outside -8192 to 8192.",
@@ -298,9 +368,33 @@ public sealed class PictureTests : IDisposable
         Sprites = keys.ToFrozenDictionary(key => key, key => new SpriteDef(key.Unit, FramesPerSecond: 10, Scale: 1, [], Dyed: true, key.Culture, key.Grip, key.Weapon, key.Armour)),
     };
 
+    /// <summary>Records of one unit, separated by commas. Those with the words "shot" and "from" have pictures of what flies and of a throw that says where the hand is.</summary>
+    private static GameContent WithShots(string unit, string pack)
+    {
+        SpriteMotion shot = new(SpriteAction.Shot, 1, []);
+        SpriteMotion shoot = new(SpriteAction.Shoot, 1, [new SpriteSheet("any.png", 10, 15, 4, 5, 14, [[4, -12]])]);
+        GameContent content = With([.. pack.Split(", ").Select(record => KeyFrom(unit, record))]);
+        return content with
+        {
+            Sprites = pack.Split(", ").Select(record => content.Sprites[KeyFrom(unit, record)] with
+            {
+                Motions = [.. record.Contains("shot", StringComparison.Ordinal) ? [shot] : Array.Empty<SpriteMotion>(), record.Contains("from", StringComparison.Ordinal) ? shoot : shoot with { Views = [] }],
+            }).ToFrozenDictionary(SpriteKey.Of),
+        };
+    }
+
+    /// <summary>Whom a record is for, in words like "shield 2" or "norse".</summary>
+    private static SpriteKey KeyFrom(string unit, string words) => words.Split(' ').Aggregate(new SpriteKey(unit), (key, word) =>
+        word is "all" or "shot" or "from" ? key
+        : word == "norse" ? key with { Culture = "base:norse" }
+        : int.TryParse(word, out int steps) ? key with { Armour = steps }
+        : Enum.TryParse(word, ignoreCase: true, out Grip holds) ? key with { Grip = holds }
+        : key with { Weapon = Enum.Parse<WeaponShape>(word, ignoreCase: true) });
+
+    private static SpriteKey? Key(SpriteDef? made) => made is null ? null : SpriteKey.Of(made);
+
     /// <summary>Which record shows somebody, or null if the game draws them.</summary>
-    private static SpriteKey? Shown(GameContent content, string unit, FactionDef? owner, Kit? kit = null) =>
-        content.PicturesOf(content.Units[unit], owner, kit) is { Sprites: var made } ? SpriteKey.Of(made) : null;
+    private static SpriteKey? Shown(GameContent content, string unit, FactionDef? owner, Kit? kit = null) => Key(content.PicturesOf(content.Units[unit], owner, kit)?.Sprites);
 
     /// <param name="motions">What it has beside the four that no pictures go without.</param>
     private static string Record(string unit, string? more = null, string[]? motions = null)

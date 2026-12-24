@@ -62,13 +62,15 @@ internal sealed class BattleSprites : IDisposable
             }
         }
 
-        foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is not (SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run)))
+        foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is not (SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run or SpriteAction.Shot)))
         {
-            // Nobody knows yet where they will throw, and what flies is small.
-            foreach (SpriteSheet sheet in motion.Action == SpriteAction.Shot ? motion.Views : [motion.Views[player.View]])
-            {
-                _sheets.Prepare(sheet.File);
-            }
+            _sheets.Prepare(motion.Views[player.View].File);
+        }
+
+        // Nobody knows yet where they will throw, and what flies is small.
+        foreach (SpriteSheet sheet in player.Missile?.Motion.Views ?? [])
+        {
+            _sheets.Prepare(sheet.File);
         }
     }
 
@@ -115,16 +117,16 @@ internal sealed class BattleSprites : IDisposable
     /// <param name="view">Number of the direction in which it flies.</param>
     /// <param name="at">Where it is, in points of the view.</param>
     /// <returns>Whether there was a picture. In the first moments there may be none.</returns>
-    public bool Draw(CanvasItem field, SpritePlayer thrower, SpriteMotion missile, int view, double seconds, Vector2 at)
+    public bool Draw(CanvasItem field, SpritePlayer thrower, Pictured missile, int view, double seconds, Vector2 at)
     {
-        SpriteSheet sheet = missile.Views[view];
+        SpriteSheet sheet = missile.Motion.Views[view];
         if (_sheets.Find(sheet.File) is not { } texture)
         {
             return false;
         }
 
-        int frame = (int)(seconds * thrower.Sprites.FramesPerSecond) % missile.Frames;
-        Draw(field, texture, (sheet, frame), at, thrower.Size / thrower.Sprites.Scale, Colors.Black, light: 1);
+        int frame = (int)(seconds * missile.Sprites.FramesPerSecond) % missile.Motion.Frames;
+        Draw(field, texture, (sheet, frame), at, thrower.Size / missile.Sprites.Scale, Colors.Black, light: 1);
         return true;
     }
 

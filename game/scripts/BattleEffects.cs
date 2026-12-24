@@ -76,7 +76,7 @@ internal sealed class BattleEffects(Brush brush)
     /// <param name="seconds">For how long it has been flying.</param>
     /// <param name="at">Where it is, in points of the view.</param>
     /// <returns>Whether there is one. Otherwise the game draws what flies.</returns>
-    internal delegate bool MissilePainter(SpritePlayer thrower, SpriteMotion missile, int view, double seconds, Vector2 at);
+    internal delegate bool MissilePainter(SpritePlayer thrower, Pictured missile, int view, double seconds, Vector2 at);
 
     /// <summary>Colour of the dust of this ground.</summary>
     public Color Dust { get; set; }

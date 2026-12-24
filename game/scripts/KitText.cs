@@ -67,7 +67,9 @@ internal static class KitText
     {
         LookDef look = content.LookOf(unit, owner, kit);
         bool isAlone = unit.Figures == 1;
-        string[] thrown = look.Shot == WeaponShape.None ? [] : [Several(look.Shot)];
+
+        // What is of an element is no javelin, whatever the figure of the game holds. The line about shots says what it is.
+        string[] thrown = look.Shot == WeaponShape.None || unit.Ranged?.Element is not null ? [] : [Several(look.Shot)];
         return unit.GripFor(owner, kit) switch
         {
             null => string.Empty,

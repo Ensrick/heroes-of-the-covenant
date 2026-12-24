@@ -10,6 +10,8 @@ public sealed partial record GameContent
     /// as far as there are any, or else those for everybody. The version of a race that has none borrows those of the type that it
     /// comes from, in its own size. Before that a form asks the usual version of its race, and a branch its family. The captains of a
     /// faction have the size of its leading race. The game draws a figure for everyone who gets none.
+    /// What somebody throws does not depend on their armour or on the way in which they fight. So a record without pictures of it, or
+    /// without the place of the hand, leaves that to the next one that fits, and a pack says it once.
     /// </summary>
     /// <param name="owner">Whom they serve, or null for nobody.</param>
     /// <param name="kit">What the squad carries instead of the usual things, or null.</param>
@@ -27,8 +29,8 @@ public sealed partial record GameContent
         {
             // A captain has no pictures of their race, so they are only drawn as large as its people are.
             return IsCaptainOf(owner, unit) && Races[owner!.LeadingRace].Traits is { } traits
-                ? new UnitPictures(own, FixedMath.ApplyBasisPoints(traits.Size, traits.Girth), traits.Size)
-                : new UnitPictures(own);
+                ? own with { Width = FixedMath.ApplyBasisPoints(traits.Size, traits.Girth), Height = traits.Size }
+                : own;
         }
 
         if (unit is not { Race: { } race, Type: { } type } || type == unit.Id)
@@ -42,29 +44,40 @@ public sealed partial record GameContent
             if (Find(lender) is { } borrowed)
             {
                 LookDef before = Units[lender].Look ?? LookDef.Of(Units[lender].Role);
-                return new UnitPictures(borrowed, Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Part(look.Size, before.Size));
+                return borrowed with { Width = Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Height = Part(look.Size, before.Size) };
             }
         }
 
         return null;
 
-        // Armour and the way to fight matter more than the weapon, and that more than where they come from. A bow or a javelin comes
-        // before the dagger beside it, because it is what one sees of them most of the time.
-        SpriteDef? Find(string id)
+        UnitPictures? Find(string id)
+        {
+            IEnumerable<SpriteDef> fitting = Fitting(id);
+            return fitting.FirstOrDefault() is not { } best ? null
+                : unit.Ranged is null ? new UnitPictures(best)
+                : new UnitPictures(
+                    best,
+                    Shot: fitting.FirstOrDefault(sprites => sprites.Motions.Any(motion => motion.Action == SpriteAction.Shot)),
+                    Hand: fitting.FirstOrDefault(sprites => sprites.Motions.Any(motion => motion.Action == SpriteAction.Shoot && motion.Views.Any(sheet => sheet.From is not null))));
+        }
+
+        // All that could show them, the best first. Armour and the way to fight matter more than the weapon, and that more than where
+        // they come from. A bow or a javelin comes before the dagger beside it, because it is what one sees of them most of the time.
+        IEnumerable<SpriteDef> Fitting(string id)
         {
             foreach ((Grip? holds, int? armour) in ways)
             {
-                foreach (WeaponShape? weapon in (ReadOnlySpan<WeaponShape?>)[look.Shot, look.Weapon, null])
+                foreach (WeaponShape? weapon in (WeaponShape?[])[look.Shot, look.Weapon, null])
                 {
-                    if (Sprites.TryGetValue(new SpriteKey(id, owner?.Culture, holds, weapon, armour), out SpriteDef? made)
-                        || Sprites.TryGetValue(new SpriteKey(id, null, holds, weapon, armour), out made))
+                    foreach (string? culture in (string?[])[owner?.Culture, null])
                     {
-                        return made;
+                        if (Sprites.TryGetValue(new SpriteKey(id, culture, holds, weapon, armour), out SpriteDef? made))
+                        {
+                            yield return made;
+                        }
                     }
                 }
             }
-
-            return null;
         }
 
         static int Part(long now, long before) => (int)(now * FixedMath.Whole / before);

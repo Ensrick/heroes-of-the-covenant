@@ -883,7 +883,8 @@ map while it leads an army. In the editor and until the pictures are loaded the 
 **What flies.** `shot` has eight views as well, for the direction in which it flies over the ground, and `x` and `y` are
 the point of the picture that follows the path. Its frames go round and round. It keeps its colours, has no `contact`, and
 the game draws nothing else of it, not even a shadow. It leaves from where a view of `shoot` says with `from`, in
-pixels of that sheet, counted from `x` and `y` to the right and down. So a hand above the ground is below zero:
+pixels of that sheet, counted from `x` and `y` to the right and down. So a hand above the ground is below zero. If a unit
+has several records, as described below, it is enough that the usual one has both:
 
 ```json
 { "action": "shoot", "frames": 24, "contact": 13, "views": [
@@ -949,6 +950,23 @@ Only a unit with `arms` can have an `armour`, from 1 to `best` in `rules.json`. 
 `"hands": true` can have a `grip`, and champions who fight with one of the
 [weapons of the races](#who-carries-which-weapons). Mace and hammer are two weapons, and two records can name the same
 files.
+
+**Shots of somebody who has several records.** Each of them can have a `shot`, and a `from` in its `shoot`. One that lacks
+either takes it from the next record of the same unit that fits the squad, in the order from above. So give `shot` and
+`from` to the usual record, and whoever gets better armour or fights with both hands goes on throwing the same thing
+from the same place. What somebody throws has nothing to do with their armour, and nobody should have to write it down
+twice. It stays as large as in the record that it comes from, also if the other one has another `scale`. Only if no
+record that fits has a `shot`, the game draws what flies, and without any `from` it leaves as high as the shoulder of a
+human.
+
+| Records of a unit | A squad has | What it throws, and from where |
+|---|---|---|
+| for all with `shot` and `from`, `armour` 2 without | armour +2 | both as the one for all says |
+| for all with `shot` and `from`, `armour` 2 with a `from` | armour +2 | the same `shot`, from the hand of `armour` 2 |
+| for all without, `armour` 2 with both | armour +1 | an arrow, a javelin or an axe that the game draws |
+
+All other motions have to be in each record. Without `shoot` a squad in better armour strikes instead, whatever the usual
+record has, or it would wear its old armour for as long as it throws.
 
 ### What land, places and districts look like
 

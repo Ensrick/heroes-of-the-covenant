@@ -823,7 +823,7 @@ public partial class BattleView : Node2D
         model.Draw(actor.Look, actor.Pose, actor.At, color);
     }
 
-    private bool DrawMissile(SpritePlayer thrower, SpriteMotion missile, int view, double seconds, Vector2 at)
+    private bool DrawMissile(SpritePlayer thrower, Pictured missile, int view, double seconds, Vector2 at)
     {
         if (_sprites is null)
         {

@@ -12,15 +12,16 @@ internal sealed partial class SmokeTest
     private const string Pots = "marsh:pot-thrower";
 
     /// <summary>
-    /// An ogre whom a pack has pictures for throws pots of hot water into a crowd before he fights hand to hand. The pot leaves his
-    /// hand and bursts like a spell. After that others throw smaller ones, and the game draws them and what they throw.
+    /// Ogres whom a pack has pictures for throw pots of hot water into a crowd before they fight hand to hand. The pot leaves their
+    /// hand and bursts like a spell. One of them has better armour, and the pictures for that show no throw. After that others throw
+    /// smaller ones, and the game draws them and what they throw.
     /// </summary>
     private async Task ThrowPots()
     {
         string own = GameSession.ContentFolder;
         string folder = FolderWithBase();
         WriteThrowers(Path.Combine(folder, "marsh"));
-        TestSheets.Paint(Path.Combine(folder, "painted"), units: [], free: [], armoured: [], throwers: [Ogre]);
+        TestSheets.Paint(Path.Combine(folder, "painted"), units: [], free: [], armoured: [Ogre], throwers: [Ogre]);
         GameSession.ContentFolder = folder;
         double before = Settings.BattleSpeed;
         await ThrowInPictures();
@@ -32,18 +33,26 @@ internal sealed partial class SmokeTest
 
     private async Task ThrowInPictures()
     {
-        BattleView view = await LetThemThrow("pots-world", Ogre, number: 2);
+        BattleView view = await LetThemThrow("pots-world", Ogre, number: 2, new Kit(0, Armour: TestSheets.BetterArmour));
         await WaitUntil(() => view.HasSprites);
+        SpriteDef usual = view.Session.Content.Sprites[new SpriteKey(Ogre)];
+        Check(view.SpritePlayers.Count(player => player.Sprites.Armour is null) == 1 && view.SpritePlayers.Count(player => player.Sprites.Armour == TestSheets.BetterArmour) == 1, "one of two ogres looks like better armour");
+        Check(view.SpritePlayers.All(player => player.Missile?.Sprites == usual), "and both throw what the usual pictures show");
         await ReadWhatTheyThrow(view);
         await WithTheLargestText(() => ReadWhatTheyThrow(view));
         await Choose("Automatic");
         int[] health = [.. view.Battle.Figures.Select(figure => figure.Health)];
-        await RunUntil(view, () => view.Battle.IsOver || view.Effects.Shots.Any(IsHalfway));
-        Check(!view.Battle.IsOver, "somebody large throws before the fight is over");
+        Dictionary<int, BattleEffects.Shot> first = [];
+        await RunUntil(view, () => view.Battle.IsOver || (ThrownBy().Count == 2 && view.Effects.Shots.Any(IsHalfway)));
+        Check(!view.Battle.IsOver, "both of them throw before the fight is over");
+        Vector2[] hands = [.. usual.Motions.Single(motion => motion.Action == SpriteAction.Shoot).Views.Select(sheet => new Vector2(sheet.From![0][0], sheet.From[0][1]))];
+        foreach ((int armour, BattleEffects.Shot thrown) in first)
+        {
+            Vector2 feet = Ground.ToView(thrown.From.X, thrown.From.Y);
+            Check(hands.Any(hand => thrown.At(0).DistanceTo(feet + hand) < 1), $"with armour +{armour} it leaves from the hand of the pictures, not {thrown.At(0) - feet} from the feet");
+        }
+
         BattleEffects.Shot shot = view.Effects.Shots.First(IsHalfway);
-        Vector2 feet = Ground.ToView(shot.From.X, shot.From.Y);
-        Vector2[] hands = [.. shot.Thrower!.Sprites.Motions.Single(motion => motion.Action == SpriteAction.Shoot).Views.Select(sheet => new Vector2(sheet.From![0][0], sheet.From[0][1]))];
-        Check(hands.Any(hand => shot.At(0).DistanceTo(feet + hand) < 1), $"it leaves from the hand of the pictures, not {shot.At(0) - feet} from the feet");
         Vector2 end = Ground.ToView(shot.To.X, shot.To.Y);
         Check(Math.Abs(shot.At(1).X - end.X) < 1 && shot.At(1).Y <= end.Y + 1, $"and comes down where it is meant to, at {end} and not at {shot.At(1)}");
         await Photograph("pots-throw");
@@ -55,6 +64,17 @@ internal sealed partial class SmokeTest
         await LetThemFinish(view);
 
         bool IsHalfway(BattleEffects.Shot shot) => shot.Thrower is not null && shot.Age > 0.4 * shot.Life;
+
+        // The first shot of each, by how good the armour is that shows on them.
+        Dictionary<int, BattleEffects.Shot> ThrownBy()
+        {
+            foreach (BattleEffects.Shot thrown in view.Effects.Shots.Where(thrown => thrown.Thrower is not null))
+            {
+                first.TryAdd(thrown.Thrower!.Sprites.Armour ?? 0, thrown);
+            }
+
+            return first;
+        }
 
         int Hurt() => view.Battle.Figures.Count(figure => view.Battle.SquadOf(figure.Id).Side != view.Side && figure.Health < health[figure.Id]);
     }
@@ -75,7 +95,8 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>Somebody who throws, and their lord, against three squads on foot. The battle has not begun yet.</summary>
-    private async Task<BattleView> LetThemThrow(string picture, string unit, int number)
+    /// <param name="kit">What the last one of them carries instead of the usual things.</param>
+    private async Task<BattleView> LetThemThrow(string picture, string unit, int number, Kit? kit = null)
     {
         GameSession session = await WalkIntoBattle(picture);
         CampaignState state = session.Truth.State;
@@ -85,6 +106,7 @@ internal sealed partial class SmokeTest
         {
             army.RemoveRange(1, army.Count - 1);
             army.AddRange(Enumerable.Range(0, number).Select(_ => Squad.Fresh(session.Content, state.TakeId(), unit, level: 1)));
+            army[^1].Kit = kit;
             guards.Clear();
             guards.AddRange(Enumerable.Range(0, 3).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:light-infantry", level: 1)));
         });
@@ -111,13 +133,18 @@ internal sealed partial class SmokeTest
             .Where(popup => popup.Visible).SelectMany(popup => popup.GetChildren().OfType<Label>()).Select(label => label.Text)).Replace('\n', ' ');
         const string Throws = "Throws 3 times: 400 damage of Water, 80% hit, up to 6 tiles, and 50% of that to every other enemy within 1 tile";
         Check(words.Contains(Throws, StringComparison.Ordinal), $"the card says \"{Throws}\", and not only \"{words}\"");
+        // Whoever carries what a workshop makes does not carry the pots.
+        GameContent content = view.Session.Content;
+        FactionDef owner = view.Session.FactionOf(view.Session.HumanPlayer)! with { Grip = Grip.Shield };
+        string carried = KitText.NameOf(content, content.Units[Ogre] with { Arms = new ArmsDef(Hands: true) }, owner);
+        Check(carried == "club and shield", $"nobody calls the pots javelins, not \"{carried}\"");
         await Photograph($"pots-card{(screen.Size.Y < 600 ? "-large" : string.Empty)}");
 
         // With larger text the screen has fewer points, so the card would lie at its edge, and there the mouse moves the view.
         await MoveMouse(new Vector2(60, 60), by: Vector2.One, held: 0);
     }
 
-    /// <summary>The same two as in tests/packs/marsh, which the exported game does not have.</summary>
+    /// <summary>The same two as in tests/packs/marsh, which the exported game does not have. But here the ogre takes better armour.</summary>
     private static void WriteThrowers(string pack)
     {
         Directory.CreateDirectory(Path.Combine(pack, "units"));
@@ -125,7 +152,7 @@ internal sealed partial class SmokeTest
         File.WriteAllText(Path.Combine(pack, "units", "creatures.json"), $$"""
             [
               {
-                "id": "{{Ogre}}", "like": "base:ogre", "name": "Kettle Ogre", "glyph": "Ko", "price": 240,
+                "id": "{{Ogre}}", "like": "base:ogre", "name": "Kettle Ogre", "glyph": "Ko", "price": 240, "arms": {},
                 "ranged": {
                   "attack": 400, "intervalMs": 3000, "range": 6000, "shots": 3, "projectileSpeed": 10000, "accuracy": 8000, "force": 2000,
                   "element": "base:water", "burst": { "radius": 1000, "share": 5000 }
