@@ -1155,11 +1155,12 @@ the older ones. Since the guards of nobody [grow stronger](#how-dangerous-the-wi
 [keep their line](battles.md#how-the-computer-leads-squads), 200 games for each row of the first report and 100 for each
 of the second say:
 
-- Between equals, with 400 games on each world, Order wins 408 of 800 games and Chaos 355, and 37 are still open on turn
-  60. It is 196 to 181 on First Steps and 212 to 174 in random worlds. Half of these games end by turn 30 and 29. Whoever
-  moves first wins 398 and loses 365. That is with [battlefields that fit the armies](battles.md#battlefields), and it
-  was 413 and 350 right before. Before captains [chose whom they fight](#captains-who-choose), and before skills and
-  smiths, it was 409 and 324, and 67 open, and half of the games ended by turn 34 and 33.
+- Between equals, with 400 games on each world, Order wins 418 of 800 games and Chaos 345, and 37 are still open on turn
+  60. It is 205 to 179 on First Steps and 213 to 166 in random worlds. Half of these games end by turn 30 and 29. Whoever
+  moves first wins 399 and loses 364. That is with [guildhalls](#guildhalls), and right before Order won 403 and Chaos
+  355. When [battlefields that fit the armies](battles.md#battlefields) came, it was 408 and 355, and 413 and 350 before
+  them. Before captains [chose whom they fight](#captains-who-choose), and before skills and smiths, it was 409 and 324,
+  and 67 open, and half of the games ended by turn 34 and 33.
 - No single reason for that has turned up. When Order won 415 and lost 323, before the computer filled its army first, it
   still won 196 and lost 170 with the two sides exchanged on First Steps, 237 and 137 there with only their armies
   exchanged, 388 and 342 with the spells of the other, and 425 and 310 with their creatures. Their
@@ -1570,32 +1571,34 @@ report above says whether it does, again from the same 400 games in each world, 
 
 | | First Steps, before | after | random worlds, before | after |
 |---|---|---|---|---|
-| the middle of the games ends by turn | 32 | 30 | 30 | 31 |
-| nobody has won by turn 60, of 100 games | 8 | 8 | 5 | 6 |
-| buildings that a player builds in a game | 16.6 | 16.5 | 18.0 | 17.8 |
-| first new kind of troops | 61, 15 | 62, 15 | 58, 16 | 58, 15 |
-| first heavy troops | 12, 21 | 13, 24 | 10, 18 | 11, 18 |
-| first creature | 26, 34 | 30, 33 | 39, 26 | 40, 25 |
-| first spells | 47, 27 | 44, 28 | 64, 21 | 63, 22 |
-| first industry with all three buildings | 34, 32 | 35, 31 | 31, 31 | 28, 31 |
+| the middle of the games ends by turn | 30 | 30 | 30 | 29 |
+| nobody has won by turn 60, of 400 games | 26 | 16 | 16 | 21 |
+| buildings that a player builds in a game | 15.1 | 15.3 | 16.5 | 16.2 |
+| first new kind of troops | 60, 15 | 60, 15 | 57, 16 | 55, 15 |
+| first heavy troops | 11, 20 | 14, 25 | 10, 17 | 10, 19 |
+| first creature | 25, 30 | 23, 32 | 40, 27 | 36, 26 |
+| first spells | 42, 26 | 41, 27 | 60, 21 | 59, 21 |
+| first industry with all three buildings | 32, 31 | 32, 31 | 32, 30 | 31, 29 |
 
-All of that is luck. What a computer player draws by lot depends on how many squads and buildings it has, and two more
-buildings give it other lots. When the halls did not count for that, every number of the report stayed exactly as it was
-before. So a computer player has to pay for a hall too seldom for anybody to see it, and spells, creatures and heavy
-troops wait for nothing longer than before. The price of 50 gold and the 3 turns can stay.
+Luck alone makes such differences. What a computer player draws by lot depends on how many squads and buildings it has,
+and two more buildings give it other lots. When the halls did not count for that, every number of the report stayed
+exactly as it was before. That was tried once, before battlefields came. So a computer player has to pay for a hall too
+seldom for anybody to see it, and spells, creatures and heavy troops wait for nothing longer than before. The price of
+50 gold and the 3 turns can stay.
 
 Those who begin with two other buildings and [keep to one branch](#whole-campaigns) have the hall of their guild as well.
 In 400 random worlds for each row, against somebody who builds as usual:
 
 | Whose troops only ever come from | won and lost before | after |
 |---|---|---|
-| the barracks | 174 and 211 | 187 and 197 |
-| the mages' tower | 229 and 156 | 235 and 149 |
-| the archery range | 203 and 177 | 204 and 178 |
-| the stables | 214 and 166 | 218 and 158 |
+| the barracks | 168 and 217 | 171 and 216 |
+| the mages' tower | 241 and 147 | 244 and 143 |
+| the archery range | 213 and 173 | 202 and 185 |
+| the stables | 222 and 164 | 202 and 182 |
 
-A [careful beginner](#a-beginner-on-every-level) in 400 other random worlds loses 49 games on the easy level, 328 on the
-normal one and 384 on the hard one, and lost 52, 338 and 382 before.
+A [careful beginner](#a-beginner-on-every-level) in 400 other random worlds wins 270 games on the easy level, 77 on the
+normal one and 22 on the hard one, and won 252, 72 and 22 right before. A bold one wins 297, 113 and 44, and won 289, 97
+and 47. None of these differences is larger than luck alone makes them.
 
 ## Single squads
 
@@ -1829,8 +1832,8 @@ and 199, and 161 and 169.
   all their armies together, and want no more than twelve in one, so larger armies have hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
-- In 5 or 6 of 400 random worlds the computer has not beaten a rival by turn 60 who does nothing at all.
-- In 33 of 400 games between computer players on First Steps, and in 23 of 400 in random worlds, nobody has won by turn
+- In 5 or 7 of 400 random worlds the computer has not beaten a rival by turn 60 who does nothing at all.
+- In 16 of 400 games between computer players on First Steps, and in 21 of 400 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.
