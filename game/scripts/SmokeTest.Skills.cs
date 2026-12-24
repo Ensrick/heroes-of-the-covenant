@@ -44,7 +44,7 @@ internal sealed partial class SmokeTest
 
         // The plus on the card opens the window, and leaves the squad where it is.
         await ClickOnPlus(squads.IndexOf(lord));
-        Check(IsAskedAbout("Captain, level 3") && CardOf(lord).ButtonPressed, "the plus on a card asks what the champion shall learn, and nobody stays behind for it");
+        Check(IsAskedAbout($"{NameOf(lord.Unit)}, level 3") && CardOf(lord).ButtonPressed, "the plus on a card asks what the champion shall learn, and nobody stays behind for it");
         ChoiceButton[] offered = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>()];
         Check(offered.Length == session.Content.Skills.Count && offered.All(button => !button.Disabled && button.LeastWidth <= button.Size.X), "every skill is there to choose, and its words fit");
         await Photograph(pictures + "choose-skill");
@@ -53,9 +53,9 @@ internal sealed partial class SmokeTest
 
         await ClickOnPlus(squads.IndexOf(lord));
         await Choose("Archery 1");
-        Check(lord.Skills is ["base:archery"] && IsAskedAbout("Captain, level 3") && ButtonsNamed("Archery 2").Any(), "after one choice the next one follows");
+        Check(lord.Skills is ["base:archery"] && IsAskedAbout($"{NameOf(lord.Unit)}, level 3") && ButtonsNamed("Archery 2").Any(), "after one choice the next one follows");
         await Choose("Logistics 2 (specialization)");
-        Check(IsAskedAbout("Mage, level 2") && ButtonNamed("Archery 1").Text.EndsWith("the Captain here knows it already", StringComparison.Ordinal), $"the next champion follows, and reads what the army would not gain, not \"{ButtonNamed("Archery 1").Text}\"");
+        Check(IsAskedAbout($"{NameOf(mage.Unit)}, level 2") && ButtonNamed("Archery 1").Text.EndsWith($"the {NameOf(lord.Unit)} here knows it already", StringComparison.Ordinal), $"the next champion follows, and reads what the army would not gain, not \"{ButtonNamed("Archery 1").Text}\"");
         Check(ButtonNamed("Archery 1") is ChoiceButton { State: ChoiceState.NotNow, Disabled: false } && ButtonNamed("Protection 1") is ChoiceButton { State: ChoiceState.Now }, "what brings the army nothing is less bright, and can still be chosen");
         await Photograph(pictures + "choose-second-skill");
 
@@ -65,9 +65,9 @@ internal sealed partial class SmokeTest
         List<Squad> two = [Squad.Fresh(other.Content, 1, "base:captain", level: 2), Squad.Fresh(other.Content, 2, "base:mage", level: 2)];
         two[0].Skills.Add(calm.Id);
         string offer = SkillText.Offer(other, new Army { Id = 0, Owner = session.HumanPlayer, Position = default, Squads = two }, two[1], calm, out bool helps);
-        Check(helps && offer == "Calm 1\n+30 mana\nfor the Mage alone", $"mana is for whoever learns it, not \"{offer}\"");
+        Check(helps && offer == $"Calm 1\n+30 mana\nfor the {NameOf(mage.Unit)} alone", $"mana is for whoever learns it, not \"{offer}\"");
         await Press(Key.Escape);
-        Check(main.Message == "Your Captain knows Logistics 2 now.", $"the top line says what has been learned, not \"{main.Message}\"");
+        Check(main.Message == $"Your {NameOf(lord.Unit)} knows Logistics 2 now.", $"the top line says what has been learned, not \"{main.Message}\"");
         const string Best = "Skills: Archery 1, Healing 1, Logistics 2";
         Check(Find<Label>(main).Any(label => label.Text == Best || label.TooltipText.StartsWith(Best + "\n", StringComparison.Ordinal)), "the panel of the army counts the best of each skill");
         SquadCard card = CardOf(lord);
@@ -81,14 +81,14 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.IsPlayersTurn);
         await SaveAndLoad();
         await NextFrames();
-        const string One = "Choose a skill: Mage";
-        Check(main.TurnList.Rows.Any(row => row.Text == One) && main.Session!.View.ChoicesLeft(mage) == 1, "a choice waits from turn to turn");
-        if (ButtonsNamed(One).Any())
+        string one = $"Choose a skill: {NameOf(mage.Unit)}";
+        Check(main.TurnList.Rows.Any(row => row.Text == one) && main.Session!.View.ChoicesLeft(mage) == 1, "a choice waits from turn to turn");
+        if (ButtonsNamed(one).Any())
         {
             // The mouse still rests on a card, whose explanation can lie over the list. It goes away as soon as the mouse does.
-            await MoveMouse(ButtonsNamed(One).First().GetGlobalRect().GetCenter(), by: Vector2.One, held: 0);
-            await Pick(One);
-            Check(IsAskedAbout("Mage, level 2"), $"the row in the list leads to the choice, not to \"{string.Join(" | ", WordsInDialog())}\"");
+            await MoveMouse(ButtonsNamed(one).First().GetGlobalRect().GetCenter(), by: Vector2.One, held: 0);
+            await Pick(one);
+            Check(IsAskedAbout($"{NameOf(mage.Unit)}, level 2"), $"the row in the list leads to the choice, not to \"{string.Join(" | ", WordsInDialog())}\"");
             await Press(Key.Escape);
         }
 
@@ -141,7 +141,7 @@ internal sealed partial class SmokeTest
         });
         await SendToArmy(rival.Position);
         await Choose("Automatic");
-        Check(WordsInDialog().SelectMany(words => words.Split('\n')).Any(line => line.StartsWith("Your Captain", StringComparison.Ordinal) && line.EndsWith("can learn a skill.", StringComparison.Ordinal)),
+        Check(WordsInDialog().SelectMany(words => words.Split('\n')).Any(line => line.StartsWith($"Your {NameOf("base:captain")}", StringComparison.Ordinal) && line.EndsWith("can learn a skill.", StringComparison.Ordinal)),
             $"the window after the battle says who can learn, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("result-learn");
         await Choose("Continue");

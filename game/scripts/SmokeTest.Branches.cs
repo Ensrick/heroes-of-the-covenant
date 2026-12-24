@@ -1,0 +1,218 @@
+using Covenant.Content;
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+internal sealed partial class SmokeTest
+{
+    /// <summary>The pack of docs/procedures/make-a-pack.md, with a second race that does the same for Humans.</summary>
+    private const string RacesOfTheMarsh = """
+        [
+          {
+            "id": "marsh:reedfolk", "name": "Reedling",
+            "branch": { "of": "base:elf", "elements": ["base:water"], "beside": ["base:life"] },
+            "traits": {
+              "adjective": "Reed", "health": 9000, "blow": 9500, "interval": 8500, "shot": 10000, "range": 10500, "accuracy": 10500,
+              "speed": 10400, "size": 9400, "girth": 9000, "skin": "8aa37a"
+            },
+            "types": [
+              {
+                "type": "base:heavy-infantry", "people": "Great Reedling", "adjective": "Great Reed", "figures": 3,
+                "health": 13000, "blow": 13500, "mass": 13000, "speed": 10500, "size": 11500
+              }
+            ],
+            "kinds": [
+              { "elements": ["base:water", "base:fire"], "word": "Steam", "text": "They live where the water boils.", "skin": "c9b08a", "hair": "3a5a3a" }
+            ],
+            "weapons": { "blows": [["spear"], ["sword"]], "shot": "bow", "throw": "javelin" }
+          },
+          {
+            "id": "marsh:mudfolk", "name": "Mudling",
+            "branch": { "of": "base:human", "elements": ["base:water"], "beside": ["base:life"] },
+            "traits": { "adjective": "Mud", "health": 10000, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "skin": "7d6248" },
+            "types": [{ "type": "base:light-infantry", "figures": 2, "health": 27000, "blow": 28000, "mass": 30000, "radius": 14000, "size": 15000 }]
+          }
+        ]
+        """;
+
+    /// <summary>The lists before a game always show exactly the races that are there under the chosen elements, and whoever is chosen follows them.</summary>
+    private async Task ChooseWhoIsThere(string size)
+    {
+        main.StartSession(NewGame("Order"));
+        string own = GameSession.ContentFolder;
+        string folder = FolderWithBase();
+        Directory.CreateDirectory(Path.Combine(folder, "marsh"));
+        File.WriteAllText(Path.Combine(folder, "marsh", "pack.json"), """{ "id": "marsh", "name": "Marsh", "version": "1.0.0" }""");
+        File.WriteAllText(Path.Combine(folder, "marsh", "races.json"), RacesOfTheMarsh);
+        File.WriteAllText(Path.Combine(folder, "marsh", "cultures.json"), """[{ "id": "marsh:fen", "name": "Fen", "races": ["base:elf", "base:human"] }]""");
+        GameSession.ContentFolder = folder;
+        GameContent content = GameSession.LoadContent();
+        if (size.Length == 0)
+        {
+            await ChooseWhoStartsOnAMap();
+        }
+
+        await Press(Key.Escape);
+        await Choose("New game");
+        await Choose("Random world");
+        await Choose("Choose your rivals");
+        Select(Lists.ElementAt(FactionPicks.Names.Count), "1");
+        Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Any", "Any");
+        await NextFrames();
+
+        Set(row: 0, "Fire", "Fire", "Elf", "Human", "Dwarf", "Celtic", "Shields");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Elf", "Human", "Dwarf"]);
+        Set(row: 0, "Water");
+        CheckRaces(row: 0, ["Dwarf", "Mudling", "Reedling"], ["Reedling", "Mudling", "Dwarf"]);
+        await NextFrames();
+        Check(WordsInDialog().Any(text => text.Contains("Reed, Mud and Dwarven troops", StringComparison.Ordinal)), "the window speaks of those who will play");
+        await OpenTheRaces($"{size}race-in-place-of-another");
+
+        // Both elements together are the exception, and whoever is chosen already stays.
+        Set(row: 0, "Water", "Life");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Reedling", "Mudling", "Dwarf"]);
+        Set(row: 0, "Water", "Life", "Reedling", "Elf", "Human");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Reedling", "Elf", "Human"]);
+
+        // The other order is the same. On the way there the faith has no Water for a moment, so nobody stays a Reedling.
+        Set(row: 0, "Life", "Water");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Elf", "Elf", "Human"]);
+        Set(row: 0, "Life", "Water", "Reedling", "Elf", "Human");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Reedling", "Elf", "Human"]);
+        await NextFrames();
+        await OpenTheRaces($"{size}races-beside-each-other");
+        CheckRoom();
+        Set(row: 0, "Life", "Fire");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Elf", "Elf", "Human"]);
+
+        // A culture that has no Dwarves does not list them either.
+        Set(row: 0, "Life", "Fire", "Dwarf", "Elf", "Human", "Fen");
+        CheckRaces(row: 0, ["Elf", "Human"], ["Elf", "Elf", "Human"]);
+        Set(row: 0, "Water");
+        CheckRaces(row: 0, ["Mudling", "Reedling"], ["Reedling", "Reedling", "Mudling"]);
+        Set(row: 0, "Life", "Fire", "Elf", "Elf", "Human", "Celtic");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Elf", "Elf", "Human"]);
+
+        // A rival can leave the faith open. Then the lists show who is there as far as anybody has chosen.
+        CheckRaces(row: 1, ["Any", "Dwarf", "Elf", "Human"], ["Any", "Any", "Any"]);
+        Set(row: 1, "Any", "Water", "Mudling");
+        CheckRaces(row: 1, ["Any", "Dwarf", "Mudling", "Reedling"], ["Mudling", "Any", "Any"]);
+        Set(row: 1, "Any", "Any");
+        CheckRaces(row: 1, ["Any", "Dwarf", "Elf", "Human"], ["Human", "Any", "Any"]);
+        Set(row: 1, "Any", "Life");
+        CheckRaces(row: 1, ["Any", "Dwarf", "Elf", "Human"], ["Human", "Any", "Any"]);
+
+        // The explanation of a squad says who they are, with the word of their faith.
+        Set(row: 0, "Water", "Fire", "Reedling", "Mudling", "Reedling");
+        await NextFrames();
+        Control[] army = [.. Summary().Explained.Where(figure => figure.TooltipText.Contains("Steam ", StringComparison.Ordinal))];
+        Check(army.Length > 0 && army.All(figure => figure.TooltipText.Contains("Reedling: They live where the water boils.", StringComparison.Ordinal)), "a squad says who its people are");
+        Check(army.All(figure => figure.GetChild<Portrait>(0).Person.Look is { Skin: "c9b08a", Hair: "3a5a3a" }), "and they have the colours of their faith");
+        await RestMouseOn(army[0]);
+        await Photograph($"{size}people-of-a-faith");
+
+        // Away from the figure, or its explanation would lie over whatever comes next.
+        await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
+        if (size.Length == 0)
+        {
+            Window window = main.GetTree().Root;
+            Vector2I usual = window.Size;
+            window.Size = LeastScreen;
+            Set(row: 0, "Water", "Life");
+            await NextFrames();
+            await OpenTheRaces("small-races-beside-each-other");
+            CheckRoom();
+            window.Size = usual;
+            await NextFrames();
+        }
+
+        Set(row: 0, "Water", "Fire", "Reedling", "Mudling", "Dwarf", "Celtic", "Shields");
+        await Choose("Start");
+        await WaitUntil(() => main.IsPlayersTurn);
+        GameSession session = main.Session!;
+        FactionDef faction = session.FactionOf(session.HumanPlayer)!;
+        Check(faction.Races.SequenceEqual(["marsh:reedfolk", "marsh:mudfolk", "base:dwarf"]), "the game begins with those who were chosen");
+        Check(session.HumanArmies.Single().Squads.Select(squad => content.Units[squad.Unit]).All(unit => !unit.Conventional || unit.Race == "marsh:reedfolk"), "and the first pick leads");
+        await Photograph($"{size}army-of-a-branch");
+        await Choose("Recruit");
+        await Choose("Mud troops");
+        Check(ButtonNamed("Mud Light Infantry").TooltipText.Contains("2 figures, each with ", StringComparison.Ordinal), "a type of a race has squads of its own size");
+        await Photograph($"{size}recruit-a-branch");
+        await Choose("Back");
+        GameSession.ContentFolder = own;
+        Directory.Delete(folder, recursive: true);
+
+        // The names of cultures are too long for the largest text, and the list says all of them as soon as it opens.
+        void CheckRoom()
+        {
+            CheckChoices(except: size.Length > 0 ? "Culture" : string.Empty);
+            Rect2 panel = main.Dialog.Panel.GetGlobalRect();
+            Check(Lists.All(list => list.GetGlobalRect() is var box && box.Position.X >= panel.Position.X && box.End.X <= panel.End.X), "the window has room for the lists of five races beside each other");
+        }
+    }
+
+    /// <summary>The form in the editor has the same lists.</summary>
+    private async Task ChooseWhoStartsOnAMap()
+    {
+        await Press(Key.Escape);
+        await Choose("New game");
+        await Choose("Your own maps");
+        await Choose("New map");
+        await Choose("Open grass, 64 by 64");
+        await Choose("Another faction");
+        Set(row: 0, "Fire", "Fire", "Elf", "Human", "Dwarf");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Elf", "Human", "Dwarf"]);
+        Set(row: 0, "Water");
+        CheckRaces(row: 0, ["Dwarf", "Mudling", "Reedling"], ["Reedling", "Mudling", "Dwarf"]);
+        await OpenTheRaces("editor-race-in-place-of-another");
+        Set(row: 0, "Water", "Life");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Reedling", "Mudling", "Dwarf"]);
+        await Choose("Cancel");
+        await Press(Key.Escape);
+        await Choose("Leave the editor");
+    }
+
+    /// <summary>Takes a picture of the first list of races while it is open. It has to fit the screen with everybody in it.</summary>
+    private async Task OpenTheRaces(string picture)
+    {
+        OptionButton list = ListsOf(row: 0).ElementAt(2);
+        await ScrollTo(list);
+        list.ShowPopup();
+        await Photograph(picture);
+        PopupMenu open = list.GetPopup();
+        Check(open.Visible && open.ItemCount == list.ItemCount, "the list opens");
+        Check(main.GetViewport().GetVisibleRect().Encloses(new Rect2(open.Position, open.Size)), $"all of the open list fits the screen, not {open.Position} and {open.Size}");
+        open.Hide();
+        await NextFrames();
+    }
+
+    /// <summary>All three lists of a faction have the same entries.</summary>
+    private void CheckRaces(int row, string[] there, string[] chosen)
+    {
+        foreach (OptionButton list in ListsOf(row).Skip(2).Take(FactionDef.RacePicks))
+        {
+            string[] entries = [.. Enumerable.Range(0, list.ItemCount).Select(list.GetItemText)];
+            Check(entries.SequenceEqual(there), $"the list has {string.Join(", ", there)}, not {string.Join(", ", entries)}");
+            Check(!Enumerable.Range(0, list.ItemCount).Any(list.IsItemDisabled), "and everybody in it can be chosen");
+        }
+
+        string[] now = Chosen(row)[2..(2 + FactionDef.RacePicks)];
+        Check(now.SequenceEqual(chosen), $"{string.Join(", ", chosen)} are chosen, not {string.Join(", ", now)}");
+    }
+
+    /// <summary>A new folder with the open set, to which a test can add packs.</summary>
+    private static string FolderWithBase()
+    {
+        string folder = Directory.CreateTempSubdirectory("covenant-packs-").FullName;
+        string own = GameSession.ContentFolder;
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(own, "base"), "*", SearchOption.AllDirectories))
+        {
+            string copy = Path.Combine(folder, Path.GetRelativePath(own, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file, copy);
+        }
+
+        return folder;
+    }
+}

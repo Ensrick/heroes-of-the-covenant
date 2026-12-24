@@ -109,6 +109,32 @@ needs.
 - The numbers are in `content/base/races.json`. Simulated battles make sure that no race is stronger, see
   [Balance](balance.md#cultures-and-races).
 
+**Built**: a pack can let a race stand in for another under certain elements. No race of the open set does. In this
+example a pack brings Reedlings, a branch of the Elves, who take their place under every faith with Water but one:
+
+| Elements of the faith | Races to choose from |
+|---|---|
+| without Water | Humans, Elves, Dwarves |
+| Water and any other but Life, or Water alone | Humans, Reedlings, Dwarves |
+| Water and Life, in either order | Humans, Elves, Dwarves and Reedlings |
+
+- The last line is an exception that a pack can make: a second element that lets both stand side by side. It is asked
+  first. A faction still picks three times there, one to three different races, and any of them can lead.
+- Before a game the lists show exactly the races that are there. Whoever has picked Elves and then chooses Water has
+  Reedlings, and gets the Elves back with another element. A rival whose faith is left to luck has whoever is there under
+  the faith that luck brings.
+- Ready-made factions and maps that name the other race of the two get the right one when a new game begins. A game that
+  runs already keeps its people as they are.
+- Captives and what merchants sell never come from a race that stands in for another. So a pack with such a race changes
+  no dice for all others. Only a faith with both side by side has more peoples than before, and there the same seed can
+  bring other ones.
+- A race can also have other numbers for single types: a squad of two large figures instead of six, for example, with
+  their own weight, room and reach. Armour, defence, offence and price stay those of the type.
+- Its people can have another word before their name and other colours under each faith. That shows in the explanation of
+  a squad, and no rule asks for it.
+
+The [page about packs](../procedures/make-a-pack.md#a-race-that-stands-in-for-another) says how.
+
 **Open**: the improved versions and special abilities that a second and a third pick bring.
 
 ## Troops

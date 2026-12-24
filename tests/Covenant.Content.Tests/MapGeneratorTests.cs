@@ -91,12 +91,9 @@ public class MapGeneratorTests
     [Fact]
     public void Random_worlds_have_every_lair_and_other_guards_every_time()
     {
-        MapSite[] sites = [.. Enumerable.Range(0, 30).AsParallel().WithDegreeOfParallelism(4).SelectMany(seed => MapGenerator.Generate(Content, Settings with { Size = 128 }, (ulong)seed).Sites)];
-        ILookup<string, MapSite> found = sites.Where(site => site.Guards.Count > 0).ToLookup(site => site.Place);
-        Assert.All(Content.Places.Values.Where(place => place.Kind == PlaceKind.Lair), lair => Assert.True(found[lair.Id].Count() >= 4, $"{lair.Id} is there {found[lair.Id].Count()} times in 30 worlds"));
-        Assert.All(
-            Content.Places.Values.Where(place => place.OtherGuards is not null),
-            place => Assert.Equal(place.OtherGuards!.Count + 1, found[place.Id].Select(site => string.Join(", ", site.Guards.Select(guard => guard.Unit).Order(StringComparer.Ordinal))).Distinct().Count()));
+        MapFile[] worlds = [.. Enumerable.Range(0, 30).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, Settings with { Size = 128 }, (ulong)seed))];
+        Assert.Empty(LairChecks.OfWorlds(Content, worlds));
+        Assert.All(Content.Places.Values.Where(place => place.OtherGuards is not null), place => Assert.Contains(worlds, world => world.Sites.Any(site => site.Place == place.Id && site.Guards.Count > 0)));
     }
 
     /// <summary>Everyone has as much room as in a duel, and finds the same things.</summary>

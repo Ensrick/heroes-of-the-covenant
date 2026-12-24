@@ -47,8 +47,12 @@ public sealed partial record GameContent
     /// <summary>By whom they show. <see cref="PicturesOf"/> finds the right ones.</summary>
     public required FrozenDictionary<SpriteKey, SpriteDef> Sprites { get; init; }
 
-    /// <summary>The version of a conventional type that the leading race of a faction has. Everyone else stays who they are.</summary>
-    public string VersionFor(FactionDef faction, string unit) => Units[unit].Conventional ? Races[faction.LeadingRace].VersionOf(unit) : unit;
+    /// <summary>
+    /// The version of a conventional type that the leading race of a faction has. Everyone else stays who they are, and so does
+    /// whoever is the version of a race already.
+    /// </summary>
+    public string VersionFor(FactionDef faction, string unit) =>
+        Units[unit] is { Conventional: true } type && (type.Race is null || Races[type.Race].Traits is null) ? Races[faction.LeadingRace].VersionOf(unit) : unit;
 
     /// <summary>
     /// What somebody looks like who serves a faction, with the weapons that it has chosen and shields as its culture makes them.
@@ -57,10 +61,14 @@ public sealed partial record GameContent
     /// </summary>
     /// <param name="owner">Null for nobody.</param>
     /// <param name="kit">What the squad carries instead of the usual things, or null.</param>
-    public LookDef LookOf(UnitDef unit, FactionDef? owner, Kit? kit = null)
+    /// <param name="faith">That of the squad. Null if it is that of the faction.</param>
+    public LookDef LookOf(UnitDef unit, FactionDef? owner, Kit? kit = null, string? faith = null)
     {
         bool isCaptain = IsCaptainOf(owner, unit);
-        LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit) : unit.Look ?? LookDef.Of(unit.Role);
+        faith ??= owner?.Faith;
+        LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit, KindOf(Races[owner.LeadingRace], faith))
+            : unit.Race is { } race ? Races[race].Colored(unit.Look ?? LookDef.Of(unit.Role), KindOf(Races[race], faith))
+            : unit.Look ?? LookDef.Of(unit.Role);
         look = kit is null ? look : look with { Weapon = kit.Weapon ?? look.Weapon, Craft = kit.Craft, Blessing = kit.Blessing, Glow = GlowOf(owner, kit) };
         Grip? grip = unit.GripFor(owner, kit) ?? (isCaptain && HasChoice(unit) ? owner!.Grip : null);
         if (grip == Grip.BothHands)
@@ -132,10 +140,17 @@ public sealed partial record GameContent
     }
 
     /// <summary>
-    /// What a unit is good for, compared with all others here. See <see cref="UnitTraits"/>. The versions that races have of a
-    /// type do not count, or conventional troops would be there many times. The type itself belongs to the race without traits.
+    /// What a unit is good for, compared with all others whom a player can have. See <see cref="UnitTraits"/>. The versions that
+    /// races have of a type do not count, or conventional troops would be there many times. The type itself belongs to the race
+    /// without traits. Whoever only lives in lairs does not count either. Otherwise every new creature there would change what the
+    /// cards of ordinary troops say.
     /// </summary>
-    public IReadOnlyList<UnitTrait> TraitsOf(UnitDef unit) => new UnitTraits(Units.Values.Where(other => other.Race is not { } race || Races[race].Traits is null), Rules).Of(unit);
+    public IReadOnlyList<UnitTrait> TraitsOf(UnitDef unit)
+    {
+        HashSet<string> first = [.. Faiths.Values.Select(faith => faith.StartingArmy).Append(Rules.StartingArmy).OfType<IReadOnlyList<SquadSpec>>().SelectMany(army => army).Select(squad => squad.Unit)];
+        return new UnitTraits(
+            Units.Values.Where(other => other.Race is { } race ? Races[race].Traits is null : other.Follows is not null || other.Mercenary || first.Contains(other.Id)), Rules).Of(unit);
+    }
 
     /// <summary>Whom a faction starts with, before its leading race takes the places of the conventional troops.</summary>
     public IReadOnlyList<SquadSpec> StartingArmyOf(FactionDef faction) => Faiths[faction.Faith].StartingArmy ?? Rules.StartingArmy;
@@ -176,8 +191,8 @@ public sealed partial record GameContent
         ];
     }
 
-    /// <summary>Sorted by id.</summary>
-    public IReadOnlyList<FactionDef> ReadyMadeFactions() => [.. Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal)];
+    /// <summary>Sorted by id, and with those races that a new game gives them, see <see cref="AsPlayed"/>.</summary>
+    public IReadOnlyList<FactionDef> ReadyMadeFactions() => [.. Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).Select(AsPlayed)];
 
     private int TierOf(string? building) => building is null ? 0 : Buildings[building].Tier;
 }

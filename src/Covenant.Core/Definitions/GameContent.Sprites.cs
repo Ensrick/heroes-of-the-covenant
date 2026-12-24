@@ -8,8 +8,8 @@ public sealed partial record GameContent
     /// <summary>
     /// The pictures that show somebody: those that were made for their way to fight, their weapon and their culture, as far as
     /// there are any, or else those for everybody. The version of a race that has none borrows those of the type that it comes
-    /// from, in its own size, and the captains of a faction have the size of its leading race. The game draws a figure for
-    /// everyone who gets none.
+    /// from, in its own size, and that of a branch asks its family first. The captains of a faction have the size of its leading
+    /// race. The game draws a figure for everyone who gets none.
     /// </summary>
     /// <param name="owner">Whom they serve, or null for nobody.</param>
     /// <param name="kit">What the squad carries instead of the usual things, or null.</param>
@@ -30,13 +30,18 @@ public sealed partial record GameContent
                 : new UnitPictures(own);
         }
 
-        if (unit.Race is null || Units.Values.FirstOrDefault(type => type.Conventional && type.Id != unit.Id && Races[unit.Race].VersionOf(type.Id) == unit.Id) is not { } type
-            || Find(type.Id) is not { } borrowed)
+        if (unit.Race is null || Units.Values.FirstOrDefault(type => type.Conventional && type.Id != unit.Id && Races[unit.Race].VersionOf(type.Id) == unit.Id) is not { } type)
         {
             return null;
         }
 
-        LookDef before = type.Look ?? LookDef.Of(type.Role);
+        UnitDef lender = Races[unit.Race].Branch is { } branch && Units[Races[branch.Of].VersionOf(type.Id)] is var version && Find(version.Id) is not null ? version : type;
+        if (Find(lender.Id) is not { } borrowed)
+        {
+            return null;
+        }
+
+        LookDef before = lender.Look ?? LookDef.Of(lender.Role);
         return new UnitPictures(borrowed, Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Part(look.Size, before.Size));
 
         // How somebody fights matters more than with what, and that more than where they come from. A bow or a javelin comes before

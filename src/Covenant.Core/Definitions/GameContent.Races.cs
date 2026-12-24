@@ -1,0 +1,85 @@
+namespace Covenant.Core.Definitions;
+
+/// <content>
+/// Which races are there under a faith. A pack can let a race stand in for another one, see <see cref="BranchDef"/>. Nobody but
+/// these methods looks at that.
+/// </content>
+public sealed partial record GameContent
+{
+    /// <summary>The ids of all races that stand in for no other, in order.</summary>
+    public IReadOnlyList<string> Families() => [.. Races.Values.Where(race => race.Branch is null).Select(race => race.Id).Order(StringComparer.Ordinal)];
+
+    /// <summary>
+    /// The ids of all races that a faction of this faith and culture can pick, always in the same order: those of the culture, or
+    /// whoever stands in their place, and then those who stand beside them.
+    /// </summary>
+    public IReadOnlyList<string> RacesFor(FaithDef faith, CultureDef culture) => RacesFor(faith.Elements, culture.Races);
+
+    /// <summary>The same for a faith that is still open. It has the elements that are chosen so far.</summary>
+    /// <param name="families">Races that stand in for no other.</param>
+    public IReadOnlyList<string> RacesFor(IReadOnlyList<string> elements, IReadOnlyList<string> families)
+    {
+        List<string> inPlace = [];
+        List<string> beside = [];
+        foreach (string family in families)
+        {
+            RaceDef[] branches =
+            [
+                .. Races.Values.Where(race => race.Branch is { } branch && branch.Of == family && branch.IsCalledBy(elements)).OrderBy(race => race.Id, StringComparer.Ordinal),
+            ];
+
+            // Different packs can claim the same place for different elements. A faith with both has room for both.
+            RaceDef? first = Array.Find(branches, race => !race.Branch!.IsBesideIn(elements));
+            inPlace.Add(first?.Id ?? family);
+            beside.AddRange(branches.Where(race => race != first).Select(race => race.Id));
+        }
+
+        return [.. inPlace, .. beside];
+    }
+
+    /// <summary>
+    /// Whom somebody gets who asks for a race under a faith: that race if it is there, or else whoever has its place, which is a
+    /// branch for its family or the family for its branch.
+    /// </summary>
+    public string RaceIn(FaithDef faith, string race) => RaceIn(faith.Elements, race);
+
+    /// <summary>The same for a faith that is still open. A race that does not exist stays what it is.</summary>
+    public string RaceIn(IReadOnlyList<string> elements, string race)
+    {
+        if (!Races.TryGetValue(race, out RaceDef? asked))
+        {
+            return race;
+        }
+
+        IReadOnlyList<string> there = RacesFor(elements, [asked.Branch?.Of ?? race]);
+        return there.Contains(race) ? race : there[0];
+    }
+
+    /// <summary>
+    /// A faction as it begins a new game. Whoever made it can have known nothing of the packs that are there now. Never ask this
+    /// about a game that runs already: its people stay who they are.
+    /// </summary>
+    /// <returns>The very same faction if nobody takes the place of anybody.</returns>
+    public FactionDef AsPlayed(FactionDef faction)
+    {
+        string[] races = [.. faction.Races.Select(race => RaceIn(Faiths[faction.Faith], race))];
+        return races.SequenceEqual(faction.Races) ? faction : faction with { Races = races };
+    }
+
+    /// <summary>What the people of a squad are called and what they are like. Null if there is nothing to tell but the name of their race.</summary>
+    /// <param name="faith">That of the squad, or null for nobody's.</param>
+    public PeopleWords? PeopleOf(UnitDef unit, string? faith)
+    {
+        if (unit.Race is not { } id || (Races[id].Kinds is null && unit.People is null))
+        {
+            return null;
+        }
+
+        string people = unit.People ?? Races[id].Name;
+        KindDef? kind = KindOf(Races[id], faith);
+        return new PeopleWords(kind?.Word is { } word ? $"{word} {people}" : people, kind?.Text ?? string.Empty);
+    }
+
+    private KindDef? KindOf(RaceDef race, string? faith) =>
+        faith is null ? null : race.Kinds?.FirstOrDefault(kind => Faiths[faith].Joins(kind.Elements[0], kind.Elements[1]));
+}

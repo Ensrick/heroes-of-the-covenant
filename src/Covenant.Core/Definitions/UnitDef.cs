@@ -134,6 +134,9 @@ public sealed record UnitDef(
     /// <summary>The race whose version of a conventional type it is. Null for everyone else.</summary>
     public string? Race { get; internal init; }
 
+    /// <summary>What its people are called if they have another name than their race, see <see cref="RaceTypeDef.People"/>.</summary>
+    public string? People { get; internal init; }
+
     /// <summary>How a squad of it holds its weapons: as its faction has chosen, or behind shields if it fights for nobody.</summary>
     /// <param name="owner">Null for nobody.</param>
     /// <param name="kit">What the squad carries instead of the usual things, or null.</param>

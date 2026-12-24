@@ -119,8 +119,8 @@ public partial class TownScreen : Control
     /// <summary>The part of the screen that the town may cover.</summary>
     public Func<Rect2> FreeArea { get; set; } = null!;
 
-    /// <summary>What a unit of a player looks like.</summary>
-    public Func<UnitDef, int, Person> PersonOf { get; set; } = null!;
+    /// <summary>What a unit of a player looks like, with its faith if that is not the one of the player.</summary>
+    public Func<UnitDef, int, string?, Person> PersonOf { get; set; } = null!;
 
     public Action<Site, BuildingDef> Build { get; set; } = null!;
 
@@ -358,7 +358,7 @@ public partial class TownScreen : Control
             Session.ColorOf(town.Owner),
             campaign.PlaceOf(town).Appearance,
             town.Followers,
-            [.. town.Guards.Select(guard => PersonOf(Session.Content.Units[guard.Unit], town.Owner))]);
+            [.. town.Guards.Select(guard => PersonOf(Session.Content.Units[guard.Unit], town.Owner, guard.Faith))]);
 
         _name.Text = town.Name;
         PlaceDef place = campaign.PlaceOf(town);
@@ -720,7 +720,7 @@ public partial class TownScreen : Control
                 building.Name,
                 press,
                 Explain(town, building),
-                recruit is null ? null : PersonOf(recruit, town.Owner),
+                recruit is null ? null : PersonOf(recruit, town.Owner, town.People?.Faith),
                 isBuilt ? ChoiceState.Done : isOffered || work is not null ? ChoiceState.NotNow : ChoiceState.Locked,
                 IsTooDear: isOffered && building.Price > gold,
                 KeepsLook: work is not null),

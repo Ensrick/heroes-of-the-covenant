@@ -247,6 +247,12 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// </summary>
     public IReadOnlyList<UnitDef> GuardsOffered(Site from, Site to) => GuardsFrom(to) is { Count: > 0 } own ? own : GuardsFrom(from);
 
+    /// <summary>
+    /// The faith of a follower who stands guard like that: of the people whose guilds have trained them, those of the place itself
+    /// or of the one that they come from. Null if these people have none of their own.
+    /// </summary>
+    public string? FaithOfGuard(Site from, Site to, UnitDef unit) => (GuardsFrom(to).Contains(unit) ? to : from).People?.Faith;
+
     /// <summary>How many squads of guards a place has room for. Room alone brings nobody.</summary>
     public int RoomAt(Site site) => PlaceOf(site).Room + BuildingsAt(site).Sum(building => building.Room);
 

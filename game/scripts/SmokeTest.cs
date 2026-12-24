@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Runtime.CompilerServices;
 using Covenant.Content;
 using Covenant.Core.Battles;
@@ -107,6 +108,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ChooseNothingYet();
         await MakeAMap();
         await LeadAFactionOfTheirOwn();
+        await ChooseWhoIsThere(string.Empty);
         await ClickOnWhatOverlaps();
         await ReadTheBanners();
         await AskTheMap();
@@ -186,6 +188,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Continue");
         await FightWithEverybody("large-");
         await LeadLargeArmies("large-");
+        await ChooseWhoIsThere("large-");
     }
 
     private async Task ChooseNothingYet()
@@ -719,15 +722,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(unit.Name) is ChoiceButton { State: ChoiceState.Locked } button
             && button.Text.Contains($"\nneeds {session.Content.Buildings[unit.Building!].Name}\nin a town of yours (Mages' guild)\n", StringComparison.Ordinal)), "the creatures of a temple wait for a building of the mages' guild, and read where it stands");
         Check(WordsInDialog().Any(text => text.Contains("comes once the Mages' tower and the Summoning circle stand in a town of yours", StringComparison.Ordinal)), "the window says what to build for the first of them");
-        Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed("Warrior").Any(), "neither soldiers nor champions join at a temple");
+        Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed(NameOf("base:warrior")).Any(), "neither soldiers nor champions join at a temple");
         await Choose("Back");
 
         Arrange(session, () => army.Position = capital.Position);
         await LookAt(capital);
         await Choose("Recruit");
         await Photograph("recruit");
-        Check(ButtonNamed("Warrior").Text.Contains(" gold, ", StringComparison.Ordinal) && ButtonNamed("Rogue").Text.Contains(" gold, ", StringComparison.Ordinal)
-            && ButtonNamed("Mage").Text.Contains("\nneeds Mages' tower\n", StringComparison.Ordinal), "the capital's barracks and range let two champions join, and the third names what to build");
+        Check(ButtonNamed(NameOf("base:warrior")).Text.Contains(" gold, ", StringComparison.Ordinal) && ButtonNamed(NameOf("base:rogue")).Text.Contains(" gold, ", StringComparison.Ordinal)
+            && ButtonNamed(NameOf("base:mage")).Text.Contains("\nneeds Mages' tower\n", StringComparison.Ordinal), "the capital's barracks and range let two champions join, and the third names what to build");
         await RestMouseOn(ButtonNamed(cheapest.Name));
         await Photograph("unit");
         await Choose(cheapest.Name);
@@ -1406,12 +1409,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.World.Hint == "Mercenaries and a merchant", $"the map still says so after it was moved with them under the mouse, not \"{main.World.Hint}\"");
         await Choose("Travellers");
         await Photograph("travellers");
-        Check(ButtonNamed("Bandit, level 2").IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),
+        Check(ButtonNamed($"{NameOf("base:bandit")}, level 2").IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),
             "the travellers show whom the player can hire and what the merchant sells");
         Check(ButtonNamed(artifact.Name).Text.Replace('\n', ' ').EndsWith($" gold {EffectText.EffectOf(artifact)}", StringComparison.OrdinalIgnoreCase), $"what it does stands on the button too, not \"{ButtonNamed(artifact.Name).Text}\"");
         (int gold, int followers, int price) = (player.Gold, capital.Followers, campaign.WorthOf(hired));
-        Check(ButtonNamed("Wolf Rider, level 2").Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "the price of a mercenary is what the squad is worth");
-        await Choose("Wolf Rider, level 2");
+        Check(ButtonNamed($"{NameOf(hired.Unit)}, level 2").Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "the price of a mercenary is what the squad is worth");
+        await Choose($"{NameOf(hired.Unit)}, level 2");
         Check(player.Gold == gold - price && capital.Followers == followers && session.HumanArmies.Any(army => army.Squads.Contains(hired)) && !band.Squads.Contains(hired),
             "a mercenary is paid for, takes no follower and joins an army at the capital");
 
@@ -1579,14 +1582,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("no-lord");
         Check(main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Order) is { Text: "Choose a lord", Detail: "You have no lord" }, "the list says first that a champion could lead");
         await Pick("Choose a lord", nth: 1);
-        Check(ButtonsNamed("Captain, level 3").Any(), "its row asks who");
+        Check(ButtonsNamed($"{NameOf(heir.Unit)}, level 3").Any(), "its row asks who");
         await Press(Key.Escape);
 
         // The button in the top line does the same, and the line does not grow with it.
         Check(ButtonsNamed("Choose a lord").First().GetGlobalRect().End.Y < 40 && main.Panels.First().Size.Y < 50, "the button for it fits into the top line");
         await Pick("Choose a lord");
         await Photograph("choose-lord");
-        await Choose("Captain, level 3");
+        await Choose($"{NameOf(heir.Unit)}, level 3");
         Check(player.Lord == heir.Id && !ButtonsNamed("Choose a lord").Any(), "a champion can take the place of the fallen lord");
         await SaveAndLoad();
     }
@@ -1814,7 +1817,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WriteInto(Find<SpinBox>(main.Dialog).First().GetLineEdit(), "250");
         int guards = editor.Map.Sites[^1].Guards.Count;
         await Choose("Add a squad");
-        Select(Find<OptionButton>(main.Dialog).Last(), "Unicorn");
+        Select(Find<OptionButton>(main.Dialog).Last(), Array.FindIndex(SquadList.Everyone(GameSession.LoadContent()), unit => unit.Id == "base:unicorn"));
         await Photograph("change-place");
         await Choose("Done");
         MapSite mill = editor.Map.Sites[^1];
@@ -1997,7 +2000,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         });
         await LookAt(temple);
         await Choose("Recruit");
-        Check(ButtonNamed("Wolf") is ChoiceButton { State: ChoiceState.Locked } && !ButtonsNamed("Dwarven troops").Any() && !ButtonsNamed("Elven troops").Any(), "only creatures come to a temple, and they have no race to choose");
+        Check(ButtonNamed(session.Truth.RecruitsAt(temple)[0].Name) is ChoiceButton { State: ChoiceState.Locked } && !ButtonsNamed("Dwarven troops").Any() && !ButtonsNamed("Elven troops").Any(), "only creatures come to a temple, and they have no race to choose");
         await Choose("Back");
         await SaveAndLoad();
     }
@@ -2379,14 +2382,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// </summary>
     private async Task FightWithPictures()
     {
-        string folder = Directory.CreateTempSubdirectory("covenant-sprites-").FullName;
         string own = GameSession.ContentFolder;
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(own, "base"), "*", SearchOption.AllDirectories))
-        {
-            string copy = Path.Combine(folder, Path.GetRelativePath(own, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.Copy(file, copy);
-        }
+        string folder = FolderWithBase();
 
         // Whoever leads the army of the player shows on the world map.
         GameSession first = NewGame("Order");
@@ -2561,31 +2558,58 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
     /// <summary>
     /// Everybody who is no ordinary soldier, side by side for whoever looks at the pictures. After that the creatures of the
-    /// circles fight each other, half of them on each side, however large or strange they are.
+    /// circles fight each other, half of them on each side, however large or strange they are. Packs can bring many more, and
+    /// then there are several pictures and several battles.
     /// </summary>
     private async Task LookAtAllCreatures()
     {
-        UnitDef[] units = [.. GameSession.LoadContent().Units.Values.Where(unit => !unit.Conventional && unit.Role != UnitRole.Champion).OrderBy(unit => unit.Name, StringComparer.Ordinal)];
-        CanvasLayer above = new() { Layer = 100 };
-        above.AddChild(new UnitSheet(units));
-        main.AddChild(above);
-        await Photograph("all-creatures");
-        above.QueueFree();
-        await LookAtAllSpells();
+        const int OnASheet = 36;
+        const int OnBothSides = 22;
+        GameContent content = GameSession.LoadContent();
+        UnitDef[] units = [.. content.Units.Values.Where(unit => !unit.Conventional && unit.Role != UnitRole.Champion).OrderBy(unit => unit.Name, StringComparer.Ordinal).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+        foreach ((int number, UnitDef[] some) in units.Chunk(OnASheet).Index())
+        {
+            CanvasLayer above = new() { Layer = 100 };
+            above.AddChild(new UnitSheet(some));
+            main.AddChild(above);
+            await Photograph($"all-creatures{Numbered(number)}");
+            above.QueueFree();
+        }
 
-        // Those who are as tall as a house still fit into a narrow picture, where the edges would cut off their arms.
+        await LookAtAllSpells();
+        UnitDef twin = units[0] with { Id = "mod:twin" };
+        string both = EffectText.Squads(content with { Units = content.Units.Values.Append(twin).ToFrozenDictionary(unit => unit.Id) }, [twin.Id, units[0].Id]);
+        Check(both == $"{twin.Name} (2)", $"two who share a name are counted together, not \"{both}\"");
+
+        // Those who are as tall as a house still fit into a narrow picture, where the edges would cut off their arms. An animal is
+        // as long as it is.
         PortraitPainter painter = new();
         Rect2 narrow = new(0, 0, 100, 160);
-        foreach (UnitDef giant in units.Where(unit => unit.Look is { Mount: null, Size: >= 14000 }))
+        foreach (UnitDef giant in units.Where(unit => unit.Look is { Body: BodyShape.Person, Mount: null, Size: >= 14000 }))
         {
             painter.Paint(new Person(giant.Look!, Colors.White), narrow, usual: 1);
             Check(painter.Shown.Position.X >= -5 && painter.Shown.End.X <= narrow.End.X + 5, $"the arms of {giant.Name} fit into a narrow picture, not {painter.Shown} into {narrow}");
         }
 
-        GameSession session = await WalkIntoBattle("circle-creatures-world");
+        // Dealt out like cards, so that the last battle is not that of a single one against nobody.
+        UnitDef[] circles = [.. units.Where(unit => !unit.TakesFollower)];
+        int battles = (circles.Length + OnBothSides - 1) / OnBothSides;
+        for (int number = 0; number < battles; number++)
+        {
+            await LetCreaturesFight([.. circles.Where((_, creature) => creature % battles == number)], Numbered(number));
+        }
+
+        static string Numbered(int number) => number == 0 ? string.Empty : $"-{number + 1}";
+    }
+
+    /// <param name="units">At most eleven for each side. With the lord that is an army of the size that most battles have.</param>
+    /// <param name="number">What the names of the pictures end with.</param>
+    private async Task LetCreaturesFight(UnitDef[] units, string number)
+    {
+        GameSession session = await WalkIntoBattle($"circle-creatures-world{number}");
         List<Squad> army = session.HumanArmies.Single().Squads;
         List<Squad> guards = session.Truth.SiteAt(session.Truth.State.Pending!.Target)!.Guards;
-        Squad[] creatures = [.. units.Where(unit => !unit.TakesFollower).Select(unit => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit.Id, level: 1))];
+        Squad[] creatures = [.. units.Select(unit => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit.Id, level: 1))];
         Arrange(session, () =>
         {
             army.RemoveRange(1, army.Count - 1);
@@ -2596,10 +2620,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
         Check(view.Battle.Squads.Count == creatures.Length + 1, "all creatures of the circles are there, beside the lord");
-        await Photograph("circle-creatures");
+        await Photograph($"circle-creatures{number}");
         await Choose("Automatic");
         await RunUntil(view, () => view.Battle.IsOver || view.Battle.Tick > 12 * Battle.TicksPerSecond);
-        await Photograph("circle-creatures-fight");
+        await Photograph($"circle-creatures{number}-fight");
     }
 
     /// <summary>A selected caster has a button for each spell above the orders. A digit or a click on it aims the spell.</summary>
@@ -3092,9 +3116,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     }
 
     /// <summary>Takes an entry of a list that opens. The list itself is a window of its own, which does not exist here.</summary>
-    private static void Select(OptionButton list, string entry)
+    private static void Select(OptionButton list, string entry) => Select(list, Enumerable.Range(0, list.ItemCount).Single(item => list.GetItemText(item) == entry));
+
+    private static void Select(OptionButton list, int item)
     {
-        int item = Enumerable.Range(0, list.ItemCount).Single(item => list.GetItemText(item) == entry);
         list.Select(item);
         list.EmitSignal(OptionButton.SignalName.ItemSelected, item);
     }

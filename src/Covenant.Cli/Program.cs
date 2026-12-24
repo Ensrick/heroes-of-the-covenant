@@ -15,6 +15,9 @@ const string Usage = """
                                                  which. Fails when a spell or someone who can be recruited is far from
                                                  the price, when a conventional troop type beats all others or none, or
                                                  when one faith, culture or race, or a shield, is better than another.
+    covenant prices [battles] <ids> [packs]      Print only the price of some units, what the rules reckon that they are worth and
+                                                 what they are worth in battles, and mark everybody who is more than 10%
+                                                 off. The ids can be beginnings, like base:elf- for all troops of a race.
     covenant spells [battles] [ids]              Print only what spells are worth, from more battles. The ids are those of
                                                  spells, elements and faiths. Without any it is all of them.
     covenant mapgen <seed> [size]                Write a random map to standard output.
@@ -67,12 +70,17 @@ const string Usage = """
                                                  hire somebody. "players=4" plays only such worlds, "only=computers" or
                                                  "only=beginner" only those rows, and a change is like stay=5,roamMost=6.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
-    covenant fights [battles]                    Report what the places around a start cost the army that everybody begins
+    covenant fights [battles] [packs]            Report what the places around a start cost the army that everybody begins
                                                  with, how much one battle differs from the next, and how good shooters
                                                  behind infantry are.
-    covenant starts [battles] [games] [worlds]   Report what peoples that differ a lot find around their start on every map
+    covenant starts [battles] [games] [worlds] [packs]
+                                                 Report what peoples that differ a lot find around their start on every map
                                                  and in random worlds, and how their first turns go.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
+    covenant lairs [worlds] [packs]              Print who guards places of nobody, and how often each unit stands close to a
+                                                 start of a random world. Fails when a group is much stronger or weaker than
+                                                 the usual guards, when weak places become too strong with time, when a lair
+                                                 or a group never turns up, or when a start has no weak or no dangerous places.
 
     covenant save <file> [pack] ...              Check that a saved game can be loaded, and let computer players go on with it
                                                  for a turn. The file stays as it is.
@@ -87,6 +95,7 @@ try
     {
         ["validate", .. string[] packs] => Validate(OrAll(packs)),
         ["balance", .. string[] packs] => Balance(OrAll(packs)),
+        ["prices", .. string[] rest] => PriceReport.Print(rest) is { } problem ? Fail(problem) : 0,
         ["spells", .. string[] rest] => Spells(rest),
         ["mapgen", string seed, .. string[] rest] => Generate(ulong.Parse(seed), rest),
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
@@ -112,6 +121,7 @@ try
         ["starts", .. string[] rest] => Starts(rest),
         ["giants", .. string[] rest] => TestGiants(rest),
         ["armies", .. string[] rest] => TimeArmies(rest),
+        ["lairs", .. string[] rest] => LookIntoLairs(rest),
         _ => Fail(Usage),
     };
 }
@@ -130,8 +140,13 @@ static IReadOnlyList<string> OrAll(params string[] packs) => packs.Length > 0 ? 
 
 static int Validate(IReadOnlyList<string> packs)
 {
-    GameContent content = ContentLoader.Load(packs);
+    GameContent content = ContentLoader.Load(packs, out IReadOnlyList<string> kept);
     int maps = MapFile.LoadAll(content, packs).Count;
+    foreach (string line in kept)
+    {
+        Console.WriteLine(line);
+    }
+
     Console.WriteLine($"OK: {content.ReadyMadeFactions().Count} ready-made factions, {content.Units.Count} units, {content.Terrains.Count} terrains, {maps} maps.");
     return 0;
 }
@@ -261,6 +276,11 @@ static void CompareRaces(GameContent content, IReadOnlyList<UnitDef> troops, int
     Parallel.For(0, versions.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, version =>
         worth[version] = Appraiser.WorthOf(content.Rules, versions[version] with { Id = troops[version / races.Length].Id }, troops, Battles, edge, seed: 1));
     Console.WriteLine($"Races: gold that their versions of the same troops are worth, from {Battles} battles.");
+    foreach (string line in Branches.About(content))
+    {
+        Console.WriteLine(line);
+    }
+
     Console.WriteLine($"{"unit",-26}{"price",7}" + string.Concat(races.Select(race => $"{race.Name,10}")));
     for (int row = 0; row < troops.Count; row++)
     {
@@ -291,7 +311,7 @@ static void ComparePeoples(GameContent content, IReadOnlyList<UnitDef> troops, i
             .Select(culture => (culture.Name, cultures, anyone with { Culture = culture.Id, Races = [standard, standard, standard] }, (string?)"cultures")),
         .. races.Select(race => People("three picks", race, race, race)),
         .. races.SelectMany(race => races.Where(other => other != race).Select(other => People(null, race, race, other))),
-        People(null, [.. Enumerable.Range(0, FactionDef.RacePicks).Select(pick => races[pick % races.Length])]),
+        People(null, [.. Enumerable.Range(0, FactionDef.RacePicks).Select(pick => content.Races[content.Families()[pick % content.Families().Count]])]),
     ];
     int[] leads = new int[rows.Length];
     Parallel.For(0, rows.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
@@ -476,20 +496,30 @@ static int Scale(string[] options)
 
 static int Fights(string[] options)
 {
-    IReadOnlyList<string> packs = OrAll();
+    (int battles, IReadOnlyList<string> packs) = NumberAndPacks(options, usual: 200);
     GameContent content = ContentLoader.Load(packs);
-    new FightReport(content, MapFile.LoadAll(content, packs)[0]).Print(options.Length > 0 ? int.Parse(options[0]) : 200);
+    new FightReport(content, MapFile.LoadAll(content, packs)[0]).Print(battles);
     return 0;
 }
 
 static int Starts(string[] options)
 {
-    IReadOnlyList<string> packs = OrAll();
+    int[] numbers = [.. options.TakeWhile(option => int.TryParse(option, out _)).Select(int.Parse)];
+    IReadOnlyList<string> packs = OrAll([.. options.Skip(numbers.Length)]);
     GameContent content = ContentLoader.Load(packs);
-    int[] numbers = [.. options.Select(int.Parse)];
     new StartReport(content, MapFile.LoadAll(content, packs)).Print(numbers.ElementAtOrDefault(0) is > 0 and int battles ? battles : 40, numbers.ElementAtOrDefault(1) is > 0 and int games ? games : 40, numbers.ElementAtOrDefault(2) is > 0 and int worlds ? worlds : 10);
     return 0;
 }
+
+static int LookIntoLairs(string[] options)
+{
+    (int worlds, IReadOnlyList<string> packs) = NumberAndPacks(options, usual: 30);
+    return new LairReport(ContentLoader.Load(packs), worlds).Print() ? 0 : 1;
+}
+
+/// <summary>Both can be missing, so whoever names packs does not have to know a good number.</summary>
+static (int Number, IReadOnlyList<string> Packs) NumberAndPacks(string[] options, int usual) =>
+    options is [string first, .. string[] rest] && int.TryParse(first, out int number) ? (Math.Max(1, number), OrAll(rest)) : (usual, OrAll(options));
 
 static int TimeArmies(string[] options)
 {

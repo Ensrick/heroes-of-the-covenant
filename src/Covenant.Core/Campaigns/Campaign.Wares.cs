@@ -35,7 +35,7 @@ public sealed partial class Campaign
     /// <summary>Some people have made it, whoever carries it later. So the weapon is one of theirs.</summary>
     private Kit MakeSet(int craft, Grip grip, Rng dice)
     {
-        RaceWeapons[] makers = [.. Content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal).Select(race => race.Weapons).OfType<RaceWeapons>()];
+        RaceWeapons[] makers = [.. Content.Families().Select(race => Content.Races[race].Weapons).OfType<RaceWeapons>()];
         if (makers.Length == 0)
         {
             return new Kit(craft, Grip: grip);

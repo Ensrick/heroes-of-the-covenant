@@ -53,10 +53,13 @@ internal sealed partial class SmokeTest
     private async Task ReadTheCardsOfRecruits(Campaign campaign)
     {
         ChoiceButton[] cards = [.. Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>()];
+
+        // Somebody else can have the same name, but not here.
+        IReadOnlyList<UnitDef> offered = campaign.RecruitsAt(main.TownScreen.Town!);
         foreach (ChoiceButton card in cards)
         {
             string[] lines = card.Text.Split('\n');
-            UnitDef unit = campaign.Content.Units.Values.First(unit => lines[0] == unit.Name || lines[0].StartsWith($"{unit.Name}, level ", StringComparison.Ordinal));
+            UnitDef unit = offered.First(unit => lines[0] == unit.Name || lines[0].StartsWith($"{unit.Name}, level ", StringComparison.Ordinal));
             string words = UnitText.GoodFor(campaign.Content, unit);
             Check(lines.Length == 3 && lines[2] == words, $"the card of '{unit.Name}' says what the troops are good for, not \"{card.Text}\"");
             Check(card.TooltipText.StartsWith($"{unit.Name}: {char.ToLowerInvariant(words[0])}{words[1..]}\nLevel ", StringComparison.Ordinal), $"the explanation of '{unit.Name}' begins with the same words, not \"{card.TooltipText}\"");
@@ -169,6 +172,9 @@ internal sealed partial class SmokeTest
             Check(note.Gap <= 80, $"\"{text}\" is close to its own arrow, and not {note.Gap} away");
         }
     }
+
+    /// <summary>What the content calls a unit. A pack can give it another name, so the test never counts on one.</summary>
+    private static string NameOf(string unit) => GameSession.LoadContent().Units[unit].Name;
 
     /// <summary>Where the only explanation is that shows now.</summary>
     private Rect2 OpenExplanation()

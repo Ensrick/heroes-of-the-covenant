@@ -29,8 +29,8 @@ public sealed partial class Campaign
         string unit = captives.Units[dice.Next(captives.Units.Count)];
         if (Content.Units[unit].Conventional)
         {
-            RaceDef[] races = [.. Content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
-            string version = races[dice.Next(races.Length)].VersionOf(unit);
+            IReadOnlyList<string> races = Content.Families();
+            string version = Content.Races[races[dice.Next(races.Count)]].VersionOf(unit);
             unit = Content.Units.ContainsKey(version) ? version : unit;
         }
 
