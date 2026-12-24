@@ -1646,11 +1646,12 @@ dotnet run --project src/Covenant.Cli -c Release -- beginner 400
 ```
 
 lets somebody who follows simple rules, as a beginner might, play against one computer player. Captains lead all of
-their battles. They build what soon pays for itself, recruit the dearest squads that they can feed, and keep everybody in
-one army, which goes for the closest prey that is weak enough and defends places in danger. A careful one attacks guards
-of free places that are up to half as strong, and rivals up to 60%. A bold one attacks guards up to 62%, places of
-rivals up to 88%, and their armies up to 95%. Nobody has shown yet that people play like that. In 400 random worlds for
-each row, up to turn 60:
+their battles. They build what soon pays for itself, recruit the dearest squads that they can feed, and keep everybody
+in one army, which goes for the closest prey that is weak enough and defends places in danger. An army that stands at a
+[workshop](equipment.md#workshops) is equipped before it marches, if at least half of it gets something for the gold
+that is there. A careful one attacks guards of free places that are up to half as strong, and rivals up to 60%. A bold
+one attacks guards up to 62%, places of rivals up to 88%, and their armies up to 95%. Nobody has shown yet that people
+play like that. In 400 random worlds for each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|

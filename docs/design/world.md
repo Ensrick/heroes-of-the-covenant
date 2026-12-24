@@ -575,14 +575,22 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   the place closest to its leading army. Temples come after all other places that cost as much, because only creatures
   join there.
 - It has [workshops](equipment.md#workshops) equip its leading army when that stands with them and has eight squads, or
-  when nobody could join it anyway. The dearest squads come first, everybody goes on fighting as before, and its gold
-  has to last for ten more turns. The army stays for that, so it only begins when there is gold for half of those who
-  could get something, or when it has no march left. On the same terms it also comes back to its workshops, but only if
-  at least half of its squads would get something better and it can be there in the same turn. Before it turns to them,
-  it buys the [sets](equipment.md#sets-from-merchants) of a merchant at the same place, unless they cost more than one
-  and a half times what they would add to the strength of whoever takes them. On the same terms a
+  when nobody could join it anyway. The dearest squads come first, everybody goes on fighting as before and gets only
+  what is worth its price for them, so archers get no better knives, and its gold has to last for ten more turns. The
+  army stays for that, so it only begins when there is gold for half of those who could get something, or when it has no
+  march left. On the same terms it also comes back to its workshops, but only if at least half of its squads would get
+  something better and it can be there in the same turn. Before it turns to them, it buys the
+  [sets](equipment.md#sets-from-merchants) of a merchant at the same place, unless they cost more than one and a half
+  times what they would add to the strength of whoever takes them. On the same terms a
   [temple](equipment.md#consecration) consecrates what they carry, after the workshops have done their work. The army
   never comes back only for the temple.
+- Because its leading army is seldom at home, it equips others on the same day on which they join, if they still have
+  all of their march. An army in which somebody could march and would get nothing does not wait for the rest, and nobody
+  waits as long as the leading army has fewer than three squads.
+- Once its leading army has eight squads, it works out which [workshop](equipment.md#workshops) would help it the most:
+  what its squads would gain from it in 15 turns, against its price, what it uses up in that time, and a part of the
+  halls that it still needs. If that is worth it, it builds the hall first and then the workshop, one after the other.
+  If the gold for the next of them is there within two turns, it buys nothing else until then. Luck has no say in it.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within ten turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their

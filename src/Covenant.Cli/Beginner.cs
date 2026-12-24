@@ -8,7 +8,7 @@ namespace Covenant.Cli;
 /// <summary>
 /// Somebody who plays by simple rules of thumb, with what the screen of a human player says. It builds what soon pays for
 /// itself, recruits the dearest squads that it can feed, keeps everybody in one army, defends places that are in danger,
-/// and attacks whoever is clearly weaker. Captains lead all of its battles.
+/// equips those who stand at a workshop, and attacks whoever is clearly weaker. Captains lead all of its battles.
 /// </summary>
 /// <param name="player">Number of the player.</param>
 /// <param name="habits">How careful it is.</param>
@@ -61,6 +61,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
         Buy();
         if (Leading() is { } leading)
         {
+            Equip(leading);
             Lead(leading);
         }
 
@@ -68,6 +69,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
         {
             if (!IsOver && campaign.FindArmy(other) is { } army && Leading() is { } leader && army != leader && CampaignView.MovementLeft(army.Squads) > 0)
             {
+                Equip(army);
                 if (leader.Squads.Count + army.Squads.Count <= Content.Rules.Opponent.FullArmy)
                 {
                     Do(new MoveArmy(army.Id, leader.Position));
@@ -95,6 +97,27 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             for (int choices = campaign.ChoicesLeft(champion); choices > 0; choices--)
             {
                 Do(new LearnSkill(champion.Id, campaign.LearnableBy(champion)[0].Id));
+            }
+        }
+    }
+
+    /// <summary>
+    /// The list of what is left to do says when an army stands at a workshop. If at least half of it would get something, somebody
+    /// opens the window and presses the button for all, for as much gold as there is. Whoever has something new stays today.
+    /// </summary>
+    private void Equip(Army army)
+    {
+        if (campaign.SiteAt(army.Position) is not { } site || site.Owner != player)
+        {
+            return;
+        }
+
+        IReadOnlyList<KitOffer> offers = CampaignView.Affordable(campaign.SmithOffersAt(site), State.Players[player].Gold);
+        if (2 * offers.Count >= army.Squads.Count)
+        {
+            foreach (KitOffer offer in offers)
+            {
+                Do(new ForgeKit(site.Id, offer.Squad.Id));
             }
         }
     }

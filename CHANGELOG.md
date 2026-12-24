@@ -621,3 +621,5 @@ and maps carry their own format versions.
   two cost less. Each has three steps, uses up some armaments every turn, and never needs a building of an industry.
 - The guildhalls of the warriors and the thieves have a second and a third rank. The workshops need them, and each rank
   brings 1 fame.
+- The computer builds workshops for an army of eight squads and more when they are worth their price for it, and equips
+  the squads that wait at home, too. Nobody of its armies gets better things of a kind that costs more than it helps.

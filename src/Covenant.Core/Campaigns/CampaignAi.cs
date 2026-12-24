@@ -131,7 +131,8 @@ public static class CampaignAi
 
     /// <summary>
     /// The next thing to buy. What soon pays for itself comes first: a building, or better trade from a merchant. Then an
-    /// artifact that a merchant sells, if a champion can carry it, and what smiths can do for a large army that stands with them.
+    /// artifact that a merchant sells, if a champion can carry it, what workshops can do for a large army that stands with them and
+    /// for others who set out, and the next workshop if it is worth its price.
     /// Everything else is drawn by lot: a squad, or now and then a building. A draw stays until it has been paid, so expensive
     /// things get their turn too. Whoever has no army left only wants a new one, and whoever can recruit nobody needs a building
     /// for that, unless mercenaries are there. Squads only come where a follower is left to join, unless they come by magic or
@@ -238,6 +239,17 @@ public static class CampaignAi
         if (leading is not null && (leading.Squads.Count >= rules.GearAfter || nobodyJoins) && KitLots.Choose(campaign, player, leading) is { } gear)
         {
             return gear;
+        }
+
+        if (leading is not null && KitLots.ChooseAtHome(campaign, player, leading) is { } fitting)
+        {
+            return fitting;
+        }
+
+        // It makes more of everybody whom the army is ever going to have, so it comes before more squads and before luck.
+        if (leading is not null && home is not null && guilds.Length == 0 && WorkshopLots.Choose(campaign, player, leading, home, builds) is { } workshop)
+        {
+            return workshop.Order;
         }
 
         // Without a lord it wants a hero, who can become one.
