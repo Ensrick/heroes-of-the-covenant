@@ -91,10 +91,10 @@ internal static class PriceReport
 
     /// <summary>Takes words like "bow=3" out of the options.</summary>
     /// <returns>The kit that they mean together, or null without any, and everything else.</returns>
-    private static (Kit? Kit, string[] Rest) ReadKit(string[] options)
+    private static (Kit? Kit, string[] Others) ReadKit(string[] options)
     {
         Kit? kit = null;
-        List<string> rest = [];
+        List<string> others = [];
         foreach (string option in options)
         {
             if (option.Split('=') is [string name, string number] && Enum.TryParse(name, ignoreCase: true, out GearKind kind) && int.TryParse(number, out int steps))
@@ -103,10 +103,10 @@ internal static class PriceReport
             }
             else
             {
-                rest.Add(option);
+                others.Add(option);
             }
         }
 
-        return (kit, [.. rest]);
+        return (kit, [.. others]);
     }
 }
