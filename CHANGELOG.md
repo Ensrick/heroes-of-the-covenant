@@ -521,7 +521,7 @@ and maps carry their own format versions.
   army goes after them as long as you see them. A click on them says what it takes, and the list at the left tells which
   of your armies stand with somebody. Computer players deal with whomever they pass, too.
 - Champions have abilities for battles. Captains, warlords and warriors let the squads around them stand together
-  against charges and heavy blows, strike at several enemies at once, and lead from the front: whoever fights beside
-  them does more damage. Rogues hide, and strike hard at whom they choose. Mages ward the squads around them against
-  shots and spells. What is used with a button or a digit is there once in every battle. Your captains and your rivals
-  use all of it as well.
+  against charges and heavy blows, strike harder and at several enemies at once, and lead from the front: whoever fights
+  beside them does more damage. Rogues hide, and strike hard at whom they choose. Mages ward the squads around them
+  against shots and spells. What is used with a button or a digit is there once in every battle. Your captains and your
+  rivals use all of it as well.

@@ -607,9 +607,9 @@ it against magic. Nothing gives it against the four forces of one kind yet, and 
 
   | Ability | Whose | When | What it does |
   |---|---|---|---|
-  | Heavy Blows | warriors | once, for 8 s | Every blow hits up to 3 enemies in front, all but the first for 60% of the damage, and with twice the force |
+  | Heavy Blows | warriors | once, for 12 s | Every blow does 50% more damage, hits up to 3 enemies in front, all but the first for 60% of it, and has twice the force |
   | Stand Together | warriors | once, for 15 s | The champion and all own squads within 5 tiles have 40 more armour and are half as fast, and nothing throws them back or knocks them down |
-  | Leads From the Front | warriors | by itself | While they fight hand to hand, and 3 s longer, all other own squads within 4 tiles do 20% more damage, with blows and with shots |
+  | Leads From the Front | warriors | by itself | While they fight hand to hand, and 3 s longer, all other own squads within 4 tiles do 25% more damage, with blows and with shots |
   | Hide | rogues | once, for up to 12 s | No enemy sees them, and the blows out of hiding are critical |
   | Ward | mages | by itself | They and all own squads within 5 tiles take 30% less damage from shots and spells |
 

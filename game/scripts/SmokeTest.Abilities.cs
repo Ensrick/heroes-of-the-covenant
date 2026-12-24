@@ -153,7 +153,7 @@ internal sealed partial class SmokeTest
         int tick = view.Battle.Tick;
         await RunUntil(view, () => view.Battle.IsOver || view.Battle.Tick > tick + Battle.TicksPerSecond);
         await Photograph($"{pictures}heavy-blows");
-        await SeeHelp("Leads From the Front", "attack");
+        await SeeHelp("Leads From the Front", "damage");
 
         async Task SeeHelp(string name, string words)
         {
