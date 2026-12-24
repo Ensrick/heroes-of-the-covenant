@@ -1,0 +1,4 @@
+[{
+  "id": "marsh:reed-boar", "like": "base:boar", "name": "Reed Boar", "glyph": "Rb", "price": 230, "health": 3500,
+  "melee": { "attack": 210 }, "look": { "skin": "4a5a3c" }
+}]

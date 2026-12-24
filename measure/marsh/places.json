@@ -1,0 +1,5 @@
+[{
+  "id": "marsh:wallow", "name": "Wallow", "kind": "lair", "shape": "thicket", "tier": 2, "slots": 4,
+  "terrains": ["base:marsh"], "most": 1, "lootMinimum": 200, "lootMaximum": 280,
+  "guards": [{ "unit": "marsh:reed-boar", "level": 8 }], "garrison": []
+}]
