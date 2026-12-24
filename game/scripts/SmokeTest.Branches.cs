@@ -273,7 +273,7 @@ internal sealed partial class SmokeTest
             Traits = race.Traits! with { NaturalArmour = 5 },
             Resistance = content.Elements.Keys.Order(StringComparer.Ordinal).Index().ToDictionary(element => element.Item, element => element.Index % 3 == 0 ? 2500 : 500),
         };
-        string end = string.Join('\n', card.TooltipText.Split('\n')[^2..]);
+        string end = card.TooltipText.Split('\n')[^1];
         const float Frame = 20;
         int lines = main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
             .Single(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel").GetChildren().OfType<Label>().Single().GetLineCount();

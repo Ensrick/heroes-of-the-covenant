@@ -1077,9 +1077,12 @@ public partial class Main : Node
         Choice CardOf(UnitDef unit)
         {
             (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
+
+            // With the largest text, an explanation of more lines would be so wide that it covers the card in the middle of the window.
+            bool isShort = _dialog.IsCrowded;
             string hint = Explain(unit, level, _session.HumanPlayer, needs, faith: place.People?.Faith)
-                + (unit.Role == UnitRole.Champion && _session.Content.Skills.Count > 0 ? "\nComes with a specialization of their own, which you see when they join" : string.Empty)
-                + (unit.TakesFollower ? "\nTakes one follower. Joins the army here, or forms a new one" : "\nTakes no follower. Joins the army here, or forms a new one");
+                + (unit.Role == UnitRole.Champion && _session.Content.Skills.Count > 0 ? $"\nComes with a specialization of their own{(isShort ? string.Empty : ", which you see when they join")}" : string.Empty)
+                + (isShort ? string.Empty : $"\nTakes {(unit.TakesFollower ? "one" : "no")} follower. Joins the army here, or forms a new one");
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
 
             // The few cards of a temple are wide, those of a town are not.

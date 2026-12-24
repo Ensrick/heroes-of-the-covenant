@@ -147,8 +147,8 @@ public partial class Main
     }
 
     /// <summary>
-    /// What the player sees or hears of a band that fights here. Of those in a lair the panel of the place tells it already, which stays
-    /// beside the window.
+    /// What the player sees or hears of those who fight here for nobody. Of those at a place its panel tells it already, which stays
+    /// beside the window. With the largest text the window covers it.
     /// </summary>
     private string SeenOf(PendingBattle battle)
     {
@@ -156,7 +156,7 @@ public partial class Main
         Army? band = attacker.Owner == Player.Nobody ? attacker : _session.View.SiteAt(battle.Target) is null ? _session.View.ArmyAt(battle.Target) : null;
         if (band is not { Owner: Player.Nobody })
         {
-            return string.Empty;
+            return _dialog.IsCrowded && _session.View.SiteAt(battle.Target) is { Owner: Player.Nobody, Guards.Count: > 0 } place ? Themes.LineAt(_session.Content, place) : string.Empty;
         }
 
         _sighted.Add(band.Id);

@@ -110,6 +110,12 @@ internal sealed partial class SmokeTest
         string[] words = [.. WordsInDialog()];
         Check(words.Any(text => text.StartsWith($"{name}: strength {strength}", StringComparison.Ordinal)), $"the window before the battle calls them \"{name}\", not \"{string.Join(" | ", words)}\"");
         await Photograph(picture);
+        await ReadInTheWindow(name, line, picture);
+    }
+
+    /// <summary>All of a line in the window before a battle can be read, and only with the largest text one has to scroll for it.</summary>
+    private async Task ReadInTheWindow(string name, string line, string picture)
+    {
         Label seen = Find<Label>(main.Dialog).Single(label => label.Text == line);
         ScrollContainer body = Find<ScrollContainer>(main.Dialog.Panel).First();
         if (!body.GetGlobalRect().Encloses(seen.GetGlobalRect()))
@@ -199,8 +205,18 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.Dialog.Visible);
         Check(WordsInDialog().Any(text => text.StartsWith($"{name}: strength ", StringComparison.Ordinal)), $"a lair is known by those who live there, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "words-lair-attacked");
-        await Choose("Automatic");
         string line = Themes.LineAt(session.Content, lair);
+        if (main.Dialog.IsCrowded)
+        {
+            await ReadInTheWindow(name, line, pictures + "words-lair-attacked");
+        }
+        else
+        {
+            Check(!SaidInDialog(line) && main.PlacePanel.Words.StartsWith($"{name}. {line}", StringComparison.Ordinal), $"the panel beside the window has the line, not \"{main.PlacePanel.Words}\"");
+        }
+
+        await Choose("Automatic");
+        line = Themes.LineAt(session.Content, lair);
         Check(line.Length > 0 && SaidInDialog($"{lair.Name} is empty now.") && SaidInDialog(line), $"the window after the battle says what is left, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "words-lair-won");
         await Choose("Continue");
@@ -247,13 +263,9 @@ internal sealed partial class SmokeTest
             string hint = ButtonNamed(unit.Name).TooltipText;
             Check(line.Length > 0 && hint.EndsWith($"\n\n{line}", StringComparison.Ordinal) != main.Dialog.IsCrowded, $"the explanation of {unit.Name} ends with a line about them if there is room for it, not \"{hint}\"");
             string who = role.ToString().ToLowerInvariant();
-            if (!main.Dialog.IsCrowded)
-            {
-                await RestMouseOn(ButtonNamed(unit.Name));
-                CheckTheExplanationShows();
-                await Photograph($"{pictures}words-recruit-{who}");
-            }
-
+            await RestMouseOn(ButtonNamed(unit.Name));
+            CheckTheExplanationShows();
+            await Photograph($"{pictures}words-recruit-{who}");
             await Choose(unit.Name);
             Check(main.Message.StartsWith($"New at {capital.Name}: {unit.Name}.", StringComparison.Ordinal) && main.Message.EndsWith($" {line}", StringComparison.Ordinal), $"the message says it when they join, not \"{main.Message}\"");
             CheckTheMessageShows(main.Message);

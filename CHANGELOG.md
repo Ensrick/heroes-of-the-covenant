@@ -608,3 +608,5 @@ and maps carry their own format versions.
 - For packs: `themes.json` names those who live in lairs and march in bands, and `recruits.json` has lines for whoever
   joins, also for single cultures, races and faiths. A theme can give one lair of a random world a name of its own.
   `covenant words` lists everybody without words of their own. The words of the open set are plain ones.
+- With the largest text the explanation of whoever can be recruited has fewer lines, so that it no longer covers the card
+  under the mouse.
