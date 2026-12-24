@@ -81,6 +81,8 @@ internal sealed partial class SmokeTest
         Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Any", "Any");
         await NextFrames();
 
+        // The lists begin with whoever played last, and their culture can have other races.
+        Select(CulturesOf(row: 0), "Celtic");
         Set(row: 0, "Fire", "Fire", "Elf", "Human", "Dwarf", "Celtic", "Shields");
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Elf", "Human", "Dwarf"]);
         Set(row: 0, "Water");
