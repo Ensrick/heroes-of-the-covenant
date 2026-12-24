@@ -127,6 +127,8 @@ public sealed class NameTests : IDisposable
         Assert.True(content.Cultures.Count > Base.Cultures.Count);
         Assert.All(Base.Races.Keys, race => Assert.Contains(content.Races.Values, other => other.Branch?.Of == race));
         Assert.All(content.ReadyMadeFactions(), faction => Assert.DoesNotContain(faction.Races, Base.Races.ContainsKey));
+        Assert.Contains(content.Races.Values, race => race.Branch is { Elements.Count: > 0, Beside.Count: > 0 } && race.Kinds?.Count > 0);
+        Assert.Contains(Base.Cultures.Keys, id => content.Cultures[id].Customs is null);
         Assert.Contains(ContentNames.Of(content), entry => entry.Name.Contains('ū', StringComparison.Ordinal));
     }
 }
