@@ -118,9 +118,26 @@ internal sealed partial class SmokeTest
         Arrange(session, () => capital.UnderWay.AddRange(
             ((BuildingDef[])[market, brewery]).Select(building => new Construction(building.Id, campaign.State.Turn, campaign.State.Turn + 1, building.Price))));
         await EndTurn();
-        Check(Row($"Built: {capital.Name}")?.Detail == $"{market.Name},\n{brewery.Name}" && main.Message.Contains($"Built: {market.Name}, {brewery.Name}, at {capital.Name}.", StringComparison.Ordinal),
+        Check(Row($"Built: {capital.Name}")?.Detail == $"{market.Name}, {brewery.Name}" && main.Message.Contains($"Built: {market.Name}, {brewery.Name}, at {capital.Name}.", StringComparison.Ordinal),
             $"both of them are in the news: \"{main.Message}\" and {Listed()}");
         await Photograph($"{pictures}built-two");
+
+        // Somebody with much gold begins everything at once. Every plot still says how long it takes, and the list tells the rest in its last line.
+        Arrange(session, () => player.Gold = 5000);
+        BuildingDef[] all = [.. campaign.OffersAt(capital)];
+        foreach (BuildingDef building in all)
+        {
+            Check(session.Execute(new ConstructBuilding(capital.Id, building.Id)).IsDone, $"{building.Name} can begin beside all others");
+        }
+
+        await LookAt(capital);
+        await Choose("Enter town");
+        await ShowThePicture();
+        Check(all.Length > 4 && player.Gold == 5000 - all.Sum(building => building.Price) && town.UnderWay.Count == 4 && town.UnderWay[^1].Text == $"and {all.Length - 3} more",
+            $"the town lists {all.Length} buildings under way: {string.Join(" | ", town.UnderWay.Select(line => line.Text))}");
+        CheckNotesOf(town.Picture, all.Length);
+        await Photograph($"{pictures}town-all-under-way");
+        await Press(Key.Escape);
 
         BuildingDef Building(string id) => session.Content.Buildings[$"base:{id}"];
 
