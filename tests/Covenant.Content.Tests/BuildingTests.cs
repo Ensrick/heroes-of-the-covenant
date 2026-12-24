@@ -287,7 +287,8 @@ public class BuildingTests
     [InlineData(FixedMath.Whole)]
     public void The_computer_buys_buildings_for_troops_in_one_branch_after_the_other(int creatureOdds)
     {
-        OpponentRules opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole, FocusOdds = FixedMath.Whole, CreatureOdds = creatureOdds };
+        // Nobody wants workshops here, because those can need the hall of another guild.
+        OpponentRules opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole, FocusOdds = FixedMath.Whole, CreatureOdds = creatureOdds, WorkshopsAfter = int.MaxValue };
         Campaign campaign = WithTowns(content: Content with { Rules = Content.Rules with { Opponent = opponent } });
         campaign.State.Sites.ForEach(site => site.Buildings.Clear());
 

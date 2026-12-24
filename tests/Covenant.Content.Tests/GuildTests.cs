@@ -84,15 +84,16 @@ public sealed class GuildTests
 
     /// <summary>
     /// Nothing stands in a town that has grown out of a village, and nobody joins there. The computer begins with the guild of its own
-    /// branch, and never pays for a hall that this one does not need.
+    /// branch, and never pays for a hall that this one does not need, unless its army needs workshops.
     /// </summary>
     [Fact]
     public void The_computer_builds_a_guild_in_a_town_that_was_a_village()
     {
+        GameContent content = Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { WorkshopsAfter = int.MaxValue } } };
         int halls = 0;
         for (ulong seed = 1; seed <= 6; seed++)
         {
-            (Campaign campaign, Site town) = InAnEmptyTown("base:village", seed);
+            (Campaign campaign, Site town) = InAnEmptyTown("base:village", seed, content);
             (town.Followers, town.KeepsEveryone, campaign.State.Players[0].Gold) = (100, true, 1000);
             Assert.True(campaign.Execute(new GrowSettlement(town.Id)).IsDone);
             while (campaign.PlaceOf(town).Kind != PlaceKind.Town)

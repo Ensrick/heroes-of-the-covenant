@@ -29,7 +29,7 @@ public sealed class WorkshopLotsTests
     [InlineData(Light, 5, "", null)]
     public void An_army_gets_the_workshop_that_helps_it_the_most(string unit, int squads, string standing, string? expected)
     {
-        Campaign campaign = Computer(unit, squads, gold: 1000, standing);
+        Campaign campaign = Computer(unit, squads, gold: 5000, standing);
         Assert.Equal(expected, OrderedBy(campaign).FirstOrDefault());
     }
 
@@ -84,7 +84,7 @@ public sealed class WorkshopLotsTests
     [Fact]
     public void New_squads_are_equipped_at_home_once()
     {
-        Campaign campaign = Computer(Heavy, 8, gold: 200, "base:weaponsmith base:armourer");
+        Campaign campaign = Computer(Heavy, 8, gold: 5000, "base:weaponsmith base:armourer");
         CampaignState state = campaign.State;
         Site home = state.Sites[1];
         Army leading = state.Armies[1];

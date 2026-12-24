@@ -11,12 +11,19 @@ public class ComebackTests
     private static readonly OpponentRules Rules = Content.Rules.Opponent;
     private static readonly GridPoint Home = new(8, 8);
 
+    /// <summary>Only what leads to a workshop comes before more squads, for an army that is large enough to use one. It is a single building at a time.</summary>
     [Fact]
     public void Squads_come_before_buildings_until_the_leading_army_is_nearly_full()
     {
         Assert.All(Purchases(squads: 1), purchases => Assert.IsType<SquadRecruited>(purchases[0]));
-        Assert.All(Purchases(Rules.SquadsFirst - 1), purchases => Assert.IsType<SquadRecruited>(purchases[0]));
-        Assert.Contains(Purchases(Rules.SquadsFirst), purchases => IsLuxury(purchases[0]));
+        Assert.All(Purchases(Rules.WorkshopsAfter - 1), purchases => Assert.IsType<SquadRecruited>(purchases[0]));
+        Assert.All(Purchases(Rules.SquadsFirst - 1), purchases =>
+        {
+            Assert.Single(purchases, IsForWorkshops);
+            Assert.True(IsForWorkshops(purchases[0]), $"It begins with {purchases[0]}.");
+            Assert.IsType<SquadRecruited>(purchases[1]);
+        });
+        Assert.Contains(Purchases(Rules.SquadsFirst), purchases => IsLuxury(purchases.First(bought => !IsForWorkshops(bought))));
     }
 
     /// <summary>What pays for itself soon is still built, because an army needs somebody who pays for it.</summary>
@@ -36,6 +43,8 @@ public class ComebackTests
     private static SquadSpec[] Army(int squads) => [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-infantry"), squads - 1)];
 
     private static bool IsLuxury(CampaignEvent happened) => happened is BuildingBegan { Building: { } building } && !Content.Buildings[building].Pays;
+
+    private static bool IsForWorkshops(CampaignEvent happened) => happened is BuildingBegan { Building: { } building } && Content.Buildings[building] is { Crafts: not null } or { Fame: > 0 };
 
     /// <summary>What it buys in one turn with more gold than it needs, in many worlds with other dice.</summary>
     /// <param name="isRich">Whether everything that pays for itself has been built already.</param>
