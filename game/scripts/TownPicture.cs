@@ -30,10 +30,10 @@ internal sealed partial class TownPicture : Control
     private const int MostPeople = 12;
     private static readonly Color Pointed = new(1, 1, 1, 0.6f);
 
-    /// <summary>How a sign can move away from others, the shortest way first.</summary>
+    /// <summary>How a sign can move away from others, the shortest way first. With the largest text and everything under way, one needs 48 points.</summary>
     private static readonly Vector2[] Ways =
     [
-        .. Enumerable.Range(-20, 41).SelectMany(across => Enumerable.Range(-20, 41).Select(down => new Vector2(across, down) * 2)).OrderBy(way => way.LengthSquared()),
+        .. Enumerable.Range(-32, 65).SelectMany(across => Enumerable.Range(-32, 65).Select(down => new Vector2(across, down) * 2)).OrderBy(way => way.LengthSquared()),
     ];
 
     private readonly TownPainter _painter = new();
@@ -406,10 +406,14 @@ internal sealed partial class TownPicture : Control
         Vector2 middle = plot.GetCenter() - (size / 2);
         Vector2 slide = (plot.Size + size) * 0.7f / Steps;
         Vector2 edge = new(2, 2);
+
+        // The names of the lots behind can stand so close above a plot that there is only room above them.
+        float higher = _names[asked.Lot].Size.Y + Gap;
         _plate.Position = Enumerable.Range(-Steps, (2 * Steps) + 1)
             .SelectMany(step => ((Vector2 At, float Last)[])
             [
                 (new Vector2(middle.X + (step * slide.X), plot.Position.Y - size.Y - Gap), MathF.Abs(step) * 0.01f),
+                (new Vector2(middle.X + (step * slide.X), plot.Position.Y - size.Y - higher), 0.15f + (MathF.Abs(step) * 0.01f)),
                 (new Vector2(plot.Position.X - size.X - Gap, middle.Y + (step * slide.Y)), MathF.Abs(step) * 0.01f),
                 (new Vector2(plot.End.X + Gap, middle.Y + (step * slide.Y)), 0.25f + (MathF.Abs(step) * 0.01f)),
                 (new Vector2(middle.X + (step * slide.X), plot.End.Y + Gap), 0.5f + (MathF.Abs(step) * 0.01f)),

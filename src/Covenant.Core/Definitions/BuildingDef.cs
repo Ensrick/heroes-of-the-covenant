@@ -38,7 +38,24 @@ public enum BuildingUse
 
 /// <summary>A part of a town. What stands in it belongs together, and trains the same troops.</summary>
 /// <param name="Shape">What it looks like.</param>
-public sealed record DistrictDef(string Id, string Name, DistrictShape Shape = DistrictShape.Houses);
+/// <param name="Main">
+/// Id of the building for which all others there wait. Each of them needs it by itself, or through those that it extends. Null if
+/// a district can begin with any building that extends no other one.
+/// </param>
+public sealed record DistrictDef(string Id, string Name, DistrictShape Shape = DistrictShape.Houses, string? Main = null);
+
+/// <summary>
+/// Something that has to stand before a building can begin, in any district of the same town. One of these branches has to have
+/// as many steps. See <see cref="GameContent.WayTo"/> for what a branch is.
+/// </summary>
+/// <param name="Of">Ids of the buildings with which the branches begin.</param>
+/// <param name="Steps">How many buildings of the branch have to stand.</param>
+public sealed record AskDef(IReadOnlyList<string> Of, int Steps = 1);
+
+/// <summary>A champion of one guild can learn from another one at a building.</summary>
+/// <param name="From">Id of the <see cref="DistrictDef"/> that brings the champion.</param>
+/// <param name="To">Id of the one from which they can learn.</param>
+public sealed record PathDef(string From, string To);
 
 /// <summary>
 /// Something that can stand in a town, once and for good. The troops and spells that come with it say so themselves, see
@@ -48,7 +65,7 @@ public sealed record DistrictDef(string Id, string Name, DistrictShape Shape = D
 /// <param name="Tier">The higher it is, the larger a town has to be. See <see cref="PlaceDef.Ceiling"/>.</param>
 /// <param name="Price">Gold, paid once, when it begins.</param>
 /// <param name="Turns">How many turns it takes until it stands. The more it is worth, the longer.</param>
-/// <param name="After">The building of a lower tier in the same district that it extends. Null if it stands on its own.</param>
+/// <param name="After">The building of a lower tier in the same district that it extends. Null if it begins a branch.</param>
 /// <param name="IncomePerWorker">Gold that every follower who works in its district makes each turn.</param>
 /// <param name="YieldsPerWorker">Goods that every follower who works in its district makes each turn.</param>
 /// <param name="Needs">Goods that it uses up every turn.</param>
@@ -60,6 +77,8 @@ public sealed record DistrictDef(string Id, string Name, DistrictShape Shape = D
 /// buildings there add. See <see cref="EquipmentRules.Step"/>.
 /// </param>
 /// <param name="Blessing">How many steps more it consecrates weapons and armour, in the same way. See <see cref="EquipmentRules.Blessing"/>.</param>
+/// <param name="Asks">What has to stand before it begins, besides what it extends and the main building of its district. All of it. Null if there is nothing.</param>
+/// <param name="Paths">What champions can learn there from other guilds. Null if they cannot. No rule asks for it yet.</param>
 public sealed record BuildingDef(
     string Id,
     string Name,
@@ -75,7 +94,9 @@ public sealed record BuildingDef(
     int Room = 0,
     int Mana = 0,
     int Craft = 0,
-    int Blessing = 0)
+    int Blessing = 0,
+    IReadOnlyList<AskDef>? Asks = null,
+    IReadOnlyList<PathDef>? Paths = null)
 {
     public const int HighestTier = 5;
 

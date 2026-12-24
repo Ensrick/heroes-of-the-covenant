@@ -19,7 +19,7 @@ public class MagicTests
     {
         Campaign campaign = AtTheGates();
         Site town = campaign.State.Sites[2];
-        IReadOnlyList<BuildingDef> way = Content.WayTo(Content.Buildings["base:great-library"]);
+        IReadOnlyList<BuildingDef> way = Content.NeededFor(Content.Buildings["base:great-library"], []);
         IReadOnlyList<SpellDef> all = Content.SpellsOf("base:order");
         int known = 0;
         for (int built = 0; built <= way.Count; built++)

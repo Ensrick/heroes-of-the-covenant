@@ -22,14 +22,6 @@ public partial class CampaignView
     public int RefundFor(Construction work) => work.Begun == State.Turn ? work.Paid : FixedMath.ApplyBasisPoints(work.Paid, Content.Rules.Refund);
 
     /// <summary>
-    /// What a building still waits for before it can begin in a town: the one that it extends, as long as that one does not
-    /// stand. Null when nothing is missing but the gold. Orders, the computer and the screen of the town all ask this, so
-    /// whatever else a building needs one day belongs here.
-    /// </summary>
-    public BuildingDef? WaitsFor(Site town, BuildingDef building) =>
-        building.After is { } before && !town.Buildings.Contains(before) ? Content.Buildings[before] : null;
-
-    /// <summary>
     /// What <see cref="NetIncomeOf(int)"/> of a player would be if everything that is under way stood already, and everyone
     /// with nothing to do had gone wherever there is work for them then.
     /// </summary>

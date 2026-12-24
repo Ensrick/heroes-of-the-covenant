@@ -222,13 +222,17 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             PrintDuels($"not for {district.Name}", RandomWorld, new Handicap(Builds: building => building.District != district.Id));
         }
 
-        Console.WriteLine("The capital begins with two buildings that belong together, and its troops only ever come from there. If such players win about half of the games, there is more than one good way to begin.");
-        foreach (BuildingDef first in _content.Buildings.Values.Where(building => building.After is null).OrderBy(building => building.Id, StringComparer.Ordinal))
+        Console.WriteLine("The capital begins with two buildings that belong together, after the hall of their guild if it has one, and its troops only ever come from there. "
+            + "If such players win about half of the games, there is more than one good way to begin.");
+        foreach (IGrouping<BuildingDef, BuildingDef> branch in _content.Buildings.Values.GroupBy(_content.BranchOf).OrderBy(branch => branch.Key.Id, StringComparer.Ordinal))
         {
-            if (_content.Buildings.Values.Where(building => building.After == first.Id && BringsTroops(building)).MinBy(building => building.Price) is { } second)
+            // Everything that has to stand before the first new troops of the branch stands from the beginning as well, but no hall of
+            // another guild: its hero would join.
+            if (branch.Where(building => building != branch.Key && BringsTroops(building)).Select(building => _content.NeededFor(building, []))
+                .OrderBy(way => way.Count).ThenBy(way => way[^1].Price).ThenBy(way => way[^1].Id, StringComparer.Ordinal).FirstOrDefault() is { } opening)
             {
-                PrintDuels($"only {first.Name}", RandomWorld, new Handicap(
-                    Builds: building => !BringsTroops(building) || _content.WayTo(building)[0] == first, Opening: [first.Id, second.Id]));
+                PrintDuels($"only {branch.Key.Name}", RandomWorld, new Handicap(
+                    Builds: building => !BringsTroops(building) || _content.BranchOf(building) == branch.Key, Opening: [.. opening.Select(building => building.Id)]));
             }
         }
 

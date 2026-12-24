@@ -148,6 +148,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await AttackAndWin();
         await RecruitAndJoin();
         await BuildSeveralThings(string.Empty);
+        await AimAtBuildings(string.Empty);
         await LeaveTheLordBehind();
         await RuleOtherPeople();
     }
@@ -782,25 +783,24 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         CheckPlansOfTowns();
         CheckNotesOfWays();
         await ReadTheCardsOfBuildings(campaign, capital);
-        int guild = NumberOf("Warriors' guild");
-        Vector2 barracks = picture.PlotOnScreen(guild, 0);
-        Check(AboutPlot(0).StartsWith("Barracks: built", StringComparison.Ordinal), $"what stands in the town explains itself, not \"{AboutPlot(0)}\"");
-        Check(AboutPlot(1).Contains(" gold", StringComparison.Ordinal), $"a plot where something can be built says what it costs, not \"{AboutPlot(1)}\"");
-        Check(Enumerable.Range(2, 6).Any(plot => AboutPlot(plot).Contains(": needs ", StringComparison.Ordinal)), "a plot that has to wait says for what");
+        Vector2 barracks = main.TownScreen.PlotOnScreen("base:barracks");
+        Check(AboutPlot("base:barracks").StartsWith("Barracks: built", StringComparison.Ordinal), $"what stands in the town explains itself, not \"{AboutPlot("base:barracks")}\"");
+        Check(AboutPlot("base:stables").Contains(" gold", StringComparison.Ordinal), $"a plot where something can be built says what it costs, not \"{AboutPlot("base:stables")}\"");
+        Check(AboutPlot("base:coursers").StartsWith("Coursers\nFirst: Stables\n", StringComparison.Ordinal), $"a plot that has to wait says for what, not \"{AboutPlot("base:coursers")}\"");
         await Click(barracks);
         Check(ButtonNamed("Warriors' guild").ButtonPressed && ButtonNamed("Light armoury").IsVisibleInTree(), "a click on a building opens its district");
         Check(picture.Plate == "Barracks\nbuilt", $"and says what it is, not \"{picture.Plate}\"");
-        await MoveMouse(picture.PlotOnScreen(guild, 1), Vector2.One, 0);
+        await MoveMouse(main.TownScreen.PlotOnScreen("base:stables"), Vector2.One, 0);
         Check(Lit() == "Stables", "the mouse on a plot lights up its button in the list");
         await Photograph("town");
         await Choose("Mages' guild");
-        Check(ButtonNamed("Library").Disabled, "what extends another building waits for it");
+        Check(ButtonNamed("Library") is BuildingCard { IsLink: true }, "what extends another building waits for it");
         Check(ButtonNamed("Library").TooltipText.Contains(" mana: One ", StringComparison.Ordinal), $"a library explains its spells, not only \"{ButtonNamed("Library").TooltipText}\"");
         await RestMouseOn(ButtonNamed("Mages' tower"));
         await Photograph("town-build");
 
         // In the picture the first click says what a building costs, and the second builds it. A double click is only the first.
-        Vector2 tower = picture.PlotOnScreen(NumberOf("Mages' guild"), 0);
+        Vector2 tower = main.TownScreen.PlotOnScreen("base:mages-tower");
         await MoveMouse(tower, Vector2.One, 0);
         await Click(tower);
         Check(Lit() == "Mages' tower", $"the click opens the district with the button of the plot lit up, not '{Lit()}'");
@@ -811,14 +811,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(player.Gold == gold && capital.UnderWay.Count == 0, "a double click builds nothing, because nobody can have read the price");
         await Click(tower);
         Check(player.Gold < gold && !capital.Buildings.Contains("base:mages-tower") && picture.Plate.Length == 0, "a building is paid for when it begins");
-        Check(ButtonNamed("Summoning circle").Disabled, "what needs it waits until it stands");
-        await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
-        Check(picture.Plate == "Library\nneeds Mages' tower", $"and the plots say so instead of offering more, not \"{picture.Plate}\"");
+        Check(ButtonNamed("Summoning circle") is BuildingCard { IsLink: true }, "what needs it waits until it stands");
+        await Click(main.TownScreen.PlotOnScreen("base:library"));
+        Check(picture.Plate == "Library\nFirst: Mages' tower (4\u00a0turns)", $"and the plots say so instead of offering more, not \"{picture.Plate}\"");
         CheckPlateOf(picture);
         CheckNamesOf(picture);
         gold = player.Gold;
-        await Click(picture.PlotOnScreen(NumberOf("Mages' guild"), 1));
-        Check(player.Gold == gold && capital.UnderWay is [{ Building: "base:mages-tower" }], "another click on one of them does nothing");
+        await Click(main.TownScreen.PlotOnScreen("base:library"));
+        Check(player.Gold == gold && player.Goal is null && capital.UnderWay is [{ Building: "base:mages-tower" }], "another click on one of them does nothing");
         await Photograph("town-built");
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && main.World.Visible && !main.Dialog.Visible, "Esc leaves the town");
@@ -869,9 +869,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(session.HumanArmies.Single() == army && army.Squads.Count == squads + 3, "two right-clicks on another army join it");
         await SaveAndLoad();
 
-        string AboutPlot(int plot) => picture._GetTooltip(picture.GetGlobalTransformWithCanvas().AffineInverse() * picture.PlotOnScreen(guild, plot));
-
-        int NumberOf(string district) => picture.Names.Select(name => name.Text).ToList().IndexOf(district);
+        string AboutPlot(string building) => picture._GetTooltip(picture.GetGlobalTransformWithCanvas().AffineInverse() * main.TownScreen.PlotOnScreen(building));
 
         string? Lit() => Find<Button>(main.TownScreen).OfType<BuildingCard>().SingleOrDefault(button => button.IsLit)?.Text;
     }
@@ -2208,6 +2206,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await SendFollowersToWork("large-");
         await LetAVillageGrow("large-");
         await BuildSeveralThings("large-");
+        MeasureEveryWay();
+        await AimAtBuildings("large-");
         await LoseAPlace(isCapital: true, "large-");
         await ReadTheStoryOfALongGame("large-");
         await FreeCaptives("large-");

@@ -34,6 +34,12 @@ internal sealed record TurnRow(TurnRowKind Kind, string Text, string Hint, Actio
     /// <summary>A second line in small letters. Empty without one.</summary>
     public string Detail { get; init; } = string.Empty;
 
+    /// <summary>What the explanation says about <see cref="Hide"/>.</summary>
+    public string AboutHide { get; init; } = "A right-click hides this.";
+
+    /// <summary>The same for the question before a turn ends, which has one line for it.</summary>
+    public string InOneLine { get; init; } = Text;
+
     /// <summary>Whether it stays in sight, however long the list is, and also while the list is folded away.</summary>
     public bool IsPinned => Kind is TurnRowKind.Danger or TurnRowKind.Victory;
 
@@ -249,7 +255,7 @@ internal sealed partial class TurnList : PanelContainer
             Text = row.Text;
 
             // The row may be too narrow for the names of people and places.
-            string[] all = [.. ((string[])[row.Hint.Length == 0 || row.Detail.Length > 0 ? row.Text : string.Empty, row.Detail, row.Hint, row.Hide is null ? string.Empty : "A right-click hides this."]).Where(part => part.Length > 0)];
+            string[] all = [.. ((string[])[row.Hint.Length == 0 || row.Detail.Length > 0 ? row.Text : string.Empty, row.Detail, row.Hint, row.Hide is null ? string.Empty : row.AboutHide]).Where(part => part.Length > 0)];
             TooltipText = string.Join('\n', all);
             FocusMode = FocusModeEnum.None;
             Alignment = HorizontalAlignment.Left;

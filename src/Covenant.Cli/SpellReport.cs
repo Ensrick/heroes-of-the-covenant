@@ -63,7 +63,7 @@ internal sealed class SpellReport(GameContent content, IReadOnlyList<UnitDef> tr
     private ManaWorth[][] PrintFaiths(int battles, IReadOnlyCollection<string> ids, List<string> problems, out SpellDef[][][] known)
     {
         FaithDef[] faiths = [.. content.Faiths.Values.Where(faith => (ids.Count == 0 || ids.Contains(faith.Id)) && content.SpellsOf(faith.Id).Count > 0).OrderBy(faith => faith.Id, StringComparer.Ordinal)];
-        IReadOnlyList<BuildingDef>[] standing = [.. _libraries.Select(library => library is null ? [] : content.WayTo(content.Buildings[library]))];
+        IReadOnlyList<BuildingDef>[] standing = [.. _libraries.Select(library => library is null ? [] : content.NeededFor(content.Buildings[library], []))];
         SpellDef[][][] books = [.. faiths.Select(faith => standing.Select(built => content.SpellsOf(faith.Id)
             .Where(spell => spell.Building is not { } library || built.Contains(content.Buildings[library])).ToArray()).ToArray())];
         ManaWorth[][] worth = [.. faiths.Select(_ => new ManaWorth[_libraries.Length])];
