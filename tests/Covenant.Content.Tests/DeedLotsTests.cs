@@ -198,9 +198,10 @@ public sealed class DeedLotsTests
         MapFile map = CampaignTests.Duel(army, [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 3)], distance: 24) with { Sites = [new MapSite(Village, place, "Easton", 6, 6, 0, [])] };
         Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: null);
         campaign.State.Sites[0].Owner = 1;
-        if (!hasHome)
+        if (hasHome)
         {
-            campaign.State.Sites[0].Home.Clear();
+            campaign.State.Sites[0].HomeBack = null;
+            campaign.CallUpHomes();
         }
 
         campaign.State.Sites[0].Guards.AddRange(Enumerable.Range(0, guards).Select(_ => Fresh(campaign, "base:heavy-infantry")));

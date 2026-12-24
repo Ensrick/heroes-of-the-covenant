@@ -354,7 +354,9 @@ public sealed class DeedTests : IDisposable
     {
         Campaign campaign = Start(Content, Realm);
         Site village = SiteOf(campaign, Village);
-        Assert.NotEmpty(village.Home);
+        village.HomeBack = null;
+        campaign.CallUpHomes();
+        Assert.True(village.Home.Count > 1);
         Assert.All(Content.Places.Values.SelectMany(place => place.Home ?? []), unit => Assert.False(Content.Units[unit].Stealthy));
         Assert.All(campaign.DeedsAt(village, 0), offer => Assert.Empty(offer.Hurdles));
         village.Home.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:ranger", 1));

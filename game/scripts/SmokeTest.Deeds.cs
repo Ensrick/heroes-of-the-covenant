@@ -198,7 +198,9 @@ internal sealed partial class SmokeTest
             }
 
             await Photograph($"{pictures}{picture}");
-            await RestMouseOn(Find<Button>(main.TurnList).Single(button => button.IsVisibleInTree() && button.Text == news));
+            Button? row = Find<Button>(main.TurnList).SingleOrDefault(button => button.IsVisibleInTree() && button.Text == news);
+            Check(row is not null, $"the list has room for \"{news}\" beside the place, not only for {string.Join(" | ", Find<Button>(main.TurnList).Where(button => button.IsVisibleInTree()).Select(button => $"{button.Text} at {button.GetGlobalRect()}"))}, with the panel at {main.PlacePanel.GetGlobalRect()} and all of {string.Join(" | ", main.TurnList.Rows.Select(known => $"{known.Text}: {known.Detail}"))}");
+            await RestMouseOn(row!);
             CheckAllOfItIsSeen(news);
             await Photograph($"{pictures}{picture}-explained");
             await PutTheMouseAway();

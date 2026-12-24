@@ -270,7 +270,7 @@ public sealed class HealerTests : IDisposable
         Assert.Equal([home], campaign.HealersOf(1));
         IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, building => building.Healing > 0);
         Assert.DoesNotContain(events, happened => happened is ArmyHealed or HeroReturned or BuildingBegan);
-        Assert.Contains(events, happened => happened is TurnBegan);
+        Assert.NotEqual(1, campaign.State.ActivePlayer);
 
         // Healers elsewhere come first until then.
         campaign.State.Sites[0].Owner = 1;
