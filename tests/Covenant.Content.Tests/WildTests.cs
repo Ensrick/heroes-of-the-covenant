@@ -1,4 +1,3 @@
-using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -74,14 +73,11 @@ public class WildTests
             string[] drawn = [.. Enumerable.Range(0, 200).Select(seed => NamesOf(place.DrawGuards(new Rng((ulong)seed))))];
             Assert.Equal(choices.Order(), drawn.Distinct().Order());
             Assert.All(drawn.CountBy(names => names), names => Assert.InRange(names.Value * choices.Length, 100, 320));
-
-            int usual = WorthOf(place.Guards);
-            Assert.All(place.OtherGuards!, guards => Assert.True(WorthOf(guards) * 100 / usual is >= 70 and <= 130, $"{place.Id}: {NamesOf(guards)} are worth {WorthOf(guards)}, not about {usual}"));
         }
 
-        static string NamesOf(IEnumerable<SquadSpec> squads) => string.Join(", ", squads.Select(squad => squad.Unit).Order(StringComparer.Ordinal));
+        Assert.Empty(LairChecks.OfGroups(Content));
 
-        static int WorthOf(IEnumerable<SquadSpec> squads) => squads.Sum(squad => Combat.WorthOf(Content.Rules, Content.Units[squad.Unit], squad.Level));
+        static string NamesOf(IEnumerable<SquadSpec> squads) => string.Join(", ", squads.Select(squad => squad.Unit).Order(StringComparer.Ordinal));
     }
 
     [Fact]

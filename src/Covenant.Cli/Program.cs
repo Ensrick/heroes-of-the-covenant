@@ -67,12 +67,17 @@ const string Usage = """
                                                  hire somebody. "players=4" plays only such worlds, "only=computers" or
                                                  "only=beginner" only those rows, and a change is like stay=5,roamMost=6.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
-    covenant fights [battles]                    Report what the places around a start cost the army that everybody begins
+    covenant fights [battles] [packs]            Report what the places around a start cost the army that everybody begins
                                                  with, how much one battle differs from the next, and how good shooters
                                                  behind infantry are.
-    covenant starts [battles] [games] [worlds]   Report what peoples that differ a lot find around their start on every map
+    covenant starts [battles] [games] [worlds] [packs]
+                                                 Report what peoples that differ a lot find around their start on every map
                                                  and in random worlds, and how their first turns go.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
+    covenant lairs [worlds] [packs]              Print who guards places of nobody, and how often each unit stands close to a
+                                                 start of a random world. Fails when a group is much stronger or weaker than
+                                                 the usual guards, when weak places become too strong with time, when a lair
+                                                 or a group never turns up, or when a start has no weak or no dangerous places.
 
     covenant save <file> [pack] ...              Check that a saved game can be loaded, and let computer players go on with it
                                                  for a turn. The file stays as it is.
@@ -112,6 +117,7 @@ try
         ["starts", .. string[] rest] => Starts(rest),
         ["giants", .. string[] rest] => TestGiants(rest),
         ["armies", .. string[] rest] => TimeArmies(rest),
+        ["lairs", .. string[] rest] => LookIntoLairs(rest),
         _ => Fail(Usage),
     };
 }
@@ -130,8 +136,13 @@ static IReadOnlyList<string> OrAll(params string[] packs) => packs.Length > 0 ? 
 
 static int Validate(IReadOnlyList<string> packs)
 {
-    GameContent content = ContentLoader.Load(packs);
+    GameContent content = ContentLoader.Load(packs, out IReadOnlyList<string> kept);
     int maps = MapFile.LoadAll(content, packs).Count;
+    foreach (string line in kept)
+    {
+        Console.WriteLine(line);
+    }
+
     Console.WriteLine($"OK: {content.ReadyMadeFactions().Count} ready-made factions, {content.Units.Count} units, {content.Terrains.Count} terrains, {maps} maps.");
     return 0;
 }
@@ -476,20 +487,30 @@ static int Scale(string[] options)
 
 static int Fights(string[] options)
 {
-    IReadOnlyList<string> packs = OrAll();
+    (int battles, IReadOnlyList<string> packs) = NumberAndPacks(options, usual: 200);
     GameContent content = ContentLoader.Load(packs);
-    new FightReport(content, MapFile.LoadAll(content, packs)[0]).Print(options.Length > 0 ? int.Parse(options[0]) : 200);
+    new FightReport(content, MapFile.LoadAll(content, packs)[0]).Print(battles);
     return 0;
 }
 
 static int Starts(string[] options)
 {
-    IReadOnlyList<string> packs = OrAll();
+    int[] numbers = [.. options.TakeWhile(option => int.TryParse(option, out _)).Select(int.Parse)];
+    IReadOnlyList<string> packs = OrAll([.. options.Skip(numbers.Length)]);
     GameContent content = ContentLoader.Load(packs);
-    int[] numbers = [.. options.Select(int.Parse)];
     new StartReport(content, MapFile.LoadAll(content, packs)).Print(numbers.ElementAtOrDefault(0) is > 0 and int battles ? battles : 40, numbers.ElementAtOrDefault(1) is > 0 and int games ? games : 40, numbers.ElementAtOrDefault(2) is > 0 and int worlds ? worlds : 10);
     return 0;
 }
+
+static int LookIntoLairs(string[] options)
+{
+    (int worlds, IReadOnlyList<string> packs) = NumberAndPacks(options, usual: 30);
+    return new LairReport(ContentLoader.Load(packs), worlds).Print() ? 0 : 1;
+}
+
+/// <summary>Both can be missing, so whoever names packs does not have to know a good number.</summary>
+static (int Number, IReadOnlyList<string> Packs) NumberAndPacks(string[] options, int usual) =>
+    options is [string first, .. string[] rest] && int.TryParse(first, out int number) ? (Math.Max(1, number), OrAll(rest)) : (usual, OrAll(options));
 
 static int TimeArmies(string[] options)
 {

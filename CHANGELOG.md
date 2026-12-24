@@ -271,6 +271,9 @@ and maps carry their own format versions.
   villages. Before, a place built one thing per turn, and it stood at once. A village takes 12 turns to become a town.
 - Computer players count the turns until something stands, have several buildings under way, and keep enough gold for
   food meanwhile. Once their army is large, they build what pays later, too.
+- What the cards of troops say they are good for no longer depends on creatures that only live in lairs, however many a
+  pack adds. Several units that share a name are counted together, and a creature that gets another name while a game
+  runs is not told of as the first of its kind again.
 
 ### Added
 
@@ -523,3 +526,7 @@ and maps carry their own format versions.
 - Everything that is being built says how long it still takes: in the town, in its picture, and in the list on the map for
   all your places. The news say when it stands, and a click on them leads there. Another click on a building under way
   calls it off. In the same turn all of the gold comes back, and later half of it.
+- A record of a pack can be like another one with `like`, and then it only writes what is different: a new creature that
+  is a stronger boar, or a lair of the open set with one more group of guards. `validate` prints what each new one keeps.
+- `covenant lairs` tells whoever makes a pack if a group of guards is too strong, if a lair never turns up in random
+  worlds, and if every start still has weak and dangerous places. `covenant fights` and `covenant starts` take packs, too.

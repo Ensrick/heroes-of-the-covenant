@@ -3,7 +3,6 @@ using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
-using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
@@ -78,22 +77,9 @@ public class FirstFightTests
     [Fact]
     public void Every_start_has_weak_places_and_a_dangerous_one_close_by()
     {
-        MapFile[] worlds = [FirstSteps, .. Enumerable.Range(0, 30).AsParallel().WithDegreeOfParallelism(4).Select(seed =>
-            MapGenerator.Generate(Content, new MapSettings(MapSettings.SizeFor(2 + (2 * (seed % 2))), Factions.ForGame(Content, 2 + (2 * (seed % 2)), (ulong)seed)), (ulong)seed))];
-        Assert.All(worlds, world =>
-        {
-            Campaign campaign = world.StartCampaign(Content, seed: 1, humanStart: null);
-            Assert.All(campaign.State.Armies.Where(army => army.Owner != Player.Nobody), army =>
-            {
-                int reach = 3 * campaign.FullMovement(army.Squads);
-                TravelField ways = campaign.TravelCosts(army, reach);
-                (Site Site, int Share)[] near = [.. campaign.State.Sites.Where(site => site.Owner == Player.Nobody && site.Guards.Count > 0 && ways.IsWithin(site.Position, reach))
-                    .Select(site => (site, campaign.StrengthOf(site.Guards) * 100 / campaign.StrengthOf(army.Squads)))];
-                Assert.InRange(near.Count(place => place.Share <= 35), 4, 100);
-                Assert.Contains(near, place => place.Share is >= 40 and <= 60);
-                Assert.Contains(near, place => place.Share is >= 55 and <= 75 && place.Site.Loot >= 300);
-            });
-        });
+        IReadOnlyList<LairChecks.Start> starts = LairChecks.StartsOf(Content, [FirstSteps, .. LairChecks.Worlds(Content, 30)]);
+        Assert.Equal(2 + (15 * 2) + (15 * 4), starts.Count);
+        Assert.Empty(LairChecks.OfStarts(starts));
     }
 
     private static List<Squad> SquadsOf(IEnumerable<SquadSpec> group) => [.. group.Select((squad, index) => Squad.Fresh(Content, 1_000_000 + index, squad.Unit, squad.Level))];

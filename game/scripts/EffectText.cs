@@ -152,9 +152,9 @@ internal static class EffectText
     /// <summary>All the gold of a player, like "1,250".</summary>
     public static string Gold(int amount) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{amount:#,0}");
 
-    /// <summary>Squads of the same unit together, like "Bandit (2), Outlaw Archer".</summary>
-    public static string Squads(GameContent content, IEnumerable<string> units) => string.Join(", ", units.GroupBy(unit => unit)
-        .Select(group => content.Units[group.Key].Name + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty)));
+    /// <summary>Squads of the same name together, like "Bandit (2), Outlaw Archer". Several units of a pack can share a name.</summary>
+    public static string Squads(GameContent content, IEnumerable<string> units) => string.Join(", ", units.Select(unit => content.Units[unit].Name).GroupBy(name => name)
+        .Select(group => group.Key + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty)));
 
     /// <summary>
     /// Who stays at a place, and the last turn on which they are there: a sentence for each of them who has anything left to

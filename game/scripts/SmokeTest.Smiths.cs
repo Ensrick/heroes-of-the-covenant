@@ -74,7 +74,7 @@ internal sealed partial class SmokeTest
         string all = $"Equip all 10 squads: {EffectText.Gold(price)} gold";
         Check(offers.Length == 10 && WordsInDialog().First() == $"Equip: {capital.Name}" && OnScreen(all) && ButtonNamed("Archer, level 2").Text.Contains($"+0 to +1: {Offer("base:archer").Price} gold", StringComparison.Ordinal),
             $"the window has a price for everybody and for all together, not \"{string.Join(" | ", Find<Button>(main.Dialog.Panel).Select(button => button.Text))}\"");
-        Check(!Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Lion", StringComparison.Ordinal)), "nobody shows who takes no weapons");
+        Check(!Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith(NameOf("base:lion"), StringComparison.Ordinal)), "nobody shows who takes no weapons");
         await Photograph(pictures + "smiths");
         await Click(CenterOf(ButtonNamed(all)));
         Check(!main.Dialog.Visible && player.Gold == 5000 - 75 - price && army.Squads.Count(squad => squad.Kit?.Craft == 1) == 10 && Offers().Length == 0 && main.Message == "10 squads have well made weapons and armour now, +1.",

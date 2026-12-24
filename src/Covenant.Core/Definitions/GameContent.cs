@@ -132,10 +132,17 @@ public sealed partial record GameContent
     }
 
     /// <summary>
-    /// What a unit is good for, compared with all others here. See <see cref="UnitTraits"/>. The versions that races have of a
-    /// type do not count, or conventional troops would be there many times. The type itself belongs to the race without traits.
+    /// What a unit is good for, compared with all others whom a player can have. See <see cref="UnitTraits"/>. The versions that
+    /// races have of a type do not count, or conventional troops would be there many times. The type itself belongs to the race
+    /// without traits. Whoever only lives in lairs does not count either. Otherwise every new creature there would change what the
+    /// cards of ordinary troops say.
     /// </summary>
-    public IReadOnlyList<UnitTrait> TraitsOf(UnitDef unit) => new UnitTraits(Units.Values.Where(other => other.Race is not { } race || Races[race].Traits is null), Rules).Of(unit);
+    public IReadOnlyList<UnitTrait> TraitsOf(UnitDef unit)
+    {
+        HashSet<string> first = [.. Faiths.Values.Select(faith => faith.StartingArmy).Append(Rules.StartingArmy).OfType<IReadOnlyList<SquadSpec>>().SelectMany(army => army).Select(squad => squad.Unit)];
+        return new UnitTraits(
+            Units.Values.Where(other => other.Race is { } race ? Races[race].Traits is null : other.Follows is not null || other.Mercenary || first.Contains(other.Id)), Rules).Of(unit);
+    }
 
     /// <summary>Whom a faction starts with, before its leading race takes the places of the conventional troops.</summary>
     public IReadOnlyList<SquadSpec> StartingArmyOf(FactionDef faction) => Faiths[faction.Faith].StartingArmy ?? Rules.StartingArmy;

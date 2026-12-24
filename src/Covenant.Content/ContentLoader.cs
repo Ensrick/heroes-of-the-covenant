@@ -17,7 +17,7 @@ public sealed class ContentException(IReadOnlyList<string> problems, Exception? 
 
 /// <summary>
 /// Loads content packs. The game's own content is a pack like any other: later packs add records,
-/// or replace earlier ones that have the same id.
+/// or replace earlier ones that have the same id. A record can also be like an earlier one, see <see cref="Likeness"/>.
 /// </summary>
 public static partial class ContentLoader
 {
@@ -30,9 +30,14 @@ public static partial class ContentLoader
             .OrderBy(pack => (uint)Array.IndexOf(OpenPacks, Path.GetFileName(pack))).ThenBy(Path.GetFileName, StringComparer.Ordinal)]
         : [];
 
-    public static GameContent Load(params IReadOnlyList<string> packFolders)
+    public static GameContent Load(params IReadOnlyList<string> packFolders) => Load(packFolders, out _);
+
+    /// <param name="kept">What each new record that is like another one has kept of it, a line for each.</param>
+    public static GameContent Load(IReadOnlyList<string> packFolders, out IReadOnlyList<string> kept)
     {
         List<string> problems = [];
+        Likeness records = new();
+        kept = records.Kept;
         GameRules? rules = null;
         Dictionary<string, ElementDef> elements = [];
         Dictionary<string, FaithDef> faiths = [];
@@ -55,19 +60,19 @@ public static partial class ContentLoader
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);
             string rulesFile = Path.Combine(folder, "rules.json");
             rules = File.Exists(rulesFile) ? Read<GameRules>(rulesFile, problems) : rules;
-            Collect(Path.Combine(folder, "elements.json"), elements, element => element.Id, [], problems);
-            Collect(Path.Combine(folder, "faiths.json"), faiths, faith => faith.Id, [], problems);
-            Collect(Path.Combine(folder, "cultures.json"), cultures, culture => culture.Id, [], problems);
-            Collect(Path.Combine(folder, "races.json"), races, race => race.Id, [], problems);
-            Collect(Path.Combine(folder, "factions.json"), factions, faction => faction.Id, [], problems);
-            Collect(Path.Combine(folder, "terrains.json"), terrains, terrain => terrain.Id, [], problems);
-            Collect(Path.Combine(folder, "landscapes.json"), landscapes, landscape => landscape.Id, [], problems);
-            Collect(Path.Combine(folder, "places.json"), places, place => place.Id, [], problems);
-            Collect(Path.Combine(folder, "districts.json"), districts, district => district.Id, [], problems);
-            Collect(Path.Combine(folder, "buildings.json"), buildings, building => building.Id, [], problems);
-            Collect(Path.Combine(folder, "spells.json"), spells, spell => spell.Id, [], problems);
-            Collect(Path.Combine(folder, "artifacts.json"), artifacts, artifact => artifact.Id, [], problems);
-            Collect(Path.Combine(folder, "skills.json"), skills, skill => skill.Id, [], problems);
+            Collect(Path.Combine(folder, "elements.json"), records, elements, element => element.Id, [], problems);
+            Collect(Path.Combine(folder, "faiths.json"), records, faiths, faith => faith.Id, [], problems);
+            Collect(Path.Combine(folder, "cultures.json"), records, cultures, culture => culture.Id, [], problems);
+            Collect(Path.Combine(folder, "races.json"), records, races, race => race.Id, [], problems);
+            Collect(Path.Combine(folder, "factions.json"), records, factions, faction => faction.Id, [], problems);
+            Collect(Path.Combine(folder, "terrains.json"), records, terrains, terrain => terrain.Id, [], problems);
+            Collect(Path.Combine(folder, "landscapes.json"), records, landscapes, landscape => landscape.Id, [], problems);
+            Collect(Path.Combine(folder, "places.json"), records, places, place => place.Id, [], problems);
+            Collect(Path.Combine(folder, "districts.json"), records, districts, district => district.Id, [], problems);
+            Collect(Path.Combine(folder, "buildings.json"), records, buildings, building => building.Id, [], problems);
+            Collect(Path.Combine(folder, "spells.json"), records, spells, spell => spell.Id, [], problems);
+            Collect(Path.Combine(folder, "artifacts.json"), records, artifacts, artifact => artifact.Id, [], problems);
+            Collect(Path.Combine(folder, "skills.json"), records, skills, skill => skill.Id, [], problems);
             PackFiles files = new(folder);
             CollectSounds(folder, files, sounds, problems);
             SpriteFiles.Collect(folder, files, sprites, problems);
@@ -77,7 +82,7 @@ public static partial class ContentLoader
                 HashSet<string> seen = [];
                 foreach (string file in Directory.EnumerateFiles(unitFolder, "*.json").Order(StringComparer.Ordinal))
                 {
-                    Collect(file, units, unit => unit.Id, seen, problems);
+                    Collect(file, records, units, unit => unit.Id, seen, problems);
                 }
             }
         }
@@ -155,9 +160,11 @@ public static partial class ContentLoader
     /// <exception cref="JsonException">It is damaged, or does not fit the record.</exception>
     /// <exception cref="InvalidDataException">It has another format version.</exception>
     internal static T Parse<T>(string file, int? version)
+        where T : class => ParseText<T>(File.ReadAllText(file), version);
+
+    internal static T ParseText<T>(string json, int? version)
         where T : class
     {
-        string json = File.ReadAllText(file);
         using JsonDocument document = JsonDocument.Parse(json, ContentJson.DocumentOptions);
         if (version is not null && FormatVersion(document.RootElement) is { } found && found != version)
         {
@@ -218,14 +225,15 @@ public static partial class ContentLoader
     }
 
     /// <param name="seen">Ids already used in this pack. Only a later pack may replace a record.</param>
-    private static void Collect<T>(string file, Dictionary<string, T> into, Func<T, string> idOf, HashSet<string> seen, List<string> problems)
+    private static void Collect<T>(string file, Likeness records, Dictionary<string, T> into, Func<T, string> idOf, HashSet<string> seen, List<string> problems)
+        where T : class
     {
         if (!File.Exists(file))
         {
             return;
         }
 
-        foreach (T record in Read<List<T>>(file, problems) ?? [])
+        foreach (T record in records.Read<T>(file, problems))
         {
             string id = idOf(record);
             if (!IsValidId(id))

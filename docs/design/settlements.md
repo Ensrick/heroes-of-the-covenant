@@ -95,8 +95,9 @@ take turns and the picture comes first.
 Recruit and Followers in the panel of a place on the map offer the same, because temples have no such screen.
 
 What troops are good for comes from their numbers. The game compares how far and how often they shoot, how fast, tough
-and strong they are for their price, and what they have an advantage over, with all other troops of the content. Only
-what stands out is worth a word, so nobody writes it down for each unit, and it holds for the units of any pack. The
+and strong they are for their price, and what they have an advantage over, with all others whom a player can begin with,
+recruit or hire. Whoever only lives in lairs does not count, so new creatures there change no card. Only what stands out
+is worth a word, so nobody writes it down for each unit, and it holds for the units of any pack. The
 explanation under the mouse begins with the same words. Its numbers are for one figure, and it also lists the goods that
 the squad needs and what the culture and the races of its side change.
 
