@@ -37,7 +37,12 @@ public sealed class ThemeTests : IDisposable
     public void The_theme_with_the_weightiest_conditions_speaks()
     {
         GameContent content = Marsh(OnThePage("themes.json"));
-        Assert.Equal(("Lantern thieves", "One blue lantern hangs over the gate. Every other lamp in the camp is dark."), Heard(content, At(Camp, "Bandit camp", "base:bandit", "base:outlaw-archer")));
+
+        // The thieves and the usual bandits fit equally well. So the camp has to remember who came, and without that it is the first by name.
+        Site camp = At(Camp, "Bandit camp", "base:bandit", "base:outlaw-archer");
+        Assert.Equal(Camp, Themes.Of(content, camp)?.Id);
+        camp.Folk = "marsh:lantern-thieves";
+        Assert.Equal(("Lantern thieves", "One blue lantern hangs over the gate. Every other lamp in the camp is dark."), Heard(content, camp));
         Assert.Equal(Hall, Themes.Of(content, At(Camp, "Lantern Hall", "base:bandit"))?.Id);
         Assert.NotEqual(Heard(content, At(Camp, "Bandit camp", "base:bandit")).Line, Heard(content, At(Camp, "Lantern Hall", "base:bandit")).Line);
 
@@ -254,9 +259,10 @@ public sealed class ThemeTests : IDisposable
         Assert.Equal((Post, "base:goblin"), (lair.Folk, lair.Guards[0].Unit));
         Assert.Equal(("Lantern post", "Unlit."), Heard(content, band));
 
-        // A band without its first squads is still the same one.
+        // A band without its first squads is still the same one. Others may have come to where it was.
         band.Squads.Clear();
         band.Squads.Add(Squad.Fresh(content, campaign.State.TakeId(), "base:outlaw-archer", level: 1));
+        band.Position = FreeTileNear(campaign, band.Position);
         campaign.State.Armies.Add(band);
         Campaign loaded = SaveAndLoad(campaign, map, content, older: false);
         Assert.Equal(("Lantern post", "Unlit."), Heard(content, loaded.State.Armies.Single(army => army.Id == band.Id)));
@@ -298,7 +304,7 @@ public sealed class ThemeTests : IDisposable
             Campaign campaign = CampaignTests.Start(CampaignTests.Map(new MapSite("village", "base:village", "Village", 20, 20, 0, [])));
             Site village = campaign.State.Sites[0];
             village.Owner = 0;
-            campaign.State.Armies.Add(Band(place.Id, [.. place.Guards.Select(squad => squad.Unit)], new GridPoint(22, 20), id: campaign.State.TakeId()));
+            campaign.State.Armies.Add(BandIn(campaign, place.Id, [.. place.Guards.Select(squad => squad.Unit)], new GridPoint(22, 20)));
             PlayTheWild(campaign);
             Assert.Equal((Player.Nobody, place.Id), (village.Owner, village.Folk));
             Assert.Equal((Base.Themes[place.Id].Name, Base.Themes[place.Id].Guards![0]), Heard(Base, village));
@@ -320,7 +326,7 @@ public sealed class ThemeTests : IDisposable
     {
         MapFile map = MapGenerator.Generate(Base, new MapSettings(96, Base.ReadyMadeFactions()), seed: 1);
         Campaign campaign = map.StartCampaign(Base, 1, humanStart: 0);
-        campaign.State.Armies.Add(Band("base:wolf-den", ["base:wolf"], FreeTileNear(campaign, campaign.State.Starts[1]), id: campaign.State.TakeId()));
+        campaign.State.Armies.Add(BandIn(campaign, "base:wolf-den", ["base:wolf"], FreeTileNear(campaign, campaign.State.Starts[1])));
         Campaign older = SaveAndLoad(campaign, map, Base, older: true);
         Assert.Equal(campaign.State.Hash(), older.State.Hash());
         Assert.All(older.State.Sites, site => Assert.Null(site.Folk));
@@ -347,7 +353,7 @@ public sealed class ThemeTests : IDisposable
         for (ulong seed = 1; seed <= 6; seed++)
         {
             Campaign campaign = MapGenerator.Generate(content, new MapSettings(96, content.ReadyMadeFactions()), seed).StartCampaign(content, seed, humanStart: 0);
-            campaign.State.Armies.Add(Band("base:ogre-den", ["base:ogre", "base:goblin"], FreeTileNear(campaign, campaign.State.Starts[0]), id: campaign.State.TakeId()));
+            campaign.State.Armies.Add(BandIn(campaign, "base:ogre-den", ["base:ogre", "base:goblin"], FreeTileNear(campaign, campaign.State.Starts[0])));
             PlayerView view = campaign.ViewOf(0);
             Assert.NotEqual(campaign.State.Seed, view.State.Seed);
             Assert.All(view.State.Sites, site => Assert.Equal(Heard(content, campaign.State.Sites.Single(real => real.Id == site.Id)), Heard(content, site)));
@@ -406,15 +412,23 @@ public sealed class ThemeTests : IDisposable
         Guards = [.. units.Select((unit, number) => Squad.Fresh(Base, number + 1, unit, level: 1))],
     };
 
-    private static Army Band(string? folk, params string[] units) => Band(folk, units, default, id: 1);
-
-    private static Army Band(string? folk, string[] units, GridPoint position, int id) => new()
+    private static Army Band(string? folk, params string[] units) => new()
     {
-        Id = id,
+        Id = 1,
+        Owner = Player.Nobody,
+        Position = default,
+        Folk = folk,
+        Squads = [.. units.Select((unit, number) => Squad.Fresh(Base, number + 1, unit, level: 1))],
+    };
+
+    /// <summary>One that has numbers of its own, so that the game can be saved.</summary>
+    private static Army BandIn(Campaign campaign, string folk, string[] units, GridPoint position) => new()
+    {
+        Id = campaign.State.TakeId(),
         Owner = Player.Nobody,
         Position = position,
         Folk = folk,
-        Squads = [.. units.Select((unit, number) => Squad.Fresh(Base, 9000 + number, unit, level: 1))],
+        Squads = [.. units.Select(unit => Squad.Fresh(Base, campaign.State.TakeId(), unit, level: 1))],
     };
 
     private static GridPoint FreeTileNear(Campaign campaign, GridPoint point) => campaign.Map.Grid.TilesWithin(point, 3 * Torus.StraightStep)

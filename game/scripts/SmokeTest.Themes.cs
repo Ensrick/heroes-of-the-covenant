@@ -30,7 +30,7 @@ internal sealed partial class SmokeTest
     {
         (GameSession session, Army ours) = await BeginWithBands();
         Army trolls = AddBand(session, "base:troll-cave", TilesAround(session, ours.Position).First(tile => !session.View.IsInSight(tile)), squads: 8, level: 5);
-        Check(session.View.FindArmy(trolls.Id) is null && !NewsOfBands().Any(), "nobody sees a band in the dark, or hears of it");
+        Check(session.View.FindArmy(trolls.Id) is null && NewsOfBands().Length == 0, "nobody sees a band in the dark, or hears of it");
         await EndTurn();
         (string name, string line, int strength) = WordsOf(session, trolls);
         Check(session.View.FindArmy(trolls.Id) is not null && NewsOfBands().SequenceEqual([$"{name} in sight"]), $"the player hears of the band that has come, not of \"{string.Join(" | ", NewsOfBands())}\"");
