@@ -140,6 +140,59 @@ public class SlotTests
         Assert.Equal(5, battle.Squads.Where(squad => squad.Side == Battle.Attacker).Max(squad => squad.SquadId));
     }
 
+    /// <summary>
+    /// Only the captain gives a battle up, by telling everybody to leave. When the others fall while one squad is on the way out,
+    /// nobody has decided that, so the next ones come in.
+    /// </summary>
+    [Fact]
+    public void They_come_in_when_the_others_fall_while_one_leaves()
+    {
+        UnitDef weak = BattleTests.Spears with { Health = 1 };
+        UnitDef slow = BattleTests.Spears with { Health = 9000, Speed = 100 };
+        Battle battle = new Encounter(BattleTests.Rules, BattleTests.Setups([slow, weak, BattleTests.Riders, BattleTests.Riders]), Army(3), slots: 2).Begin(1, 0);
+        RetreatWith(battle, 0);
+        Assert.All((int[])[2, 3], enemy => Assert.True(battle.Give(new BattleCommand(Battle.Defender, enemy, SquadOrder.AttackSquad(1)))));
+        while (battle.Squads[1].IsActive)
+        {
+            Assert.False(battle.IsOver);
+            battle.Step();
+        }
+
+        Assert.Equal((OrderKind.Retreat, true), (battle.Squads[0].Order.Kind, battle.Squads[0].IsActive));
+        Assert.Equal((false, true), (battle.IsCalledOff(Battle.Attacker), battle.HasReserve(Battle.Attacker)));
+        for (int tick = 0; tick <= Battle.ArrivalTicks; tick++)
+        {
+            battle.Step();
+        }
+
+        Assert.Equal((2, true), (battle.Squads[^1].SquadId, battle.Squads[^1].IsActive));
+
+        // The one who has just come in has no such order, so it takes one for both of them.
+        RetreatWith(battle, 0);
+        Assert.False(battle.IsCalledOff(Battle.Attacker));
+        RetreatWith(battle, battle.Squads[^1].Index);
+        Assert.True(battle.IsCalledOff(Battle.Attacker));
+    }
+
+    /// <summary>A spell on the way out changes nothing about leaving.</summary>
+    [Fact]
+    public void Nobody_comes_in_because_somebody_casts_on_the_way_out()
+    {
+        SpellDef spell = new("test:bolt", "bolt", [], "test:element", 10, 1000, 60 * BattlePoint.Tile, SpellTarget.Foe, Damage: 5);
+        SquadSetup[] army = Army(6);
+        army[0] = army[0] with { Mana = 100, Spells = [spell] };
+        Battle battle = new Encounter(BattleTests.Rules, army, Army(2), slots: Slots).Begin(1, 0);
+        RetreatWith(battle, 0, 1, 2, 3);
+        Assert.True(battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.Cast(0, 4))));
+        Assert.True(battle.IsCalledOff(Battle.Attacker));
+        for (int tick = 0; tick <= spell.CastMs / Battle.TickMs; tick++)
+        {
+            Assert.Empty(battle.Step().OfType<SquadArrived>());
+        }
+
+        Assert.Equal((OrderKind.Retreat, true), (battle.Squads[0].Order.Kind, battle.IsCalledOff(Battle.Attacker)));
+    }
+
     /// <summary>A side is not beaten as long as somebody is on the way, even if nobody of it is on the field for a moment.</summary>
     [Fact]
     public void The_last_one_on_the_field_does_not_lose_the_battle()
@@ -200,7 +253,6 @@ public class SlotTests
         }
     }
 
-    /// <summary>CI runs this on Windows and Linux. See the fixed numbers in <see cref="BattleTests"/>.</summary>
     /// <summary>Whoever only comes in later is worth less than somebody who fights from the start, but more than nobody.</summary>
     [Fact]
     public void Those_who_wait_count_for_less()
@@ -213,6 +265,7 @@ public class SlotTests
         Assert.InRange(Combat.StrengthWithSlots(int.MaxValue, squads: 100, slots: 99), int.MaxValue - 1_000_000, int.MaxValue);
     }
 
+    /// <summary>CI runs this on Windows and Linux. See the fixed numbers in <see cref="BattleTests"/>.</summary>
     [Fact]
     public void Every_machine_computes_the_same_battle_with_reserves()
     {
