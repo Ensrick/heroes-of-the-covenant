@@ -270,7 +270,8 @@ and maps carry their own format versions.
   too, and a window says so once when you load one. They have abilities instead. The first army has no caster, so a mage
   from the mages' guild is worth more, and that guild says when nobody of yours casts yet. The strength of an army counts
   abilities as it counted the mana.
-- The switch Cast Alone is called Act Alone. It is for abilities too, and the next battle begins with what you chose last.
+- The switch Cast Alone is called Act Alone. It is for abilities too, and the next battle begins with what you chose
+  last. Captains who take over use everything all the same, unless you turned it off in that battle.
 - Soothe heals 2,500 instead of 2,200. A mage without a library casts the one spell that the realm knows three times, and
   healing the same squads again helped less than what others cast.
 

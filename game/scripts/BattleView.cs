@@ -122,6 +122,10 @@ public partial class BattleView : Node2D
     /// <summary>Seconds of the player since the last blow. Zero until then.</summary>
     private float _sinceEnd;
     private bool _hasFinished;
+    private bool _isAutomatic;
+
+    /// <summary>Whether the champions only wait for the player because of what the player chose in an earlier battle.</summary>
+    private bool _waitsSinceBefore;
 
     /// <summary>The health of everybody before the last tick, to tell whom a spell has healed.</summary>
     private int[] _healthBefore = [];
@@ -148,8 +152,22 @@ public partial class BattleView : Node2D
 
     public bool IsPaused { get; private set; } = true;
 
-    /// <summary>Lets the computer command the player's side as well.</summary>
-    public bool IsAutomatic { get; set; }
+    /// <summary>
+    /// Lets the computer command the player's side as well. The captains use everything that champions can do, because that is what
+    /// they counted on before the battle. Only whoever was told in this battle to wait goes on waiting.
+    /// </summary>
+    public bool IsAutomatic
+    {
+        get => _isAutomatic;
+        set
+        {
+            _isAutomatic = value;
+            if (_waitsSinceBefore)
+            {
+                LetChampionsChoose(value);
+            }
+        }
+    }
 
     public IReadOnlyCollection<int> SelectedSquads => _selected;
 
@@ -277,12 +295,10 @@ public partial class BattleView : Node2D
             _places, [.. _rocks.Select(rock => new Vector2(rock.X + 0.5f, rock.Y + 0.5f))], new Vector2(battle.Arena.Width, battle.Arena.Height));
         _land = new BattleGround(battle.Arena.Width, battle.Arena.Height, LandAround, Place, Houses);
         _effects.Dust = _land.Color.Lightened(0.5f);
-        if (!Settings.ChampionsActAlone)
+        _waitsSinceBefore = !Settings.ChampionsActAlone;
+        if (_waitsSinceBefore)
         {
-            foreach (BattleSquad champion in battle.Squads.Where(squad => squad.Side == side && IsChampion(squad)))
-            {
-                battle.Give(new SpellChoice(side, champion.Index, CastsAlone: false));
-            }
+            LetChampionsChoose(false);
         }
 
         SelectAll();
@@ -522,6 +538,15 @@ public partial class BattleView : Node2D
         if (champions.Count > 0)
         {
             Settings.ChampionsActAlone = actAlone;
+            _waitsSinceBefore = false;
+        }
+    }
+
+    private void LetChampionsChoose(bool actAlone)
+    {
+        foreach (BattleSquad champion in Battle.Squads.Where(squad => squad.Side == Side && IsChampion(squad)))
+        {
+            Battle.Give(new SpellChoice(Side, champion.Index, actAlone));
         }
     }
 

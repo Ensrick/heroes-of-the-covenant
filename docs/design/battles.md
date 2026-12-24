@@ -509,9 +509,11 @@ automatic battles, and the prices that they measure, stay as they were.
   comes first: while they walk, retreat or cast a spell of the player, they choose none. Without an order, and on an
   advance, they go up to 3 tiles closer for a spell. Whoever holds a place or attacks somebody only casts on those in
   reach. Afterwards they go on with what they were told.
-- The switch Act Alone beside the spells, and the key C, turn that off and on for the selected champions, for their spells
-  and for their [abilities](#abilities). It shines while it is on, and says On or Off. Captains respect it too when they
-  take over. The next battle begins with what the player chose last, and the first one with On.
+- The switch Act Alone beside the spells, and the key C, turn that off and on for the selected champions, for their
+  spells and for their [abilities](#abilities). It shines while it is on, and says On or Off. Captains respect it too
+  when they take over, if the player chose it in this battle. The next battle begins with what the player chose last,
+  and the first one with On. Captains who take over then use everything all the same, because that is what they [counted
+  on](#what-captains-expect) before the battle.
 - While a spell is aimed, a ring shows how far it reaches from where the caster stands, and the rings of exactly those
   squads light up that it would reach. If the target is too far away, a line shows the way that the caster has to go
   first.

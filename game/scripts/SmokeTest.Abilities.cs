@@ -50,6 +50,11 @@ internal sealed partial class SmokeTest
         await HideOnBothSides(view, rogue, hider, pictures);
         await FightAsAnExample(view, leader, ours, pictures);
 
+        // What was chosen in an earlier battle is for whoever leads by hand. Captains need what they counted on.
+        await Choose("Automatic");
+        Check(ours.Where(squad => squad.IsActive).All(squad => squad.CastsAlone), "captains who take over use what champions can do");
+        await Choose("Automatic");
+        Check(ours.Where(squad => squad.IsActive).All(squad => squad.CastsAlone == (squad.Abilities.Count + squad.Spells.Count == 0)) && !Settings.ChampionsActAlone, "and then the champions wait for the player again");
         await Press(Key.A);
         await Press(Key.C);
         Check(Settings.ChampionsActAlone, "the switch is remembered for the next battle");
@@ -186,6 +191,8 @@ internal sealed partial class SmokeTest
         Check(main.Session != before && main.Session!.HumanArmies.Single().Squads[0].Mana == 0, "and it is gone");
         await Photograph("no-mana-any-more");
         await Choose("Continue");
+        string[] speaking = [.. Find<Control>(main).Where(control => control.IsVisibleInTree()).Select(control => control.TooltipText).Where(text => text.Contains("mana", StringComparison.OrdinalIgnoreCase)).Distinct()];
+        Check(speaking.Length == 0, $"nothing speaks of mana to a player who has nobody who casts, not \"{string.Join("\", \"", speaking)}\"");
         await SaveAndLoad();
         Check(!main.Dialog.Visible, "the next time nobody says it again");
     }
