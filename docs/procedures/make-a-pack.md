@@ -331,7 +331,7 @@ one of its elements, in some cultures, or both. This `races.json` lets Reedlings
     "health": 13000, "blow": 13500, "mass": 13000, "speed": 10500, "size": 11500
   }],
   "kinds": [
-    { "elements": ["base:water", "base:death"], "word": "Pale", "text": "They wait below the water.", "skin": "b9b9a8", "hair": "1c1c1c" }
+    { "elements": ["base:water", "base:fire"], "word": "Steam", "text": "They live where the water boils.", "skin": "c9b08a", "hair": "3a5a3a" }
   ],
   "weapons": { "blows": [["spear"], ["sword"]], "shot": "bow", "throw": "javelin" },
   "deeper": [{ "speed": 200, "range": 200 }, { "speed": 400, "range": 400 }]
@@ -401,7 +401,7 @@ The first line names them.
   marsh:reedfolk` tells how close you are.
 - **`kinds`** says what its people are like under one faith: `elements` are the two of the faith in any order, or the
   same one twice for a pure faith. `word` comes before the name of the people, and `text` tells more about them. Both
-  stand in the explanation of a squad, here "Pale Reedling" and for heavy infantry "Pale Great Reedling". `skin` and
+  stand in the explanation of a squad, here "Steam Reedling" and for heavy infantry "Steam Great Reedling". `skin` and
   `hair` are colours for all who have none of their own. No kind changes a number. The faith is that of the town where a
   squad comes from.
 

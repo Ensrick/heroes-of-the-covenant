@@ -81,6 +81,8 @@ internal static class BranchChecks
             .. ContentChecks.InRange(id, "figures", own.Figures ?? 1, 1, UnitDef.MaximumFigures),
             .. strength.SelectMany(part => ContentChecks.InRange(id, part.Name, part.Value ?? FixedMath.Whole, FixedMath.Whole / MostTimes, MostTimes * FixedMath.Whole)),
             .. others.SelectMany(part => ContentChecks.InRange(id, part.Name, part.Value ?? FixedMath.Whole, FixedMath.Whole / 2, 2 * FixedMath.Whole)),
+            .. CheckWord(id, "people", own.People),
+            .. CheckWord(id, "adjective", own.Adjective),
         ];
     }
 
@@ -94,6 +96,7 @@ internal static class BranchChecks
             .. kinds.GroupBy(kind => string.Join(" and ", kind.Elements.Order(StringComparer.Ordinal))).Where(same => same.Count() > 1)
                 .Select(same => $"{race.Id}: kinds has {same.Key} twice."),
             .. kinds.SelectMany(kind => ((string?[])[kind.Skin, kind.Hair]).OfType<string>()).SelectMany(color => ContentChecks.IsColor(race.Id, color)),
+            .. kinds.SelectMany(kind => CheckWord($"{race.Id}: kinds", "word", kind.Word)),
         ];
     }
 
@@ -101,6 +104,9 @@ internal static class BranchChecks
     private static IEnumerable<string> CheckCultures(string race, string part, BranchDef branch, IEnumerable<string> cultures, GameContent content) =>
         cultures.Distinct().Select(id => !content.Cultures.TryGetValue(id, out CultureDef? culture) ? $"{race}: {part} names an unknown culture, '{id}'."
             : !culture.Races.Contains(branch.Of) ? $"{race}: {part} names '{id}', which does not have the race '{branch.Of}'." : null).OfType<string>();
+
+    private static IEnumerable<string> CheckWord(string id, string part, string? word) =>
+        word is not null && string.IsNullOrWhiteSpace(word) ? [$"{id}: {part} is empty. Leave it out if there is none."] : [];
 
     private static IEnumerable<string> CheckElements(string race, string part, IEnumerable<string> elements, GameContent content) =>
         elements.Distinct().Where(element => !content.Elements.ContainsKey(element)).Select(element => $"{race}: {part} names an unknown element, '{element}'.");

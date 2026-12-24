@@ -6,8 +6,8 @@ namespace Covenant.Game;
 
 /// <summary>
 /// The lists in which somebody puts together a faction: its faith from two elements, its three races, its culture and how its
-/// infantry fights. Whatever does not fit the choices before it can be read, but not chosen. Only the races that are there under
-/// the chosen elements and in the chosen culture are listed at all.
+/// infantry fights. Whatever does not fit the choices before it can be read, but not chosen. Races that are not there under the
+/// chosen elements and culture are not even listed.
 /// </summary>
 internal sealed class FactionPicks
 {
@@ -49,7 +49,8 @@ internal sealed class FactionPicks
         IEnumerable<(string Id, string Name)> elements = content.Elements.Values.Select(element => (element.Id, element.Name));
         IEnumerable<(string Id, string Name)> cultures = content.Cultures.Values.Select(culture => (culture.Id, culture.Name));
         (string? Id, string Name)[] grips = [.. Enum.GetValues<Grip>().Select(grip => ((string?)grip.ToString(), KitText.NameOf(grip)))];
-        (string? Id, string Name)[][] entries = [.. new[] { elements, elements }.Select(EntriesOf), .. Enumerable.Repeat(RacesUnder([], null), FactionDef.RacePicks), EntriesOf(cultures), [.. OrOpen(grips)]];
+        (string? Id, string Name)[] races = RacesFor(FirstRace, new string?[Names.Count]);
+        (string? Id, string Name)[][] entries = [.. new[] { elements, elements }.Select(EntriesOf), .. Enumerable.Repeat(races, FactionDef.RacePicks), EntriesOf(cultures), [.. OrOpen(grips)]];
         _ids = [.. entries.Select(list => list.Select(entry => entry.Id).ToArray())];
         _lists = [.. entries.Select(list => Widgets.Choice(list.Select(entry => entry.Name), 0))];
         _moreForRaces = Math.Clamp(Mathf.CeilToInt(content.Races.Values.Max(race => WidthFor(_lists[FirstRace], race.Name))) - Widths[FirstRace], 0, MostForRaces);
@@ -66,7 +67,6 @@ internal sealed class FactionPicks
         }
 
         Show(chosen);
-
     }
 
     public IReadOnlyList<OptionButton> Lists => _lists;
@@ -78,19 +78,21 @@ internal sealed class FactionPicks
     /// <param name="isLocked">Whether nobody can change them.</param>
     public void Show(FactionWish wish, bool isLocked = false)
     {
-        string?[] chosen = [wish.Element, wish.OtherElement, .. wish.Races, wish.Culture, wish.Grip?.ToString()];
+        string?[] wanted = [wish.Element, wish.OtherElement, .. wish.Races, wish.Culture, wish.Grip?.ToString()];
+        string?[] chosen = new string?[_lists.Length];
         foreach (int number in Dependence)
         {
             if (number is >= FirstRace and < Culture)
             {
-                Offer(number, chosen[number]);
+                Offer(number, wanted[number], chosen);
             }
             else
             {
-                _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], chosen[number])));
+                _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], wanted[number])));
             }
 
             _lists[number].Disabled = isLocked;
+            chosen[number] = _ids[number][_lists[number].Selected];
         }
 
         Fit();
@@ -100,16 +102,12 @@ internal sealed class FactionPicks
     public void Squeeze(bool isNarrow) =>
         _lists[Culture].CustomMinimumSize = new Vector2(isNarrow ? NarrowCulture - (FactionDef.RacePicks * _moreForRaces) : Widths[Culture], 0);
 
-    private string[] ElementsChosen => [.. Enumerable.Range(0, FirstRace).Select(number => _ids[number][_lists[number].Selected]).OfType<string>()];
-
-    private string? CultureChosen => _ids[Culture][_lists[Culture].Selected];
-
-    /// <summary>Lists the races that are there under the elements and in the culture chosen now.</summary>
+    /// <summary>Lists the races that fit the choices before this one.</summary>
     /// <param name="wanted">The race to choose. If another one stands in for it, that one is chosen, and it comes back with the elements and the culture.</param>
-    private void Offer(int number, string? wanted)
+    /// <param name="chosen">What the lists before this one say, and null for all others.</param>
+    private void Offer(int number, string? wanted, string?[] chosen)
     {
-        (string[] elements, string? culture) = (ElementsChosen, CultureChosen);
-        (string? Id, string Name)[] entries = RacesUnder(elements, culture);
+        (string? Id, string Name)[] entries = RacesFor(number, chosen);
         if (!entries.Select(entry => entry.Id).SequenceEqual(_ids[number]))
         {
             _ids[number] = [.. entries.Select(entry => entry.Id)];
@@ -120,11 +118,18 @@ internal sealed class FactionPicks
             }
         }
 
-        _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], wanted is null ? null : _content.RaceIn(elements, culture, wanted))));
+        _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], wanted is null ? null : _content.RaceIn(WishOf(chosen).Elements, chosen[Culture], wanted))));
     }
 
-    private (string? Id, string Name)[] RacesUnder(IReadOnlyList<string> elements, string? culture) =>
-        EntriesOf(_content.RacesFor(elements, culture).Select(race => (race, _content.Races[race].Name)));
+    /// <summary>A culture that is chosen already can lack some races, and a race that no culture has cannot be chosen at all.</summary>
+    private (string? Id, string Name)[] RacesFor(int number, string?[] chosen)
+    {
+        IReadOnlyList<string> there = _content.RacesFor(WishOf(chosen).Elements, chosen[Culture]);
+        string[] fitting = [.. there.Where(race => Fits(number, race, chosen))];
+
+        // Nobody fits two elements that no faith joins. A wish can still bring them, until the second one gives way.
+        return EntriesOf((fitting.Length > 0 ? fitting : there).Select(race => (race, _content.Races[race].Name)));
+    }
 
     /// <summary>
     /// Whom each culture has under the elements chosen now, or nobody would find a people that is only there in some. Whoever is there
@@ -137,16 +142,19 @@ internal sealed class FactionPicks
             return Names[Culture];
         }
 
-        string[] elements = ElementsChosen;
+        IReadOnlyList<string> elements = Wish.Elements;
         return string.Join('\n', _content.Cultures.Values.OrderBy(culture => culture.Name, StringComparer.Ordinal).Select(culture =>
         {
             RaceDef[] there = [.. _content.RacesFor(elements, culture.Id).Select(race => _content.Races[race]).Where(race => culture.Races.Contains(race.Branch?.Of ?? race.Id))];
             RaceDef[] elsewhere = [.. _content.Races.Values.Where(race => race.Branch?.Cultures?.Contains(culture.Id) == true && !there.Contains(race))];
-            return $"{culture.Name}: {Listed(there)}{(elsewhere.Length > 0 ? $" ({(elements.Length > 0 ? "with other elements" : "with some elements")} also {Listed(elsewhere)})" : string.Empty)}";
-        }).Prepend(elements.Length > 0 ? "Whom each culture has with these elements:" : "Whom each culture has:"));
+            return $"{culture.Name}: {Listed(there)}{(elsewhere.Length > 0 ? $" ({(elements.Count > 0 ? "with other elements" : "with some elements")} also {Listed(elsewhere)})" : string.Empty)}";
+        }).Prepend(elements.Count > 0 ? "Whom each culture has with these elements:" : "Whom each culture has:"));
 
         static string Listed(IEnumerable<RaceDef> races) => string.Join(", ", races.Select(race => race.Name).Order(StringComparer.Ordinal));
     }
+
+    /// <summary>Whether there are any people like that.</summary>
+    private bool Fits(int number, string? id, string?[] chosen) => WishOf([.. chosen.Select((other, place) => place == number ? id : other)]).IsPossible(_content);
 
     private (string? Id, string Name)[] EntriesOf(IEnumerable<(string Id, string Name)> things) =>
         [.. OrOpen(things.OrderBy(thing => thing.Name, StringComparer.Ordinal).Select(thing => ((string?)thing.Id, thing.Name)))];
@@ -161,10 +169,10 @@ internal sealed class FactionPicks
             OptionButton list = _lists[number];
             if (number is >= FirstRace and < Culture)
             {
-                Offer(number, _ids[number][list.Selected]);
+                Offer(number, _ids[number][list.Selected], chosen);
             }
 
-            bool[] fits = [.. _ids[number].Select(id => WishOf([.. chosen.Select((other, place) => place == number ? id : other)]).IsPossible(_content))];
+            bool[] fits = [.. _ids[number].Select(id => Fits(number, id, chosen))];
             for (int entry = 0; entry < fits.Length; entry++)
             {
                 list.SetItemDisabled(entry, !fits[entry]);

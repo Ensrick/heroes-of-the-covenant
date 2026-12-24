@@ -274,6 +274,8 @@ and maps carry their own format versions.
 - What the cards of troops say they are good for no longer depends on creatures that only live in lairs, however many a
   pack adds. Several units that share a name are counted together, and a creature that gets another name while a game
   runs is not told of as the first of its kind again.
+- A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
+  if Humans did.
 
 ### Added
 

@@ -6,11 +6,12 @@ namespace Covenant.Game;
 
 internal sealed partial class SmokeTest
 {
-    /// <summary>Both cultures of docs/procedures/make-a-pack.md. Each has a people of its own among the races.</summary>
+    /// <summary>Both cultures of docs/procedures/make-a-pack.md. Each has a people of its own among the races. The third one has no Dwarves.</summary>
     private const string CulturesOfTheMarsh = """
         [
           { "id": "marsh:delta", "name": "Delta", "races": ["base:human", "base:elf", "base:dwarf"] },
-          { "id": "marsh:belltowers", "name": "Belltowers", "races": ["base:human", "base:elf", "base:dwarf"] }
+          { "id": "marsh:belltowers", "name": "Belltowers", "races": ["base:human", "base:elf", "base:dwarf"] },
+          { "id": "marsh:fen", "name": "Fen", "races": ["base:human", "base:elf"] }
         ]
         """;
 
@@ -31,7 +32,7 @@ internal sealed partial class SmokeTest
               }
             ],
             "kinds": [
-              { "elements": ["base:water", "base:death"], "word": "Pale", "text": "They wait below the water.", "skin": "b9b9a8", "hair": "1c1c1c" }
+              { "elements": ["base:water", "base:fire"], "word": "Steam", "text": "They live where the water boils.", "skin": "c9b08a", "hair": "3a5a3a" }
             ],
             "weapons": { "blows": [["spear"], ["sword"]], "shot": "bow", "throw": "javelin" }
           },
@@ -105,6 +106,14 @@ internal sealed partial class SmokeTest
         Set(row: 0, "Life", "Fire");
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Elf", "Elf", "Human"]);
 
+        // A culture that has no Dwarves does not list them either.
+        Set(row: 0, "Life", "Fire", "Dwarf", "Elf", "Human", "Fen");
+        CheckRaces(row: 0, ["Elf", "Human"], ["Elf", "Elf", "Human"]);
+        Set(row: 0, "Water");
+        CheckRaces(row: 0, ["Mudling", "Reedling"], ["Reedling", "Reedling", "Mudling"]);
+        Set(row: 0, "Life", "Fire", "Elf", "Elf", "Human", "Celtic");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Elf", "Elf", "Human"]);
+
         // A rival can leave the faith open. Then the lists show who is there as far as anybody has chosen.
         CheckRaces(row: 1, ["Any", "Dwarf", "Elf", "Human"], ["Any", "Any", "Any"]);
         Set(row: 1, "Any", "Water", "Mudling");
@@ -118,11 +127,11 @@ internal sealed partial class SmokeTest
         CheckRoom();
 
         // The explanation of a squad says who they are, with the word of their faith.
-        Set(row: 0, "Water", "Death", "Reedling", "Mudling", "Reedling", "Celtic");
+        Set(row: 0, "Water", "Fire", "Reedling", "Mudling", "Reedling", "Celtic");
         await NextFrames();
-        Control[] army = [.. Summary().Explained.Where(figure => figure.TooltipText.Contains("Pale ", StringComparison.Ordinal))];
-        Check(army.Length > 0 && army.All(figure => figure.TooltipText.Contains("Reedling: They wait below the water.", StringComparison.Ordinal)), "a squad says who its people are");
-        Check(army.All(figure => figure.GetChild<Portrait>(0).Person.Look is { Skin: "b9b9a8", Hair: "1c1c1c" }), "and they have the colours of their faith");
+        Control[] army = [.. Summary().Explained.Where(figure => figure.TooltipText.Contains("Steam ", StringComparison.Ordinal))];
+        Check(army.Length > 0 && army.All(figure => figure.TooltipText.Contains("Reedling: They live where the water boils.", StringComparison.Ordinal)), "a squad says who its people are");
+        Check(army.All(figure => figure.GetChild<Portrait>(0).Person.Look is { Skin: "c9b08a", Hair: "3a5a3a" }), "and they have the colours of their faith");
         await RestMouseOn(army[0]);
         await Photograph($"{size}people-of-a-faith");
 
@@ -184,8 +193,8 @@ internal sealed partial class SmokeTest
         Check(
             cultures.TooltipText.Split('\n').SequenceEqual(
                 [
-                    "Whom each culture has with these elements:", "Belltowers: Bellfounder, Dwarf, Human", "Celtic: Dwarf, Elf, Human", "Delta: Elf, Human, Stilter", "Medieval European: Dwarf, Elf, Human",
-                    "Norse: Bellfounder, Dwarf, Human",
+                    "Whom each culture has with these elements:", "Belltowers: Bellfounder, Dwarf, Human", "Celtic: Dwarf, Elf, Human", "Delta: Elf, Human, Stilter", "Fen: Elf, Human",
+                    "Medieval European: Dwarf, Elf, Human", "Norse: Bellfounder, Dwarf, Human",
                 ]),
             $"the list of cultures says whom each of them has, not \"{cultures.TooltipText}\"");
         await RestMouseOn(cultures);

@@ -20,7 +20,7 @@ public sealed partial record GameContent
 
     /// <summary>
     /// The same for choices that are still open, in the order of <see cref="Families"/>. It is about all families, also those that the
-    /// culture does not have, so that a list can show whom nobody can choose there.
+    /// culture does not have, so whoever lists them still asks who fits.
     /// </summary>
     /// <param name="elements">Those that are chosen so far: two, one or none.</param>
     /// <param name="culture">Null while it is open. Then nobody is there who needs a certain one. One that does not exist counts as open, too.</param>

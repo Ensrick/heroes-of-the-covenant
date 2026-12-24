@@ -54,7 +54,7 @@ internal static class MarshPack
             }
           ],
           "kinds": [
-            { "elements": ["base:water", "base:death"], "word": "Pale", "text": "They wait below the water.", "skin": "b9b9a8", "hair": "1c1c1c" },
+            { "elements": ["base:water", "base:fire"], "word": "Steam", "text": "They live where the water boils.", "skin": "c9b08a", "hair": "3a5a3a" },
             { "elements": ["base:water", "base:water"], "text": "The oldest of them." }
           ],
           "weapons": { "blows": [["spear"], ["sword"]], "shot": "bow", "throw": "javelin" },
