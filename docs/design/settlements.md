@@ -175,6 +175,7 @@ A little later the designer added:
 | | Larger circle | 3 | 125 | 6 | a large step: the creature of the faith |
 | | Great circle | 5 | 200 | 10 | the other of the two largest, for the strongest creature |
 | | Tamers | 3 | 75 | 2 | a small house beside the circle, for one level |
+| | Healers | 2 | 75 | 4 | as long as the tower. Whoever loses a hero and has neither can have them back after eight turns |
 | | Master tamers | 4 | 150 | 8 | the last of its branch |
 | Treasury | Counting house | 1 | 75 | 3 | the first of the district. It pays back what it cost, so nobody should wait long |
 | | Vaults | 2 | 150 | 6 | a large step: half as much again from every worker |
@@ -195,9 +196,9 @@ A little later the designer added:
 | | Guards' quarters | 2 | 100 | 6 | a large step: it costs twice as much as the guardhouse and has room for as many again |
 | | Larger quarters | 4 | 150 | 8 | the last of the district |
 
-Small upgrades take 1 or 2 turns, or 3 for the first library and circle, the first of a district 3 to 5, large upgrades
-6, and the last of every branch 8 to 10. A game between equal computer players lasts about 30 turns, and some take 50.
-So everybody sees large upgrades, and the two largest buildings belong to long games.
+Small upgrades take 1 or 2 turns, 3 for the first library and circle, and 4 for healers, the first of a district 3 to 5,
+large upgrades 6, and the last of every branch 8 to 10. A game between equal computer players lasts about 30 turns, and
+some take 50. So everybody sees large upgrades, and the two largest buildings belong to long games.
 [Balance](balance.md#building-takes-time) tells what these numbers change.
 
 **Not built yet**: whatever comes even later in a game, like cities. It will take the longest.
@@ -364,6 +365,7 @@ end. How sieges work, with walls to fight on.
   | | Great circle | 5 | 200 | larger circle | the strongest creature of the culture |
   | | Tamers | 3 | 75 | summoning circle | one level |
   | | Master tamers | 4 | 150 | tamers | one more level |
+  | | Healers | 2 | 75 | mages' tower | they heal armies and [bring heroes back](#healers), for 2 crystal per turn |
 
 - Every guild begins with a main building, and everything else there waits for it: the guildhalls of the warriors and the
   thieves, and the tower of the mages. A guildhall costs 50 gold and takes 3 turns. It brings the hero of the guild and
@@ -420,6 +422,38 @@ that need others from all over the town.
 
 **Open**: what else can be bought in the guilds of the thieves and the mages. How much training and heroes help, and up
 to what level.
+
+## Healers
+
+**Provisional**. The numbers are in `healers` of `content/base/rules.json`, and in the building itself.
+
+- Healers are a building of the mages' guild that needs only the tower: 75 gold, 4 turns, and 2 crystal per turn. That is
+  cheap enough for whoever has just lost a hero and had none until then. They work at any place of a player that has the
+  building, for whoever owns it, whatever people live there.
+- **They heal an army** that stands at their place: 30% of its full health at once, on top of the rest that it gets there
+  when the next turn begins. It costs a tenth of what the wounds are worth that they heal, so nobody pays for health
+  that a squad already has. Every squad can be healed once in a turn.
+- Whoever is healed stays there for the rest of the turn, like a squad with the smiths, and still defends the place.
+  Squads without a wound can march on. Whoever has marched all day comes too late and has to wait for the next turn.
+  Smiths and healers can work for the same army in the same turn.
+- **They bring back a hero** who has [fallen](world.md#lords), with their level, skills and specialization, whenever it
+  was and wherever the hero fell. It costs as much as a new hero of the same kind and 100 gold for every level above the
+  first: 300 gold for a warrior, 500 at level 3, 700 at level 5 and 1,200 at level 10. No follower has to join for it,
+  and it takes no recruit of that turn.
+- Whoever comes back has one point of health and no mana, and stays for the rest of the turn. The healers can do nothing
+  more for them that day. Artifacts belong to whoever has taken them. What the hero wears is their own, so it comes back.
+- Guards heal by themselves and not with the healers.
+- A button beside the one of the smiths opens the window of the healers, on the map and in the town. One answer heals
+  the army for a price, and there is a card for everyone who has fallen, whoever fell last first. After a battle in
+  which a hero has fallen the window says which place can bring them back, or what to build for it. The list at the left
+  leads there as well, while they could heal an army that has lost a fifth of its health, or bring somebody back for the
+  gold that there is. Whoever has lost a hero and has no healers reads there what to build.
+- The computer uses them too, see [The computer player](world.md#the-computer-player), and
+  [Balance](balance.md#healers) has what they change.
+
+**Not built yet**: healers who can do more than the first ones.
+
+**Open**: if heroes come back weaker, or if somebody can fall too often to be brought back.
 
 ## Captured towns
 

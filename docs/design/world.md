@@ -60,9 +60,9 @@
   happens when the army has come to them on the road.
 - **Provisional.** At every other place a plate on the map says for six seconds that the army has arrived, or that the
   place belongs to the player now, and what there is to do: build, recruit, have [smiths](equipment.md#smiths) and
-  [temple](equipment.md#consecration) equip the army, or heal the wounded faster. Nothing happens there by itself, so it
-  also says when nothing is left to do. It goes away with the next order. The list at the left tells which armies have
-  come to a place by themselves at the end of the turn.
+  [temple](equipment.md#consecration) equip the army, have [healers](settlements.md#healers) heal it, or rest where
+  wounds heal faster. Nothing happens there by itself, so it also says when nothing is left to do. It goes away with the
+  next order. The list at the left tells which armies have come to a place by themselves at the end of the turn.
 - **Decided.** An army has no largest size. What limits it is what its squads eat and cost. The slowest of them sets its
   pace.
 - **Decided.** The squads of an army have an order, which the player can change at any time in their turn, for nothing.
@@ -147,7 +147,8 @@
 - If squads march off to attack and do not win, the survivors return to those they left.
 - An army takes every undefended place that it crosses.
 - Squads heal 15% of their full health per turn, the guards of sites too. Living figures recover first, then fallen ones
-  return. A squad that loses its last figure is gone.
+  return. A squad that loses its last figure is gone. [Healers](settlements.md#healers) heal an army at their place on
+  top of that, for gold.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
 - What one side loses in a battle is experience for the other, whoever won. [Everybody who was on the
@@ -276,13 +277,15 @@ ground costs 50 of them, and a diagonal one 71.
 - Whoever is lord learns faster, needs nothing for themselves, and their troops need 15% less. All of that comes with the
   position, so it goes to the next lord too.
 - There are no specializations only for lords.
-- Healers will bring fallen heroes back one day, as heroes and not as lords. Not built yet.
+- [Healers](settlements.md#healers) bring fallen heroes back, as heroes and not as lords.
 
 **Built**
 
 - The game remembers every hero whom a player loses, with their level, skills and equipment, and the turn. That goes for
   those who fall on the field and for those whose beaten army had nowhere to go. Rivals do not learn of it, and whoever is
-  out of the game is forgotten.
+  out of the game is forgotten. Healers can bring every one of them back.
+- Whoever comes back is a hero like any other, also if they were the lord. If there is none, the player can promote them
+  again.
 
 **Provisional**
 
@@ -582,6 +585,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   [sets](equipment.md#sets-from-merchants) of a merchant at the same place, unless smiths would ask much less for them.
   On the same terms a [temple](equipment.md#consecration) consecrates what they carry, after the smiths have done their
   work. The army never comes back only for the temple.
+- It has [healers](settlements.md#healers) heal an army that stands with them and has lost a third of what it is worth to
+  wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
+  same turn. It brings back the fallen hero who adds the most strength to its leading army for the gold, if that strength
+  is worth the price. It builds healers, and the tower that they need, when it has none and a hero of level 3 or more has
+  fallen. Otherwise it only adds them where a tower stands already, with gold to spare: once its largest army has enough
+  squads, and there is enough for the dearest recruit as well.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within ten turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their

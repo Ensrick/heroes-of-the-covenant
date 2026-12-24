@@ -250,6 +250,11 @@ public sealed class CampaignState
             hash.Add(squad.Experience);
             hash.Add(squad.Movement);
             hash.Add(squad.StaysToday ? 1 : 0);
+            if (squad.HealedToday)
+            {
+                hash.Add(nameof(squad.HealedToday));
+            }
+
             hash.Add(squad.Mana);
             hash.Add(squad.Specialization ?? string.Empty);
             hash.Add(squad.Skills.Count);
@@ -308,7 +313,7 @@ public sealed class Player
     /// <summary>Weapons and armour that the player has found in this turn, and who puts them on when it ends. Nobody else knows.</summary>
     public List<NewSet> NewSets { get; init; } = [];
 
-    /// <summary>The champions whom the player has lost in battle, the oldest first, so that somebody can bring them back one day. Nobody else knows.</summary>
+    /// <summary>The champions whom the player has lost in battle, the oldest first, whom healers can bring back. Nobody else knows.</summary>
     public List<FallenHero> Fallen { get; init; } = [];
 
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
@@ -421,10 +426,13 @@ public sealed class Squad
     public int Movement { get; set; }
 
     /// <summary>
-    /// Whether it stays at its place for the rest of the turn because smiths or a temple have worked for it. The others there can
-    /// still do so, although nothing is left of its march.
+    /// Whether it stays at its place for the rest of the turn because smiths, a temple or healers have worked for it. The others there
+    /// can still do so, although nothing is left of its march.
     /// </summary>
     public bool StaysToday { get; set; }
+
+    /// <summary>Whether healers have already worked for it in this turn. They do so only once.</summary>
+    public bool HealedToday { get; set; }
 
     /// <summary>What a caster has left for spells. It returns every turn.</summary>
     public int Mana { get; set; }
@@ -453,6 +461,7 @@ public sealed class Squad
         Experience = Experience,
         Movement = Movement,
         StaysToday = StaysToday,
+        HealedToday = HealedToday,
         Mana = Mana,
         Specialization = Specialization,
         Skills = [.. Skills],

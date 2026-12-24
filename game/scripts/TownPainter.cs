@@ -404,8 +404,9 @@ internal sealed class TownPainter
         {
             Plot plot = plots[number];
 
-            // Nobody practises in the hall of a guild, so it is a house. Beside a tower, whatever needs it looks as if it extended it.
-            DistrictShape look = plot.IsMain && shape is DistrictShape.Barracks or DistrictShape.Range ? DistrictShape.Houses : shape;
+            // Nobody practises in the hall of a guild, so it is a house, and so is the one of the healers: a ring of stones would say that
+            // creatures come. Beside a tower, whatever needs it looks as if it extended it.
+            DistrictShape look = plot.Use == BuildingUse.Healing || (plot.IsMain && shape is DistrictShape.Barracks or DistrictShape.Range) ? DistrictShape.Houses : shape;
             bool extends = plot.Extends || (shape == DistrictShape.Tower && hasMain && !plot.IsMain);
             Vector2 at = Ground.FromView(places[number]);
             if (plot.State != PlotState.Built)
