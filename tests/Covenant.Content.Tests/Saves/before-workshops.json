@@ -1,0 +1,2027 @@
+{
+  "formatVersion": 26,
+  "map": {
+    "formatVersion": 3,
+    "id": "test:field",
+    "name": "Field",
+    "legend": {
+      ".": "base:grass"
+    },
+    "rows": [
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................",
+      "................................"
+    ],
+    "starts": [
+      {
+        "faction": {
+          "id": "base:order",
+          "name": "Order",
+          "color": "e3c35b",
+          "faith": "base:order",
+          "culture": "base:medieval-european",
+          "races": [
+            "base:human",
+            "base:human",
+            "base:human"
+          ]
+        },
+        "x": 4,
+        "y": 4,
+        "squads": [
+          {
+            "unit": "base:captain"
+          },
+          {
+            "unit": "base:light-infantry"
+          },
+          {
+            "unit": "base:archer"
+          },
+          {
+            "unit": "base:heavy-infantry"
+          },
+          {
+            "unit": "base:heavy-cavalry"
+          },
+          {
+            "unit": "base:light-infantry"
+          },
+          {
+            "unit": "base:light-infantry"
+          },
+          {
+            "unit": "base:light-cavalry"
+          },
+          {
+            "unit": "base:armoured-archer"
+          }
+        ]
+      },
+      {
+        "faction": {
+          "id": "base:chaos",
+          "name": "Chaos",
+          "color": "c8503c",
+          "faith": "base:chaos",
+          "culture": "base:norse",
+          "races": [
+            "base:human",
+            "base:human",
+            "base:human"
+          ],
+          "grip": "bothHands"
+        },
+        "x": 24,
+        "y": 4,
+        "squads": [
+          {
+            "unit": "base:warlord"
+          }
+        ]
+      }
+    ],
+    "sites": [
+      {
+        "id": "home",
+        "place": "base:capital",
+        "name": "Home",
+        "x": 4,
+        "y": 4,
+        "loot": 0,
+        "guards": []
+      },
+      {
+        "id": "riverside",
+        "place": "base:town",
+        "name": "Riverside",
+        "x": 4,
+        "y": 8,
+        "loot": 0,
+        "guards": []
+      },
+      {
+        "id": "brook",
+        "place": "base:village",
+        "name": "Brook",
+        "x": 8,
+        "y": 4,
+        "loot": 0,
+        "guards": []
+      },
+      {
+        "id": "away",
+        "place": "base:capital",
+        "name": "Away",
+        "x": 24,
+        "y": 4,
+        "loot": 0,
+        "guards": []
+      },
+      {
+        "id": "den",
+        "place": "base:bandit-camp",
+        "name": "Den",
+        "x": 4,
+        "y": 6,
+        "loot": 0,
+        "guards": [
+          {
+            "unit": "base:bandit"
+          }
+        ]
+      }
+    ],
+    "events": []
+  },
+  "state": {
+    "seed": 8,
+    "edition": 1,
+    "players": [
+      {
+        "faction": {
+          "id": "base:order",
+          "name": "Order",
+          "color": "e3c35b",
+          "faith": "base:order",
+          "culture": "base:medieval-european",
+          "races": [
+            "base:human",
+            "base:human",
+            "base:human"
+          ]
+        },
+        "isHuman": true,
+        "lord": 2,
+        "hasLostLord": false,
+        "knowledge": {
+          "seen": "DAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwACwAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAALAAsADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAALAAsACwALAAsADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwACwALAAsACwALAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAALAAsACwALAAsAAQABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAAQABAAAAAAAAAAEAAQAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAABAAEAAQAAAAAAAAABAAEAAQAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAAAAAAAAAAAAAAAAAAAAAAAAADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAAQABAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAABAAEAAQABAAEAAAAAAAAAAQABAAEAAQABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAEAAQABAAAAAAAAAAEAAQABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAsACwALAAsACwABAAEADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAsACwALAAsACwAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAALAAsACwALAAsADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAsACwAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAsADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAA=",
+          "sites": [
+            {
+              "turn": 1,
+              "site": {
+                "id": "home",
+                "place": "base:capital",
+                "name": "Home",
+                "position": {
+                  "x": 4,
+                  "y": 4
+                },
+                "people": {
+                  "id": "base:order",
+                  "name": "Order",
+                  "color": "e3c35b",
+                  "faith": "base:order",
+                  "culture": "base:medieval-european",
+                  "races": [
+                    "base:human",
+                    "base:human",
+                    "base:human"
+                  ]
+                },
+                "houses": "gabled",
+                "owner": 0,
+                "loot": 0,
+                "recruited": 0,
+                "followers": 0,
+                "settled": 0,
+                "keepsEveryone": false,
+                "work": [],
+                "emptyUntil": null,
+                "buildings": [
+                  "base:warriors-hall",
+                  "base:thieves-hall",
+                  "base:barracks",
+                  "base:range"
+                ],
+                "underWay": [],
+                "guards": [
+                  {
+                    "id": 13,
+                    "unit": "base:light-infantry",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 700,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150
+                    ]
+                  },
+                  {
+                    "id": 14,
+                    "unit": "base:light-infantry",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 700,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150
+                    ]
+                  },
+                  {
+                    "id": 15,
+                    "unit": "base:archer",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 650,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1200,
+                      1200,
+                      1200,
+                      1200,
+                      1200
+                    ]
+                  },
+                  {
+                    "id": 16,
+                    "unit": "base:archer",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 650,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1200,
+                      1200,
+                      1200,
+                      1200,
+                      1200
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "turn": 1,
+              "site": {
+                "id": "riverside",
+                "place": "base:town",
+                "name": "Riverside",
+                "position": {
+                  "x": 4,
+                  "y": 8
+                },
+                "people": {
+                  "id": "base:order",
+                  "name": "Order",
+                  "color": "e3c35b",
+                  "faith": "base:order",
+                  "culture": "base:medieval-european",
+                  "races": [
+                    "base:human",
+                    "base:human",
+                    "base:human"
+                  ]
+                },
+                "houses": "gabled",
+                "owner": -1,
+                "loot": 0,
+                "recruited": 0,
+                "followers": 0,
+                "settled": 0,
+                "keepsEveryone": false,
+                "work": [],
+                "emptyUntil": null,
+                "buildings": [
+                  "base:warriors-hall",
+                  "base:thieves-hall",
+                  "base:barracks",
+                  "base:range"
+                ],
+                "underWay": [],
+                "guards": []
+              }
+            },
+            {
+              "turn": 1,
+              "site": {
+                "id": "brook",
+                "place": "base:village",
+                "name": "Brook",
+                "position": {
+                  "x": 8,
+                  "y": 4
+                },
+                "people": null,
+                "houses": "gabled",
+                "owner": -1,
+                "loot": 0,
+                "recruited": 0,
+                "followers": 0,
+                "settled": 0,
+                "keepsEveryone": false,
+                "work": [],
+                "emptyUntil": null,
+                "buildings": [],
+                "underWay": [],
+                "guards": []
+              }
+            },
+            {
+              "turn": 12,
+              "site": {
+                "id": "away",
+                "place": "base:capital",
+                "name": "Away",
+                "position": {
+                  "x": 24,
+                  "y": 4
+                },
+                "people": {
+                  "id": "base:chaos",
+                  "name": "Chaos",
+                  "color": "c8503c",
+                  "faith": "base:chaos",
+                  "culture": "base:norse",
+                  "races": [
+                    "base:human",
+                    "base:human",
+                    "base:human"
+                  ],
+                  "grip": "bothHands"
+                },
+                "houses": "longhouse",
+                "owner": 1,
+                "loot": 0,
+                "recruited": 0,
+                "followers": 0,
+                "settled": 0,
+                "keepsEveryone": false,
+                "work": [],
+                "emptyUntil": null,
+                "buildings": [
+                  "base:warriors-hall",
+                  "base:thieves-hall",
+                  "base:barracks",
+                  "base:range",
+                  "base:smithy",
+                  "base:weaponsmiths"
+                ],
+                "underWay": [],
+                "guards": [
+                  {
+                    "id": 17,
+                    "unit": "base:light-infantry",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 700,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150
+                    ]
+                  },
+                  {
+                    "id": 18,
+                    "unit": "base:light-infantry",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 700,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150
+                    ]
+                  },
+                  {
+                    "id": 19,
+                    "unit": "base:archer",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 650,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1200,
+                      1200,
+                      1200,
+                      1200,
+                      1200
+                    ]
+                  },
+                  {
+                    "id": 20,
+                    "unit": "base:archer",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 650,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1200,
+                      1200,
+                      1200,
+                      1200,
+                      1200
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "turn": 12,
+              "site": {
+                "id": "den",
+                "place": "base:bandit-camp",
+                "name": "Den",
+                "position": {
+                  "x": 4,
+                  "y": 6
+                },
+                "people": null,
+                "houses": "gabled",
+                "owner": -1,
+                "loot": 0,
+                "recruited": 0,
+                "followers": 0,
+                "settled": 0,
+                "keepsEveryone": false,
+                "work": [],
+                "emptyUntil": null,
+                "buildings": [],
+                "underWay": [],
+                "guards": [
+                  {
+                    "id": 21,
+                    "unit": "base:bandit",
+                    "faith": null,
+                    "level": 2,
+                    "experience": 150,
+                    "movement": 600,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1980,
+                      1980,
+                      1980,
+                      1980,
+                      1980
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "armies": []
+        },
+        "income": 10000,
+        "rivalOdds": null,
+        "gold": 2081,
+        "isDefeated": false,
+        "fameLeftOver": 2,
+        "directsFollowers": false,
+        "goal": {
+          "site": "riverside",
+          "building": "base:weaponsmiths"
+        },
+        "tradeDeal": 0,
+        "newSets": [
+          {
+            "squad": 6,
+            "set": {
+              "craft": 1,
+              "weapon": "axe",
+              "grip": "bothHands"
+            }
+          }
+        ],
+        "fallen": [],
+        "journal": [],
+        "chronicle": {
+          "since": 1,
+          "entries": [
+            {
+              "turn": 1,
+              "kind": "townTaken",
+              "places": [
+                {
+                  "position": {
+                    "x": 4,
+                    "y": 8
+                  },
+                  "name": "Riverside"
+                }
+              ]
+            },
+            {
+              "turn": 1,
+              "kind": "placesTaken",
+              "places": [
+                {
+                  "position": {
+                    "x": 8,
+                    "y": 4
+                  },
+                  "name": "Brook"
+                }
+              ]
+            },
+            {
+              "turn": 12,
+              "kind": "battle",
+              "places": [
+                {
+                  "position": {
+                    "x": 4,
+                    "y": 6
+                  },
+                  "name": "Den"
+                }
+              ],
+              "battle": {
+                "isAttack": true,
+                "isWon": true,
+                "ours": {
+                  "strength": 1519,
+                  "squads": 6,
+                  "figures": 23,
+                  "lost": 1
+                },
+                "theirs": {
+                  "strength": 143,
+                  "squads": 1,
+                  "figures": 5,
+                  "lost": 5
+                }
+              }
+            },
+            {
+              "turn": 12,
+              "kind": "setFound",
+              "places": [
+                {
+                  "position": {
+                    "x": 4,
+                    "y": 6
+                  },
+                  "name": "Den"
+                }
+              ],
+              "craft": 1
+            }
+          ],
+          "battlesWon": 1,
+          "battlesLost": 0,
+          "mostPlaces": 3,
+          "strongestArmy": {
+            "strength": 1914,
+            "squads": 9,
+            "figures": 39
+          }
+        }
+      },
+      {
+        "faction": {
+          "id": "base:chaos",
+          "name": "Chaos",
+          "color": "c8503c",
+          "faith": "base:chaos",
+          "culture": "base:norse",
+          "races": [
+            "base:human",
+            "base:human",
+            "base:human"
+          ],
+          "grip": "bothHands"
+        },
+        "isHuman": false,
+        "lord": 12,
+        "hasLostLord": false,
+        "knowledge": {
+          "seen": "DAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAEADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAAQAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAABAAEAAQAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAAQABAAEADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAABAAEAAAABAAEADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAAQABAAAAAQABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAABAAEAAAAAAAAAAQABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAEAAQABAAAAAAAAAAEAAQABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAEAAQABAAEAAQAAAAAAAAABAAEAAQABAAEADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAEAAQAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAEADAAMAAwADAAMAAwADAAMAAwAAQABAAEAAQABAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAQABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAABAAEAAQABAAEAAAAAAAAAAQABAAEAAQABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAEAAQABAAAAAAAAAAEAAQABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAEAAQAAAAAAAAABAAEADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAEAAQAAAAEAAQAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAABAAEAAAABAAEADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAABAAEAAQAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAAQABAAEADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwAAQAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAEADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAABAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAAMAAwADAA=",
+          "sites": [
+            {
+              "turn": 12,
+              "site": {
+                "id": "home",
+                "place": "base:capital",
+                "name": "Home",
+                "position": {
+                  "x": 4,
+                  "y": 4
+                },
+                "people": {
+                  "id": "base:order",
+                  "name": "Order",
+                  "color": "e3c35b",
+                  "faith": "base:order",
+                  "culture": "base:medieval-european",
+                  "races": [
+                    "base:human",
+                    "base:human",
+                    "base:human"
+                  ]
+                },
+                "houses": "gabled",
+                "owner": 0,
+                "loot": 0,
+                "recruited": 0,
+                "followers": 0,
+                "settled": 0,
+                "keepsEveryone": false,
+                "work": [],
+                "emptyUntil": null,
+                "buildings": [
+                  "base:warriors-hall",
+                  "base:thieves-hall",
+                  "base:barracks",
+                  "base:range",
+                  "base:smithy",
+                  "base:town-temple",
+                  "base:weaponsmiths"
+                ],
+                "underWay": [],
+                "guards": [
+                  {
+                    "id": 13,
+                    "unit": "base:light-infantry",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 700,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150
+                    ]
+                  },
+                  {
+                    "id": 14,
+                    "unit": "base:light-infantry",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 700,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150
+                    ]
+                  },
+                  {
+                    "id": 15,
+                    "unit": "base:archer",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 650,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1200,
+                      1200,
+                      1200,
+                      1200,
+                      1200
+                    ]
+                  },
+                  {
+                    "id": 16,
+                    "unit": "base:archer",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 650,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1200,
+                      1200,
+                      1200,
+                      1200,
+                      1200
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "turn": 12,
+              "site": {
+                "id": "riverside",
+                "place": "base:town",
+                "name": "Riverside",
+                "position": {
+                  "x": 4,
+                  "y": 8
+                },
+                "people": {
+                  "id": "base:order",
+                  "name": "Order",
+                  "color": "e3c35b",
+                  "faith": "base:order",
+                  "culture": "base:medieval-european",
+                  "races": [
+                    "base:human",
+                    "base:human",
+                    "base:human"
+                  ]
+                },
+                "houses": "gabled",
+                "owner": 0,
+                "loot": 0,
+                "recruited": 0,
+                "followers": 0,
+                "settled": 0,
+                "keepsEveryone": false,
+                "work": [],
+                "emptyUntil": null,
+                "buildings": [
+                  "base:warriors-hall",
+                  "base:thieves-hall",
+                  "base:barracks",
+                  "base:range"
+                ],
+                "underWay": [],
+                "guards": [
+                  {
+                    "id": 31,
+                    "unit": "base:light-infantry",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 700,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150
+                    ]
+                  },
+                  {
+                    "id": 32,
+                    "unit": "base:archer",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 650,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1200,
+                      1200,
+                      1200,
+                      1200,
+                      1200
+                    ]
+                  },
+                  {
+                    "id": 33,
+                    "unit": "base:light-infantry",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 700,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "turn": 12,
+              "site": {
+                "id": "brook",
+                "place": "base:village",
+                "name": "Brook",
+                "position": {
+                  "x": 8,
+                  "y": 4
+                },
+                "people": null,
+                "houses": "gabled",
+                "owner": 0,
+                "loot": 0,
+                "recruited": 0,
+                "followers": 0,
+                "settled": 0,
+                "keepsEveryone": false,
+                "work": [],
+                "emptyUntil": null,
+                "buildings": [
+                  "base:smithy"
+                ],
+                "underWay": [],
+                "guards": [
+                  {
+                    "id": 34,
+                    "unit": "base:light-infantry",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 700,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150
+                    ]
+                  },
+                  {
+                    "id": 35,
+                    "unit": "base:archer",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 650,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1200,
+                      1200,
+                      1200,
+                      1200,
+                      1200
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "turn": 1,
+              "site": {
+                "id": "away",
+                "place": "base:capital",
+                "name": "Away",
+                "position": {
+                  "x": 24,
+                  "y": 4
+                },
+                "people": {
+                  "id": "base:chaos",
+                  "name": "Chaos",
+                  "color": "c8503c",
+                  "faith": "base:chaos",
+                  "culture": "base:norse",
+                  "races": [
+                    "base:human",
+                    "base:human",
+                    "base:human"
+                  ],
+                  "grip": "bothHands"
+                },
+                "houses": "longhouse",
+                "owner": 1,
+                "loot": 0,
+                "recruited": 0,
+                "followers": 0,
+                "settled": 0,
+                "keepsEveryone": false,
+                "work": [],
+                "emptyUntil": null,
+                "buildings": [
+                  "base:warriors-hall",
+                  "base:thieves-hall",
+                  "base:barracks",
+                  "base:range"
+                ],
+                "underWay": [],
+                "guards": [
+                  {
+                    "id": 17,
+                    "unit": "base:light-infantry",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 700,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150
+                    ]
+                  },
+                  {
+                    "id": 18,
+                    "unit": "base:light-infantry",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 700,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150,
+                      1150
+                    ]
+                  },
+                  {
+                    "id": 19,
+                    "unit": "base:archer",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 650,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1200,
+                      1200,
+                      1200,
+                      1200,
+                      1200
+                    ]
+                  },
+                  {
+                    "id": 20,
+                    "unit": "base:archer",
+                    "faith": null,
+                    "level": 1,
+                    "experience": 0,
+                    "movement": 650,
+                    "staysToday": false,
+                    "mana": 0,
+                    "specialization": null,
+                    "skills": [],
+                    "kit": null,
+                    "figureHealth": [
+                      1200,
+                      1200,
+                      1200,
+                      1200,
+                      1200
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "turn": 12,
+              "site": {
+                "id": "den",
+                "place": "base:bandit-camp",
+                "name": "Den",
+                "position": {
+                  "x": 4,
+                  "y": 6
+                },
+                "people": null,
+                "houses": "gabled",
+                "owner": 0,
+                "loot": 0,
+                "recruited": 0,
+                "followers": 0,
+                "settled": 0,
+                "keepsEveryone": false,
+                "work": [],
+                "emptyUntil": 2147483647,
+                "buildings": [],
+                "underWay": [],
+                "guards": []
+              }
+            }
+          ],
+          "armies": [
+            {
+              "id": 1,
+              "owner": 0,
+              "position": {
+                "x": 4,
+                "y": 6
+              },
+              "hasFled": false,
+              "squads": [
+                {
+                  "id": 2,
+                  "unit": "base:captain",
+                  "faith": null,
+                  "level": 1,
+                  "experience": 40,
+                  "movement": 700,
+                  "staysToday": false,
+                  "mana": 120,
+                  "specialization": "base:archery",
+                  "skills": [],
+                  "kit": null,
+                  "figureHealth": [
+                    9120
+                  ]
+                },
+                {
+                  "id": 3,
+                  "unit": "base:light-infantry",
+                  "faith": null,
+                  "level": 1,
+                  "experience": 32,
+                  "movement": 600,
+                  "staysToday": false,
+                  "mana": 0,
+                  "specialization": null,
+                  "skills": [],
+                  "kit": {
+                    "craft": 1,
+                    "weapon": "axe",
+                    "grip": "shield",
+                    "blessing": 1
+                  },
+                  "figureHealth": [
+                    789,
+                    1150,
+                    1150,
+                    1150,
+                    1150
+                  ]
+                },
+                {
+                  "id": 4,
+                  "unit": "base:archer",
+                  "faith": null,
+                  "level": 1,
+                  "experience": 32,
+                  "movement": 550,
+                  "staysToday": false,
+                  "mana": 0,
+                  "specialization": null,
+                  "skills": [],
+                  "kit": {
+                    "craft": 2
+                  },
+                  "figureHealth": [
+                    1200,
+                    1200,
+                    1200,
+                    1200,
+                    1200
+                  ]
+                },
+                {
+                  "id": 5,
+                  "unit": "base:heavy-infantry",
+                  "faith": null,
+                  "level": 1,
+                  "experience": 32,
+                  "movement": 450,
+                  "staysToday": false,
+                  "mana": 0,
+                  "specialization": null,
+                  "skills": [],
+                  "kit": {
+                    "craft": 2,
+                    "weapon": "sword",
+                    "grip": "bothHands"
+                  },
+                  "figureHealth": [
+                    4050,
+                    4050,
+                    4050,
+                    4050
+                  ]
+                },
+                {
+                  "id": 6,
+                  "unit": "base:heavy-cavalry",
+                  "faith": null,
+                  "level": 1,
+                  "experience": 0,
+                  "movement": 750,
+                  "staysToday": false,
+                  "mana": 0,
+                  "specialization": null,
+                  "skills": [],
+                  "kit": {
+                    "craft": 0,
+                    "blessing": 1
+                  },
+                  "figureHealth": [
+                    4950,
+                    4950,
+                    4950
+                  ]
+                },
+                {
+                  "id": 10,
+                  "unit": "base:armoured-archer",
+                  "faith": null,
+                  "level": 1,
+                  "experience": 0,
+                  "movement": 500,
+                  "staysToday": false,
+                  "mana": 0,
+                  "specialization": null,
+                  "skills": [],
+                  "kit": null,
+                  "figureHealth": [
+                    3000,
+                    3000,
+                    3000,
+                    3000
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "income": 10000,
+        "rivalOdds": null,
+        "gold": 2387,
+        "isDefeated": false,
+        "fameLeftOver": 0,
+        "directsFollowers": false,
+        "goal": null,
+        "tradeDeal": 0,
+        "newSets": [],
+        "fallen": [],
+        "journal": [],
+        "chronicle": {
+          "since": 0,
+          "entries": [],
+          "battlesWon": 0,
+          "battlesLost": 0,
+          "mostPlaces": 0,
+          "strongestArmy": null
+        }
+      }
+    ],
+    "starts": [
+      {
+        "x": 4,
+        "y": 4
+      },
+      {
+        "x": 24,
+        "y": 4
+      }
+    ],
+    "armies": [
+      {
+        "id": 1,
+        "owner": 0,
+        "position": {
+          "x": 4,
+          "y": 6
+        },
+        "hasFled": false,
+        "squads": [
+          {
+            "id": 2,
+            "unit": "base:captain",
+            "faith": null,
+            "level": 1,
+            "experience": 40,
+            "movement": 700,
+            "staysToday": false,
+            "mana": 120,
+            "specialization": "base:archery",
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              9120
+            ]
+          },
+          {
+            "id": 3,
+            "unit": "base:light-infantry",
+            "faith": null,
+            "level": 1,
+            "experience": 32,
+            "movement": 600,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": {
+              "craft": 1,
+              "weapon": "axe",
+              "grip": "shield",
+              "blessing": 1
+            },
+            "figureHealth": [
+              789,
+              1150,
+              1150,
+              1150,
+              1150
+            ]
+          },
+          {
+            "id": 4,
+            "unit": "base:archer",
+            "faith": null,
+            "level": 1,
+            "experience": 32,
+            "movement": 550,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": {
+              "craft": 2
+            },
+            "figureHealth": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          {
+            "id": 5,
+            "unit": "base:heavy-infantry",
+            "faith": null,
+            "level": 1,
+            "experience": 32,
+            "movement": 450,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": {
+              "craft": 2,
+              "weapon": "sword",
+              "grip": "bothHands"
+            },
+            "figureHealth": [
+              4050,
+              4050,
+              4050,
+              4050
+            ]
+          },
+          {
+            "id": 6,
+            "unit": "base:heavy-cavalry",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 750,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": {
+              "craft": 0,
+              "blessing": 1
+            },
+            "figureHealth": [
+              4950,
+              4950,
+              4950
+            ]
+          },
+          {
+            "id": 10,
+            "unit": "base:armoured-archer",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 500,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              3000,
+              3000,
+              3000,
+              3000
+            ]
+          }
+        ]
+      },
+      {
+        "id": 11,
+        "owner": 1,
+        "position": {
+          "x": 24,
+          "y": 4
+        },
+        "hasFled": false,
+        "squads": [
+          {
+            "id": 12,
+            "unit": "base:warlord",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 800,
+            "staysToday": false,
+            "mana": 120,
+            "specialization": "base:archery",
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              9360
+            ]
+          }
+        ]
+      },
+      {
+        "id": 28,
+        "owner": 0,
+        "position": {
+          "x": 4,
+          "y": 8
+        },
+        "hasFled": false,
+        "squads": [
+          {
+            "id": 7,
+            "unit": "base:light-infantry",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 700,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1150,
+              1150,
+              1150,
+              1150,
+              1150,
+              1150
+            ]
+          }
+        ]
+      },
+      {
+        "id": 29,
+        "owner": 0,
+        "position": {
+          "x": 8,
+          "y": 4
+        },
+        "hasFled": false,
+        "squads": [
+          {
+            "id": 8,
+            "unit": "base:light-infantry",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 700,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1150,
+              1150,
+              1150,
+              1150,
+              1150,
+              1150
+            ]
+          }
+        ]
+      },
+      {
+        "id": 30,
+        "owner": 0,
+        "position": {
+          "x": 12,
+          "y": 4
+        },
+        "hasFled": false,
+        "squads": [
+          {
+            "id": 9,
+            "unit": "base:light-cavalry",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 1000,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              2775,
+              2775,
+              2775,
+              2775
+            ]
+          }
+        ]
+      }
+    ],
+    "sites": [
+      {
+        "id": "home",
+        "place": "base:capital",
+        "name": "Home",
+        "position": {
+          "x": 4,
+          "y": 4
+        },
+        "people": {
+          "id": "base:order",
+          "name": "Order",
+          "color": "e3c35b",
+          "faith": "base:order",
+          "culture": "base:medieval-european",
+          "races": [
+            "base:human",
+            "base:human",
+            "base:human"
+          ]
+        },
+        "houses": "gabled",
+        "owner": 0,
+        "loot": 0,
+        "recruited": 0,
+        "followers": 21,
+        "settled": 0,
+        "keepsEveryone": false,
+        "work": [],
+        "emptyUntil": null,
+        "buildings": [
+          "base:warriors-hall",
+          "base:thieves-hall",
+          "base:barracks",
+          "base:range",
+          "base:smithy",
+          "base:town-temple",
+          "base:weaponsmiths"
+        ],
+        "underWay": [
+          {
+            "building": "base:armourers",
+            "begun": 10,
+            "stands": 18,
+            "paid": 150
+          }
+        ],
+        "guards": [
+          {
+            "id": 13,
+            "unit": "base:light-infantry",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 700,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1150,
+              1150,
+              1150,
+              1150,
+              1150,
+              1150
+            ]
+          },
+          {
+            "id": 14,
+            "unit": "base:light-infantry",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 700,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1150,
+              1150,
+              1150,
+              1150,
+              1150,
+              1150
+            ]
+          },
+          {
+            "id": 15,
+            "unit": "base:archer",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 650,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          {
+            "id": 16,
+            "unit": "base:archer",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 650,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          }
+        ]
+      },
+      {
+        "id": "riverside",
+        "place": "base:town",
+        "name": "Riverside",
+        "position": {
+          "x": 4,
+          "y": 8
+        },
+        "people": {
+          "id": "base:order",
+          "name": "Order",
+          "color": "e3c35b",
+          "faith": "base:order",
+          "culture": "base:medieval-european",
+          "races": [
+            "base:human",
+            "base:human",
+            "base:human"
+          ]
+        },
+        "houses": "gabled",
+        "owner": 0,
+        "loot": 0,
+        "recruited": 0,
+        "followers": 0,
+        "settled": 0,
+        "keepsEveryone": false,
+        "work": [],
+        "emptyUntil": null,
+        "buildings": [
+          "base:warriors-hall",
+          "base:thieves-hall",
+          "base:barracks",
+          "base:range"
+        ],
+        "underWay": [
+          {
+            "building": "base:smithy",
+            "begun": 11,
+            "stands": 14,
+            "paid": 75
+          }
+        ],
+        "guards": [
+          {
+            "id": 31,
+            "unit": "base:light-infantry",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 700,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1150,
+              1150,
+              1150,
+              1150,
+              1150,
+              1150
+            ]
+          },
+          {
+            "id": 32,
+            "unit": "base:archer",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 650,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          {
+            "id": 33,
+            "unit": "base:light-infantry",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 700,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1150,
+              1150,
+              1150,
+              1150,
+              1150,
+              1150
+            ]
+          }
+        ]
+      },
+      {
+        "id": "brook",
+        "place": "base:village",
+        "name": "Brook",
+        "position": {
+          "x": 8,
+          "y": 4
+        },
+        "people": null,
+        "houses": "gabled",
+        "owner": 0,
+        "loot": 0,
+        "recruited": 0,
+        "followers": 11,
+        "settled": 0,
+        "keepsEveryone": false,
+        "work": [],
+        "emptyUntil": null,
+        "buildings": [
+          "base:smithy"
+        ],
+        "underWay": [],
+        "guards": [
+          {
+            "id": 34,
+            "unit": "base:light-infantry",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 700,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1150,
+              1150,
+              1150,
+              1150,
+              1150,
+              1150
+            ]
+          },
+          {
+            "id": 35,
+            "unit": "base:archer",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 650,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          }
+        ]
+      },
+      {
+        "id": "away",
+        "place": "base:capital",
+        "name": "Away",
+        "position": {
+          "x": 24,
+          "y": 4
+        },
+        "people": {
+          "id": "base:chaos",
+          "name": "Chaos",
+          "color": "c8503c",
+          "faith": "base:chaos",
+          "culture": "base:norse",
+          "races": [
+            "base:human",
+            "base:human",
+            "base:human"
+          ],
+          "grip": "bothHands"
+        },
+        "houses": "longhouse",
+        "owner": 1,
+        "loot": 0,
+        "recruited": 0,
+        "followers": 6,
+        "settled": 0,
+        "keepsEveryone": false,
+        "work": [],
+        "emptyUntil": null,
+        "buildings": [
+          "base:warriors-hall",
+          "base:thieves-hall",
+          "base:barracks",
+          "base:range",
+          "base:smithy",
+          "base:weaponsmiths"
+        ],
+        "underWay": [],
+        "guards": [
+          {
+            "id": 17,
+            "unit": "base:light-infantry",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 700,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1150,
+              1150,
+              1150,
+              1150,
+              1150,
+              1150
+            ]
+          },
+          {
+            "id": 18,
+            "unit": "base:light-infantry",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 700,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1150,
+              1150,
+              1150,
+              1150,
+              1150,
+              1150
+            ]
+          },
+          {
+            "id": 19,
+            "unit": "base:archer",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 650,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          },
+          {
+            "id": 20,
+            "unit": "base:archer",
+            "faith": null,
+            "level": 1,
+            "experience": 0,
+            "movement": 650,
+            "staysToday": false,
+            "mana": 0,
+            "specialization": null,
+            "skills": [],
+            "kit": null,
+            "figureHealth": [
+              1200,
+              1200,
+              1200,
+              1200,
+              1200
+            ]
+          }
+        ]
+      },
+      {
+        "id": "den",
+        "place": "base:bandit-camp",
+        "name": "Den",
+        "position": {
+          "x": 4,
+          "y": 6
+        },
+        "people": null,
+        "houses": "gabled",
+        "owner": 0,
+        "loot": 0,
+        "recruited": 0,
+        "followers": 0,
+        "settled": 0,
+        "keepsEveryone": false,
+        "work": [],
+        "emptyUntil": 25,
+        "buildings": [],
+        "underWay": [],
+        "guards": []
+      }
+    ],
+    "artifacts": [],
+    "journeys": [],
+    "travellers": [],
+    "events": [],
+    "turn": 12,
+    "activePlayer": 0,
+    "nextId": 36,
+    "battleCount": 1,
+    "pending": null,
+    "winner": null
+  }
+}

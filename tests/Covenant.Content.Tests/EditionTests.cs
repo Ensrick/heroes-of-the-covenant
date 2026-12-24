@@ -196,6 +196,55 @@ public sealed class EditionTests : IDisposable
         Assert.Contains(campaign.RecruitableTroops(state.Sites[1]), unit => unit.Building == Range);
     }
 
+    /// <summary>
+    /// A game that the last version without workshops has written on turn 12, after orders of its own: a capital with two smiths where
+    /// the third is under way, a town where the first one is, a village with one, and the capital of a rival with two, which riders
+    /// have just seen. Some of the army are better armed, some have consecrated weapons, and one set out of a camp is not worn yet.
+    /// </summary>
+    [Fact]
+    public void A_file_of_the_last_version_without_workshops_can_still_be_played()
+    {
+        string old = Path.Combine(Folders.OldSaves, "before-workshops.json");
+        Assert.Contains("\"edition\": 1", File.ReadAllText(old), StringComparison.Ordinal);
+        (MapFile map, Campaign campaign) = SaveFile.Load(old, Content);
+        CampaignState state = campaign.State;
+        (Site home, Site riverside, Site brook, Site away) = (SiteOf("home"), SiteOf("riverside"), SiteOf("brook"), SiteOf("away"));
+        Assert.Equal((12, 2081, CampaignState.NewestEdition), (state.Turn, state.Players[0].Gold, state.Edition));
+        Assert.Equal("warriors-hall thieves-hall barracks range smithy warriors-hall-2 weaponsmith armourer town-temple weaponsmiths weaponsmith-2 armourer-2 warriors-hall-3", Standing(home));
+        Assert.Equal([(GreatForge, 18, 150), ("base:weaponsmith-3", 18, 0), ("base:armourer-3", 18, 0)], home.UnderWay.Select(work => (work.Building, work.Stands, work.Paid)));
+        Assert.Equal("warriors-hall thieves-hall barracks range warriors-hall-2", Standing(riverside));
+        Assert.Equal([(Smithy, 14, 75), ("base:weaponsmith", 14, 0), ("base:armourer", 14, 0)], riverside.UnderWay.Select(work => (work.Building, work.Stands, work.Paid)));
+        Assert.Equal("smithy", Standing(brook));
+        Assert.Equal("warriors-hall thieves-hall barracks range smithy warriors-hall-2 weaponsmith armourer weaponsmiths weaponsmith-2 armourer-2", Standing(away));
+        Assert.Equal(away.Buildings, state.Players[0].Knowledge.Sites.Single(seen => seen.Site.Id == away.Id).Site.Buildings);
+        Assert.Equal(new BuildingGoal(riverside.Id, Forges), state.Players[0].Goal);
+        Assert.Equal(["home True", "riverside True"], campaign.CaughtUp.Where(moved => moved is { Owner: 0, IsUnderWay: true }).Select(moved => $"{moved.Site} {moved.IsUnderWay}").Distinct());
+
+        // One number has become one for each kind, and says the same.
+        Assert.Equal([new Kit(1, WeaponShape.Axe, Grip.Shield, 1), new Kit(2), new Kit(2, WeaponShape.Sword, Grip.BothHands), new Kit(0, Blessing: 1)], ((int[])[3, 4, 5, 6]).Select(id => campaign.FindSquad(id)!.Kit));
+        Assert.Equal(new NewSet(6, new Kit(1, WeaponShape.Axe, Grip.BothHands)), Assert.Single(state.Players[0].NewSets));
+
+        // It goes on for some turns, is written and opened again, and goes on in the same way.
+        CampaignTests.PlayRound(campaign);
+        Kit riders = campaign.FindSquad(6)!.Kit!;
+        Assert.Equal((1, 1, 1), (riders.StepsOf(GearKind.Weapon), riders.StepsOf(GearKind.Armour), riders.Blessing));
+        string file = Path.Combine(_folder, "again.json");
+        SaveFile.Write(file, map, state);
+        Campaign again = Open(file);
+        for (int turn = 0; turn < 6; turn++)
+        {
+            Assert.Equal(state.Hash(), again.State.Hash());
+            CampaignTests.PlayRound(campaign);
+            CampaignTests.PlayRound(again);
+        }
+
+        Assert.Equal((3, 3, 1, 1), (campaign.CraftAt(home, GearKind.Weapon), campaign.CraftAt(home, GearKind.Armour), campaign.CraftAt(riverside, GearKind.Weapon), campaign.CraftAt(riverside, GearKind.Armour)));
+
+        Site SiteOf(string id) => state.Sites.Single(site => site.Id == id);
+
+        static string Standing(Site site) => string.Join(' ', site.Buildings.Select(building => building["base:".Length..]));
+    }
+
     /// <summary>What is under way and has to stand for something else is there at once, and nobody aims at it any more.</summary>
     [Fact]
     public void What_has_to_stand_first_is_no_longer_under_way()
