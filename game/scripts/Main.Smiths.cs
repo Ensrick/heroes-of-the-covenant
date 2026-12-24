@@ -265,7 +265,7 @@ public partial class Main
 
         // Whatever is under way for one of them comes first, because the view plans nothing for that a second time.
         return view.BuildingsFor(town).FirstOrDefault(building => IsWorkshop(building) && view.Content.NeededFor(building, town.Buildings).Any(step => IsUnderWay(town, step)))
-            ?? view.WorkshopPlansFor(town, squads).FirstOrDefault()?.Building
+            ?? (view.WorkshopPlansFor(town, squads) is [{ } plan, ..] ? plan.Building : null)
             ?? view.BuildingsFor(town).Where(IsWorkshop).MinBy(building => (building.Tier, building.Price));
     }
 
