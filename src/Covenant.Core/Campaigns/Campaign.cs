@@ -950,13 +950,36 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         int ShareOf(int whole) => FixedMath.MulDiv(whole, hunger.Missing, hunger.Needed);
     }
 
+    /// <summary>
+    /// Makes squads as large as their types are now. A pack can have made some smaller since a game was saved. The healthiest
+    /// figures stay, and what the others had heals them, so nobody is hurt by it.
+    /// </summary>
+    public void FitSquads()
+    {
+        IEnumerable<Army> armies = State.Armies.Concat(State.Players.SelectMany(player => player.Knowledge.Armies));
+        IEnumerable<Site> sites = State.Sites.Concat(State.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site));
+        IEnumerable<Squad> squads = armies.SelectMany(army => army.Squads).Concat(sites.SelectMany(site => site.Guards)).Concat(State.Travellers.SelectMany(traveller => traveller.Squads));
+        foreach (Squad squad in squads.Where(squad => squad.FigureHealth.Count > Content.Units[squad.Unit].Figures))
+        {
+            UnitDef unit = Content.Units[squad.Unit];
+            int[] health = [.. squad.FigureHealth.OrderDescending()];
+            squad.FigureHealth.Clear();
+            squad.FigureHealth.AddRange(health.Take(unit.Figures));
+            Heal(squad, unit, Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level), health.Skip(unit.Figures).Sum());
+        }
+    }
+
     /// <summary>Living figures recover first. What is left over brings fallen ones back, so a surviving squad regrows.</summary>
     /// <param name="share">Part of the squad's full health, in basis points.</param>
     private void Heal(Squad squad, int share)
     {
         UnitDef unit = Content.Units[squad.Unit];
         int full = Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level);
-        int healing = FixedMath.ApplyBasisPoints(full * unit.Figures, share);
+        Heal(squad, unit, full, FixedMath.ApplyBasisPoints(full * unit.Figures, share));
+    }
+
+    private static void Heal(Squad squad, UnitDef unit, int full, int healing)
+    {
         for (int figure = 0; figure < squad.FigureHealth.Count; figure++)
         {
             int given = Math.Min(healing, full - squad.FigureHealth[figure]);
