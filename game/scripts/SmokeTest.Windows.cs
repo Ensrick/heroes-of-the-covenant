@@ -198,6 +198,10 @@ internal sealed partial class SmokeTest
     {
         Check(main.TurnList.Rows.Any(row => row.Text == text), $"the list has a line \"{text}\", not only \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\", and the top line says \"{main.Message}\"");
 
+        // The list is made anew when the captains answer, and nobody can click a line that is gone.
+        await WaitUntil(() => main.HaveCaptainsAnswered);
+        await NextFrames();
+
         // With the largest text the list can be folded away, unless it was opened before. With a lot of news the last line can stand for
         // the rest of it.
         foreach (string way in (string[])["To do: ", "and "])
