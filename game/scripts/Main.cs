@@ -825,11 +825,6 @@ public partial class Main : Node
                 found = $"{ThemeText.About(_session, army)}{(skills.Length > 0 ? $" Skills: {skills}." : string.Empty)}";
             }
         }
-        else if (_dialog.IsCrowded && view.SiteAt(tile) is { Guards.Count: > 0 } place)
-        {
-            // With the largest text the panel of the place has no room for that.
-            found = ThemeText.At(_session.Content, place);
-        }
 
         Say($"{found} {EffectText.PassersThere(view.TravellersOn(tile))}".Trim());
         LookAtTravellers(tile, hasSelected: !isSelected && Selected?.Position == tile);

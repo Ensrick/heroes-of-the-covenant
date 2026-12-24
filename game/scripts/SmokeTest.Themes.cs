@@ -273,10 +273,7 @@ internal sealed partial class SmokeTest
         await Choose("Continue");
     }
 
-    /// <summary>
-    /// A click on a place, and the mouse on it. The panel has the name and the line, and the plate has the name. With the largest text the
-    /// message at the top has both, and so has the explanation of the panel.
-    /// </summary>
+    /// <summary>A click on a place, and the mouse on it. The panel has the name and the line, or its explanation, and the plate has the name.</summary>
     private async Task ReadOfThoseAt(GameSession session, Site site, string picture)
     {
         (string name, string line) = (Themes.Of(session.Content, site)!.Name, Themes.LineAt(session.Content, site));
@@ -290,7 +287,6 @@ internal sealed partial class SmokeTest
         Check(main.TurnList.Visible || site.Guards.Count > 7, $"above the panel of {site.Name} with one row of guards there is still room for the list");
         if (isTight)
         {
-            CheckTheMessageShows($"{name}. {line}");
             await RestMouseOn(Find<Label>(main.PlacePanel).First(label => label.Text.StartsWith(site.Name, StringComparison.Ordinal)));
             CheckTheExplanationShows();
             await Photograph(picture + "-hint");
