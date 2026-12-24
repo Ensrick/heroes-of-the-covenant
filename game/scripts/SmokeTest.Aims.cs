@@ -92,6 +92,9 @@ internal sealed partial class SmokeTest
         string news = RowOf($"Built: {tower.Name}")?.Detail ?? string.Empty;
         Check(news.Split('\n') is [var where, var joining, var opened] && where == $"At {capital.Name}" && joining.StartsWith("Can join now: ", StringComparison.Ordinal)
             && opened.StartsWith("Opens: ", StringComparison.Ordinal) && opened.Contains(circle.Name, StringComparison.Ordinal), $"the news say who can join and what can be built now, not \"{news}\"");
+
+        // With the largest text the news in the top line leave no room for the list until the player does something.
+        await LookAt(capital);
         await CheckNewsInTheList($"Built: {tower.Name}", news);
         await CheckNewsInTheList(goal, $"{circle.Name}, {circle.Price} gold");
         await Photograph($"{pictures}goal-goes-on");
@@ -140,6 +143,7 @@ internal sealed partial class SmokeTest
         await Press(Key.F9);
         await WaitUntil(() => main.IsPlayersTurn);
         Check(main.Session != session && main.Session!.Truth.State.Players[main.Session.HumanPlayer].Goal == new BuildingGoal(capital.Id, library.Id), "a saved game keeps the goal");
+        await LookAt(capital);
         await CheckNewsInTheList($"For the {library.Name}", $"{library.Price} gold missing");
     }
 
@@ -176,6 +180,27 @@ internal sealed partial class SmokeTest
         Rect2 explanation = OpenExplanation();
         Check(main.GetViewport().GetVisibleRect().Grow(1).Encloses(explanation), $"all of the explanation of '{longest!.Name}' is on the screen, not only a part of {explanation}");
         await Photograph($"{pictures}longest-way");
+    }
+
+    /// <summary>Whatever spells or recruits a faction has, the explanation of all that has to wait fits on a screen with the largest text.</summary>
+    private static void MeasureEveryWay()
+    {
+        const int MostLines = 16;
+        const int Letters = 46;
+        GameContent content = GameSession.LoadContent();
+        IReadOnlyList<FactionDef> factions = content.ReadyMadeFactions();
+        MapFile map = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(factions.Count), factions), seed: 1);
+        for (int start = 0; start < factions.Count; start++)
+        {
+            GameSession session = GameSession.OnMap(content, map, start, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
+            PlayerView view = session.View;
+            Site town = session.HumanPlaces.First(site => view.PlaceOf(site).HasGuilds);
+            foreach (BuildingDef building in view.BuildingsFor(town).Where(building => view.WhyNot(town, building).Any(lack => lack.Kind == LackKind.Building)))
+            {
+                string[] lines = Widgets.Wrapped($"{BuildingText.Explain(view, town, building)}\nA click makes it your goal.", Letters).Split('\n');
+                Check(lines.Length <= MostLines, $"the explanation of '{building.Name}' for {factions[start].Name} has {MostLines} lines at most, not {lines.Length}: {string.Join(" | ", lines)}");
+            }
+        }
     }
 
     /// <summary>
