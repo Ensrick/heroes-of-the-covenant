@@ -65,13 +65,14 @@ internal sealed partial class SmokeTest
         await Choose("Both hands");
         Check(WordsInDialog().Contains("They get:"), "where not only infantry can choose how to fight, the window does not speak of infantry");
         Check(InTheWindow(giant).Person.Look is { Great: true, Shield: ShieldShape.None, Weapon: WeaponShape.Club }, "a creature that takes better things is shown with them");
+        Check(ButtonNamed($"{unit.Name}, level 1").Text.EndsWith("\nboth hands", StringComparison.Ordinal), $"it keeps its kind of weapon, so nothing is drawn by lot: \"{ButtonNamed($"{unit.Name}, level 1").Text}\"");
         await Photograph("creature-with-arms");
         await Click(CenterOf(InTheWindow(giant).GetParent<Button>()));
         Check(giant.Kit == new Kit(1, Grip: Grip.BothHands, Armour: 2), $"and it gets them like everybody else: {giant.Kit}");
         await Press(Key.Escape);
         string card = CardOf(giant).TooltipText;
-        Check(card.Contains($"One swing hits up to {unit.Melee.Sweep!.Targets} ", StringComparison.Ordinal) && card.Contains("Break out when ", StringComparison.Ordinal) && card.Contains("both hands", StringComparison.OrdinalIgnoreCase),
-            $"its card still says how it swings and how it breaks out, not only \"{card}\"");
+        Check(card.Contains($"One swing hits up to {unit.Melee.Sweep!.Targets} ", StringComparison.Ordinal) && card.Contains("Break out when ", StringComparison.Ordinal) && card.Contains("Carries: great club for both hands, weapons +1, armour +2", StringComparison.Ordinal),
+            $"its card says what it carries, and still how it swings and how it breaks out, not only \"{card}\"");
 
         SquadCard CardOf(Squad squad) => main.Squads.ElementAt(army.Squads.IndexOf(squad));
 

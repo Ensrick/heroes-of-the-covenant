@@ -144,7 +144,7 @@ public partial class Main
             grips.Select(grip =>
             {
                 Button button = Widgets.Toggle(grip is { } way ? KitText.NameOf(way) : "As now", () => AskWhomToEquip(grip, by));
-                button.TooltipText = KitText.AboutGrips;
+                button.TooltipText = isInfantry ? KitText.AboutGrips : KitText.AboutGripsOfOthers;
                 return button;
             }),
             Array.IndexOf(grips, chosen));
