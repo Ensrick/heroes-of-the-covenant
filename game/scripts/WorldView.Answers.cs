@@ -207,7 +207,7 @@ public partial class WorldView
             return view.SiteAt(tile) is { } site && site.Owner != view.Viewer ? new MapNote("Nobody guards it", Banner.ColorOf(Danger.Weaker), WhenSeen()) : null;
         }
 
-        string who = view.ArmyAt(tile) is { } army ? Session.NameOf(army.Owner) : "Guards";
+        string who = HomeText.Who(view.ArmyAt(tile) is { } army ? Session.NameOf(army.Owner) : null, view.SiteAt(tile)?.Defenders().Count ?? 0);
 
         // Whoever is probably stronger by now is not worth a comparison, and the plate stays narrow enough for the largest text.
         string[] detail = [HaveGrown() || StrengthOfAttack is not { } ours ? string.Empty : $"{(Selected is null ? "Your strongest army: strength" : "Your strength")} {ours}", WhenSeen()];

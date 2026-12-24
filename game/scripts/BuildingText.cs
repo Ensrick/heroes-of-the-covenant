@@ -66,7 +66,7 @@ internal static class BuildingText
             (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher{where}"),
             (building.Craft > 0, $"Its smiths equip squads that stand here, up to +{CraftWith(campaign, building)}{(campaign.Content.Rules.Equipment.Step is { } step ? $". Every + is {EffectText.Describe(step)}" : string.Empty)}"),
             (building.Blessing > 0, BlessingText.About(campaign, campaign.State.Players[town.Owner].Faction, building)),
-            (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
+            (building.Room > 0, $"Room for {building.Room} more squads of guards beside its home defence, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
             (known.Length > 0, $"You have its {known} already, because another town of yours has one"),
             (building.Needs != default, $"-{EffectText.Amounts(0, building.Needs)} per turn"),

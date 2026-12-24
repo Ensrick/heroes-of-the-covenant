@@ -44,8 +44,8 @@ internal sealed partial class SmokeTest
         await LookAt(army.Position);
         await ClickOnArmy(army.Position);
         int ours = session.View.StrengthOf(army.Squads);
-        string theirs = $"Strength {session.View.StrengthOf(capital.Guards)}, your army {ours}";
-        Check(Victory().Text == "Win: take the Capital of Chaos" && Victory().Detail == theirs, $"the capital to take has the strength of its guards, not \"{Victory().Text}: {Victory().Detail}\"");
+        string theirs = $"Strength {session.View.StrengthOf(capital.Defenders())}, your army {ours}";
+        Check(Victory().Text == "Win: take the Capital of Chaos" && Victory().Detail == theirs, $"the capital to take has the strength of its defenders, not \"{Victory().Text}: {Victory().Detail}\"");
         Check(main.TurnList.Rows[0] is { Kind: TurnRowKind.Danger, Text: "Army of Chaos in sight" } danger && danger.Detail == $"Strength {session.View.StrengthOf(rival.Squads)}, your army {ours}", "an army of a rival comes before everything else");
         Check(main.TurnList.Rows[0].Hint.StartsWith("It could attack your ", StringComparison.Ordinal), $"it warns of an attack on an army as well, not \"{main.TurnList.Rows[0].Hint}\"");
         await Photograph("goal-capital");
@@ -79,7 +79,7 @@ internal sealed partial class SmokeTest
         Arrange(session, () =>
         {
             capital.Owner = session.HumanPlayer;
-            capital.Guards.Clear();
+            LeaveUndefended(capital);
         });
         await ClickOnArmy(home);
         Check(Victory().Text == "Win: beat the army of Chaos" && Victory().Detail.StartsWith($"Strength {session.View.StrengthOf(rival.Squads)}, your army ", StringComparison.Ordinal),

@@ -33,7 +33,7 @@ internal sealed partial class SmokeTest
         Arrange(session, () =>
         {
             village.Owner = session.HumanPlayer;
-            village.Guards.Clear();
+            LeaveUndefended(village);
         });
         BuildingDef lodge = session.Content.Buildings["base:rangers-lodge"];
         BuildingDef circle = session.Content.Buildings["base:great-circle"];

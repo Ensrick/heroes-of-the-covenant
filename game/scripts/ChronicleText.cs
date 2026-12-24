@@ -64,10 +64,10 @@ internal static class ChronicleText
 
     private static string SumOfBattle(ChronicleEntry entry, ChronicleBattle battle, string who)
     {
-        // Those who hold a place of nobody are its guards. On the march they are creatures.
+        // Those who hold a place of nobody are its defenders. On the march they are creatures.
         ChroniclePlace place = entry.Places![0];
         bool isAtPlace = place is { IsNear: false, Name.Length: > 0 };
-        string them = isAtPlace && battle.IsAttack && entry.Who == Player.Nobody ? $"the guards of {NameOf(place)}" : $"{who}{Where(entry)}";
+        string them = isAtPlace && battle.IsAttack && entry.Who == Player.Nobody ? $"the defenders of {NameOf(place)}" : $"{who}{Where(entry)}";
         return battle switch
         {
             { IsWon: null } => $"You fought {them}, and nobody won.",
