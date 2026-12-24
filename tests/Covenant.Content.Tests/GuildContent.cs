@@ -38,6 +38,7 @@ internal static class GuildContent
         GameContent before = content.And(
             content.Buildings["base:library"] with { After = Tower },
             content.Buildings["base:summoning-circle"] with { After = Tower },
+            content.Buildings["base:healers"] with { After = Tower },
             content.Buildings["base:tamers"] with { After = "base:summoning-circle", Asks = null });
         return before with
         {

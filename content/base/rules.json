@@ -22,6 +22,7 @@
   "refund": 5000,
   "lord": { "experience": 2500, "relief": 1500 },
   "skills": { "ranks": 2, "ownRanks": 3 },
+  "healers": { "price": 1000, "perLevel": 100 },
   "startingArmy": [
     { "unit": "base:captain", "level": 1 },
     { "unit": "base:light-infantry", "level": 1 },
@@ -107,7 +108,10 @@
     "skillLoot": 30,
     "gearAfter": 8,
     "fullArmy": 12,
-    "latePayback": 20
+    "latePayback": 20,
+    "healAt": 3333,
+    "healersAfter": 3,
+    "heroPremium": 10000
   },
   "difficulties": [
     {

@@ -198,6 +198,16 @@
     "after": "base:larger-circle"
   },
   {
+    "id": "base:healers",
+    "name": "Healers",
+    "district": "base:mages-guild",
+    "tier": 2,
+    "price": 75,
+    "turns": 4,
+    "needs": { "crystal": 2 },
+    "healing": 3000
+  },
+  {
     "id": "base:tamers",
     "name": "Tamers",
     "district": "base:mages-guild",

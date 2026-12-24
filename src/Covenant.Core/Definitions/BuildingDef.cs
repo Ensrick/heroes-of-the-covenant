@@ -79,6 +79,10 @@ public sealed record PathDef(string From, string To);
 /// <param name="Blessing">How many steps more it consecrates weapons and armour, in the same way. See <see cref="EquipmentRules.Blessing"/>.</param>
 /// <param name="Asks">What has to stand before it begins, besides what it extends and the main building of its district. All of it. Null if there is nothing.</param>
 /// <param name="Paths">What champions can learn there from other guilds. Null if they cannot. No rule asks for it yet.</param>
+/// <param name="Healing">
+/// The share of their full health that its healers give back once in a turn to those who stand at this very place, in basis points.
+/// With any at all they also bring back champions who have fallen. See <see cref="HealerRules"/> for what they ask for.
+/// </param>
 public sealed record BuildingDef(
     string Id,
     string Name,
@@ -96,7 +100,8 @@ public sealed record BuildingDef(
     int Craft = 0,
     int Blessing = 0,
     IReadOnlyList<AskDef>? Asks = null,
-    IReadOnlyList<PathDef>? Paths = null)
+    IReadOnlyList<PathDef>? Paths = null,
+    int Healing = 0)
 {
     public const int HighestTier = 5;
 
