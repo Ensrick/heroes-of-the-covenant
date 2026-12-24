@@ -86,9 +86,10 @@ public class FollowerNewsTests
         (Site town, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
         (town.Owner, village.Owner) = (0, hasVillage ? 0 : Player.Nobody);
 
-        // Its own followers set out to guard it at the end of the turn, so nobody defends it yet.
+        // Its own followers set out to guard it at the end of the turn, so nobody defends it once its people have fallen.
         campaign.Execute(new EndTurn());
         town.Followers = 100;
+        town.Home.Clear();
         Army conqueror = campaign.State.Armies[1];
         conqueror.Position = new GridPoint(18, 4);
         FollowerEvent[] heard = [.. campaign.Execute(new MoveArmy(conqueror.Id, town.Position)).Events.OfType<FollowerEvent>()];

@@ -108,13 +108,14 @@ public static class CampaignAi
 
     /// <summary>
     /// A follower who goes to guard a place of the player that has fewer guards than the player wants everywhere, from the
-    /// closest town. By themselves followers work first, so without this nobody would guard anything for a long time.
+    /// closest town. By themselves followers work first, so without this nobody would guard anything for a long time. Where
+    /// people defend their homes, nobody else is needed as long as they do.
     /// </summary>
     /// <returns>Null when all places have enough guards, or nobody can go there. Hamlets only get those who have nothing else to do.</returns>
     private static SendFollowers? ChooseGuard(CampaignView campaign, int player)
     {
         Site[] places = [.. campaign.State.Sites.Where(site => site.Owner == player)];
-        Site[] wanting = [.. places.Where(site => campaign.PlaceOf(site).IsSettled && campaign.FreeRoomAt(site) > 0 && site.Guards.Count + campaign.GuardsComingTo(site).Count < campaign.Content.Rules.Opponent.Guards)];
+        Site[] wanting = [.. places.Where(site => campaign.PlaceOf(site).IsSettled && site.Home.Count == 0 && campaign.FreeRoomAt(site) > 0 && site.Guards.Count + campaign.GuardsComingTo(site).Count < campaign.Content.Rules.Opponent.Guards)];
         if (wanting.Length == 0)
         {
             return null;
@@ -635,24 +636,23 @@ public static class CampaignAi
     /// <summary>Everything that could be attacked.</summary>
     private static IEnumerable<Target> Targets(CampaignView campaign, int owner)
     {
+        OpponentRules rules = campaign.Content.Rules.Opponent;
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
         {
-            yield return TargetAt(army.Position, army.Owner, campaign.DefendersAt(army.Position));
+            yield return TargetAt(army.Position, army.Owner, campaign.DefendersAt(army.Position), rules.SiteOdds);
         }
 
         // A lair that was emptied by someone else is not worth the way.
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
-            yield return TargetAt(site.Position, site.Owner, site.Guards);
+            yield return TargetAt(site.Position, site.Owner, site.Defenders(), campaign.PlaceOf(site).Home is null ? rules.SiteOdds : rules.PlaceOdds);
         }
 
-        // Fights with creatures bring gold, so they must not cost more than that. A rival has to be beaten in any case.
-        Target TargetAt(GridPoint position, int other, List<Squad> defenders)
-        {
-            OpponentRules rules = campaign.Content.Rules.Opponent;
-            return new Target(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? rules.SiteOdds : campaign.State.Players[owner].RivalOdds ?? rules.RivalOdds));
-        }
+        // Fights with creatures bring gold, so they must not cost more than that. Villages and towns are worth more, and a rival has
+        // to be beaten in any case. All who defend a place count, also those who have to wait until there is room for them.
+        Target TargetAt(GridPoint position, int other, List<Squad> defenders, int odds) =>
+            new(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? odds : campaign.State.Players[owner].RivalOdds ?? rules.RivalOdds));
     }
 
     /// <summary>After so many turns this player goes for its rivals first. Some do so much earlier than others.</summary>

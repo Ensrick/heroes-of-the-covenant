@@ -219,8 +219,14 @@ internal sealed partial class SmokeTest
         Check(main.Cards.Ours.Cards.First().Squad != first, "the wheel moves the list of cards");
         await Photograph(name);
         await Choose("Automatic");
+        await RunUntil(view, () => view.Battle.IsOver || view.Battle.Tick > 10 * Battle.TicksPerSecond);
         await MeasurePictures(view);
         await Photograph($"{name}-fight");
+
+        // Whoever has fallen still lies there, so nobody makes the picture any easier by dying.
+        await RunUntil(view, () => view.Battle.IsOver || view.Dead.Count() * 3 > view.Battle.Figures.Count);
+        await MeasurePictures(view);
+        await Photograph($"{name}-dead");
         await RunUntil(view, () => view.Battle.IsOver);
         await WaitUntil(() => main.CurrentBattle is null);
         await Photograph($"{name}-after");
@@ -251,7 +257,8 @@ internal sealed partial class SmokeTest
     /// </summary>
     private async Task MeasurePictures(BattleView view)
     {
-        await RunUntil(view, () => view.Battle.IsOver || view.Battle.Tick > 10 * Battle.TicksPerSecond);
+        // Looking for something wrong with every body takes time that nobody who plays has to wait.
+        _isMeasuring = true;
         double before = Settings.BattleSpeed;
         Settings.BattleSpeed = 1;
         await Press(Key.Space);
@@ -265,7 +272,8 @@ internal sealed partial class SmokeTest
 
         await Press(Key.Space);
         Settings.BattleSpeed = before;
-        GD.Print($"A picture of {view.Battle.Squads.Count} squads takes {(last - start) / 1000.0 / Math.Max(1, frames):F1} ms, and {longest / 1000.0:F1} ms at most.");
+        _isMeasuring = false;
+        GD.Print($"A picture of {view.Battle.Squads.Count} squads and {view.Dead.Count()} dead takes {(last - start) / 1000.0 / Math.Max(1, frames):F1} ms, and {longest / 1000.0:F1} ms at most.");
     }
 
     /// <summary>The middle of a card in the panel of the army.</summary>

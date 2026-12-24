@@ -42,7 +42,7 @@ public partial class Main
     {
         HashSet<int> alive = [.. side.Squads.Select(fighter => fighter.Before.Squad).Where(squad => left[squad].Figures > 0)];
         CampaignState state = _session.View.State;
-        Squad[] seen = [.. state.Armies.SelectMany(army => army.Squads).Concat(state.Sites.SelectMany(site => site.Guards)).Where(squad => alive.Contains(squad.Id))];
+        Squad[] seen = [.. state.Armies.SelectMany(army => army.Squads).Concat(state.Sites.SelectMany(site => site.Defenders())).Where(squad => alive.Contains(squad.Id))];
         return seen.Length > 0 && seen.Length == alive.Count ? _session.View.StrengthOf(seen) : null;
     }
 

@@ -14,46 +14,18 @@
     "recruits": 1,
     "healing": 1500,
     "sight": 900,
-    "followers": 6,
+    "followers": 14,
     "fame": 4,
     "room": 4,
     "workplaces": 25,
     "pull": 3,
     "lootMinimum": 0,
     "lootMaximum": 0,
-    "guards": [
-      {
-        "unit": "base:light-infantry",
-        "level": 1
-      },
-      {
-        "unit": "base:light-infantry",
-        "level": 1
-      },
-      {
-        "unit": "base:light-infantry",
-        "level": 1
-      },
-      {
-        "unit": "base:archer",
-        "level": 1
-      },
-      {
-        "unit": "base:archer",
-        "level": 1
-      },
-      {
-        "unit": "base:archer",
-        "level": 1
-      },
-      {
-        "unit": "base:heavy-infantry",
-        "level": 1
-      },
-      {
-        "unit": "base:armoured-archer",
-        "level": 1
-      }
+    "guards": [],
+    "home": [
+      "base:light-infantry", "base:archer", "base:light-infantry", "base:archer", "base:light-infantry",
+      "base:heavy-infantry", "base:archer", "base:light-infantry", "base:armoured-archer", "base:archer",
+      "base:light-infantry", "base:archer"
     ],
     "garrison": [
       {
@@ -95,31 +67,10 @@
     "pull": 3,
     "lootMinimum": 0,
     "lootMaximum": 0,
-    "guards": [
-      {
-        "unit": "base:light-infantry",
-        "level": 1
-      },
-      {
-        "unit": "base:light-infantry",
-        "level": 1
-      },
-      {
-        "unit": "base:archer",
-        "level": 1
-      },
-      {
-        "unit": "base:archer",
-        "level": 1
-      },
-      {
-        "unit": "base:heavy-infantry",
-        "level": 1
-      },
-      {
-        "unit": "base:armoured-archer",
-        "level": 1
-      }
+    "guards": [],
+    "home": [
+      "base:light-infantry", "base:archer", "base:light-infantry", "base:archer", "base:light-infantry",
+      "base:heavy-infantry", "base:archer", "base:light-infantry", "base:archer", "base:light-infantry"
     ],
     "garrison": [
       {
@@ -197,19 +148,23 @@
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
-      {
-        "unit": "base:bandit",
-        "level": 1
-      },
-      {
-        "unit": "base:outlaw-archer",
-        "level": 1
-      }
+      { "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 },
+      { "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 },
+      { "unit": "base:bandit", "level": 1 }
     ],
     "otherGuards": [
-      [{ "unit": "base:goblin", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 }],
-      [{ "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }],
-      [{ "unit": "base:wolf-rider", "level": 1 }]
+      [
+        { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 },
+        { "unit": "base:outlaw-archer", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 }
+      ],
+      [
+        { "unit": "base:wolf-rider", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:wolf-rider", "level": 1 },
+        { "unit": "base:goblin", "level": 1 }, { "unit": "base:wolf-rider", "level": 1 }
+      ]
+    ],
+    "home": [
+      "base:light-infantry", "base:archer", "base:light-infantry", "base:archer", "base:light-infantry",
+      "base:archer", "base:light-infantry", "base:archer", "base:archer"
     ],
     "garrison": [
       {
@@ -242,19 +197,23 @@
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
-      {
-        "unit": "base:bandit",
-        "level": 1
-      },
-      {
-        "unit": "base:outlaw-archer",
-        "level": 1
-      }
+      { "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 },
+      { "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 },
+      { "unit": "base:bandit", "level": 1 }
     ],
     "otherGuards": [
-      [{ "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 }],
-      [{ "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }],
-      [{ "unit": "base:wolf-rider", "level": 1 }]
+      [
+        { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 },
+        { "unit": "base:outlaw-archer", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 }
+      ],
+      [
+        { "unit": "base:wolf-rider", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:wolf-rider", "level": 1 },
+        { "unit": "base:goblin", "level": 1 }, { "unit": "base:wolf-rider", "level": 1 }
+      ]
+    ],
+    "home": [
+      "base:light-infantry", "base:archer", "base:light-infantry", "base:archer", "base:light-infantry",
+      "base:archer", "base:light-infantry", "base:archer", "base:archer"
     ],
     "garrison": [
       {
@@ -287,19 +246,23 @@
     "lootMinimum": 0,
     "lootMaximum": 0,
     "guards": [
-      {
-        "unit": "base:bandit",
-        "level": 1
-      },
-      {
-        "unit": "base:outlaw-archer",
-        "level": 1
-      }
+      { "unit": "base:skeleton", "level": 1 }, { "unit": "base:skeleton", "level": 1 }, { "unit": "base:restless-dead", "level": 1 },
+      { "unit": "base:skeleton", "level": 1 }, { "unit": "base:skeleton", "level": 1 }
     ],
     "otherGuards": [
-      [{ "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }],
-      [{ "unit": "base:skeleton", "level": 1 }],
-      [{ "unit": "base:ghost", "level": 1 }]
+      [
+        { "unit": "base:ghost", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 },
+        { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:ghost", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }
+      ],
+      [
+        { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 },
+        { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 },
+        { "unit": "base:restless-dead", "level": 1 }
+      ]
+    ],
+    "home": [
+      "base:light-infantry", "base:archer", "base:light-infantry", "base:archer", "base:light-infantry",
+      "base:archer", "base:light-infantry", "base:archer", "base:archer"
     ],
     "garrison": [
       {

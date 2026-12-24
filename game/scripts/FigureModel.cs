@@ -508,7 +508,7 @@ internal sealed partial class FigureModel(Brush brush)
 
     private void Add(Color color, int corners, params ReadOnlySpan<Ball> balls)
     {
-        _hulls.Add((_balls.Count, balls.Length, color.Darkened(0.4f * _pose.Shade).Lerp(Colors.White, 0.2f * _pose.Flash), corners));
+        _hulls.Add((_balls.Count, balls.Length, color.Darkened(BattleActor.Darkness * _pose.Shade).Lerp(Colors.White, 0.2f * _pose.Flash), corners));
         _balls.AddRange(balls);
     }
 

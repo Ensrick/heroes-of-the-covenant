@@ -32,7 +32,8 @@ internal sealed class Threats
 
         if (_campaign.SiteAt(tile) is { } site && site.Owner == army.Owner)
         {
-            (ours, squads) = (ours + _campaign.StrengthOf(site.Guards), squads + site.Guards.Count);
+            List<Squad> defenders = site.Defenders();
+            (ours, squads) = (ours + _campaign.StrengthOf(defenders), squads + defenders.Count);
         }
 
         long needed = (long)Combat.StrengthWithSlots(ours, squads, slots) * _campaign.Content.Rules.Opponent.DangerOdds;

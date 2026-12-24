@@ -21,6 +21,7 @@
 - Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
 - The player always stands at the bottom of the field, close to the enemy, and the field is as large as the armies need,
   see [Battlefields](#battlefields).
+- The dead stay where they fell. No body disappears from a battlefield for as long as the field can be seen.
 
 **Decided, not built yet**
 
@@ -54,8 +55,9 @@
   the two far edges, where nobody stands, there are houses, tents, fences, columns or trees, whatever belongs there. Two
   places of the same kind look a little different, and each of them always the same.
 - Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected. The
-  rings of creatures and bandits that belong to nobody are broken. The dead stay where they fell. Rest the mouse on
-  somebody to read who it is.
+  rings of creatures and bandits that belong to nobody are broken. Rest the mouse on somebody to read who it is.
+- The dead are a fifth darker than the living and have no ring, so one can tell them apart and still see who they were.
+  They lie flat, so whoever stands or walks there covers them for that long.
 - Every squad has a small banner above it in the colour of its side. Each culture cuts the cloth in its own way, and
   whoever belongs to nobody has a torn one. A crown stands on that of a lord, and a star on that of every other champion.
   The banner of a selected squad has a white edge, and a click on a banner means its squad. Below it is one bar if the
@@ -148,7 +150,10 @@
   of the field is shut off.
 - At a place, the field is as large as one in the open for as many squads as the place has slots, whoever comes.
 - Both sides have the same number of slots, also those who defend a place. Where an army stands in a place, its squads
-  come before the guards.
+  come first, then the guards, and last the people who [defend their homes](settlements.md#home-defence). Whoever does
+  not fit in comes in as a reinforcement like everybody else, over the edge on the side of the defenders. A capital with
+  its people, some guards and an army inside can have more defenders than slots, and whoever attacks it has to beat all
+  of them.
 - Whoever has left the field alive frees their slot, too, but does not come back in the same battle.
 - The next squad comes in 1.5 seconds after a slot is free. It comes over the own edge, as close to its fighting friends
   as possible, but at least 8 tiles away from every enemy and 3 from other friends. If enemies are everywhere, it comes
@@ -162,8 +167,8 @@
 - Captains count those who wait when they judge whether a battle is lost. A wounded champion does not leave the field as
   the last one while others wait.
 - When a battle is lost, those who never came in go with those who got away: attackers are still with their army, and an
-  army that defended a place leaves with it if it has a way out, and is lost otherwise. Guards of the place are lost
-  with it.
+  army that defended a place leaves with it if it has a way out, and is lost otherwise. Guards of the place and the
+  people who defend their homes there are lost with it.
 - What champions do for their whole army counts from the beginning, even while they wait.
 - In the armies of computer players the strongest squads stand first. Creatures and guards keep the order in which they
   came. How strong an army is at a place, for whoever decides whether to go there, counts those who wait

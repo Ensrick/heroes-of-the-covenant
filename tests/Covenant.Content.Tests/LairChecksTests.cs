@@ -99,7 +99,7 @@ public class LairChecksTests
         SquadSpec[] giants = [.. Enumerable.Repeat(new SquadSpec("base:giant"), 4)];
         IReadOnlyList<string> hard = LairChecks.OfStarts(LairChecks.StartsOf(Content, [Guarded(giants)]));
         Assert.Equal(3 * world.Starts.Count, hard.Count);
-        Assert.StartsWith($"{world.Name}, player 1: 0 weak places close by, fewer than 4.", hard[0], StringComparison.Ordinal);
+        Assert.StartsWith($"{world.Name}, player 1: 0 weak places close by, fewer than 3.", hard[0], StringComparison.Ordinal);
 
         // And one that is no danger to anybody.
         IReadOnlyList<string> easy = LairChecks.OfStarts(LairChecks.StartsOf(Content, [Guarded([new SquadSpec("base:wolf")])]));

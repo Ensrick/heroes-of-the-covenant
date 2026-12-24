@@ -116,7 +116,7 @@ internal sealed partial class SmokeTest
         Site open = session.Truth.State.Sites.Single(site => site.Id == village.Id);
         Arrange(session, () =>
         {
-            open.Guards.Clear();
+            LeaveUndefended(open);
             session.HumanArmies.Single().Position = StepsFrom(session.Truth, open.Position).First();
         });
         await ClickOn(open.Position, above: 28, MouseButton.Right);
@@ -177,7 +177,7 @@ internal sealed partial class SmokeTest
 
         // The plate on the map speaks of an attack by the player, so it says nothing about this one.
         string warning = WarningInDialog();
-        Check(warning.Contains("a defeat, ", StringComparison.Ordinal) && (isCapital || warning.EndsWith("a defeat, nobody would come back", StringComparison.Ordinal)), $"captains expect a defeat, and guards never come back, not \"{warning}\"");
+        Check(warning.Contains("a defeat, ", StringComparison.Ordinal) && (isCapital || warning.EndsWith("a defeat, nobody would come back", StringComparison.Ordinal)), $"captains expect a defeat, and those who defend a place never come back, not \"{warning}\"");
         string wayOut = isCapital ? "If you retreat, your army moves one tile away. Guards who leave the field are lost." : "Your troops cannot get away this time.";
         Check(SaidInDialog(wayOut), $"the window before a battle says who can get away, not \"{string.Join(" | ", WordsInDialog())}\"");
         string brought = BattleNews.Brings(session.View, target);

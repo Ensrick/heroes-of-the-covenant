@@ -83,7 +83,7 @@ internal sealed class Wanderer(Campaign campaign, int player, Action resolve, bo
         TravelField costs = view.TravelCosts(army);
         int boldest = view.StrengthOf(FightersOf(army)) * (raids ? BoldestRaid : 1);
         GridPoint? prey = view.State.Sites
-            .Where(site => site.Owner == Player.Nobody && site.Guards.Count > 0 && costs.CostOf(site.Position) < Pathfinder.Unreachable && view.StrengthOf(site.Guards) <= boldest)
+            .Where(site => site.Owner == Player.Nobody && site.Defenders().Count > 0 && costs.CostOf(site.Position) < Pathfinder.Unreachable && view.StrengthOf(site.Defenders()) <= boldest)
             .OrderBy(site => costs.CostOf(site.Position)).Take(MostAsked).FirstOrDefault(site => IsSure(view, army, site.Position))?.Position;
 
         // Rest first. With all of its people it may be a match for somebody whom it leaves alone now.
