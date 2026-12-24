@@ -21,19 +21,19 @@ public sealed class GearAsBeforeTests : IDisposable
 
     /// <summary>All nine types of troops, and the outsiders who carry weapons.</summary>
     [Theory]
-    [InlineData("base:light-infantry", 0UL)]
-    [InlineData("base:skirmisher", 0UL)]
-    [InlineData("base:heavy-infantry", 0UL)]
-    [InlineData("base:light-cavalry", 0UL)]
-    [InlineData("base:mounted-archer", 0UL)]
-    [InlineData("base:heavy-cavalry", 0UL)]
-    [InlineData("base:archer", 0UL)]
-    [InlineData("base:armoured-archer", 0UL)]
-    [InlineData("base:ranger", 0UL)]
-    [InlineData("base:bandit", 0UL)]
-    [InlineData("base:outlaw-archer", 0UL)]
-    [InlineData("base:goblin", 0UL)]
-    [InlineData("base:wolf-rider", 0UL)]
+    [InlineData("base:light-infantry", 2983541161497058594UL)]
+    [InlineData("base:skirmisher", 14239758029170727521UL)]
+    [InlineData("base:heavy-infantry", 3181126431322287038UL)]
+    [InlineData("base:light-cavalry", 3006240844555773931UL)]
+    [InlineData("base:mounted-archer", 2590457730066181916UL)]
+    [InlineData("base:heavy-cavalry", 8019104687372290660UL)]
+    [InlineData("base:archer", 9257490911876079482UL)]
+    [InlineData("base:armoured-archer", 7500171122595704365UL)]
+    [InlineData("base:ranger", 3006240844555773931UL)]
+    [InlineData("base:bandit", 9622830442777801000UL)]
+    [InlineData("base:outlaw-archer", 205184098153072109UL)]
+    [InlineData("base:goblin", 10639038701373677781UL)]
+    [InlineData("base:wolf-rider", 2950084827847501627UL)]
     public void Every_kit_is_worth_what_it_was(string unit, ulong expected)
     {
         MapFile map = CampaignTests.Map(Home, Away);
@@ -75,6 +75,6 @@ public sealed class GearAsBeforeTests : IDisposable
         (MapFile map, Campaign campaign) = SaveFile.Load(Path.Combine(Folders.OldSaves, "before-guildhalls.json"), Content);
         string file = Path.Combine(_folder, "again.json");
         SaveFile.Write(file, map, campaign.State);
-        Assert.Equal("", Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))));
+        Assert.StartsWith("DF96AD24D6523618FE22EF819C6C941B9DF594D904B04C02AD", Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))), StringComparison.Ordinal);
     }
 }
