@@ -80,7 +80,7 @@ public sealed record CustomDef(SquadChange Change, UnitRole? Role = null);
 /// changes that has picked it three times. Null if further picks change nothing.
 /// </param>
 /// <param name="Weapons">Null if its people can use all that the units have.</param>
-/// <param name="Branch">Null for a race of its own, like most. The others stand in for one of those under some faiths.</param>
+/// <param name="Branch">Null for a race of its own, like most. The others stand in for one of those under some faiths or in some cultures.</param>
 /// <param name="Types">What single types of its troops have instead of the general traits. Null if there are none.</param>
 /// <param name="Kinds">What its people are like under single faiths. Null if they are the same everywhere.</param>
 public sealed record RaceDef(

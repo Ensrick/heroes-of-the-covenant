@@ -113,7 +113,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         {
             PrintDuels(
                 $"{_content.Cultures[one].Name} against {_content.Cultures[other].Name}",
-                WorldsFor(people => people with { Culture = one }, people => people with { Culture = other }),
+                WorldsFor(people => _content.AsPlayed(people with { Culture = one }), people => _content.AsPlayed(people with { Culture = other })),
                 new Handicap());
         }
 
@@ -123,7 +123,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         RaceDef[] mix = [.. Enumerable.Range(0, FactionDef.RacePicks).Select(pick => _content.Races[families[pick % families.Count]])];
         foreach (string line in Branches.About(_content))
         {
-            Console.WriteLine($"{line} Both players have a faith with as many of the races of a row as there can be.");
+            Console.WriteLine($"{line} Both players have a faith{(_content.HasRacesOfCultures() ? " and a culture" : string.Empty)} with as many of the races of a row as there can be. For one that is not there, whoever has its place plays.");
         }
 
         foreach ((RaceDef[] picks, RaceDef[] rivals) in ((RaceDef[], RaceDef[])[])
@@ -132,7 +132,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             string[] all = [.. picks.Concat(rivals).Select(race => race.Id).Distinct()];
             PrintDuels($"{NamesOf(picks)} against {NamesOf(rivals)}", WorldsFor(people => With(people, picks), people => With(people, rivals)), new Handicap());
 
-            FactionDef With(FactionDef people, RaceDef[] picked) => Branches.Under(_content, people, all) with { Races = [.. picked.Select(race => race.Id)] };
+            FactionDef With(FactionDef people, RaceDef[] picked) => Offers.Under(_content, people, all) with { Races = [.. picked.Select(race => race.Id)] };
         }
 
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");

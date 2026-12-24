@@ -4,7 +4,7 @@ A faction is a faith, a culture and three picks of a race. It stays the same for
 changes who somebody is, and never takes troops away.
 
 **Decided**: before a game one chooses the first and the second element of a faith, the primary, the secondary and the
-tertiary race, which can all be the same, and the culture. 36 faiths and three cultures make 108 factions, each with its
+tertiary race, which can all be the same, and the culture. Every faith goes with every culture, and each of them has its
 picks of races.
 
 ## Faith
@@ -68,8 +68,8 @@ needs.
 
 **Decided**
 
-- Humans, Elves and Dwarves. A faction picks three times and may repeat itself. Each race fits every faith and all three
-  starting cultures.
+- Humans, Elves and Dwarves. A faction picks three times and may repeat itself. Each race fits every faith and every
+  starting culture.
 - The first pick leads. It sets the theme of the faction, even when both others are the same other race. Saves keep the
   order.
 - One pick gives a race's traits and the standard versions of its troops. Two give improved versions and special
@@ -109,8 +109,9 @@ needs.
 - The numbers are in `content/base/races.json`. Simulated battles make sure that no race is stronger, see
   [Balance](balance.md#cultures-and-races).
 
-**Built**: a pack can let a race stand in for another under certain elements. No race of the open set does. In this
-example a pack brings Reedlings, a branch of the Elves, who take their place under every faith with Water but one:
+**Built**: a pack can let a race stand in for another under certain elements, in certain cultures, or only where both
+come together. No race of the open set does. In this example a pack brings Reedlings, a branch of the Elves, who take
+their place under every faith with Water but one:
 
 | Elements of the faith | Races to choose from |
 |---|---|
@@ -123,8 +124,27 @@ example a pack brings Reedlings, a branch of the Elves, who take their place und
 - Before a game the lists show exactly the races that are there. Whoever has picked Elves and then chooses Water has
   Reedlings, and gets the Elves back with another element. A rival whose faith is left to luck has whoever is there under
   the faith that luck brings.
+- A culture can have a people of its own. The same pack brings two cultures: the Delta, where Stilters stand in for
+  Dwarves, and the Belltowers, where Bellfounders stand in for Elves, as they do in the Norse culture. Both races have an
+  exception: there are no Stilters with Fire, and no Bellfounders with Water, which brings the Reedlings.
+
+  | Culture | Faith | Races to choose from |
+  |---|---|---|
+  | Delta | Earth | Humans, Elves, Stilters |
+  | Delta | Fire, alone or with Earth | Humans, Elves, Dwarves |
+  | Delta | Water and Life | Humans, Elves, Stilters and Reedlings |
+  | Belltowers or Norse | Earth | Humans, Bellfounders, Dwarves |
+  | Belltowers or Norse | Water | Humans, Reedlings, Dwarves |
+  | Belltowers or Norse | Water and Life | Humans, Elves, Dwarves and Reedlings |
+  | Celtic or Medieval European | Earth | Humans, Elves, Dwarves |
+
+- As long as somebody has not chosen a culture, nobody is in the lists who needs a certain one. A wish for Dwarves also
+  holds for Stilters, if luck brings the Delta. The explanation of the list of cultures names the races of each of them,
+  under the elements that are chosen.
+- At most one race takes the place of another in each culture under each pure faith. A pack in which two do it is
+  refused, and the message names both.
 - Ready-made factions and maps that name the other race of the two get the right one when a new game begins. A game that
-  runs already keeps its people as they are.
+  runs already keeps its people as they are, even if its pack changes later where somebody stands in.
 - Captives and what merchants sell never come from a race that stands in for another. So a pack with such a race changes
   no dice for all others. Only a faith with both side by side has more peoples than before, and there the same seed can
   bring other ones.

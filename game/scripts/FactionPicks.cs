@@ -103,7 +103,7 @@ internal sealed class FactionPicks
         _lists[Culture].CustomMinimumSize = new Vector2(isNarrow ? NarrowCulture - (FactionDef.RacePicks * _moreForRaces) : Widths[Culture], 0);
 
     /// <summary>Lists the races that fit the choices before this one.</summary>
-    /// <param name="wanted">The race to choose. If another one stands in for it, that one is chosen, and it comes back with the elements.</param>
+    /// <param name="wanted">The race to choose. If another one stands in for it, that one is chosen, and it comes back with the elements and the culture.</param>
     /// <param name="chosen">What the lists before this one say, and null for all others.</param>
     private void Offer(int number, string? wanted, string?[] chosen)
     {
@@ -118,17 +118,39 @@ internal sealed class FactionPicks
             }
         }
 
-        _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], wanted is null ? null : _content.RaceIn(WishOf(chosen).Elements, wanted))));
+        _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], wanted is null ? null : _content.RaceIn(WishOf(chosen).Elements, chosen[Culture], wanted))));
     }
 
     /// <summary>A culture that is chosen already can lack some races, and a race that no culture has cannot be chosen at all.</summary>
     private (string? Id, string Name)[] RacesFor(int number, string?[] chosen)
     {
-        IReadOnlyList<string> there = _content.RacesFor(WishOf(chosen).Elements, _content.Families());
+        IReadOnlyList<string> there = _content.RacesFor(WishOf(chosen).Elements, chosen[Culture]);
         string[] fitting = [.. there.Where(race => Fits(number, race, chosen))];
 
         // Nobody fits two elements that no faith joins. A wish can still bring them, until the second one gives way.
         return EntriesOf((fitting.Length > 0 ? fitting : there).Select(race => (race, _content.Races[race].Name)));
+    }
+
+    /// <summary>
+    /// Whom each culture has under the elements chosen now, or nobody would find a people that is only there in some. Whoever is there
+    /// with other elements is named as well. As long as the culture makes no difference, there is nothing to say.
+    /// </summary>
+    private string AboutCultures()
+    {
+        if (!_content.HasRacesOfCultures())
+        {
+            return Names[Culture];
+        }
+
+        IReadOnlyList<string> elements = Wish.Elements;
+        return string.Join('\n', _content.Cultures.Values.OrderBy(culture => culture.Name, StringComparer.Ordinal).Select(culture =>
+        {
+            RaceDef[] there = [.. _content.RacesFor(elements, culture.Id).Select(race => _content.Races[race]).Where(race => culture.Races.Contains(race.Branch?.Of ?? race.Id))];
+            RaceDef[] elsewhere = [.. _content.Races.Values.Where(race => race.Branch?.Cultures?.Contains(culture.Id) == true && !there.Contains(race))];
+            return $"{culture.Name}: {Listed(there)}{(elsewhere.Length > 0 ? $" ({(elements.Count > 0 ? "with other elements" : "with some elements")} also {Listed(elsewhere)})" : string.Empty)}";
+        }).Prepend(elements.Count > 0 ? "Whom each culture has with these elements:" : "Whom each culture has:"));
+
+        static string Listed(IEnumerable<RaceDef> races) => string.Join(", ", races.Select(race => race.Name).Order(StringComparer.Ordinal));
     }
 
     /// <summary>Whether there are any people like that.</summary>
@@ -162,7 +184,15 @@ internal sealed class FactionPicks
             }
 
             chosen[number] = _ids[number][list.Selected];
+            if (number is >= FirstRace and < Culture)
+            {
+                // A pack can have a name that is too long for the closed list. Its explanation has all of it.
+                string name = list.GetItemText(list.Selected);
+                list.TooltipText = WidthFor(list, name) > list.CustomMinimumSize.X ? $"{Names[number]}: {name}" : Names[number];
+            }
         }
+
+        _lists[Culture].TooltipText = AboutCultures();
     }
 
     /// <summary>How wide a list has to be so that one can read all of an entry.</summary>

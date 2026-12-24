@@ -39,9 +39,9 @@ public sealed class BranchTests : IDisposable
             {
                 string[] expected = !faith.Elements.Contains(Water) ? [Human, Elf, Dwarf] : faith.Elements.Contains(Life) ? [Human, Elf, Dwarf, Reed] : [Human, Reed, Dwarf];
                 Assert.All(content.Cultures.Values, culture => Assert.Equal(expected, content.RacesFor(either, culture)));
-                Assert.Equal(expected.Contains(Elf) ? Elf : Reed, content.RaceIn(either, Elf));
-                Assert.Equal(expected.Contains(Reed) ? Reed : Elf, content.RaceIn(either, Reed));
-                Assert.All((string[])[Human, Dwarf, "marsh:nobody"], race => Assert.Equal(race, content.RaceIn(either, race)));
+                Assert.Equal(expected.Contains(Elf) ? Elf : Reed, content.RaceIn(either.Elements, null, Elf));
+                Assert.Equal(expected.Contains(Reed) ? Reed : Elf, content.RaceIn(either.Elements, null, Reed));
+                Assert.All((string[])[Human, Dwarf, "marsh:nobody"], race => Assert.Equal(race, content.RaceIn(either.Elements, null, race)));
                 seen.Add(string.Join(' ', expected));
             }
         }
@@ -141,7 +141,7 @@ public sealed class BranchTests : IDisposable
         {
             IReadOnlyList<FactionDef> factions = Factions.ForGame(content, [elves, reeds], [], seed);
             FaithDef[] faiths = [.. factions.Select(faction => content.Faiths[faction.Faith])];
-            Assert.Equal(faiths.Zip((string[])[Elf, Reed], content.RaceIn), factions.Select(faction => faction.LeadingRace));
+            Assert.Equal(faiths.Zip((string[])[Elf, Reed], (faith, race) => content.RaceIn(faith.Elements, null, race)), factions.Select(faction => faction.LeadingRace));
             Assert.Equal((true, Reed), (faiths[1].Elements.Contains(Water), factions[1].LeadingRace));
             led.Add(factions[0].LeadingRace);
         }
@@ -172,8 +172,8 @@ public sealed class BranchTests : IDisposable
         CultureDef culture = content.Cultures["base:norse"];
         Assert.Equal([Human, "marsh:emberfolk", Dwarf, Reed], content.RacesFor(content.FaithOf(Water, Fire)!, culture));
         Assert.Equal([Human, "marsh:emberfolk", Dwarf], content.RacesFor(content.FaithOf(Fire, Fire)!, culture));
-        Assert.Equal(("marsh:emberfolk", Reed), (content.RaceIn(content.FaithOf(Water, Fire)!, Elf), content.RaceIn(content.FaithOf(Water, Fire)!, Reed)));
-        Assert.Equal(("marsh:emberfolk", Reed), (content.RaceIn(content.FaithOf(Fire, Fire)!, Reed), content.RaceIn(content.FaithOf(Water, Water)!, "marsh:emberfolk")));
+        Assert.Equal(("marsh:emberfolk", Reed), (content.RaceIn(content.FaithOf(Water, Fire)!, culture, Elf), content.RaceIn(content.FaithOf(Water, Fire)!, culture, Reed)));
+        Assert.Equal(("marsh:emberfolk", Reed), (content.RaceIn(content.FaithOf(Fire, Fire)!, culture, Reed), content.RaceIn(content.FaithOf(Water, Water)!, culture, "marsh:emberfolk")));
     }
 
     /// <summary>The place of the race stays the same, so the dice bring everybody whom they have always brought.</summary>
@@ -266,7 +266,7 @@ public sealed class BranchTests : IDisposable
         Assert.Contains(twice.Check(content), problem => problem.Contains("'Ebb' is the same people as an earlier one", StringComparison.Ordinal));
     }
 
-    /// <summary>A game keeps its races, even if the pack that puts others in their place came later. A branch that is not there under a faith is refused.</summary>
+    /// <summary>A game keeps its races, even if the pack that puts others in their place came later, or no longer says that they are there. Only a culture without them is refused.</summary>
     [Fact]
     public void A_running_game_keeps_its_people()
     {
@@ -290,7 +290,10 @@ public sealed class BranchTests : IDisposable
         File.WriteAllText(file, save.Replace($"\"{Elf}\"", $"\"{Reed}\"", StringComparison.Ordinal));
         Assert.Contains(Reed, SaveFile.Load(file, content).Campaign.State.Players[0].Faction.Races);
         File.WriteAllText(file, save.Replace($"\"{Elf}\"", $"\"{Reed}\"", StringComparison.Ordinal).Replace("base:fire-water", "base:fire", StringComparison.Ordinal));
-        Assert.Contains($"cannot have the race '{Reed}'", Assert.ThrowsAny<Exception>(() => SaveFile.Load(file, content)).ToString(), StringComparison.Ordinal);
+        FactionDef embers = SaveFile.Load(file, content).Campaign.State.Players[0].Faction;
+        Assert.Equal((Fire, Reed), (embers.Faith, embers.LeadingRace));
+        GameContent without = content with { Cultures = content.Cultures.Values.Select(culture => culture with { Races = [Human, Dwarf] }).ToFrozenDictionary(culture => culture.Id) };
+        Assert.Contains($"cannot have the race '{Reed}'", Assert.Throws<ContentException>(() => SaveFile.Load(file, without)).Message, StringComparison.Ordinal);
     }
 
     /// <summary>A pack can change the size of its squads. Those of a game from before still fight, and nobody has more health than they can have.</summary>
@@ -448,7 +451,7 @@ public sealed class BranchTests : IDisposable
     [Theory]
     [InlineData("\"of\": \"base:elf\"", "\"of\": \"marsh:nobody\"", "branch.of names an unknown race, 'marsh:nobody'")]
     [InlineData("\"of\": \"base:elf\"", "\"of\": \"marsh:mudfolk\"", "branch.of has to name a race that stands in for no other")]
-    [InlineData("\"elements\": [\"base:water\"], \"beside\"", "\"elements\": [], \"beside\"", "branch.elements needs an element")]
+    [InlineData("\"elements\": [\"base:water\"], \"beside\"", "\"elements\": [], \"beside\"", "branch needs an element or a culture")]
     [InlineData("\"elements\": [\"base:water\"], \"beside\"", "\"elements\": [\"marsh:mud\"], \"beside\"", "branch.elements names an unknown element, 'marsh:mud'")]
     [InlineData("\"beside\": [\"base:life\"]", "\"beside\": [\"marsh:mud\"]", "branch.beside names an unknown element, 'marsh:mud'")]
     [InlineData("\"beside\": [\"base:life\"]", "\"beside\": [\"base:water\"]", "branch names the element 'base:water' twice")]

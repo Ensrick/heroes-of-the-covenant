@@ -67,7 +67,7 @@ internal sealed class StartReport(GameContent content, IReadOnlyList<MapFile> ma
 
     /// <summary>
     /// The ready-made ones, and of every other race one that is all of it, each time with the next culture and with another faith.
-    /// Those that are only there under some faiths come last, under one of these.
+    /// Those that are only there under some faiths or in some cultures come last, in one of these.
     /// </summary>
     private IEnumerable<FactionDef> Peoples()
     {
