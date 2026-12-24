@@ -143,6 +143,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightForACapital(string.Empty);
         await StandAloneAgainstMany();
         await SurroundAGiant();
+        await ThrowPots();
         await LeadByHand();
         await WaitForNobody();
         await AttackAndWin();
@@ -2432,7 +2433,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         string leader = first.HumanArmies.Single().Squads.First(squad => first.Content.Units[squad.Unit].Role == UnitRole.Champion).Unit;
         string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
         string painted = Path.Combine(folder, "painted");
-        TestSheets.Paint(painted, units, free: [.. units.Where(unit => GameContent.HasChoice(first.Content.Units[unit]))]);
+        TestSheets.Paint(painted, units, free: [.. units.Where(unit => GameContent.HasChoice(first.Content.Units[unit]))], throwers: []);
         GameSession.ContentFolder = folder;
         if (SheetPress.CanPress)
         {

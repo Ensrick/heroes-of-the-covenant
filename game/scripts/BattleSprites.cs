@@ -64,7 +64,11 @@ internal sealed class BattleSprites : IDisposable
 
         foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is not (SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run)))
         {
-            _sheets.Prepare(motion.Views[player.View].File);
+            // Nobody knows yet where they will throw, and what flies is small.
+            foreach (SpriteSheet sheet in motion.Action == SpriteAction.Shot ? motion.Views : [motion.Views[player.View]])
+            {
+                _sheets.Prepare(sheet.File);
+            }
         }
     }
 
@@ -103,14 +107,34 @@ internal sealed class BattleSprites : IDisposable
             return false;
         }
 
+        Draw(field, texture, shown, feet, player.Size / player.Sprites.Scale, player.Sprites.Dyed ? side : Colors.Black, light);
+        return true;
+    }
+
+    /// <summary>Draws what somebody has thrown. It keeps its own colours, whoever threw it.</summary>
+    /// <param name="view">Number of the direction in which it flies.</param>
+    /// <param name="at">Where it is, in points of the view.</param>
+    /// <returns>Whether there was a picture. In the first moments there may be none.</returns>
+    public bool Draw(CanvasItem field, SpritePlayer thrower, SpriteMotion missile, int view, double seconds, Vector2 at)
+    {
+        SpriteSheet sheet = missile.Views[view];
+        if (_sheets.Find(sheet.File) is not { } texture)
+        {
+            return false;
+        }
+
+        int frame = (int)(seconds * thrower.Sprites.FramesPerSecond) % missile.Frames;
+        Draw(field, texture, (sheet, frame), at, thrower.Size / thrower.Sprites.Scale, Colors.Black, light: 1);
+        return true;
+    }
+
+    private static void Draw(CanvasItem field, Texture2D texture, (SpriteSheet Sheet, int Frame) shown, Vector2 at, Vector2 scale, Color paint, float light)
+    {
         (SpriteSheet sheet, int frame) = shown;
         Vector2 size = new(sheet.Width, sheet.Height);
         Rect2 source = new(new Vector2(frame % sheet.Columns, frame / sheet.Columns) * size, size);
-        Vector2 scale = player.Size / player.Sprites.Scale;
-        Rect2 place = new(feet - (new Vector2(sheet.X, sheet.Y) * scale), size * scale);
-        Color paint = player.Sprites.Dyed ? side : Colors.Black;
+        Rect2 place = new(at - (new Vector2(sheet.X, sheet.Y) * scale), size * scale);
         RenderingServer.CanvasItemAddTextureRectRegion(field.GetCanvasItem(), place, texture.GetRid(), source, new Color(paint, Math.Clamp(light / 2, 0, 1)), transpose: false, clipUV: true);
-        return true;
     }
 
     public void Dispose()

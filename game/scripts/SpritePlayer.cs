@@ -123,6 +123,12 @@ internal sealed class SpritePlayer : ISpriteState
 
     public (SpriteSheet Sheet, int Frame)? Shown { get; set; }
 
+    /// <summary>The pictures of what it throws, or null if the game draws that.</summary>
+    public SpriteMotion? Missile => Find(SpriteAction.Shot);
+
+    /// <summary>From where its shots leave, from its feet and in points of the view. Null if its pictures do not say it.</summary>
+    public Vector2? Hand => Find(SpriteAction.Shoot)?.Views[View].From is [[int x, int y]] ? new Vector2(x, y) * Size / _sprites.Scale : null;
+
     /// <summary>Whether it is alive and has been thrown down.</summary>
     public bool IsDown => _downMs > 0;
 

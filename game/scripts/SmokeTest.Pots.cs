@@ -1,0 +1,139 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>Those of a content pack who throw something of an element that bursts among the enemies.</summary>
+internal sealed partial class SmokeTest
+{
+    private const string Ogre = "marsh:kettle-ogre";
+    private const string Pots = "marsh:pot-thrower";
+
+    /// <summary>
+    /// An ogre whom a pack has pictures for throws pots of hot water into a crowd before he fights hand to hand. The pot leaves his
+    /// hand and bursts like a spell. After that others throw smaller ones, and the game draws them and what they throw.
+    /// </summary>
+    private async Task ThrowPots()
+    {
+        string own = GameSession.ContentFolder;
+        string folder = FolderWithBase();
+        WriteThrowers(Path.Combine(folder, "marsh"));
+        TestSheets.Paint(Path.Combine(folder, "painted"), units: [], free: [], throwers: [Ogre]);
+        GameSession.ContentFolder = folder;
+        double before = Settings.BattleSpeed;
+        await ThrowInPictures();
+        await ThrowWithoutPictures();
+        Settings.BattleSpeed = before;
+        GameSession.ContentFolder = own;
+        Directory.Delete(folder, recursive: true);
+    }
+
+    private async Task ThrowInPictures()
+    {
+        BattleView view = await LetThemThrow("pots-world", Ogre, number: 2);
+        await WaitUntil(() => view.HasSprites);
+        await ReadWhatTheyThrow(view);
+        await WithTheLargestText(() => ReadWhatTheyThrow(view));
+        await Choose("Automatic");
+        int[] health = [.. view.Battle.Figures.Select(figure => figure.Health)];
+        await RunUntil(view, () => view.Battle.IsOver || view.Effects.Shots.Any(IsHalfway));
+        Check(!view.Battle.IsOver, "somebody large throws before the fight is over");
+        BattleEffects.Shot shot = view.Effects.Shots.First(IsHalfway);
+        Vector2 feet = Ground.ToView(shot.From.X, shot.From.Y);
+        Vector2[] hands = [.. shot.Thrower!.Sprites.Motions.Single(motion => motion.Action == SpriteAction.Shoot).Views.Select(sheet => new Vector2(sheet.From![0][0], sheet.From[0][1]))];
+        Check(hands.Any(hand => shot.At(0).DistanceTo(feet + hand) < 1), $"it leaves from the hand of the pictures, not {shot.At(0) - feet} from the feet");
+        Vector2 end = Ground.ToView(shot.To.X, shot.To.Y);
+        Check(Math.Abs(shot.At(1).X - end.X) < 1 && shot.At(1).Y <= end.Y + 1, $"and comes down where it is meant to, at {end} and not at {shot.At(1)}");
+        await Photograph("pots-throw");
+
+        // The first one may miss everybody.
+        await RunUntil(view, () => view.Battle.IsOver || (Hurt() >= 3 && view.Effects.SpellSeen > 0.3f));
+        Check(!view.Battle.IsOver, "a pot that bursts hits several at once, and it can be seen");
+        await Photograph("pots-burst");
+        await LetThemFinish(view);
+
+        bool IsHalfway(BattleEffects.Shot shot) => shot.Thrower is not null && shot.Age > 0.4 * shot.Life;
+
+        int Hurt() => view.Battle.Figures.Count(figure => view.Battle.SquadOf(figure.Id).Side != view.Side && figure.Health < health[figure.Id]);
+    }
+
+    /// <summary>Without pictures of their own the pots have the colour of their element, and nothing of them stays in the ground.</summary>
+    private async Task ThrowWithoutPictures()
+    {
+        BattleView view = await LetThemThrow("small-pots-world", Pots, number: 1);
+        await Choose("Automatic");
+        await RunUntil(view, () => view.Battle.IsOver || view.Effects.ShotsInTheAir >= 5);
+        Color water = SpellPainter.GlowOf(view.Session.Content.Elements["base:water"]);
+        Check(view.Effects.ShotsInTheAir >= 5 && view.Effects.Shots.All(shot => shot is { Thrower: null, Start: null, Stays: false } && shot.Glow == water), "what the game draws has the colour of the element");
+        await Photograph("pots-without-pictures");
+        await RunUntil(view, () => view.Battle.IsOver || view.Effects.SpellSeen > 0.3f);
+        await Photograph("small-pots-burst");
+        Check(!view.Battle.IsOver && view.Effects.ShotsInTheGround == 0, $"a pot that has burst does not stick in the ground, but {view.Effects.ShotsInTheGround} do");
+        await LetThemFinish(view);
+    }
+
+    /// <summary>Somebody who throws, and their lord, against three squads on foot. The battle has not begun yet.</summary>
+    private async Task<BattleView> LetThemThrow(string picture, string unit, int number)
+    {
+        GameSession session = await WalkIntoBattle(picture);
+        CampaignState state = session.Truth.State;
+        List<Squad> army = session.HumanArmies.Single().Squads;
+        List<Squad> guards = session.Truth.SiteAt(state.Pending!.Target)!.Guards;
+        Arrange(session, () =>
+        {
+            army.RemoveRange(1, army.Count - 1);
+            army.AddRange(Enumerable.Range(0, number).Select(_ => Squad.Fresh(session.Content, state.TakeId(), unit, level: 1)));
+            guards.Clear();
+            guards.AddRange(Enumerable.Range(0, 3).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:light-infantry", level: 1)));
+        });
+        Settings.BattleSpeed = 0.5;
+        await Choose("Fight");
+        return main.CurrentBattle!;
+    }
+
+    private async Task LetThemFinish(BattleView view)
+    {
+        Settings.BattleSpeed = Settings.FastestSpeed;
+        await RunUntil(view, () => view.Battle.IsOver);
+        await WaitUntil(() => main.CurrentBattle is null);
+        await Choose("Continue");
+    }
+
+    /// <summary>The card of a squad says what it throws, on one screen with everything else about it.</summary>
+    private async Task ReadWhatTheyThrow(BattleView view)
+    {
+        Rect2 explanation = await RestMouseAt(main.Cards.Ours.Cards.First(card => card.Squad.Unit.Id == Ogre).Box.GetCenter(), "the card of somebody who throws");
+        Rect2 screen = main.GetViewport().GetVisibleRect();
+        Check(screen.Encloses(explanation), $"what a card says about somebody who throws fits the screen {screen}, not at {explanation}");
+        string words = string.Join(' ', main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
+            .Where(popup => popup.Visible).SelectMany(popup => popup.GetChildren().OfType<Label>()).Select(label => label.Text)).Replace('\n', ' ');
+        const string Throws = "Throws 3 times: 400 damage of Water, 80% hit, up to 6 tiles, and 50% of that to every other enemy within 1 tile";
+        Check(words.Contains(Throws, StringComparison.Ordinal), $"the card says \"{Throws}\", and not only \"{words}\"");
+        await Photograph($"pots-card{(screen.Size.Y < 600 ? "-large" : string.Empty)}");
+    }
+
+    /// <summary>The same two as in tests/packs/marsh, which the exported game does not have.</summary>
+    private static void WriteThrowers(string pack)
+    {
+        Directory.CreateDirectory(Path.Combine(pack, "units"));
+        File.WriteAllText(Path.Combine(pack, "pack.json"), """{ "id": "marsh", "name": "Throwers of the marsh", "version": "1.0.0" }""");
+        File.WriteAllText(Path.Combine(pack, "units", "creatures.json"), $$"""
+            [
+              {
+                "id": "{{Ogre}}", "like": "base:ogre", "name": "Kettle Ogre", "glyph": "Ko", "price": 240,
+                "ranged": {
+                  "attack": 400, "intervalMs": 3000, "range": 6000, "shots": 3, "projectileSpeed": 10000, "accuracy": 8000, "force": 2000,
+                  "element": "base:water", "burst": { "radius": 1000, "share": 5000 }
+                },
+                "look": { "shot": "javelin" }
+              },
+              {
+                "id": "{{Pots}}", "like": "base:skirmisher", "name": "Pot Thrower", "glyph": "Pt",
+                "ranged": { "attack": 120, "element": "base:water", "burst": { "radius": 800, "share": 5000 } }
+              }
+            ]
+            """);
+    }
+}
