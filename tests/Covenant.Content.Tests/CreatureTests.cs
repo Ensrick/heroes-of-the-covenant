@@ -118,7 +118,8 @@ public class CreatureTests
 
         static int TurnOfTheFirst(int seed)
         {
-            Campaign campaign = AtPeace(Peoples[seed], Content.Rules.Opponent with { CreatureOdds = FixedMath.Whole, CreaturesAfter = 0 }, (ulong)seed);
+            // How many squads it wants before anything else is another choice, and costs the gold that this one needs.
+            Campaign campaign = AtPeace(Peoples[seed], Content.Rules.Opponent with { CreatureOdds = FixedMath.Whole, CreaturesAfter = 0, SquadsFirst = 10 }, (ulong)seed);
             while (campaign.State.Turn < 40)
             {
                 if (campaign.State.ActivePlayer == 1)
