@@ -1,20 +1,41 @@
 namespace Covenant.Core.Definitions;
 
 /// <summary>
-/// Makes a race stand in for another one under some faiths, or beside it. The other one is its family. Only
-/// <see cref="GameContent.RacesFor(FaithDef, CultureDef)"/> and <see cref="GameContent.RaceIn(FaithDef, string)"/> read this, so that
-/// everybody gets the same answer.
+/// Makes a race stand in for another one under some faiths, in some cultures or both, or beside it. The other one is its family. Only
+/// <see cref="GameContent.RacesFor(FaithDef, CultureDef)"/> and <see cref="GameContent.RaceIn(FaithDef, CultureDef, string)"/> read
+/// this, so that everybody gets the same answer.
 /// </summary>
 /// <param name="Of">Id of its family. It is a race of its own, and no branch.</param>
-/// <param name="Elements">Ids of <see cref="ElementDef"/>. Under every faith with one of them, the branch takes the place of its family.</param>
-/// <param name="Beside">Elements that let both stand side by side, together with one of the others. Null if none does.</param>
-public sealed record BranchDef(string Of, IReadOnlyList<string> Elements, IReadOnlyList<string>? Beside = null)
+/// <param name="Elements">Ids of <see cref="ElementDef"/>. The branch is only called under faiths with one of them. Null for every faith.</param>
+/// <param name="Beside">Elements that let both stand side by side wherever the branch is called. Null if none does.</param>
+/// <param name="Cultures">Ids of <see cref="CultureDef"/>. The branch is only called in these. Null for all of them.</param>
+/// <param name="Except">Where it does not take the place of its family, although it is called. Null for nowhere.</param>
+public sealed record BranchDef(
+    string Of, IReadOnlyList<string>? Elements = null, IReadOnlyList<string>? Beside = null, IReadOnlyList<string>? Cultures = null, BranchExceptionDef? Except = null)
 {
-    /// <summary>Whether the branch is there at all. A faith that is still open can have one element or none.</summary>
-    public bool IsCalledBy(IReadOnlyList<string> elements) => Elements.Any(elements.Contains);
+    /// <summary>Whether it matters for this branch which culture somebody has.</summary>
+    public bool DependsOnCulture => Cultures is { Count: > 0 } || Except?.Cultures is { Count: > 0 };
 
-    /// <summary>Whether its family is there as well.</summary>
-    public bool IsBesideIn(IReadOnlyList<string> elements) => IsCalledBy(elements) && Beside?.Any(elements.Contains) == true;
+    /// <summary>Whether its family is there as well. That is asked first, so no exception ever changes it.</summary>
+    /// <param name="elements">Those of a faith. One that is still open can have a single one or none.</param>
+    /// <param name="culture">Null while it is open.</param>
+    public bool IsBesideIn(IReadOnlyList<string> elements, string? culture) => IsCalledBy(elements, culture) && Beside?.Any(elements.Contains) == true;
+
+    /// <summary>Whether it stands there instead of its family.</summary>
+    public bool TakesPlaceIn(IReadOnlyList<string> elements, string? culture) =>
+        IsCalledBy(elements, culture) && !IsBesideIn(elements, culture) && Except?.Concerns(elements, culture) != true;
+
+    private bool IsCalledBy(IReadOnlyList<string> elements, string? culture) =>
+        (Elements is not { Count: > 0 } || Elements.Any(elements.Contains)) && (Cultures is not { Count: > 0 } || (culture is not null && Cultures.Contains(culture)));
+}
+
+/// <summary>Where a branch does not take the place of its family. One of all that is named here is enough.</summary>
+/// <param name="Elements">Ids of <see cref="ElementDef"/>, or null.</param>
+/// <param name="Cultures">Ids of <see cref="CultureDef"/>, or null.</param>
+public sealed record BranchExceptionDef(IReadOnlyList<string>? Elements = null, IReadOnlyList<string>? Cultures = null)
+{
+    public bool Concerns(IReadOnlyList<string> elements, string? culture) =>
+        Elements?.Any(elements.Contains) == true || (culture is not null && Cultures?.Contains(culture) == true);
 }
 
 /// <summary>

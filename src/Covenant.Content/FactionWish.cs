@@ -5,7 +5,7 @@ namespace Covenant.Content;
 /// <summary>What somebody wants a faction to be like before a game begins. Whatever is null can be anything.</summary>
 /// <param name="Element">One element of its faith.</param>
 /// <param name="OtherElement">The other one. Their order does not matter.</param>
-/// <param name="Races">All picks, the leading race first. Under a faith that has another one in its place, that one is meant.</param>
+/// <param name="Races">All picks, the leading race first. Where another one has its place, that one is meant.</param>
 /// <param name="Grip">How their infantry fights. It says nothing about who they are, so everybody can have either.</param>
 public sealed record FactionWish(string? Element, string? OtherElement, string? Culture, IReadOnlyList<string?> Races, Grip? Grip = null)
 {
@@ -46,8 +46,8 @@ public sealed record FactionWish(string? Element, string? OtherElement, string? 
     /// <summary>The elements that are chosen so far: two, one or none.</summary>
     public IReadOnlyList<string> Elements => [.. ((string?[])[Element, OtherElement]).OfType<string>()];
 
-    /// <summary>The same wish with those races that are there under the elements chosen so far.</summary>
-    public FactionWish Fitted(GameContent content) => this with { Races = [.. Races.Select(race => race is null ? null : content.RaceIn(Elements, race))] };
+    /// <summary>The same wish with those races that are there under the elements and in the culture chosen so far.</summary>
+    public FactionWish Fitted(GameContent content) => this with { Races = [.. Races.Select(race => race is null ? null : content.RaceIn(Elements, Culture, race))] };
 
     /// <summary>Whether it is clear who they are.</summary>
     public bool IsComplete => Element is not null && OtherElement is not null && Culture is not null && Races.All(race => race is not null);
@@ -56,14 +56,14 @@ public sealed record FactionWish(string? Element, string? OtherElement, string? 
     public bool IsPossible(GameContent content) => content.Faiths.Values.Where(IsFaith).Any(faith => content.Cultures.Values.Where(culture => IsCulture(culture.Id)).Any(culture =>
     {
         IReadOnlyList<string> there = content.RacesFor(faith, culture);
-        return Races.All(race => race is null || there.Contains(content.RaceIn(faith, race)));
+        return Races.All(race => race is null || there.Contains(content.RaceIn(faith, culture, race)));
     }));
 
     /// <summary>Whether these people are what was asked for.</summary>
     public bool IsFulfilledBy(GameContent content, FactionDef faction)
     {
-        FaithDef faith = content.Faiths[faction.Faith];
-        return IsCulture(faction.Culture) && IsFaith(faith) && Races.Zip(faction.Races).All(pick => pick.First is null || content.RaceIn(faith, pick.First) == pick.Second);
+        (FaithDef faith, CultureDef culture) = (content.Faiths[faction.Faith], content.Cultures[faction.Culture]);
+        return IsCulture(culture.Id) && IsFaith(faith) && Races.Zip(faction.Races).All(pick => pick.First is null || content.RaceIn(faith, culture, pick.First) == pick.Second);
     }
 
     /// <summary>All of it in one line.</summary>

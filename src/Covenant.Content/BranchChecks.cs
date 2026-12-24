@@ -15,9 +15,7 @@ internal static class BranchChecks
         return
         [
             .. races.SelectMany(race => race.Branch is { } branch ? CheckBranch(race, branch, content) : []),
-            .. races.Where(race => race.Branch is not null).SelectMany(race => race.Branch!.Elements.Distinct().Select(element => (race.Branch.Of, Element: element, race.Id)))
-                .GroupBy(claim => (claim.Of, claim.Element)).Where(claims => claims.Count() > 1)
-                .Select(claims => $"races: {string.Join(" and ", claims.Select(claim => claim.Id))} both stand in for '{claims.Key.Of}' under '{claims.Key.Element}'."),
+            .. CheckPlaces(races, content),
             .. content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal).SelectMany(culture => culture.Races
                 .Where(race => content.Races.TryGetValue(race, out RaceDef? listed) && listed.Branch is not null)
                 .Select(race => $"{culture.Id}: '{race}' stands in for another race, so no culture lists it.")),
@@ -44,12 +42,36 @@ internal static class BranchChecks
         .. !content.Races.TryGetValue(branch.Of, out RaceDef? family) ? [$"{race.Id}: branch.of names an unknown race, '{branch.Of}'."]
             : family.Branch is not null ? (string[])[$"{race.Id}: branch.of has to name a race that stands in for no other, and '{branch.Of}' does."] : [],
         .. race.Traits is null ? (string[])[$"{race.Id}: a race that stands in for another needs traits."] : [],
-        .. branch.Elements.Count == 0 ? (string[])[$"{race.Id}: branch.elements needs an element, or nobody ever meets this race."] : [],
-        .. CheckElements(race.Id, "branch.elements", branch.Elements, content),
+        .. branch.Elements is not { Count: > 0 } && branch.Cultures is not { Count: > 0 } ? (string[])[$"{race.Id}: branch needs an element or a culture where the race stands in."] : [],
+        .. branch.Except is { Elements: not { Count: > 0 }, Cultures: not { Count: > 0 } } ? (string[])[$"{race.Id}: branch.except needs an element or a culture."] : [],
+        .. branch.Except is not null && IsEverThere(branch with { Except = null }, content) && !IsEverThere(branch, content)
+            ? (string[])[$"{race.Id}: branch.except leaves no faith in any culture, so nobody ever meets this race."] : [],
+        .. CheckElements(race.Id, "branch.elements", branch.Elements ?? [], content),
         .. CheckElements(race.Id, "branch.beside", branch.Beside ?? [], content),
-        .. branch.Elements.Concat(branch.Beside ?? []).GroupBy(element => element).Where(same => same.Count() > 1)
+        .. CheckElements(race.Id, "branch.except.elements", branch.Except?.Elements ?? [], content),
+        .. CheckCultures(race.Id, "branch.cultures", branch, branch.Cultures ?? [], content),
+        .. CheckCultures(race.Id, "branch.except.cultures", branch, branch.Except?.Cultures ?? [], content),
+        .. ((string[])[.. branch.Elements ?? [], .. branch.Beside ?? [], .. branch.Except?.Elements ?? []]).GroupBy(element => element).Where(same => same.Count() > 1)
             .Select(same => $"{race.Id}: branch names the element '{same.Key}' twice."),
+        .. ((string[])[.. branch.Cultures ?? [], .. branch.Except?.Cultures ?? []]).GroupBy(culture => culture).Where(same => same.Count() > 1)
+            .Select(same => $"{race.Id}: branch names the culture '{same.Key}' twice."),
     ];
+
+    private static bool IsEverThere(BranchDef branch, GameContent content) => content.Cultures.Values.Where(culture => culture.Races.Contains(branch.Of)).Any(culture =>
+        content.Faiths.Values.Any(faith => branch.TakesPlaceIn(faith.Elements, culture.Id) || branch.IsBesideIn(faith.Elements, culture.Id)));
+
+    /// <summary>
+    /// Nobody shares a place: in every culture and under every element at most one branch stands in for a family. A pure faith tells all
+    /// of it. Of two elements each can call somebody else, and then there is room for both.
+    /// </summary>
+    private static IEnumerable<string> CheckPlaces(RaceDef[] races, GameContent content) =>
+        from element in content.Elements.Keys.Order(StringComparer.Ordinal)
+        from culture in content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal)
+        from claims in races.Where(race => race.Branch is { } branch && culture.Races.Contains(branch.Of) && branch.TakesPlaceIn([element], culture.Id)).GroupBy(race => race.Branch!.Of)
+        where claims.Count() > 1
+        group culture.Id by (Races: string.Join(" and ", claims.Select(race => race.Id)), Of: claims.Key, Element: element) into places
+        let isEverywhere = places.Count() == content.Cultures.Values.Count(culture => culture.Races.Contains(places.Key.Of))
+        select $"races: {places.Key.Races} both stand in for '{places.Key.Of}' under '{places.Key.Element}'{(isEverywhere ? string.Empty : $" in {string.Join(" and ", places.Select(culture => $"'{culture}'"))}")}.";
 
     private static IEnumerable<string> CheckTypes(RaceDef race, GameContent content)
     {
@@ -95,6 +117,11 @@ internal static class BranchChecks
             .. kinds.SelectMany(kind => CheckWord($"{race.Id}: kinds", "word", kind.Word)),
         ];
     }
+
+    /// <summary>A culture without the family has no place that a branch could take, so a pack that names it there means something else.</summary>
+    private static IEnumerable<string> CheckCultures(string race, string part, BranchDef branch, IEnumerable<string> cultures, GameContent content) =>
+        cultures.Distinct().Select(id => !content.Cultures.TryGetValue(id, out CultureDef? culture) ? $"{race}: {part} names an unknown culture, '{id}'."
+            : !culture.Races.Contains(branch.Of) ? $"{race}: {part} names '{id}', which does not have the race '{branch.Of}'." : null).OfType<string>();
 
     private static IEnumerable<string> CheckWord(string id, string part, string? word) =>
         word is not null && string.IsNullOrWhiteSpace(word) ? [$"{id}: {part} is empty. Leave it out if there is none."] : [];

@@ -107,7 +107,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         // Players remember places as they were, but nobody who lives there ever changes.
         IEnumerable<Site> towns = state.Sites.Concat(state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site));
         foreach (string problem in state.Players.Select(player => player.Faction).Concat(towns.Select(site => site.People).OfType<FactionDef>())
-            .SelectMany(faction => ContentChecks.CheckFaction(faction, campaign.Content)).Distinct())
+            .SelectMany(faction => ContentChecks.CheckFaction(faction, campaign.Content, isPlaying: true)).Distinct())
         {
             yield return problem;
         }

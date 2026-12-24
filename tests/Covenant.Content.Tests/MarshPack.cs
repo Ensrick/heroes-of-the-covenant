@@ -4,12 +4,40 @@ namespace Covenant.Content.Tests;
 
 /// <summary>
 /// The small pack of docs/procedures/make-a-pack.md, whose Reedlings stand in for Elves under faiths with Water. A second race in it
-/// does the same for Humans, for everything that takes two of them.
+/// does the same for Humans, for everything that takes two of them. Two cultures with a people of their own can join them.
 /// </summary>
 internal static class MarshPack
 {
     public const string Reedfolk = "marsh:reedfolk";
     public const string Mudfolk = "marsh:mudfolk";
+    public const string Stiltfolk = "marsh:stiltfolk";
+    public const string Bellfolk = "marsh:bellfolk";
+    public const string Delta = "marsh:delta";
+    public const string Belltowers = "marsh:belltowers";
+
+    public const string Cultures = """
+        { "id": "marsh:delta", "name": "Delta", "races": ["base:human", "base:elf", "base:dwarf"] },
+        { "id": "marsh:belltowers", "name": "Belltowers", "races": ["base:human", "base:elf", "base:dwarf"] }
+        """;
+
+    /// <summary>In the Delta they stand in for Dwarves, but not with Fire.</summary>
+    public const string Stilters = """
+        {
+          "id": "marsh:stiltfolk", "name": "Stilter",
+          "branch": { "of": "base:dwarf", "cultures": ["marsh:delta"], "except": { "elements": ["base:fire"] } },
+          "traits": { "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000 },
+          "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500 }]
+        }
+        """;
+
+    /// <summary>In the Belltowers and in the north they stand in for Elves, but not with Water, where the Reedlings have that place.</summary>
+    public const string Bellfounders = """
+        {
+          "id": "marsh:bellfolk", "name": "Bellfounder",
+          "branch": { "of": "base:elf", "cultures": ["marsh:belltowers", "base:norse"], "except": { "elements": ["base:water"] } },
+          "traits": { "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000, "accuracy": 10000 }
+        }
+        """;
 
     public const string Reedlings = """
         {
@@ -50,11 +78,17 @@ internal static class MarshPack
     /// <summary>The open set together with a pack in a folder.</summary>
     /// <param name="races">What stands in its races.json, without the brackets of the list.</param>
     /// <param name="factions">The same for its factions.json.</param>
-    public static GameContent Load(string folder, string races, string factions = "")
+    /// <param name="cultures">The same for its cultures.json, which is not touched if there are none.</param>
+    public static GameContent Load(string folder, string races, string factions = "", string cultures = "")
     {
         File.WriteAllText(Path.Combine(folder, "pack.json"), """{ "id": "marsh", "name": "Marsh", "version": "0.1.0" }""");
         File.WriteAllText(Path.Combine(folder, "races.json"), $"[{races}]");
         File.WriteAllText(Path.Combine(folder, "factions.json"), $"[{factions}]");
+        if (cultures.Length > 0)
+        {
+            File.WriteAllText(Path.Combine(folder, "cultures.json"), $"[{cultures}]");
+        }
+
         return ContentLoader.Load(Folders.BaseContent, folder);
     }
 }
