@@ -20,11 +20,13 @@ internal enum PlotState
     Built,
 }
 
+/// <param name="State">What the plot looks like.</param>
+/// <param name="Next">The same for what a click on it is about. That is another building where one that stands can be made larger.</param>
 /// <param name="Tier">See <see cref="BuildingDef.Tier"/>.</param>
-/// <param name="Extends">Whether it extends another building.</param>
+/// <param name="Extends">Whether it extends the building of another plot.</param>
 /// <param name="IsMain">Whether all others of its district wait for it. See <see cref="DistrictDef.Main"/>.</param>
 /// <param name="Note">A few words that always show there. Empty for most.</param>
-internal readonly record struct Plot(PlotState State, int Tier, BuildingUse Use, bool Extends, bool IsMain, string Note = "");
+internal readonly record struct Plot(PlotState State, PlotState Next, int Tier, BuildingUse Use, bool Extends, bool IsMain, string Note = "");
 
 /// <summary>
 /// Draws a town between its walls: a lot for every district, which fills with what is built there, the keep, and the people who
@@ -404,8 +406,9 @@ internal sealed class TownPainter
         {
             Plot plot = plots[number];
 
-            // Nobody practises in the hall of a guild or in a workshop, so each of them is a house. Beside a tower, whatever needs it looks as if it extended it.
-            DistrictShape look = (plot.IsMain || plot.Use == BuildingUse.Making) && shape is DistrictShape.Barracks or DistrictShape.Range ? DistrictShape.Houses : shape;
+            // Nobody practises in the hall of a guild, in a workshop or where healers work, so each of them is a house: a ring of stones would
+            // say that creatures come. Beside a tower, whatever needs it looks as if it extended it.
+            DistrictShape look = plot.Use is BuildingUse.Healing or BuildingUse.Making || (plot.IsMain && shape is DistrictShape.Barracks or DistrictShape.Range) ? DistrictShape.Houses : shape;
             bool extends = plot.Extends || (shape == DistrictShape.Tower && hasMain && !plot.IsMain);
             Vector2 at = Ground.FromView(places[number]);
             if (plot.State != PlotState.Built)

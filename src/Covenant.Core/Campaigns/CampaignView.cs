@@ -490,8 +490,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>
     /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what better
-    /// weapons and armour, the mana that they have left, and the artifacts and skills of their champions add to that. Prices are
-    /// measured in battles, so this tells who should win.
+    /// weapons and armour, the faith that they carry in them, the mana that they have left, and the artifacts and skills of their
+    /// champions add to that. Prices are measured in battles, so this tells who should win.
     /// </summary>
     public int StrengthOf(IReadOnlyCollection<Squad> squads) => StrengthWith(squads, squad => squad.Mana);
 
@@ -499,16 +499,18 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// How strong an army is at the beginning of its next turn, when all of its mana is back. Of others a player may not know all
     /// buildings that give mana, but never less than what is there now.
     /// </summary>
-    public int StrengthWhenRested(Army army) => StrengthWith(army.Squads, squad => Math.Max(squad.Mana, FullMana(army.Owner, squad)));
+    public int StrengthWhenRested(Army army) => StrengthWith(army.Squads, squad => Math.Max(squad.Mana, FullMana(army.Owner, squad)), army.Owner);
 
-    private int StrengthWith(IReadOnlyCollection<Squad> squads, Func<Squad, int> manaOf)
+    /// <param name="owner">Whom all of them serve, or null if whoever asks does not say.</param>
+    private int StrengthWith(IReadOnlyCollection<Squad> squads, Func<Squad, int> manaOf, int? owner = null)
     {
         IReadOnlyList<IBenefit> benefits = BenefitsOf(squads);
+        bool? haveFaith = owner is null ? null : owner != Player.Nobody;
         return squads.Sum(squad =>
         {
             UnitDef unit = Content.Units[squad.Unit];
             int worth = WorthLeftOf([squad]);
-            return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad)
+            return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad) + StrengthOfGift(unit, worth)
                 + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
         });
 
@@ -521,15 +523,31 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         }
 
         static bool IsCarried(IBenefit benefit) => benefit is ArtifactDef;
+
+        // What a squad gains by the elements that its race carries in it. Whoever serves nobody has no faith, and gains nothing. Only
+        // few races have something to look it up for, and the first squad is enough, because all of one side serve the same.
+        int StrengthOfGift(UnitDef unit, int worth) =>
+            unit.Gift is { Worth: > 0 } gift && (haveFaith ??= !IsOfNobody(squads.First())) ? FixedMath.ApplyBasisPoints(worth, gift.Worth) : 0;
     }
 
-    /// <summary>Share of its experience that a squad keeps. A lord gets more than everybody else.</summary>
+    /// <summary>Whether a squad is among the guards or in a band that serve nobody.</summary>
+    private bool IsOfNobody(Squad squad) =>
+        State.Sites.Exists(site => site.Owner == Player.Nobody && site.Guards.Exists(guard => guard.Id == squad.Id))
+            || State.Armies.Exists(army => army.Owner == Player.Nobody && army.Squads.Exists(other => other.Id == squad.Id));
+
+    /// <summary>
+    /// Share of its experience that a squad keeps. A lord gets more than everybody else, and other champions all of it. Only ordinary
+    /// squads depend on how many races their people are of, and on the pace of their own.
+    /// </summary>
     public int ExperienceShareOf(int owner, Squad squad) =>
         owner != Player.Nobody && squad.Id == State.Players[owner].Lord ? FixedMath.Whole + Content.Rules.Lord.Experience
             : Content.Units[squad.Unit].Role == UnitRole.Champion ? FixedMath.Whole
-            : ExperienceShareOf(owner);
+            : FixedMath.ApplyBasisPoints(ExperienceShareOf(owner), Content.LearningOf(Content.Units[squad.Unit]));
 
-    /// <summary>Share of their experience that a player's ordinary squads keep. The more races a faction mixes, the slower they learn.</summary>
+    /// <summary>
+    /// Share of their experience that a player's ordinary squads keep. The more races a faction mixes, the slower they learn. A race can
+    /// learn more slowly than that, see <see cref="GameContent.LearningOf"/>.
+    /// </summary>
     public int ExperienceShareOf(int owner) =>
         owner == Player.Nobody ? FixedMath.Whole : Content.Rules.ExperienceByRaces[State.Players[owner].Faction.RaceCount - 1];
 

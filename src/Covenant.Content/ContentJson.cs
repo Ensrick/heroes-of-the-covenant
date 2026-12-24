@@ -61,7 +61,7 @@ public static class ContentJson
             return;
         }
 
-        string[] given = [.. ((string[])[nameof(UnitDef.NaturalArmour), nameof(UnitDef.Resistance), nameof(UnitDef.Type), nameof(UnitDef.Form)]).Select(JsonNamingPolicy.CamelCase.ConvertName)];
+        string[] given = [.. ((string[])[nameof(UnitDef.NaturalArmour), nameof(UnitDef.Resistance), nameof(UnitDef.Gift), nameof(UnitDef.Type), nameof(UnitDef.Form)]).Select(JsonNamingPolicy.CamelCase.ConvertName)];
         foreach (JsonPropertyInfo property in type.Properties.Where(property => given.Contains(property.Name)).ToArray())
         {
             type.Properties.Remove(property);

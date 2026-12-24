@@ -52,10 +52,16 @@ internal sealed partial class SmokeTest
             && WordsInDialog().Any(words => words.Contains("Mercenaries are here: Bandit, Goblin, Wolf Rider. They go on when your turn ends.", StringComparison.Ordinal)),
             $"whoever comes to them sees who can be hired, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "road-mercenaries");
+        string line = Themes.ForRecruit(session.Content, session.Content.Units[rider.Unit], people: null, player.Faction, $"hired-{rider.Id}");
+        await RestMouseOn(ButtonNamed("Wolf Rider, level 2"));
+        Check(line.Length > 0 && ButtonNamed("Wolf Rider, level 2").TooltipText.EndsWith($"\n\n{line}", StringComparison.Ordinal) != main.Dialog.IsCrowded,
+            $"the explanation ends with a line about them if there is room for it, not \"{ButtonNamed("Wolf Rider, level 2").TooltipText}\"");
+        CheckTheExplanationShows();
+        await Photograph(pictures + "road-mercenary");
 
         // The window opens again as long as somebody is left.
         await Choose("Wolf Rider, level 2");
-        Check(player.Gold == 2000 - price && army.Squads.Contains(rider) && band.Squads.Count == 2 && main.Message == "Hired: Wolf Rider.", $"a mercenary joins the army on the road, not \"{main.Message}\"");
+        Check(player.Gold == 2000 - price && army.Squads.Contains(rider) && band.Squads.Count == 2 && main.Message == $"Hired: Wolf Rider. {line}", $"a mercenary joins the army on the road, not \"{main.Message}\"");
         Check(main.Dialog.Visible && !ButtonsNamed("Wolf Rider, level 2").Any() && ButtonNamed("Goblin, level 2").IsVisibleInTree(), "the others can still be hired");
         await Choose("Back");
         await CheckNewsInTheList("Mercenaries on the road", "Beside your lord's army");

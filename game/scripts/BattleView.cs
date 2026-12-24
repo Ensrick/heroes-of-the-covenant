@@ -1674,13 +1674,14 @@ public partial class BattleView : Node2D
         screen.DistanceTo(Geometry2D.GetClosestPointToSegment(screen, ToScreen(part.From), ToScreen(part.To))) - (part.Radius * Ground.Unit * _zoom)));
 
     /// <summary>A point of the screen where somebody can be clicked, because nobody else of that side is in front of it, and no banner of theirs. Null if there is none.</summary>
-    internal Vector2? SpotOn(BattleFigure figure)
+    /// <param name="forBothSides">Whether nobody of the other side may be in front either, as when the mouse only rests there.</param>
+    internal Vector2? SpotOn(BattleFigure figure, bool forBothSides = false)
     {
         BattleActor actor = _actors[figure.Id];
-        BattleActor[] before = [.. _actors.Where(other => IsInTheBattle(other) && other.Squad.Side == actor.Squad.Side && other.Squad != actor.Squad && DepthOf(other) >= DepthOf(actor))];
+        BattleActor[] before = [.. _actors.Where(other => IsInTheBattle(other) && (forBothSides || other.Squad.Side == actor.Squad.Side) && other.Squad != actor.Squad && DepthOf(other) >= DepthOf(actor))];
         return _model.PartsOf(actor.Look, actor.Pose, actor.At)
             .SelectMany(part => Enumerable.Range(0, 5).Select(step => ToScreen(part.From.Lerp(part.To, step / 4f))))
-            .Where(point => before.All(other => DistanceTo(other, point) > 0) && _banners.At(point, index => Battle.Squads[index].Side == actor.Squad.Side && index != actor.Squad.Index) is null)
+            .Where(point => before.All(other => DistanceTo(other, point) > 0) && _banners.At(point, index => (forBothSides || Battle.Squads[index].Side == actor.Squad.Side) && index != actor.Squad.Index) is null)
             .Select(point => (Vector2?)point)
             .FirstOrDefault();
     }

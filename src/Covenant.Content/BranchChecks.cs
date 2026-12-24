@@ -22,6 +22,7 @@ internal static class BranchChecks
             .. races.SelectMany(race => CheckTypes(race, content)),
             .. races.SelectMany(race => CheckKinds(race, content)),
             .. races.SelectMany(race => CheckResistance(race, content)),
+            .. races.SelectMany(CheckGift),
             .. CheckReadyMade(content),
         ];
     }
@@ -152,6 +153,13 @@ internal static class BranchChecks
     [
         .. CheckElements(race.Id, "resistance", race.Resistance?.Keys ?? [], content),
         .. (race.Resistance ?? new Dictionary<string, int>()).SelectMany(entry => ContentChecks.InRange(race.Id, $"resistance.{entry.Key}", entry.Value, 0, RaceDef.MostResistance)),
+    ];
+
+    private static IEnumerable<string> CheckGift(RaceDef race) =>
+    [
+        .. ContentChecks.InRange(race.Id, "gift.attack", race.Gift?.Attack ?? 0, 0, GiftDef.MostAttack),
+        .. ContentChecks.InRange(race.Id, "gift.worth", race.Gift?.Worth ?? 0, 0, GiftDef.MostWorth),
+        .. ContentChecks.InRange(race.Id, "learning", race.Learning, RaceDef.LeastLearning, FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckKinds(RaceDef race, GameContent content)

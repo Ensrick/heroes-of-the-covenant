@@ -8,8 +8,9 @@ public sealed partial class Campaign
 {
     private string? Forge(ForgeKit order) => Improve(order.Site, order.Squad, (squad, site) => SmithOfferFor(squad, site, order.Grip, order.Kinds), (offer, site) =>
     {
+        Kit? before = offer.Squad.Kit;
         offer.Squad.Kit = offer.IsDrawn ? Drawn(offer.Squad, offer.Then!) : offer.Then;
-        return new KitImproved(site.Owner, site.Id, offer.Squad.Id, offer.Squad.Kit!);
+        return new KitImproved(site.Owner, site.Id, offer.Squad.Id, offer.Squad.Kit!, before);
     });
 
     /// <summary>Whoever works for a squad at a place of its owner is paid at once, and the squad stays there for the rest of the turn.</summary>

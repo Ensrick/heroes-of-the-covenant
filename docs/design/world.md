@@ -60,9 +60,9 @@
   happens when the army has come to them on the road.
 - **Provisional.** At every other place a plate on the map says for six seconds that the army has arrived, or that the
   place belongs to the player now, and what there is to do: build, recruit, have [workshops](equipment.md#workshops) and
-  [temple](equipment.md#consecration) equip the army, or heal the wounded faster. Nothing happens there by itself, so it
-  also says when nothing is left to do. It goes away with the next order. The list at the left tells which armies have
-  come to a place by themselves at the end of the turn.
+  [temple](equipment.md#consecration) equip the army, have [healers](settlements.md#healers) heal it, or rest where
+  wounds heal faster. Nothing happens there by itself, so it also says when nothing is left to do. It goes away with the
+  next order. The list at the left tells which armies have come to a place by themselves at the end of the turn.
 - **Decided.** An army has no largest size. What limits it is what its squads eat and cost. The slowest of them sets its
   pace.
 - **Decided.** The squads of an army have an order, which the player can change at any time in their turn, for nothing.
@@ -147,7 +147,8 @@
 - If squads march off to attack and do not win, the survivors return to those they left.
 - An army takes every undefended place that it crosses.
 - Squads heal 15% of their full health per turn, the guards of sites too. Living figures recover first, then fallen ones
-  return. A squad that loses its last figure is gone.
+  return. A squad that loses its last figure is gone. [Healers](settlements.md#healers) heal an army at their place on
+  top of that, for gold.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
 - What one side loses in a battle is experience for the other, whoever won. [Everybody who was on the
@@ -276,13 +277,15 @@ ground costs 50 of them, and a diagonal one 71.
 - Whoever is lord learns faster, needs nothing for themselves, and their troops need 15% less. All of that comes with the
   position, so it goes to the next lord too.
 - There are no specializations only for lords.
-- Healers will bring fallen heroes back one day, as heroes and not as lords. Not built yet.
+- [Healers](settlements.md#healers) bring fallen heroes back, as heroes and not as lords.
 
 **Built**
 
 - The game remembers every hero whom a player loses, with their level, skills and equipment, and the turn. That goes for
   those who fall on the field and for those whose beaten army had nowhere to go. Rivals do not learn of it, and whoever is
-  out of the game is forgotten.
+  out of the game is forgotten. Healers can bring every one of them back.
+- Whoever comes back is a hero like any other, also if they were the lord. If there is none, the player can promote them
+  again.
 
 **Provisional**
 
@@ -419,6 +422,8 @@ side wins clearly less often, so villages do matter.
 - Creatures are weaker near the starts and stronger farther out. All who come later in the game are stronger, too.
 - Now and then, creatures set out from a lair in a band. Every start has to fear about as many of them, however many
   lairs there are around it, and a large world does not fill up with them.
+- Lairs have a theme, and a band has that of its lair. Every lair, every band and everybody whom one can recruit comes
+  with a short text.
 
 **Provisional**
 
@@ -481,6 +486,23 @@ side wins clearly less often, so villages do matter.
 - Bands move after everyone else. They attack the closest army or place that they expect to beat, if it is within two or
   three days' march, and wander about otherwise.
 - Creatures that take any other place stay there as its guards. Its owner has to free it again.
+- The first squad of a group says who all of them are, and that is their theme. It gives them a name, like "Wolf pack",
+  and a line for what one sees or hears of them: in their lair, once they are gone from it, on the road, and at any
+  other place that they hold. Packs have the words, see [Words for whom one
+  meets](../procedures/make-a-pack.md#words-for-whom-one-meets), and those of the open set are plain.
+- A lair remembers its theme until others move in, also while it is empty. A band keeps the one of its lair wherever it
+  goes. It is one of the groups who can live there, but never one with another theme than whoever lives there now. A map
+  can put others into a lair than those who usually live there. A band from it then has a theme for its own squads.
+  Whoever joins a lair later changes nothing about its theme. Nothing else depends on it, neither strength nor chance.
+- When a turn begins, the message and the list at the left tell of bands that have come into sight: of the closest two,
+  and of each only once. A click on them leads there. An army that stops because it sees one says who it is, too.
+- The panel of a place that nobody owns has the name and the line of those who hold it. For an empty lair it has the
+  line about what they have left behind, and so has the window after the battle. The plate at the mouse and the window
+  before a battle have the name, and for a band the line as well.
+- Squads keep the names of their units, and reports and the journal call everybody who belongs to nobody "Creatures".
+- With the largest text there is less room. Then the plate, the message when a turn begins and the explanations of
+  recruits go without the line. A click on a band still tells it. The panel of a place that somebody holds has it in the
+  explanation of its name, together with who they are, so that the list above the panel stays in sight.
 
 So clearing the lairs near your villages keeps them safer, for a while.
 
@@ -591,6 +613,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   what its squads would gain from it in 15 turns, against its price, what it uses up in that time, and a part of the
   halls that it still needs. If that is worth it, it builds the hall first and then the workshop, one after the other.
   If the gold for the next of them is there within two turns, it buys nothing else until then. Luck has no say in it.
+- It has [healers](settlements.md#healers) heal an army that stands with them and has lost a third of what it is worth to
+  wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
+  same turn. It brings back the fallen hero who adds the most strength to its leading army for the gold, if that strength
+  is worth the price. It builds healers, and the tower that they need, when it has none and a hero of level 3 or more has
+  fallen. Otherwise it only adds them where a tower stands already, with gold to spare: once its largest army has enough
+  squads, and there is enough for the dearest recruit as well.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within ten turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their

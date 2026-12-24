@@ -55,6 +55,9 @@ public partial class WorldView
 
     public required Func<IEnumerable<Rect2>> Panels { get; init; }
 
+    /// <summary>Whether the text is so large that a plate has only room for what matters most.</summary>
+    public required Func<bool> IsCrowded { get; init; }
+
     /// <summary>A place of which a message has just told the player. It has a ring until they have found it: with a click, or with a way that ends there.</summary>
     public GridPoint? Pointed
     {
@@ -207,12 +210,14 @@ public partial class WorldView
             return view.SiteAt(tile) is { } site && site.Owner != view.Viewer ? new MapNote("Nobody guards it", Banner.ColorOf(Danger.Weaker), WhenSeen()) : null;
         }
 
-        string who = view.ArmyAt(tile) is { } army ? Session.NameOf(army.Owner) : "Guards";
+        Army? army = view.ArmyAt(tile);
+        string who = army is not null ? ThemeText.NameOf(Session, army) : ThemeText.NameOf(Session, view.SiteAt(tile)!);
 
         // Whoever is probably stronger by now is not worth a comparison, and the plate stays narrow enough for the largest text.
-        string[] detail = [HaveGrown() || StrengthOfAttack is not { } ours ? string.Empty : $"{(Selected is null ? "Your strongest army: strength" : "Your strength")} {ours}", WhenSeen()];
+        string[] numbers = [HaveGrown() || StrengthOfAttack is not { } ours ? string.Empty : $"{(Selected is null ? "Your strongest army: strength" : "Your strength")} {ours}", WhenSeen()];
+        string[] detail = [string.Join(". ", numbers.Where(part => part.Length > 0)), army is null ? string.Empty : ThemeText.OnPlate(ThemeText.LineOf(Session, army), IsCrowded())];
         return new MapNote(
-            $"{who}: strength {view.StrengthOf(view.DefendersAt(tile))}", Banner.ColorOf(DangerAt(tile)), string.Join(". ", detail.Where(part => part.Length > 0)),
+            $"{who}: strength {view.StrengthOf(view.DefendersAt(tile))}", Banner.ColorOf(DangerAt(tile)), string.Join('\n', detail.Where(part => part.Length > 0)),
             StrengthOfAttack is null ? string.Empty : ForecastText.Describe(ForecastAt(tile)));
 
         string WhenSeen() => view.IsInSight(tile) || view.SiteAt(tile) is not { } place ? string.Empty

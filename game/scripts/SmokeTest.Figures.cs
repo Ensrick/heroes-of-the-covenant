@@ -75,12 +75,24 @@ internal sealed partial class SmokeTest
         Check(card.Contains($"One swing hits up to {unit.Melee.Sweep!.Targets} ", StringComparison.Ordinal) && card.Contains("Break out when ", StringComparison.Ordinal) && card.Contains("Carries: great club for both hands, weapons +1, armour +2", StringComparison.Ordinal),
             $"its card says what it carries, and still how it swings and how it breaks out, not only \"{card}\"");
 
-        // A champion with better armour wears it, too, where the player chooses who leads.
+        // A champion with better armour wears it, too, where the player chooses who leads, and where healers bring somebody back.
         Squad captain = first.Squads.First(squad => squad.Unit == Captain);
         Arrange(session, () => (captain.Kit, state.Players[session.HumanPlayer].Lord) = (new Kit(0, Armour: TestSheets.BetterArmour), null));
         await ClickOnArmy(capital.Position);
         await Pick("Choose a lord");
-        Check(ButtonNamed($"{content.Units[Captain].Name}, level {captain.Level}").TooltipText.Contains("armour +2", StringComparison.Ordinal), "the window that asks who should lead shows them with what they have");
+        string name = $"{content.Units[Captain].Name}, level {captain.Level}";
+        Check(ButtonNamed(name).TooltipText.Contains("armour +2", StringComparison.Ordinal), "the window that asks who should lead shows them with what they have");
+        await Press(Key.Escape);
+        Arrange(session, () =>
+        {
+            first.Squads.Remove(captain);
+            captain.FigureHealth.Clear();
+            state.Players[session.HumanPlayer].Fallen.Add(new FallenHero(1, captain));
+            capital.Buildings.AddRange(["base:mages-tower", "base:healers"]);
+        });
+        await ClickOnArmy(capital.Position);
+        await Choose("Healers");
+        Check(ButtonNamed(name).TooltipText.Contains("armour +2", StringComparison.Ordinal), "and so does that of the healers");
         await Press(Key.Escape);
 
         SquadCard CardOf(Squad squad) => main.Squads.ElementAt(army.Squads.IndexOf(squad));
