@@ -120,7 +120,7 @@ internal static class KitReport
                 _ => Appraiser.LeadOfBetter(content.Rules, troops, kit.Blessing * blessing.Worth, Battles, edge, seed: 1),
             };
         });
-        Console.WriteLine($"Consecrated weapons and armour for a whole army of {people.Name}, against others who resist nothing, from {Battles} battles each. In the second column a {caster.Name} on both sides casts the spells of {content.Faiths[faith].Name}.");
+        Console.WriteLine($"Consecrated weapons and armour for a whole army of {people.Name}, against others who resist nothing, from {Battles} battles each. In the second column a champion on both sides casts the spells of {content.Faiths[faith].Name}.");
         Console.WriteLine($"{"everybody has",-15}{"leads by",10}{"with spells",13}{"counts for",12}{"which leads by",16}");
         for (int step = 0; step < best; step++)
         {
