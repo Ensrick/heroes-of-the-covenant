@@ -2815,6 +2815,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         BattleSquad[] ours = [.. view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.IsActive)];
         await Press(Key.H);
         Check(Array.TrueForAll(ours, squad => squad.Order == SquadOrder.Hold), "H tells them to hold their place");
+        await WaitUntil(() => AreShieldsClear(view));
         await Photograph("hold");
         CheckShields(view);
         await Click(SpotOn(view, ours[^1]));

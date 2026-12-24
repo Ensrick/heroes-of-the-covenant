@@ -176,7 +176,7 @@ its people yet.
 - The horses of a charge gain nothing. A spear that stops a charge does.
 - A critical hit multiplies all of its damage, the part of the consecration as well.
 - Each step spares the squad 5% of all harm from spells, whatever their element. That adds up with what its faith gives
-  it, and 80% is still the most.
+  it, and in a pack its race, and 80% is still the most.
 - The elements are those of the faith that a squad fights for, whoever has consecrated its things. So a set from
   anywhere becomes one of the own faith.
 - Each step costs 3% of what the squad is worth. That is less than a third of what smiths ask, because it is also

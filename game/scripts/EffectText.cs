@@ -30,6 +30,7 @@ internal static class EffectText
         people = unit.Ranged is null ? people with { Range = 0 } : people;
         string introduction = UnitText.Introduce(content, unit);
         PeopleWords? who = content.PeopleOf(unit, faith ?? owner?.Faith);
+        string nature = RaceText.ResistanceOf(content, unit.Resistance);
         (bool IsPresent, string Text)[] lines =
         [
             (true, introduction),
@@ -37,7 +38,7 @@ internal static class EffectText
             (true, $"Level {level}{now}"),
             (skills.Length > 0, skills),
             (true, $"{(isOne ? "One figure with" : $"{unit.Figures} figures, each with")} {AtLevel(unit.Health)} health"
-                + (unit.Defence > 0 ? $", {unit.Armour} armour and {unit.Defence} defence" : unit.Armour > 0 ? $" and {unit.Armour} armour" : " and no armour")),
+                + (unit.Defence > 0 ? $", {RaceText.ArmourOf(unit)}{(unit.NaturalArmour > 0 ? "," : string.Empty)} and {unit.Defence} defence" : unit.Armour > 0 ? $" and {RaceText.ArmourOf(unit)}" : " and no armour")),
             (true, $"Hand to hand: {AtLevel(unit.Melee.Attack)} damage{each} every {Tenths(unit.Melee.IntervalMs)} s"
                 + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty) + Offence(unit.Melee.Offence)),
             (unit.Melee.Sweep is not null, $"One swing hits up to {unit.Melee.Sweep?.Targets} in front of them, all but the first for {unit.Melee.Sweep?.Share / 100}% of the damage"),
@@ -49,6 +50,7 @@ internal static class EffectText
             (true, $"{Combat.CriticalChanceOf(rules, unit) / 100}% of {(isOne ? "the" : "their")} hits are critical, for {Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage"),
             (unit.Avoidance > 0, $"Avoid {unit.Avoidance / 100}% of the blows and shots that would hit"),
             (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
+            (nature.Length > 0, $"By nature: {nature}"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells"),
             (unit.GripFor(owner) is not null || kit is not null, KitText.Describe(content, unit, owner, kit)),
@@ -83,10 +85,12 @@ internal static class EffectText
         [
             .. faith.Text.Length > 0 ? [$"{faith.Name}: {faith.Text}"] : Array.Empty<string>(),
             .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt {whose} troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
+            .. faction.Races.Distinct().Select(race => RaceText.Resists(content, content.Races[race])).Where(line => line.Length > 0),
             $"{(isYours ? "You" : "They")} recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
             .. races.Length > 1 ? [$"{(isYours ? "Your" : "Their")} primary race leads: {whose} first army and all guards are {races[0]}."] : Array.Empty<string>(),
             .. KitText.Describe(content, faction, isYours) is { Length: > 0 } kit ? [kit] : Array.Empty<string>(),
             .. changes.Where(entry => entry.Change != new SquadChange()).Select(entry => $"{entry.Who} {Does(entry.Change)}."),
+            .. faction.Races.Distinct().SelectMany(race => RaceText.Describe(content, content.Races[race])),
         ];
         return string.Join('\n', lines);
     }
@@ -384,5 +388,5 @@ internal static class EffectText
     /// <summary>So many tiles of open ground on the world map.</summary>
     private static string Tiles(int points) => Number((float)points / Torus.StraightStep);
 
-    private static string Number(float value) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{value:0.#}");
+    public static string Number(float value) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{value:0.#}");
 }

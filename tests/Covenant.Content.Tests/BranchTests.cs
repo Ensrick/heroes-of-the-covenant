@@ -343,6 +343,7 @@ public sealed class BranchTests : IDisposable
         UnitDef mud = Marsh(MarshPack.Mudlings).Units["marsh:mudfolk-light-infantry"];
         UnitDef light = content.Units["base:light-infantry"];
         Assert.Equal((2, Of(light.Radius, 14000), Of(light.Melee.Reach, 12000), Of(light.Mass, 30000)), (mud.Figures, mud.Radius, mud.Melee.Reach, mud.Mass));
+        Assert.Equal((light.Armour + 12, 12, light.March), (mud.Armour, mud.NaturalArmour, mud.March));
 
         // Nobody else in the content is any different.
         Assert.All(Base.Units.Values, unit => Assert.Equal((unit.Figures, unit.Health, unit.Melee, unit.Ranged, unit.Speed, unit.Radius, unit.Mass, unit.Look, unit.People), Numbers(content.Units[unit.Id])));

@@ -57,12 +57,12 @@ public static class Duels
         return new DuelResult(wins, losses, battles - wins - losses, (int)(margin / battles), (int)(ticks / battles), casts);
     }
 
-    /// <summary>Healthy squads of level 1.</summary>
+    /// <summary>Healthy squads of level 1 who fight for nobody, so they resist only what their race does by nature.</summary>
     /// <param name="changesOf">What is different about each of them, see <see cref="GameContent.ChangesOf"/>.</param>
     public static List<SquadSetup> Setups(
         IReadOnlyList<UnitDef> units, IReadOnlyList<SpellDef>? spells = null, Func<UnitDef, IReadOnlyList<SquadChange>>? changesOf = null) =>
         [.. units.Select((unit, index) => new SquadSetup(
-            index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)], unit.Mana, unit.Mana > 0 ? spells : null, changesOf?.Invoke(unit)))];
+            index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)], unit.Mana, unit.Mana > 0 ? spells : null, changesOf?.Invoke(unit), unit.Resistance))];
 
     private static int HealthShare(Battle battle, int side)
     {
