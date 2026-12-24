@@ -24,13 +24,16 @@ internal sealed partial class SmokeTest
     private int _bodies;
     private string? _lost;
 
+    /// <summary>While the test finds out how long a picture takes, it only looks at the clock.</summary>
+    private bool _isMeasuring;
+
     /// <summary>
     /// Looks at everybody who is dead in every picture of every battle that the test plays, whatever it does there meanwhile.
     /// An exception would only stand in the log here, so <see cref="CheckTheDead"/> has to ask for what it has found.
     /// </summary>
     private void WatchTheDead()
     {
-        if (main.CurrentBattle is not { } view)
+        if (main.CurrentBattle is not { } view || _isMeasuring)
         {
             return;
         }
@@ -77,7 +80,7 @@ internal sealed partial class SmokeTest
         }
 
         // Whoever was struck down before may still be on the last bit of their way when they die.
-        if (view.PlaceOf(actor.Figure).Real != BattleActor.TileOf(place))
+        if (view.PlaceOf(actor.Figure).Real != view.Turn.TileOf(place))
         {
             return null;
         }
