@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Diagnostics;
+using System.Text;
 using Covenant.Cli;
 using Covenant.Content;
 using Covenant.Core.Balance;
@@ -92,6 +93,8 @@ const string Usage = """
     pack in the folder "content", the open set first.
     """;
 
+// Windows would write another letter, or a question mark, for whatever its old alphabet does not have.
+Console.OutputEncoding = Encoding.UTF8;
 try
 {
     return args switch
