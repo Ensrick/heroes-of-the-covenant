@@ -447,7 +447,8 @@ public partial class Dialog : Control
 
         if (body is ScrollContainer)
         {
-            body.CustomMinimumSize = new Vector2(0, Math.Min(inside, Size.Y - _top - others));
+            // A panel is never a part of a point high, but the screen can be.
+            body.CustomMinimumSize = new Vector2(0, Math.Min(inside, MathF.Floor(Size.Y - _top - others)));
         }
 
         Place();
