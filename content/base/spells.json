@@ -92,7 +92,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 2440,
+    "damage": 2600,
     "durationMs": 20000,
     "change": { "attack": -3500 }
   },
@@ -423,7 +423,7 @@
     "range": 6000,
     "target": "friend",
     "durationMs": 45000,
-    "change": { "speed": -4000, "armour": 105 }
+    "change": { "speed": -4000, "armour": 115 }
   },
   {
     "id": "base:mud",

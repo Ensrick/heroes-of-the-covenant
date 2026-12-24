@@ -281,8 +281,9 @@ and maps carry their own format versions.
   of nine to twelve. The field is as large as the armies need, with room at both wings and behind them. Before, forty
   squads had to stand on top of each other.
 - Fair Wind gives 17 armour instead of 14, because a shorter way makes its speed worth less. Shelter gives 26 instead of
-  31. Storm hurts by 1,950 instead of 2,080, Fire Burst by 3,200 instead of 3,320 and Rot by 1,200 instead of 1,040,
-  and Roots takes 36 armour instead of 30. Heavy infantry costs 300 gold instead of 315, and unicorns 350 instead of 320.
+  31. Storm hurts by 1,950 instead of 2,080, Fire Burst by 3,200 instead of 3,320, Rot by 1,200 instead of 1,040 and
+  Wither by 2,600 instead of 2,440. Roots takes 36 armour instead of 30, and Harden gives 115 instead of 105. Heavy
+  infantry costs 300 gold instead of 315, and unicorns 350 instead of 320.
 - Two of the four groups who can guard a Great Temple are a little stronger, because armies that begin closer together
   forgive more.
 - At places, only so many squads of each side fight at once, and the field is only as large as they need: 4 in the

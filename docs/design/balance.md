@@ -551,7 +551,7 @@ the champion of one side has the mana for one spell. The margin says what that i
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
 goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 110 gold without
 any library, and 135, 155 and 175 gold with the library, the larger and the great one. The faith that gets the least is
-12 to 19% below the one that gets the most.
+9 to 19% below the one that gets the most.
 
 Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a champion has 120 mana, and 60
 more from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the
@@ -575,8 +575,9 @@ an eighth more. Quake, Flood, Plague, Thorns, Tremor, Squall and Grave Hands hur
 
 When armies began to [stand closer to each other](battles.md#battlefields), Shelter and Fair Wind changed. Storm hurts
 by 1,950 instead of 2,080, because Air got a fifth more out of its mana than Death and Chaos together. With the first
-library Fire got a fifth more than Death and Life, so Fire Burst hurts by 3,200 instead of 3,320, Rot by 1,200 instead of
-1,040, and Roots takes 36 armour instead of 30.
+library Fire got a fifth more than Death, Life and Earth. So Fire Burst hurts by 3,200 instead of 3,320, Rot by 1,200
+instead of 1,040 and Wither by 2,600 instead of 2,440. Roots takes 36 armour instead of 30, and Harden gives 115 instead
+of 105.
 
 To stay within a few minutes, the report leaves out some things:
 
