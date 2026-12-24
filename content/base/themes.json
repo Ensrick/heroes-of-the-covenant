@@ -3,7 +3,7 @@
     "id": "base:anybody",
     "name": "Creatures",
     "lair": ["Something lives here. The ground in front of it is trodden flat."],
-    "empty": ["Old tracks lead out, and none lead back in."],
+    "empty": ["Tracks lead out, and none lead back in."],
     "road": ["They keep close together, and stop often to look around."],
     "guards": ["They have made themselves at home, and watch the way in."]
   },
@@ -12,10 +12,10 @@
     "name": "Camp bandits",
     "places": ["base:bandit-camp"],
     "units": ["base:bandit"],
-    "lair": ["Stolen boots hang on a line between two tents. No two of them match."],
-    "empty": ["The line between the tents is still up. One boot is left on it."],
-    "road": ["Every one of them walks in two boots that do not match."],
-    "guards": ["A row of boots stands beside the door. No two of them match."]
+    "lair": ["Stolen hens run about between the tents, and nobody knows how many there are."],
+    "empty": ["A few feathers lie between the tents. The hens have gone, too."],
+    "road": ["One of them carries a hen under each arm, and both of them complain."],
+    "guards": ["Stolen hens sit on the window sill, and none of them is from here."]
   },
   {
     "id": "base:wolf-den",
@@ -42,10 +42,10 @@
     "name": "Barrow dead",
     "places": ["base:old-barrow"],
     "units": ["base:skeleton", "base:restless-dead", "base:ghost"],
-    "lair": ["Clay cups stand in a row at the entrance. Only the last one has been wiped clean."],
-    "empty": ["The clay cups lie broken on the steps."],
-    "road": ["Each of them carries a clay cup, and none of them drinks."],
-    "guards": ["Clay cups stand in a row on the window sill, and all of them are empty."]
+    "lair": ["Ivy covers the entrance. Somebody has cut it back from the inside."],
+    "empty": ["The ivy at the entrance hangs in shreds, and nothing moves behind it."],
+    "road": ["Ivy has grown around their arms and legs. They drag it along behind them."],
+    "guards": ["Shreds of ivy lie on the doorstep, and more of them on the path."]
   },
   {
     "id": "base:raider-fort",
@@ -65,7 +65,7 @@
     "lair": ["Boulders are stacked beside the cave, the largest at the bottom. It is as tall as a door."],
     "empty": ["The stack of boulders has fallen over, and nobody puts it up again."],
     "road": ["One of them picks up boulders on the way, weighs them, and keeps a few."],
-    "guards": ["Boulders are stacked in front of the first house, the largest at the bottom."]
+    "guards": ["Boulders are stacked in front of the door, the largest at the bottom."]
   },
   {
     "id": "base:sunken-crypt",
@@ -83,7 +83,7 @@
     "places": ["base:goblin-camp"],
     "units": ["base:goblin"],
     "lair": ["Every pot in the camp has a hole in it. They cook in them all the same."],
-    "empty": ["A pot with a hole in it still hangs over the cold ashes."],
+    "empty": ["A pot with a hole in it still hangs over the ashes."],
     "road": ["Pots hang on their backs and rattle. Every one of them has a hole."],
     "guards": ["A pot with a hole in it hangs over the hearth. The fire hisses below it."]
   },
@@ -92,10 +92,10 @@
     "name": "Boars",
     "places": ["base:boar-wood"],
     "units": ["base:boar"],
-    "lair": ["The bark is rubbed off the trees, up to the height of a belt."],
-    "empty": ["New bark grows where the trees were rubbed bare."],
-    "road": ["One of them stops at every tree and rubs its back on it."],
-    "guards": ["One corner of the house is rubbed bare, up to the height of a belt."]
+    "lair": ["Cracked acorns cover the ground so thickly that every step crunches."],
+    "empty": ["Whole acorns lie under the trees, and nobody eats them."],
+    "road": ["They crack acorns as they go, and leave the shells on the road."],
+    "guards": ["Cracked acorns cover the doorstep, and something grunts inside."]
   },
   {
     "id": "base:rider-camp",
@@ -115,17 +115,17 @@
     "lair": ["A long table is laid in the hall without a roof. Nobody touches the plates."],
     "empty": ["The table is bare. Pale circles show where the plates have been."],
     "road": ["They hold out their hands as if each of them carried a plate."],
-    "guards": ["The table in the first house is laid, and nobody sits down."]
+    "guards": ["A long table is laid inside, and nobody sits down."]
   },
   {
     "id": "base:ogre-den",
     "name": "Den ogres",
     "places": ["base:ogre-den"],
     "units": ["base:ogre"],
-    "lair": ["The kettle is as big as a cart. They stir it with an oar."],
-    "empty": ["The kettle has gone cold, and the oar lies beside it in two pieces."],
-    "road": ["One of them carries a kettle as big as a cart, with an oar in it."],
-    "guards": ["Their kettle hangs over the well, and one of them stirs it with an oar."]
+    "lair": ["Barrels stand around the fire. They use them as cups."],
+    "empty": ["The barrels lie around the fire, and all of them are empty."],
+    "road": ["The largest of them have barrels under their arms, and drink from them on the way."],
+    "guards": ["Empty barrels lie in front of the door. One of them has a bite out of the rim."]
   },
   {
     "id": "base:goblin-fort",
@@ -143,9 +143,9 @@
     "places": ["base:giants-ring"],
     "units": ["base:giant"],
     "lair": ["Grass grows between the stones, but not on a large round patch where somebody sits."],
-    "empty": ["Grass begins to grow on the round patch between the stones."],
+    "empty": ["The large round patch between the stones is still bare, and nobody sits there."],
     "road": ["They sit down to rest, and leave a large round patch where nothing stands upright."],
-    "guards": ["The garden is pressed flat, in one large round patch."]
+    "guards": ["The ground in front of the door is pressed flat, in one large round patch."]
   },
   {
     "id": "base:cursed-keep",
@@ -161,8 +161,8 @@
     "id": "base:bandits",
     "name": "Bandits",
     "units": ["base:bandit", "base:outlaw-archer"],
-    "road": ["They count coins as they walk, and begin again whenever they lose count."],
-    "guards": ["They count coins on the doorstep, and begin again whenever they lose count."]
+    "road": ["They whistle to each other, and stop as soon as somebody looks."],
+    "guards": ["Somebody whistles behind the door, and somebody answers from the roof."]
   },
   {
     "id": "base:goblins",
@@ -183,7 +183,7 @@
     "name": "Wolves",
     "units": ["base:wolf"],
     "road": ["They trot in a line, and each of them steps where the last one stepped."],
-    "guards": ["A single line of tracks goes round the houses, again and again."]
+    "guards": ["A single line of tracks goes round the walls, again and again."]
   },
   {
     "id": "base:ogres",
@@ -199,7 +199,7 @@
       "base:light-infantry", "base:skirmisher", "base:heavy-infantry", "base:light-cavalry", "base:mounted-archer",
       "base:heavy-cavalry", "base:archer", "base:armoured-archer", "base:ranger"
     ],
-    "road": ["They march in step, though nobody tells them to."],
-    "guards": ["They keep watch in turns, though nobody tells them to."]
+    "road": ["They have tools in their belts, and talk about what there is to do at home."],
+    "guards": ["They know everybody who lives here, and ask all others where they are going."]
   }
 ]
