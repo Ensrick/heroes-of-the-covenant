@@ -53,8 +53,9 @@ internal sealed partial class SmokeTest
         int price = Prices(session.View.EquipOffersAt(capital));
         string all = $"Equip all 10 squads: {EffectText.Gold(price)} gold";
         string card = ButtonNamed("Heavy Infantry, level 3").Text;
-        Check(ButtonNamed("Workshops and temple").ButtonPressed && ButtonsNamed(all).Any() && card.Contains(" gold\neverything +1, consecrated +1\nshields, weapon by lot", StringComparison.Ordinal)
-            && WordsInDialog().Any(words => words.Contains("Temple, up to +1: with every + your squads do 4% more damage of Order, and spells hurt 5% less.", StringComparison.Ordinal)),
+        Check(AllWorkshops.Append("Temple").All(name => ButtonNamed(name).ButtonPressed) && ButtonsNamed(all).Any() && card.Contains(" gold\neverything +1, consecrated +1\nshields, weapon by lot", StringComparison.Ordinal)
+            && WordsInDialog().Any(words => words.EndsWith("Fletcher up to +1, temple up to +1.", StringComparison.Ordinal))
+            && ButtonNamed("Temple").TooltipText.StartsWith("Temple, up to +1: with every + your squads do 4% more damage of Order, and spells hurt 5% less.\n", StringComparison.Ordinal),
             $"the window says what both of them do and what it costs together, not \"{card}\" and \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "temple-and-smiths");
         await ScrollTo(ButtonNamed("Heavy Infantry, level 3"));
@@ -65,18 +66,22 @@ internal sealed partial class SmokeTest
         await MoveMouse(new Vector2(60, 60), by: Vector2.One, held: 0);
 
         // The temple alone is cheaper, and changes nothing about how anybody fights.
-        await Choose("Only the temple");
+        foreach (string workshop in AllWorkshops)
+        {
+            await Choose(workshop);
+        }
+
         int alone = Prices(session.View.TempleOffersAt(capital));
         Check(alone < price / 2 && ButtonsNamed($"Consecrate all 10 squads: {alone} gold").Any() && !ButtonsNamed("Both hands").Any() && ButtonNamed("Archer, level 2").Text.Contains("\nconsecrated +1: ", StringComparison.Ordinal),
             $"one can ask only the temple, for {alone} gold, not \"{string.Join(" | ", Find<Button>(main.Dialog.Panel).Select(button => button.Text))}\"");
         await Photograph(pictures + "temple-only");
         await Click(CenterOf(ButtonNamed($"Consecrate all 10 squads: {alone} gold")));
-        Check(!main.Dialog.Visible && player.Gold == 5000 - alone && army.Squads.Count(squad => squad.Kit is { Craft: 0, Blessing: 1 }) == 10 && main.Message == "10 squads have consecrated weapons and armour now, +1.",
+        Check(!main.Dialog.Visible && player.Gold == 5000 - alone && army.Squads.Count(squad => squad.Kit is { Craft: 0, Blessing: 1 }) == 10 && main.Message == "10 squads are consecrated +1 now.",
             $"the temple consecrates everybody for {alone} gold: \"{main.Message}\", {player.Gold} gold left");
 
         // They stay for the rest of the turn anyway, so the workshops can still work for them.
         await ClickEquip();
-        Check(!ButtonsNamed("Only the temple").Any() && ButtonsNamed($"Equip all 10 squads: {EffectText.Gold(price - alone)} gold").Any(), "and the workshops work for the same squads on the same day");
+        Check(!ButtonsNamed("Temple").Any() && AllWorkshops.All(name => ButtonNamed(name).ButtonPressed) && ButtonsNamed($"Equip all 10 squads: {EffectText.Gold(price - alone)} gold").Any(), "and the workshops work for the same squads on the same day");
         await Click(CenterOf(ButtonNamed($"Equip all 10 squads: {EffectText.Gold(price - alone)} gold")));
         Check(player.Gold == 5000 - price && army.Squads.Count(squad => squad.Kit is { Craft: 1, Blessing: 1 }) == 10, $"both together cost as much as at once, {price} gold and not {5000 - player.Gold}");
         Check(main.Squads.Count(squad => squad.Visible && squad.TooltipText.Contains(", well made +1, consecrated +1 (", StringComparison.Ordinal)) == 10, "the cards say what everybody carries");
@@ -92,11 +97,11 @@ internal sealed partial class SmokeTest
         await ClickEquip();
         await Click(CenterOf(ButtonNamed(all)));
         Check(!main.Dialog.Visible && player.Gold == 5000 - price && army.Squads.Count(squad => squad.Kit is { Craft: 1, Blessing: 1 }) == 10
-            && main.Message == "10 squads have well made weapons and armour now, +1. 10 squads have consecrated ones, +1.",
+            && main.Message == "10 squads have better weapons, armour, aim and shots now, +1. 10 squads are consecrated +1 now.",
             $"one click gives everybody both for {price} gold: \"{main.Message}\", {player.Gold} gold left");
         await Photograph(pictures + "temple-both-done");
 
-        // One squad for itself, and then so little gold that it is only enough for the temple.
+        // One squad for itself, and then so little gold that it is only enough for one of those who work there.
         Arrange(session, () => army.Squads.ForEach(squad => (squad.Kit, squad.StaysToday, squad.Movement) = (null, false, 700)));
         await LookAt(capital);
         await ClickEquip();
@@ -104,10 +109,11 @@ internal sealed partial class SmokeTest
         await Click(CenterOf(ButtonNamed("Archer, level 2")));
         Check(main.Dialog.Visible && main.Message == "Archer: weapons and armour, well made +1, consecrated +1.", $"one squad can have both, too: \"{main.Message}\"");
         await Press(Key.Escape);
-        Arrange(session, () => player.Gold = 4);
+        int little = session.View.SmithOffersAt(capital, kinds: GearKinds.Weapon).Where(offer => offer.Refusal is null).Min(offer => offer.Price);
+        Arrange(session, () => player.Gold = little);
         await LookAt(capital);
         await ClickEquip();
-        Check(ButtonNamed("Only the temple").ButtonPressed && Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Consecrate 1 of 9 squads: ", StringComparison.Ordinal)), "the window begins with what the player can pay");
+        Check(ButtonNamed("Weaponsmith").ButtonPressed && !AllWorkshops.Skip(1).Append("Temple").Any(name => ButtonNamed(name).ButtonPressed) && ButtonsNamed($"Equip 1 of 9 squads: {little} gold").Any(), "the window begins with what the player can pay");
         await Photograph(pictures + "temple-little-gold");
         await Press(Key.Escape);
 
