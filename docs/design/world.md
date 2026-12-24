@@ -676,12 +676,13 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   [sets](equipment.md#sets-from-merchants) of a merchant at the same place, unless smiths would ask much less for them.
   On the same terms a [temple](equipment.md#consecration) consecrates what they carry, after the smiths have done their
   work. The army never comes back only for the temple.
-- It has [healers](settlements.md#healers) heal an army that stands with them and has lost a third of what it is worth to
-  wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
-  same turn. It brings back the fallen hero who adds the most strength to its leading army for the gold, if they cost no
-  more than 1.6 times what that strength is worth (`opponent.heroPremium`). It builds healers, and the tower that they need, when it has none and a hero of level 3 or more has
-  fallen. Otherwise it only adds them where a tower stands already, with gold to spare: once its largest army has enough
-  squads, and there is enough for the dearest recruit as well.
+- It has [healers](settlements.md#healers) heal an army that stands with them and has lost a third of what it is worth
+  to wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in
+  the same turn. It brings back the fallen hero who adds the most strength to its leading army for the gold, if they
+  cost no more than 1.6 times what that strength is worth (`opponent.heroPremium`). It builds healers, and the tower
+  that they need, when it has none and a hero of level 3 or more has fallen. Otherwise it only adds them where a tower
+  stands already, with gold to spare: once its largest army has enough squads, and there is enough for the dearest
+  recruit as well.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within ten turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their

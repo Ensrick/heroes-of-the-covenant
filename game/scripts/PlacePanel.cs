@@ -71,7 +71,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         bool isLair = place.Kind == PlaceKind.Lair;
         _name.Text = $"{site.Name}, {owner}";
         string folk = ThemeText.At(campaign.Content, site);
-        bool isTight = isCrowded && site.Guards.Count > 0;
+        bool isTight = isCrowded && site.Defenders().Count > 0;
         string[] explanation =
         [
             isLair || place.Healing == 0 ? string.Empty : $"Armies heal faster here and need {(FixedMath.Whole - campaign.Content.Rules.Garrisons.ArmyNeeds) / 100}% less.",
