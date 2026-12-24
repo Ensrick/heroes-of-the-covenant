@@ -143,7 +143,7 @@ public static class CampaignAi
         GameContent content = campaign.Content;
         string? focus = FocusOf(campaign, player);
         HashSet<string> branch = [.. content.Buildings.Values.Where(building => content.BranchOf(building).Id == focus).Select(building => building.Id)];
-        int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count + site.UnderWay.Count);
+        int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count(id => !id.EndsWith("-hall", StringComparison.Ordinal)) + site.UnderWay.Count);
 
         // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
         Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count).FirstOrDefault();
