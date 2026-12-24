@@ -27,8 +27,8 @@ internal static class WorkshopLots
             return null;
         }
 
-        WorkshopPlan? plan = campaign.WorkshopPlansFor(home, leading.Squads, rules.FullArmy).FirstOrDefault(plan => plan.Way.All(step => builds?.Invoke(step) != false));
-        if (plan is not { Gain: >= 0 })
+        WorkshopPlan? plan = campaign.WorkshopPlansFor(home, leading.Squads, rules.FullArmy, onlyWorthIt: true).FirstOrDefault(plan => plan.Way.All(step => builds?.Invoke(step) != false));
+        if (plan is null)
         {
             return null;
         }

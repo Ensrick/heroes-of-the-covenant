@@ -30,7 +30,11 @@ public partial class CampaignView
     /// something of it is under way, or anything that it needs. Nothing here asks whether there is enough gold.
     /// </summary>
     /// <param name="growsTo">So many squads the army is going to have. As long as it has fewer, half of those who are missing count as well.</param>
-    public IReadOnlyList<WorkshopPlan> WorkshopPlansFor(Site town, IReadOnlyCollection<Squad> squads, int growsTo = 0)
+    /// <param name="onlyWorthIt">
+    /// Leaves out what costs more than its things are worth. That is much quicker, because most of them cost too much by their price
+    /// alone, and nobody has to work out what they would do to the income.
+    /// </param>
+    public IReadOnlyList<WorkshopPlan> WorkshopPlansFor(Site town, IReadOnlyCollection<Squad> squads, int growsTo = 0, bool onlyWorthIt = false)
     {
         OpponentRules rules = Content.Rules.Opponent;
         Lazy<int> income = new(() => NetIncomeOnceBuilt(town.Owner));
@@ -56,9 +60,14 @@ public partial class CampaignView
             BuildingDef workshop = way[^1];
             int made = Math.Min(Content.Rules.Equipment.Best, craft + workshop.Crafts!.Of(kind));
             long value = squads.Sum(squad => ValueOf(squad, kind, craft, made)) * Math.Max(squads.Count, (squads.Count + growsTo) / 2) / squads.Count;
-            long cost = workshop.Price + ((long)(income.Value - NetIncomeOnceBuilt(town, workshop)) * rules.WorkshopTurns)
-                + FixedMath.ApplyBasisPoints(way.SkipLast(1).Sum(step => step.Price), ShareOfHall);
-            return new WorkshopPlan(kind, workshop, way, value, cost);
+            long price = workshop.Price + FixedMath.ApplyBasisPoints(way.SkipLast(1).Sum(step => step.Price), ShareOfHall);
+            if (onlyWorthIt && value < price)
+            {
+                return null;
+            }
+
+            long cost = price + ((long)(income.Value - NetIncomeOnceBuilt(town, workshop)) * rules.WorkshopTurns);
+            return onlyWorthIt && value < cost ? null : new WorkshopPlan(kind, workshop, way, value, cost);
         }
 
         // Whoever has better things already, from anywhere, only gains what is still better than those.
