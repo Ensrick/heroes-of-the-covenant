@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 
@@ -47,7 +48,7 @@ internal static class BuildingText
 
         string[] here = [.. campaign.BuildingsFor(town).Where(other => other.After == building.Id).Select(other => other.Name)];
         return [.. lines, here.Length > 0 ? $"Needed for {Few(here)}"
-            : $"Needed in larger towns, for {Few([.. campaign.Content.Buildings.Values.Where(other => other.After == building.Id).Select(other => other.Name).Order(StringComparer.Ordinal)])}"];
+            : $"Needed in larger towns, for {Few([.. campaign.Content.Buildings.Values.Where(other => other.After == building.Id).Select(other => other.Name).Order(NameOrder.Instance)])}"];
     }
 
     /// <summary>The same with all details, for its explanation. One line each.</summary>
