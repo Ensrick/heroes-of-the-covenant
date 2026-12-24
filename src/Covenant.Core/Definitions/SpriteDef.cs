@@ -31,16 +31,26 @@ public enum SpriteAction
     Lie,
     Rise,
     Die,
+
+    /// <summary>What flies when somebody shoots or throws, and not the one who does.</summary>
+    Shot,
 }
 
 /// <summary>A picture with all frames of a motion side by side in rows, as seen from one direction.</summary>
 /// <param name="File">A .png file, or a .dds file that was made of one, from the folder of the pack. Once loaded, it is a whole path.</param>
 /// <param name="Width">Of one frame, in pixels.</param>
 /// <param name="Columns">How many frames each row has. Only the last one may have fewer.</param>
-/// <param name="X">Where somebody stands on the ground, in pixels from the upper left corner of every frame.</param>
-public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y);
+/// <param name="X">
+/// Where somebody stands on the ground, in pixels from the upper left corner of every frame. For a <see cref="SpriteAction.Shot"/>, what
+/// follows its path.
+/// </param>
+/// <param name="From">
+/// Only for <see cref="SpriteAction.Shoot"/>: where the shot leaves, in pixels to the right of X and below Y, so a hand above the
+/// ground is below zero. One point, or null if a shot leaves where the game has it for everybody.
+/// </param>
+public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y, IReadOnlyList<IReadOnlyList<int>>? From = null);
 
-/// <param name="Views">Eight of them. The first looks along the x-axis of the ground, down to the right, and every other one an eighth of a turn further clockwise.</param>
+/// <param name="Views">Eight of them. The first looks or flies along the x-axis of the ground, down to the right, and every other one an eighth of a turn further clockwise.</param>
 /// <param name="Contact">The frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground.</param>
 /// <param name="Stride">How far one round of walking or running goes, in thousandths of a tile of the battlefield.</param>
 public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList<SpriteSheet> Views, int Contact = 0, int Stride = 0);

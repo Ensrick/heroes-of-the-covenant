@@ -2,6 +2,7 @@ using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
+using Covenant.Core.World;
 
 namespace Covenant.Core.Tests;
 

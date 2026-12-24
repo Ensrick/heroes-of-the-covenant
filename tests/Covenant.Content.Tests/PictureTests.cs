@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Text.Json;
 using Covenant.Core.Definitions;
 
 namespace Covenant.Content.Tests;
@@ -123,6 +124,47 @@ public sealed class PictureTests : IDisposable
             error.Problems.Order(StringComparer.Ordinal));
     }
 
+    /// <summary>What flies is a motion of its own, and a view of whoever throws says where it leaves.</summary>
+    [Fact]
+    public void A_pack_has_pictures_of_what_somebody_throws()
+    {
+        Write(Record("base:skirmisher", motions: [Motion("shoot", "\"contact\": 3", "\"from\": [[4, -12]]"), Motion("shot")]));
+        SpriteDef sprites = ContentLoader.Load(Folders.BaseContent, _folder).Sprites[new SpriteKey("base:skirmisher")];
+        Assert.All(Views(sprites, SpriteAction.Shoot), view => Assert.Equal([4, -12], Assert.Single(view.From!)));
+        Assert.All(sprites.Motions.Where(motion => motion.Action != SpriteAction.Shoot).SelectMany(motion => motion.Views), view => Assert.Null(view.From));
+        Assert.Equal(8, Views(sprites, SpriteAction.Shot).Count);
+
+        // Whoever presses the sheets writes the list anew.
+        List<SpriteDef>? again = JsonSerializer.Deserialize<List<SpriteDef>>(JsonSerializer.Serialize<SpriteDef[]>([sprites], ContentJson.Options), ContentJson.Options);
+        Assert.All(Views(Assert.Single(again!), SpriteAction.Shoot), view => Assert.Equal([4, -12], Assert.Single(view.From!)));
+
+        static IReadOnlyList<SpriteSheet> Views(SpriteDef sprites, SpriteAction action) => sprites.Motions.Single(motion => motion.Action == action).Views;
+    }
+
+    [Fact]
+    public void Mistakes_in_what_somebody_throws_are_named()
+    {
+        Write(
+            Record("base:archer", motions: [Motion("shoot", view: "\"from\": [[1, 2], [3, 4]]"), Motion("shot", "\"contact\": 2")]),
+            Record("base:skirmisher", motions: [Motion("shoot", view: "\"from\": [[9000, -9000]]"), Motion("shot", views: 7)]),
+            Record("base:dwarf-archer", motions: [Motion("shoot", view: "\"from\": [[1]]"), Motion("cast", view: "\"from\": [[1, 2]]")]),
+            Record(Light, motions: [Motion("shoot"), Motion("shot", "\"stride\": 5")]));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Equal(
+            [
+                "sprites.json: base:archer: shoot: 'any.png' has 'from' with 2 points. A shot leaves from one.",
+                "sprites.json: base:archer: shot: what flies has no 'contact'. The motion of whoever throws is 'shoot'.",
+                "sprites.json: base:dwarf-archer: cast: 'from' belongs to 'shoot'.",
+                "sprites.json: base:dwarf-archer: shoot: 'any.png': a point of 'from' has two numbers, not 1.",
+                "sprites.json: base:light-infantry: shot: stride is 5, outside 0 to 0.",
+                "sprites.json: base:light-infantry: they neither shoot nor throw anything, so there cannot be a 'shot'.",
+                "sprites.json: base:skirmisher: shoot: 'any.png': from.x is 9000, outside -8192 to 8192.",
+                "sprites.json: base:skirmisher: shoot: 'any.png': from.y is -9000, outside -8192 to 8192.",
+                "sprites.json: base:skirmisher: shot needs 8 views, not 7.",
+            ],
+            error.Problems.Distinct().Order(StringComparer.Ordinal));
+    }
+
     private static GameContent With(params SpriteKey[] keys) => Content with
     {
         Sprites = keys.ToFrozenDictionary(key => key, key => new SpriteDef(key.Unit, FramesPerSecond: 10, Scale: 1, [], Dyed: true, key.Culture, key.Grip, key.Weapon)),
@@ -132,11 +174,17 @@ public sealed class PictureTests : IDisposable
     private static SpriteKey? Shown(GameContent content, string unit, FactionDef? owner, Kit? kit = null) =>
         content.PicturesOf(content.Units[unit], owner, kit) is { Sprites: var made } ? new SpriteKey(made.Unit, made.Culture, made.Grip, made.Weapon) : null;
 
-    private static string Record(string unit, string? more = null)
+    /// <param name="motions">What it has beside the four that no pictures go without.</param>
+    private static string Record(string unit, string? more = null, string[]? motions = null)
     {
-        string views = string.Join(", ", Enumerable.Repeat("""{ "file": "any.png", "width": 10, "height": 15, "columns": 4, "x": 5, "y": 14 }""", 8));
-        string motions = string.Join(", ", ((string[])["idle", "walk", "attack", "die"]).Select(action => $$"""{ "action": "{{action}}", "frames": 5, "stride": {{(action == "walk" ? 900 : 0)}}, "views": [{{views}}] }"""));
-        return $$"""{ "unit": "{{unit}}", {{(more is null ? string.Empty : $"{more}, ")}}"framesPerSecond": 24, "scale": 2, "motions": [{{motions}}] }""";
+        string all = string.Join(", ", ((string[])["idle", "walk", "attack", "die"]).Select(action => Motion(action, action == "walk" ? "\"stride\": 900" : null)).Concat(motions ?? []));
+        return $$"""{ "unit": "{{unit}}", {{(more is null ? string.Empty : $"{more}, ")}}"framesPerSecond": 24, "scale": 2, "motions": [{{all}}] }""";
+    }
+
+    private static string Motion(string action, string? more = null, string? view = null, int views = 8)
+    {
+        string sheet = $$"""{ "file": "any.png", "width": 10, "height": 15, "columns": 4, "x": 5, "y": 14{{(view is null ? string.Empty : $", {view}")}} }""";
+        return $$"""{ "action": "{{action}}", "frames": 5, {{(more is null ? string.Empty : $"{more}, ")}}"views": [{{string.Join(", ", Enumerable.Repeat(sheet, views))}}] }""";
     }
 
     private void Write(params string[] records)

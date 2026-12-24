@@ -74,8 +74,21 @@ internal static class SpriteFiles
             .. ContentChecks.InRange(name, "contact", motion.Contact, 0, Math.Max(1, motion.Frames) - 1),
             .. ContentChecks.InRange(name, "stride", motion.Stride, isOnTheWay ? 1 : 0, isOnTheWay ? 100_000 : 0),
             .. motion.Views.Count == Views ? (string[])[] : [$"{name} needs {Views} views, not {motion.Views.Count}."],
+            .. motion.Action == SpriteAction.Shot && motion.Contact != 0 ? (string[])[$"{name}: what flies has no 'contact'. The motion of whoever throws is '{NameOf(SpriteAction.Shoot)}'."] : [],
+            .. motion.Action == SpriteAction.Shoot ? motion.Views.SelectMany(sheet => CheckFrom(name, sheet))
+                : motion.Views.Any(sheet => sheet.From is not null) ? [$"{name}: 'from' belongs to '{NameOf(SpriteAction.Shoot)}'."] : [],
         ]);
         return motion with { Views = [.. motion.Views.Select(sheet => Check(name, sheet, motion.Frames, files, problems))] };
+    }
+
+    /// <summary>Whether a view says properly where the shot leaves, if it does.</summary>
+    private static IEnumerable<string> CheckFrom(string motion, SpriteSheet sheet)
+    {
+        string name = $"{motion}: '{sheet.File}'";
+        return sheet.From is not { } from ? []
+            : from.Count != 1 ? [$"{name} has 'from' with {from.Count} points. A shot leaves from one."]
+            : from[0] is not [int x, int y] ? [$"{name}: a point of 'from' has two numbers, not {from[0].Count}."]
+            : ContentChecks.InRange(name, "from.x", x, -LargestSheet, LargestSheet).Concat(ContentChecks.InRange(name, "from.y", y, -LargestSheet, LargestSheet));
     }
 
     private static SpriteSheet Check(string motion, SpriteSheet sheet, int frames, PackFiles files, List<string> problems)

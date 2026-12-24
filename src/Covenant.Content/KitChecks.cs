@@ -21,6 +21,8 @@ internal static class KitChecks
             .Order(StringComparer.Ordinal).Select(name => $"{name}: nobody chooses between a shield and both hands for them, so there cannot be a 'grip'."),
         .. content.Sprites.Keys.Where(key => key.Weapon is { } weapon && (weapon.IsShot() || weapon.IsThrown()) && content.Units.TryGetValue(key.Unit, out UnitDef? unit) && unit.Ranged is null)
             .Select(SpriteFiles.NameOf).Order(StringComparer.Ordinal).Select(name => $"{name}: they neither shoot nor throw anything."),
+        .. content.Sprites.Where(pair => pair.Value.Motions.Any(motion => motion.Action == SpriteAction.Shot) && content.Units.TryGetValue(pair.Key.Unit, out UnitDef? unit) && unit.Ranged is null)
+            .Select(pair => SpriteFiles.NameOf(pair.Key)).Order(StringComparer.Ordinal).Select(name => $"{name}: they neither shoot nor throw anything, so there cannot be a 'shot'."),
     ];
 
     /// <summary>Better weapons and armour, and where they lie.</summary>
