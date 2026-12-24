@@ -12,11 +12,14 @@ public class PopulationCenterTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
-    private static readonly MapFile[] Worlds =
+    /// <summary>Several threads look for them, and they can only use this class once it is ready, so nobody waits for them before.</summary>
+    private static readonly Lazy<MapFile[]> AllWorlds = new(() =>
     [
         .. MapFile.LoadAll(Content, [Folders.BaseContent]),
         .. Enumerable.Range(0, 40).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, new MapSettings(128, Factions.ForGame(Content, 2, (ulong)seed)), (ulong)seed)),
-    ];
+    ]);
+
+    private static MapFile[] Worlds => AllWorlds.Value;
 
     /// <summary>The kinds of places where people live, and no others. A creature or an outsider is nobody who lives there.</summary>
     [Fact]

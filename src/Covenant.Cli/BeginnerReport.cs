@@ -28,7 +28,7 @@ internal sealed class BeginnerReport(GameContent content, int games)
     private sealed record Result(int? Winner, int End, int? FirstAttack, IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GrowthRecord Growth);
 
     /// <param name="options">
-    /// For every row what differs from the normal level, like "income=7000,rivalOdds=14000" or numbers of the computer. Without any, it
+    /// For every row what differs from the normal level, like "income=7000,home=4000,rivalOdds=14000" or other numbers of the computer. Without any, it
     /// is every level. "from=1000" is no row, but begins with that world, to try a number in worlds in which nobody has chosen it.
     /// "wild=62" is none either: everybody attacks creatures and free places up to that share of their own strength, in percent.
     /// </param>
@@ -129,9 +129,12 @@ internal sealed class BeginnerReport(GameContent content, int games)
     private (string Name, GameContent Content, DifficultyDef Level) Changed(string change)
     {
         const string Income = "income=";
+        const string Home = "home=";
         string[] parts = change.Split(',');
         string? income = Array.Find(parts, part => part.StartsWith(Income, StringComparison.Ordinal));
-        string others = string.Join(',', parts.Where(part => part != income));
-        return (change, others.Length == 0 ? content : Changes.Apply(content, others), new DifficultyDef(change, change, income is null ? FixedMath.Whole : int.Parse(income[Income.Length..])));
+        string? home = Array.Find(parts, part => part.StartsWith(Home, StringComparison.Ordinal));
+        string others = string.Join(',', parts.Where(part => part != income && part != home));
+        return (change, others.Length == 0 ? content : Changes.Apply(content, others), new DifficultyDef(
+            change, change, income is null ? FixedMath.Whole : int.Parse(income[Income.Length..]), Home: home is null ? null : int.Parse(home[Home.Length..])));
     }
 }

@@ -206,6 +206,7 @@ public class LordTests
         };
         Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: null);
         campaign.State.Sites[0].Owner = 1;
+        campaign.State.Sites[0].Home.Clear();
         campaign.State.Armies[0].Position = new GridPoint(28, 14);
         campaign.State.Armies.RemoveAt(1);
         campaign.State.Players[1].Lord = null;

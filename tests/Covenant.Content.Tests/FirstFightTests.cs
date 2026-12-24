@@ -73,7 +73,7 @@ public class FirstFightTests
 
     /// <summary>
     /// Within three turns of every start there are several places that cost nearly nothing, some that cost something, and at least
-    /// one that is dangerous and worth it. Nobody has to go there first.
+    /// one that is dangerous and worth it. Nobody has to go there first. Villages are none of the weak ones, because many defend them.
     /// </summary>
     [Fact]
     public void Every_start_has_weak_places_and_a_dangerous_one_close_by()
@@ -89,7 +89,7 @@ public class FirstFightTests
                 TravelField ways = campaign.TravelCosts(army, reach);
                 (Site Site, int Share)[] near = [.. campaign.State.Sites.Where(site => site.Owner == Player.Nobody && site.Guards.Count > 0 && ways.IsWithin(site.Position, reach))
                     .Select(site => (site, campaign.StrengthOf(site.Guards) * 100 / campaign.StrengthOf(army.Squads)))];
-                Assert.InRange(near.Count(place => place.Share <= 35), 4, 100);
+                Assert.InRange(near.Count(place => place.Share <= 35), 3, 100);
                 Assert.Contains(near, place => place.Share is >= 40 and <= 60);
                 Assert.Contains(near, place => place.Share is >= 55 and <= 75 && place.Site.Loot >= 300);
             });

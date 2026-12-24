@@ -78,6 +78,7 @@ public class BuildingTests
         (int ours, int theirs) = (campaign.IncomeOf(0) - campaign.IncomeOf(site), campaign.IncomeOf(1));
         campaign.Execute(new EndTurn());
         (campaign.State.Players[1].Gold, campaign.State.Armies[1].Position) = (1000, new GridPoint(4, 14));
+        site.Home.Clear();
         Assert.Contains(new SiteTaken(site.Id, 0, 1), campaign.Execute(new MoveArmy(campaign.State.Armies[1].Id, site.Position)).Events);
 
         // Whoever has not fled works there for the new owner.

@@ -152,12 +152,13 @@ public class WildGrowthTests
     /// <summary>
     /// Somebody who is slow needs places that the army they began with can still take: those who are worth no more than two thirds of
     /// it. The guards of the temple are half as strong as that army from the first turn on, and never become stronger than all of it.
+    /// Villages and towns are for those who grow.
     /// </summary>
     [Fact]
     public void Whoever_never_grows_still_beats_what_is_close_to_their_start()
     {
         int ours = WorthOf(Content.Rules.StartingArmy);
-        PlaceDef[] close = [.. Content.Places.Values.Where(place => place is { Tier: 1, Kind: not PlaceKind.Town })];
+        PlaceDef[] close = [.. Content.Places.Values.Where(place => place is { Tier: 1, Kind: not (PlaceKind.Town or PlaceKind.Village) })];
         Campaign campaign = CampaignTests.Start(CampaignTests.Map([.. close.Select((place, number) => SiteFor(place.Id, number, KinOf(place).MaxBy(WorthOf)!))]));
         PlayUntil(campaign, 41);
         Assert.All(campaign.State.Sites, site => Assert.True(

@@ -61,7 +61,7 @@ public class HomeDefenceTests
     {
         MapFile map = CampaignTests.Map(Capital);
         Campaign campaign = Start(map);
-        Campaign without = map.StartCampaign(Base with { Places = Base.Places.Values.Select(place => place with { Home = null }).ToFrozenDictionary(place => place.Id) }, 1, humanStart: 0);
+        Campaign without = map.StartCampaign(TestContent.WithoutHomes with { Skills = Base.Skills }, 1, humanStart: 0);
         for (int turn = 0; turn < 4; turn++)
         {
             (Site defended, Site bare) = (campaign.State.Sites[0], without.State.Sites[0]);
@@ -336,6 +336,7 @@ public class HomeDefenceTests
         campaign.State.Sites.ForEach(site => site.Owner = 1);
         Site[] places = [Find(campaign, "defended"), Find(campaign, "bare")];
         places[0].Home.Add(Squad.Fresh(Content, campaign.State.TakeId(), Infantry, level: 1));
+        places[1].HomeBack = 10;
         campaign.State.Sites[0].Followers = 12;
         campaign.Execute(new EndTurn());
         List<SendFollowers> sent = [];
