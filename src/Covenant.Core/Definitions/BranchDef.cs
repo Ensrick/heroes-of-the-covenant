@@ -39,14 +39,16 @@ public sealed record BranchExceptionDef(IReadOnlyList<string>? Elements = null, 
 }
 
 /// <summary>
-/// What a race has for one conventional type instead of its general <see cref="RaceTraits"/>. Figures are a number. Everything else
-/// is in basis points of the type, not of the general traits, and whatever is null stays as those say.
+/// What a race has for one conventional type instead of its general <see cref="RaceTraits"/>. Figures are a number, and natural
+/// armour is in points. Everything else is in basis points of the type, not of the general traits, and whatever is null stays as
+/// those say.
 /// </summary>
 /// <param name="Type">Id of the conventional type.</param>
 /// <param name="People">What those who fight like that are called. Null for the name of the race.</param>
 public sealed record RaceTypeDef(
     string Type, string? People = null, string? Adjective = null, int? Figures = null, int? Health = null, int? Blow = null, int? Interval = null, int? Shot = null,
-    int? Range = null, int? Accuracy = null, int? Mass = null, int? Speed = null, int? Radius = null, int? Reach = null, int? Size = null, int? Girth = null);
+    int? Range = null, int? Accuracy = null, int? Mass = null, int? Speed = null, int? Radius = null, int? Reach = null, int? Size = null, int? Girth = null,
+    int? March = null, int? Armour = null, int? Impact = null, int? NaturalArmour = null);
 
 /// <summary>What people of a race are like who serve one faith. It changes what is told about them and their colours, and no rule.</summary>
 /// <param name="Elements">The two of the faith, in any order. A pure one has the same twice.</param>

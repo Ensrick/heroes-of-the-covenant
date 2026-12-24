@@ -40,6 +40,9 @@ internal sealed class Captions
         _tried.Clear();
     }
 
+    /// <summary>Takes exactly this place, for something that never moves. Whatever comes later goes around it.</summary>
+    public void Keep(Rect2 room) => _rooms.Add(room);
+
     /// <summary>
     /// Takes the closest free place for something, or the one that hides the least where nothing is free. Whatever comes first
     /// stays closest to its squad.

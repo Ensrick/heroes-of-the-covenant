@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
 
 namespace Covenant.Content;
 
@@ -25,7 +26,7 @@ public static class ContentJson
         ReadCommentHandling = JsonCommentHandling.Skip,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveOutUsualValues, ReadOldSaves } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveOutUsualValues, ReadOldSaves, RefuseWhatRacesGive } },
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         WriteIndented = true,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
@@ -46,6 +47,24 @@ public static class ContentJson
             {
                 property.ShouldSerialize = (_, value) => !Equals(value, parameter.DefaultValue);
             }
+        }
+    }
+
+    /// <summary>
+    /// What a unit only has from its race is no field of its own record, so whoever writes it there gets an error like for any other
+    /// unknown field. Without this it would be skipped without a word, because nothing can set it.
+    /// </summary>
+    private static void RefuseWhatRacesGive(JsonTypeInfo type)
+    {
+        if (type.Type != typeof(UnitDef))
+        {
+            return;
+        }
+
+        string[] given = [.. ((string[])[nameof(UnitDef.NaturalArmour), nameof(UnitDef.Resistance)]).Select(JsonNamingPolicy.CamelCase.ConvertName)];
+        foreach (JsonPropertyInfo property in type.Properties.Where(property => given.Contains(property.Name)).ToArray())
+        {
+            type.Properties.Remove(property);
         }
     }
 

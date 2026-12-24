@@ -183,16 +183,17 @@ public sealed class ConsecrationTests : IDisposable
     public void Armour_spares_its_squad_harm_from_every_element()
     {
         FactionDef order = Content.Factions["base:order"];
+        UnitDef heavy = Content.Units[Heavy];
         IReadOnlyDictionary<string, int> usual = Content.ResistanceOf(order);
-        IReadOnlyDictionary<string, int> better = Content.ResistanceOf(order, new Kit(0, Blessing: 2));
+        IReadOnlyDictionary<string, int> better = Content.ResistanceOf(order, heavy, new Kit(0, Blessing: 2))!;
         Assert.Equal(Content.Elements.Keys.Order(StringComparer.Ordinal), better.Keys.Order(StringComparer.Ordinal));
         Assert.All(better, pair => Assert.Equal(usual.GetValueOrDefault(pair.Key) + 1000, pair.Value));
-        Assert.Equal(usual, Content.ResistanceOf(order, new Kit(3)));
-        Assert.Equal(usual, Content.ResistanceOf(order, null));
+        Assert.Equal(usual, Content.ResistanceOf(order, heavy, new Kit(3)));
+        Assert.Equal(usual, Content.ResistanceOf(order, heavy, null));
 
         // Nobody is ever safe from spells.
         GameContent holy = Content with { Rules = Content.Rules with { Equipment = Content.Rules.Equipment with { Blessing = Rules with { Resistance = 3000 } } } };
-        IReadOnlyDictionary<string, int> most = holy.ResistanceOf(order, new Kit(0, Blessing: 3));
+        IReadOnlyDictionary<string, int> most = holy.ResistanceOf(order, heavy, new Kit(0, Blessing: 3))!;
         Assert.Equal((Content.Rules.Resistance.Most, 7000), (most["base:fire"], most["base:chaos"]));
         Assert.Equal(Content.Rules.Resistance.Most, most.Values.Max());
     }

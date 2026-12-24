@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace Covenant.Core.Definitions;
 
 /// <content>What squads carry.</content>
@@ -33,13 +35,26 @@ public sealed partial record GameContent
             ? Faiths[owner.Faith].Elements.GroupBy(element => element).ToDictionary(element => element.Key, element => element.Count() * kit.Blessing * blessing.Attack, StringComparer.Ordinal)
             : null;
 
-    /// <summary>What a squad resists: the same as its whole faction, and with consecrated armour more of every element.</summary>
-    public IReadOnlyDictionary<string, int> ResistanceOf(FactionDef faction, Kit? kit)
+    /// <summary>
+    /// What a squad resists, element by element, in basis points: what the faith of its faction gives, what its race has by nature,
+    /// and with consecrated armour more of every element. All of it is added up before it ends at the most that anybody can have.
+    /// </summary>
+    /// <param name="owner">Whom it fights for, or null for nobody. Then there is no faith, and nothing consecrated helps either.</param>
+    /// <param name="kit">What it carries instead of the usual things, or null.</param>
+    /// <returns>Null for whoever fights for nobody and has nothing by nature.</returns>
+    public IReadOnlyDictionary<string, int>? ResistanceOf(FactionDef? owner, UnitDef unit, Kit? kit)
     {
-        IReadOnlyDictionary<string, int> usual = ResistanceOf(faction);
-        return kit is { Blessing: > 0 } && Rules.Equipment.Blessing is { } blessing
-            ? Elements.Keys.ToDictionary(element => element, element => Math.Min(usual.GetValueOrDefault(element) + (kit.Blessing * blessing.Resistance), Rules.Resistance.Most), StringComparer.Ordinal)
-            : usual;
+        IReadOnlyDictionary<string, int> faith = owner is null ? FrozenDictionary<string, int>.Empty : ResistanceOf(owner);
+        IReadOnlyDictionary<string, int> nature = unit.Resistance ?? FrozenDictionary<string, int>.Empty;
+        BlessingDef? blessing = owner is not null && kit is { Blessing: > 0 } ? Rules.Equipment.Blessing : null;
+        if (blessing is null && nature.Count == 0)
+        {
+            return owner is null ? null : faith;
+        }
+
+        int armour = blessing is null ? 0 : kit!.Blessing * blessing.Resistance;
+        return (blessing is null ? faith.Keys.Union(nature.Keys) : Elements.Keys).ToDictionary(
+            element => element, element => Math.Min(faith.GetValueOrDefault(element) + nature.GetValueOrDefault(element) + armour, Rules.Resistance.Most), StringComparer.Ordinal);
     }
 
     /// <summary>Consecrated weapons shine in the colour of the first element of the faith.</summary>
