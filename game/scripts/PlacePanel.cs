@@ -166,10 +166,12 @@ internal sealed partial class PlacePanel : VBoxContainer
             }
         }
 
-        // Beside the bar of a long list there is room for one card less.
+        // Beside the bar of a long list there is room for one card less. With large text a second row would push the list of what
+        // there is to do off the screen.
         const int InARow = 7;
-        _guards.Columns = CardRows.AreLong(there.Count, InARow) ? InARow - 1 : InARow;
-        CardRows.Fit(_guardList, there.Count, _guards.Columns, height: 54);
+        int inSight = GetViewport().GetVisibleRect().Size.Y < Dialog.LeastHeight ? 1 : CardRows.InSight;
+        _guards.Columns = CardRows.AreLong(there.Count, InARow, inSight) ? InARow - 1 : InARow;
+        CardRows.Fit(_guardList, there.Count, _guards.Columns, height: 54, inSight);
         _guardList.Visible = there.Count > 0;
     }
 

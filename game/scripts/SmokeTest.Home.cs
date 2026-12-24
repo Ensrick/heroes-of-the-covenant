@@ -101,12 +101,14 @@ internal sealed partial class SmokeTest
         await Open(TownPart.Guards);
         Check(Find<Label>(main.TownScreen.Strip).Any(text => text.Text.Contains($"Home defence: {EffectText.Rooms(capital.Home.Count)} for nothing.", StringComparison.Ordinal)), "the town says how many defend it for nothing");
         await Photograph($"{pictures}own-capital-guards");
+        await Open(TownPart.Recruit);
         await Press(Key.Escape);
         Settings.InterfaceScale = 2;
         main.GetTree().Root.EmitSignal(Viewport.SignalName.SizeChanged);
         await LookAt(capital);
         await Photograph($"{pictures}own-capital-large");
         Check(main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), $"a whole garrison shows with the largest text, too, and not at {main.PlacePanel.GetGlobalRect()}");
+        Check(main.TurnList.Visible, "a whole garrison leaves room for the list of what there is to do");
         Settings.InterfaceScale = 1;
         main.GetTree().Root.EmitSignal(Viewport.SignalName.SizeChanged);
         await NextFrames();
