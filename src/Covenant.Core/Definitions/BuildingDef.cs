@@ -35,6 +35,9 @@ public enum BuildingUse
     /// <summary>It teaches spells.</summary>
     Spells,
 
+    /// <summary>Healers work there.</summary>
+    Healing,
+
     /// <summary>It makes better things for squads.</summary>
     Making,
 }
@@ -81,6 +84,10 @@ public sealed record PathDef(string From, string To);
 /// </param>
 /// <param name="Asks">What has to stand before it begins, besides what it extends and the main building of its district. All of it. Null if there is nothing.</param>
 /// <param name="Paths">What champions can learn there from other guilds. Null if they cannot. No rule asks for it yet.</param>
+/// <param name="Healing">
+/// The share of their full health that its healers give back once in a turn to those who stand at this very place, in basis points.
+/// With any at all they also bring back champions who have fallen. See <see cref="HealerRules"/> for what they ask for.
+/// </param>
 /// <param name="Crafts">What it makes better for squads that stand there, see <see cref="EquipmentRules.Steps"/>. Null if it makes nothing for them.</param>
 /// <param name="Fame">What it adds to the fame of its owner, once however many towns have one. See <see cref="PlaceDef.Fame"/>.</param>
 /// <param name="Becomes">
@@ -105,6 +112,7 @@ public sealed record BuildingDef(
     int Blessing = 0,
     IReadOnlyList<AskDef>? Asks = null,
     IReadOnlyList<PathDef>? Paths = null,
+    int Healing = 0,
     CraftDef? Crafts = null,
     int Fame = 0,
     IReadOnlyList<string>? Becomes = null,

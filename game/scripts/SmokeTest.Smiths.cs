@@ -74,7 +74,7 @@ internal sealed partial class SmokeTest
         await SavePicture(pictures + "smiths-arrived");
         await WaitUntil(() => main.World.Answer is null);
         await LookAt(capital);
-        Check(SmithRows().Single() is { } row && row.Text == $"Equip: {capital.Name}" && row.Hint.StartsWith("10 squads here ", StringComparison.Ordinal), $"the list leads to them, not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
+        Check(SmithRows().Single() is { } row && row.Text == $"Equip: {capital.Name}" && row.Hint.StartsWith("10 squads here could get better weapons, armour, aim and shots for the gold that you have.", StringComparison.Ordinal), $"the list leads to them, not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
         await Photograph(pictures + "smiths-place");
 
         // The first click shows whom they equip and for how much, and the second one does it.
@@ -87,7 +87,7 @@ internal sealed partial class SmokeTest
         Check(!Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith(NameOf("base:lion"), StringComparison.Ordinal)), "nobody shows who takes no weapons");
         await Photograph(pictures + "smiths");
         await Click(CenterOf(ButtonNamed(all)));
-        Check(!main.Dialog.Visible && player.Gold == 5000 - 100 - 75 - price && army.Squads.Count(squad => squad.Kit?.Craft == 1) == 10 && Offers().Length == 0 && main.Message == "10 squads have well made weapons and armour now, +1.",
+        Check(!main.Dialog.Visible && player.Gold == 5000 - 100 - 75 - price && army.Squads.Count(squad => squad.Kit?.Craft == 1) == 10 && Offers().Length == 0 && main.Message == "10 squads have better weapons, armour, aim and shots now, +1.",
             $"two clicks equip an army for {price} gold: \"{main.Message}\", {player.Gold} gold left");
         Check(!SmithRows().Any(), "afterwards the list does not lead there any more");
         await Photograph(pictures + "smiths-done");

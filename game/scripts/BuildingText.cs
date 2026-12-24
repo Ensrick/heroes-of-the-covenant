@@ -35,6 +35,8 @@ internal static class BuildingText
             (building.Training > 0 && (isNews || !isForVillages), $"+{Levels(building.Training)} for {(isForVillages ? "recruits" : "these recruits")}{where}"),
             (building.Crafts is not null, string.Join('\n', MadeWith(campaign, building).Select(made => $"Better {made.What} here, up to +{made.Steps}"))),
             (building.Blessing > 0, $"Consecrates weapons, up to +{BlessingText.StepsWith(campaign, building)}"),
+            (building.Healing > 0, HealerText.Heals(building)),
+            (building.Healing > 0, HealerText.Returns),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
             (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
             (building.Fame > 0 && isNews, $"{building.Fame} more fame"),
@@ -60,15 +62,21 @@ internal static class BuildingText
         bool WaitsForIt(BuildingDef other) => campaign.Content.LacksOf(other, []).Any(options => options.Contains(building));
     }
 
-    /// <summary>What is new since these buildings stand in a town, for the news: who can join, and what can begin now. One short line each, or nothing.</summary>
+    /// <summary>
+    /// What is new since these buildings stand in a town, for the news: who can join, who can come back because these are the first
+    /// healers of the player, what workshops make better now, and what can begin now. One short line each, or nothing.
+    /// </summary>
     public static string OpenedBy(PlayerView campaign, Site town, IReadOnlyCollection<BuildingDef> finished)
     {
         bool isForVillages = campaign.IsForVillages(town);
         string[] joining = NamesOf(finished.Where(building => !isForVillages || !campaign.StandsElsewhere(town, building)).SelectMany(building => campaign.UnlockedBy(town, building)));
+        bool areFirstHealers = finished.Any(building => building.Healing > 0) && campaign.HealersOf(town.Owner).All(place => place == town);
+        string[] returning = NamesOf(areFirstHealers ? campaign.State.Players[town.Owner].Fallen.Select(fallen => campaign.Content.Units[fallen.Hero.Unit]) : []);
         string[] before = [.. town.Buildings.Except(finished.Select(building => building.Id))];
         string[] opened = [.. campaign.OffersAt(town).Where(offer => campaign.Content.LacksOf(offer, before).Count > 0).Select(offer => offer.Name)];
-        (string About, string[] Names)[] news = [(isForVillages ? "In your villages" : "Can join now", joining), ("Opens", opened)];
-        return string.Join('\n', news.Where(entry => entry.Names.Length > 0).Select(entry => InShort(entry.About, entry.Names)));
+        string[] made = [.. Kit.Kinds.Where(kind => finished.Any(building => building.Crafts?.Of(kind) > 0)).Select(kind => $"Better {WhatOf(kind)} here, up to +{campaign.CraftAt(town, kind)}")];
+        (string About, string[] Names)[] news = [(isForVillages ? "In your villages" : "Can join now", joining), ("Can come back", returning)];
+        return string.Join('\n', [.. news.Where(entry => entry.Names.Length > 0).Select(entry => InShort(entry.About, entry.Names)), .. made, .. opened.Length > 0 ? [InShort("Opens", opened)] : Array.Empty<string>()]);
     }
 
     /// <summary>As many names as fit in one line of the list at the left, at least one, and how many more there are.</summary>
@@ -99,6 +107,7 @@ internal static class BuildingText
             (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher{where}"),
             (building.Crafts is not null, string.Join('\n', Kit.Kinds.Where(kind => StepsWith(campaign, building, kind) > 0).Select(kind => AboutCraft(campaign, building, kind)))),
             (building.Blessing > 0, BlessingText.About(campaign, campaign.State.Players[town.Owner].Faction, building)),
+            (building.Healing > 0, HealerText.About(campaign.Content, building)),
             (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
             (building.Fame > 0, $"{building.Fame} more fame. Every {campaign.Content.Rules.Followers.Fame} points bring you a new follower each turn"),

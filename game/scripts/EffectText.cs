@@ -31,12 +31,12 @@ internal static class EffectText
         people = unit.Ranged is null ? people with { Range = 0, Shots = 0, Aim = 0, Supply = 0 } : people;
         string introduction = UnitText.Introduce(content, unit);
         PeopleWords? who = content.PeopleOf(unit, faith ?? owner?.Faith);
-        string nature = RaceText.ResistanceOf(content, unit.Resistance);
+        string nature = string.Join(", and ", ((string[])[RaceText.GiftOf(content, owner, unit), RaceText.ResistanceOf(content, unit.Resistance)]).Where(text => text.Length > 0));
         (bool IsPresent, string Text)[] lines =
         [
             (true, introduction),
             (who is not null, who is { Text.Length: > 0 } told ? $"{told.Title}: {told.Text}" : who?.Title ?? string.Empty),
-            (true, $"Level {level}{now}"),
+            (true, $"Level {level}{now}{RaceText.LearningOf(content, unit)}"),
             (skills.Length > 0, skills),
             (true, $"{(isOne ? "One figure with" : $"{unit.Figures} figures, each with")} {AtLevel(unit.Health)} health"
                 + (unit.Defence > 0 ? $", {RaceText.ArmourOf(unit)}{(unit.NaturalArmour > 0 ? "," : string.Empty)} and {unit.Defence} defence" : unit.Armour > 0 ? $" and {RaceText.ArmourOf(unit)}" : " and no armour")),
@@ -97,7 +97,8 @@ internal static class EffectText
             .. faith.Text.Length > 0 ? [$"{faith.Name}: {faith.Text}"] : Array.Empty<string>(),
             .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt {whose} troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
             .. faction.Races.Distinct().Select(race => RaceText.Resists(content, content.Races[race])).Where(line => line.Length > 0),
-            $"{(isYours ? "You" : "They")} recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
+            .. faction.Races.Distinct().Select(race => RaceText.Strikes(content, content.Races[race], faction)).Where(line => line.Length > 0),
+            $"{(isYours ? "You" : "They")} recruit {Listed(races)} troops, {RaceText.LearningOf(content, faction)}.",
             .. faction.Races.Distinct().Select(race => RaceText.Forms(content, content.Races[race], faction)).Where(line => line.Length > 0),
             .. races.Length > 1 ? [$"{(isYours ? "Your" : "Their")} primary race leads: {whose} first army and all guards are {races[0]}."] : Array.Empty<string>(),
             .. KitText.Describe(content, faction, isYours) is { Length: > 0 } kit ? [kit] : Array.Empty<string>(),

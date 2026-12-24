@@ -198,7 +198,8 @@
 
 **Provisional**
 
-- All get the same share, except that a lord and factions of several races learn at [their own pace](factions.md).
+- All get the same share, except that a lord, factions of several races, and [races](factions.md#race) of a pack that
+  learn more slowly do so at their own pace. What somebody misses because of that goes to nobody.
 - Whoever has fallen for good learns nothing, and their share is lost. A champion who is
   [carried off the field](world.md#lords) is alive and learns like the others.
 - Whoever has left the field alive was there, and learns too. They still count, so nobody learns faster by sending others
@@ -214,7 +215,8 @@
   | all of them together | 44% | 67% | 89% | 100% | 107% | 111% | 116% | 125% |
 
 - The window after a battle says how many shared the experience, how much each of them has learned, and which shares were
-  lost. The mouse on a card says how much this squad still needs for its next level.
+  lost. It names everybody who has learned another amount than most: a lord, champions, and the troops of a race that
+  learns more slowly. The mouse on a card says how much this squad still needs for its next level.
 - [How fast armies learn](balance.md#how-fast-armies-learn) is measured.
 
 ## Blows and shots
@@ -228,7 +230,8 @@
      attack.
 - These shares do not add up, and there is no third one on top. With the best of both, 40% of the attacks get through
   and do half of their damage, so a fifth is left. Hardly anyone comes close to that, not even the best heroes.
-- Ordinary troops only hurt with their weapons. Their faith adds no damage.
+- Ordinary troops only hurt with their weapons. Their faith adds no damage. A pack can have a race that is
+  [an exception](factions.md#race), and the open set has none.
 - Troops of human size all have the same reach.
 - Defence is something else. Large creatures above all take less damage because of what they are. Offence goes through
   it: the damage that gets through armour is multiplied by 100 / (100 + the defence above the offence of the weapon). So
@@ -642,8 +645,9 @@ nobody is immune.
 - So Order and Chaos, which are opposites, each hurt the other's squads a fifth more with their spells.
 - What a [race](factions.md#race) of a pack resists by nature comes on top of its faith, also for those who serve
   nobody. Only the sum of everything ends at 80%.
-- [Consecrated weapons](equipment.md#consecration) also do damage of an element, and resistance takes its share of that
-  part of a blow, a throw or a shot. The rest of it is steel, against which only armour helps.
+- [Consecrated weapons](equipment.md#consecration) also do damage of an element, and so does whoever carries the
+  elements of their faith by nature, like a [race](factions.md#race) of a pack. Resistance takes its share of that part
+  of a blow, a throw or a shot. The rest of it is steel, against which only armour helps.
 
 **Open**
 

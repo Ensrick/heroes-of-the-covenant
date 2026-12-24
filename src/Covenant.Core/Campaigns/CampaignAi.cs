@@ -132,7 +132,8 @@ public static class CampaignAi
     /// <summary>
     /// The next thing to buy. What soon pays for itself comes first: a building, or better trade from a merchant. Then an
     /// artifact that a merchant sells, if a champion can carry it, what workshops can do for a large army that stands with them and
-    /// for others who set out, and the next workshop if it is worth its price.
+    /// for others who set out, and the next workshop if it is worth its price. What healers do has rules of its own, see
+    /// <see cref="HealerLots"/>.
     /// Everything else is drawn by lot: a squad, or now and then a building. A draw stays until it has been paid, so expensive
     /// things get their turn too. Whoever has no army left only wants a new one, and whoever can recruit nobody needs a building
     /// for that, unless mercenaries are there. Squads only come where a follower is left to join, unless they come by magic or
@@ -149,7 +150,9 @@ public static class CampaignAi
         bool hasTroops = Array.Exists(places, site => campaign.RecruitableTroops(site).Count > 0);
         GameContent content = campaign.Content;
         string? focus = FocusOf(campaign, player);
-        HashSet<string> branch = [.. content.Buildings.Values.Where(building => content.BranchOf(building).Id == focus).Select(building => building.Id)];
+
+        // Healers bring no troops, so they are never a branch. Nobody draws lots for them either, see HealerLots.
+        HashSet<string> branch = [.. content.Buildings.Values.Where(building => building.Healing == 0 && content.BranchOf(building).Id == focus).Select(building => building.Id)];
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count + site.UnderWay.Count);
 
         // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
@@ -172,7 +175,7 @@ public static class CampaignAi
         Ways branchWays = new(content, town => branch.Where(building => campaign.PlaceOf(town).HasRoomFor(content.Buildings[building])));
         Project[] underWay = [.. towns.SelectMany(campaign.UnderWayAt, (town, building) => new Project(town, building))];
         Project[] offers = [.. towns.SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
-            .Where(project => builds?.Invoke(project.Building) != false && (project.Building.Mana > 0 || LeadsToTroops(project)
+            .Where(project => project.Building.Healing == 0 && builds?.Invoke(project.Building) != false && (project.Building.Mana > 0 || LeadsToTroops(project)
                 || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
         Project[] projects = [.. offers.Where(project => !IsForWorkshops(project.Building) && (IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project))
             || (!BringsTroops(project) && content.DoesSomething(project.Building, content.Units.Values, content.Spells.Values))))];
@@ -185,6 +188,11 @@ public static class CampaignAi
                 project => BringsTroops(project) && IsOfOwnBranch(project), project => LeadsToTroops(project) && IsOfOwnBranch(project), BringsTroops, LeadsToTroops,
             ];
             guilds = wishes.Select(wish => Array.FindAll(offers, wish)).FirstOrDefault(found => found.Length > 0) ?? [];
+        }
+
+        if (HealerLots.ChooseHealing(campaign, player) is { } healing)
+        {
+            return healing;
         }
 
         if (leading is null || guilds.Length > 0)
@@ -246,6 +254,11 @@ public static class CampaignAi
             return fitting;
         }
 
+        if (HealerLots.ChooseReturn(campaign, player, leading) is { } hero)
+        {
+            return hero;
+        }
+
         // It makes more of everybody whom the army is ever going to have, so it comes before more squads and before luck.
         if (leading is not null && home is not null && guilds.Length == 0 && WorkshopLots.Choose(campaign, player, leading, home, builds) is { } workshop)
         {
@@ -261,6 +274,11 @@ public static class CampaignAi
         // Whoever wants creatures first builds what calls them, if none can come yet. As long as it is under way, others can join.
         bool lacksCreatures = wantsCreatures && !Array.Exists(underWay, LeadsToCreatures) && !places.SelectMany(campaign.RecruitableTroops).Any(IsCreature);
         bool needsSquads = !lacksCreatures && leading?.Squads.Count < rules.SquadsFirst && (place is not null || mercenaries.Length > 0);
+
+        if (leading is not null && home is not null && HealerLots.ChooseBuilding(campaign, player, home, needsSquads, builds) is { } healers)
+        {
+            return healers;
+        }
 
         // Whoever joins marches off in the same turn, so the gold has to last while everybody marches and needs everything.
         int price;
@@ -563,6 +581,11 @@ public static class CampaignAi
         if (army == LeadingArmyOf(campaign, army.Owner) && KitLots.FindSmiths(campaign, army, costs) is { } smiths)
         {
             yield return smiths.Position;
+        }
+
+        if (HealerLots.FindHealers(campaign, army, costs) is { } healers)
+        {
+            yield return healers.Position;
         }
 
         if (LeaderOf(campaign, army) is { } leader)

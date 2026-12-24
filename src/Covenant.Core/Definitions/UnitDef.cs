@@ -169,6 +169,12 @@ public sealed record UnitDef(
     /// </summary>
     public IReadOnlyDictionary<string, int>? Resistance { get; internal init; }
 
+    /// <summary>
+    /// What its race carries in it of the faith that it fights for, see <see cref="RaceDef.Gift"/>. Null for everybody else. What the
+    /// weapons of a squad do in the end is told by <see cref="GameContent.MagicOf(FactionDef?, UnitDef, Kit?)"/>.
+    /// </summary>
+    public GiftDef? Gift { get; internal init; }
+
     /// <summary>How a squad of it holds its weapons: as its faction has chosen, or behind shields if it fights for nobody.</summary>
     /// <param name="owner">Null for nobody.</param>
     /// <param name="kit">What the squad carries instead of the usual things, or null.</param>

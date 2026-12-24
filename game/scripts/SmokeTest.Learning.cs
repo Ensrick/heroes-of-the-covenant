@@ -43,37 +43,40 @@ internal sealed partial class SmokeTest
         int lord = view.State.Players[view.Viewer].Lord!.Value;
         int[] troops = [.. army.Select(squad => squad.Id).Where(squad => squad != lord)];
         int[] gone = [.. Enumerable.Range(1, 2).Select(number => -number)];
-        Says("Experience: 50 for your lord.", new() { [lord] = 50 });
-        Says("Experience: 40 for your " + view.Content.Units[army.Single(squad => squad.Id == troops[0]).Unit].Name + ".", new() { [troops[0]] = 40 });
-        Says("Experience, shared by 2: 32 each, 50 for your lord.", new() { [lord] = 50, [troops[0]] = 32 });
-        Says("Experience, shared by 3: 32 each, 50 for your lord. One squad is lost, and its share with it.", new() { [lord] = 50, [troops[0]] = 32, [gone[0]] = 0 });
-        Says("Experience, shared by 4: 32 each, 50 for your lord. 2 squads are lost, and their shares with them.", new() { [lord] = 50, [troops[0]] = 32, [gone[0]] = 0, [gone[1]] = 0 });
-        Says("Experience: 50 for your lord. One squad was not on the field and learns nothing.", new() { [lord] = 50 }, troops[0]);
-        Says(string.Empty, new() { [lord] = 0, [troops[0]] = 0 });
+        CheckLearning(view, "Experience: 50 for your lord.", new() { [lord] = 50 });
+        CheckLearning(view, "Experience: 40 for your " + view.Content.Units[army.Single(squad => squad.Id == troops[0]).Unit].Name + ".", new() { [troops[0]] = 40 });
+        CheckLearning(view, "Experience, shared by 2: 32 each, 50 for your lord.", new() { [lord] = 50, [troops[0]] = 32 });
+        CheckLearning(view, "Experience, shared by 3: 32 each, 50 for your lord. One squad is lost, and its share with it.", new() { [lord] = 50, [troops[0]] = 32, [gone[0]] = 0 });
+        CheckLearning(view, "Experience, shared by 4: 32 each, 50 for your lord. 2 squads are lost, and their shares with them.", new() { [lord] = 50, [troops[0]] = 32, [gone[0]] = 0, [gone[1]] = 0 });
+        CheckLearning(view, "Experience: 50 for your lord. One squad was not on the field and learns nothing.", new() { [lord] = 50 }, troops[0]);
+        CheckLearning(view, string.Empty, new() { [lord] = 0, [troops[0]] = 0 });
 
         // The card of a squad that only waited. No explanation has longer lines than this.
-        BattleResolved without = BattleWith(new() { [lord] = 50 }, troops[0]);
+        BattleResolved without = BattleWith(view, new() { [lord] = 50 }, troops[0]);
         string card = LearningText.About(view, without, without.Left[^1]);
         Check(card.StartsWith("\nLearned nothing off the field, ", StringComparison.Ordinal) && card.EndsWith($" more until level {army.Single(squad => squad.Id == troops[0]).Level + 1}", StringComparison.Ordinal) && card.Length <= 60, $"a card says who was not on the field, not \"{card}\"");
-        Check(LearningText.About(view, BattleWith(new() { [lord] = 50, [gone[0]] = 0 }), new SquadLeft(gone[0], Level: 1, Figures: 0, Health: 0, Mana: 0)).Length == 0, "and nothing about the fallen");
+        Check(LearningText.About(view, BattleWith(view, new() { [lord] = 50, [gone[0]] = 0 }), new SquadLeft(gone[0], Level: 1, Figures: 0, Health: 0, Mana: 0)).Length == 0, "and nothing about the fallen");
+    }
 
-        void Says(string expected, Dictionary<int, int> learned, params int[] waiting)
-        {
-            BattleResolved battle = BattleWith(learned, waiting);
-            string said = LearningText.Describe(view, battle, new Fighters(string.Empty, Strength: 1, [.. battle.Left.Select(squad => new Fighter(squad, _ => default))], Slots: null));
-            Check(said == expected, $"the line about experience should be \"{expected}\", not \"{said}\"");
-        }
+    /// <summary>Compares the line about a battle that never was.</summary>
+    /// <param name="learned">What each squad has learned, by its id. Ids below 0 are those of the fallen.</param>
+    /// <param name="waiting">Squads that were not on the field.</param>
+    private static void CheckLearning(PlayerView view, string expected, Dictionary<int, int> learned, params int[] waiting)
+    {
+        BattleResolved battle = BattleWith(view, learned, waiting);
+        string said = LearningText.Describe(view, battle, new Fighters(string.Empty, Strength: 1, [.. battle.Left.Select(squad => new Fighter(squad, _ => default))], Slots: null));
+        Check(said == expected, $"the line about experience should be \"{expected}\", not \"{said}\"");
+    }
 
-        BattleResolved BattleWith(Dictionary<int, int> learned, params int[] waiting)
+    private static BattleResolved BattleWith(PlayerView view, Dictionary<int, int> learned, params int[] waiting)
+    {
+        SquadLeft[] left = [.. learned.Keys.Concat(waiting).Select(squad => new SquadLeft(squad, Level: 1, Figures: squad < 0 ? 0 : 1, Health: squad < 0 ? 0 : 1, Mana: 0))];
+        ArmyForce any = new(Strength: 1, Squads: 1, Figures: 1);
+        return new(view.Viewer, Player.Nobody, new GridPoint(0, 0), BattleOutcome.AttackerWins, AttackerExperience: 1, DefenderExperience: 0, Loot: 0, left)
         {
-            SquadLeft[] left = [.. learned.Keys.Concat(waiting).Select(squad => new SquadLeft(squad, Level: 1, Figures: squad < 0 ? 0 : 1, Health: squad < 0 ? 0 : 1, Mana: 0))];
-            ArmyForce any = new(Strength: 1, Squads: 1, Figures: 1);
-            return new(view.Viewer, Player.Nobody, new GridPoint(0, 0), BattleOutcome.AttackerWins, AttackerExperience: 1, DefenderExperience: 0, Loot: 0, left)
-            {
-                Attacking = any,
-                Defending = any,
-                Learned = learned,
-            };
-        }
+            Attacking = any,
+            Defending = any,
+            Learned = learned,
+        };
     }
 }

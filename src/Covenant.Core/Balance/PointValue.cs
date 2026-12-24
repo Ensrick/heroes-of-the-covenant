@@ -47,9 +47,9 @@ public static class PointValue
         return (charge, shots, blow * time / unit.Melee.IntervalMs);
 
         // Everybody lands a critical hit now and then, so only a better or worse chance than the usual one changes what somebody
-        // is worth.
+        // is worth. What a race carries in it of its faith goes into every blow and every shot, and here nobody resists it.
         int Average(int attack, int accuracy) => FixedMath.MulDiv(
-            FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, attack, level), accuracy),
+            FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(Combat.AtLevel(rules, unit, attack, level), FixedMath.Whole + (2 * (unit.Gift?.Attack ?? 0))), accuracy),
             Combat.AverageRoll(rules, Combat.CriticalChanceOf(rules, unit)), Combat.AverageRoll(rules, rules.CriticalChance));
     }
 

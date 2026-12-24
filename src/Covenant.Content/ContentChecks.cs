@@ -26,6 +26,7 @@ internal static class ContentChecks
             .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
             .Concat(BranchChecks.Run(content))
             .Concat(KitChecks.Run(content))
+            .Concat(ThemeChecks.Run(content))
             .Concat(content.Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).SelectMany(faction => CheckFaction(faction, content)));
         foreach (TerrainDef terrain in content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal))
         {
@@ -78,7 +79,7 @@ internal static class ContentChecks
     /// Whether this is an accent that some programs write behind its letter, instead of one sign for both. The two look the same as one,
     /// but a name with them is cut between the letter and its accent where there is little room, and stands in another place in lists.
     /// </summary>
-    private static bool IsLooseAccent(char letter) => letter is >= '\u0300' and <= '\u036F';
+    public static bool IsLooseAccent(char letter) => letter is >= '\u0300' and <= '\u036F';
 
     public static IEnumerable<string> CheckSquads(string id, IEnumerable<SquadSpec> squads, GameContent content)
     {
@@ -243,6 +244,8 @@ internal static class ContentChecks
         .. InRange("rules", "lord.relief", rules.Lord.Relief, 0, FixedMath.Whole),
         .. InRange("rules", "skills.ranks", rules.Skills.Ranks, 1, 10),
         .. InRange("rules", "skills.ownRanks", rules.Skills.OwnRanks, rules.Skills.Ranks, 10),
+        .. InRange("rules", "healers.price", rules.Healers.Price, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "healers.perLevel", rules.Healers.PerLevel, 0, 100_000),
         .. InRange("rules", "surcharges.wary", rules.Surcharges.Wary, 0, rules.Surcharges.Distant),
         .. InRange("rules", "surcharges.distant", rules.Surcharges.Distant, rules.Surcharges.Wary, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
@@ -268,6 +271,9 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.gearAfter", rules.Opponent.GearAfter, 0, 1000),
         .. InRange("rules", "opponent.fullArmy", rules.Opponent.FullArmy, 1, 1000),
         .. InRange("rules", "opponent.latePayback", rules.Opponent.LatePayback, 0, 1000),
+        .. InRange("rules", "opponent.healAt", rules.Opponent.HealAt, 0, FixedMath.Whole),
+        .. InRange("rules", "opponent.healersAfter", rules.Opponent.HealersAfter, 1, 1000),
+        .. InRange("rules", "opponent.heroPremium", rules.Opponent.HeroPremium, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.workshopsAfter", rules.Opponent.WorkshopsAfter, 0, 1000),
         .. InRange("rules", "opponent.workshopTurns", rules.Opponent.WorkshopTurns, 0, 1000),
         .. InRange("rules", "opponent.workshopWorth", rules.Opponent.WorkshopWorth, 0, 100 * FixedMath.Whole),
@@ -558,6 +564,7 @@ internal static class ContentChecks
         .. building.Crafts == new CraftDef() ? (string[])[$"{building.Id}: 'crafts' says what is made better there, and it is empty."] : [],
         .. InRange(building.Id, "fame", building.Fame, 0, 100),
         .. InRange(building.Id, "blessing", building.Blessing, 0, KitChecks.MostSteps),
+        .. InRange(building.Id, "healing", building.Healing, 0, FixedMath.Whole),
         .. InRange(building.Id, "room", building.Room, 0, MapFile.MostGuards),
     ];
 

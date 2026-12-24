@@ -41,6 +41,12 @@ public sealed partial record GameContent
     /// <summary>What champions can learn. Without any there are no skills, and nothing in the game speaks of them.</summary>
     public FrozenDictionary<string, SkillDef> Skills { get; init; } = FrozenDictionary<string, SkillDef>.Empty;
 
+    /// <summary>Who those are who belong to nobody. Without any they are all just creatures. <see cref="Campaigns.Themes"/> finds the right one.</summary>
+    public FrozenDictionary<string, ThemeDef> Themes { get; init; } = FrozenDictionary<string, ThemeDef>.Empty;
+
+    /// <summary>What there is to say of whoever joins a player. Without any nobody says anything.</summary>
+    public FrozenDictionary<string, RecruitWordsDef> RecruitWords { get; init; } = FrozenDictionary<string, RecruitWordsDef>.Empty;
+
     /// <summary>What has no sound here is silent.</summary>
     public required FrozenDictionary<SoundCue, SoundDef> Sounds { get; init; }
 
