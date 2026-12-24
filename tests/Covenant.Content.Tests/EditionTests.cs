@@ -142,7 +142,8 @@ public sealed class EditionTests : IDisposable
         away.Owner = 0;
         foreach (Site village in new[] { town, away })
         {
-            (village.Place, village.Guards) = ("base:village", []);
+            village.Place = "base:village";
+            village.Guards.Clear();
             village.Buildings.Clear();
             village.Buildings.Add(Smithy);
         }
