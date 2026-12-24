@@ -894,8 +894,8 @@ shows a shield who has none. If you have records for both ways to fight, give ea
 | `bothHands`, `armour` 2 | both hands, armour +2 | `bothHands` |
 | `bothHands`, `bothHands` with `armour` 1, `armour` 2 | both hands, armour +2 | `bothHands` with `armour` 1 |
 
-Only a unit with `arms` can have an `armour`, from 1 to `best` in `rules.json`.
-Only infantry whose unit says `"arms": { "hands": true }` can have a `grip`, and champions who fight with one of the
+Only a unit with `arms` can have an `armour`, from 1 to `best` in `rules.json`. Only one whose `arms` say
+`"hands": true` can have a `grip`, and champions who fight with one of the
 [weapons of the races](#who-carries-which-weapons). Mace and hammer are two weapons, and two records can name the same
 files.
 
