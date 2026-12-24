@@ -30,6 +30,12 @@ internal sealed partial class TownPicture : Control
     private const int MostPeople = 12;
     private static readonly Color Pointed = new(1, 1, 1, 0.6f);
 
+    /// <summary>How a sign can move away from others, the shortest way first.</summary>
+    private static readonly Vector2[] Ways =
+    [
+        .. Enumerable.Range(-20, 41).SelectMany(across => Enumerable.Range(-20, 41).Select(down => new Vector2(across, down) * 2)).OrderBy(way => way.LengthSquared()),
+    ];
+
     private readonly TownPainter _painter = new();
     private readonly List<Button> _names = [];
 
@@ -253,10 +259,11 @@ internal sealed partial class TownPicture : Control
             PlaceName(number);
         }
 
+        List<Rect2> taken = [.. _names.Select(name => name.GetRect())];
         foreach (((int lot, int plot), PanelContainer sign) in _notes)
         {
-            sign.Size = sign.GetCombinedMinimumSize();
-            sign.Position = (OnScreen(_plan.PlotsOf(lot)[plot]) - (sign.Size / 2)).Round();
+            PlaceSign(sign, OnScreen(_plan.PlotsOf(lot)[plot]), taken);
+            taken.Add(sign.GetRect());
         }
 
         for (int number = 0; number < _names.Count; number++)
@@ -289,6 +296,20 @@ internal sealed partial class TownPicture : Control
             .Max(plot => plot.Y + (half / 2 * Math.Max(0, 1 - (Math.Max(0, Math.Abs(plot.X - middle.X) - (name.Size.X / 2)) / half))));
         float corner = OnScreen(_plan.CornersOf(lot)[2]).Y;
         name.Position = new Vector2(middle.X - (name.Size.X / 2), Math.Max(free + 1, ((free + corner) / 2) - (name.Size.Y / 2))).Round();
+    }
+
+    /// <summary>
+    /// A sign stands in the middle of its plot, or as close to it as it can without hiding a name or another sign. Where a whole
+    /// district is being built at once, its plots lie closer together than these words are wide.
+    /// </summary>
+    private void PlaceSign(PanelContainer sign, Vector2 plot, List<Rect2> taken)
+    {
+        sign.Size = sign.GetCombinedMinimumSize();
+        Vector2 usual = (plot - (sign.Size / 2)).Round();
+        Rect2 shown = new(Vector2.Zero, Size);
+        sign.Position = usual + Ways.FirstOrDefault(way => shown.Encloses(Moved(way)) && !taken.Exists(other => other.Intersects(Moved(way))));
+
+        Rect2 Moved(Vector2 way) => new(usual + way, sign.Size);
     }
 
     /// <summary>
