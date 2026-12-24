@@ -453,10 +453,10 @@ nobody has won by turn 60 is open and belongs to neither side. This is what the 
 
 | Ends on turn | games | three picks of elves won | three picks of dwarves won | share of the elves |
 |---|---|---|---|---|
-| 1 to 20 | 49 | 23 | 26 | 46.9% +- 13.7 |
-| 21 to 40 | 269 | 135 | 134 | 50.2% +- 6.1 |
-| 41 to 60 | 63 | 26 | 37 | 41.3% +- 12.1 |
-| all of these | 381 | 184 | 197 | 48.3% +- 5.1 |
+| 1 to 20 | 60 | 25 | 35 | 41.7% +- 12.3 |
+| 21 to 40 | 271 | 130 | 141 | 48.0% +- 6.0 |
+| 41 to 60 | 57 | 26 | 31 | 45.6% +- 12.8 |
+| all of these | 388 | 181 | 207 | 46.6% +- 5.0 |
 
 - In 19 of 20 cases the true share is no farther away than the number behind it. All four rows have 50% within that, so
   these games show no difference between the two.
@@ -464,7 +464,7 @@ nobody has won by turn 60 is open and belongs to neither side. This is what the 
   short and the long games are few, so their rows only show large ones. Four times as many games halve the number behind
   the share.
 - `from=1000` plays in other worlds, so several runs can be added up, as long as none of them repeats a world. 400 games
-  use 200 of them and take about five minutes on GitHub.
+  use 200 of them and take about six minutes on GitHub.
 - `match every` lets every faith play once in every culture. It finds what does not work, and a single game for each
   says nothing about who is stronger.
 
