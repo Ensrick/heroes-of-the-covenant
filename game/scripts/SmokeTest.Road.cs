@@ -58,7 +58,7 @@ internal sealed partial class SmokeTest
         Check(player.Gold == 2000 - price && army.Squads.Contains(rider) && band.Squads.Count == 2 && main.Message == "Hired: Wolf Rider.", $"a mercenary joins the army on the road, not \"{main.Message}\"");
         Check(main.Dialog.Visible && !ButtonsNamed("Wolf Rider, level 2").Any() && ButtonNamed("Goblin, level 2").IsVisibleInTree(), "the others can still be hired");
         await Choose("Back");
-        CheckNewsInTheList("Mercenaries on the road", "Beside your lord's army");
+        await CheckNewsInTheList("Mercenaries on the road", "Beside your lord's army");
         await Photograph(pictures + "road-beside");
 
         // Whoever has too little gold reads why.
@@ -133,7 +133,7 @@ internal sealed partial class SmokeTest
         GridPoint far = state.Sites.First(site => site.Owner == rival).Position;
         await GoAfter(session, army, band, () => (band.Host, band.Goal, band.Position, band.Until) = (rival, null, far, state.Turn + 9));
         await EndTurn();
-        CheckNewsInTheList("Mercenaries out of sight", "Your army goes to where they were");
+        await CheckNewsInTheList("Mercenaries out of sight", "Your army goes to where they were");
         await Photograph(pictures + "road-lost");
         await Press(Key.S);
 
@@ -145,7 +145,7 @@ internal sealed partial class SmokeTest
         });
         await EndTurn();
         Check(band.Site == village.Id && main.World.Plan is null, "the army no longer follows those who have come to a place of somebody else");
-        CheckNewsInTheList($"Mercenaries at {village.Name}", "There they only deal with its owner");
+        await CheckNewsInTheList($"Mercenaries at {village.Name}", "There they only deal with its owner");
         await ClickOnTravellers(village.Position);
         Check(!main.Dialog.Visible && main.World.Answer is { Title: "You cannot deal with them here", Detail: "At a place they only deal with its owner" }, $"a click on them says so, too, not \"{main.World.Answer}\"");
         await Photograph(pictures + "road-their-place");
@@ -233,7 +233,7 @@ internal sealed partial class SmokeTest
             (band.Host, band.Goal, band.Position, band.Until) = (session.HumanPlayer, capital.Id, StepsFrom(campaign, capital.Position).First(tile => campaign.ArmyAt(tile) is null), state.Turn + 1);
         });
         await EndTurn();
-        CheckNewsInTheList($"Mercenaries at {capital.Name}", $"Until turn {state.Turn + campaign.StayAt(capital) - 1}");
+        await CheckNewsInTheList($"Mercenaries at {capital.Name}", $"Until turn {state.Turn + campaign.StayAt(capital) - 1}");
         GridPoint here = army.Position;
         Check(band.Site == capital.Id && main.World.Plan is null, "the army does not follow them to where it would join another one");
         await EndTurn();
