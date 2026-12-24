@@ -73,7 +73,7 @@ internal static class KitLots
             return null;
         }
 
-        int perTurn = campaign.NetIncomeOf(player);
+        int? perTurn = null;
         return campaign.State.Armies.Where(army => army.Owner == player && army != leading).Select(NextIn).FirstOrDefault(order => order is not null);
 
         CampaignCommand? NextIn(Army army)
@@ -94,7 +94,7 @@ internal static class KitLots
         // Whoever stays today has time for the temple as well.
         bool IsRested(Squad squad) => squad.StaysToday || squad.Movement >= campaign.Content.Units[squad.Unit].March;
 
-        bool IsWanted(KitOffer offer) => offer.Refusal is null && CampaignAi.CanAfford(campaign, player, offer.Price, perTurn);
+        bool IsWanted(KitOffer offer) => offer.Refusal is null && CampaignAi.CanAfford(campaign, player, offer.Price, perTurn ??= campaign.NetIncomeOf(player));
     }
 
     /// <summary>What the workshops of a place can do for a squad, without anything that is not worth its price for it.</summary>

@@ -30,16 +30,46 @@ public partial class CampaignView
     /// something of it is under way, or anything that it needs. Nothing here asks whether there is enough gold.
     /// </summary>
     /// <param name="growsTo">So many squads the army is going to have. As long as it has fewer, half of those who are missing count as well.</param>
-    /// <param name="onlyWorthIt">
-    /// Leaves out what costs more than its things are worth. That is much quicker, because most of them cost too much by their price
-    /// alone, and nobody has to work out what they would do to the income.
-    /// </param>
-    public IReadOnlyList<WorkshopPlan> WorkshopPlansFor(Site town, IReadOnlyCollection<Squad> squads, int growsTo = 0, bool onlyWorthIt = false)
+    public IReadOnlyList<WorkshopPlan> WorkshopPlansFor(Site town, IReadOnlyCollection<Squad> squads, int growsTo = 0)
     {
-        OpponentRules rules = Content.Rules.Opponent;
-        Lazy<int> income = new(() => NetIncomeOnceBuilt(town.Owner));
+        int income = NetIncomeOnceBuilt(town.Owner);
+        return [.. WorkshopsWithoutGoods(town, squads, growsTo).Select(plan => WithGoods(town, plan, income)).OrderByDescending(plan => plan.Gain).ThenBy(plan => plan.Kind)];
+    }
+
+    /// <summary>
+    /// The first of <see cref="WorkshopPlansFor"/> that somebody is willing to build, or null if none of them is worth what it costs.
+    /// What a workshop does to the income takes by far the longest to work out, so this only asks for those that could still be the best.
+    /// </summary>
+    internal WorkshopPlan? BestWorkshopFor(Site town, IReadOnlyCollection<Squad> squads, int growsTo, Predicate<BuildingDef>? builds)
+    {
+        WorkshopPlan? best = null;
+        int? income = null;
+        foreach (WorkshopPlan plan in WorkshopsWithoutGoods(town, squads, growsTo).Where(plan => plan.Gain >= 0 && plan.Way.All(step => builds?.Invoke(step) != false)).OrderByDescending(plan => plan.Gain))
+        {
+            if (best is not null && plan.Gain < best.Gain)
+            {
+                break;
+            }
+
+            WorkshopPlan whole = WithGoods(town, plan, income ??= NetIncomeOnceBuilt(town.Owner));
+            if (whole.Gain >= 0 && (best is null || whole.Gain > best.Gain || (whole.Gain == best.Gain && whole.Kind < best.Kind)))
+            {
+                best = whole;
+            }
+        }
+
+        return best;
+    }
+
+    /// <param name="income">What the owner has every turn without it.</param>
+    private WorkshopPlan WithGoods(Site town, WorkshopPlan plan, int income) =>
+        plan with { Cost = plan.Cost + (Math.Max(0L, income - NetIncomeOnceBuilt(town, plan.Building)) * Content.Rules.Opponent.WorkshopTurns) };
+
+    /// <summary>The next workshop for every kind of things in a town, as if none of them used up any goods.</summary>
+    private IEnumerable<WorkshopPlan> WorkshopsWithoutGoods(Site town, IReadOnlyCollection<Squad> squads, int growsTo)
+    {
         HashSet<string> underWay = [.. UnderWayAt(town).Select(building => building.Id)];
-        return [.. Kit.Kinds.Select(PlanFor).OfType<WorkshopPlan>().OrderByDescending(plan => plan.Gain).ThenBy(plan => plan.Kind)];
+        return Kit.Kinds.Select(PlanFor).OfType<WorkshopPlan>();
 
         WorkshopPlan? PlanFor(GearKind kind)
         {
@@ -60,14 +90,7 @@ public partial class CampaignView
             BuildingDef workshop = way[^1];
             int made = Math.Min(Content.Rules.Equipment.Best, craft + workshop.Crafts!.Of(kind));
             long value = squads.Sum(squad => ValueOf(squad, kind, craft, made)) * Math.Max(squads.Count, (squads.Count + growsTo) / 2) / squads.Count;
-            long price = workshop.Price + FixedMath.ApplyBasisPoints(way.SkipLast(1).Sum(step => step.Price), ShareOfHall);
-            if (onlyWorthIt && value < price)
-            {
-                return null;
-            }
-
-            long cost = price + ((long)(income.Value - NetIncomeOnceBuilt(town, workshop)) * rules.WorkshopTurns);
-            return onlyWorthIt && value < cost ? null : new WorkshopPlan(kind, workshop, way, value, cost);
+            return new WorkshopPlan(kind, workshop, way, value, workshop.Price + FixedMath.ApplyBasisPoints(way.SkipLast(1).Sum(step => step.Price), ShareOfHall));
         }
 
         // Whoever has better things already, from anywhere, only gains what is still better than those.
@@ -82,7 +105,7 @@ public partial class CampaignView
             }
 
             int gain = GainFromKit(unit, now.With(kind, after)) - GainFromKit(unit, now.With(kind, has));
-            long worth = FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(WorthOf(squad), gain), rules.WorkshopWorth);
+            long worth = FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(WorthOf(squad), gain), Content.Rules.Opponent.WorkshopWorth);
             return Math.Max(0, worth - ((after - has) * StepPriceOf(squad, kind)));
         }
     }
