@@ -308,10 +308,11 @@ public sealed record CaptiveFreed(int Player, string Site, int Army, GridPoint P
 /// <param name="Set">See <see cref="NewSet.Set"/>.</param>
 public sealed record SetFound(int Player, string Site, int Squad, Kit Set) : CampaignEvent;
 
-/// <summary>Smiths have equipped a squad.</summary>
+/// <summary>Workshops have equipped a squad.</summary>
 /// <param name="Squad">Its id.</param>
 /// <param name="Kit">What it carries now.</param>
-public sealed record KitImproved(int Player, string Site, int Squad, Kit Kit) : CampaignEvent;
+/// <param name="Before">What it carried until then instead of the usual things, or null.</param>
+public sealed record KitImproved(int Player, string Site, int Squad, Kit Kit, Kit? Before = null) : CampaignEvent;
 
 /// <summary>A temple has consecrated what a squad carries.</summary>
 /// <param name="Squad">Its id.</param>

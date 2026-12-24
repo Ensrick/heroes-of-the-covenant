@@ -215,6 +215,11 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         PrintDuels("frees no captives", RandomWorld, WithoutCaptives);
         PrintDuels("finds no sets", RandomWorld, WithoutSets);
         PrintDuels("has no workshops", RandomWorld, WithoutWorkshops);
+        foreach (BuildingDef first in _content.Buildings.Values.Where(building => building is { Crafts: not null, After: null }).OrderBy(building => building.Id, StringComparer.Ordinal))
+        {
+            PrintDuels($"without {first.Name}", RandomWorld, new Handicap(Builds: building => building.Crafts is null || !_content.WayTo(building).Contains(first)));
+        }
+
         PrintDuels("consecrates nothing", RandomWorld, WithoutTemples);
         PrintDuels("builds no healers", RandomWorld, new Handicap(Builds: building => building.Healing == 0));
         Console.WriteLine("Nothing new in a district: if they win about half of the games, it is worth its price, but nobody has to have it.");
