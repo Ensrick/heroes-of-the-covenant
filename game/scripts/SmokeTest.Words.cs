@@ -177,8 +177,10 @@ internal sealed partial class SmokeTest
 
     /// <summary>What the arrows of followers say stands at the arrow that it belongs to, or a line leads back, and it covers nothing.</summary>
     /// <param name="notes">How many arrows and frames show at least. At a seam of the map the same way shows twice.</param>
-    private void ReadTheWays(int notes)
+    /// <param name="guard">Who comes to stand guard. In a pack that can be a long name, and a wider plate needs that much more room between the places.</param>
+    private void ReadTheWays(int notes, string guard)
     {
+        float farthest = 80 + Math.Max(0, WidthOf(guard) - WidthOf("Archer"));
         (IReadOnlyList<WayNote> shown, IReadOnlyList<Rect2> taken) = main.World.WayNotes;
         Check(shown.Count >= notes, $"{notes} notes about the ways of followers show, not {shown.Count}");
         foreach (WayNote note in shown)
@@ -186,8 +188,10 @@ internal sealed partial class SmokeTest
             string text = string.Join(", ", note.Lines);
             Check(!taken.Any(box => box.Intersects(note.Box)), $"\"{text}\" covers no place and no army");
             Check(!shown.Any(other => other != note && other.Box.Intersects(note.Box)), $"\"{text}\" covers no other note");
-            Check(note.Gap <= 80, $"\"{text}\" is close to its own arrow, and not {note.Gap} away");
+            Check(note.Gap <= farthest, $"\"{text}\" is close to its own arrow, and not {note.Gap} away");
         }
+
+        static float WidthOf(string name) => ThemeDB.FallbackFont.GetStringSize(name, fontSize: 14).X;
     }
 
     /// <summary>What the content calls a unit. A pack can give it another name, so the test never counts on one.</summary>

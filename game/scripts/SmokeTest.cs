@@ -1532,7 +1532,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.W);
         Check(main.World.ShowsWays && main.Ways.ButtonPressed && main.Message.StartsWith("Your followers on their way: 2.", StringComparison.Ordinal),
             $"W shows the way of the two followers, not \"{main.Message}\"");
-        ReadTheWays(notes: 1);
+        ReadTheWays(notes: 1, NameOf(fallen.Unit));
         await Photograph("ways");
 
         while (campaign.State.Turn < arrives)
@@ -2300,7 +2300,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         main.World.Focus(campaign.Map.Grid.Offset(capital.Position, new GridPoint(2, 2)));
         await Press(Key.W);
         Check(main.World.ShowsWays && main.Place is null, "W shows the ways of followers with large text too, with no place chosen");
-        ReadTheWays(notes: 2);
+        ReadTheWays(notes: 2, NameOf(guard));
         await Photograph("large-ways");
         await Press(Key.W);
         Check(!main.World.ShowsWays, "W hides them again");
