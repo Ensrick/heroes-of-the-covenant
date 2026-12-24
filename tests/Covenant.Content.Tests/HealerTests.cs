@@ -314,13 +314,16 @@ public sealed class HealerTests : IDisposable
         Assert.DoesNotContain(CampaignAi.PlayTurn(campaign, building => building.Id == Healers), happened => happened is BuildingBegan);
     }
 
-    [Fact]
-    public void The_computer_begins_with_what_healers_need()
+    /// <summary>Only for a champion who had learned something. For everybody else it waits until a tower stands for another reason.</summary>
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(2, false)]
+    public void The_computer_begins_with_what_healers_need(int fallen, bool begins)
     {
-        Campaign campaign = Computer(squads: 6, gold: 200);
+        Campaign campaign = Computer(squads: 12, gold: 2000, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = 0 } } });
         campaign.State.Sites[1].Buildings.RemoveAll(building => building is Tower or Healers);
-        Fall(campaign, Captain, level: 3, player: 1);
-        Assert.Equal(Tower, Assert.Single(CampaignAi.PlayTurn(campaign, building => building.Id is Tower or Healers).OfType<BuildingBegan>()).Building);
+        Fall(campaign, Captain, fallen, player: 1);
+        Assert.Equal(begins ? [Tower] : [], CampaignAi.PlayTurn(campaign, building => building.Id is Tower or Healers).OfType<BuildingBegan>().Select(began => began.Building));
     }
 
     [Fact]

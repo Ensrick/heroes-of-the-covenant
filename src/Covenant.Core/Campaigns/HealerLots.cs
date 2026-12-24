@@ -44,8 +44,9 @@ internal static class HealerLots
     }
 
     /// <summary>
-    /// The next building on the way to healers, if the player has none and somebody has fallen who had learned something, or if there is
-    /// gold to spare: enough for the dearest recruit as well, and an army that has enough squads.
+    /// The next building on the way to healers, if the player has none and somebody has fallen who had learned something. Whoever has lost
+    /// nobody only builds the healers themselves, where everything else stands that they need, and with gold to spare: enough for the
+    /// dearest recruit as well, and an army that has enough squads. Otherwise every player would begin with the same tower.
     /// </summary>
     /// <param name="home">The town where the player builds what helps the whole realm.</param>
     /// <param name="needsSquads">Whether other squads come first for now.</param>
@@ -64,7 +65,7 @@ internal static class HealerLots
         BuildingDef? next = content.Buildings.Values.Where(building => building.Healing > 0 && builds?.Invoke(building) != false && campaign.PlaceOf(home).HasRoomFor(building))
             .Select(building => content.NeededFor(building, home.Buildings)).OrderBy(way => way.Sum(step => step.Price)).ThenBy(way => way[^1].Id, StringComparer.Ordinal)
             .FirstOrDefault()?[0];
-        if (next is null || !campaign.OffersAt(home).Contains(next))
+        if (next is null || (next.Healing == 0 && !isUrgent) || !campaign.OffersAt(home).Contains(next))
         {
             return null;
         }
