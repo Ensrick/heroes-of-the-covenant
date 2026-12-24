@@ -280,7 +280,8 @@ and maps carry their own format versions.
 - Battles begin closer. You see both armies from the start, and the first lines meet after four or five seconds instead
   of nine to twelve. The field is as large as the armies need, with room at both wings and behind them. Before, forty
   squads had to stand on top of each other.
-- Fair Wind gives 17 armour instead of 14, because a shorter way makes its speed worth less, and Shelter 26 instead of 33.
+- Fair Wind gives 17 armour instead of 14, because a shorter way makes its speed worth less. Shelter gives 26 instead of
+  31, and Storm hurts by 1,950 instead of 2,080. Heavy infantry costs 300 gold instead of 315.
 - At places, only so many squads of each side fight at once, and the field is only as large as they need: 4 in the
   smallest lairs, 6 to 12 in larger ones, at hamlets, villages and temples, 20 in towns and 30 in capitals. The others
   wait. When a squad has fallen or left, the next one of the army comes in over its own edge of the field, for both

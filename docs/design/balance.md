@@ -148,6 +148,9 @@ side, because two edges are close to a corner.
 Of the spells, two were no longer worth their mana. The computer casts Fair Wind while an army still walks, and it was
 worth only 39 gold, so it gives 17 armour now instead of 14. Shelter was worth 76, so it gives 26 instead of 31.
 
+Heavy infantry costs 300 now instead of 315. It was worth 306 with both hands, but 283 with shields, 282 as dwarves and
+323 as elves, and the first two of these were more than 10% below the price.
+
 ## Measured prices
 
 The formula assumes that everyone can reach an enemy. Swarms, range, speed, charges and spears break that, and then it
