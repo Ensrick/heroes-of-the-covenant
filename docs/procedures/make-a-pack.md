@@ -183,6 +183,47 @@ of its own needs these numbers:
   village with a `ceiling` can only build what gives work. `grows` says what a settlement can become:
   `{ "into": "base:town", "followers": 100, "price": 1000 }`.
 
+### What a building needs
+
+All of it has to stand in the same town before the building can begin:
+
+```json
+{ "id": "marsh:riding-school", "name": "Riding school", "district": "base:warriors-guild", "tier": 3, "price": 150, "turns": 5,
+  "training": 1, "asks": [{ "of": ["base:stables", "marsh:kennels"], "steps": 2 }, { "of": ["base:range"] }] }
+```
+
+- `after` is the building of a lower tier in the same district that it extends. A building, everything that extends it and
+  whatever extends that are a branch, which is named by its first building.
+- `asks` is for everything else, in any district. Each entry names one or more branches in `of`, and it is enough if one
+  of them has as many buildings as `steps` says, or one without it. All entries have to be met. This riding school needs
+  an archery range, and two steps of the stables or of the kennels.
+- `main` in the record of a district in `districts.json` names the building for which all others there wait. What extends
+  another building waits for that one only, so nothing changes in the records of the buildings. Without `main`, a district
+  begins with whatever extends nothing. The hero of a guild, a unit with `district`, can join as soon as the first
+  building stands there. In a district with the shape `barracks` or `range`, the main building is a plain house.
+- `paths` says which champions could learn from another guild at the building. Each entry has the district of their own
+  guild in `from` and that of the other one in `to`. The game reads and checks it, but nobody can learn that way yet.
+
+The game does not load a pack in which a building waits for itself, asks for more steps than a branch has, or fits into a
+place that has no room for what it needs. Two more things are refused:
+
+- A building without workers in a district whose `main` has none either, which is a guild, if it needs a building in which
+  followers work. That also counts if something else would be enough, or if only something that it needs asks for it.
+- A building that does nothing, unless something that does something needs it. A building does something with
+  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `craft` or `blessing`, if a unit or a spell names it in
+  `building`, or with `training` if the building of any unit is in its district. `paths` alone are not enough as long as
+  nobody can learn that way.
+
+The guilds of the open set have a `main` since December 2026: `base:warriors-hall`, `base:thieves-hall` and
+`base:mages-tower`. Your pack does not have to change for that. A building that it adds to one of these guilds waits for
+the hall by itself. If it replaces the record of one of these districts, copy `main` too or write it with
+[`like`](#like-another-one), which keeps it. If it adds a kind of town that begins with buildings, name the halls there in
+`buildings`, before everything that needs them.
+
+Games that go on after such a change are not lost. In a game from before the halls, everything that has to stand before
+something else in a town stands as soon as the game is opened. That only happens for the change that brought the halls, so
+what your own pack needs in a later version is missing in games that run already.
+
 ### Hamlets
 
 A place with `"kind": "hamlet"` supplies a settlement of its owner. Nobody builds, recruits or lives there, so it has none

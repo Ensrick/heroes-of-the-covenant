@@ -1,5 +1,13 @@
 [
   {
+    "id": "base:warriors-hall",
+    "name": "Warriors' guildhall",
+    "district": "base:warriors-guild",
+    "tier": 1,
+    "price": 50,
+    "turns": 3
+  },
+  {
     "id": "base:barracks",
     "name": "Barracks",
     "district": "base:warriors-guild",
@@ -71,6 +79,14 @@
     "training": 1
   },
   {
+    "id": "base:thieves-hall",
+    "name": "Thieves' guildhall",
+    "district": "base:thieves-guild",
+    "tier": 1,
+    "price": 50,
+    "turns": 3
+  },
+  {
     "id": "base:range",
     "name": "Archery range",
     "district": "base:thieves-guild",
@@ -131,8 +147,7 @@
     "district": "base:mages-guild",
     "tier": 2,
     "price": 75,
-    "turns": 3,
-    "after": "base:mages-tower"
+    "turns": 3
   },
   {
     "id": "base:larger-library",
@@ -162,8 +177,7 @@
     "district": "base:mages-guild",
     "tier": 2,
     "price": 75,
-    "turns": 3,
-    "after": "base:mages-tower"
+    "turns": 3
   },
   {
     "id": "base:larger-circle",
@@ -190,7 +204,7 @@
     "tier": 3,
     "price": 75,
     "turns": 2,
-    "after": "base:summoning-circle",
+    "asks": [{ "of": ["base:summoning-circle"] }],
     "training": 1
   },
   {
