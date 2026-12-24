@@ -85,6 +85,7 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => !main.IsArriving && main.Dialog.Visible);
         await Choose("Fight");
         await LookAtTheStart(picture, Battle.Attacker, way);
+        await PointAtTheField();
     }
 
     /// <summary>Attacks an army that stands where everybody can fight at once.</summary>
@@ -137,6 +138,7 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.Dialog.Visible);
         await Choose("Fight");
         await LookAtTheStart("start-defence", Battle.Defender, way);
+        await PointAtTheField();
     }
 
     /// <param name="way">To the enemy, on the map.</param>
@@ -156,6 +158,33 @@ internal sealed partial class SmokeTest
             Vector2[] places = [.. view.Battle.Squads.Where(squad => squad.Side == side).Select(squad => view.ToScreen(squad.Centre))];
             return places.Aggregate((sum, place) => sum + place) / places.Length;
         }
+    }
+
+    /// <summary>Boxes and orders mean what the player points at, however the field is turned.</summary>
+    private async Task PointAtTheField()
+    {
+        BattleView view = main.CurrentBattle!;
+        BattleSquad[] ours = [.. view.Battle.Squads.Where(squad => squad.Side == view.Side)];
+        BattleSquad enemy = view.Battle.Squads.Last(squad => squad.Side != view.Side);
+
+        // A box over the left part of the field, from the top to the bottom.
+        Rect2 inside = view.FreeArea().Grow(-5);
+        Vector2 corner = new(ours.Average(squad => view.ToScreen(squad.Centre).X), inside.End.Y);
+        await Click(inside.Position, release: false);
+        await MoveMouse(corner, corner - inside.Position, MouseButtonMask.Left);
+        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = corner, GlobalPosition = corner }, inLocalCoords: true);
+        await NextFrames();
+        int[] inTheBox = [.. ours.Where(squad => squad.Figures.Any(figure => view.ToScreen(figure.Position).X < corner.X)).Select(squad => squad.Index)];
+        Check(view.SelectedSquads.Order().SequenceEqual(inTheBox) && inTheBox.Length < ours.Length,
+            $"a box selects {string.Join(", ", inTheBox)}, who stand in it, not {string.Join(", ", view.SelectedSquads)}");
+
+        await Click(SpotOn(view, ours[^1]));
+        Check(view.SelectedSquads.Single() == ours[^1].Index, "a click selects the squad under the mouse");
+        Vector2 spot = EmptiestSpot(view);
+        await Click(spot, MouseButton.Right, withCtrl: true);
+        Check(ours[^1].Order.Kind == OrderKind.Move && view.ToScreen(ours[^1].Order.Destination).DistanceTo(spot) < 2, $"it walks to {spot}, not to {view.ToScreen(ours[^1].Order.Destination)}");
+        await Click(SpotOn(view, enemy), MouseButton.Right);
+        Check(ours[^1].Order == SquadOrder.AttackSquad(enemy.Index), $"and attacks the enemy who is clicked on, not {ours[^1].Order}");
     }
 
     /// <summary>Makes an army or its enemies as large as this. Whoever leads it stays.</summary>
