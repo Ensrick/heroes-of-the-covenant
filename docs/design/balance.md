@@ -850,17 +850,20 @@ dotnet run --project src/Covenant.Cli -c Release -- captains 800
 ```
 
 compares the captains, who [choose whom they fight](battles.md#how-the-computer-leads-squads), with those of before, who
-sent each squad at whoever was closest. The armies cost the same, both sides have a champion, and each pair of armies
-fights twice with the sides swapped. From 800 battles for each number, which chance moves by less than 4:
+sent each squad at whoever was closest. The armies cost the same, both sides have a champion with the mana of a mage,
+and each pair of armies fights twice with the sides swapped. From 800 battles for each number, which chance moves by
+less than 4:
 
 | Won against the captains of before | 2 to 4 squads | 6 to 8 | 12 |
 |---|---|---|---|
-| both armies drawn by lot | 61% | 64% | 67% |
-| infantry and archers against riders, or the other way around | 61% | 68% | 76% |
-| creatures against people, or the other way around | 57% | 70% | 75% |
-| the same army on both sides | 63% | 74% | 75% |
+| both armies drawn by lot | 57% | 60% | 63% |
+| infantry and archers against riders, or the other way around | 60% | 65% | 71% |
+| creatures against people, or the other way around | 55% | 67% | 73% |
+| the same army on both sides | 58% | 66% | 71% |
 
-The last row is for 3, 8 and 12 squads. Without spells it is 63%, 75% and 78%.
+The last row is for 3, 8 and 12 squads. Without spells it is 59%, 76% and 76%. With the 120 mana that champions had
+before, instead of 180, the same battles say 62%, 64% and 65% for armies drawn by lot, and 66%, 76% and 73% for the same
+army on both sides. The more spells decide, the less it matters who fights whom.
 
 **Riders in circles.** The report then gives one side a squad of riders among 4 or 8 squads, and a simple rule leads it.
 "In circles" rides around the enemy, always out of reach. "Bound" is what the enemies are worth who follow the riders
@@ -868,34 +871,34 @@ although they cannot catch them, in percent of the riders:
 
 | 8 squads, 800 battles | won before | bound before | won now | bound now |
 |---|---|---|---|---|
-| light cavalry, led by the captain | 52% | 1% | 49% | 3% |
-| light cavalry in circles | 30% | 108% | 27% | 4% |
-| light cavalry in circles, while the others wait | 14% | 66% | 19% | 9% |
-| light cavalry that strikes the weakest from behind | 45% | 6% | 45% | 2% |
-| no light cavalry at all, and nothing instead | 3% | 0% | 2% | 0% |
-| mounted archers, led by the captain | 51% | 6% | 54% | 2% |
-| mounted archers in circles | 45% | 82% | 39% | 3% |
-| mounted archers in circles, while the others wait | 41% | 53% | 39% | 2% |
-| mounted archers that strike the weakest from behind | 48% | 10% | 50% | 4% |
+| light cavalry, led by the captain | 54% | 1% | 51% | 4% |
+| light cavalry in circles | 35% | 107% | 37% | 3% |
+| light cavalry in circles, while the others wait | 14% | 68% | 16% | 18% |
+| light cavalry that strikes the weakest from behind | 44% | 6% | 47% | 2% |
+| no light cavalry at all, and nothing instead | 3% | 0% | 3% | 0% |
+| mounted archers, led by the captain | 52% | 5% | 53% | 2% |
+| mounted archers in circles | 40% | 81% | 36% | 3% |
+| mounted archers in circles, while the others wait | 23% | 69% | 23% | 5% |
+| mounted archers that strike the weakest from behind | 46% | 10% | 49% | 3% |
 
 - So one squad of riders no longer leads around as much of an army as it is worth itself, or more. With 4 squads light
-  cavalry bound 86% before and binds 3% now, and mounted archers 40% and 6%.
+  cavalry bound 99% before and binds 5% now, and mounted archers 32% and 6%.
 - Riders are still worth their price to whoever leads them well. An army that lacks them loses nearly always, and simple
   strikes at the weakest come within 5 of 100 of what the captain does. None of these rules beats the captain. A person
   who looks at the battle may, but no report can show that.
-- Fewer enemies follow, but that does not make circles a good plan. With 8 squads light cavalry in circles wins 27% where
-  it won 30%, and mounted archers 39% where they won 45%. With 4 squads it is 26% instead of 16%, and 33% instead of 39%.
+- Fewer enemies follow, but that does not make circles a good plan. With 8 squads light cavalry in circles wins 37% where
+  it won 35%, and mounted archers 36% where they won 40%. With 4 squads it is 41% instead of 36%, and 31% instead of 32%.
 
-**Changing their minds.** A squad finds another target 1.6 times in a minute and not 1.2 times, and 0.6 times instead of
+**Changing their minds.** A squad finds another target 1.5 times in a minute and not 1.2 times, and 0.6 times instead of
 0.3 it goes back to the one before. Changes because somebody has fallen or got away do not count.
 
-**Less predictable.** When the same two armies meet again, 60% of the squads go for the same enemy first. It was 76%.
-The three sorts of captains are about equally good: they win 68%, 66% and 67% of 7,200 battles each against the captains
-of before.
+**Less predictable.** When the same two armies meet again, 47% of the squads go for the same enemy first. It was 74%.
+The three sorts of captains are about equally good: in an earlier run they won 68%, 66% and 67% of 7,200 battles each
+against the captains of before.
 
-**Time.** On a computer of GitHub a battle of 8 against 8 squads takes 34 thousandths of a second instead of 33, and a
-forecast from nine of them 307 instead of 296. A single step of it takes as long as before, 28 millionths of a second, but
-the battles last 61 seconds instead of 58, and those of 12 squads 71 instead of 62.
+**Time.** On a computer of GitHub a battle of 8 against 8 squads takes 13 thousandths of a second instead of 12, and a
+forecast from nine of them 118 instead of 110. A single step of it takes as long as before, 10 millionths of a second, but
+the battles last 63 seconds instead of 56.
 
 ## First fights
 
@@ -961,20 +964,22 @@ dotnet run --project src/Covenant.Cli -c Release -- starts 100 40 10
 ```
 
 lets five peoples that differ a lot begin on First Steps and in ten random worlds that no test looks at, and lets their
-first army attack everything within three turns, 100 times each. In all 55 of these starts at least ten places are cheap:
-even in the worst battle that captains play ahead 70% of the army is left. One to seven cost more, and at most two would
-be a defeat. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that costs most:
+first army attack everything within three turns, 100 times each. In all 55 of these starts at least eleven places are
+cheap: even in the worst battle that captains play ahead 70% of the army is left. One to ten cost more, and at most two
+would be a defeat. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that costs
+most:
 
 | People | temple: captains lose | the careless lose | dangerous lair: captains lose, and win | the careless lose, and win |
 |---|---|---|---|---|
-| Chaos, Norse humans | 27% | 46% | 43%, 99% | 74%, 68% |
-| Order, medieval humans | 25% | 44% | 44%, 98% | 72%, 78% |
-| Air, Celtic dwarves | 26% | 45% | 48%, 98% | 78%, 75% |
-| Death, medieval elves | 20% | 43% | 33%, 100% | 67%, 84% |
-| Earth, Norse humans | 22% | 44% | 37%, 100% | 70%, 78% |
+| Chaos, Norse humans | 22% | 41% | 44%, 100% | 79%, 55% |
+| Order, medieval humans | 20% | 39% | 40%, 100% | 77%, 63% |
+| Air, Celtic dwarves | 20% | 40% | 40%, 100% | 79%, 61% |
+| Death, medieval elves | 21% | 38% | 41%, 100% | 76%, 64% |
+| Earth, Norse humans | 20% | 39% | 41%, 100% | 77%, 61% |
 
-So nobody is stuck, and no people suffers much more than the others. Before, the temple cost captains 13 to 16% and the
-careless 21 to 23%.
+So nobody is stuck, and no people suffers much more than the others. They are more alike than while the captain of the
+first army cast the spell of their faith: then the temple cost them 18 to 24% and the lair 38 to 52%. Before the guards
+were made stronger, the temple cost captains 13 to 16% and the careless 21 to 23%.
 
 Then somebody who attacks guards up to 62% as strong as their army plays the first 20 turns, 300 games in random worlds
 each. This is how strong all of their armies are, and the one of the computer player beside them:
@@ -985,7 +990,7 @@ each. This is how strong all of their armies are, and the one of the computer pl
 | nobody takes care | 1203, 1079 | 1658, 1478 | 1987, 1786 |
 | the computer player | 1478, 1441 | 2075, 2052 | 2689, 2702 |
 
-- Both tables are from before captains [chose whom they fight](#captains-who-choose), with the prices of that time.
+- This table is from before captains [chose whom they fight](#captains-who-choose), with the prices of that time.
 - Without care an army is a fifth smaller now after five turns instead of a seventh, and it stays behind.
 - Computer players grow as they did. But in 9 of 100 worlds one of two had not taken its own temple by turn 25, instead
   of in 3. It takes whatever is closest first, and comes back late.
@@ -1103,6 +1108,20 @@ equal computer players, 400 games on each world, right before both and now:
 
 So computers grow as fast as before. They still attack guards who are worth up to 62% of their army. Order wins more often
 than Chaos, 419 and 316 of all these games now and 401 and 326 before. The difference has not grown by more than chance.
+
+Nor does it change much that only mages cast, and that all others have [abilities](#champions-with-abilities) instead. The
+same 400 games on each world, right before that and since:
+
+| | First Steps, before | now | random, before | now |
+|---|---|---|---|---|
+| battles in a game | 39.6 | 41.5 | 39.0 | 40.7 |
+| squads recruited | 19.6 | 22.0 | 22.2 | 24.5 |
+| one game in ten, half of them and nine in ten end by turn | 18, 28, 46 | 18, 30, 52 | 19, 29, 47 | 19, 30, 49 |
+| Order wins, Chaos wins | 200, 183 | 220, 161 | 218, 170 | 207, 175 |
+| still open on turn 60 | 17 | 19 | 12 | 18 |
+
+So games last a turn or two longer. A turn of the computer takes as long as before: 0.03 to 0.05 seconds in worlds of two
+to eight players, and 0.08 instead of 0.11 with sixteen (`scale 30 2 4 8 16`, on one thread of a computer of GitHub).
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -1432,9 +1451,13 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 197, 105, 98 | 230, 92, 78 | 28 |
-| Normal | 33, 353, 14 | 43, 349, 8 | 20 |
-| Hard | 11, 388, 1 | 17, 379, 4 | 17 |
+| Easy | 264, 57, 79 | 285, 47, 68 | 28 |
+| Normal | 34, 352, 14 | 44, 338, 18 | 19 |
+| Hard | 6, 391, 3 | 11, 383, 6 | 17 to 18 |
+
+In the same worlds the careful one won 272, 44 and 17 games on the three levels while the captain of the first army still
+cast, and lost 46, 337 and 379. The bold one won 288, 62 and 24, and lost 47, 309 and 371. So since only mages cast, it is
+a little harder everywhere, by 1 to 5 of 100 games.
 
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
@@ -1446,9 +1469,10 @@ Right before the guards of the [first fights](#first-fights), [critical hits](#c
 | Hard | 26, 369, 5 | 31, 366, 3 |
 
 All of these together made the game harder for beginners. With 40% the careful one won only 127 games on the easy level
-now and lost 202, and the bold one 151 and 183. With 25% they lose 58 and 51. So places pay a rival 30% there, and the
-careful one loses a quarter of the games again. On the normal level the careful one wins only 33 games instead of 71,
-and the bold one 43 instead of 91. That is where somebody has to play better than these rules do.
+then and lost 202, and the bold one 151 and 183. With 25% they lost 58 and 51. So places pay a rival 30% there, and the
+careful one lost a quarter of the games again. By now it is one in seven. On the normal level the careful one still wins
+only 34 games instead of 71, and the bold one 44 instead of 91. That is where somebody has to play better than these rules
+do.
 
 One reason is that the careful one only attacks guards who are up to half as strong as its army. Those of a temple are
 worth a little more now, so it has to wait for the first recruits. Before captains chose whom they fight, it won 211 games
