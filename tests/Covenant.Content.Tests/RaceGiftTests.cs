@@ -64,7 +64,7 @@ public sealed class RaceGiftTests : IDisposable
     {
         GameContent content = Marsh();
         Assert.All(content.Units.Values, unit => Assert.Equal(unit.Race == Bell ? new GiftDef(400, 300) : null, unit.Gift));
-        Assert.All(content.Units.Values, unit => Assert.Equal(unit.Race == Stilt ? 8000 : FixedMath.Whole, content.LearningOf(unit)));
+        Assert.All(content.Units.Values, unit => Assert.Equal(unit.Race == Stilt ? 8000 : FixedMath.Whole, unit.Learning));
         Assert.Equal(Types.Count(), content.Units.Values.Count(unit => unit.Race == Bell));
         Assert.Contains(content.Units.Values, unit => unit is { Race: Stilt, Form: "low" });
         RaceDef plain = content.Races[Bell] with { Traits = null };
@@ -363,7 +363,7 @@ public sealed class RaceGiftTests : IDisposable
         string model = MarshPack.Bellfounders.Replace(Gift, $"{Gift}, \"learning\": 7000", StringComparison.Ordinal);
         GameContent content = MarshPack.Load(_folder, $$"""{{model}}, { "id": "marsh:lampfolk", "like": "marsh:bellfolk", "name": "Lamplighter"{{own}} }""", cultures: MarshPack.Cultures);
         UnitDef light = content.Units["marsh:lampfolk-light-infantry"];
-        Assert.Equal((attack, worth, learning), (light.Gift?.Attack ?? 0, light.Gift?.Worth ?? 0, content.LearningOf(light)));
+        Assert.Equal((attack, worth, learning), (light.Gift?.Attack ?? 0, light.Gift?.Worth ?? 0, light.Learning));
         Assert.Equal((new GiftDef(400, 300), 7000), (content.Units[$"{Bell}-light-infantry"].Gift, content.Races[Bell].Learning));
     }
 

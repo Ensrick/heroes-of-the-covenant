@@ -66,14 +66,16 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         }
 
         // Only the land still matters. The armies and guards the map began with may long be gone.
-        List<string> problems = [.. save.Map.CheckLand(content)];
+        MapFile map = save.Map.JoinRaces(content);
+        List<string> problems = [.. map.CheckLand(content)];
         if (problems.Count > 0)
         {
             throw new ContentException(problems);
         }
 
         // What the content has learned since the game began comes first, because the checks only know how it is now.
-        Campaign campaign = new(content, save.Map.BuildWorld(content), save.State);
+        Campaign campaign = new(content, map.BuildWorld(content), save.State);
+        campaign.JoinRaces();
         campaign.CatchUp();
         problems.AddRange(Check(campaign).Select(problem => $"This save cannot be played: {problem}"));
         if (problems.Count > 0)
@@ -85,7 +87,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         campaign.NameSpecializations();
         campaign.FillBands();
         campaign.FitSquads();
-        return (save.Map, campaign);
+        return (map, campaign);
     }
 
     /// <summary>
@@ -363,9 +365,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             return false;
         }
 
-        // Generous, so that a unit can become weaker in a later version without making old saves unreadable.
-        int most = 10 * Combat.AtLevel(rules, unit, unit.Health, squad.Level);
-        return squad.FigureHealth.TrueForAll(health => health > 0 && health <= most);
+        // Generous, so that a unit can become weaker in a later version without making old saves unreadable. One figure of a race that has
+        // joined another one can have been as much as a whole squad is now. All of them together still have to fit into a number.
+        long most = 10L * Combat.AtLevel(rules, unit, unit.Health, squad.Level) * unit.Figures;
+        return squad.FigureHealth.TrueForAll(health => health > 0 && health <= most) && squad.FigureHealth.Sum(health => (long)health) <= int.MaxValue;
     }
 }
 

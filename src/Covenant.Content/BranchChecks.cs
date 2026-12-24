@@ -14,6 +14,7 @@ internal static class BranchChecks
         RaceDef[] races = [.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
         return
         [
+            .. CheckJoined(content),
             .. races.SelectMany(race => race.Branch is { } branch ? CheckBranch(race, branch, content) : []),
             .. CheckPlaces(races, content),
             .. content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal).SelectMany(culture => culture.Races
@@ -21,10 +22,43 @@ internal static class BranchChecks
                 .Select(race => $"{culture.Id}: '{race}' stands in for another race, so no culture lists it.")),
             .. races.SelectMany(race => CheckTypes(race, content)),
             .. races.SelectMany(race => CheckKinds(race, content)),
-            .. races.SelectMany(race => CheckResistance(race, content)),
-            .. races.SelectMany(CheckGift),
+            .. races.SelectMany(race => CheckNature(race.Id, race.Resistance, race.Gift, race.Learning, content)),
+            .. races.SelectMany(race => (race.Types ?? []).SelectMany(own => CheckNature(NameOf(race, own), own.Resistance, own.Gift, own.Learning, content))),
             .. CheckReadyMade(content),
         ];
+    }
+
+    /// <summary>A race that has joined another one is only a sign that says where its people are now.</summary>
+    private static IEnumerable<string> CheckJoined(GameContent content)
+    {
+        foreach (RaceDef race in content.JoinedRaces.Values.OrderBy(race => race.Id, StringComparer.Ordinal))
+        {
+            if (race.Joined == race.Id)
+            {
+                yield return $"{race.Id}: joined names the race itself.";
+            }
+            else if (content.JoinedRaces.TryGetValue(race.Joined!, out RaceDef? target))
+            {
+                yield return $"{race.Id}: joined has to name a race that is still there, and '{target.Id}' has joined '{target.Joined}'.";
+            }
+            else if (!content.Races.ContainsKey(race.Joined!))
+            {
+                yield return $"{race.Id}: joined names an unknown race, '{race.Joined}'.";
+            }
+
+            (string Name, bool IsGiven)[] fields =
+            [
+                ("traits", race.Traits is not null), ("deeper", race.Deeper is not null), ("weapons", race.Weapons is not null), ("branch", race.Branch is not null),
+                ("types", race.Types is not null), ("kinds", race.Kinds is not null), ("resistance", race.Resistance is not null), ("gift", race.Gift is not null),
+                ("learning", race.Learning != FixedMath.Whole),
+            ];
+            string[] given = [.. fields.Where(field => field.IsGiven).Select(field => field.Name)];
+            if (given.Length > 0)
+            {
+                string all = given.Length == 1 ? given[0] : $"{string.Join(", ", given[..^1])} and {given[^1]}";
+                yield return $"{race.Id}: a race that has joined another has nothing but an id and a name, so leave out {all}.";
+            }
+        }
     }
 
     /// <summary>Two ready-made factions can become the same people when a race takes the place of another. No game could begin with both.</summary>
@@ -87,13 +121,15 @@ internal static class BranchChecks
             .. types.SelectMany(own => own.AllTypes()).Distinct()
                 .Where(named => !content.Units.TryGetValue(named, out UnitDef? type) || !type.Conventional || (type.Race is { } owner && content.Races[owner].Traits is not null))
                 .Select(named => $"{race.Id}: types names '{named}', which is not a conventional type."),
-            .. types.SelectMany(own => CheckType(NameOf(own), own)),
-            .. types.SelectMany(own => CheckForm(NameOf(own), own, content)),
+            .. types.SelectMany(own => CheckType(NameOf(race, own), own)),
+            .. types.SelectMany(own => CheckForm(NameOf(race, own), own, content)),
             .. types.Where(own => own.Form is not null).SelectMany(own => own.AllTypes()).Distinct().SelectMany(type => CheckOrder(race, type)),
         ];
-
-        string NameOf(RaceTypeDef own) => $"{race.Id}: types, {string.Join(" and ", own.AllTypes())}{(own.Form is null ? string.Empty : $" as '{own.Form}'")}";
     }
+
+    /// <summary>How a mistake in one entry of <see cref="RaceDef.Types"/> begins.</summary>
+    private static string NameOf(RaceDef race, RaceTypeDef own) =>
+        $"{race.Id}: types, {string.Join(" and ", own.AllTypes())}{(own.Form is null ? string.Empty : $" as '{own.Form}'")}";
 
     /// <summary>Everybody has the usual version, and a form is for those whom it names.</summary>
     private static IEnumerable<string> CheckForm(string id, RaceTypeDef own, GameContent content) =>
@@ -149,17 +185,14 @@ internal static class BranchChecks
         .. ContentChecks.InRange(id, "naturalArmour", points ?? 0, 0, RaceTraits.MostNaturalArmour),
     ];
 
-    private static IEnumerable<string> CheckResistance(RaceDef race, GameContent content) =>
+    /// <summary>What a race, or one of its types, has by nature.</summary>
+    private static IEnumerable<string> CheckNature(string id, IReadOnlyDictionary<string, int>? resistance, GiftDef? gift, int? learning, GameContent content) =>
     [
-        .. CheckElements(race.Id, "resistance", race.Resistance?.Keys ?? [], content),
-        .. (race.Resistance ?? new Dictionary<string, int>()).SelectMany(entry => ContentChecks.InRange(race.Id, $"resistance.{entry.Key}", entry.Value, 0, RaceDef.MostResistance)),
-    ];
-
-    private static IEnumerable<string> CheckGift(RaceDef race) =>
-    [
-        .. ContentChecks.InRange(race.Id, "gift.attack", race.Gift?.Attack ?? 0, 0, GiftDef.MostAttack),
-        .. ContentChecks.InRange(race.Id, "gift.worth", race.Gift?.Worth ?? 0, 0, GiftDef.MostWorth),
-        .. ContentChecks.InRange(race.Id, "learning", race.Learning, RaceDef.LeastLearning, FixedMath.Whole),
+        .. CheckElements(id, "resistance", resistance?.Keys ?? [], content),
+        .. (resistance ?? new Dictionary<string, int>()).SelectMany(entry => ContentChecks.InRange(id, $"resistance.{entry.Key}", entry.Value, 0, RaceDef.MostResistance)),
+        .. ContentChecks.InRange(id, "gift.attack", gift?.Attack ?? 0, 0, GiftDef.MostAttack),
+        .. ContentChecks.InRange(id, "gift.worth", gift?.Worth ?? 0, 0, GiftDef.MostWorth),
+        .. ContentChecks.InRange(id, "learning", learning ?? FixedMath.Whole, RaceDef.LeastLearning, FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckKinds(RaceDef race, GameContent content)

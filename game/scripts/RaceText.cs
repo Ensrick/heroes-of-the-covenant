@@ -57,7 +57,7 @@ internal static class RaceText
     /// like others, and so for lords, champions and creatures.
     /// </summary>
     public static string LearningOf(GameContent content, UnitDef unit) =>
-        content.LearningOf(unit) is < FixedMath.Whole and var share ? $", learns {Percent(FixedMath.Whole - share)} less than others" : string.Empty;
+        unit.Learning is < FixedMath.Whole and var share ? $", learns {Percent(FixedMath.Whole - share)} less than others" : string.Empty;
 
     /// <summary>
     /// Which forms of a race a faction has, like "Stilter troops here include Low Stilter and Tall Stilter (2 in a squad)." The first

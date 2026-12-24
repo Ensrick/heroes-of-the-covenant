@@ -63,7 +63,7 @@ internal static class LearningText
 
         UnitDef UnitOf(Squad squad) => view.Content.Units[squad.Unit];
 
-        bool IsUsual(UnitDef unit) => view.Content.LearningOf(unit) == FixedMath.Whole;
+        bool IsUsual(UnitDef unit) => unit.Learning == FixedMath.Whole;
     }
 
     /// <summary>The same for one squad, below everything else that its card says. Empty for those of others, and for the fallen.</summary>
