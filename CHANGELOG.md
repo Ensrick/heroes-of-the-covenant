@@ -274,7 +274,6 @@ and maps carry their own format versions.
 - What the cards of troops say they are good for no longer depends on creatures that only live in lairs, however many a
   pack adds. Several units that share a name are counted together, and a creature that gets another name while a game
   runs is not told of as the first of its kind again.
-<<<<<<< HEAD
 - You begin every battle at the lower end of the field, also when somebody attacks you. The enemy stands at the upper
   right, at the upper left or straight above you, whichever is closest to where they stood on the world map. A place that
   you attack is behind its defenders, and one that you defend is beside the field, where it hides nobody.
@@ -288,10 +287,8 @@ and maps carry their own format versions.
   sides, and joins its friends. If everybody retreats, nobody else comes in. The map and the window before a battle say
   how many fight at once, who begins and who waits, and a line above the cards says how many still wait and who is next.
   Computer players let their strongest squads stand first, and know that those who wait count for less.
-=======
 - A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
   if Humans did.
->>>>>>> feat/races-by-faith
 
 ### Added
 
