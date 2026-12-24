@@ -191,21 +191,37 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>A closed list that has no room for the name of a race says it in its explanation. All others say what they always say.</summary>
-    private void ReadALongName()
+    private async Task ReadALongName(string size)
     {
-        Check(ListsOf(row: 0).Skip(2).Take(FactionDef.RacePicks).Select(list => list.TooltipText).SequenceEqual(["Primary race", "Secondary race", "Tertiary race"]), "a name that one can read is not explained");
+        // Large text has no room for all of it, and the usual one has.
+        OptionButton[] races = [.. ListsOf(row: 0).Skip(2).Take(FactionDef.RacePicks)];
+        CheckExplanations(races, size.Length > 0 ? "Bellfounder" : null);
+        if (size.Length > 0)
+        {
+            await RestMouseOn(races[1]);
+            await Photograph($"{size}race-with-a-long-name");
+            await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
+        }
+
+        // A name can also be too long for the usual text, but not for a screen that is wide enough.
         const string LongName = "Bellfounder of the Long Marsh";
         GameContent content = GameSession.LoadContent();
         content = content with { Races = content.Races.Values.Select(race => race.Id == "marsh:bellfolk" ? race with { Name = LongName } : race).ToFrozenDictionary(race => race.Id) };
         FactionPicks picks = new(content, new FactionWish("base:air", "base:air", "marsh:belltowers", ["base:dwarf", "marsh:bellfolk", "base:human"], Grip.Shield), canStayOpen: false, () => { });
         picks.Squeeze(isNarrow: true, spare: 0);
-        string[] cut = [.. picks.Lists.Skip(2).Take(FactionDef.RacePicks).Select(list => list.TooltipText)];
-        Check(cut.SequenceEqual(["Primary race", $"Secondary race: {LongName}", "Tertiary race"]), $"a name that is cut off stands in the explanation, not \"{string.Join(", ", cut)}\"");
+        CheckExplanations([.. picks.Lists.Skip(2).Take(FactionDef.RacePicks)], LongName);
         picks.Squeeze(isNarrow: false, spare: 900);
-        Check(picks.Lists[3].TooltipText == "Secondary race", "and with enough room for all of it nobody has to explain it");
+        CheckExplanations([.. picks.Lists.Skip(2).Take(FactionDef.RacePicks)], cut: null);
         foreach (OptionButton list in picks.Lists)
         {
             list.Free();
+        }
+
+        static void CheckExplanations(OptionButton[] lists, string? cut)
+        {
+            string[] explanations = [.. lists.Select(list => list.TooltipText)];
+            Check(explanations.SequenceEqual(["Primary race", cut is null ? "Secondary race" : $"Secondary race: {cut}", "Tertiary race"]),
+                $"only a name that is cut off stands in the explanation, not \"{string.Join(", ", explanations)}\"");
         }
     }
 
@@ -227,7 +243,7 @@ internal sealed partial class SmokeTest
         CheckRaces(row: 0, ["Bellfounder", "Dwarf", "Human"], ["Dwarf", "Bellfounder", "Human"]);
         await NextFrames();
         CheckChoices(except: size.Length > 0 ? "Culture" : string.Empty);
-        ReadALongName();
+        await ReadALongName(size);
         Select(cultures, "Delta");
         CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
         CheckPeoples(

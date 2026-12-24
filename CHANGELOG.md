@@ -543,6 +543,8 @@ and maps carry their own format versions.
   The open set has no such race.
 - Open the list of cultures before a game and rest the mouse on one of them: it says what that culture is good at.
 - For packs: names can have letters of any language. Every list that you read has them beside the plain letters, so
-  Öremarsh comes before Zealand. The explanation of the list of cultures stays short with many of them, because those
-  with the same races share a line. `validate` refuses accents that are signs of their own, and the self-test names
-  letters that the typefaces of the game lack. It also passes with a pack that gives cultures other names.
+  Öremarsh comes where Oremarsh would. The explanation of the list of cultures stays short with many of them, because
+  those with the same races share a line. `validate` refuses accents that are signs of their own, and the self-test
+  names letters that the typefaces of the game lack. It also passes with a pack that gives cultures other names. The
+  lists before a game are as wide as long names of races and cultures need, and the page about a people scrolls where
+  large text leaves too little room.
