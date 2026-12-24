@@ -92,6 +92,7 @@ public static class ThemeChecks
     [
         .. lines.Any(line => line.Trim().Length == 0) ? (string[])[$"{id}: a line is empty."] : [],
         .. lines.Where(line => line.Contains('\n') || line.Contains('\r')).Select(line => $"{id}: no line can have a line break, as in '{Beginning(line)}'."),
+        .. lines.Where(line => line.Any(ContentChecks.IsLooseAccent)).Select(line => $"{id}: a letter in '{Beginning(line)}' and its accent are two signs. Write both as one."),
         .. lines.Where(line => line.Length > ThemeDef.LongestLine).Select(line => $"{id}: '{Beginning(line)}' has {line.Length} letters, and there is room for {ThemeDef.LongestLine}."),
     ];
 

@@ -297,6 +297,10 @@ and maps carry their own format versions.
   if Humans did.
 - With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above the
   edge.
+- A pack can make the squads of a type smaller. In a game from before, such a squad keeps its healthiest figures, and what
+  the others had heals them. Before, it kept all of them, and its card could say 6 of 5.
+- With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops are a
+  little smaller there.
 
 ### Added
 
@@ -569,6 +573,14 @@ and maps carry their own format versions.
 - `covenant match` lets two peoples of your choice play whole games against each other, twice in every world with
   swapped places, and reports how they do in short, middling and long games. `covenant match every` lets every faith
   play once in every culture, saves and loads each game on the way, and fails when anything goes wrong.
+- Open the list of cultures before a game and rest the mouse on one of them: it says what that culture is good at.
+- For packs: names can have letters of any language. Every list that you read has them beside the plain letters, so
+  Öremarsh comes where Oremarsh would. The explanation of the list of cultures stays short with many of them, because
+  those with the same races share a line. `validate` refuses accents that are signs of their own, and the self-test
+  names letters that the typefaces of the game lack. It also passes with a pack that gives cultures other names. The
+  lists before a game are as wide as long names of races and cultures need, and the page about a people scrolls where
+  large text leaves too little room. While the ways of followers show, a long note about new guards makes room for an
+  army beside the place.
 - Everybody whom you meet has a name and a line, like "Wolf pack: strength 230" and what you see or hear of them: in a
   lair, at a place that nobody owns, in a band, and in a lair that is empty now. A band is of the same kind as its lair,
   also in saved games. Saves of today keep working. Whoever you can recruit, hire or free has a line, too.

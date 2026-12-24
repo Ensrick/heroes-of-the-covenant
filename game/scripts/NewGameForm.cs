@@ -161,7 +161,7 @@ internal sealed partial class NewGameForm : VBoxContainer
     /// <summary>A map has its land already, so only random worlds ask for it.</summary>
     private OptionButton LandChoice()
     {
-        LandscapeDef?[] entries = [null, .. _content.Landscapes.Values.OrderBy(landscape => landscape.Name, StringComparer.Ordinal)];
+        LandscapeDef?[] entries = [null, .. _content.Landscapes.Values.OrderBy(landscape => landscape.Name, NameOrder.Instance)];
         OptionButton choice = Widgets.Choice(entries.Select(landscape => landscape?.Name ?? FactionPicks.Open), Math.Max(0, Array.FindIndex(entries, landscape => landscape?.Id == Settings.Landscape)));
         choice.TooltipText = AboutLand;
         choice.ItemSelected += entry => Landscape = entries[entry];

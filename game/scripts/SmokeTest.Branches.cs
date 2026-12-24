@@ -1,4 +1,6 @@
+using System.Collections.Frozen;
 using Covenant.Content;
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
 
@@ -6,12 +8,24 @@ namespace Covenant.Game;
 
 internal sealed partial class SmokeTest
 {
-    /// <summary>Both cultures of docs/procedures/make-a-pack.md. Each has a people of its own among the races. The third one has no Dwarves.</summary>
+    /// <summary>
+    /// Both cultures of docs/procedures/make-a-pack.md, each with a people of its own among the races, and one that has no Dwarves.
+    /// The names of the others have letters that no name of the open set has.
+    /// </summary>
     private const string CulturesOfTheMarsh = """
         [
           { "id": "marsh:delta", "name": "Delta", "races": ["base:human", "base:elf", "base:dwarf"] },
           { "id": "marsh:belltowers", "name": "Belltowers", "races": ["base:human", "base:elf", "base:dwarf"] },
-          { "id": "marsh:fen", "name": "Fen", "races": ["base:human", "base:elf"] }
+          { "id": "marsh:fen", "name": "Fen", "races": ["base:human", "base:elf"] },
+          { "id": "marsh:aeblefen", "name": "Æblefen", "races": ["base:human", "base:elf", "base:dwarf"] },
+          { "id": "marsh:caldmere", "name": "Çaldmere", "races": ["base:human", "base:elf", "base:dwarf"], "customs": [{ "role": "missile", "change": { "range": 500 } }] },
+          {
+            "id": "marsh:lunamoor", "name": "Lūnamoor", "races": ["base:human", "base:elf", "base:dwarf"],
+            "customs": [{ "role": "infantry", "change": { "armour": 2 } }, { "role": "cavalry", "change": { "speed": 500 } }]
+          },
+          { "id": "marsh:oremarsh", "name": "Öremarsh", "races": ["base:human", "base:elf", "base:dwarf"] },
+          { "id": "marsh:stilwater", "name": "Štilwater", "races": ["base:human", "base:elf", "base:dwarf"] },
+          { "id": "marsh:zelfen", "name": "Żelfen", "races": ["base:human", "base:elf", "base:dwarf"] }
         ]
         """;
 
@@ -69,16 +83,13 @@ internal sealed partial class SmokeTest
         File.WriteAllText(Path.Combine(folder, "marsh", "cultures.json"), CulturesOfTheMarsh);
         GameSession.ContentFolder = folder;
         GameContent content = GameSession.LoadContent();
+        ReadEveryName();
         if (size.Length == 0)
         {
             await ChooseWhoStartsOnAMap();
         }
 
-        await Press(Key.Escape);
-        await Choose("New game");
-        await Choose("Random world");
-        await Choose("Choose your rivals");
-        Select(Lists.ElementAt(FactionPicks.Names.Count), "1");
+        await MeetOneRival();
         Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Any", "Any");
         await NextFrames();
 
@@ -128,6 +139,7 @@ internal sealed partial class SmokeTest
 
         await ChooseWhereSomebodyLives(size);
         CheckRoom();
+        await ReadWhatCulturesAreGoodAt(size);
 
         // The explanation of a squad says who they are, with the word of their faith.
         Set(row: 0, "Water", "Fire", "Reedling", "Mudling", "Reedling", "Celtic");
@@ -176,7 +188,13 @@ internal sealed partial class SmokeTest
             await WithTheLargestText(() => ReadLongExplanations(faction));
         }
 
+        // These have the longest names of all. The window is as wide as the screen at most, and nothing is cut off.
+        await Choose("Dwarven troops");
+        await Photograph($"{size}recruit-long-names");
+        ChoiceButton[] cards = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>()];
+        Check(cards.Length > 0 && cards.All(card => card.LeastWidth <= card.Size.X), "the words of all recruits fit on their cards");
         await Choose("Back");
+        await PlayWithLettersOfAnyLanguage(size);
         GameSession.ContentFolder = own;
         Directory.Delete(folder, recursive: true);
 
@@ -186,6 +204,41 @@ internal sealed partial class SmokeTest
             CheckChoices(except: size.Length > 0 ? "Culture" : string.Empty);
             Rect2 panel = main.Dialog.Panel.GetGlobalRect();
             Check(Lists.All(list => list.GetGlobalRect() is var box && box.Position.X >= panel.Position.X && box.End.X <= panel.End.X), "the window has room for the lists of five races beside each other");
+        }
+    }
+
+    /// <summary>A closed list that has no room for the name of a race says it in its explanation. All others say what they always say.</summary>
+    private async Task ReadALongName(string size)
+    {
+        // Large text has no room for all of it, and the usual one has.
+        OptionButton[] races = [.. ListsOf(row: 0).Skip(2).Take(FactionDef.RacePicks)];
+        CheckExplanations(races, size.Length > 0 ? "Bellfounder" : null);
+        if (size.Length > 0)
+        {
+            await RestMouseOn(races[1]);
+            await Photograph($"{size}race-with-a-long-name");
+            await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
+        }
+
+        // A name can also be too long for the usual text, but not for a screen that is wide enough.
+        const string LongName = "Bellfounder of the Long Marsh";
+        GameContent content = GameSession.LoadContent();
+        content = content with { Races = content.Races.Values.Select(race => race.Id == "marsh:bellfolk" ? race with { Name = LongName } : race).ToFrozenDictionary(race => race.Id) };
+        FactionPicks picks = new(content, new FactionWish("base:air", "base:air", "marsh:belltowers", ["base:dwarf", "marsh:bellfolk", "base:human"], Grip.Shield), canStayOpen: false, () => { });
+        picks.Squeeze(isNarrow: true, spare: 0);
+        CheckExplanations([.. picks.Lists.Skip(2).Take(FactionDef.RacePicks)], LongName);
+        picks.Squeeze(isNarrow: false, spare: 900);
+        CheckExplanations([.. picks.Lists.Skip(2).Take(FactionDef.RacePicks)], cut: null);
+        foreach (OptionButton list in picks.Lists)
+        {
+            list.Free();
+        }
+
+        static void CheckExplanations(OptionButton[] lists, string? cut)
+        {
+            string[] explanations = [.. lists.Select(list => list.TooltipText)];
+            Check(explanations.SequenceEqual(["Primary race", cut is null ? "Secondary race" : $"Secondary race: {cut}", "Tertiary race"]),
+                $"only a name that is cut off stands in the explanation, not \"{string.Join(", ", explanations)}\"");
         }
     }
 
@@ -230,28 +283,30 @@ internal sealed partial class SmokeTest
         CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
         Set(row: 0, "Air", "Fire");
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Dwarf", "Elf", "Human"]);
-        Check(cultures.TooltipText.Contains("\nDelta: Dwarf, Elf, Human (with other elements also Stilter)", StringComparison.Ordinal), $"one reads who else lives in a culture, not \"{cultures.TooltipText}\"");
+        CheckPeoples(
+            cultures.TooltipText, "Whom each culture has with these elements:",
+            "Æblefen, Çaldmere, Celtic, Delta, Lūnamoor, Medieval European, Öremarsh, Štilwater, Żelfen: Dwarf, Elf, Human", "Belltowers, Norse: Bellfounder, Dwarf, Human", "Fen: Elf, Human",
+            "With other elements also:", "Delta: Stilter");
         Set(row: 0, "Air", "Air");
         CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
         Select(cultures, "Belltowers");
         CheckRaces(row: 0, ["Bellfounder", "Dwarf", "Human"], ["Dwarf", "Bellfounder", "Human"]);
-
-        // The closed list has no room for such a long name, so one can read it in the explanation. All others say what they always say.
-        OptionButton[] races = [.. ListsOf(row: 0).Skip(2).Take(FactionDef.RacePicks)];
-        string[] explanations = [.. races.Select(list => list.TooltipText)];
-        Check(explanations.SequenceEqual(["Primary race", "Secondary race: Bellfounder", "Tertiary race"]), $"a name that is cut off stands in the explanation, not \"{string.Join(", ", explanations)}\"");
-        await RestMouseOn(races[1]);
-        await Photograph($"{size}race-with-a-long-name");
-        await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
+        await NextFrames();
+        CheckChoices(except: size.Length > 0 ? "Culture" : string.Empty);
+        await ReadALongName(size);
         Select(cultures, "Delta");
         CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
-        Check(
-            cultures.TooltipText.Split('\n').SequenceEqual(
-                [
-                    "Whom each culture has with these elements:", "Belltowers: Bellfounder, Dwarf, Human", "Celtic: Dwarf, Elf, Human", "Delta: Elf, Human, Stilter", "Fen: Elf, Human",
-                    "Medieval European: Dwarf, Elf, Human", "Norse: Bellfounder, Dwarf, Human",
-                ]),
-            $"the list of cultures says whom each of them has, not \"{cultures.TooltipText}\"");
+        CheckPeoples(
+            cultures.TooltipText, "Whom each culture has with these elements:",
+            "Æblefen, Çaldmere, Celtic, Lūnamoor, Medieval European, Öremarsh, Štilwater, Żelfen: Dwarf, Elf, Human", "Belltowers, Norse: Bellfounder, Dwarf, Human", "Delta: Elf, Human, Stilter",
+            "Fen: Elf, Human");
+
+        // Without the one that has no Dwarves, all of them have the same people under some elements.
+        GameContent content = GameSession.LoadContent();
+        content = content with { Cultures = content.Cultures.Values.Where(culture => culture.Id != "marsh:fen").ToFrozenDictionary(culture => culture.Id) };
+        CheckPeoples(
+            CultureText.AboutPeoples(content, [Fire, "base:water"]), "Whom each culture has with these elements:", "All cultures: Dwarf, Mudling, Reedling",
+            "With other elements also:", "Belltowers, Norse: Bellfounder", "Delta: Stilter");
         await RestMouseOn(cultures);
         await Photograph($"{size}races-of-each-culture");
         await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
@@ -286,6 +341,76 @@ internal sealed partial class SmokeTest
         await Photograph($"{size}nature-of-a-race");
     }
 
+    /// <summary>Compares the explanation of the list of cultures. The names in it do not break, so their spaces are others than usual.</summary>
+    private static void CheckPeoples(string text, params string[] lines) =>
+        Check(text.Replace('\u00a0', ' ').Split('\n').SequenceEqual(lines), $"the list of cultures says \"{string.Join(" | ", lines)}\", and not \"{text.Replace("\n", " | ", StringComparison.Ordinal)}\"");
+
+    /// <summary>
+    /// The open list has all cultures in the order of their letters, and each entry says what that culture is good at. With the
+    /// largest text all of it fits the smallest screen.
+    /// </summary>
+    private async Task ReadWhatCulturesAreGoodAt(string size)
+    {
+        Window window = main.GetTree().Root;
+        Vector2I usual = window.Size;
+        if (size.Length > 0)
+        {
+            window.Size = LeastScreen;
+            await NextFrames();
+        }
+
+        string[] names = ["Æblefen", "Belltowers", "Çaldmere", "Celtic", "Delta", "Fen", "Lūnamoor", "Medieval European", "Norse", "Öremarsh", "Štilwater", "Żelfen"];
+        string[] own = [.. Enumerable.Range(0, CulturesOf(row: 0).ItemCount).Select(CulturesOf(row: 0).GetItemText)];
+        Check(own.SequenceEqual(names), $"the cultures stand in the order of their letters, not {string.Join(", ", own)}");
+        names = [.. names.Prepend("Any")];
+        await OpenList(CulturesOf(row: 1), $"{size}cultures", async open =>
+        {
+            Check(Enumerable.Range(0, open.ItemCount).Select(open.GetItemText).SequenceEqual(names), "a rival can have any of them");
+            await RestMouseOnEntry(open, Array.IndexOf(names, "Celtic"), "Celtic troops move 8% faster, do 5% more damage and have 4 less armour.");
+            await RestMouseOnEntry(open, Array.IndexOf(names, "Lūnamoor"), "Lūnamoor infantry have 2 more armour.\nLūnamoor riders move 5% faster.");
+            await SavePicture($"{size}what-a-culture-is-good-at");
+            await RestMouseOnEntry(open, Array.IndexOf(names, "Żelfen"), "Żelfen troops fight as usual.");
+        });
+        window.Size = usual;
+        await NextFrames();
+    }
+
+    /// <summary>Letters that the typeface of headings lacks can be read wherever names stand, and they are still there after saving and loading.</summary>
+    private async Task PlayWithLettersOfAnyLanguage(string size)
+    {
+        // The rival has the usual name of this faith, so the player's gets that of the culture in front.
+        await MeetOneRival();
+        string[] rival = EntriesFor(ReadyMade("Order"));
+        SetAll(row: 1, rival);
+        SetAll(row: 0, rival);
+        Select(CulturesOf(row: 0), "Lūnamoor");
+        await Choose("Start");
+        await WaitUntil(() => main.IsPlayersTurn);
+        GameSession session = main.Session!;
+        Check(session.NameOf(session.HumanPlayer) == "Lūnamoor Order", $"the culture tells two factions of one faith apart, not '{session.NameOf(session.HumanPlayer)}'");
+        Site capital = session.HumanPlaces.Single();
+        Arrange(session, () => capital.Name = "Lūnamoor");
+        await LookAt(capital);
+        await Photograph($"{size}letters-of-any-language");
+        await Click(Find<LinkButton>(main).Single().GetGlobalRect().GetCenter());
+        Check(WordsInDialog().Contains("Your people: Lūnamoor Order"), "the heading has the name");
+        await Photograph($"{size}letters-of-any-language-in-a-heading");
+        await Choose("Back");
+        await SaveAndLoad();
+        Check(SaveFile.Describe(GameSession.QuickSave) is { Leader: "Lūnamoor Order" }, "the saved game has the name");
+        Check(main.Session!.NameOf(main.Session.HumanPlayer) == "Lūnamoor Order" && main.Session.HumanPlaces.Single().Name == "Lūnamoor", "and so has the loaded one");
+    }
+
+    /// <summary>Opens the window before a random world, and chooses rivals in it.</summary>
+    private async Task MeetOneRival()
+    {
+        await Press(Key.Escape);
+        await Choose("New game");
+        await Choose("Random world");
+        await Choose("Choose your rivals");
+        Select(Lists.ElementAt(FactionPicks.Names.Count), "1");
+    }
+
     /// <summary>The form in the editor has the same lists.</summary>
     private async Task ChooseWhoStartsOnAMap()
     {
@@ -310,18 +435,30 @@ internal sealed partial class SmokeTest
         await Choose("Leave the editor");
     }
 
-    /// <summary>Takes a picture of the first list of races while it is open. It has to fit the screen with everybody in it.</summary>
-    private async Task OpenTheRaces(string picture)
+    /// <summary>Takes a picture of the first list of races while it is open.</summary>
+    private Task OpenTheRaces(string picture) => OpenList(ListsOf(row: 0).ElementAt(2), picture, _ => Task.CompletedTask);
+
+    /// <summary>Takes a picture of a list while it is open. It has to fit the screen with all of its entries.</summary>
+    /// <param name="use">What happens while it is open.</param>
+    private async Task OpenList(OptionButton list, string picture, Func<PopupMenu, Task> use)
     {
-        OptionButton list = ListsOf(row: 0).ElementAt(2);
         await ScrollTo(list);
         list.ShowPopup();
         await Photograph(picture);
         PopupMenu open = list.GetPopup();
         Check(open.Visible && open.ItemCount == list.ItemCount, "the list opens");
         Check(main.GetViewport().GetVisibleRect().Encloses(new Rect2(open.Position, open.Size)), $"all of the open list fits the screen, not {open.Position} and {open.Size}");
+        await use(open);
         open.Hide();
         await NextFrames();
+    }
+
+    /// <summary>Waits until an entry of an open list explains itself. That stands beside the list, so that all of its entries can still be read.</summary>
+    private async Task RestMouseOnEntry(PopupMenu open, int entry, string text)
+    {
+        Rect2 list = new(open.Position, open.Size);
+        Rect2 explanation = await RestMouseAt(list.Position + (list.Size * new Vector2(0.5f, (entry + 0.5f) / open.ItemCount)), open.GetItemText(entry), text);
+        Check(!explanation.Intersects(list), $"the explanation of '{open.GetItemText(entry)}' at {explanation} does not lie on the list at {list}");
     }
 
     private OptionButton CulturesOf(int row) => ListsOf(row).ElementAt(2 + FactionDef.RacePicks);

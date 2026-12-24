@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -246,7 +247,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         if (untold.Length > 0)
         {
             lines.Add((isOurs ? "Also built: " : "Built: ") + string.Join(", ", untold.GroupBy(building => content.Districts[building.District].Name)
-                .OrderBy(district => district.Key, StringComparer.Ordinal).Select(district => $"{district.Count()} in the {district.Key}")) + ".");
+                .OrderBy(district => district.Key, NameOrder.Instance).Select(district => $"{district.Count()} in the {district.Key}")) + ".");
         }
 
         if (site.UnderWay.Count > 0)

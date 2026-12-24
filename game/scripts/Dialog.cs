@@ -458,6 +458,15 @@ public partial class Dialog : Control
             Widgets.RemovePortraits(body);
         }
 
+        // With the longest names of troops not even for those, unless they are smaller.
+        if (Needed().X > Size.X)
+        {
+            foreach (ChoiceButton button in body.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<ChoiceButton>())
+            {
+                button.Squeeze();
+            }
+        }
+
         float others = _panel.GetCombinedMinimumSize().Y - body.GetCombinedMinimumSize().Y;
         float inside = Inside();
         if (_spare is { Visible: true } spare && others + inside > Size.Y - _top)

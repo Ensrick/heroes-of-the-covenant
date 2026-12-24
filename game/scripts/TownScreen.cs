@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
@@ -330,7 +331,7 @@ public partial class TownScreen : Control
         [
             .. campaign.BuildingsFor(town).GroupBy(building => building.District)
                 .Select(district => (Session.Content.Districts[district.Key], district.ToList()))
-                .OrderBy(district => district.Item1.Name, StringComparer.Ordinal),
+                .OrderBy(district => district.Item1.Name, NameOrder.Instance),
         ];
         IReadOnlyList<BuildingDef> offers = campaign.OffersAt(town);
         _chosen = districts.FindIndex(district => district.District.Id == _districts.GetValueOrDefault(town.Id));

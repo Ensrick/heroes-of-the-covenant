@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 
@@ -46,7 +47,7 @@ public partial class Main
         int left = view.ChoicesLeft(champion);
         IReadOnlyList<Choice>[] columns =
         [
-            .. _session.Content.Skills.Values.OrderBy(skill => skill.Name, StringComparer.Ordinal).GroupBy(skill => skill.IsForBattle)
+            .. _session.Content.Skills.Values.OrderBy(skill => skill.Name, NameOrder.Instance).GroupBy(skill => skill.IsForBattle)
                 .OrderByDescending(group => group.Key).Select(group => (Choice[])[.. group.Select(Offer)]),
         ];
         _dialog.Ask(

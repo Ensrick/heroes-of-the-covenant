@@ -296,7 +296,7 @@ public sealed class BranchTests : IDisposable
         Assert.Contains($"cannot have the race '{Reed}'", Assert.Throws<ContentException>(() => SaveFile.Load(file, without)).Message, StringComparison.Ordinal);
     }
 
-    /// <summary>A pack can change the size of its squads. Those of a game from before still fight, and nobody has more health than they can have.</summary>
+    /// <summary>A pack can change the size of its squads. In a game from before the healthiest stay, and what the others had heals them. All others are as they were.</summary>
     [Fact]
     public void A_running_game_goes_on_with_squads_of_another_size()
     {
@@ -305,18 +305,26 @@ public sealed class BranchTests : IDisposable
         FactionDef tide = map.Starts[0].Faction with { Name = "Tide", Faith = "base:fire-water", Races = [Reed, Reed, Dwarf] };
         map = map with { Starts = [map.Starts[0] with { Faction = tide, Squads = [new SquadSpec(Heavy, 2), new SquadSpec("base:captain")] }, map.Starts[1]] };
         string file = Path.Combine(_folder, "old.save.json");
-        SaveFile.Write(file, map, map.StartCampaign(before, 1, humanStart: 0).State);
+        Campaign begun = map.StartCampaign(before, 1, humanStart: 0);
+        List<int> hurt = begun.State.Armies[0].Squads[0].FigureHealth;
+        int full = hurt[0];
+        Assert.Equal(6, hurt.Count);
+        hurt.Clear();
+        hurt.AddRange([100, full, full / 2, 200]);
+        SaveFile.Write(file, map, begun.State);
+        Assert.Equal(begun.State.Hash(), SaveFile.Load(file, before).Campaign.State.Hash());
 
         GameContent content = Marsh();
         Campaign campaign = SaveFile.Load(file, content).Campaign;
         Army army = campaign.State.Armies[0];
-        Assert.Equal((6, 3), (army.Squads[0].FigureHealth.Count, content.Units[army.Squads[0].Unit].Figures));
+        Assert.Equal(3, content.Units[army.Squads[0].Unit].Figures);
+        Assert.Equal([full, (full / 2) + 100, 200], army.Squads[0].FigureHealth);
         Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(8, 4))).IsDone);
         Battle battle = campaign.CreatePendingBattle();
         BattleAi.PlayOut(battle);
         campaign.FinishPendingBattle(battle);
         CampaignTests.PlayRound(campaign);
-        Assert.All(army.Squads, squad => Assert.InRange(squad.FigureHealth.Count, 1, UnitDef.MaximumFigures));
+        Assert.All(army.Squads, squad => Assert.InRange(squad.FigureHealth.Count, 1, content.Units[squad.Unit].Figures));
     }
 
     [Fact]

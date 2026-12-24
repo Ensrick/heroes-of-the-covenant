@@ -191,6 +191,8 @@ public sealed class ThemeTests : IDisposable
     [InlineData("""{ "id": "marsh:x", "name": "X", "home": "Lantern Hall", "units": ["base:bandit"] }""", "marsh:x: 'home' needs 'places', which say what kind of place it is.")]
     [InlineData("""{ "id": "marsh:x", "name": "X", "road": [" "] }""", "marsh:x: a line is empty.")]
     [InlineData("""{ "id": "marsh:x", "name": "X", "road": ["One.\nTwo."] }""", "marsh:x: no line can have a line break, as in 'One. Two.'.")]
+    [InlineData("""{ "id": "marsh:x", "name": "X", "road": ["A ro\u0308d."] }""", "marsh:x: a letter in 'A ro\u0308d.' and its accent are two signs. Write both as one.")]
+    [InlineData("""{ "id": "marsh:x", "name": "Ro\u0308ds" }""", "marsh:x: a letter of the name 'Ro\u0308ds' and its accent are two signs. Write both as one.")]
     public void A_mistake_in_a_theme_has_a_name(string theme, string problem) => Assert.Equal(problem, FailureOf($"[{theme}]", "[]"));
 
     [Theory]
