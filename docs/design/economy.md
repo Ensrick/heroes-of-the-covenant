@@ -290,8 +290,9 @@ towns, and the food that they eat. Drink for followers is **not built yet**.
 - Every 3 points of fame bring a new follower at the beginning of the player's turn, to one of their villages. What is
   left over counts in the next turn. So a capital, a Great Temple and three villages, 9 points, bring 3 followers every
   turn. The number is `followers.fame` in `content/base/rules.json`.
-- Fame changes only with the places that a player owns. It rises with every place that they take and falls with every
-  place that they lose.
+- The second and the third rank of a [guildhall](settlements.md#guilds) bring 1 more each, once for the whole realm, and
+  only as long as a town with them belongs to the player. The number is `fame` in `content/base/buildings.json`.
+- Nothing else changes fame. It rises with every place that somebody takes and falls with every place that they lose.
 
 **Open**
 

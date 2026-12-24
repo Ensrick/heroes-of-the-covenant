@@ -301,6 +301,19 @@ and maps carry their own format versions.
   the others had heals them. Before, it kept all of them, and its card could say 6 of 5.
 - With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops are a
   little smaller there.
+- Better weapons and armour no longer come from one smith who does everything. The smithing district only makes
+  armaments now, and its buildings are called Smithy, Forges and Great forge. In a game that you go on with, whoever had
+  smiths gets a Weaponsmith and an Armourer of the same step for nothing, with the halls that they need, and the line at
+  the top says so once. Those of a village move to the largest town of the same player. Squads keep what they carry.
+- What a squad carries has a number for each kind of things: weapons, armour, bows and arrows. A step makes more of a
+  difference than before: 15% more damage of blows, 10 more armour, 8 more hits in 100 shots with 10% more range, or 15%
+  more damage of shots with a quarter more of them. A set out of a lair or from a merchant is as good in everything that
+  its squad uses, and whoever puts it on keeps what was better. Nobody pays for armour beyond 100.
+- The strength of an army counts each kind of better things for what it does for that squad: a better aim is worth nothing
+  to a rider, and a better knife little to an archer.
+- For packs: `crafts` in a building says how much better things of each kind are made there, instead of `craft`, and
+  every kind has its own `price` under `steps` in `rules.json`, instead of one `stepPrice`. A pack with the older words
+  is refused.
 
 ### Added
 
@@ -602,3 +615,9 @@ and maps carry their own format versions.
 - The news of a finished building say who can join now and what can be built from now on.
 - Packs can say of a culture, an artifact, a spell or better things how often shots hit, how hard they hit, and how many
   somebody brings to a battle.
+- Four workshops in the guilds of a town make things better for the squads of an army that stands there. The Armourer
+  makes better armour for all troops, the Weaponsmith better weapons for blows, also for archers. For whoever shoots or
+  throws, the Bowyer makes for a better aim and more range, and the Fletcher for more arrows that hit harder, and those
+  two cost less. Each has three steps, uses up some armaments every turn, and never needs a building of an industry.
+- The guildhalls of the warriors and the thieves have a second and a third rank. The workshops need them, and each rank
+  brings 1 fame.

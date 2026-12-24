@@ -118,30 +118,33 @@ strongest creature there. Without `captives`, or for a tier that is not in it, n
 ```json
 "equipment": {
   "steps": {
-    "weapon": { "change": { "attack": 500 } },
-    "armour": { "change": { "armour": 5 } }
+    "weapon": { "change": { "blows": 1500 }, "price": 300 },
+    "armour": { "change": { "armour": 10 }, "price": 200 },
+    "bow": { "change": { "aim": 800, "range": 1000 }, "price": 150 },
+    "arrows": { "change": { "shots": 1500, "supply": 2500 }, "price": 150 }
   },
   "best": 3,
-  "stepPrice": 1000,
   "blessing": { "attack": 200, "resistance": 500, "worth": 130, "price": 300, "odds": 2500 },
   "sets": [{ "tier": 4, "odds": 5000, "least": 2, "most": 3 }]
 }
 ```
 
-`steps` is what +1 changes about a squad, with the [same numbers as for customs](#what-cultures-and-races-change), and +2
-is twice that. Each kind of things has its own: `weapon` is what somebody fights with hand to hand, `armour` what protects
-them, `bow` whatever they shoot or throw with, and `arrows` what they shoot or throw. A kind that is left out is never any
-better. `best` is the highest step there is. `stepPrice` is what smiths ask for one step, in basis points of what
-the squad is worth. Smiths work wherever a building has `craft` in its record in `buildings.json`: how many steps better
-they work with it than without. `"craft": 1` in a smithy and in what extends it makes +1 and then +2. `sets` says for
-each tier of danger how often a lair holds a set for a whole squad, in basis points, and how good it is. Without `sets`,
-or for a tier that is not in it, there never is one. Only units with `arms` in their record take either. Those of
-`"arms": {}` just get better, and those of `"arms": { "hands": true }` also change their weapons and their shields.
+`steps` is what +1 changes about a squad, with the [same numbers as for customs](#what-cultures-and-races-change), and
++2 is twice that. Each kind of things has its own: `weapon` is what somebody fights with hand to hand, `armour` what
+protects them, `bow` whatever they shoot or throw with, and `arrows` what they shoot or throw. A kind that is left out
+is never any better. `price` is what a workshop asks for one step, in basis points of what the squad is worth, and at
+least 1. `best` is the highest step there is. A workshop is any building with `crafts` in its record in
+`buildings.json`: how many steps better things of each kind are made with it than without. `"crafts": { "bow": 1 }` in a
+building and in what extends it makes +1 and then +2 for bows. Before December 2026 that was one number for everything,
+`craft`, and one price, `stepPrice`. Neither is read any more, and a pack that has one of them is refused. `sets` says
+for each tier of danger how often a lair holds a set for a whole squad, in basis points, and how good it is. Without
+`sets`, or for a tier that is not in it, there never is one. Only units with `arms` in their record take either. Those
+of `"arms": {}` just get better, and those of `"arms": { "hands": true }` also change their weapons and their shields.
 
 `blessing` is what consecration does with every step, in basis points: `attack` is how much more damage of each of the two
 elements of a faith weapons do, `resistance` how much harm of any spell the armour spares its squad, `worth` how much the
-[strength](../design/balance.md#strength) of a squad counts for it, `price` what a temple asks, in the same way as
-`stepPrice`, and `odds` how often a set is consecrated, too. A building with `"blessing": 1` in its record consecrates one
+[strength](../design/balance.md#strength) of a squad counts for it, `price` what a temple asks, in the same way as a
+workshop, and `odds` how often a set is consecrated, too. A building with `"blessing": 1` in its record consecrates one
 step more than what it extends. Without `blessing` in `rules.json`, nothing can be consecrated.
 
 `travellers` in `rules.json` says what merchants sell of it: `sets` is how many sets for a squad they bring to every
@@ -206,6 +209,11 @@ All of it has to stand in the same town before the building can begin:
   another building waits for that one only, so nothing changes in the records of the buildings. Without `main`, a district
   begins with whatever extends nothing. The hero of a guild, a unit with `district`, can join as soon as the first
   building stands there. In a district with the shape `barracks` or `range`, the main building is a plain house.
+- `fame` is how much [fame](../design/economy.md#fame-and-followers) a building brings its owner, once however many
+  towns have it. By itself it is no reason to build something, see below.
+- `rebuilds` says that a building with `after` is the older one made larger, and no new house beside it.
+- `becomes` names buildings that a town with this one gets for nothing in a game from before December 2026, when smiths
+  moved from an industry to the guilds. Only a pack that had `craft` before needs it.
 - `paths` says which champions could learn from another guild at the building. Each entry has the district of their own
   guild in `from` and that of the other one in `to`. The game reads and checks it, but nobody can learn that way yet.
 
@@ -215,9 +223,9 @@ place that has no room for what it needs. Two more things are refused:
 - A building without workers in a district whose `main` has none either, which is a guild, if it needs a building in which
   followers work. That also counts if something else would be enough, or if only something that it needs asks for it.
 - A building that does nothing, unless something that does something needs it. A building does something with
-  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `craft` or `blessing`, if a unit or a spell names it in
-  `building`, or with `training` if the building of any unit is in its district. `paths` alone are not enough as long as
-  nobody can learn that way.
+  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana` or `blessing`, with `crafts` if it makes anything that somebody
+  there could use, if a unit or a spell names it in `building`, or with `training` if the building of any unit is in its
+  district. `paths` alone are not enough as long as nobody can learn that way.
 
 The guilds of the open set have a `main` since December 2026: `base:warriors-hall`, `base:thieves-hall` and
 `base:mages-tower`. Your pack does not have to change for that. A building that it adds to one of these guilds waits for
@@ -226,8 +234,9 @@ the hall by itself. If it replaces the record of one of these districts, copy `m
 `buildings`, before everything that needs them.
 
 Games that go on after such a change are not lost. In a game from before the halls, everything that has to stand before
-something else in a town stands as soon as the game is opened. That only happens for the change that brought the halls, so
-what your own pack needs in a later version is missing in games that run already.
+something else in a town stands as soon as the game is opened. That only happens for the change that brought the halls
+and for the one that brought the workshops, so what your own pack needs in a later version is missing in games that run
+already.
 
 ### Hamlets
 

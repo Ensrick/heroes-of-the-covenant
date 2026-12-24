@@ -160,13 +160,23 @@ A little later the designer added:
 | | Coursers | 2 | 75 | 2 | a small step: other horses in the same stables |
 | | Destriers | 3 | 150 | 6 | a large step: the heavy cavalry |
 | | Drill ground | 2 | 100 | 2 | little more than a field, for one level |
-| | Weapon masters | 4 | 200 | 9 | the last of the guild, and the dearest of its kind |
+| | Weapon masters | 4 | 200 | 9 | the last for its recruits, and the dearest of its kind |
+| | Warriors' guildhall II | 2 | 100 | 6 | a large step: twice as dear as the hall, and room for two workshops |
+| | Warriors' guildhall III | 3 | 150 | 8 | the last rank of the guild |
+| | Weaponsmith, Armourer | 1 | 75 each | 3 | the first step of a workshop |
+| | Weaponsmith II, Armourer II | 2 | 100 each | 6 | a large step, like the bakers |
+| | Weaponsmith III, Armourer III | 3 | 150 each | 8 | the last step |
 | Thieves' guild | Thieves' guildhall | 1 | 50 | 3 | the main building of the guild, like the other guildhall |
 | | Archery range | 1 | 75 | 3 | the first archers |
 | | Archers' armoury | 2 | 75 | 2 | a small step: armour for the same archers |
 | | Rangers' lodge | 3 | 100 | 6 | a large step: the best who shoot |
 | | Practice yard | 2 | 75 | 1 | a yard with targets, and the only thing that is ready in the next turn |
-| | Master archers | 4 | 150 | 8 | the last of the guild |
+| | Master archers | 4 | 150 | 8 | the last for its recruits |
+| | Thieves' guildhall II | 2 | 75 | 6 | a large step, for cheaper workshops than those of the warriors |
+| | Thieves' guildhall III | 3 | 125 | 8 | the last rank of the guild |
+| | Bowyer, Fletcher | 1 | 50 each | 3 | the first step of a workshop |
+| | Bowyer II, Fletcher II | 2 | 75 each | 5 | a large step for a small house |
+| | Bowyer III, Fletcher III | 3 | 100 each | 7 | the last step |
 | Mages' guild | Mages' tower | 1 | 75 | 4 | the main building of the guild, but higher than a guildhall, and it brings mana |
 | | Library | 2 | 75 | 3 | the first spells. Nobody should wait long for something new, so it takes no longer than a barracks |
 | | Larger library | 3 | 125 | 6 | a large step: more spells and more mana |
@@ -185,9 +195,9 @@ A little later the designer added:
 | Brewing | Brewery | 1 | 75 | 3 | the first of the district |
 | | Cellars | 2 | 100 | 6 | a large step, like the bakers |
 | | Great brewery | 4 | 150 | 8 | the last of the district |
-| Smithing | Smithy | 1 | 75 | 3 | the first of the district, and the first smiths |
-| | Weaponsmiths | 2 | 100 | 6 | a large step: twice as much from every worker, and better smiths |
-| | Armourers | 4 | 150 | 8 | the last of the district, with the best smiths |
+| Smithing | Smithy | 1 | 75 | 3 | the first of the district |
+| | Forges | 2 | 100 | 6 | a large step: twice as much from every worker |
+| | Great forge | 4 | 150 | 8 | the last of the district |
 | Temple | Town temple | 1 | 75 | 5 | the first of the district, and the example that the designer gave. The largest of all first buildings |
 | | Shrines | 2 | 100 | 6 | a large step, like the bakers |
 | | Magic workshops | 4 | 150 | 8 | the last of the district |
@@ -256,7 +266,7 @@ workers. The computer lets none of its villages grow.
 | District | What stands there | What it is good for |
 |---|---|---|
 | Temple | the temple of the town, shrines, workshops for magic | crystal, healing armies with it, and [consecrating weapons and armour](equipment.md#consecration). It is neither the Great Temple nor the mages' guild |
-| Smithing | smiths who make weapons and armour | armaments |
+| Smithing | smithy and forges, where followers work ore | armaments |
 | Architects | sawmill, carpenters, stonemasons and their guild | wood and stone |
 | Provisions | market, baker, butcher, fishmonger, granary | food |
 | Brewing | brewery, winery or meadery, depending on the land | drink |
@@ -289,7 +299,7 @@ workers. The computer lets none of its villages grow.
   | Provisions | market, bakers, granary | 75, 100, 150 | 4 food per turn from every worker, each |
   | Treasury | counting house, vaults, mint | 75, 150, 200 | 2, 1 and 1 gold per turn from every worker |
   | Brewing | brewery, cellars, great brewery | 75, 100, 150 | 2 drink per turn from every worker, each |
-  | Smithing | smithy, weaponsmiths, armourers | 75, 100, 150 | 2 armaments per turn from every worker, each, and [better weapons and armour](equipment.md#smiths): +1, +2 and +3 |
+  | Smithing | smithy, forges, great forge | 75, 100, 150 | 2 armaments per turn from every worker, each |
   | Temple | town temple, shrines, magic workshops | 75, 100, 150 | 2 crystal per turn from every worker, each, and [consecrated weapons and armour](equipment.md#consecration): +1, +2 and +3 |
   | Garrison | guardhouse, guards' quarters, larger quarters | 50, 100, 150 | room for 2 more squads of [guards](#garrisons) each |
 
@@ -349,12 +359,24 @@ end. How sieges work, with walls to fight on.
   | | Destriers | 3 | 150 | stables | heavy cavalry |
   | | Drill ground | 2 | 100 | guildhall | one level |
   | | Weapon masters | 4 | 200 | drill ground | one more level |
+  | | Warriors' guildhall II | 2 | 100 | guildhall | 1 fame, and two workshops |
+  | | Warriors' guildhall III | 3 | 150 | guildhall II | 1 fame, and their last steps |
+  | | Weaponsmith | 1 | 75 | guildhall II | [better weapons](equipment.md#workshops) for the squads of an army, +1, for 2 armaments per turn |
+  | | Weaponsmith II | 2 | 100 | Weaponsmith | +2, for 2 more armaments |
+  | | Weaponsmith III | 3 | 150 | Weaponsmith II, guildhall III | +3, for 2 more armaments |
+  | | Armourer, II and III | 1, 2, 3 | 75, 100, 150 | like the Weaponsmith | better armour, for as many armaments |
   | Thieves | Thieves' guildhall | 1 | 50 | | the hero of the guild |
   | | Archery range | 1 | 75 | guildhall | archers |
   | | Archers' armoury | 2 | 75 | archery range | armoured archers |
   | | Rangers' lodge | 3 | 100 | archery range | rangers |
   | | Practice yard | 2 | 75 | guildhall | one level |
   | | Master archers | 4 | 150 | practice yard | one more level |
+  | | Thieves' guildhall II | 2 | 75 | guildhall | 1 fame, and two workshops |
+  | | Thieves' guildhall III | 3 | 125 | guildhall II | 1 fame, and their last steps |
+  | | Bowyer | 1 | 50 | guildhall II | a better aim and more range, +1, for 1 armament per turn |
+  | | Bowyer II | 2 | 75 | Bowyer | +2, for 1 more armament |
+  | | Bowyer III | 3 | 100 | Bowyer II, guildhall III | +3, for 1 more armament |
+  | | Fletcher, II and III | 1, 2, 3 | 50, 75, 100 | like the Bowyer | more and better arrows, for as many armaments |
   | Mages | Mages' tower | 1 | 75 | | the hero of the guild, and 60 mana for every caster of the realm, for 5 crystal per turn |
   | | Library | 2 | 75 | mages' tower | the first [spells](factions.md#spells) |
   | | Larger library | 3 | 125 | library | more spells, 60 more mana, for 5 more crystal |
@@ -370,6 +392,11 @@ end. How sieges work, with walls to fight on.
   nothing else, so it is there for what comes after it. Capitals and smaller towns have both from the beginning, and
   nothing takes longer or costs more there than before. Only a town that has grown out of a village has to build them.
   Every town still chooses freely between foot soldiers and riders.
+- The guildhalls of the warriors and the thieves have three ranks. Each rank after the first brings 1
+  [fame](economy.md#fame-and-followers) and lets the guild have better [workshops](equipment.md#workshops): the second
+  rank the first two steps of them, the third rank the last. A higher rank costs nothing per turn, but the workshops use
+  up armaments. A town without troops for whom a workshop could make anything is not offered it, and no higher hall
+  either.
 - The main building of a guild lets its hero join: the warrior, the rogue and the mage, as working titles. All factions
   have the same three until the designer gives each its own. Like every champion they cast the spells of their faith.
   The warrior fights best, the rogue shoots and is hard to notice in an army, and the mage has half again as much mana.
@@ -382,17 +409,20 @@ end. How sieges work, with walls to fight on.
 
 - What a building needs can stand anywhere in the same town, not only in its own guild. There are three kinds of needs:
   the building that it extends, a main building for which its whole district waits, and some steps of one of several
-  branches. A branch is a building with all that extend it, and each of them is a step. In the table above only the tamers
-  ask for a step of a branch: they need a circle, but are no better circle themselves.
+  branches. A branch is a building with all that extend it, and each of them is a step. In the table above the tamers
+  ask for a step of a branch: they need a circle, but are no better circle themselves. The workshops ask for two or three
+  steps of the branch that is the guildhall itself.
 - Guilds are for fighting and industries for living, so no building of a guild ever needs one in which followers work,
-  neither by itself nor through anything else that it needs. Whoever has no temple pays for the crystal of the tower with
-  gold, as for everything that is missing. The game refuses content that says otherwise.
+  neither by itself nor through anything else that it needs. Whoever has no temple pays for the crystal of the tower
+  with gold, and whoever has no smithy for the armaments of the workshops, as for everything that is missing. The game
+  refuses content that says otherwise.
 - Nothing can be bought that is good for nothing. Every building does something by itself, or something else that does
   needs it. The hero of a guild does not count for that, because they come with its main building anyway. The game refuses
   content with a building that nobody has a use for.
-- In a game that began before there were guildhalls, everything stands from now on that the buildings in a town would have
-  needed, also those that are still under way there, in the towns of all players. It costs nothing, and happens once, when
-  the game is opened. Where a player remembers a town of others, they remember it with its guildhalls.
+- In a game that began before there were guildhalls, everything stands from now on that the buildings in a town would
+  have needed, also those that are still under way there, in the towns of all players. It costs nothing, and happens
+  once, when the game is opened. Where a player remembers a town of others, they remember it with its guildhalls. The
+  same happened when the [workshops](equipment.md#workshops) came, for those who had smiths before.
 - A town knows everything that keeps a building from beginning, and an order that cannot be carried out is refused with
   the reason: it stands or is under way, the place is too small for it, something else has to stand first, or nobody there
   could use it. Too little gold is the last reason, because gold can be there in the next turn.
@@ -409,14 +439,13 @@ end. How sieges work, with walls to fight on.
   line in the list at the left names the next step, like "For the Tamers: Mages' tower, 75 gold", or how much gold is
   missing for it, and a click on it leads there. A right-click on the line or another click on the card puts the goal
   away. There is only one goal, so there is nothing to put in order, and nothing is ever built by itself.
-- While there is a goal, the list has no other line that would lead to the same step, and none about smiths. The dark
+- While there is a goal, the list has no other line that would lead to the same step, and none about workshops. The dark
   cards of recruits still lead to a building without making it the goal, because whoever looks at them asks a question
   and has not decided anything. So do the plots in the picture, where a click only tells what stands there.
 - On all cards of buildings the second half of a double click does nothing. The first one can move the list, and nobody
   should pay for something that has just come to lie below the mouse.
 
-**Not built yet**: heroes of their own for every faction. Main buildings that can be extended themselves, and buildings
-that need others from all over the town.
+**Not built yet**: heroes of their own for every faction, and buildings that need others from all over the town.
 
 **Open**: what else can be bought in the guilds of the thieves and the mages. How much training and heroes help, and up
 to what level.
@@ -515,8 +544,10 @@ there.
   as many squads as the computer recruits in a game. Games between equals hardly changed with twice as many in the towns,
   but with these numbers anyone who recruits more needs villages sooner.
 - Fame is what the places of a player add up to: 4 for a capital, 2 for a smaller town or a Great Temple, 1 for a
-  village. They are `fame` in `places.json`. The top line shows it and explains it in three lines: how much of it brings a
-  new follower, where they come to, and what the followers of the player do now.
+  village. They are `fame` in `places.json`. The second and the third rank of a [guildhall](#guilds) bring 1 each, once
+  for the whole realm, however many towns have them. That is `fame` in `buildings.json`. The top line shows it and
+  explains it in three lines: how much of it brings a new follower, where they come to, and what the followers of the
+  player do now.
 - At the beginning of a player's turn every 3 points of fame bring one new follower. What is left over counts again in
   the next turn, so nothing is lost. Nobody comes in the first turn.
 - New followers come only to villages, the same number to each. Those left over go to the villages that the player

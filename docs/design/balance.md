@@ -490,7 +490,30 @@ worth the same. The balance report measures how much gold the infantry is worth 
 
 ## Better weapons
 
-[Sets from lairs](equipment.md#sets-from-lairs) give 5% more damage and 5 more armour with every step. The strength of an
+Better weapons, armour, bows and arrows count for the strength of an army by what they add to it. Whoever only rides
+does nothing with a better aim, and an archer little with a better knife. So each kind counts for the share of the
+damage that it betters, a charge, shots or blows, and half of all that is added to the damage counts, as before, and
+half of how much longer a squad lives with its armour. An archer counts as half to three quarters a shooter, because in
+a battle neither all of the time passes at a distance nor all of it hand to hand. That gives, in percent of what a squad
+is worth:
+
+| All steps together | Weaponsmith | Armourer | Bowyer | Fletcher | All four |
+|---|---|---|---|---|---|
+| Light infantry | 7, 14, 20 | 5, 9, 13 | | | 12, 24, 37 |
+| Skirmishers | 7, 13, 20 | 4, 8, 12 | 1, 1, 2 | 1, 2, 3 | 13, 26, 38 |
+| Heavy infantry | 7, 14, 20 | 3, 6, 9 | | | 11, 21, 31 |
+| Light cavalry | 6, 12, 18 | 4, 8, 12 | | | 11, 21, 32 |
+| Mounted archers | 1, 2, 2 | 5, 9, 13 | 5, 9, 13 | 6, 11, 16 | 16, 31, 46 |
+| Heavy cavalry | 6, 11, 16 | 3, 6, 9 | | | 9, 18, 27 |
+| Archers | 2, 4, 6 | 5, 10, 14 | 4, 9, 13 | 6, 11, 16 | 17, 33, 49 |
+| Armoured archers | 4, 7, 11 | 3, 7, 10 | 3, 6, 9 | 4, 7, 11 | 14, 27, 40 |
+| Rangers | 2, 4, 6 | 4, 8, 12 | 4, 5, 6 | 6, 11, 16 | 15, 28, 40 |
+
+These come from the formula and not from battles yet. Everything below was measured before there were
+[workshops](equipment.md#workshops), when one step of anything gave 5% more damage and 5 more armour, and is about what
+counted then.
+
+[Sets from lairs](equipment.md#sets-from-lairs) gave 5% more damage and 5 more armour with every step. The strength of an
 army counts half of what is added to the damage, and half of how much longer somebody lives with the armour. The balance
 report checks that in 800 battles each. It lets whole armies in which everybody has the same step fight armies with plain
 weapons, and then armies whose health and damage are higher by just what the strength counts:
@@ -515,7 +538,7 @@ difference of ten games in a hundred, but not one of five:
 The computer takes a set as it comes, like a player who changes nothing. It does not look for lairs because of them,
 since nobody knows where they are.
 
-[Smiths](equipment.md#smiths) and [merchants](equipment.md#sets-from-merchants) sell the same for gold. In 400 games for
+Smiths and [merchants](equipment.md#sets-from-merchants) sold the same for gold. In 400 games for
 each row of the campaigns report, one player had 1.6 squads equipped by smiths on First Steps and 1.1 in random worlds,
 and bought 0.6 and 0.3 sets from merchants. On turn 40, 27% and 26% of all squads that could wear something better did,
 and only 8% and 9% where nobody had smiths. That row ended on the same turns, 27 and 29 in the middle of the games, and
