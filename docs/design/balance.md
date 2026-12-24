@@ -146,7 +146,7 @@ strength [flees in time](#what-a-retreat-saves), its champion lives in 49 of 100
 side, because two edges are close to a corner.
 
 Of the spells, two were no longer worth their mana. The computer casts Fair Wind while an army still walks, and it was
-worth only 39 gold, so it gives 17 armour now instead of 14. Shelter was worth 76, so it gives 26 instead of 33.
+worth only 39 gold, so it gives 17 armour now instead of 14. Shelter was worth 76, so it gives 26 instead of 31.
 
 ## Measured prices
 
@@ -547,7 +547,7 @@ the champion of one side has the mana for one spell. The margin says what that i
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
 goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 110 gold without
 any library, and 135, 155 and 175 gold with the library, the larger and the great one. The faith that gets the least is
-14 to 17% below the one that gets the most.
+12 to 19% below the one that gets the most.
 
 Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a champion has 120 mana, and 60
 more from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the
@@ -568,6 +568,9 @@ slows an enemy was worth more than before, and most of what strengthens a squad 
 report does not say why. So Bind takes 10% of the damage instead of 60%, and Mud takes 10 armour instead of 18. Frenzy
 adds 100% damage instead of 65%, and Stand Firm gives 46 armour instead of 28. Sky Bolt, Flame and Boulder hurt by about
 an eighth more. Quake, Flood, Plague, Thorns, Tremor, Squall and Grave Hands hurt less.
+
+When armies began to [stand closer to each other](battles.md#battlefields), Shelter and Fair Wind changed. Storm hurts
+by 1,950 instead of 2,080, because Air got a fifth more out of its mana than Death and Chaos together.
 
 To stay within a few minutes, the report leaves out some things:
 
