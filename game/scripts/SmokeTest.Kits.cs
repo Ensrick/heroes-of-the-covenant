@@ -13,7 +13,7 @@ internal sealed partial class SmokeTest
 
     private static readonly WeaponShape[] ForShots = [WeaponShape.Bow, WeaponShape.Crossbow, WeaponShape.Javelin, WeaponShape.ThrowingAxe];
 
-    /// <summary>Whoever puts a faction together can read every choice in its list.</summary>
+    /// <summary>Whoever puts a faction together can read every choice in its list. Only with large text a pack can have names of races that are too long for that.</summary>
     /// <param name="except">What the list is called that has no room for its longest names.</param>
     private void CheckChoices(string except)
     {
@@ -23,22 +23,32 @@ internal sealed partial class SmokeTest
         {
             Font font = list.GetThemeFont("font");
             float used = list.GetThemeStylebox("normal").GetMinimumSize().X + list.GetThemeIcon("arrow").GetWidth() + list.GetThemeConstant("h_separation");
-            float needed = Enumerable.Range(0, list.ItemCount).Max(entry => font.GetStringSize(list.GetItemText(entry), fontSize: list.GetThemeFontSize("font_size")).X);
+            float most = main.GetViewport().GetVisibleRect().Size.X < FactionTable.LeastWidth && FactionPicks.Names[number % count].EndsWith(" race", StringComparison.Ordinal)
+                ? FactionPicks.WidestRaceWithLargeText - used : float.PositiveInfinity;
+            float needed = Enumerable.Range(0, list.ItemCount).Select(entry => font.GetStringSize(list.GetItemText(entry), fontSize: list.GetThemeFontSize("font_size")).X)
+                .Where(name => name <= most).DefaultIfEmpty().Max();
             Check(needed <= list.Size.X - used, $"all of \"{FactionPicks.Names[number % count]}\" can be read, which needs {needed} of {list.Size.X - used} points");
         }
     }
 
-    /// <summary>The window before a game says of dwarves with both hands what they carry, and the same words stand in every explanation of a squad.</summary>
+    /// <summary>
+    /// The window before a game says of people with both hands what they carry, and the same words stand in every explanation of a
+    /// squad. In the open set those are dwarves. Whoever stands in for them can have other weapons.
+    /// </summary>
     private async Task ReadWhatTheyCarry()
     {
+        GameContent content = GameSession.LoadContent();
+        FactionDef faction = Summary().Faction! with { Grip = Grip.BothHands };
         Control infantry = Summary().Explained[1];
-        Check(infantry.TooltipText.Contains("Carries: great axes for both hands", StringComparison.Ordinal), $"one reads what the infantry carries, not \"{infantry.TooltipText}\"");
+        string carried = KitText.Describe(content, content.Units[content.VersionFor(faction, "base:light-infantry")], faction);
+        Check(infantry.TooltipText.Contains(carried, StringComparison.Ordinal) && carried.Contains(" for both hands", StringComparison.Ordinal), $"one reads what the infantry carries, and not \"{infantry.TooltipText}\" without \"{carried}\"");
         await RestMouseOn(infantry);
         await Photograph("what-they-carry");
-        GameContent content = GameSession.LoadContent();
-        string line = KitText.Describe(content, content.Units["base:dwarf-skirmisher"], Summary().Faction! with { Grip = Grip.Shield });
+        string great = KitText.Describe(content, content.Units["base:dwarf-light-infantry"], faction);
+        Check(great.StartsWith("Carries: great axes for both hands", StringComparison.Ordinal), $"dwarves have axes, and not \"{great}\"");
+        string line = KitText.Describe(content, content.Units["base:dwarf-skirmisher"], faction with { Grip = Grip.Shield });
         Check(line == "Carries: axes, shields and throwing axes (+20 armour, -15% damage of blows)", $"and what a shield is good for, not \"{line}\"");
-        string free = KitText.Describe(content, Summary().Faction! with { Grip = Grip.BothHands }, isYours: true);
+        string free = KitText.Describe(content, faction, isYours: true);
         Check(free == "Both hands: without shields your infantry have 20 less armour and do 18% more damage with blows.", $"and what both hands mean, not \"{free}\"");
     }
 
@@ -109,7 +119,10 @@ internal sealed partial class SmokeTest
             BattleSquad[] both = [.. view.Battle.Squads.Where(squad => squad.Unit.Id == unit).OrderBy(squad => squad.Side == view.Side ? 0 : 1)];
             LookDef[] looks = [.. ((Army[])[ours, theirs]).Select(army => content.LookOf(content.Units[unit], session.FactionOf(army.Owner)))];
             Check(looks[0].Shield != ShieldShape.None && !looks[0].Great && looks[1].Great && looks[1].Shield == ShieldShape.None, $"one sees which {content.Units[unit].Name} has a shield");
-            Check(both[0].Armour == both[1].Armour + content.Rules.Equipment.Shield!.Armour, $"and that one has more armour, {both[0].Armour} and not {both[1].Armour}");
+
+            // The customs of a culture can be about armour, too.
+            int[] customs = [.. ((Army[])[ours, theirs]).Select(army => SquadChange.Sum(content.ChangesOf(session.FactionOf(army.Owner)!, content.Units[unit])).Armour)];
+            Check(both[0].Armour - customs[0] == both[1].Armour - customs[1] + content.Rules.Equipment.Shield!.Armour, $"and that one has more armour, {both[0].Armour} and not {both[1].Armour}");
         }
 
         await Photograph("shields-and-both-hands");

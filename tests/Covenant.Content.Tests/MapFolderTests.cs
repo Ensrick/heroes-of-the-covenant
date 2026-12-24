@@ -46,6 +46,18 @@ public sealed class MapFolderTests : IDisposable
     }
 
     [Fact]
+    public void Letters_with_accents_stand_beside_those_without()
+    {
+        MapFolder folder = new(_path, Content);
+        foreach (string name in (string[])["Öremarsh 10", "Zealand", "öremarsh 9", "Oremarsh", "Æblefen", "Fen"])
+        {
+            folder.WriteAs(MapEditor.Blank(name, 32), before: null);
+        }
+
+        Assert.Equal(["Æblefen", "Fen", "Oremarsh", "öremarsh 9", "Öremarsh 10", "Zealand"], folder.Load().Maps.Select(map => map.Map.Name));
+    }
+
+    [Fact]
     public void A_map_that_cannot_be_read_does_not_hide_the_others()
     {
         MapFolder folder = new(_path, Content);

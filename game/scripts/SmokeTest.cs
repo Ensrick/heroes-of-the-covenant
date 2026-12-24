@@ -106,6 +106,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private async Task PlayTheFirstTurns()
     {
         await ChooseNothingYet();
+        ReadEveryName();
         await MakeAMap();
         await LeadAFactionOfTheirOwn();
         await ChooseWhoIsThere(string.Empty);
@@ -668,8 +669,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         double speed = Settings.BattleSpeed;
         Settings.BattleSpeed = 1;
         await RunUntil(view, () => (main.Sounds.Played > played && view.Battle.Tick > 7 * Battle.TicksPerSecond) || view.Battle.IsOver);
+        int heard = view.Battle.Tick;
         await RunUntilEverySquadShows(view);
-        Check(!view.Battle.IsOver, $"everybody still fights in tick {view.Battle.Tick}");
+        Check(!view.Battle.IsOver, $"everybody still fights in tick {view.Battle.Tick}, and blows were heard in tick {heard}");
         await Photograph("battle");
         await CommandEverySquad(view);
         Settings.BattleSpeed = speed;
@@ -1938,33 +1940,38 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
     private async Task LeadAFactionOfTheirOwn()
     {
+        GameContent content = GameSession.LoadContent();
+        string[] shields = EntriesFor(Fire, Life, Norse, ["base:dwarf", "base:elf", "base:elf"], Grip.Shield);
+        string[] own = [.. shields[..^1], KitText.NameOf(Grip.BothHands)];
         await Choose("Random world");
         await Photograph("new-game-window");
         Check(Lists.Count() == 2 + FactionPicks.Names.Count && WordsInDialog().Contains("You meet Chaos."), "the lists for the rivals open only for whoever wants to choose them");
         await Choose("Choose your rivals");
-        Check(Chosen(row: 0).SequenceEqual(["Order", "Order", "Human", "Human", "Human", "Medieval European", "Shields"]) && Chosen(row: 1).SequenceEqual(["Chaos", "Chaos", "Human", "Human", "Human", "Norse", "Both hands"]), "a random world begins with the ready-made factions");
+        Check(Chosen(row: 0).SequenceEqual(EntriesFor(ReadyMade("Order"))) && Chosen(row: 1).SequenceEqual(EntriesFor(ReadyMade("Chaos"))), "a random world begins with the ready-made factions");
         Check(Lists.Count() == 2 + (2 * FactionPicks.Names.Count), "only as many rivals show as there are");
-        Check(Land!.GetItemText(Land.Selected) == "Any" && Land.ItemCount == GameSession.LoadContent().Landscapes.Count + 1, "luck chooses the land of a random world, unless the player does");
-        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse", "Shields");
+        Check(Land!.GetItemText(Land.Selected) == "Any" && Land.ItemCount == content.Landscapes.Count + 1, "luck chooses the land of a random world, unless the player does");
+        SetAll(row: 0, shields);
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Shields: your infantry have 20 more armour and do 15% less damage with blows.", StringComparison.Ordinal)), "the window says what shields mean");
         await Photograph("own-faction-shields");
-        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse", "Both hands");
+        SetAll(row: 0, own);
         await NextFrames();
-        Check(WordsInDialog().Any(text => text.Contains("Dwarven and Elven troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
+        FactionDef shown = Summary().Faction!;
+        (RaceDef leading, RaceDef second) = (content.Races[shown.Races[0]], content.Races[shown.Races[1]]);
+        Check(WordsInDialog().Any(text => text.Contains($"{leading.Adjective} and {second.Adjective} troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
         CheckChoices(except: string.Empty);
         await ReadWhatTheyCarry();
         IReadOnlyList<Control> explained = Summary().Explained;
-        Check(explained.Count == 5 + GameSession.LoadContent().CreaturesOf(Summary().Faction!).Count + 6, "the window shows the first army, and every creature and every spell of the faction");
+        Check(explained.Count == 5 + content.CreaturesOf(shown).Count + 6, "the window shows the first army, and every creature and every spell of the faction");
         await RestMouseOn(explained[5]);
         await Photograph("creature-of-a-faction");
         await RestMouseOn(explained[^6]);
-        Check(explained[^6].TooltipText.StartsWith("Flame, ", StringComparison.Ordinal) && explained[^6].TooltipText.Contains("One enemy squad: ", StringComparison.Ordinal), $"and explains them, not \"{explained[^6].TooltipText}\"");
+        Check(explained[^6].TooltipText.StartsWith($"{content.SpellsOf(shown.Faith)[0].Name}, ", StringComparison.Ordinal) && explained[^6].TooltipText.Contains("One enemy squad: ", StringComparison.Ordinal), $"and explains them, not \"{explained[^6].TooltipText}\"");
         await Photograph("spells-of-a-faith");
 
         // Everybody can be anybody, but nobody meets their own people.
-        Set(row: 1, "Life", "Fire", "Dwarf", "Elf", "Elf", "Norse");
+        SetAll(row: 1, [own[1], own[0], .. own[2..^1]]);
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "the window says when a rival is the same people");
         await Choose("Start");
@@ -1972,18 +1979,19 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Try again");
         Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "another try fails for the same reason");
         await Choose("Back");
-        Check(Chosen(row: 0).SequenceEqual(["Fire", "Life", "Dwarf", "Elf", "Elf", "Norse", "Both hands"]), "all choices are still there after a mistake");
-        Set(row: 1, "Chaos", "Chaos", "Human", "Human", "Human", "Norse");
+        Check(Chosen(row: 0).SequenceEqual(own), "all choices are still there after a mistake");
+        SetAll(row: 1, EntriesFor(ReadyMade("Chaos"))[..^1]);
         Select(Lists.ElementAt(FactionPicks.Names.Count), "3");
         await NextFrames();
         Check(Chosen(row: 3).All(entry => entry == "Any"), "whom the player does not choose is left to luck");
-        Set(row: 2, "Any", "Death", "Any", "Any", "Any", "Celtic");
+        (string death, string celtic) = (ElementNamed("base:death"), CultureNamed("base:celtic"));
+        Set(row: 2, "Any", death, "Any", "Any", "Any", celtic);
         Check(WordsInDialog().Contains("You meet Chaos and 2 other rivals."), "one line says whom the player meets");
         await Photograph("rivals");
         await Choose("Surprise me");
-        Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", "Death", "Any", "Any", "Any", "Celtic", "Any"]), "a surprise only changes the player");
-        Set(row: 0, "Fire", "Life", "Dwarf", "Elf", "Elf", "Norse", "Both hands");
-        FactionDef shown = Summary().Faction!;
+        Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", death, "Any", "Any", "Any", celtic, "Any"]), "a surprise only changes the player");
+        SetAll(row: 0, own);
+        shown = Summary().Faction!;
         Select(Land!, "Highlands");
         await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
@@ -1991,28 +1999,35 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         GameSession session = main.Session!;
         Check(session.Map.Name.EndsWith(": Highlands", StringComparison.Ordinal) && main.Message.StartsWith(session.Map.Name, StringComparison.Ordinal), $"the world has the land that the player chose, and says so, not \"{main.Message}\"");
         FactionDef[] factions = [.. session.Truth.State.Players.Select(other => other.Faction)];
-        Check(factions.Length == 4 && factions[1] == session.Content.Factions["base:chaos"], "the chosen rival is there, and two more");
+        Check(factions.Length == 4 && factions[1].Id == "base:chaos" && factions[1].IsSamePeopleAs(ReadyMade("Chaos")), "the chosen rival is there, and two more");
         Check(factions[2].Culture == "base:celtic" && session.Content.Faiths[factions[2].Faith].Elements.Contains("base:death"), "a rival is what the player has asked for, and luck decides about the rest");
         Player player = session.Truth.State.Players[session.HumanPlayer];
-        Check(session.Content.Faiths[player.Faction.Faith].Joins("base:life", "base:fire") && player.Faction.Culture == "base:norse", "the player has the faith and the culture they chose");
+        Check(session.Content.Faiths[player.Faction.Faith].Joins(Life, Fire) && player.Faction.Culture == Norse, "the player has the faith and the culture they chose");
         Check(player.Faction.Color == shown.Color && player.Faction.Name == shown.Name, "and the colour and the name that the window has shown");
-        Check(player.Faction.Races.SequenceEqual(["base:dwarf", "base:elf", "base:elf"]), "the races are there in the order in which they were chosen");
+        Check(player.Faction.Races.SequenceEqual([leading.Id, second.Id, second.Id]), "the races are there in the order in which they were chosen");
         Check(player.Faction.Grip == Grip.BothHands && factions[1].Grip == Grip.BothHands, "and everybody fights as they were told to");
         string described = EffectText.Describe(session.Content, player.Faction);
-        Check(described.Contains("Your culture: ", StringComparison.Ordinal) && described.Contains("Elf chosen twice: Elven troops ", StringComparison.Ordinal), $"the player reads what the culture and a second pick change, not \"{described}\"");
-        Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == "base:dwarf"), "the leading race fills the first army");
+        Check(
+            described.Contains("Your culture: ", StringComparison.Ordinal) == (content.Cultures[Norse].Customs is { Count: > 0 })
+                && described.Contains($"{second.Name} chosen twice: {second.Adjective} troops ", StringComparison.Ordinal) == ((second.Deeper?[0] ?? new SquadChange()) != new SquadChange()),
+            $"the player reads what the culture and a second pick change, not \"{described}\"");
+        Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == leading.Id), "the leading race fills the first army");
+        UnitDef archer = content.Units[second.VersionOf("base:archer")];
+        (string leaders, string others) = ($"{leading.Adjective} troops", $"{second.Adjective} troops");
         await Choose("Recruit");
         await Photograph("recruit-dwarves");
-        await Choose("Elven troops");
+        await Choose(others);
         await Photograph("recruit-elves");
-        Check(ButtonNamed("Elven Archer").TooltipText.Contains("Culture and races: ", StringComparison.Ordinal), "a recruit says what the people of the player change about them");
-        Check(!ButtonNamed("Elven Archer").TooltipText.Contains("Carries: ", StringComparison.Ordinal), "archers have no choice between a shield and both hands, so nothing is said about it");
-        await Choose("Elven Archer");
-        Check(session.HumanArmies.Last().Squads[^1].Unit == "base:elf-archer", "every race of the faction can be recruited");
+        Check(
+            ButtonNamed(archer.Name).TooltipText.Contains("Culture and races: ", StringComparison.Ordinal) == (SquadChange.Sum(content.ChangesOf(player.Faction, archer)) != new SquadChange()),
+            "a recruit says what the people of the player change about them");
+        Check(!ButtonNamed(archer.Name).TooltipText.Contains("Carries: ", StringComparison.Ordinal), "archers have no choice between a shield and both hands, so nothing is said about it");
+        await Choose(archer.Name);
+        Check(session.HumanArmies.Last().Squads[^1].Unit == archer.Id, "every race of the faction can be recruited");
         await Choose("Enter town");
-        Check(ButtonNamed("Elven troops").ButtonPressed && ButtonsNamed("Elven Archer").Any(), "the town begins with the race that the player recruited last");
-        await Choose("Dwarven troops");
-        Check(ButtonNamed("Dwarven troops").ButtonPressed && !ButtonsNamed("Elven Archer").Any() && ButtonsNamed("Dwarven Archer").Any(), "the town shows its other races too");
+        Check(ButtonNamed(others).ButtonPressed && ButtonsNamed(archer.Name).Any(), "the town begins with the race that the player recruited last");
+        await Choose(leaders);
+        Check(ButtonNamed(leaders).ButtonPressed && !ButtonsNamed(archer.Name).Any() && ButtonsNamed(content.Units[leading.VersionOf("base:archer")].Name).Any(), "the town shows its other races too");
         await Photograph("town-races");
         await Press(Key.Escape);
 
@@ -2024,7 +2039,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         });
         await LookAt(temple);
         await Choose("Recruit");
-        Check(ButtonNamed(session.Truth.RecruitsAt(temple)[0].Name) is ChoiceButton { State: ChoiceState.Locked } && !ButtonsNamed("Dwarven troops").Any() && !ButtonsNamed("Elven troops").Any(), "only creatures come to a temple, and they have no race to choose");
+        Check(ButtonNamed(session.Truth.RecruitsAt(temple)[0].Name) is ChoiceButton { State: ChoiceState.Locked } && !ButtonsNamed(leaders).Any() && !ButtonsNamed(others).Any(), "only creatures come to a temple, and they have no race to choose");
         await Choose("Back");
         await SaveAndLoad();
     }
@@ -2048,7 +2063,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             {
                 await Choose("Choose your rivals");
                 Select(Lists.ElementAt(FactionPicks.Names.Count), "1");
-                Set(row: 0, leader, leader, "Human", "Human", "Human", leader == "Order" ? "Medieval European" : "Norse", leader == "Order" ? "Shields" : "Both hands");
+                SetAll(row: 0, EntriesFor(ReadyMade(leader)));
                 Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Any", "Any");
             }
             else
@@ -2286,7 +2301,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         main.World.Focus(campaign.Map.Grid.Offset(capital.Position, new GridPoint(2, 2)));
         await Press(Key.W);
         Check(main.World.ShowsWays && main.Place is null, "W shows the ways of followers with large text too, with no place chosen");
-        ReadTheWays(notes: 2);
+        ReadTheWays(notes: 2, NameOf(guard));
         await Photograph("large-ways");
         await Press(Key.W);
         Check(!main.World.ShowsWays, "W hides them again");
@@ -2409,8 +2424,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         string own = GameSession.ContentFolder;
         string folder = FolderWithBase();
 
-        // Whoever leads the army of the player shows on the world map.
-        GameSession first = NewGame("Order");
+        // Whoever leads the army of the player shows on the world map. Another pack can have others there.
+        string open = Path.Combine(folder, "base");
+        GameContent content = ContentLoader.Load(open);
+        GameSession first = NewGame("Order", content, MapFile.LoadAll(content, open)[0]);
         string leader = first.HumanArmies.Single().Squads.First(squad => first.Content.Units[squad.Unit].Role == UnitRole.Champion).Unit;
         string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
         string painted = Path.Combine(folder, "painted");
@@ -2855,10 +2872,16 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(view.ShowsEveryone && Mathf.IsEqualApprox(view.ToScreen(seen).DistanceTo(view.ToScreen(aside)), tile, 0.01f), $"Home shows everybody again, as in the beginning, and not {view.ToScreen(seen).DistanceTo(view.ToScreen(aside))} instead of {tile}");
     }
 
-    /// <summary>Where the player can click on a squad, because one of its figures is seen there and nobody in front of it.</summary>
+    /// <summary>
+    /// Where the player can click on a squad, because one of its figures is seen there and nobody in front of it. If all of them stand
+    /// behind others, that is their banner.
+    /// </summary>
     private static Vector2 SpotOn(BattleView view, BattleSquad squad) =>
-        squad.Figures.Where(figure => figure.IsAlive).Select(view.SpotOn).OfType<Vector2>().Select(spot => (Vector2?)spot).FirstOrDefault()
-            ?? throw new InvalidOperationException($"nobody of the squad {squad.Unit.Name} can be seen");
+        SpotsOn(view, squad).Select(spot => (Vector2?)spot).FirstOrDefault() ?? view.BannerOf(squad)?.Cloth.GetCenter()
+            ?? throw new InvalidOperationException($"nobody of the squad {squad.Unit.Name} can be seen, and no banner");
+
+    /// <summary>A point on each figure of a squad that is seen.</summary>
+    private static IEnumerable<Vector2> SpotsOn(BattleView view, BattleSquad squad) => squad.Figures.Where(figure => figure.IsAlive).Select(view.SpotOn).OfType<Vector2>();
 
     /// <summary>A click on the ground of the battlefield, as far from everyone as it can be.</summary>
     private async Task SelectNobody(BattleView view)
@@ -2904,20 +2927,34 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         foreach (BattleSquad squad in view.Battle.Squads.Where(squad => squad.IsActive))
         {
-            bool isOurs = squad.Side == view.Side;
-            SpotOn(view, squad);
-            foreach (Vector2 spot in squad.Figures.Where(figure => figure.IsAlive).Select(view.SpotOn).OfType<Vector2>())
+            int seen = 0;
+            foreach (Vector2 spot in SpotsOn(view, squad))
             {
                 await Press(Key.A);
-                await Click(spot, isOurs ? MouseButton.Left : MouseButton.Right);
-                Check(
-                    isOurs ? view.SelectedSquads.SequenceEqual([squad.Index]) : Ours().All(ours => ours.Order == SquadOrder.AttackSquad(squad.Index)),
-                    $"a click on {squad.Unit.Name} means that squad");
+                await ClickOnIt(squad, spot);
+                seen++;
+            }
+
+            if (seen == 0)
+            {
+                // The bar below changes with who is selected, and then the banners move for a moment.
+                await Press(Key.A);
+                await SeeEveryBanner(view);
+                await ClickOnIt(squad, SpotOn(view, squad));
             }
         }
 
         await Choose("Hold");
         Check(Ours().All(ours => ours.Order == SquadOrder.Hold), "all selected squads hold their place");
+
+        async Task ClickOnIt(BattleSquad squad, Vector2 spot)
+        {
+            bool isOurs = squad.Side == view.Side;
+            await Click(spot, isOurs ? MouseButton.Left : MouseButton.Right);
+            Check(
+                isOurs ? view.SelectedSquads.SequenceEqual([squad.Index]) : Ours().All(ours => ours.Order == SquadOrder.AttackSquad(squad.Index)),
+                $"a click on {squad.Unit.Name} means that squad");
+        }
 
         IEnumerable<BattleSquad> Ours() => view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.IsActive);
     }
@@ -2926,7 +2963,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private static GameSession NewGame(string leader)
     {
         GameContent content = GameSession.LoadContent();
-        MapFile map = GameSession.LoadMaps(content)[0];
+        return NewGame(leader, content, GameSession.LoadMaps(content)[0]);
+    }
+
+    private static GameSession NewGame(string leader, GameContent content, MapFile map)
+    {
         int start = map.Starts.ToList().FindIndex(start => start.Faction.Name == leader);
         return GameSession.OnMap(content, map, start, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
     }
@@ -3177,14 +3218,25 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         Check(control.TooltipText.Length > 0, $"'{control}' has an explanation");
         await ScrollTo(control);
-        Vector2 mouse = control.GetGlobalRect().GetCenter();
+        await RestMouseAt(control.GetGlobalRect().GetCenter(), $"{control}");
+    }
+
+    /// <param name="what">What lies there.</param>
+    /// <param name="text">What the explanation says. Null if somebody else has compared it.</param>
+    /// <returns>Where the explanation shows.</returns>
+    private async Task<Rect2> RestMouseAt(Vector2 mouse, string what, string? text = null)
+    {
         await MoveMouse(mouse, by: Vector2.One, held: 0);
         await main.ToSignal(main.GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
         PopupPanel[] open = [.. main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
             .Where(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel")];
-        Check(open.Length == 1, $"one explanation opens for '{control}', not {open.Length}");
-        Check(!new Rect2(open[0].Position, open[0].Size).HasPoint(mouse), $"an explanation never lies under the mouse, but that of '{control}' does");
-        Check(open[0].GetChildren().OfType<Label>().SelectMany(words => words.Text.Split('\n')).All(line => line.Length <= 60), $"the lines of the explanation of '{control}' are short enough to read");
+        Check(open.Length == 1, $"one explanation opens for '{what}', not {open.Length}");
+        Rect2 explanation = new(open[0].Position, open[0].Size);
+        string words = string.Concat(open[0].GetChildren().OfType<Label>().Select(label => label.Text));
+        Check(!explanation.HasPoint(mouse), $"an explanation never lies under the mouse, but that of '{what}' does");
+        Check(words.Split('\n').All(line => line.Length <= 60), $"the lines of the explanation of '{what}' are short enough to read");
+        Check(text is null || words.Replace('\n', ' ') == text.Replace('\n', ' '), $"the explanation of '{what}' is \"{text}\", and not \"{words}\"");
+        return explanation;
     }
 
     /// <summary>Shows a part of the town in the strip below the picture.</summary>

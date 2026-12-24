@@ -19,7 +19,7 @@ public partial class Main
         FactionDef faction = _session.View.State.Players[player].Faction;
         FactionSummary summary = new(_session.Content, _stills);
         summary.Show(faction, _session.Content.StartingArmyOf(faction), isYours);
-        _dialog.Ask($"{(isYours ? "Your people" : "Their people")}: {faction.Name}", string.Empty, Nothing, summary, ("Back", Nothing));
+        _dialog.Ask($"{(isYours ? "Your people" : "Their people")}: {faction.Name}", string.Empty, Nothing, Widgets.Scroll(summary), ("Back", Nothing));
     }
 
     private void RefreshPeople(Site site)

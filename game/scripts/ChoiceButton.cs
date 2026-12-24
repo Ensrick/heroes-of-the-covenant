@@ -36,6 +36,7 @@ internal sealed partial class ChoiceButton : Button
 
     private readonly Choice _choice;
     private bool _isLit;
+    private bool _isSqueezed;
 
     public ChoiceButton(Choice choice, Action pressed)
     {
@@ -94,6 +95,20 @@ internal sealed partial class ChoiceButton : Button
             StyleBox ground = GetThemeStylebox("normal");
             return MathF.Ceiling(LeftOf(ground) + ground.GetMargin(Side.Right) + Text.Split('\n').Select((line, number) => WidthOf(font, line, SizesOf(number).Least)).Max());
         }
+    }
+
+    /// <summary>Lets the name and the price get as small as the other lines, for where not even the words have enough room. It only takes the width that they need then.</summary>
+    public void Squeeze()
+    {
+        if (State is null)
+        {
+            // The engine writes this one, and would cut the text off.
+            return;
+        }
+
+        (_isSqueezed, ClipText) = (true, true);
+        CustomMinimumSize = new Vector2(LeastWidth, 0);
+        QueueRedraw();
     }
 
     /// <summary>Of a price that is higher than what the player has.</summary>
@@ -198,7 +213,7 @@ internal sealed partial class ChoiceButton : Button
     private (int Least, int Most) SizesOf(int line)
     {
         int usual = GetThemeFontSize("font_size");
-        return line < 2 ? (usual, usual) : (Math.Min(usual, SmallestText), Math.Min(usual, SmallText));
+        return line >= 2 ? (Math.Min(usual, SmallestText), Math.Min(usual, SmallText)) : (_isSqueezed ? Math.Min(usual, SmallText) : usual, usual);
     }
 
 }

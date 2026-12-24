@@ -28,6 +28,9 @@ what is there. It cannot contain code.
    [plays a short game](#does-everybody-work) with each of them, and `match` lets two of them play against each other.
 5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
    names.
+6. Whoever builds the game can let it test itself with the pack: `godot --headless --path game -- --smoke-test`. It asks
+   the content for all names, so it also passes with a pack that gives the cultures of the open set other names and adds
+   more cultures and races. CI plays it with the invented one in `tests/packs/heath`.
 
 ### Like another one
 
@@ -60,6 +63,25 @@ the new boars live in boar woods, too:
   `conventional`. Write all that you want of that, because `"..."` finds nothing there. It also needs a `glyph` of its
   own.
 - `validate` prints what each new record keeps, so you can see if you have forgotten something, like a name.
+
+### Names in any language
+
+A name can have letters of any language:
+
+```json
+[{ "id": "marsh:oremarsh", "name": "Öremarsh", "races": ["base:human", "base:elf", "base:dwarf"] }]
+```
+
+- An id only has the letters from a to z, numbers and hyphens. Save the files as UTF-8.
+- Write a letter and its accent as one sign: `Ö`, and not an `O` with a loose accent behind it. Both look the same, but
+  `validate` refuses the second one, also on the maps of a pack.
+- Lists of names stand in the order of the plain letters. Öremarsh comes where Oremarsh would, and Æblefen where
+  Aeblefen would. This holds for the letters of Latin-1 and Latin Extended-A, like ł, ő or ū. Every other letter comes
+  after Z.
+- The lists before a game are as wide as the longest name of a race or a culture needs. With large text there is only
+  room for about nine letters. The closed list cuts a longer name off, and its explanation has all of it.
+- The two typefaces of the game do not have every letter there is. The self-test names each one in your pack that would
+  show as an empty box.
 
 ### What champions can learn
 
@@ -420,7 +442,9 @@ because that brings the Reedlings:
 `offers` lists the result: a line for each unit that a faith and a culture can recruit, with tabs between the columns.
 The first line names them.
 
-[Factions](../design/factions.md#race) says what a player sees of it.
+[Factions](../design/factions.md#race) says what a player sees of it. The explanation of the list of cultures puts all
+cultures with the same races on one line, so it stays short with many of them. In the open list each culture says what
+its [customs](#what-cultures-and-races-change) do. Neither needs any text from you.
 
 `types` and `kinds` are for every race, whether it stands in for another or not:
 
@@ -657,7 +681,8 @@ same capitals and with `/` after a folder. `volume` goes from 1 to 100, and is 1
 What a pack leaves out sounds as before.
 
 To share a pack, send its folder. Others put it into the folder `content` beside the program. Maps and saves open only
-where the packs are that they were made with.
+where the packs are that they were made with. If a squad has more figures in a saved game than your pack gives it now, the
+healthiest stay, and what the others had heals them.
 
 Your pack is yours, under any licence you like. What you copied from the open set stays under MIT. See
 [what is open and what is not](../licensing.md).

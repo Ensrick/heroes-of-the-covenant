@@ -34,7 +34,7 @@ internal sealed partial class SquadList : VBoxContainer
     }
 
     /// <summary>In the order of the lists here. Two units can have the same name, and the id decides then.</summary>
-    internal static UnitDef[] Everyone(GameContent content) => [.. content.Units.Values.OrderBy(unit => unit.Name, StringComparer.Ordinal).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+    internal static UnitDef[] Everyone(GameContent content) => [.. content.Units.Values.OrderBy(unit => unit.Name, NameOrder.Instance).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
 
     public IReadOnlyList<SquadSpec> Squads => [.. _rows.Select(row => new SquadSpec(_units[row.Unit.Selected].Id, Widgets.NumberIn(row.Level)))];
 

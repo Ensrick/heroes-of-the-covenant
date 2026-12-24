@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
@@ -47,7 +48,7 @@ public sealed partial class WorkTable : GridContainer
     /// <param name="isByHand">Whether the player sends all followers, so that nobody goes anywhere by themselves.</param>
     public void Fill(GameContent content, IReadOnlyList<Industry> industries, int followers, bool isByHand)
     {
-        Industry[] lines = [.. industries.OrderBy(industry => content.Districts[industry.District].Name, StringComparer.Ordinal)];
+        Industry[] lines = [.. industries.OrderBy(industry => content.Districts[industry.District].Name, NameOrder.Instance)];
         if (!lines.Select(industry => industry.District).SequenceEqual(_rows.Select(row => row.District)))
         {
             Rebuild(lines);
