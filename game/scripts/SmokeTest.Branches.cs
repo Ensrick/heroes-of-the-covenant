@@ -171,6 +171,11 @@ internal sealed partial class SmokeTest
         await RestMouseOn(ButtonNamed("Mud Light Infantry"));
         await Photograph($"{size}armour-by-nature");
         await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
+        if (size.Length > 0)
+        {
+            await WithTheLargestText(() => ReadLongExplanations(faction));
+        }
+
         await Choose("Back");
         GameSession.ContentFolder = own;
         Directory.Delete(folder, recursive: true);
@@ -181,6 +186,36 @@ internal sealed partial class SmokeTest
             CheckChoices(except: size.Length > 0 ? "Culture" : string.Empty);
             Rect2 panel = main.Dialog.Panel.GetGlobalRect();
             Check(Lists.All(list => list.GetGlobalRect() is var box && box.Position.X >= panel.Position.X && box.End.X <= panel.End.X), "the window has room for the lists of five races beside each other");
+        }
+    }
+
+    /// <summary>However much there is to say about somebody, all of it is on the screen, also where there is the least room. The window with the recruits is open.</summary>
+    private async Task ReadLongExplanations(FactionDef faction)
+    {
+        Button card = ButtonNamed("Mud Light Infantry");
+        await RestMouseOn(card);
+        await Photograph("largest-armour-by-nature");
+        (Rect2 screen, Rect2 explanation) = (main.GetViewport().GetVisibleRect(), OpenExplanation());
+        Check(screen.Encloses(explanation), $"the whole explanation is on the screen {screen}, not at {explanation}");
+
+        // Somebody who has everything that a race of a pack can have by nature.
+        GameContent content = GameSession.LoadContent();
+        RaceDef race = content.Races["marsh:reedfolk"];
+        race = race with
+        {
+            Traits = race.Traits! with { NaturalArmour = 5 },
+            Resistance = content.Elements.Keys.Order(StringComparer.Ordinal).Index().ToDictionary(element => element.Item, element => element.Index % 3 == 0 ? 2500 : 500),
+        };
+        string end = string.Join('\n', card.TooltipText.Split('\n')[^2..]);
+        const float Frame = 20;
+        int lines = main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
+            .Single(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel").GetChildren().OfType<Label>().Single().GetLineCount();
+        int room = Mathf.FloorToInt((screen.Size.Y - Frame) * lines / (explanation.Size.Y - Frame));
+        foreach (UnitDef type in content.Units.Values.Where(unit => unit is { Conventional: true, Race: "base:human" }))
+        {
+            string text = $"{EffectText.Describe(content, race.VersionOf(type), level: 1, new Goods(Food: 4, Drink: 4, Armaments: 2), owner: faction)}\n{end}";
+            string[] broken = ExplanationMover.Broken(text, isNarrow: true, room).Split('\n');
+            Check(text.Contains("\nBy nature: spells of ", StringComparison.Ordinal) && broken.Length <= room, $"{room} lines are enough for \"{string.Join(" / ", broken)}\"");
         }
     }
 
