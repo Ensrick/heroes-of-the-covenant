@@ -581,3 +581,6 @@ and maps carry their own format versions.
   lists before a game are as wide as long names of races and cultures need, and the page about a people scrolls where
   large text leaves too little room. While the ways of followers show, a long note about new guards makes room for an
   army beside the place.
+- For packs: a kind of lair can say how many squads of creatures it has room for, with `most`. Nobody joins them beyond
+  that, and with room for one no band sets out from there. `covenant lairs` prints how many can live at every place, and
+  what they are worth after turn 40. The open set has no such lair.

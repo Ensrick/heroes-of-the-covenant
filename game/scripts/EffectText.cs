@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
@@ -131,6 +132,7 @@ internal static class EffectText
             (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
             (true, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),
             (place.OtherGuards is { Count: > 0 }, $"In random worlds they can also be: {string.Join("; ", (place.OtherGuards ?? []).Select(guards => Squads(content, guards.Select(squad => squad.Unit))))}"),
+            (place.Most is not null, $"Room for {Rooms(LairChecks.MostIn(content, place))} of creatures{(place.SendsBands ? " at most" : ", so nobody joins them and no bands set out")}"),
             (place.Room > 0, $"Its owner has room for {Rooms(place.Room)} of guards, each of them a follower"),
         ];
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));

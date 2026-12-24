@@ -436,6 +436,10 @@ side wins clearly less often, so villages do matter.
   same day, until 4 live together in a lair of the second tier, 8 in one of the third and 12 in one of the fourth. Their
   gold grows with what they are worth. That way a large army should still find a match for itself late in a game, and an
   army that is small or late should still find somebody whom it can beat close to where it began.
+- A kind of lair can have less room than that, for creatures who live alone or in small groups. Then nobody joins them
+  once it is full. With room for a single squad nobody joins it at all, and no band sets out from there, because nobody
+  would be left at home. They only gain levels, so other lairs of their tier leave them behind as the turns go by. No lair
+  of the open set is like that.
 - Creatures who move into a lair later are as strong as those who were never beaten: they have the levels, and others
   have joined them. A band has the levels, too, but nobody joins it.
 - That happens everywhere on the same day, and the same creatures join in all lairs of a kind, so that no start becomes
