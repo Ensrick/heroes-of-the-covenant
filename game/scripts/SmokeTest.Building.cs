@@ -55,7 +55,7 @@ internal sealed partial class SmokeTest
         Check(player.Gold == 2000 - yard.Price && !capital.Buildings.Contains(yard.Id) && WordsOf(yard).StartsWith("1 turn left\n", StringComparison.Ordinal), $"it is paid for and under way, not \"{WordsOf(yard)}\"");
         await ShowThePicture();
         await ShowDistrictOf(house);
-        Vector2 plot = town.Picture.PlotOnScreen(town.Picture.Names.ToList().FindIndex(name => name.ButtonPressed), 0);
+        Vector2 plot = town.PlotOnScreen(house.Id);
         await Click(plot);
         Check(town.Picture.Plate == $"{house.Name}\n{house.Price} gold, {house.Turns} turns\nClick again to build", $"the plate says what it takes, not \"{town.Picture.Plate}\"");
         await Click(plot);

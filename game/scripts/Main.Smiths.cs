@@ -232,18 +232,20 @@ public partial class Main
             yield break;
         }
 
+        // Smiths can need something else first, even if they extend no other building.
+        BuildingDef next = _session.Content.NeededFor(first, town.Buildings)[0];
         yield return new TurnRow(
             TurnRowKind.Goal,
             "Better weapons and armour",
-            $"Smiths make them for squads that stand at the same place. The {first.Name} costs {EffectText.Gold(first.Price)} gold and takes {ConstructionText.Turns(first.Turns)}.\nA click opens the {_session.Content.Districts[first.District].Name} of {town.Name}.",
+            $"Smiths make them for squads that stand at the same place.{(next == first ? string.Empty : $" The {next.Name} has to stand before the {first.Name}.")} The {next.Name} costs {EffectText.Gold(next.Price)} gold and takes {ConstructionText.Turns(next.Turns)}.\nA click opens the {_session.Content.Districts[next.District].Name} of {town.Name}.",
             () =>
             {
                 OpenPlace(town);
                 EnterTown();
-                _townScreen.PointAt(first);
+                _townScreen.PointAt(next);
             })
         {
-            Detail = ConstructionText.LeftOf(view, town, first) is { } left ? $"{first.Name}: {left}" : $"Build: {first.Name}",
+            Detail = ConstructionText.LeftOf(view, town, next) is { } left ? $"{next.Name}: {left}" : $"Build: {next.Name}",
         };
     }
 

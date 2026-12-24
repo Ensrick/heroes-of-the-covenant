@@ -45,10 +45,16 @@ internal static class BuildingText
             return lines;
         }
 
-        string[] here = [.. campaign.BuildingsFor(town).Where(other => other.After == building.Id).Select(other => other.Name)];
+        string[] here = [.. campaign.BuildingsFor(town).Where(WaitsForIt).Select(other => other.Name)];
         return [.. lines, here.Length > 0 ? $"Needed for {Few(here)}"
-            : $"Needed in larger towns, for {Few([.. campaign.Content.Buildings.Values.Where(other => other.After == building.Id).Select(other => other.Name).Order(StringComparer.Ordinal)])}"];
+            : $"Needed in larger towns, for {Few([.. campaign.Content.Buildings.Values.Where(WaitsForIt).Select(other => other.Name).Order(StringComparer.Ordinal)])}"];
+
+        bool WaitsForIt(BuildingDef other) => campaign.Content.LacksOf(other, []).Any(options => options.Contains(building));
     }
+
+    /// <summary>What else has to be built before a building, like "Mages' tower and Stables or Drill ground". Empty when nothing is missing.</summary>
+    public static string Missing(IEnumerable<Lack> lacks) =>
+        string.Join(" and ", lacks.Where(lack => lack.Kind == LackKind.Building).Select(lack => string.Join(" or ", lack.AnyOf.Select(building => building.Name))));
 
     /// <summary>The same with all details, for its explanation. One line each.</summary>
     public static string Explain(PlayerView campaign, Site town, BuildingDef building)
@@ -150,10 +156,10 @@ internal static class BuildingText
     }
 
     /// <summary>How good weapons and armour are made with it, together with everything that has to stand before it.</summary>
-    private static int CraftWith(PlayerView campaign, BuildingDef building) => Math.Min(campaign.Content.Rules.Equipment.Best, campaign.Content.WayTo(building).Sum(part => part.Craft));
+    private static int CraftWith(PlayerView campaign, BuildingDef building) => Math.Min(campaign.Content.Rules.Equipment.Best, campaign.Content.NeededFor(building, []).Sum(part => part.Craft));
 
     private static bool IsFirst(PlayerView campaign, Site town, BuildingDef building) =>
-        building.After is null && !town.Buildings.Exists(id => campaign.Content.Buildings[id].District == building.District);
+        campaign.Content.BeginsDistrict(building, town.Buildings);
 
     private static SpellDef[] SpellsOf(PlayerView campaign, Site town, BuildingDef building) =>
         [.. campaign.Content.SpellsOf(campaign.State.Players[town.Owner].Faction.Faith).Where(spell => spell.Building == building.Id)];

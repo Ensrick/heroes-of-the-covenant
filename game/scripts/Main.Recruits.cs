@@ -31,7 +31,7 @@ public partial class Main
 
     /// <summary>The building that somebody waits for. Any building of a guild is enough for its champion, and the first one is what a town offers to build.</summary>
     private BuildingDef? BuildingFor(UnitDef unit) => unit.Building is { } id ? _session.Content.Buildings[id]
-        : _session.Content.Buildings.Values.Where(house => house.District == unit.District).OrderBy(house => house.Tier).ThenBy(house => house.Id, StringComparer.Ordinal).FirstOrDefault();
+        : unit.District is { } district ? _session.Content.FirstOf(district) : null;
 
     /// <summary>Lets the card of somebody who waits for a building lead to it, or say why no town of the player can have it.</summary>
     private Choice LeadToBuilding(Site place, UnitDef unit, Choice card)

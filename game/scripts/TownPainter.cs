@@ -22,8 +22,9 @@ internal enum PlotState
 
 /// <param name="Tier">See <see cref="BuildingDef.Tier"/>.</param>
 /// <param name="Extends">Whether it extends another building.</param>
+/// <param name="IsMain">Whether all others of its district wait for it. See <see cref="DistrictDef.Main"/>.</param>
 /// <param name="Note">A few words that always show there. Empty for most.</param>
-internal readonly record struct Plot(PlotState State, int Tier, BuildingUse Use, bool Extends, string Note = "");
+internal readonly record struct Plot(PlotState State, int Tier, BuildingUse Use, bool Extends, bool IsMain, string Note = "");
 
 /// <summary>
 /// Draws a town between its walls: a lot for every district, which fills with what is built there, the keep, and the people who
@@ -398,9 +399,14 @@ internal sealed class TownPainter
         Grown(-5, floor.Lightened(0.05f), floor.Darkened(0.05f));
         Vector2[] places = plan.PlotsOf(lot);
         float size = plan.SizeOn(lot);
+        bool hasMain = plots.Any(plot => plot.IsMain);
         for (int number = 0; number < plots.Count; number++)
         {
             Plot plot = plots[number];
+
+            // Nobody practises in the hall of a guild, so it is a house. Beside a tower, whatever needs it looks as if it extended it.
+            DistrictShape look = plot.IsMain && shape is DistrictShape.Barracks or DistrictShape.Range ? DistrictShape.Houses : shape;
+            bool extends = plot.Extends || (shape == DistrictShape.Tower && hasMain && !plot.IsMain);
             Vector2 at = Ground.FromView(places[number]);
             if (plot.State != PlotState.Built)
             {
@@ -421,7 +427,7 @@ internal sealed class TownPainter
                 int from = _things.Mark;
                 if (plot.State == PlotState.Built)
                 {
-                    _scenery.Building(shape, at, size, plot.Tier, plot.Use, plot.Extends, owner);
+                    _scenery.Building(look, at, size, plot.Tier, plot.Use, extends, owner);
                     _buildings.Add((lot, own, _things.BoundsOf((from, _things.Mark))));
                 }
                 else if (plot.State != PlotState.Waiting)

@@ -149,11 +149,8 @@ public partial class Main
 
     /// <summary>What a creature waits for in the towns of the player: its building and everything that has to stand before it, the first one first.</summary>
     /// <param name="town">Null when it does not matter in which town something stands.</param>
-    private List<BuildingDef> StillToBuild(UnitDef unit, Site? town = null) =>
-    [
-        .. _session.Content.WayTo(BuildingFor(unit)!)
-            .Where(building => !(town is not null ? [town] : _session.HumanPlaces).Any(site => site.Buildings.Contains(building.Id))),
-    ];
+    private IReadOnlyList<BuildingDef> StillToBuild(UnitDef unit, Site? town = null) =>
+        _session.Content.NeededFor(BuildingFor(unit)!, (town is not null ? [town] : _session.HumanPlaces).SelectMany(site => site.Buildings));
 
     /// <summary>The next building on the way to the first magical creatures. Null when some can join already, or when nobody ever will.</summary>
     private TurnRow? CallCreatures()
@@ -172,7 +169,7 @@ public partial class Main
             return null;
         }
 
-        List<BuildingDef> way = StillToBuild(first, town);
+        IReadOnlyList<BuildingDef> way = StillToBuild(first, town);
         BuildingDef next = way[0];
         string? left = ConstructionText.LeftOf(view, town, next);
         string district = _session.Content.Districts[goal.District].Name;
