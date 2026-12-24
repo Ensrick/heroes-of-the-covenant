@@ -444,13 +444,13 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     }
 
     /// <summary>
-    /// The strength of the armies of a player. One without any army can only defend with the guards of their places, so then it
+    /// The strength of the armies of a player. One without any army can only defend with those who defend their places, so then it
     /// is theirs.
     /// </summary>
     private static int StrengthOf(Campaign campaign, int owner)
     {
         int armies = campaign.State.Armies.Where(army => army.Owner == owner).Sum(army => campaign.StrengthOf(army.Squads));
-        return armies > 0 ? armies : campaign.State.Sites.Where(site => site.Owner == owner).Sum(site => campaign.StrengthOf(site.Guards));
+        return armies > 0 ? armies : campaign.State.Sites.Where(site => site.Owner == owner).Sum(site => campaign.StrengthOf(site.Defenders()));
     }
 
     /// <summary>The same map without the villages that are as close to this start as to any other, or closer.</summary>

@@ -68,6 +68,8 @@ const string Usage = """
                                                  behind infantry are.
     covenant starts [battles] [games] [worlds]   Report what peoples that differ a lot find around their start on every map
                                                  and in random worlds, and how their first turns go.
+    covenant home [worlds] [battles] [turns] ... Report who holds the places of random worlds, and how often captains take villages, towns
+                                                 and capitals from those who defend them, on the first turn or on others.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
 
     covenant save <file> [pack] ...              Check that a saved game can be loaded, and let computer players go on with it
@@ -105,6 +107,7 @@ try
         ["save", string file, .. string[] packs] => GoOnWith(file, OrAll(packs)),
         ["fights", .. string[] rest] => Fights(rest),
         ["starts", .. string[] rest] => Starts(rest),
+        ["home", .. string[] rest] => Home(rest),
         ["giants", .. string[] rest] => TestGiants(rest),
         ["armies", .. string[] rest] => TimeArmies(rest),
         _ => Fail(Usage),
@@ -481,6 +484,13 @@ static int Starts(string[] options)
     GameContent content = ContentLoader.Load(packs);
     int[] numbers = [.. options.Select(int.Parse)];
     new StartReport(content, MapFile.LoadAll(content, packs)).Print(numbers.ElementAtOrDefault(0) is > 0 and int battles ? battles : 40, numbers.ElementAtOrDefault(1) is > 0 and int games ? games : 40, numbers.ElementAtOrDefault(2) is > 0 and int worlds ? worlds : 10);
+    return 0;
+}
+
+static int Home(string[] options)
+{
+    int[] numbers = [.. options.Select(int.Parse)];
+    new HomeReport(ContentLoader.Load(OrAll())).Print(numbers.ElementAtOrDefault(0) is > 0 and int worlds ? worlds : 40, numbers.ElementAtOrDefault(1) is > 0 and int battles ? battles : 5, numbers.Length > 2 ? numbers[2..] : [1]);
     return 0;
 }
 
