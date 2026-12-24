@@ -11,9 +11,6 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class PlacePanel : VBoxContainer
 {
-    /// <summary>As many guards as stand beside each other. Beside the bar of a long list there is room for one less.</summary>
-    private const int InARow = 7;
-
     private readonly Label _name = Widgets.Heading(24);
     private readonly HFlowContainer _signs = new();
     private readonly SignLabel _gold = new(SignShape.Gold);
@@ -63,14 +60,14 @@ internal sealed partial class PlacePanel : VBoxContainer
     /// <param name="expected">What the captains expect of that attack.</param>
     /// <param name="stateOf">What the card of a guard shows.</param>
     /// <param name="recruits">Whether anybody could be recruited here if there were followers for it.</param>
-    /// <param name="isCrowded">Whether the text is as large as it gets. Below more than one row of guards there is little room left then.</param>
+    /// <param name="isCrowded">Whether the text is as large as it gets. Then a long panel would leave no room for the list above it.</param>
     public void Show(PlayerView campaign, Site site, string owner, int? attack, string expected, Func<Squad, SquadState> stateOf, bool recruits, bool isCrowded)
     {
         PlaceDef place = campaign.PlaceOf(site);
         bool isOurs = site.Owner == campaign.Viewer;
         bool isLair = place.Kind == PlaceKind.Lair;
         _name.Text = $"{site.Name}, {owner}";
-        bool isTight = isCrowded && site.Guards.Count > InARow;
+        bool isTight = isCrowded && site.Guards.Count > 0;
         string folk = ThemeText.At(campaign.Content, site);
         string[] explanation =
         [
@@ -185,6 +182,8 @@ internal sealed partial class PlacePanel : VBoxContainer
             }
         }
 
+        // Beside the bar of a long list there is room for one card less.
+        const int InARow = 7;
         _guards.Columns = CardRows.AreLong(site.Guards.Count, InARow) ? InARow - 1 : InARow;
         CardRows.Fit(_guardList, site.Guards.Count, _guards.Columns, height: 54);
         _guardList.Visible = site.Guards.Count > 0;

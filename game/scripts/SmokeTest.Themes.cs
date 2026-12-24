@@ -50,17 +50,14 @@ internal sealed partial class SmokeTest
         await ClickOnArmy(trolls.Position);
         CheckTheMessageShows($"{name}, strength {strength}. {line}");
 
-        // Weak ones hunt nobody, so all of these stay where the player sees them.
+        // The first ones are too weak now to attack. The others are strong and slow, so they come close and no farther.
         Arrange(session, () => trolls.Squads.RemoveRange(1, trolls.Squads.Count - 1));
         Arrange(session, () => trolls.Squads[0] = Squad.Fresh(session.Content, trolls.Squads[0].Id, "base:wolf", level: 1));
-        GridPoint[] near = [.. TilesAround(session, ours.Position).Where((_, number) => number % 8 == 7).Take(3)];
-        foreach ((string lair, GridPoint tile) in ((string[])["base:boar-wood", "base:goblin-camp", "base:wolf-den"]).Zip(near))
-        {
-            AddBand(session, lair, tile, squads: 1, level: 1);
-        }
-
+        GridPoint[] dark = [.. TilesAround(session, ours.Position).Where(tile => !session.View.IsInSight(tile)).Where((_, number) => number % 12 == 0).Take(3)];
+        Army[] others = [.. ((string[])["base:cursed-keep", "base:old-barrow", "base:sunken-crypt"]).Zip(dark, (lair, tile) => AddBand(session, lair, tile, squads: 12, level: 5))];
         await EndTurn();
-        Check(NewsOfBands().Length == 2 && !NewsOfBands().Contains($"{name} in sight"), $"of three new ones the player hears of two, and of the first one never again, not of \"{string.Join(" | ", NewsOfBands())}\": {main.Message} {string.Join(" | ", session.Truth.State.Armies.Select(army => $"{army.Id} of {army.Owner} at {army.Position}"))}");
+        Check(others.All(band => session.View.FindArmy(band.Id) is not null), $"the player sees all three, who have come to {string.Join(", ", others.Select(band => band.Position))}");
+        Check(NewsOfBands().Length == 2 && !NewsOfBands().Contains($"{name} in sight"), $"of three new ones the player hears of two, and of the first one never again, not of \"{string.Join(" | ", NewsOfBands())}\"");
         CheckTheMessageShows(main.Message);
         await Photograph(pictures + "bands-in-sight");
     }
@@ -157,13 +154,6 @@ internal sealed partial class SmokeTest
         await ReadOfThoseAt(session, site, pictures + "words-lair");
         Arrange(session, () => site.Guards.AddRange([.. Enumerable.Range(0, session.Content.Rules.Opponent.FullArmy - site.Guards.Count).Select(_ => Squad.Fresh(session.Content, session.Truth.State.TakeId(), site.Guards[0].Unit, level: 3))]));
         await ReadOfThoseAt(session, site, pictures + "words-full-lair");
-        if (main.Dialog.IsCrowded)
-        {
-            await RestMouseOn(Find<Label>(main.PlacePanel).First(label => label.Text.StartsWith(site.Name, StringComparison.Ordinal)));
-            CheckTheExplanationShows();
-            await Photograph(pictures + "words-full-lair-hint");
-        }
-
         foreach (PlaceKind kind in (PlaceKind[])[PlaceKind.Village, PlaceKind.Temple, PlaceKind.Hamlet, PlaceKind.Town])
         {
             PlaceDef place = session.Content.Places.Values.Where(place => place.Kind == kind && place.Guards.Count > 0).MinBy(place => place.Id, StringComparer.Ordinal)!;
@@ -278,13 +268,19 @@ internal sealed partial class SmokeTest
     {
         (string name, string line) = (Themes.Of(session.Content, site)!.Name, Themes.LineAt(session.Content, site));
         await ClickOn(site.Position);
-        const int InARow = 7;
-        bool isTight = main.Dialog.IsCrowded && site.Guards.Count > InARow;
+        bool isTight = main.Dialog.IsCrowded;
         Check(line.Length > 0 && main.PlacePanel.Words.Split('\n')[0] == (isTight ? $"{name}." : $"{name}. {line}"), $"the panel of {site.Name} says who is there, not \"{main.PlacePanel.Words}\"");
         Check(main.PlacePanel.Explanation.Contains($"{name}. {line}", StringComparison.Ordinal) == isTight, $"where there is only room for the name, the explanation has the rest, not \"{main.PlacePanel.Explanation}\"");
         await ReadThePlate(site.Position, $"{name}: strength {session.View.StrengthOf(site.Guards)}", string.Empty);
         await Photograph(picture);
         CheckNothingIsCutOff(Find<Label>(main.PlacePanel).Single(label => label.Text == main.PlacePanel.Words));
+        Check(main.TurnList.Visible || site.Guards.Count > 7, $"above the panel of {site.Name} with one row of guards there is still room for the list");
+        if (isTight)
+        {
+            await RestMouseOn(Find<Label>(main.PlacePanel).First(label => label.Text.StartsWith(site.Name, StringComparison.Ordinal)));
+            CheckTheExplanationShows();
+            await Photograph(picture + "-hint");
+        }
     }
 
     /// <summary>Rests the mouse on a tile.</summary>
