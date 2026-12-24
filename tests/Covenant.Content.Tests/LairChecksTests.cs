@@ -109,7 +109,7 @@ public class LairChecksTests
         MapFile Guarded(IReadOnlyList<SquadSpec> guards) => world with { Sites = [.. world.Sites.Select(site => site.Guards.Count > 0 ? site with { Guards = guards } : site)] };
     }
 
-    /// <summary>The example of docs/procedures/make-a-pack.md, from its files to the random worlds in which somebody meets the new boars.</summary>
+    /// <summary>The examples of docs/procedures/make-a-pack.md, from its files to the random worlds in which somebody meets the new boars.</summary>
     [Fact]
     public void The_pack_that_the_page_explains_has_nothing_wrong()
     {
@@ -124,7 +124,16 @@ public class LairChecksTests
                   "melee": { "attack": 210 }, "look": { "skin": "4a5a3c" }
                 }]
                 """);
-            File.WriteAllText(Path.Combine(pack, "places.json"), """[{ "id": "base:boar-wood", "like": "base:boar-wood", "otherGuards": ["...", [{ "unit": "marsh:reed-boar" }]] }]""");
+            File.WriteAllText(Path.Combine(pack, "places.json"), """
+                [
+                  { "id": "base:boar-wood", "like": "base:boar-wood", "otherGuards": ["...", [{ "unit": "marsh:reed-boar" }]] },
+                  {
+                    "id": "marsh:wallow", "name": "Wallow", "kind": "lair", "shape": "thicket", "tier": 2, "slots": 4,
+                    "terrains": ["base:marsh"], "most": 1, "lootMinimum": 200, "lootMaximum": 280,
+                    "guards": [{ "unit": "marsh:reed-boar", "level": 8 }], "garrison": []
+                  }
+                ]
+                """);
             GameContent content = ContentLoader.Load(Folders.BaseContent, pack);
             IReadOnlyList<MapFile> worlds = LairChecks.Worlds(content, 30);
             Assert.Contains(worlds.SelectMany(world => world.Sites), site => site.Place == Wood && site.Guards is [{ Unit: "marsh:reed-boar" }]);

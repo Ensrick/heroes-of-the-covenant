@@ -200,8 +200,8 @@ squads join them, each of them drawn from one of these groups. A pack with a `ru
 `squadsPerTier` in `wild`, the room for such squads for each tier above the first. With 0 nobody joins, and without it the
 pack does not load.
 
-`lairs 30` prints what every group is worth and how many of 100 starts have a unit close by on the first turn, in 30
-random worlds. It fails and says where when
+`lairs 30` prints what every group is worth, how many squads can live at a place in the end, and how many of 100 starts
+have a unit close by on the first turn, in 30 random worlds. It fails and says where when
 
 - a group is worth less than 70% or more than 130% of the usual one,
 - the guards of a village, hamlet or lair of the first tier are worth more than two thirds of the first army after turn
@@ -212,6 +212,27 @@ random worlds. It fails and says where when
 
 Behind the number it takes the folders of packs, as `campaigns`, `fights` and `starts` do:
 `lairs 30 content/base content/marsh`.
+
+### A lair with little room
+
+`most` says how many squads of creatures a kind of lair has room for. In this one a single old boar lives, and nobody
+ever joins it:
+
+```json
+[{
+  "id": "marsh:wallow", "name": "Wallow", "kind": "lair", "shape": "thicket", "tier": 2, "slots": 4,
+  "terrains": ["base:marsh"], "most": 1, "lootMinimum": 200, "lootMaximum": 280,
+  "guards": [{ "unit": "marsh:reed-boar", "level": 8 }], "garrison": []
+}]
+```
+
+- Others join until there are so many. `most` never makes more room than `squadsPerTier`, so in a lair of the first
+  tier nobody joins, whatever it says. Without it a lair has all the room of its tier.
+- With 1, no band sets out from there either. Whoever lives there still gains levels, and so do those who move in later.
+- `guards` and every group in `otherGuards` have to fit, or the pack does not load. Only a lair can have it: nobody joins
+  the guards of other places.
+- Whoever makes a map can still put more creatures there. In a game that was saved before the pack had `most`, all who
+  live there stay, too. In both cases nobody joins them.
 
 ### How many fight at a place
 

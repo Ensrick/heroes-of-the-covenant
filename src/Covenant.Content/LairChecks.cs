@@ -35,6 +35,10 @@ public static class LairChecks
     /// <summary>All groups who can hold a place, the usual one first.</summary>
     public static IEnumerable<IReadOnlyList<SquadSpec>> GroupsOf(PlaceDef place) => (place.OtherGuards ?? []).Prepend(place.Guards);
 
+    /// <summary>How many squads can come to live there as time goes by: the largest of its groups, and in a lair all who can join them.</summary>
+    public static int MostIn(GameContent content, PlaceDef place) =>
+        Math.Max(GroupsOf(place).Max(group => group.Count), place.Kind == PlaceKind.Lair ? content.Rules.Wild.RoomIn(place) : 0);
+
     /// <param name="later">So many levels more than on the first turn.</param>
     public static int WorthOf(GameContent content, IEnumerable<SquadSpec> group, int later = 0) =>
         group.Sum(squad => Combat.WorthOf(content.Rules, content.Units[squad.Unit], Math.Min(squad.Level + later, Combat.MaximumLevel)));

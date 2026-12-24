@@ -55,6 +55,10 @@ public sealed record GrowthDef(string Into, int Followers, int Price, int Turns)
 /// <param name="Shape">What it looks like. Without it, something that fits its kind.</param>
 /// <param name="Slots">How many squads of each side fight here at once. The others wait, and come in when somebody has fallen or left.</param>
 /// <param name="OtherGuards">Who can hold it instead of <paramref name="Guards"/>. Chance picks one of them for a random world, and whenever creatures move into a lair again.</param>
+/// <param name="Most">
+/// Squads of creatures that a lair has room for at most, so nobody joins them beyond that. Null leaves it to <see cref="WildRules.SquadsPerTier"/>,
+/// and it never makes more room than those give.
+/// </param>
 public sealed record PlaceDef(
     string Id,
     string Name,
@@ -82,7 +86,8 @@ public sealed record PlaceDef(
     int Pull = 1,
     PlaceShape? Shape = null,
     IReadOnlyList<IReadOnlyList<SquadSpec>>? OtherGuards = null,
-    int Slots = 0)
+    int Slots = 0,
+    int? Most = null)
 {
     public const int HighestTier = 4;
 
@@ -108,6 +113,9 @@ public sealed record PlaceDef(
 
     /// <summary>Whether people live here who belong to somebody: a town, a village or a temple, but neither a lair nor a hamlet.</summary>
     public bool IsSettled => Kind is not (PlaceKind.Lair or PlaceKind.Hamlet);
+
+    /// <summary>Whether bands can set out from a lair. Where there is only room for one squad, that one stays at home.</summary>
+    public bool SendsBands => Most is not 1;
 
     /// <summary>Those who hold it this time. Without a choice nobody throws a dice.</summary>
     public IReadOnlyList<SquadSpec> DrawGuards(Rng dice) =>

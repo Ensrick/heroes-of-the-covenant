@@ -175,6 +175,27 @@ public sealed class ContentTests : IDisposable
     [InlineData(
         "places.json",
         """
+        [{ "id": "mod:nest", "name": "Nest", "kind": "lair", "tier": 2, "slots": 4, "most": 1, "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "otherGuards": [[{ "unit": "base:wolf" }], [{ "unit": "base:wolf" }, { "unit": "base:boar" }]], "garrison": [] }]
+        """,
+        "mod:nest: 'most' is 1, but one of its groups of guards has 2 squads.")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:nest", "name": "Nest", "kind": "lair", "tier": 2, "slots": 4, "most": 0, "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:nest: most is 0, outside 1 to 40")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:nest", "name": "Nest", "kind": "village", "tier": 1, "slots": 10, "most": 3, "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:nest: only a lair can have 'most', because nobody joins the guards of other places.")]
+    [InlineData(
+        "places.json",
+        """
         [{ "id": "mod:pit", "name": "Pit", "kind": "village", "tier": 1, "yields": { "drink": -1 }, "lootMinimum": 0, "lootMaximum": 0,
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,

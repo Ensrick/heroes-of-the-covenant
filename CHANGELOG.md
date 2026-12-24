@@ -559,3 +559,6 @@ and maps carry their own format versions.
   the explanation of the list of cultures names the races of each. A game that runs already keeps its races, even if a
   pack changes later where they stand in. `covenant offers` lists whom every faith and culture can recruit, with numbers.
   The open set has no such race.
+- For packs: a kind of lair can say how many squads of creatures it has room for, with `most`. Nobody joins them beyond
+  that, and with room for one no band sets out from there. `covenant lairs` prints how many can live at every place. The
+  open set has no such lair.

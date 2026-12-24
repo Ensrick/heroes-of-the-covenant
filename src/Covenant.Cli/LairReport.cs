@@ -15,12 +15,13 @@ internal sealed class LairReport(GameContent content, int worlds)
     {
         Stopwatch watch = Stopwatch.StartNew();
         PlaceDef[] places = [.. content.Places.Values.Where(place => place.Guards.Count > 0).OrderBy(place => place.Kind).ThenBy(place => place.Tier).ThenBy(place => place.Id, StringComparer.Ordinal)];
-        Console.WriteLine("What the usual guards of a place are worth, and all other groups in percent of that. Groups are separated by a line, and a number stands for so many squads.");
+        Console.WriteLine("What the usual guards of a place are worth, how many squads can live there once others have joined them, and what all other groups are worth in percent of the usual ones. Groups are separated by a line, and a number stands for so many squads.");
         foreach (PlaceDef place in places)
         {
             int usual = LairChecks.WorthOf(content, place.Guards);
-            Console.WriteLine($"{place.Id,-28}{place.Kind.ToString().ToLowerInvariant(),-9}{place.Tier}{usual,7}  "
-                + string.Join(" | ", (place.OtherGuards ?? []).Select(other => $"{LairChecks.WorthOf(content, other) * 100 / Math.Max(1, usual)}% {Short(other)}").Prepend(Short(place.Guards))));
+            Console.WriteLine($"{place.Id,-28}{place.Kind.ToString().ToLowerInvariant(),-9}{place.Tier}{usual,7}{LairChecks.MostIn(content, place),4}  "
+                + string.Join(" | ", (place.OtherGuards ?? []).Select(other => $"{LairChecks.WorthOf(content, other) * 100 / Math.Max(1, usual)}% {Short(other)}").Prepend(Short(place.Guards)))
+                + (place.SendsBands ? string.Empty : "; no bands set out"));
         }
 
         IReadOnlyList<MapFile> maps = LairChecks.Worlds(content, worlds);
