@@ -650,25 +650,25 @@ dotnet run --project src/Covenant.Cli -c Release -- forecasts 60
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
 two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
 really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
-8,137 battles. The last column says how often the end was worse than the worst of the nine battles that they play ahead,
+8,919 battles. The last column says how often the end was worse than the worst of the nine battles that they play ahead,
 which is what they [warn of](battles.md#what-captains-expect):
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real | worse than they warned |
 |---|---|---|---|---|---|---|
-| a victory | 7,111 | 98.4% | 1.6% | 86%, 84% | 9.0, 8.8 | 6.5% |
-| probably a victory | 143 | 79% | 21% | 38%, 36% | 5.5, 5.0 | 16% |
-| it can go either way | 169 | 43% | 57% | 23%, 27% | 3.4, 3.8 | 13% |
-| probably a defeat | 102 | 12% | 88% | 19%, 26% | 2.5, 3.4 | 3% |
-| a defeat | 612 | 1.0% | 99.0% | 27%, 29% | 3.1, 3.3 | 3% |
+| a victory | 7,329 | 99.1% | 0.9% | 84%, 83% | 12.0, 11.9 | 5.0% |
+| probably a victory | 175 | 78% | 22% | 33%, 30% | 5.8, 5.4 | 17% |
+| it can go either way | 234 | 49% | 51% | 21%, 21% | 3.2, 3.2 | 15% |
+| probably a defeat | 166 | 20% | 80% | 20%, 21% | 2.5, 2.8 | 2% |
+| a defeat | 1,015 | 0.8% | 99.2% | 35%, 35% | 3.8, 3.8 | 4% |
 
 - They used to name the average alone, which says nothing of how much worse it can get. Of the victories that they
-  expect against guards whom the player has seen, only 1.6% cost more than their warning, and 4.5% of those against
-  armies.
+  expect against guards of nobody whom the player has seen, only 2.3% cost more than their warning, 5.9% of those at
+  places of rivals, and 6.3% of those against armies.
 - They are least sure of guards of nobody who have [grown stronger](world.md#lairs-and-roaming-creatures) since the
-  player saw them: 8% of the victories that they expect there are lost, 27% cost more than their warning, and of all
-  others only 0.2% are lost. The game says of such a place that its guards are probably stronger now, and an army stops
+  player saw them: 5% of the victories that they expect there are lost, 22% cost more than their warning, and of all
+  others only 0.4% are lost. The game says of such a place that its guards are probably stronger now, and an army stops
   when it sees that they are.
-- The lord falls in 0.6% of the battles that they expect to win, and in 0.2% without those guards.
+- The lord falls in 0.3% of the battles that they expect to win, and in 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 - Fewer do little harm, which counts for [large armies](#how-long-large-battles-take-the-computer). In a later run of 60
   games, `forecasts 60 9 5 3`, 1.1% of the victories were lost that captains expect after 9 battles, 1.2% after 5 and
@@ -681,20 +681,21 @@ their magic was missing from the number:
 
 | Strength of the defenders | won, without magic | won, now | strength left, now |
 |---|---|---|---|
-| up to 66% | 99.4 to 100% | 97 to 100% | 69 to 96% |
-| 66 to 80% | 98% | 87% | 55% |
-| 80 to 95% | 89% | 65% | 40% |
-| 95 to 110% | 66% | 25% | 34% |
-| 110 to 150% | 20% | 5% | 27% |
-| more | 5% | 1% | 28% |
+| up to 66% | 99.4 to 100% | 98 to 100% | 69 to 95% |
+| 66 to 80% | 98% | 90% | 53% |
+| 80 to 95% | 89% | 64% | 33% |
+| 95 to 110% | 66% | 20% | 31% |
+| 110 to 150% | 20% | 3% | 38% |
+| more | 5% | 1% | 36% |
 
 Whoever attacks somebody of the same strength loses more often than not in this report. One reason are guards who have
 grown since the player saw them. In even battles between two known armies nobody has such an edge.
 
-It takes a twenty-fifth of a second for each place on the first turn and a seventh from turn 30 on. In a world of 16
-players an army on turn 40 knows of 44 places with somebody to fight, and all of them take 5.7 seconds on one thread. The
-game uses up to four in the background and begins with what the mouse points at, and asking takes the game itself up to 5
-thousandths of a second. On the first turn there are 10 places, and 0.4 seconds.
+It takes a tenth of a second for each place on the first turn, a fifth on turn 20 and an eighth on turn 40, on a computer
+of GitHub, and never more than a third. In a world of 16 players an army on turn 40 knows of 44 places with somebody to
+fight, and all of them take 5.6 seconds on one thread. The game uses up to four in the background and begins with what the
+mouse points at, and asking takes the game itself up to 7 thousandths of a second. On the first turn there are 8 places,
+and 0.7 seconds.
 
 ## What a retreat saves
 
