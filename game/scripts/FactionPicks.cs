@@ -28,8 +28,14 @@ internal sealed class FactionPicks
     /// <summary>With large text there is no room for the whole name of every culture. The list and its explanation still have it.</summary>
     private const int NarrowCulture = 110;
 
-    /// <summary>So much wider the lists of the races can be, because packs have races with longer names. The culture makes room for them with large text.</summary>
+    /// <summary>
+    /// So much wider the lists of the races can always be, because packs have races with longer names. The culture makes room for them
+    /// with large text. On a wide screen they get as much as they need.
+    /// </summary>
     private const int MostForRaces = 12;
+
+    /// <summary>With large text there is no room for longer names of races than this.</summary>
+    internal static int WidestRaceWithLargeText => Widths[FirstRace] + MostForRaces;
 
     private readonly GameContent _content;
     private readonly bool _canStayOpen;
@@ -38,8 +44,11 @@ internal sealed class FactionPicks
     private readonly string?[][] _ids;
     private readonly OptionButton[] _lists;
 
-    /// <summary>How much wider than usual the lists of the races are. It counts all races there are, so that no column moves when others stand in for them.</summary>
+    /// <summary>How much wider than usual the lists of the races have to be for the longest name. It counts all races there are, so that no column moves when others stand in for them.</summary>
     private readonly int _moreForRaces;
+
+    /// <summary>The same for the cultures.</summary>
+    private readonly int _moreForCultures;
 
     /// <param name="canStayOpen">Whether every list can be left to luck.</param>
     /// <param name="changed">Called whenever somebody chooses something.</param>
@@ -53,10 +62,11 @@ internal sealed class FactionPicks
         (string? Id, string Name)[][] entries = [.. new[] { elements, elements }.Select(EntriesOf), .. Enumerable.Repeat(races, FactionDef.RacePicks), EntriesOf(cultures), [.. OrOpen(grips)]];
         _ids = [.. entries.Select(list => list.Select(entry => entry.Id).ToArray())];
         _lists = [.. entries.Select(list => Widgets.Choice(list.Select(entry => entry.Name), 0))];
-        _moreForRaces = Math.Clamp(Mathf.CeilToInt(content.Races.Values.Max(race => WidthFor(_lists[FirstRace], race.Name))) - Widths[FirstRace], 0, MostForRaces);
+        _moreForRaces = MoreFor(FirstRace, content.Races.Values.Select(race => race.Name));
+        _moreForCultures = MoreFor(Culture, content.Cultures.Values.Select(culture => culture.Name));
         foreach ((int number, OptionButton list) in _lists.Index())
         {
-            list.CustomMinimumSize = new Vector2(Widths[number] + (number is >= FirstRace and < Culture ? _moreForRaces : 0), 0);
+            list.CustomMinimumSize = new Vector2(Widths[number], 0);
             list.TextOverrunBehavior = TextServer.OverrunBehavior.TrimWordEllipsis;
             list.TooltipText = number == Fighting ? KitText.AboutGrips : Names[number];
             list.ItemSelected += _ =>
@@ -64,6 +74,12 @@ internal sealed class FactionPicks
                 Fit();
                 changed();
             };
+        }
+
+        // Nobody chooses all of them only to read what each is good at.
+        foreach ((int entry, string? id) in _ids[Culture].Index())
+        {
+            _lists[Culture].GetPopup().SetItemTooltip(entry, id is null ? string.Empty : CultureText.AboutCustoms(content.Cultures[id]));
         }
 
         Show(chosen);
@@ -99,8 +115,19 @@ internal sealed class FactionPicks
     }
 
     /// <summary>Makes the lists as narrow as they can be read, or as wide as usual.</summary>
-    public void Squeeze(bool isNarrow) =>
-        _lists[Culture].CustomMinimumSize = new Vector2(isNarrow ? NarrowCulture - (FactionDef.RacePicks * _moreForRaces) : Widths[Culture], 0);
+    /// <param name="spare">How much more room there is than all lists need at their usual width.</param>
+    public void Squeeze(bool isNarrow, float spare)
+    {
+        int more = Math.Min(_moreForRaces, MostForRaces + (int)(spare / FactionDef.RacePicks));
+        foreach (OptionButton list in _lists[FirstRace..Culture])
+        {
+            list.CustomMinimumSize = new Vector2(Widths[FirstRace] + more, 0);
+        }
+
+        ExplainRaces();
+        int left = Math.Max(0, (int)spare - (FactionDef.RacePicks * Math.Max(0, more - MostForRaces)));
+        _lists[Culture].CustomMinimumSize = new Vector2(isNarrow ? NarrowCulture - (FactionDef.RacePicks * more) : Widths[Culture] + Math.Min(_moreForCultures, left), 0);
+    }
 
     /// <summary>Lists the races that fit the choices before this one.</summary>
     /// <param name="wanted">The race to choose. If another one stands in for it, that one is chosen, and it comes back with the elements and the culture.</param>
@@ -131,33 +158,11 @@ internal sealed class FactionPicks
         return EntriesOf((fitting.Length > 0 ? fitting : there).Select(race => (race, _content.Races[race].Name)));
     }
 
-    /// <summary>
-    /// Whom each culture has under the elements chosen now, or nobody would find a people that is only there in some. Whoever is there
-    /// with other elements is named as well. As long as the culture makes no difference, there is nothing to say.
-    /// </summary>
-    private string AboutCultures()
-    {
-        if (!_content.HasRacesOfCultures())
-        {
-            return Names[Culture];
-        }
-
-        IReadOnlyList<string> elements = Wish.Elements;
-        return string.Join('\n', _content.Cultures.Values.OrderBy(culture => culture.Name, StringComparer.Ordinal).Select(culture =>
-        {
-            RaceDef[] there = [.. _content.RacesFor(elements, culture.Id).Select(race => _content.Races[race]).Where(race => culture.Races.Contains(race.Branch?.Of ?? race.Id))];
-            RaceDef[] elsewhere = [.. _content.Races.Values.Where(race => race.Branch?.Cultures?.Contains(culture.Id) == true && !there.Contains(race))];
-            return $"{culture.Name}: {Listed(there)}{(elsewhere.Length > 0 ? $" ({(elements.Count > 0 ? "with other elements" : "with some elements")} also {Listed(elsewhere)})" : string.Empty)}";
-        }).Prepend(elements.Count > 0 ? "Whom each culture has with these elements:" : "Whom each culture has:"));
-
-        static string Listed(IEnumerable<RaceDef> races) => string.Join(", ", races.Select(race => race.Name).Order(StringComparer.Ordinal));
-    }
-
     /// <summary>Whether there are any people like that.</summary>
     private bool Fits(int number, string? id, string?[] chosen) => WishOf([.. chosen.Select((other, place) => place == number ? id : other)]).IsPossible(_content);
 
     private (string? Id, string Name)[] EntriesOf(IEnumerable<(string Id, string Name)> things) =>
-        [.. OrOpen(things.OrderBy(thing => thing.Name, StringComparer.Ordinal).Select(thing => ((string?)thing.Id, thing.Name)))];
+        [.. OrOpen(things.OrderBy(thing => thing.Name, NameOrder.Instance).Select(thing => ((string?)thing.Id, thing.Name)))];
 
     private IEnumerable<(string? Id, string Name)> OrOpen(IEnumerable<(string? Id, string Name)> all) => _canStayOpen ? all.Prepend((null, Open)) : all;
 
@@ -184,16 +189,25 @@ internal sealed class FactionPicks
             }
 
             chosen[number] = _ids[number][list.Selected];
-            if (number is >= FirstRace and < Culture)
-            {
-                // A pack can have a name that is too long for the closed list. Its explanation has all of it.
-                string name = list.GetItemText(list.Selected);
-                list.TooltipText = WidthFor(list, name) > list.CustomMinimumSize.X ? $"{Names[number]}: {name}" : Names[number];
-            }
         }
 
-        _lists[Culture].TooltipText = AboutCultures();
+        ExplainRaces();
+        _lists[Culture].TooltipText = CultureText.AboutPeoples(_content, Wish.Elements) is { Length: > 0 } peoples ? peoples : Names[Culture];
     }
+
+    /// <summary>A pack can have a name that is too long for the closed list, at least with large text. Its explanation has all of it.</summary>
+    private void ExplainRaces()
+    {
+        for (int number = FirstRace; number < Culture; number++)
+        {
+            OptionButton list = _lists[number];
+            string name = list.GetItemText(list.Selected);
+            list.TooltipText = WidthFor(list, name) > list.CustomMinimumSize.X ? $"{Names[number]}: {name}" : Names[number];
+        }
+    }
+
+    /// <summary>How much wider than usual a list has to be for the longest of these names.</summary>
+    private int MoreFor(int number, IEnumerable<string> names) => Math.Max(0, Mathf.CeilToInt(names.Max(name => WidthFor(_lists[number], name))) - Widths[number]);
 
     /// <summary>How wide a list has to be so that one can read all of an entry.</summary>
     private static float WidthFor(OptionButton list, string entry) =>
@@ -212,10 +226,9 @@ internal sealed partial class FactionTable : GridContainer
     private const int HeadingSize = 13;
 
     /// <summary>With less room than this in the whole window, the columns stand closer together.</summary>
-    private const int LeastWidth = 960;
+    internal const int LeastWidth = 960;
 
     private readonly List<(Label Name, FactionPicks Picks)> _rows = [];
-    private bool _isNarrow;
 
     public FactionTable()
     {
@@ -254,12 +267,13 @@ internal sealed partial class FactionTable : GridContainer
 
     private void Arrange()
     {
-        _isNarrow = IsInsideTree() ? GetViewportRect().Size.X < LeastWidth : _isNarrow;
-        AddThemeConstantOverride("h_separation", _isNarrow ? 4 : 8);
+        float width = IsInsideTree() ? GetViewportRect().Size.X : LeastWidth;
+        bool isNarrow = width < LeastWidth;
+        AddThemeConstantOverride("h_separation", isNarrow ? 4 : 8);
         foreach ((Label name, FactionPicks picks) in _rows)
         {
-            name.CustomMinimumSize = new Vector2(_isNarrow ? NarrowName : NameWidth, 0);
-            picks.Squeeze(_isNarrow);
+            name.CustomMinimumSize = new Vector2(isNarrow ? NarrowName : NameWidth, 0);
+            picks.Squeeze(isNarrow, Math.Max(0, width - LeastWidth));
         }
     }
 }

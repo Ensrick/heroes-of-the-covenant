@@ -1170,6 +1170,8 @@ internal static class Folders
 
     public static string Sounds { get; } = Path.Combine(FindRoot(), "content", "sounds");
 
+    public static string PackForTheSelfTest { get; } = Path.Combine(FindRoot(), "tests", "packs", "heath");
+
     public static string Pages { get; } = Path.Combine(FindRoot(), "docs");
 
     /// <summary>Games that older versions have written, exactly as they did.</summary>
