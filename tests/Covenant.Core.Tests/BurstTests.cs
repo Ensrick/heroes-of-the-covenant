@@ -44,6 +44,9 @@ public class BurstTests
         Ranged = Kettle.Ranged! with { IntervalMs = 1000, Shots = 1000 },
     };
 
+    /// <summary>Its pot is in the air for so long that much can happen meanwhile, and there is only one. It reaches far.</summary>
+    private static readonly UnitDef Lobber = Thrower with { Speed = 3000, Ranged = Thrower.Ranged! with { ProjectileSpeed = 1000, Shots = 1, Burst = Pot with { Radius = 2500 } } };
+
     /// <summary>They stand still, hardly ever strike, and last. The figures of a squad stand 900 milli-tiles apart.</summary>
     private static readonly UnitDef Crowd = BattleTests.Unit("crowd", 6, 1_000_000, 0, 10, 60_000) with { Speed = 0 };
     private static readonly UnitDef Wall = Crowd with { Id = "test:wall", Figures = 1 };
@@ -323,6 +326,36 @@ public class BurstTests
         Assert.Equal([-1, 0, 0], battle.Squads.Select(squad => squad.LastShooter));
     }
 
+    /// <summary>Somebody else kills the one whom it was meant for while it flies. It comes down where they lie, and only those around them are hit.</summary>
+    [Fact]
+    public void It_bursts_where_the_victim_has_fallen()
+    {
+        UnitDef archer = BattleTests.Unit("archer", 1, 1_000_000, 0, 10, 60_000) with { Ranged = new RangedDef(1000, 10_000, 15_000, 1, 20_000, FixedMath.Whole) };
+        Battle battle = new(
+            Rules, BattleTests.Open(), BattleTests.Setups([Lobber, archer]), BattleTests.Setups([Wall with { Speed = 2000, Health = 100 }, Wall with { Speed = 2000 }]), new Rng(1));
+        Send(battle, (0, At(15, 13)), (1, At(10, 13)), (2, At(20, 13)), (3, At(20, 14)));
+        Assert.Equal(2, ThrowAt(battle, 2).AtFigure);
+        Assert.True(battle.Give(new WeaponChoice(Battle.Attacker, 1, HandToHand: false)));
+        LeadByHandTests.Give(battle, 1, SquadOrder.AttackSquad(2));
+        Until<FigureDied>(battle, died => died.Figure == 2);
+        AssertBurst(battle, victim: 2, hit: [3]);
+    }
+
+    /// <summary>The one whom it was meant for leaves the field while it flies, or the one who has thrown it does.</summary>
+    [Theory]
+    [InlineData(2, 38)]
+    [InlineData(0, 6)]
+    public void It_bursts_when_somebody_has_left_meanwhile(int leaves, int victimAt)
+    {
+        UnitDef walker = Wall with { Speed = 2000 };
+        Battle battle = new(Rules, BattleTests.Open(), BattleTests.Setups([Lobber, walker]), BattleTests.Setups([walker, walker]), new Rng(1));
+        Send(battle, (0, At(victimAt - 5, 13)), (1, At(10, 24)), (2, At(victimAt, 13)), (3, At(victimAt, 14)));
+        ThrowAt(battle, 2);
+        LeadByHandTests.Give(battle, leaves, SquadOrder.Retreat);
+        Until<SquadEscaped>(battle, left => left.Squad == leaves);
+        AssertBurst(battle, victim: 2, hit: leaves == 2 ? [3] : [2, 3]);
+    }
+
     /// <summary>Somebody alone is closer, but the pots go where most of them stand, unless the player wants something else.</summary>
     [Fact]
     public void It_is_thrown_at_the_crowd_and_not_at_somebody_alone()
@@ -470,6 +503,47 @@ public class BurstTests
     }
 
     private static BattlePoint At(int x, int y) => new(x * BattlePoint.Tile, y * BattlePoint.Tile);
+
+    /// <summary>Whoever could throw or shoot keeps that for later, and nobody leaves their place afterwards.</summary>
+    private static void Send(Battle battle, params (int Squad, BattlePoint Place)[] places)
+    {
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.HasShotsLeft))
+        {
+            Assert.True(battle.Give(new WeaponChoice(squad.Side, squad.Index, HandToHand: true)));
+        }
+
+        LeadByHandTests.Send(battle, places);
+        foreach (BattleSquad squad in battle.Squads)
+        {
+            LeadByHandTests.Give(battle, squad.Index, SquadOrder.Hold);
+        }
+    }
+
+    /// <summary>The first squad throws once at somebody, and stays where it is.</summary>
+    private static ShotFired ThrowAt(Battle battle, int squad)
+    {
+        Assert.True(battle.Give(new WeaponChoice(Battle.Attacker, 0, HandToHand: false)));
+        LeadByHandTests.Give(battle, 0, SquadOrder.AttackSquad(squad));
+        ShotFired shot = Until<ShotFired>(battle, _ => true);
+        LeadByHandTests.Give(battle, 0, SquadOrder.Hold);
+        return shot;
+    }
+
+    /// <summary>The next one bursts where its victim is or was last, and exactly these are hit.</summary>
+    private static void AssertBurst(Battle battle, int victim, int[] hit)
+    {
+        BattlePoint at = default;
+        BattleEvent[] events = [];
+        while (!Array.Exists(events, one => one is ShotBurst))
+        {
+            Assert.False(battle.IsOver);
+            at = battle.Figures[victim].Position;
+            events = [.. battle.Step()];
+        }
+
+        Assert.Equal(new ShotBurst(0, at), Assert.Single(events.OfType<ShotBurst>()));
+        Assert.Equal(hit.Select(figure => (figure, figure == victim ? HitKind.Shot : HitKind.Burst)), events.OfType<FigureHit>().Select(one => (one.Figure, one.Kind)));
+    }
 
     /// <summary>Both sides begin five tiles from each other, in range and out of reach.</summary>
     private static Arena Close() => new(40, 26, gap: 5 * BattlePoint.Tile);

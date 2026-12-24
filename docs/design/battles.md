@@ -495,6 +495,8 @@ somebody who does, like an ogre of a marsh who throws a few pots of hot water an
   rock between them and the place protects them. They are thrown away from the place, and not from the thrower.
 - Whoever avoids the shot itself gets nothing of it, and those around them still do.
 - One that misses comes down 1.5 tiles beside the one whom it was meant for, on any side, and bursts there.
+- If the one whom it was meant for falls or leaves the field while it flies, it bursts where they were last. It bursts all
+  the same if whoever has thrown it is gone.
 - Nothing of it is left for anybody else after a kill, because it has hit those around already.
 - Whoever throws such shots throws them where most enemies stand together, and at somebody alone only if there is nobody
   else. Told to attack a squad, it throws only at that one, but still where most enemies stand. Of two crowds that are as
@@ -747,7 +749,8 @@ one of the player. Captains give this order too, in automatic battles and agains
   somebody is within 14 tiles, which is soon, so that their riders are not caught standing, and at once if the archers
   of the attacker shoot farther or do more damage in the same time. Shots that burst count for all whom they usually hit.
 - A large creature with a few shots does not run from slower enemies as archers do. It goes with those on foot, throws
-  what it has, and fights. Others go for it while it stands and throws, as for everybody who does not run away.
+  until somebody has reached it, and fights them. What it has left it throws once nobody is in reach any more. Others go
+  for it while it stands and throws, as for everybody who does not run away.
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
   a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
   it. It keeps its mana when nothing is worth it.

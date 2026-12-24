@@ -651,6 +651,6 @@ and maps carry their own format versions.
   of them.
 - Content packs can have somebody whose shots are of an element, so that only resistance helps against them, and shots
   that burst where they come down and hit everybody of the enemy around. Such shots go where most enemies stand
-  together. A large creature with a few of them throws them and then fights hand to hand. A pack can also have pictures
-  of what flies, which leaves the hand that throws it. Nobody in the open set does any of this. `covenant giants` takes
-  the folders of packs too, to measure them.
+  together. A large creature with a few of them throws until somebody has reached it, and then fights hand to hand. A
+  pack can also have pictures of what flies, which leaves the hand that throws it. Nobody in the open set does any of
+  this. `covenant giants` takes the folders of packs too, to measure them.
