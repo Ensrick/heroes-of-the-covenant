@@ -366,7 +366,21 @@ end. How sieges work, with walls to fight on.
 
 - Every hero has a [specialization](world.md#heroes) from the day they join, and learns more skills with every level.
 
-**Not built yet**: heroes of their own for every faction.
+- What a building needs can stand anywhere in the same town, not only in its own guild. There are three kinds of needs:
+  the building that it extends, a main building for which its whole district waits, and some steps of one of several
+  branches. A branch is a building with all that extend it, and each of them is a step. The table above only uses the
+  first kind so far.
+- A town knows everything that keeps a building from beginning, and an order that cannot be carried out is refused with
+  the reason: it stands or is under way, the place is too small for it, something else has to stand first, or nobody there
+  could use it. Too little gold is the last reason, because gold can be there in the next turn.
+- Where one of several buildings is enough, the way to it leads over the one that takes the fewest others, and then over
+  the cheapest.
+- A player can aim at one building, whatever still has to stand before it. The game remembers it, also in a save, until
+  the building stands or its place is lost. It costs nothing and changes nothing else, rivals do not know of it, and the
+  computer never does it.
+
+**Not built yet**: heroes of their own for every faction. A main building in every guild, buildings that need others from
+all over the town, and the goal of the player on the screen.
 
 **Open**: what else can be bought in the guilds of the thieves and the mages. How much training and heroes help, and up
 to what level.

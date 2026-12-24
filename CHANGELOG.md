@@ -523,3 +523,7 @@ and maps carry their own format versions.
 - Everything that is being built says how long it still takes: in the town, in its picture, and in the list on the map for
   all your places. The news say when it stands, and a click on them leads there. Another click on a building under way
   calls it off. In the same turn all of the gold comes back, and later half of it.
+- A pack can say more about what has to stand before a building: a main building for which its whole district waits, and
+  buildings of any branch in the same town, also one of several. The open set does not do so yet. An order that cannot be
+  carried out says what is missing.
+- The game can remember a building at which you aim, also in a save. No screen shows it yet.
