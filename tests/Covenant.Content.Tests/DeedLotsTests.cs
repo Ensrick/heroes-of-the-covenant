@@ -10,10 +10,13 @@ public sealed class DeedLotsTests
     private const string Village = "village";
     private static readonly GameContent Content = TestContent.WithoutSkills;
 
-    [Fact]
-    public void A_champion_alone_steals_what_is_in_reach()
+    /// <summary>Also where they could beat the guards alone, because they go back to the others instead.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void A_champion_alone_steals_what_is_in_reach(int level)
     {
-        Campaign campaign = Start([new SquadSpec("base:rogue")], "base:village");
+        Campaign campaign = Start([new SquadSpec("base:rogue", level)], "base:village", guards: level == 1 ? 4 : 1);
         Assert.Equal("base:steal", Assert.IsType<DoDeed>(Decide(campaign)).Ability);
     }
 

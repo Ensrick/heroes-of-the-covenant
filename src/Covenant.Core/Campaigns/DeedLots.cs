@@ -92,14 +92,17 @@ internal static class DeedLots
         }
 
         int made = FixedMath.ApplyBasisPoints(campaign.StealableAt(offer.Site), offer.Odds);
-        return IsAboutToFall(campaign, offer.Site, offer.Army.Owner) ? 2 * made : made / 2;
+        return IsAboutToFall(campaign, offer) ? 2 * made : made / 2;
     }
 
-    /// <summary>Whether an army of a player that is stronger than all who defend a place could be there within two turns.</summary>
-    private static bool IsAboutToFall(CampaignView campaign, Site site, int player)
+    /// <summary>
+    /// Whether an army of the same player that is stronger than all who defend the place could be there within two turns. Whoever is
+    /// alone goes back to the others instead of taking it.
+    /// </summary>
+    private static bool IsAboutToFall(CampaignView campaign, DeedOffer offer)
     {
-        int theirs = campaign.StrengthOf(campaign.DefendersAt(site.Position));
-        return campaign.State.Armies.Where(army => army.Owner == player && campaign.StrengthOf(army.Squads) > theirs)
-            .Any(army => campaign.TravelCosts(army).IsWithin(site.Position, 2 * campaign.FullMovement(army.Squads)));
+        int theirs = campaign.StrengthOf(campaign.DefendersAt(offer.Site.Position));
+        return campaign.State.Armies.Where(army => army.Owner == offer.Army.Owner && (army.Squads.Count > 1 || army.Squads[0].Id != offer.Squad.Id) && campaign.StrengthOf(army.Squads) > theirs)
+            .Any(army => campaign.TravelCosts(army).IsWithin(offer.Site.Position, 2 * campaign.FullMovement(army.Squads)));
     }
 }
