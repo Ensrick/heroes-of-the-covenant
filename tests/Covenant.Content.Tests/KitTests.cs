@@ -224,7 +224,7 @@ public sealed class KitTests : IDisposable
     private static BattleSquad InBattle(FactionDef faction, UnitDef unit)
     {
         List<SquadSetup> squad = Duels.Setups([unit], changesOf: some => [.. Content.ChangesOf(faction with { Races = Mixed }, some), .. Content.KitChangesOf(some, faction)]);
-        return new Battle(Content.Rules, ArenaFactory.Create(new Rng(1)), squad, Duels.Setups([Content.Units[Light]]), new Rng(1)).Squads[0];
+        return new Battle(Content.Rules, ArenaFactory.Create(new Rng(1), 1), squad, Duels.Setups([Content.Units[Light]]), new Rng(1)).Squads[0];
     }
 
     /// <summary>Heavy infantry of a faction attacks a camp where light infantry stands guard.</summary>

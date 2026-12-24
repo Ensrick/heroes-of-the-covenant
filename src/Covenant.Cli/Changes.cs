@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Covenant.Content;
@@ -8,7 +9,10 @@ namespace Covenant.Cli;
 /// <summary>Numbers that differ in one row of a report, written like "patience=20,rivalOdds=8000".</summary>
 internal static class Changes
 {
-    /// <param name="change">Numbers of <see cref="OpponentRules"/>, <see cref="PricingRules"/> or <see cref="SharingRules"/>, by the names that they have in rules.json.</param>
+    /// <param name="change">
+    /// Numbers of <see cref="OpponentRules"/>, <see cref="PricingRules"/> or <see cref="SharingRules"/>, by the names that they have in
+    /// rules.json. And "slots", how many squads fight at once at every place. With 99 a computer decides as if everybody always did.
+    /// </param>
     public static GameContent Apply(GameContent content, string change)
     {
         JsonObject opponent = ToJson(content.Rules.Opponent);
@@ -17,6 +21,13 @@ internal static class Changes
         JsonObject[] all = [opponent, pricing, sharing];
         foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
         {
+            if (pair[0] == "slots")
+            {
+                int slots = int.Parse(pair[1]);
+                content = content with { Places = content.Places.ToFrozenDictionary(place => place.Key, place => place.Value with { Slots = slots }) };
+                continue;
+            }
+
             JsonObject numbers = Array.Find(all, numbers => numbers.ContainsKey(pair[0]))
                 ?? throw new ContentException([$"There is no number \"{pair[0]}\", only {string.Join(", ", all.SelectMany(numbers => numbers).Select(number => number.Key))}."]);
             numbers[pair[0]] = int.Parse(pair[1]);

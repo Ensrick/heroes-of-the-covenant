@@ -109,7 +109,10 @@ public class ArmyTests
 
         campaign.Execute(new ArrangeArmy(army.Id, squads[2].Id, 1));
         campaign.Execute(new MoveArmy(army.Id, campaign.State.Sites[0].Position));
-        int[] attackers = [.. campaign.CreatePendingBattle().Squads.Where(squad => squad.Side == Battle.Attacker).Select(squad => squad.SquadId)];
+
+        // Only four of them have room in the lair at once. The others wait, in the same order.
+        Battle battle = campaign.CreatePendingBattle();
+        int[] attackers = [.. battle.Squads.Where(squad => squad.Side == Battle.Attacker).Select(squad => squad.SquadId), .. battle.Waiting(Battle.Attacker).Select(squad => squad.SquadId)];
         Assert.Equal([.. army.Squads.Select(squad => squad.Id)], attackers);
         Assert.True(campaign.Execute(new FightAutomatically()).IsDone);
         Assert.Equal(0, campaign.State.Sites[0].Owner);
