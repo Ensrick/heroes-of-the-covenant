@@ -47,6 +47,11 @@ internal sealed partial class SmokeTest
         File.WriteAllText(Path.Combine(folder, "marsh", "races.json"), RacesOfTheMarsh);
         GameSession.ContentFolder = folder;
         GameContent content = GameSession.LoadContent();
+        if (size.Length == 0)
+        {
+            await ChooseWhoStartsOnAMap();
+        }
+
         await Press(Key.Escape);
         await Choose("New game");
         await Choose("Random world");
@@ -61,7 +66,7 @@ internal sealed partial class SmokeTest
         CheckRaces(row: 0, ["Dwarf", "Mudling", "Reedling"], ["Reedling", "Mudling", "Dwarf"]);
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Reed, Mud and Dwarven troops", StringComparison.Ordinal)), "the window speaks of those who will play");
-        await Photograph($"{size}race-in-place-of-another");
+        await OpenTheRaces($"{size}race-in-place-of-another");
 
         // Both elements together are the exception, and whoever is chosen already stays.
         Set(row: 0, "Water", "Life");
@@ -75,7 +80,7 @@ internal sealed partial class SmokeTest
         Set(row: 0, "Life", "Water", "Reedling", "Elf", "Human");
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Reedling", "Elf", "Human"]);
         await NextFrames();
-        await Photograph($"{size}races-beside-each-other");
+        await OpenTheRaces($"{size}races-beside-each-other");
         CheckRoom();
         Set(row: 0, "Life", "Fire");
         CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Elf", "Elf", "Human"]);
@@ -107,7 +112,7 @@ internal sealed partial class SmokeTest
             window.Size = LeastScreen;
             Set(row: 0, "Water", "Life");
             await NextFrames();
-            await Photograph("small-races-beside-each-other");
+            await OpenTheRaces("small-races-beside-each-other");
             CheckRoom();
             window.Size = usual;
             await NextFrames();
@@ -136,19 +141,55 @@ internal sealed partial class SmokeTest
             Rect2 panel = main.Dialog.Panel.GetGlobalRect();
             Check(Lists.All(list => list.GetGlobalRect() is var box && box.Position.X >= panel.Position.X && box.End.X <= panel.End.X), "the window has room for the lists of five races beside each other");
         }
+    }
 
-        void CheckRaces(int row, string[] there, string[] chosen)
+    /// <summary>The form in the editor has the same lists.</summary>
+    private async Task ChooseWhoStartsOnAMap()
+    {
+        await Press(Key.Escape);
+        await Choose("New game");
+        await Choose("Your own maps");
+        await Choose("New map");
+        await Choose("Open grass, 64 by 64");
+        await Choose("Another faction");
+        Set(row: 0, "Fire", "Fire", "Elf", "Human", "Dwarf");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Elf", "Human", "Dwarf"]);
+        Set(row: 0, "Water");
+        CheckRaces(row: 0, ["Dwarf", "Mudling", "Reedling"], ["Reedling", "Mudling", "Dwarf"]);
+        await OpenTheRaces("editor-race-in-place-of-another");
+        Set(row: 0, "Water", "Life");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human", "Mudling", "Reedling"], ["Reedling", "Mudling", "Dwarf"]);
+        await Choose("Cancel");
+        await Press(Key.Escape);
+        await Choose("Leave the editor");
+    }
+
+    /// <summary>Takes a picture of the first list of races while it is open. It has to fit the screen with everybody in it.</summary>
+    private async Task OpenTheRaces(string picture)
+    {
+        OptionButton list = ListsOf(row: 0).ElementAt(2);
+        await ScrollTo(list);
+        list.ShowPopup();
+        await Photograph(picture);
+        PopupMenu open = list.GetPopup();
+        Check(open.Visible && open.ItemCount == list.ItemCount, "the list opens");
+        Check(main.GetViewport().GetVisibleRect().Encloses(new Rect2(open.Position, open.Size)), $"all of the open list fits the screen, not {open.Position} and {open.Size}");
+        open.Hide();
+        await NextFrames();
+    }
+
+    /// <summary>All three lists of a faction have the same entries.</summary>
+    private void CheckRaces(int row, string[] there, string[] chosen)
+    {
+        foreach (OptionButton list in ListsOf(row).Skip(2).Take(FactionDef.RacePicks))
         {
-            foreach (OptionButton list in ListsOf(row).Skip(2).Take(FactionDef.RacePicks))
-            {
-                string[] entries = [.. Enumerable.Range(0, list.ItemCount).Select(list.GetItemText)];
-                Check(entries.SequenceEqual(there), $"the list has {string.Join(", ", there)}, not {string.Join(", ", entries)}");
-                Check(!Enumerable.Range(0, list.ItemCount).Any(list.IsItemDisabled), "and everybody in it can be chosen");
-            }
-
-            string[] now = Chosen(row)[2..(2 + FactionDef.RacePicks)];
-            Check(now.SequenceEqual(chosen), $"{string.Join(", ", chosen)} are chosen, not {string.Join(", ", now)}");
+            string[] entries = [.. Enumerable.Range(0, list.ItemCount).Select(list.GetItemText)];
+            Check(entries.SequenceEqual(there), $"the list has {string.Join(", ", there)}, not {string.Join(", ", entries)}");
+            Check(!Enumerable.Range(0, list.ItemCount).Any(list.IsItemDisabled), "and everybody in it can be chosen");
         }
+
+        string[] now = Chosen(row)[2..(2 + FactionDef.RacePicks)];
+        Check(now.SequenceEqual(chosen), $"{string.Join(", ", chosen)} are chosen, not {string.Join(", ", now)}");
     }
 
     /// <summary>A new folder with the open set, to which a test can add packs.</summary>
