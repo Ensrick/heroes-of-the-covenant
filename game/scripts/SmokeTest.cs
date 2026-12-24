@@ -2889,7 +2889,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             ?? throw new InvalidOperationException($"nobody of the squad {squad.Unit.Name} can be seen, and no banner");
 
     /// <summary>A point on each figure of a squad that is seen.</summary>
-    private static IEnumerable<Vector2> SpotsOn(BattleView view, BattleSquad squad) => squad.Figures.Where(figure => figure.IsAlive).Select(view.SpotOn).OfType<Vector2>();
+    private static IEnumerable<Vector2> SpotsOn(BattleView view, BattleSquad squad) => squad.Figures.Where(figure => figure.IsAlive).Select(figure => view.SpotOn(figure)).OfType<Vector2>();
 
     /// <summary>A click on the ground of the battlefield, as far from everyone as it can be.</summary>
     private async Task SelectNobody(BattleView view)
