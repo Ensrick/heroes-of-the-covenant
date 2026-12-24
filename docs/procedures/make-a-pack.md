@@ -77,6 +77,8 @@ A name can have letters of any language:
 - Lists of names stand in the order of the plain letters. Öremarsh comes where Oremarsh would, and Æblefen where
   Aeblefen would. This holds for the letters of Latin-1 and Latin Extended-A, like ł, ő or ū. Every other letter comes
   after Z.
+- The lists before a game are as wide as the longest name of a race or a culture needs. With large text there is only
+  room for about nine letters, and a longer name ends in dots until the list opens.
 - The two typefaces of the game do not have every letter there is. The self-test names each one in your pack that would
   show as an empty box.
 

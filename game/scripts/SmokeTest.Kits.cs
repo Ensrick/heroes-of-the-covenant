@@ -13,7 +13,7 @@ internal sealed partial class SmokeTest
 
     private static readonly WeaponShape[] ForShots = [WeaponShape.Bow, WeaponShape.Crossbow, WeaponShape.Javelin, WeaponShape.ThrowingAxe];
 
-    /// <summary>Whoever puts a faction together can read every choice in its list.</summary>
+    /// <summary>Whoever puts a faction together can read every choice in its list. Only with large text a pack can have names of races that are too long for that.</summary>
     /// <param name="except">What the list is called that has no room for its longest names.</param>
     private void CheckChoices(string except)
     {
@@ -23,7 +23,10 @@ internal sealed partial class SmokeTest
         {
             Font font = list.GetThemeFont("font");
             float used = list.GetThemeStylebox("normal").GetMinimumSize().X + list.GetThemeIcon("arrow").GetWidth() + list.GetThemeConstant("h_separation");
-            float needed = Enumerable.Range(0, list.ItemCount).Max(entry => font.GetStringSize(list.GetItemText(entry), fontSize: list.GetThemeFontSize("font_size")).X);
+            float most = main.GetViewport().GetVisibleRect().Size.X < FactionTable.LeastWidth && FactionPicks.Names[number % count].EndsWith(" race", StringComparison.Ordinal)
+                ? FactionPicks.WidestRaceWithLargeText - used : float.PositiveInfinity;
+            float needed = Enumerable.Range(0, list.ItemCount).Select(entry => font.GetStringSize(list.GetItemText(entry), fontSize: list.GetThemeFontSize("font_size")).X)
+                .Where(name => name <= most).DefaultIfEmpty().Max();
             Check(needed <= list.Size.X - used, $"all of \"{FactionPicks.Names[number % count]}\" can be read, which needs {needed} of {list.Size.X - used} points");
         }
     }
