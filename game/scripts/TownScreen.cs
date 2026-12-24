@@ -51,6 +51,7 @@ public partial class TownScreen : Control
     private readonly Label _name = Widgets.Heading(28);
     private readonly Label _about = LongLabel();
     private readonly VBoxContainer _underWay = new();
+    private readonly List<(Button Line, string Name, int Turns)> _works = [];
     private readonly Label _districtName = new();
     private readonly VBoxContainer _offers = new();
 
@@ -407,6 +408,7 @@ public partial class TownScreen : Control
     private void ShowUnderWay(Site town)
     {
         Clear(_underWay);
+        _works.Clear();
         Construction[] works = [.. ConstructionText.InOrder(town)];
         int shown = works.Length <= MostUnderWay ? works.Length : MostUnderWay - 1;
         IReadOnlyList<BuildingDef> possible = Session.View.BuildingsFor(town);
@@ -414,7 +416,7 @@ public partial class TownScreen : Control
         {
             // Whoever has taken the town may have no use for it. Then it has no place in the picture.
             BuildingDef? building = possible.FirstOrDefault(other => other.Id == work.Building);
-            AddLine(NameWithTime(work), building is null ? "A click asks whether to call it off." : "A click shows where.", () =>
+            Button line = AddLine(NameWithTime(work), building is null ? "A click asks whether to call it off." : "A click shows where.", () =>
             {
                 if (building is null)
                 {
@@ -425,6 +427,7 @@ public partial class TownScreen : Control
                     PointAt(building);
                 }
             });
+            _works.Add((line, ConstructionText.NameOf(Session.View, town, work), Session.View.TurnsLeft(work)));
         }
 
         if (shown < works.Length)
@@ -439,14 +442,14 @@ public partial class TownScreen : Control
             });
         }
 
-        // Short, like in the list at the left. The largest text has just enough room for the longest names of the game.
         string NameWithTime(Construction work) => $"{ConstructionText.NameOf(Session.View, town, work)} in {ConstructionText.Turns(Session.View.TurnsLeft(work))}";
 
-        void AddLine(string text, string hint, Action press)
+        Button AddLine(string text, string hint, Action press)
         {
             Button line = Widgets.LowButton(text, press);
             (line.TooltipText, line.Alignment, line.ClipText) = ($"{text}\n{hint}", HorizontalAlignment.Left, true);
             _underWay.AddChild(line);
+            return line;
         }
     }
 
@@ -649,6 +652,17 @@ public partial class TownScreen : Control
     }
 
     /// <summary>
+    /// What a line of the list says about something that is being built. Like in the list at the left, the word "turns" is left out where
+    /// it does not fit beside a long name.
+    /// </summary>
+    internal string LineFor(Button line, string name, int turns)
+    {
+        string text = $"{name} in {ConstructionText.Turns(turns)}";
+        float room = _side.Size.X - _side.GetThemeStylebox("panel").GetMinimumSize().X - line.GetThemeStylebox("normal").GetMinimumSize().X;
+        return line.GetThemeFont("font").GetStringSize(text, fontSize: line.GetThemeFontSize("font_size")).X <= room ? text : $"{name} in {turns}";
+    }
+
+    /// <summary>
     /// Gives everything its place. The strip gets about a third of the height, which is enough for three rows of recruits on a
     /// usual screen, and the picture gets the rest. On a low screen each of them gets the whole room in turn.
     /// </summary>
@@ -658,6 +672,7 @@ public partial class TownScreen : Control
         bool isLow = _room.Y < LowScreen;
         float side = MathF.Round(Mathf.Clamp(_room.X * ShareOfSide, LeastSide, MostSide));
         (_side.Position, _side.Size) = (new Vector2(_room.X - side, 0), new Vector2(side, _room.Y));
+        _works.ForEach(work => work.Line.Text = LineFor(work.Line, work.Name, work.Turns));
         _ground.Size = new Vector2(_room.X - side, _room.Y);
         _tabs[TownPart.Picture].Visible = isLow;
         _picture.Visible = !isLow || _showsPicture;

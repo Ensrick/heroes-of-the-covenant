@@ -377,7 +377,8 @@ internal sealed partial class TownPicture : Control
 
     /// <summary>
     /// Beside the plot that the player has clicked on, where it hides no name and as little as possible of what stands around.
-    /// The explanation of the plot opens below the mouse and to its right, so these sides come last.
+    /// The explanation of the plot opens below the mouse and to its right, so these sides come last. With large text there can be no
+    /// room at all beside it. Then the plate goes as close as it can.
     /// </summary>
     private void ShowPlate()
     {
@@ -409,7 +410,7 @@ internal sealed partial class TownPicture : Control
 
         // The names of the lots behind can stand so close above a plot that there is only room above them.
         float higher = _names[asked.Lot].Size.Y + Gap;
-        _plate.Position = Enumerable.Range(-Steps, (2 * Steps) + 1)
+        (Vector2 At, float Last)[] beside = [.. Enumerable.Range(-Steps, (2 * Steps) + 1)
             .SelectMany(step => ((Vector2 At, float Last)[])
             [
                 (new Vector2(middle.X + (step * slide.X), plot.Position.Y - size.Y - Gap), MathF.Abs(step) * 0.01f),
@@ -418,12 +419,28 @@ internal sealed partial class TownPicture : Control
                 (new Vector2(plot.End.X + Gap, middle.Y + (step * slide.Y)), 0.25f + (MathF.Abs(step) * 0.01f)),
                 (new Vector2(middle.X + (step * slide.X), plot.End.Y + Gap), 0.5f + (MathF.Abs(step) * 0.01f)),
             ])
-            .Select(place => (At: place.At.Clamp(edge, (Size - size - edge).Max(edge)).Round(), place.Last))
-            .MinBy(place => Hidden(new Rect2(place.At, size)) + (place.Last * size.X * size.Y)).At;
+            .Select(place => (place.At.Clamp(edge, (Size - size - edge).Max(edge)).Round(), place.Last))];
+        Vector2 best = BestOf(beside);
+        if (Lost(best) > 0)
+        {
+            Vector2 free = (Size - size - (2 * edge)).Max(Vector2.Zero);
+            best = BestOf([.. beside, .. Enumerable.Range(0, (Steps + 1) * (Steps + 1))
+                .Select(number => (edge + (free * new Vector2(number % (Steps + 1), number / (Steps + 1)) / Steps)).Round())
+                .Select(at => (at, 0.3f + (at.DistanceTo(middle) / Size.Length())))]);
+        }
+
+        _plate.Position = best;
+
+        Vector2 BestOf((Vector2 At, float Last)[] places) => places.MinBy(place => (100 * Lost(place.At)) + Hidden(place.At) + (place.Last * size.X * size.Y)).At;
 
         // Names are small, but a district without its name is lost, and so is a plot that nobody can see.
-        float Hidden(Rect2 plate) => (40 * (plate.Intersection(plot).Area + _names.Concat<Control>(_notes.Select(note => note.Sign)).Sum(label => plate.Intersection(label.GetRect()).Area)))
-            + _painter.Buildings.Sum(building => plate.Intersection(building.Place).Area);
+        float Lost(Vector2 at)
+        {
+            Rect2 plate = new(at, size);
+            return plate.Intersection(plot).Area + _names.Concat<Control>(_notes.Select(note => note.Sign)).Sum(label => plate.Intersection(label.GetRect()).Area);
+        }
+
+        float Hidden(Vector2 at) => _painter.Buildings.Sum(building => new Rect2(at, size).Intersection(building.Place).Area);
     }
 
     /// <summary>What stands on a lot can reach over the one behind it.</summary>

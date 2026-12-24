@@ -140,13 +140,16 @@ internal sealed partial class SmokeTest
             $"the town lists {all.Length} buildings under way: {string.Join(" | ", town.UnderWay.Select(line => line.Text))}");
         CheckNotesOf(town.Picture, all.Length);
 
-        // The time stands at the end of a line, so it is the first thing that would be cut off.
+        // The time stands at the end of a line, so it is the first thing that would be cut off. The explanation always has all of it.
         Button first = town.UnderWay[0];
         float room = first.Size.X - first.GetThemeStylebox("normal").GetMinimumSize().X;
-        foreach (string text in session.Content.Buildings.Values.Select(building => $"{building.Name} in {ConstructionText.Turns(building.Turns)}"))
+        foreach (BuildingDef building in session.Content.Buildings.Values)
         {
-            Check(WidthOf(first, text) <= room, $"\"{text}\" is not cut off in the list of what is under way");
+            string text = town.LineFor(first, building.Name, building.Turns);
+            Check(WidthOf(first, text) <= room && text.StartsWith($"{building.Name} in {building.Turns}", StringComparison.Ordinal), $"\"{text}\" is not cut off in the list of what is under way");
         }
+
+        Check(town.UnderWay.SkipLast(1).All(line => line.TooltipText.Split('\n')[0].StartsWith(line.Text, StringComparison.Ordinal)), "and the explanation of a line begins with the same words");
 
         await Photograph($"{pictures}town-all-under-way");
         await Press(Key.Escape);

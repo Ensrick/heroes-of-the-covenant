@@ -257,7 +257,7 @@ public partial class Main
 
     private static bool IsWorkshop(BuildingDef building) => building.Crafts is not null;
 
-    /// <summary>The first workshop for whoever has none: the one that helps their largest army the most, with everything that it still needs.</summary>
+    /// <summary>The first workshop for whoever has none: the one that helps their largest army the most for what it costs, with everything that it still needs.</summary>
     private BuildingDef? BestWorkshopFor(Site town)
     {
         PlayerView view = _session.View;
@@ -265,7 +265,7 @@ public partial class Main
 
         // Whatever is under way for one of them comes first, because the view plans nothing for that a second time.
         return view.BuildingsFor(town).FirstOrDefault(building => IsWorkshop(building) && view.Content.NeededFor(building, town.Buildings).Any(step => IsUnderWay(town, step)))
-            ?? (view.WorkshopPlansFor(town, squads) is [{ } plan, ..] ? plan.Building : null)
+            ?? view.WorkshopPlansFor(town, squads).MaxBy(plan => plan.Value * 1000 / Math.Max(1, plan.Cost))?.Building
             ?? view.BuildingsFor(town).Where(IsWorkshop).MinBy(building => (building.Tier, building.Price));
     }
 

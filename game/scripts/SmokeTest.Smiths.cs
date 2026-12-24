@@ -29,8 +29,8 @@ internal sealed partial class SmokeTest
         const string ToBuild = "Better weapons and armour";
         const string Hall = "Warriors' guildhall II";
 
-        // Without a workshop there is no button for it, and the list knows what to build. The army has heavy infantry, so it wants
-        // better weapons for them, and before that a larger hall.
+        // Without a workshop there is no button for it, and the list knows what to build. Most of the army fights hand to hand, so
+        // better weapons help it the most, and they need a larger hall first.
         Arrange(session, () => (player.Gold, army.Position) = (5000, StepsFrom(session.Truth, capital.Position).First()));
         await LookAt(capital);
         Check(!ButtonsNamed("Equip").Any() && !SmithRows().Any() && main.TurnList.Rows[^1].Text == ToBuild && main.TurnList.Rows[^1].Detail == $"Build: {Hall}",
