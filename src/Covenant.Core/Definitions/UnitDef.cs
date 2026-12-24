@@ -186,8 +186,15 @@ public sealed record UnitDef(
     {
         UnitDef same = this with
         {
-            Id = other.Id, Name = other.Name, Type = other.Type, Form = other.Form, People = other.People, Look = other.Look, Learning = other.Learning,
-            Resistance = other.Resistance, Gift = other.Gift,
+            Id = other.Id,
+            Name = other.Name,
+            Type = other.Type,
+            Form = other.Form,
+            People = other.People,
+            Look = other.Look,
+            Learning = other.Learning,
+            Resistance = other.Resistance,
+            Gift = other.Gift,
         };
         return same == other && (Gift ?? GiftDef.None) == (other.Gift ?? GiftDef.None)
             && (Resistance?.Keys ?? []).Union(other.Resistance?.Keys ?? []).All(element => ResistanceTo(element) == other.ResistanceTo(element));
