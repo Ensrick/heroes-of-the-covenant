@@ -155,7 +155,7 @@ public static partial class ContentLoader
         };
 
         // A ready-made faction is a choice like one that somebody remembers, and can come from a pack that is older than this.
-        content = content with { Factions = content.Factions.Values.Select(content.PeopleNow).ToFrozenDictionary(faction => faction.Id) };
+        content = content with { Factions = content.Factions.Values.Select(content.ChoiceNow).ToFrozenDictionary(faction => faction.Id) };
         problems.AddRange(ContentChecks.Run(content));
         return problems.Count == 0 ? content : throw new ContentException(problems);
     }

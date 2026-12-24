@@ -103,13 +103,14 @@ public sealed record MapFile(
 
     /// <summary>
     /// The same map with everybody of the race that they belong to now, see <see cref="GameContent.JoinedRaces"/>. A map does not say whose
-    /// people live at a place, so its guards are the usual ones. It can be unfinished or broken, because nobody has checked it yet.
+    /// people live at a place, so its guards are the usual ones. Where nobody can begin with the new race, whoever has its place does. The map
+    /// can be unfinished or broken, because nobody has checked it yet.
     /// </summary>
     /// <returns>The very same map if nobody on it has joined anybody.</returns>
     public MapFile JoinRaces(GameContent content)
     {
         FactionDef[] people = [.. Starts.Select(start => start.Faction)];
-        MapStart[] starts = [.. Starts.Select(start => start with { Faction = content.PeopleNow(start.Faction), Squads = content.SquadsNow(start.Squads, [start.Faction, .. people])! })];
+        MapStart[] starts = [.. Starts.Select(start => start with { Faction = content.ChoiceNow(start.Faction), Squads = content.SquadsNow(start.Squads, [start.Faction, .. people])! })];
         MapSite[] sites = [.. Sites.Select(site => site with { Guards = content.SquadsNow(site.Guards, [])! })];
         MapEvent[] events = [.. Events.Select(planned => content.EventNow(planned, people))];
         return starts.SequenceEqual(Starts) && sites.SequenceEqual(Sites) && events.SequenceEqual(Events) ? this : this with { Starts = starts, Sites = sites, Events = events };

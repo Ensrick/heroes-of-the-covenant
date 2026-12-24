@@ -162,6 +162,10 @@ public sealed class JoinedRaceTests : IDisposable
         Assert.Equal((IEnumerable<SquadSpec>)[new SquadSpec($"{Shore}-light-infantry")], then.Creatures!);
         Assert.All(Everybody(state), one => Assert.InRange(one.Squad.FigureHealth.Count, 1, content.Units[one.Squad.Unit].Figures));
 
+        // A story keeps its words, but nobody has an old id any more.
+        ChronicleEntry story = Assert.Single(state.Players[0].Chronicle.Entries, entry => entry.Kind == ChronicleKind.CaptiveFreed);
+        Assert.Equal(("Reed Archer", $"{Shore}-archer"), (Assert.Single(story.Units!), Assert.Single(story.Ids!)));
+
         static string Told(Squad squad, string unit) =>
             $"{squad.Id} {unit}, level {squad.Level}, {squad.Experience}, {squad.Movement}, {squad.Mana}, {squad.Faith}, {squad.Kit}";
     }
@@ -235,6 +239,77 @@ public sealed class JoinedRaceTests : IDisposable
         Assert.Equal($"{Shore}-light-infantry{form}", state.Armies.Single(army => army.Position == town.Position).Squads[0].Unit);
         Assert.DoesNotContain(state.Sites[1].Guards, guard => guard.Unit.StartsWith(Shore, StringComparison.Ordinal) != guard.Unit.EndsWith("-bell", StringComparison.Ordinal));
         Assert.Equal(leading == Bell ? $"{Shore}-heavy-infantry" : "base:heavy-infantry", state.Armies[0].Squads[2].Unit);
+    }
+
+    /// <summary>
+    /// Those who defend their homes follow like guards: in a capital, in a town of nobody, and in one with another faith than its ruler. They
+    /// are who should stand there today, so nobody else stands up beside them. In a game from before anybody did that, the people of today do.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Those_who_defend_their_homes_follow(bool isFromBefore)
+    {
+        MapFile map = World(Bells, Reeds);
+        Campaign campaign = map.StartCampaign(Before(), 1, humanStart: 0);
+        Site captured = campaign.State.Sites[1];
+        captured.Owner = 0;
+        captured.Home.Clear();
+        captured.HomeBack = null;
+        campaign.CallUpHomes();
+        Site[] homes = [.. campaign.State.Sites.Where(site => site.Home.Count > 0)];
+        Assert.Equal(["home-0", "home-1", "town"], homes.Select(site => site.Id));
+        Assert.Equal((Player.Nobody, 0), (homes[2].Owner, homes[1].Owner));
+        Assert.All(homes, site => Assert.All(site.Home, squad => Assert.StartsWith(site.People!.LeadingRace, squad.Unit, StringComparison.Ordinal)));
+        Assert.All(captured.Home, squad => Assert.Equal(LifeWater, squad.Faith));
+        string[] old = [.. homes.SelectMany(site => site.Home, (site, squad) => $"{site.Id} {(isFromBefore ? "new" : squad.Id)} {Now(squad.Unit, serves: true)} {squad.Level} {squad.Faith}")];
+        if (isFromBefore)
+        {
+            campaign.State.Sites.ForEach(site =>
+            {
+                site.Home.Clear();
+                site.HomeBack = null;
+            });
+        }
+
+        Campaign loaded = Load(map, campaign, After());
+        homes = [.. loaded.State.Sites.Where(site => site.Home.Count > 0)];
+        Assert.Equal(old, homes.SelectMany(site => site.Home, (site, squad) => $"{site.Id} {(isFromBefore ? "new" : squad.Id)} {squad.Unit} {squad.Level} {squad.Faith}"));
+        Assert.All(homes, site => Assert.Equal(loaded.HomeOf(site), site.Home.Select(squad => squad.Unit)));
+        Assert.All(homes, site => Assert.Empty(loaded.MissingAt(site)));
+        Assert.All(homes.SelectMany(site => site.Home), squad => Assert.InRange(squad.FigureHealth.Count, 1, loaded.Content.Units[squad.Unit].Figures));
+    }
+
+    /// <summary>
+    /// People of the old race can live where nobody can pick the new one. A game that runs goes on with it all the same, also if the culture
+    /// never had it. Whoever begins a new one there gets the race that has its place, on a map, from a ready-made faction and by their choice.
+    /// </summary>
+    [Fact]
+    public void Where_nobody_can_pick_the_new_race_only_a_game_that_runs_has_it()
+    {
+        FactionDef celts = Reeds with { Culture = "base:celtic", Races = [Reed, Dwarf, Mud] };
+        MapFile map = World(Bells, celts);
+        Assert.Empty(map.Check(Before()));
+        Campaign loaded = Load(map, map.StartCampaign(Before(), 1, humanStart: 0), After());
+        Assert.Equal((IEnumerable<string>)[Shore, Dwarf, Stilt], loaded.State.Players[1].Faction.Races);
+        PlayUntil(loaded, turn: 4);
+        Assert.Equal(4, loaded.State.Turn);
+
+        GameContent content = After(factions: $$"""
+            { "id": "marsh:celts", "name": "Celts", "color": "406080", "faith": "{{LifeWater}}", "culture": "base:celtic", "races": ["{{Reed}}", "base:human", "{{Mud}}"] }
+            """);
+        Assert.Equal((IEnumerable<string>)["base:elf", Human, Dwarf], content.Factions["marsh:celts"].Races);
+        string file = map.Write(Path.Combine(_folder, "celts.map.json"));
+        Assert.Equal((IEnumerable<string>)["base:elf", Dwarf, Dwarf], MapFile.Load(file, content).Starts[1].Faction.Races);
+        Assert.Equal((IEnumerable<string>)["base:elf", Dwarf, Dwarf], FactionWish.Recall(content, FactionWish.For(Base, celts).ToString()).Races);
+
+        // The Fenfolk are a race of their own, which only one culture has.
+        const string Fen = "marsh:fenfolk";
+        string joined = MarshPack.Joined.Replace($"\"name\": \"Reedling\", \"joined\": \"{Shore}\"", $"\"name\": \"Reedling\", \"joined\": \"{Fen}\"", StringComparison.Ordinal);
+        content = MarshPack.Load(
+            Folder("fens"), $$"""{{MarshPack.Shorelings}}, {{MarshPack.Stilters}}, {{joined}}, { "id": "{{Fen}}", "like": "{{Shore}}", "name": "Fenling" }""",
+            cultures: $$"""{{MarshPack.Cultures}}, { "id": "marsh:fen", "name": "Fen", "races": ["base:human", "{{Fen}}"] }""");
+        Assert.Equal((IEnumerable<string>)[Fen, Dwarf, Stilt], Load(map, map.StartCampaign(Before(), 1, humanStart: 0), content).State.Players[1].Faction.Races);
     }
 
     /// <summary>
@@ -415,7 +490,7 @@ public sealed class JoinedRaceTests : IDisposable
     private static IEnumerable<(Squad Squad, bool Serves)> Everybody(CampaignState state) =>
     [
         .. state.Armies.Concat(state.Players.SelectMany(player => player.Knowledge.Armies)).SelectMany(army => army.Squads, (army, squad) => (squad, army.Owner != Player.Nobody)),
-        .. state.Sites.Concat(state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)).SelectMany(site => site.Guards, (site, squad) => (squad, site.Owner != Player.Nobody)),
+        .. state.Sites.Concat(state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)).SelectMany(site => site.Defenders(), (site, squad) => (squad, site.Owner != Player.Nobody)),
         .. state.Travellers.SelectMany(traveller => traveller.Squads).Select(squad => (squad, false)),
     ];
 
@@ -461,8 +536,9 @@ public sealed class JoinedRaceTests : IDisposable
         Knowledge known = state.Players[0].Knowledge;
         known.Sites.Clear();
         known.Armies.Clear();
-        known.Sites.Add(new SeenSite(1, new Site { Id = away.Id, Place = away.Place, Name = away.Name, Position = away.Position, Owner = 1, People = away.People, Guards = [New("skirmisher", Reed)] }));
+        known.Sites.Add(new SeenSite(1, new Site { Id = away.Id, Place = away.Place, Name = away.Name, Position = away.Position, Owner = 1, People = away.People, Guards = [New("skirmisher", Reed)], Home = [New("archer", Reed)] }));
         known.Armies.Add(new Army { Id = state.Armies[1].Id, Owner = 1, Position = state.Armies[1].Position, Squads = [New("light-infantry", Mud)] });
+        state.Players[0].Chronicle.Entries.Add(new ChronicleEntry(1, ChronicleKind.CaptiveFreed, [new ChroniclePlace(state.Sites[4].Position, "Lair")], Units: ["Reed Archer"], Ids: [$"{Reed}-archer"]));
         return (map, campaign);
 
         Squad New(string type, string race, int level = 1, string? faith = null) => Squad.Fresh(content, state.TakeId(), $"{race}-{type}", level, faith);

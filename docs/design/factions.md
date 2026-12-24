@@ -205,13 +205,14 @@ their place under every faith with Water but one:
 
   Nobody can pick the old races any more, and nobody meets them. Saved games, maps and the choice that the game remembers
   go on with the new race. Every pick stays in its place, so whoever led still leads, and two picks that have become the
-  same race count as two of it.
+  same race count as two of it. A game that runs has the new race also where nobody else could pick it. In a new one
+  whoever has its place comes instead: Reedlings of the Celtic culture become Elves.
 - When a saved game has squads of an old race, each of them becomes the same type of the new one, in the form for the
-  faith and the culture of its people. For guards that is the people of their town. Those who serve nobody get the usual
-  version. Level, experience and equipment stay. The health of the whole squad stays, too, as far as the new one has room
-  for it: two unhurt giants become six unhurt soldiers, and nobody is healed for nothing. Only recruits of a captured
-  town that has the faith of its new ruler get the form of that ruler, because nothing in a save tells where they came
-  from.
+  faith and the culture of its people. For guards, and for those who defend their homes, that is the people of their
+  town. Those who serve nobody get the usual version. Level, experience and equipment stay. The health of the whole
+  squad stays, too, as far as the new one has room for it: two unhurt giants become six unhurt soldiers, and nobody is
+  healed for nothing. Only recruits of a captured town that has the faith of its new ruler get the form of that ruler,
+  because nothing in a save tells where they came from.
 - Before a game the text about a faction names the forms, the distance, the natural armour, the resistance and the
   elements of its races, and how much experience they keep, like "Stilter troops here include Low Stilter and Tall
   Stilter (2 in a squad)." or "Bellfounder troops do 4% more damage of Air and 4% of Earth by nature." If only some of the

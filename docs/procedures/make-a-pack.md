@@ -753,7 +753,8 @@ record is left:
   squad gets the version of its type for the faith and the culture of its people. It keeps the health of the whole squad
   as far as the new one has room for it. [Factions](../design/factions.md#race) has the rules.
 - Maps and the choice that the game remembers go on, too, and so does a ready-made faction that names the old race. In
-  a map this also holds for squads that are named by the id of the old race.
+  a map this also holds for squads that are named by the id of the old race. Where nobody can pick the new race, a new
+  game begins with whoever has its place, and only a game that runs already has the new race there.
 - Everything else in your pack has to name the new race: the `races` of a culture, the `of` of a branch, lines in
   `recruits.json` and pictures. A pack that still names an old one there is refused, and the message says where.
 - Never take the short record away again. Without it nobody can open the games from before.

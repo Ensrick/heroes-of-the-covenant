@@ -26,6 +26,22 @@ public sealed partial record GameContent
         faction.Races.Any(JoinedRaces.ContainsKey) ? faction with { Races = [.. faction.Races.Select(RaceNow)] } : faction;
 
     /// <summary>
+    /// The same for a choice with which no game has begun yet, like that of a map or a ready-made faction. A game that runs has the new race
+    /// everywhere, but nobody begins one with a race that is not there under their faith and in their culture. So whoever has its place comes
+    /// instead, see <see cref="RaceIn(FaithDef, CultureDef, string)"/>, just as for what a player has chosen before.
+    /// </summary>
+    /// <returns>The very same faction if nobody of it has joined anybody.</returns>
+    public FactionDef ChoiceNow(FactionDef faction)
+    {
+        if (!Faiths.TryGetValue(faction.Faith, out FaithDef? faith) || !Cultures.TryGetValue(faction.Culture, out CultureDef? culture) || !faction.Races.Any(JoinedRaces.ContainsKey))
+        {
+            return PeopleNow(faction);
+        }
+
+        return faction with { Races = [.. faction.Races.Select(race => JoinedRaces.ContainsKey(race) ? RaceIn(faith, culture, race) : race)] };
+    }
+
+    /// <summary>
     /// The unit that somebody is now whose race has joined another one: the version that the new race has of the same type, in the form for
     /// their people. What the old form was called does not matter. Everybody else stays who they are, and so does whoever cannot be read
     /// like that, for the checks to find.
