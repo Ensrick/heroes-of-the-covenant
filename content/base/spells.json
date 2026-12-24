@@ -518,7 +518,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 2000,
-    "damage": 3320
+    "damage": 3100
   },
   {
     "id": "base:white-heat",
