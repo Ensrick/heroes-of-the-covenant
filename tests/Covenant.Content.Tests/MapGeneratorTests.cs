@@ -96,7 +96,16 @@ public class MapGeneratorTests
         Assert.All(Content.Places.Values.Where(place => place.Kind == PlaceKind.Lair), lair => Assert.True(found[lair.Id].Count() >= 4, $"{lair.Id} is there {found[lair.Id].Count()} times in 30 worlds"));
         Assert.All(
             Content.Places.Values.Where(place => place.OtherGuards is not null),
-            place => Assert.Equal(place.OtherGuards!.Count + 1, found[place.Id].Select(site => string.Join(", ", site.Guards.Select(guard => guard.Unit).Order(StringComparer.Ordinal))).Distinct().Count()));
+            place =>
+            {
+                // The village closest to a start is held by the first of a group, so there are more ways to hold one than the content lists.
+                string[] all = [.. place.OtherGuards!.Prepend(place.Guards).Select(TitleOf)];
+                string[] there = [.. found[place.Id].Select(site => TitleOf(site.Guards)).Distinct()];
+                Assert.Subset(there.ToHashSet(StringComparer.Ordinal), all.ToHashSet(StringComparer.Ordinal));
+                Assert.Equal(place.Kind == PlaceKind.Village ? 2 * all.Length : all.Length, there.Length);
+            });
+
+        static string TitleOf(IReadOnlyList<SquadSpec> guards) => string.Join(", ", guards.Select(guard => guard.Unit).Order(StringComparer.Ordinal));
     }
 
     /// <summary>Everyone has as much room as in a duel, and finds the same things.</summary>

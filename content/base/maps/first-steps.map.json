@@ -197,40 +197,7 @@
       "x": 20,
       "y": 24,
       "loot": 0,
-      "guards": [
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:archer",
-          "level": 1
-        },
-        {
-          "unit": "base:archer",
-          "level": 1
-        },
-        {
-          "unit": "base:archer",
-          "level": 1
-        },
-        {
-          "unit": "base:heavy-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:armoured-archer",
-          "level": 1
-        }
-      ]
+      "guards": []
     },
     {
       "id": "south-capital",
@@ -239,40 +206,7 @@
       "x": 68,
       "y": 72,
       "loot": 0,
-      "guards": [
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:archer",
-          "level": 1
-        },
-        {
-          "unit": "base:archer",
-          "level": 1
-        },
-        {
-          "unit": "base:archer",
-          "level": 1
-        },
-        {
-          "unit": "base:heavy-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:armoured-archer",
-          "level": 1
-        }
-      ]
+      "guards": []
     },
     {
       "id": "north-temple",
@@ -325,32 +259,7 @@
       "x": 54,
       "y": 24,
       "loot": 0,
-      "guards": [
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:archer",
-          "level": 1
-        },
-        {
-          "unit": "base:archer",
-          "level": 1
-        },
-        {
-          "unit": "base:heavy-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:armoured-archer",
-          "level": 1
-        }
-      ]
+      "guards": []
     },
     {
       "id": "south-town",
@@ -359,32 +268,7 @@
       "x": 34,
       "y": 72,
       "loot": 0,
-      "guards": [
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:light-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:archer",
-          "level": 1
-        },
-        {
-          "unit": "base:archer",
-          "level": 1
-        },
-        {
-          "unit": "base:heavy-infantry",
-          "level": 1
-        },
-        {
-          "unit": "base:armoured-archer",
-          "level": 1
-        }
-      ]
+      "guards": []
     },
     {
       "id": "west-village",
@@ -394,6 +278,14 @@
       "y": 28,
       "loot": 0,
       "guards": [
+        {
+          "unit": "base:goblin",
+          "level": 1
+        },
+        {
+          "unit": "base:goblin",
+          "level": 1
+        },
         {
           "unit": "base:goblin",
           "level": 1
@@ -412,6 +304,14 @@
       "y": 68,
       "loot": 0,
       "guards": [
+        {
+          "unit": "base:goblin",
+          "level": 1
+        },
+        {
+          "unit": "base:goblin",
+          "level": 1
+        },
         {
           "unit": "base:goblin",
           "level": 1
@@ -439,7 +339,19 @@
           "level": 1
         },
         {
-          "unit": "base:wolf",
+          "unit": "base:goblin",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        },
+        {
+          "unit": "base:goblin",
+          "level": 1
+        },
+        {
+          "unit": "base:goblin",
           "level": 1
         }
       ]
@@ -461,7 +373,19 @@
           "level": 1
         },
         {
-          "unit": "base:wolf",
+          "unit": "base:goblin",
+          "level": 1
+        },
+        {
+          "unit": "base:outlaw-archer",
+          "level": 1
+        },
+        {
+          "unit": "base:goblin",
+          "level": 1
+        },
+        {
+          "unit": "base:goblin",
           "level": 1
         }
       ]
@@ -479,7 +403,23 @@
           "level": 1
         },
         {
-          "unit": "base:skeleton",
+          "unit": "base:restless-dead",
+          "level": 1
+        },
+        {
+          "unit": "base:restless-dead",
+          "level": 1
+        },
+        {
+          "unit": "base:restless-dead",
+          "level": 1
+        },
+        {
+          "unit": "base:ghost",
+          "level": 1
+        },
+        {
+          "unit": "base:restless-dead",
           "level": 1
         }
       ]
