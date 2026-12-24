@@ -9,7 +9,7 @@ public sealed class GearWorthTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
-    private static readonly IReadOnlyDictionary<GearKind, SquadChange> Steps = new Dictionary<GearKind, SquadChange>
+    private static readonly Dictionary<GearKind, SquadChange> Steps = new Dictionary<GearKind, SquadChange>
     {
         [GearKind.Weapon] = new(Blows: 1500),
         [GearKind.Armour] = new(Armour: 10),
