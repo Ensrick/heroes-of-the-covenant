@@ -196,7 +196,7 @@ internal sealed class FightReport(GameContent content, MapFile map)
                 Spells = way.HasSpells ? squad.Spells : null,
                 FigureHealth = [.. squad.FigureHealth.Select(full => full * health / 100)],
             })];
-            return Enumerable.Range(0, each).Select(number => Play(new Encounter(content.Rules, ours, encounter.Defenders, encounter.Layout, encounter.Slots), way, people.Campaign.State.Players[0].Lord, field ?? number, number));
+            return Enumerable.Range(0, each).Select(number => Play(new Encounter(content.Rules, ours, encounter.Defenders, encounter.Layout), way, people.Campaign.State.Players[0].Lord, field ?? number, number));
         })];
 
     private Result Play(Encounter encounter, Way way, int? lord, int field, int dice)
