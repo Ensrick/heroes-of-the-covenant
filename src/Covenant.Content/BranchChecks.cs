@@ -6,8 +6,8 @@ namespace Covenant.Content;
 /// <summary>Finds mistakes in what a pack says about races that stand in for others, about single types of a race and about its people.</summary>
 internal static class BranchChecks
 {
-    /// <summary>How many times as strong or as heavy one figure can be, or how many times as weak. A squad of two has to be worth as much as one of six.</summary>
-    private const int MostTimes = 5;
+    /// <summary>How many times as strong or as heavy one figure can be, or how many times as weak. A single one has to be worth as much as a squad of six.</summary>
+    private const int MostTimes = 8;
 
     public static IEnumerable<string> Run(GameContent content)
     {
@@ -80,11 +80,43 @@ internal static class BranchChecks
         return
         [
             .. types.Count > 0 && race.Traits is null ? (string[])[$"{race.Id}: only a race with traits can have 'types'. The troops of this one are those in the unit files."] : [],
-            .. types.GroupBy(own => own.Type).Where(same => same.Count() > 1).Select(same => $"{race.Id}: types names '{same.Key}' twice."),
-            .. types.Where(own => !content.Units.TryGetValue(own.Type, out UnitDef? type) || !type.Conventional || (type.Race is { } owner && content.Races[owner].Traits is not null))
-                .Select(own => $"{race.Id}: types names '{own.Type}', which is not a conventional type."),
-            .. types.SelectMany(own => CheckType($"{race.Id}: types, {own.Type}", own)),
+            .. types.Where(own => (own.Type is null) == (own.Types is not { Count: > 0 })).Select(_ => $"{race.Id}: every entry of types needs either one 'type' or several 'types'."),
+            .. types.SelectMany(own => own.AllTypes(), (own, type) => (own.Form, Type: type)).GroupBy(named => named).Where(same => same.Count() > 1)
+                .Select(same => $"{race.Id}: types names '{same.Key.Type}'{(same.Key.Form is { } form ? $" as '{form}'" : string.Empty)} twice."),
+            .. types.SelectMany(own => own.AllTypes()).Distinct()
+                .Where(named => !content.Units.TryGetValue(named, out UnitDef? type) || !type.Conventional || (type.Race is { } owner && content.Races[owner].Traits is not null))
+                .Select(named => $"{race.Id}: types names '{named}', which is not a conventional type."),
+            .. types.SelectMany(own => CheckType(NameOf(own), own)),
+            .. types.SelectMany(own => CheckForm(NameOf(own), own, content)),
+            .. types.Where(own => own.Form is not null).SelectMany(own => own.AllTypes()).Distinct().SelectMany(type => CheckOrder(race, type)),
         ];
+
+        string NameOf(RaceTypeDef own) => $"{race.Id}: types, {string.Join(" and ", own.AllTypes())}{(own.Form is null ? string.Empty : $" as '{own.Form}'")}";
+    }
+
+    /// <summary>Everybody has the usual version, and a form is for those whom it names.</summary>
+    private static IEnumerable<string> CheckForm(string id, RaceTypeDef own, GameContent content) =>
+    [
+        .. own.Form is not null && !ContentLoader.IsValidId($"form:{own.Form}") ? (string[])[$"{id}: a form is the end of an id, so it is made of small letters, digits and hyphens."] : [],
+        .. own.Form is null && own.Follows is not null ? (string[])[$"{id}: 'follows' says who has a form, and this has none. Without a 'form' it is for everybody."] : [],
+        .. own.Form is not null && own.Follows is null ? (string[])[$"{id}: a form needs 'follows', or nobody knows who has it. An empty list is for nobody."] : [],
+        .. (own.Follows ?? []).SelectMany(allegiance => ContentChecks.CheckAllegiance(id, allegiance, content)),
+    ];
+
+    /// <summary>The first form that fits a faction wins. One that can never be the first is a mistake: the one for fewer factions has to stand before that for more.</summary>
+    private static IEnumerable<string> CheckOrder(RaceDef race, string type)
+    {
+        List<AllegianceDef> before = [];
+        foreach (RaceTypeDef form in race.FormsOf(type))
+        {
+            IReadOnlyList<AllegianceDef> follows = form.Follows ?? [];
+            if (follows.Count > 0 && follows.All(own => before.Exists(other => (other.Faith ?? own.Faith) == own.Faith && (other.Culture ?? own.Culture) == own.Culture)))
+            {
+                yield return $"{race.Id}: types, {type} as '{form.Form}': nobody ever has it, because forms before it follow the same factions. If nobody shall, its 'follows' is an empty list.";
+            }
+
+            before.AddRange(follows);
+        }
     }
 
     private static IEnumerable<string> CheckType(string id, RaceTypeDef own)

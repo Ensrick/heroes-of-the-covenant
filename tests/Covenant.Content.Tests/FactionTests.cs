@@ -136,7 +136,7 @@ public sealed class FactionTests : IDisposable
     public void A_faction_recruits_every_type_in_the_versions_of_its_races(string races, int count)
     {
         FactionDef faction = Order with { Races = Races(races) };
-        string?[] versions = [.. Content.Units.Values.Where(unit => unit.Conventional && unit.IsFor(faction)).Select(unit => unit.Race)];
+        string?[] versions = [.. Content.RecruitsOf(faction).Where(unit => unit.Conventional).Select(unit => unit.Race)];
         Assert.Equal(count, versions.Length);
         Assert.Equal(faction.Races.Distinct().Order(), versions.Distinct().Order());
     }
@@ -194,7 +194,6 @@ public sealed class FactionTests : IDisposable
             Assert.Equal(follows, creature.IsFor(faction with { Races = Races("dwarf elf elf") }));
         }
 
-        Assert.True(Content.Units["base:archer"].IsFor(faction));
         Assert.False((Content.Units["base:ogre"] with { Follows = null }).IsFor(faction));
     }
 
