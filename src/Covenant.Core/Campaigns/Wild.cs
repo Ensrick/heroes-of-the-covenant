@@ -73,6 +73,7 @@ internal static class Wild
 
             events.Add(new LairFilled(lair.Id, lair.Owner));
             (lair.EmptyUntil, lair.Owner) = (null, Player.Nobody);
+            Campaign.ForgetDeeds(lair);
             Inhabitants creatures = Draw(campaign, lair, areJoined: true);
             lair.Loot = creatures.Loot;
             lair.Guards.AddRange(SquadsOf(campaign, creatures));

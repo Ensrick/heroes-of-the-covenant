@@ -19,6 +19,8 @@ internal sealed class BeginnerReport(GameContent content, int games)
 
     private const string Wild = "wild=";
 
+    private const string NoDeeds = "deeds=off";
+
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
     internal static readonly Beginner.Habits[] Kinds = [new("careful", Wild: 50, Places: 60, Armies: 60), Beginner.Bold, Beginner.AtHome];
@@ -31,12 +33,14 @@ internal sealed class BeginnerReport(GameContent content, int games)
     /// For every row what differs from the normal level, like "income=7000,home=4000,rivalOdds=14000" or other numbers of the computer. Without any, it
     /// is every level. "from=1000" is no row, but begins with that world, to try a number in worlds in which nobody has chosen it.
     /// "wild=62" is none either: everybody attacks creatures and free places up to that share of their own strength, in percent.
+    /// With "deeds=off" nobody steals or damages anything in any row.
     /// </param>
     public void Print(IReadOnlyList<string> options)
     {
         ulong first = options.FirstOrDefault(IsFrom) is { } from ? ulong.Parse(from[From.Length..]) : 0;
         int? wild = options.FirstOrDefault(IsWild) is { } share ? int.Parse(share[Wild.Length..]) : null;
-        string[] changes = [.. options.Where(option => !IsFrom(option) && !IsWild(option))];
+        string[] changes = [.. options.Where(option => !IsFrom(option) && !IsWild(option) && option != NoDeeds)];
+        bool hasDeeds = !options.Contains(NoDeeds);
         Stopwatch watch = Stopwatch.StartNew();
         Console.WriteLine($"{games} random worlds for every row, from number {first} on, up to turn {LastTurn}. Somebody who plays by simple rules and lets captains lead, against one computer player.");
         Console.WriteLine("Attacks in force are those of armies worth 1000 or more. A great defeat costs a leading army worth 1200 or more at least half of it in one turn, with ten turns left in the game.");
@@ -54,7 +58,7 @@ internal sealed class BeginnerReport(GameContent content, int games)
             foreach ((string name, GameContent rules, DifficultyDef level) in rows)
             {
                 Result[] results = new Result[games];
-                Parallel.For(0, games, Threads, game => results[game] = Play(rules, level, habits, first + (ulong)game));
+                Parallel.For(0, games, Threads, game => results[game] = Play(hasDeeds ? rules : rules with { Rules = rules.Rules with { Deeds = null } }, level, habits, first + (ulong)game));
                 Print(name, results);
             }
         }

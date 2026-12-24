@@ -47,7 +47,7 @@ public sealed partial class Battle
 
     /// <summary>A spearman who has kept his place for a moment and is not busy with anyone else.</summary>
     private bool IsReadyForCharge(BattleFigure figure) =>
-        _squadOfFigure[figure.Id].Unit.Braces && figure.IsAlive && figure.Victim < 0 && figure.StandingMs >= _rules.Charge.BraceMs;
+        _squadOfFigure[figure.Id].Unit.Braces && !_squadOfFigure[figure.Id].IsHidden && figure.IsAlive && figure.Victim < 0 && figure.StandingMs >= _rules.Charge.BraceMs;
 
     /// <summary>Within 45 degrees of the direction in which a rider is going.</summary>
     private static bool IsAhead(BattleFigure rider, BattlePoint from, BattlePoint point)

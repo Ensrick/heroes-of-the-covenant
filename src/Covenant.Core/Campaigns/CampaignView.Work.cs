@@ -24,7 +24,7 @@ public partial class CampaignView
     /// <summary>
     /// The followers of a place who go where they are needed without being sent: all with nothing to do but those whom the owner
     /// has sent there. A village keeps a few more, or all of them while it is to grow. Nobody goes from a town whose people join
-    /// nobody.
+    /// nobody, nor from a damaged place, where everybody has work again soon.
     /// </summary>
     public int FreeToGoFrom(Site site) => FreeToGoFrom(site, IdleAt(site));
 
@@ -32,7 +32,7 @@ public partial class CampaignView
     private int FreeToGoFrom(Site site, int idle)
     {
         PlaceKind kind = PlaceOf(site).Kind;
-        return site.Owner == Player.Nobody || kind is not (PlaceKind.Town or PlaceKind.Village) || site.KeepsEveryone
+        return site.Owner == Player.Nobody || kind is not (PlaceKind.Town or PlaceKind.Village) || site.KeepsEveryone || site.Rests > 0
             || (kind == PlaceKind.Town && AttitudeAt(site, site.Owner) == Attitude.Hostile) ? 0
             : Math.Max(0, Math.Min(site.Followers - site.Settled, idle) - (kind == PlaceKind.Village ? Content.Rules.Followers.VillageKeeps : 0));
     }
@@ -101,13 +101,13 @@ public partial class CampaignView
         Dictionary<string, int> idle = industries.Select(industry => industry.Site).Distinct()
             .ToDictionary(site => site.Id, site => site.Followers - (site == place ? leaving : 0) + (sendTo is null ? 0 : ArrivingAt(site)), StringComparer.Ordinal);
         int share = State.Players[player].Income;
-        int income = places.Sum(site => PlaceOf(site).Income);
-        Goods yields = Goods.Sum(places.Select(site => PlaceOf(site).Yields));
+        int income = places.Sum(site => MadeBy(site).Income);
+        Goods yields = Goods.Sum(places.Select(site => MadeBy(site).Yields));
         foreach (Site hamlet in places.Where(site => PlaceOf(site).Raw is not null))
         {
             if (MarketOf(hamlet, places) is { } market)
             {
-                (int gold, Goods goods) = WorkedUp(PlaceOf(hamlet).Raw, StandingAt(market));
+                (int gold, Goods goods) = LeftAt(market, WorkedUp(PlaceOf(hamlet).Raw, StandingAt(market)));
                 income += gold;
                 yields += goods;
             }
@@ -190,13 +190,14 @@ public partial class CampaignView
     /// <summary>The districts of a place whose buildings make something, with nobody at work yet.</summary>
     private IEnumerable<Industry> IndustriesAt(Site site, IEnumerable<BuildingDef> standing) =>
         standing.Where(building => building.Pays).GroupBy(building => building.District)
-            .Select(district => new Industry(
+            .Select(district => (District: district.Key, Made: LeftAt(site, (district.Sum(building => building.IncomePerWorker), Goods.Sum(district.Select(building => building.YieldsPerWorker))))))
+            .Select(work => new Industry(
                 site,
-                district.Key,
+                work.District,
                 PlaceOf(site).Workplaces,
-                district.Sum(building => building.IncomePerWorker),
-                Goods.Sum(district.Select(building => building.YieldsPerWorker)),
-                site.Work.Find(order => order.District == district.Key)?.Workers));
+                work.Made.Income,
+                work.Made.Yields,
+                site.Work.Find(order => order.District == work.District)?.Workers));
 
     /// <param name="Urgency">2 if it ends a shortage of food, 1 for one of another good, and 0 otherwise.</param>
     /// <param name="Gain">What another follower would bring there, in basis points of a gold piece.</param>

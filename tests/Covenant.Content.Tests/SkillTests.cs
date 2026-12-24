@@ -202,15 +202,15 @@ public class SkillTests
 
     /// <summary>The open set has no such skill, but a pack can bring one.</summary>
     [Fact]
-    public void Mana_from_a_skill_is_for_everybody_who_knows_it()
+    public void Mana_from_a_skill_is_for_everybody_who_casts_and_knows_it()
     {
         SkillDef calm = new("mod:calm", "Calm", Mana: 30);
-        Campaign campaign = CampaignTests.Duel([new SquadSpec(Captain), new SquadSpec("base:mage"), new SquadSpec("base:archer")], [new SquadSpec("base:warlord")], distance: 24)
+        Campaign campaign = CampaignTests.Duel([new SquadSpec("base:mage"), new SquadSpec("base:mage"), new SquadSpec(Captain), new SquadSpec("base:archer")], [new SquadSpec("base:warlord")], distance: 24)
             .StartCampaign(WithOnly(calm), 1, humanStart: 0);
         List<Squad> squads = campaign.State.Armies[0].Squads;
         squads[0].Skills.Add(calm.Id);
         CampaignTests.PlayRound(campaign);
-        Assert.Equal([2 * calm.Mana, calm.Mana, 0], squads.Select(squad => squad.Mana - Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, lent: 0)));
+        Assert.Equal([2 * calm.Mana, calm.Mana, 0, 0], squads.Select(squad => squad.Mana - Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, lent: 0)));
         Assert.True(calm.HelpsAlone && Content.Skills[Fighting].HelpsAlone && !Content.Skills[Archery].HelpsAlone);
     }
 

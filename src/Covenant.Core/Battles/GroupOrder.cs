@@ -19,7 +19,7 @@ public static class GroupOrder
 
         int side = squads.First().Side;
         BattlePoint middle = MiddleOf(squads);
-        return battle.Squads.Where(enemy => enemy.Side != side && enemy.IsActive).MinBy(enemy => point.SquaredDistanceTo(enemy.Centre)) is { } closest
+        return battle.Squads.Where(enemy => enemy.Side != side && enemy.IsActive && Battle.CanSee(side, enemy)).MinBy(enemy => point.SquaredDistanceTo(enemy.Centre)) is { } closest
             && closest.Centre.SquaredDistanceTo(point) < closest.Centre.SquaredDistanceTo(middle);
     }
 

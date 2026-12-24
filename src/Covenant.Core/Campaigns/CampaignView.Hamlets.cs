@@ -17,7 +17,7 @@ public partial class CampaignView
 
     /// <summary>What a settlement makes out of the raw goods of a hamlet every turn, unless the difficulty changes it for its owner.</summary>
     /// <param name="market">See <see cref="MarketOf(Site)"/>. Without one nothing comes of them.</param>
-    public (int Income, Goods Yields) WorkedUp(Site hamlet, Site? market) => WorkedUp(PlaceOf(hamlet).Raw, market is null ? [] : [.. BuildingsAt(market)]);
+    public (int Income, Goods Yields) WorkedUp(Site hamlet, Site? market) => market is null ? default : LeftAt(market, WorkedUp(PlaceOf(hamlet).Raw, [.. BuildingsAt(market)]));
 
     /// <param name="own">All places of the owner.</param>
     private Site? MarketOf(Site hamlet, IEnumerable<Site> own)

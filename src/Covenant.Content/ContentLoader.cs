@@ -53,6 +53,7 @@ public static partial class ContentLoader
         Dictionary<string, SpellDef> spells = [];
         Dictionary<string, ArtifactDef> artifacts = [];
         Dictionary<string, SkillDef> skills = [];
+        Dictionary<string, AbilityDef> abilities = [];
         Dictionary<SoundCue, SoundDef> sounds = [];
         Dictionary<SpriteKey, SpriteDef> sprites = [];
         foreach (string folder in packFolders)
@@ -73,6 +74,7 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "spells.json"), records, spells, spell => spell.Id, [], problems);
             Collect(Path.Combine(folder, "artifacts.json"), records, artifacts, artifact => artifact.Id, [], problems);
             Collect(Path.Combine(folder, "skills.json"), records, skills, skill => skill.Id, [], problems);
+            Collect(Path.Combine(folder, "abilities.json"), records, abilities, ability => ability.Id, [], problems);
             PackFiles files = new(folder);
             CollectSounds(folder, files, sounds, problems);
             SpriteFiles.Collect(folder, files, sprites, problems);
@@ -136,6 +138,7 @@ public static partial class ContentLoader
             Spells = spells.ToFrozenDictionary(),
             Artifacts = artifacts.ToFrozenDictionary(),
             Skills = skills.ToFrozenDictionary(),
+            Abilities = abilities.ToFrozenDictionary(),
             Sounds = sounds.ToFrozenDictionary(),
             Sprites = sprites.ToFrozenDictionary(),
         };

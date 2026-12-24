@@ -86,6 +86,7 @@ public sealed partial class Battle
         Array.Resize(ref _fights, _figures.Count);
 
         BattleSquad squad = _squads[^1];
+        _hasStanding |= squad.Standing.Count > 0;
         SendToFriends(squad);
         _events.Add(new SquadArrived(squad.Index));
     }
@@ -130,13 +131,13 @@ public sealed partial class Battle
     }
 
     /// <summary>
-    /// Where the first rank of a new squad stands: on the edge of its own side, away from every enemy, not on top of somebody else, and
+    /// Where the first rank of a new squad stands: on the edge of its own side, away from every enemy whom it sees, not on top of a friend, and
     /// there as close as possible to those who fight. If enemies are everywhere, it is as far away from them as possible.
     /// </summary>
     private BattlePoint PlaceToComeIn(int side)
     {
         BattleSquad[] friends = [.. _squads.Where(squad => squad.Side == side && squad.IsActive)];
-        BattleSquad[] enemies = [.. _squads.Where(squad => squad.Side != side && squad.IsActive)];
+        BattleSquad[] enemies = [.. _squads.Where(squad => squad.Side != side && squad.IsActive && CanSee(side, squad))];
         BattleSquad[] fighting = [.. friends.Where(squad => StaysWith(squad, side))];
         BattlePoint goal = fighting.Length == 0
             ? Arena.Clamp(Arena.Beside(Arena.Middle, side, -Arena.HalfLength, 0))

@@ -375,7 +375,7 @@ public partial class TownScreen : Control
         _equip.GetParent<Control>().Visible = _equip.Visible || _travellers.Visible;
         ShowGrowth(town, place, gold);
         _about.Text = (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $"{visitors} " : string.Empty)
-            + (town.UnderWay.Count == 0 ? "Nothing is being built." : "Being built:");
+            + (town.IsResting ? DeedText.Damaged : town.UnderWay.Count == 0 ? "Nothing is being built." : "Being built:");
         _about.TooltipText = "You can build as much at once as you have the gold for.\nYou pay when it begins, and it stands when one of your turns begins.\n"
             + $"Buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier} fit in here.";
         _about.MouseFilter = MouseFilterEnum.Stop;
@@ -475,7 +475,7 @@ public partial class TownScreen : Control
         _aboutGrowth.Text = $"It can grow into a {into} with {growth.Followers} followers. {place.Followers} live here.";
         _grow.Text = $"Grow: {ConstructionText.CostOf(growth.Price, growth.Turns)}";
         string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
-            : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
+            : place.IsResting ? $"\n{DeedText.Damaged}" : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
         _grow.Disabled = missing.Length > 0;
         _grow.TooltipText = $"Room for {next.Workplaces} workers in each industry, not only {now.Workplaces}.\nRoom for buildings up to tier {next.Ceiling}.\n"
             + $"Pays {EffectText.Amounts(next.Income, next.Yields)} per turn by itself, not {EffectText.Amounts(now.Income, now.Yields)}.\n"
@@ -750,7 +750,7 @@ public partial class TownScreen : Control
 
     private string StateOf(Site town, BuildingDef building) => Session.View.WhyNot(town, building) switch
     {
-        [] => ConstructionText.CostOf(building.Price, building.Turns),
+        [] or [{ Kind: LackKind.Damaged }] => ConstructionText.CostOf(building.Price, building.Turns),
         [{ Kind: LackKind.Stands }] => "built",
         [{ Kind: LackKind.UnderWay }] => ConstructionText.LeftOf(Session.View, town, building)!,
         _ => WayText.First(Session.View, town, building),

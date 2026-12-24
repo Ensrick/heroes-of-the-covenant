@@ -65,9 +65,9 @@ public partial class Main
         // Only whoever could mean another place has to read which one it is.
         string where = _session.HumanPlaces.Count(site => view.BuildingsFor(site).Contains(building)) > 1 ? $" at {town.Name}" : string.Empty;
         return new TurnRow(
-            left is null && missing <= 0 ? TurnRowKind.Order : TurnRowKind.Goal,
+            left is null && missing <= 0 && !town.IsResting ? TurnRowKind.Order : TurnRowKind.Goal,
             $"For the {building.Name}{where}",
-            $"This is your goal at {town.Name}.\n{(next == building ? string.Empty : $"{WayText.Explain(view, town, building)}\n")}A click opens the {_session.Content.Districts[next.District].Name}.",
+            $"This is your goal at {town.Name}.\n{(next == building ? string.Empty : $"{WayText.Explain(view, town, building)}\n")}{(town.IsResting ? $"{DeedText.Damaged}\n" : string.Empty)}A click opens the {_session.Content.Districts[next.District].Name}.",
             () =>
             {
                 OpenPlace(town);

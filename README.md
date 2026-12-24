@@ -31,10 +31,11 @@ camps](docs/pictures/world.webp)
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change its income, and when it is easy, fewer people defend its places |
 | Random maps | Work for any factions and any number of players, with a fairness check |
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own: each has its own spells, creatures, customs and looks ([picture](docs/pictures/factions.webp)) |
-| Open set of content | 39 units, 48 spells, 40 buildings in 9 districts, 6 artifacts, 6 skills, 1 hand-made map, all with working names |
-| Magic | Champions cast the spells of their faith, 6 for each of the 36, which stand in until the designer decides |
+| Open set of content | 39 units, 48 spells, 40 buildings in 9 districts, 6 artifacts, 6 skills, 9 abilities, 1 hand-made map, all with working names |
+| Magic | Mages cast the spells of their faith, 6 for each of the 36, which stand in until the designer decides |
 | Equipment | Factions fight with shields or with both hands, each race has weapons of its own, and better ones for whole squads come from smiths, out of lairs and from merchants. Temples consecrate them |
 | Artifacts | Works. They lie in the most dangerous lairs or are sold by merchants, and champions carry them |
+| Abilities | Warriors, rogues and mages each have their own for battles. On the map, rogues steal, damage places and lead armies quietly, and mages heal. All of them stand in until the designer decides |
 | Skills | Champions learn one of six with every level, and each has a specialization. All of it stands in until the designer decides |
 | Mods | Packs of JSON files add units, factions, spells and maps, or replace them ([how](docs/procedures/make-a-pack.md)) |
 | Map editor | Paint land, place towns, temples, villages, lairs and starts, plan events, and play at once ([how](docs/procedures/make-a-map.md)) |
@@ -69,12 +70,13 @@ than one turn marches on by itself when the turn ends, and S or a right-click on
 build, recruit, let guards join the army and set followers on guard with a click, the wheel scrolls, P goes to the next
 town, Esc leaves. Battle: click a squad or drag a box to select, right-click to advance or attack, with Ctrl they only
 walk, H tells the selected squads to hold their place, F swaps the weapons of the selected shooters to fight hand to
-hand or to shoot again, 1 to 9 aim the spells of a selected caster, C lets selected champions choose spells alone or
-stops that, Space pauses. The view moves as on the world map, but the right button gives orders, so the middle one drags
-it, and Home shows everybody. The buttons above the orders explain themselves with their keys. Esc or the button at the
-upper right opens the menu during your turn and in battle, with the options, and F1 shows all of these controls. The
-game fills the screen as a window without a frame, and F11 or Alt+Enter switches to an ordinary window and back. The
-mouse stays inside until you open a menu or switch to another program, and the options can turn that off.
+hand or to shoot again, 1 to 9 use the abilities and aim the spells of a selected champion, C lets selected champions
+choose both alone or stops that, Space pauses. The view moves as on the world map, but the right button gives orders, so
+the middle one drags it, and Home shows everybody. The buttons above the orders explain themselves with their keys. Esc
+or the button at the upper right opens the menu during your turn and in battle, with the options, and F1 shows all of
+these controls. The game fills the screen as a window without a frame, and F11 or Alt+Enter switches to an ordinary
+window and back. The mouse stays inside until you open a menu or switch to another program, and the options can turn
+that off.
 
 ## How it is built
 

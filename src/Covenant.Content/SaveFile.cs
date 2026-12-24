@@ -20,6 +20,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     /// <summary>Far longer than better trade ever lasts.</summary>
     private const int LongestDeal = 1000;
 
+    /// <summary>No realm is on watch for more turns than this, and no place is damaged for more than the next one says.</summary>
+    internal const int LongestWatch = 50;
+    internal const int LongestRest = 20;
+
     public static void Write(string file, MapFile map, CampaignState state) =>
         ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options), waitsForDisk: true);
 
@@ -93,6 +97,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             campaign.CallUpHomes();
         }
 
+        campaign.ForgetMana();
         return (save.Map, campaign);
     }
 
@@ -109,9 +114,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         bool IsCount(int number, int least) => number >= least && number <= MostFollowers;
         bool IsSite(string id) => state.Sites.Count(site => site.Id == id) == 1;
 
-        // Whatever it is, nobody can have waited for it from before the game began, or has to wait until long after it.
+        // Whatever it is, nobody can have waited for it from before the game began, or has to wait until long after it. While a place
+        // is damaged, all work there takes longer.
         bool IsBuilding(Site site) => site.UnderWay.DistinctBy(work => work.Building).Count() == site.UnderWay.Count
-            && site.UnderWay.TrueForAll(work => work.Begun >= 0 && work.Begun <= state.Turn && work.Stands > work.Begun && work.Stands <= state.Turn + BuildingDef.MostTurns && work.Paid >= 0
+            && site.UnderWay.TrueForAll(work => work.Begun >= 0 && work.Begun <= state.Turn && work.Stands > work.Begun && work.Stands <= state.Turn + BuildingDef.MostTurns + site.Rests && work.Paid >= 0
                 && (work.Building is { } building ? campaign.Content.Buildings.ContainsKey(building) && !site.Buildings.Contains(building)
                     : campaign.Content.Places.TryGetValue(site.Place, out PlaceDef? place) && place.Grows is not null));
 
@@ -283,6 +289,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
                 : traveller.Goal is null && state.Sites.Exists(site => site.Id == traveller.Site && site.Position == traveller.Position))))
         {
             yield return "a traveller is where nobody can be, or on the way to a place that does not exist.";
+        }
+
+        if (!state.Players.TrueForAll(player => player.WatchUntil >= 0 && player.WatchUntil <= state.Turn + LongestWatch)
+            || !sites.TrueForAll(site => site.WatchUntil >= 0 && site.WatchUntil <= state.Turn + LongestWatch && site.Rests is >= 0 and <= LongestRest))
+        {
+            yield return "somebody is on watch, or a place is damaged, for an impossible time.";
         }
 
         if (!state.Players.TrueForAll(player => player.TradeDeal is >= 0 and <= LongestDeal))

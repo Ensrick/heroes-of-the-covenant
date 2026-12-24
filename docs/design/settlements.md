@@ -24,6 +24,8 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 - Everyone starts in their capital. It is theirs from the beginning. Its people [defend it](#home-defence), and some
   followers stand guard already, see [Garrisons](#garrisons). Whoever loses it can go on, and can take it back.
 - A capital has room for buildings of all five tiers, a smaller town for those up to tier 3.
+- Where a rogue has [damaged](world.md#deeds-of-rogues) something, nobody joins and nothing is built for two turns. That
+  is true for villages and temples as well.
 - In random worlds everyone finds one smaller town about as far away as the others do. Its people defend it, and they are
   far too strong for the first army.
 - Capital and Great Temple together pay what the temple alone paid when everything was built there: crystal comes from
@@ -371,10 +373,12 @@ end. How sieges work, with walls to fight on.
   nothing takes longer or costs more there than before. Only a town that has grown out of a village has to build them.
   Every town still chooses freely between foot soldiers and riders.
 - The main building of a guild lets its hero join: the warrior, the rogue and the mage, as working titles. All factions
-  have the same three until the designer gives each its own. Like every champion they cast the spells of their faith.
-  The warrior fights best, the rogue shoots and is hard to notice in an army, and the mage has half again as much mana.
-  The warrior costs 300 gold like the champions who begin a campaign, the rogue 250 and the mage 225, because they fight
-  less well. See [How far levels reach](balance.md#how-far-levels-reach).
+  have the same three until the designer gives each its own. Only the mage casts the spells of their faith, and all three
+  have [abilities](battles.md#abilities) for battles. The warrior fights best and helps the troops around, and the rogue
+  shoots, is hard to notice in an army and can hide in battle. The warrior costs 300 gold like the champions who begin a
+  campaign, the rogue 250 and the mage 225, because they fight less well. See
+  [How far levels reach](balance.md#how-far-levels-reach).
+- What a guild says about buildings for casters, like a library, says as well when nobody of the player casts yet.
 - A hero who stays in a town, in an army that stands there, gives the recruits of their guild one more level. The number
   is `heroTraining` in `content/base/rules.json`.
 

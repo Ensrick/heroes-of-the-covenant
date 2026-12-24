@@ -101,6 +101,37 @@ their own: `{ "ranks": 2, "ownRanks": 3 }`. The computer finds out by itself wha
 outside of battle. `skills` as a report shows how well all of them do. A pack cannot take a skill out of the open set, but
 it can replace one, and a game that has no skills at all still works.
 
+### What champions can do in battle
+
+`abilities.json` holds the [abilities](../design/battles.md#abilities) of champions, and each one names the units that
+have it:
+
+```json
+[{
+  "id": "marsh:war-song", "name": "War Song", "units": ["marsh:singer"], "kind": "order", "worth": 40,
+  "radius": 5000, "durationMs": 10000, "change": { "attack": 2000 }
+}]
+```
+
+- `kind` is `order` for what a champion does when told to, once in every battle, or `battle` for what works by itself
+  all the time. There is room for two orders of each unit.
+- `change` is for everybody within `radius`, like that of a spell. What works by itself changes only the others, never
+  the champion. With `whileFightingMs` it only works while the champion fights hand to hand, and for so long afterwards.
+- An order can also have `worst`, the worst that a blow can do to anybody whom it reaches (`none`, `light`, `heavy`,
+  `thrownBack`, `knockedDown`), `sweep` and `force` for the blows of the champion, and `hide`. What works by itself can
+  have `spared`, the share of shots and spells that everybody whom it reaches is spared, in hundredths of a percent.
+- `worth` is what it is worth in gold at level 1. The strength of an army counts a part of that, and captains wait until
+  an order is worth about as much. `abilities 400 marsh:war-song` measures it.
+
+- `kind` can also be `march` for what works by itself on the map: `quiet` is the share of the usual distance from which
+  others see the army, in basis points, and `tends` the health that each point of mana heals that is left when the next
+  turn begins. Each ability has one of the two, and no `worth`, because that is only for battles.
+- `kind` is `deed` for what a champion does at places of others when the player sends them, and `deed` says what it is,
+  `steal` or `sabotage`. How close they have to be, how likely it works and what comes of it is in `deeds` of
+  `rules.json`, see [Deeds of rogues](../design/world.md#deeds-of-rogues). Without that, a pack cannot have any.
+
+To give an ability of the open set to a unit of your own, copy its whole record, keep the id and add the unit.
+
 ### Who waits in a lair
 
 `captives` in `rules.json` says for each tier of danger how often somebody is held captive in a lair, in basis points,

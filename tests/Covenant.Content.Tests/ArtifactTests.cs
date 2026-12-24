@@ -94,7 +94,7 @@ public class ArtifactTests
         Assert.Equal((cave.Id, null), (banner.Site, banner.Bearer));
     }
 
-    /// <summary>Two armies that differ only in what their captain carries.</summary>
+    /// <summary>Two armies that differ only in what their mage carries.</summary>
     [Fact]
     public void Artifacts_do_what_their_numbers_say()
     {
@@ -139,7 +139,7 @@ public class ArtifactTests
     /// <summary>A wounded army after a night of rest.</summary>
     private static Campaign Rested(string? artifact)
     {
-        Campaign campaign = Start([new SquadSpec("base:captain"), new SquadSpec("base:heavy-infantry")]);
+        Campaign campaign = Start([new SquadSpec("base:mage"), new SquadSpec("base:heavy-infantry")]);
         campaign.State.Artifacts.Clear();
         if (artifact is not null)
         {
