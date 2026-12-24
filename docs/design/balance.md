@@ -1297,10 +1297,10 @@ stronger, and not already when they are a tenth weaker, left 25 and 12 games ope
 are.
 
 What a player has or does without decides about as much as before, in 200 games of the second report for each row. With
-the income of the hard level somebody wins 65 of 100 games and loses 33, with that of the easy level, fewer defenders and
-less courage 7 and 89, and with all artifacts 76 and 21. Whoever builds nothing new wins 42 and loses 54, and whoever
-leaves out one district wins 39 to 53. Whoever begins with two buildings that belong together, and stays with them, wins
-40 to 59 of 100 instead of 54 to 70: squads come first for longer now, so the first buildings count for less.
+the income of the hard level somebody wins 64 of 100 games and loses 33, with that of the easy level, fewer defenders and
+less courage 4 and 93, and with all artifacts 71 and 27. Whoever builds nothing new wins 45 and loses 51, and whoever
+leaves out one district wins 41 to 51. Whoever begins with two buildings that belong together, and stays with them, wins
+37 of 100 with the barracks, 47 and 48 with the stables and the archery range, and 56 with the mages' tower.
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -2025,20 +2025,21 @@ On the easy level it changes nothing either. In 400 worlds of the report `beginn
 185, and a bold one 161 and 165. When everybody shared exactly what the enemy had lost (`absent=0,usual=1`), it was 119
 and 199, and 161 and 169.
 
-All of these numbers are from before large creatures, critical hits, armies without a largest size, trade on the road and
-people who [defend their homes](#villages-and-towns). The same report in 200 worlds with all of that:
+All of these numbers are from before large creatures, critical hits, armies without a largest size, trade on the road,
+places where [only some fight at once](battles.md#battlefields) and people who [defend their
+homes](#villages-and-towns). The same report in 200 worlds with all of that:
 
 | | level of the champion on turn 10, 20, 30, 40 | strength on turn 40 | experience of all together per turn | places beaten by then | no champion left by then |
 |---|---|---|---|---|---|
-| alone | 2.6, 3.5, 4.3, 4.9 | 678 | 49 | 13.9 | 28 of 200 |
-| with 3 squads | 3.3, 4.5, 5.6, 6.6 | 1068 | 133 | 20.3 | 12 |
-| with 6 squads | 3.3, 4.7, 5.7, 6.7 | 1175 | 155 | 23.8 | 14 |
-| with 12 squads | 2.8, 4.3, 5.4, 6.6 | 1948 | 306 | 27.9 | 4 |
+| alone | 2.6, 3.5, 4.3, 5.0 | 700 | 49 | 13.9 | 21 of 200 |
+| with 3 squads | 3.3, 4.5, 5.5, 6.4 | 1039 | 127 | 19.6 | 16 |
+| with 6 squads | 3.4, 4.7, 5.8, 6.9 | 1145 | 145 | 22.8 | 9 |
+| with 12 squads | 3.2, 4.8, 6.0, 7.3 | 1814 | 266 | 28.6 | 4 |
 
-- A champion alone now learns the slowest. With three or six squads one is half a level ahead of a champion with twelve
-  on turn 10, and no longer on turn 40.
+- A champion alone now learns the slowest, and one with twelve squads the fastest, but for the first ten turns. With three
+  or six squads one is hardly ahead then.
 - Still no trick brings all of an army together more experience than an ordinary one gets: twelve cheap squads who fight
-  bring 277 per turn, and raids with twelve squads 254.
+  bring 196 per turn, and raids with twelve squads 218.
 - Which of the changes did how much of this was not measured.
 
 ## Known gaps
