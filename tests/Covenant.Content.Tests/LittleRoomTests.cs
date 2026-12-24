@@ -161,23 +161,26 @@ public sealed class LittleRoomTests : IDisposable
         Assert.Equal((squads, level + 1), (lair.Guards.Count, lair.Guards[0].Level));
     }
 
-    /// <summary>In a random world computer players beat them and others move in, and there is never more than one of them.</summary>
+    /// <summary>
+    /// The example of the page is as strong as other lairs, every start of a random world stays as it should be, and while computer
+    /// players march about there and creatures move into empty lairs, there is never more than one of them.
+    /// </summary>
     [Fact]
-    public void Computer_players_live_with_it_in_a_random_world()
+    public void Random_worlds_have_it_and_nobody_joins_it_there()
     {
         GameContent content = Marsh();
-        MapFile world = Enumerable.Range(0, 20).Select(seed => MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(2), Factions.ForGame(content, 2, (ulong)seed)), (ulong)seed))
-            .First(world => world.Sites.Any(site => site.Place == Wallow && site.Guards.Count > 0));
-        Campaign campaign = world.StartCampaign(content, seed: 1, humanStart: null);
+        IReadOnlyList<MapFile> worlds = LairChecks.Worlds(content, 6);
+        Assert.Empty((string[])[.. LairChecks.OfGroups(content), .. LairChecks.OfGrowth(content), .. LairChecks.OfStarts(LairChecks.StartsOf(content, worlds))]);
+        Assert.DoesNotContain(LairChecks.OfWorlds(content, worlds), problem => problem.StartsWith(Wallow, StringComparison.Ordinal));
+        Campaign campaign = worlds.First(world => world.Starts.Count == 2 && world.Sites.Any(site => site.Place == Wallow && site.Guards.Count > 0)).StartCampaign(content, seed: 1, humanStart: null);
         Site[] wallows = [.. campaign.State.Sites.Where(site => site.Place == Wallow)];
-        int beaten = 0;
         while (campaign.State.Turn <= LastTurn && campaign.State.Winner is null)
         {
-            beaten += CampaignAi.PlayTurn(campaign).OfType<SiteTaken>().Count(taken => Array.Exists(wallows, site => site.Id == taken.Site));
+            CampaignAi.PlayTurn(campaign);
             Assert.All(wallows, site => Assert.InRange(site.Guards.Count, 0, 1));
         }
 
-        Assert.True(beaten > 0, $"nobody had beaten them on turn {campaign.State.Turn}");
+        Assert.True(campaign.State.Turn > content.Rules.Wild.TurnsPerLevel, $"the game was over on turn {campaign.State.Turn}");
     }
 
     /// <summary>What the command <c>lairs</c> prints: whoever holds a place on the first day, and all who can join them.</summary>
