@@ -569,3 +569,6 @@ and maps carry their own format versions.
 - `covenant match` lets two peoples of your choice play whole games against each other, twice in every world with
   swapped places, and reports how they do in short, middling and long games. `covenant match every` lets every faith
   play once in every culture, saves and loads each game on the way, and fails when anything goes wrong.
+- For packs: a race can have a form of a type of troops that only some faiths and cultures get, with a name, numbers and
+  a size of the squad of its own. The text about a faction names them. One entry can describe several types at once, and
+  a single figure can be up to eight times as strong or as heavy as that of the type. The open set has no such form.

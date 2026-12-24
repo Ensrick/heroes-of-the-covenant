@@ -460,7 +460,7 @@ public sealed class BranchTests : IDisposable
     [InlineData("\"type\": \"base:heavy-infantry\"", "\"type\": \"base:wolf\"", "types names 'base:wolf', which is not a conventional type")]
     [InlineData("\"type\": \"base:heavy-infantry\"", "\"type\": \"base:elf-heavy-infantry\"", "types names 'base:elf-heavy-infantry', which is not a conventional type")]
     [InlineData("\"figures\": 3", "\"figures\": 9", "figures is 9, outside 1 to 8")]
-    [InlineData("\"health\": 13000", "\"health\": 50001", "health is 50001, outside 2000 to 50000")]
+    [InlineData("\"health\": 13000", "\"health\": 80001", "health is 80001, outside 1250 to 80000")]
     [InlineData("\"speed\": 10500, \"size\"", "\"speed\": 20001, \"size\"", "speed is 20001, outside 5000 to 20000")]
     [InlineData("\"speed\": 10400", "\"speed\": 4999", "speed is 4999, outside 5000 to 20000")]
     [InlineData("\"skin\": \"8aa37a\"", "\"skin\": \"green\"", "color 'green' must be six hex digits")]

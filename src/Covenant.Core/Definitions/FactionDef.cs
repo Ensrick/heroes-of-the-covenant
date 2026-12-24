@@ -96,14 +96,19 @@ public sealed record RaceDef(
 
     public string Adjective => Traits?.Adjective ?? Name;
 
-    /// <summary>The version of a conventional type that this race has.</summary>
-    public UnitDef VersionOf(UnitDef type) => TraitsFor(type) is not { } traits ? type with { Race = Id, Look = LookOf(type), Resistance = Resistance } : type with
+    /// <summary>The usual version of a conventional type that this race has. Factions can have a form of it instead.</summary>
+    public UnitDef VersionOf(UnitDef type) => VersionOf(type, form: null);
+
+    /// <param name="form">One of <see cref="FormsOf"/>, or null for the usual version.</param>
+    public UnitDef VersionOf(UnitDef type, RaceTypeDef? form) => TraitsFor(type, form) is not { } traits ? type with { Race = Id, Type = type.Id, Look = LookOf(type), Resistance = Resistance } : type with
     {
-        Id = VersionOf(type.Id),
+        Id = VersionOf(type.Id, form?.Form),
         Name = $"{traits.Adjective} {type.Name}",
         Race = Id,
-        People = OwnOf(type)?.People,
-        Figures = OwnOf(type)?.Figures ?? type.Figures,
+        Type = type.Id,
+        Form = form?.Form,
+        People = form?.People ?? OwnOf(type)?.People,
+        Figures = form?.Figures ?? OwnOf(type)?.Figures ?? type.Figures,
         Health = FixedMath.ApplyBasisPoints(type.Health, traits.Health),
         Armour = FixedMath.ApplyBasisPoints(type.Armour, traits.Armour) + traits.NaturalArmour,
         NaturalArmour = traits.NaturalArmour,
@@ -124,23 +129,34 @@ public sealed record RaceDef(
         Mass = FixedMath.ApplyBasisPoints(type.Mass, traits.Mass),
         March = FixedMath.ApplyBasisPoints(type.March, traits.March),
         Charge = type.Charge is not { } charge ? null : charge with { Impact = FixedMath.ApplyBasisPoints(charge.Impact, traits.Impact) },
-        Look = LookOf(type),
+        Look = LookOf(type, traits, kind: null),
         Resistance = Resistance,
     };
 
-    /// <summary>The id of that version.</summary>
-    public string VersionOf(string type) => Traits is null ? type : $"{Id}-{type[(type.IndexOf(':') + 1)..]}";
+    /// <summary>
+    /// The id of the usual version of a type. Whoever wants to know whom a faction has asks
+    /// <see cref="GameContent.VersionOf(string, string, FactionDef)"/>.
+    /// </summary>
+    public string VersionOf(string type) => VersionOf(type, form: null);
+
+    /// <param name="form">The name of a form, or null for the usual version.</param>
+    public string VersionOf(string type, string? form) => Traits is null ? type : $"{Id}-{type[(type.IndexOf(':') + 1)..]}{(form is null ? string.Empty : $"-{form}")}";
+
+    /// <summary>The forms that this race has of a type beside its usual version. The first one that fits a faction counts.</summary>
+    public IEnumerable<RaceTypeDef> FormsOf(string type) => (Types ?? []).Where(own => own.Form is not null && own.IsAbout(type));
 
     /// <summary>
     /// What somebody of this race looks like. It holds for those as well who are no better or worse in it, like the lord of
     /// its people.
     /// </summary>
     /// <param name="kind">Which of its people they are. Null for no particular ones.</param>
-    public LookDef LookOf(UnitDef unit, KindDef? kind = null)
+    public LookDef LookOf(UnitDef unit, KindDef? kind = null) => LookOf(unit, TraitsFor(unit), kind);
+
+    private LookDef LookOf(UnitDef unit, RaceTraits? own, KindDef? kind)
     {
         LookDef look = unit.Look ?? LookDef.Of(unit.Role);
         look = Weapons?.Arm(look, unit.Arms) ?? look;
-        return Colored(TraitsFor(unit) is not { } traits ? look : look with
+        return Colored(own is not { } traits ? look : look with
         {
             Size = FixedMath.ApplyBasisPoints(look.Size, traits.Size),
             Girth = FixedMath.ApplyBasisPoints(look.Girth, traits.Girth),
@@ -164,11 +180,16 @@ public sealed record RaceDef(
 
     private string HairOfAll => Traits?.Hair ?? LookDef.UsualHair;
 
-    private RaceTypeDef? OwnOf(UnitDef type) => Types?.FirstOrDefault(own => own.Type == type.Id);
+    private RaceTypeDef? OwnOf(UnitDef type) => Types?.FirstOrDefault(own => own.Form is null && own.IsAbout(type.Id));
 
     /// <summary>The general traits, but for whatever this type has of its own. Null for the race that has none.</summary>
     /// <param name="type">As it is in the unit files.</param>
-    public RaceTraits? TraitsFor(UnitDef type) => Traits is not { } traits || OwnOf(type) is not { } own ? Traits : traits with
+    public RaceTraits? TraitsFor(UnitDef type) => TraitsFor(type, form: null);
+
+    /// <param name="form">One of <see cref="FormsOf"/>, which has all that it does not say from the usual version. Null for that one.</param>
+    public RaceTraits? TraitsFor(UnitDef type, RaceTypeDef? form) => With(With(Traits, OwnOf(type)), form);
+
+    private static RaceTraits? With(RaceTraits? general, RaceTypeDef? type) => general is not { } traits || type is not { } own ? general : traits with
     {
         Adjective = own.Adjective ?? traits.Adjective,
         Health = own.Health ?? traits.Health,

@@ -393,7 +393,7 @@ So a culture can have a people of its own. This `cultures.json` adds two culture
 
 And these two in `races.json` live there. In the Delta there are Stilters and no Dwarves, but not under a faith with
 Fire. In the Belltowers and the Norse culture there are Bellfounders and no Elves, but not under a faith with Water,
-because that brings the Reedlings:
+because that brings the Reedlings. The two entries with a `form` are [explained below](#a-form-for-some-factions):
 
 ```json
 {
@@ -403,7 +403,17 @@ because that brings the Reedlings:
     "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000,
     "accuracy": 10000, "march": 12000
   },
-  "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 }]
+  "types": [
+    { "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 },
+    {
+      "type": "base:heavy-infantry", "form": "tall", "follows": [{ "culture": "marsh:delta", "faith": "base:air" }],
+      "people": "Tall Stilter", "adjective": "Tall Stilter", "figures": 2, "health": 19000, "blow": 19000, "mass": 15000
+    },
+    {
+      "types": ["base:light-infantry", "base:heavy-infantry", "base:archer"], "form": "low",
+      "follows": [{ "culture": "marsh:delta" }], "people": "Low Stilter", "adjective": "Low Stilter"
+    }
+  ]
 },
 {
   "id": "marsh:bellfolk", "name": "Bellfounder",
@@ -426,17 +436,44 @@ The first line names them.
 
 - **`types`** says what a single type has instead of the traits of its race. `figures` is their number in a squad, from
   1 to 8. Everything else counts in hundredths of a percent of the type, not of the traits: 13000 is 30% more than a
-  figure of that type has in the unit files. `health`, `blow`, `shot` and `mass` can be from a fifth to five times as
-  much, so that two figures can stand in for six. `interval`, `range`, `accuracy`, `speed`, `radius`, `reach`, `size`,
-  `girth`, `march` and `impact` can be from half to twice as much, `armour` from nothing to twice as much, and
-  `naturalArmour` is in points here too. What you leave out is that of the traits. `adjective` begins the name
-  of the troops, and `people` is what the figures are called. The price stays the same, so `covenant prices
-  marsh:reedfolk` tells how close you are.
+  figure of that type has in the unit files. `health`, `blow`, `shot` and `mass` can be from an eighth to eight times as
+  much, so that one figure or two can stand in for six. `interval`, `range`, `accuracy`, `speed`, `radius`, `reach`,
+  `size`, `girth`, `march` and `impact` can be from half to twice as much, `armour` from nothing to twice as much, and
+  `naturalArmour` is in points here too. What you leave out is that of the traits. `adjective` begins the name of the
+  troops, and `people` is what the figures are called. The price stays the same, so `covenant prices marsh:reedfolk`
+  tells how close you are.
 - **`kinds`** says what its people are like under one faith: `elements` are the two of the faith in any order, or the
   same one twice for a pure faith. `word` comes before the name of the people, and `text` tells more about them. Both
   stand in the explanation of a squad, here "Steam Reedling" and for heavy infantry "Steam Great Reedling". `skin` and
   `hair` are colours for all who have none of their own. No kind changes a number. The faith is that of the town where a
   squad comes from.
+
+### A form for some factions
+
+A race can have other troops for some faiths and cultures than for all others: other people, or a squad with other
+numbers. Such a form is one more entry in its `types`, like the two of the Stilters above. Without a `form` an entry
+describes the usual version, which every race has of each type:
+
+- `form` is the end of a new id. The race keeps `marsh:stiltfolk-heavy-infantry`, and the pack also has
+  `marsh:stiltfolk-heavy-infantry-tall` and `marsh:stiltfolk-heavy-infantry-low`. Small letters, digits and hyphens.
+- `follows` says who has it, with a `faith`, a `culture` or both, as for [a creature](#whom-a-unit-follows). One entry
+  that fits is enough. Everybody else has the usual version, and so has whoever serves nobody, like a captive.
+- The first form that fits wins, so the one for fewer factions stands first. Here heavy infantry of the Delta is tall
+  under Air and low under all other faiths. A form that nobody can ever have, because others stand before it, is refused.
+- What a form leaves out is that of the usual version of its type. Without any number it is the same squad under another
+  name, at the same strength. A new `size` or `girth` counts, but it has no weapons of its own.
+- `types` instead of `type` names several types at once, also in an entry without a `form`.
+
+Whoever leads such a faction has the form everywhere: in the first army, on guard, among the recruits, and in a town
+that somebody else captures. A map gives it to whoever is named by the type, and leaves alone whoever is named by the id
+of a race or a form.
+
+A saved game knows its squads by their id. It opens when a form comes or changes, and old squads stay who they are. If
+you want a form no longer, leave it there with `"follows": []`, which is for nobody. Without the entry nobody can open a
+game in which such a squad lives.
+
+`prices marsh:stiltfolk` measures forms like all others. Where one has the numbers of its usual version, both are
+measured once, and a line says so. `balance` does the same.
 
 ### Does everybody work
 
@@ -594,9 +631,9 @@ Cards and buttons show the first frame of the second view of `idle`.
 
 **Races and cultures.** The version of a troop that a race has is a unit of its own, like `base:dwarf-light-infantry`.
 Without pictures of its own it borrows those of `base:light-infantry` and is only drawn smaller or larger. A race that
-stands in for another asks for those of that one first. A second record
-for the same unit with `"culture": "base:norse"` shows the people of that culture, and the one without a culture shows
-everybody else.
+stands in for another asks for those of that one first, and [a form](#a-form-for-some-factions) before that for those of
+its usual version. A second record for the same unit with `"culture": "base:norse"` shows the people of that culture,
+and the one without a culture shows everybody else.
 
 **Shields, both hands and weapons.** A record can also say for which `grip` it is, `shield` or `bothHands`, and for which
 `weapon`, one of those for hand to hand or for shots in the table above. What somebody shoots or throws comes before what

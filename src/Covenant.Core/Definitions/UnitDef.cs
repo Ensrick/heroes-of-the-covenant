@@ -134,6 +134,12 @@ public sealed record UnitDef(
     /// <summary>The race whose version of a conventional type it is. Null for everyone else.</summary>
     public string? Race { get; internal init; }
 
+    /// <summary>The id of the conventional type whose version it is, which can be its own. Null together with <see cref="Race"/>.</summary>
+    public string? Type { get; internal init; }
+
+    /// <summary>Which form of its race it is, see <see cref="RaceTypeDef.Form"/>. Null for the usual version and for everyone else.</summary>
+    public string? Form { get; internal init; }
+
     /// <summary>What its people are called if they have another name than their race, see <see cref="RaceTypeDef.People"/>.</summary>
     public string? People { get; internal init; }
 
@@ -155,6 +161,9 @@ public sealed record UnitDef(
     /// <returns>Null for everybody who has no choice.</returns>
     public Grip? GripFor(FactionDef? owner, Kit? kit = null) => Arms is { Hands: true } ? kit?.Grip ?? owner?.Grip ?? Grip.Shield : null;
 
-    /// <summary>Whether a faction can recruit it at all.</summary>
-    public bool IsFor(FactionDef faction) => Race is not null ? faction.Races.Contains(Race) : Follows?.Any(allegiance => allegiance.Fits(faction)) == true;
+    /// <summary>Whether it follows a faction. The troops of a race follow nobody: <see cref="GameContent.RecruitsOf"/> knows who has them.</summary>
+    public bool IsFor(FactionDef faction) => Follows?.Any(allegiance => allegiance.Fits(faction)) == true;
+
+    /// <summary>Whether all numbers are the same, so that only names and looks tell the two apart.</summary>
+    public bool FightsLike(UnitDef other) => this with { Id = other.Id, Name = other.Name, Type = other.Type, Form = other.Form, People = other.People, Look = other.Look } == other;
 }

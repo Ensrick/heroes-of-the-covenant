@@ -101,7 +101,7 @@ public static class Appraiser
         {
             Rng rng = Rng.ForPurpose(seed, "people", number);
             List<UnitDef> army = Draw(types, 3 * Stake, rng);
-            IReadOnlyList<UnitDef> versions = [.. army.Select(type => content.Units[content.Races[people.Races[rng.Next(people.Races.Count)]].VersionOf(type.Id)])];
+            IReadOnlyList<UnitDef> versions = [.. army.Select(type => content.VersionOf(people.Races[rng.Next(people.Races.Count)], type.Id, people))];
             UnitDef[] casters = caster is null ? [] : [caster];
             List<SquadSetup> squads = [.. Duels.Setups([.. versions, .. casters], spells, ChangesOf).Select(squad =>
                 kit is { Blessing: > 0 } && squad.Unit != caster ? squad with { Magic = content.MagicOf(people, kit), Resistance = content.ResistanceOf(people, squad.Unit, kit) } : squad)];
