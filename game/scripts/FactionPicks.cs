@@ -184,6 +184,12 @@ internal sealed class FactionPicks
             }
 
             chosen[number] = _ids[number][list.Selected];
+            if (number is >= FirstRace and < Culture)
+            {
+                // A pack can have a name that is too long for the closed list. Its explanation has all of it.
+                string name = list.GetItemText(list.Selected);
+                list.TooltipText = WidthFor(list, name) > list.CustomMinimumSize.X ? $"{Names[number]}: {name}" : Names[number];
+            }
         }
 
         _lists[Culture].TooltipText = AboutCultures();

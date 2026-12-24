@@ -190,6 +190,14 @@ internal sealed partial class SmokeTest
         CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
         Select(cultures, "Belltowers");
         CheckRaces(row: 0, ["Bellfounder", "Dwarf", "Human"], ["Dwarf", "Bellfounder", "Human"]);
+
+        // The closed list has no room for such a long name, so one can read it in the explanation. All others say what they always say.
+        OptionButton[] races = [.. ListsOf(row: 0).Skip(2).Take(FactionDef.RacePicks)];
+        string[] explanations = [.. races.Select(list => list.TooltipText)];
+        Check(explanations.SequenceEqual(["Primary race", "Secondary race: Bellfounder", "Tertiary race"]), $"a name that is cut off stands in the explanation, not \"{string.Join(", ", explanations)}\"");
+        await RestMouseOn(races[1]);
+        await Photograph($"{size}race-with-a-long-name");
+        await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
         Select(cultures, "Delta");
         CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
         Check(
