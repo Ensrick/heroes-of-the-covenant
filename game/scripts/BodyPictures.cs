@@ -8,7 +8,7 @@ namespace Covenant.Game;
 /// How everybody lies who can die in a battle: the last frame of their death, seen from every side. The sheets that show how
 /// somebody falls come and go, because all of them together are too large, see <see cref="SpriteStore"/>. A body lies there until
 /// the end, whether the player looks at it or not. So these single frames are cut out when the battle begins, and stay. One of
-/// them takes about a quarter of a megabyte, and a unit has eight.
+/// them takes about a third of a megabyte, and a unit has eight.
 /// </summary>
 internal sealed class BodyPictures : IDisposable
 {
