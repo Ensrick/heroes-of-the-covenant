@@ -6,7 +6,15 @@ namespace Covenant.Game;
 
 internal sealed partial class SmokeTest
 {
-    /// <summary>The pack of docs/procedures/make-a-pack.md, with a second race that does the same for Humans.</summary>
+    /// <summary>Both cultures of docs/procedures/make-a-pack.md. Each has a people of its own among the races.</summary>
+    private const string CulturesOfTheMarsh = """
+        [
+          { "id": "marsh:delta", "name": "Delta", "races": ["base:human", "base:elf", "base:dwarf"] },
+          { "id": "marsh:belltowers", "name": "Belltowers", "races": ["base:human", "base:elf", "base:dwarf"] }
+        ]
+        """;
+
+    /// <summary>The races of the same page, with another one that does for Humans what the Reedlings do for Elves.</summary>
     private const string RacesOfTheMarsh = """
         [
           {
@@ -32,11 +40,22 @@ internal sealed partial class SmokeTest
             "branch": { "of": "base:human", "elements": ["base:water"], "beside": ["base:life"] },
             "traits": { "adjective": "Mud", "health": 10000, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "skin": "7d6248" },
             "types": [{ "type": "base:light-infantry", "figures": 2, "health": 27000, "blow": 28000, "mass": 30000, "radius": 14000, "size": 15000 }]
+          },
+          {
+            "id": "marsh:stiltfolk", "name": "Stilter",
+            "branch": { "of": "base:dwarf", "cultures": ["marsh:delta"], "except": { "elements": ["base:fire"] } },
+            "traits": { "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000 },
+            "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500 }]
+          },
+          {
+            "id": "marsh:bellfolk", "name": "Bellfounder",
+            "branch": { "of": "base:elf", "cultures": ["marsh:belltowers", "base:norse"], "except": { "elements": ["base:water"] } },
+            "traits": { "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000, "accuracy": 10000 }
           }
         ]
         """;
 
-    /// <summary>The lists before a game always show exactly the races that are there under the chosen elements, and whoever is chosen follows them.</summary>
+    /// <summary>The lists before a game always show exactly the races that are there under the chosen elements and in the chosen culture, and whoever is chosen follows them.</summary>
     private async Task ChooseWhoIsThere(string size)
     {
         main.StartSession(NewGame("Order"));
@@ -45,6 +64,7 @@ internal sealed partial class SmokeTest
         Directory.CreateDirectory(Path.Combine(folder, "marsh"));
         File.WriteAllText(Path.Combine(folder, "marsh", "pack.json"), """{ "id": "marsh", "name": "Marsh", "version": "1.0.0" }""");
         File.WriteAllText(Path.Combine(folder, "marsh", "races.json"), RacesOfTheMarsh);
+        File.WriteAllText(Path.Combine(folder, "marsh", "cultures.json"), CulturesOfTheMarsh);
         GameSession.ContentFolder = folder;
         GameContent content = GameSession.LoadContent();
         if (size.Length == 0)
@@ -94,8 +114,11 @@ internal sealed partial class SmokeTest
         Set(row: 1, "Any", "Life");
         CheckRaces(row: 1, ["Any", "Dwarf", "Elf", "Human"], ["Human", "Any", "Any"]);
 
+        await ChooseWhereSomebodyLives(size);
+        CheckRoom();
+
         // The explanation of a squad says who they are, with the word of their faith.
-        Set(row: 0, "Water", "Death", "Reedling", "Mudling", "Reedling");
+        Set(row: 0, "Water", "Death", "Reedling", "Mudling", "Reedling", "Celtic");
         await NextFrames();
         Control[] army = [.. Summary().Explained.Where(figure => figure.TooltipText.Contains("Pale ", StringComparison.Ordinal))];
         Check(army.Length > 0 && army.All(figure => figure.TooltipText.Contains("Reedling: They wait below the water.", StringComparison.Ordinal)), "a squad says who its people are");
@@ -141,6 +164,45 @@ internal sealed partial class SmokeTest
             Rect2 panel = main.Dialog.Panel.GetGlobalRect();
             Check(Lists.All(list => list.GetGlobalRect() is var box && box.Position.X >= panel.Position.X && box.End.X <= panel.End.X), "the window has room for the lists of five races beside each other");
         }
+    }
+
+    /// <summary>A people that only one culture has leaves with another culture or element and comes back, and one can read where it lives.</summary>
+    private async Task ChooseWhereSomebodyLives(string size)
+    {
+        OptionButton cultures = ListsOf(row: 0).ElementAt(2 + FactionDef.RacePicks);
+        Set(row: 0, "Air", "Air", "Dwarf", "Elf", "Human", "Delta");
+        CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
+        Set(row: 0, "Air", "Fire");
+        CheckRaces(row: 0, ["Dwarf", "Elf", "Human"], ["Dwarf", "Elf", "Human"]);
+        Check(cultures.TooltipText.Contains("\nDelta: Dwarf, Elf, Human (with other elements also Stilter)", StringComparison.Ordinal), $"one reads who else lives in a culture, not \"{cultures.TooltipText}\"");
+        Set(row: 0, "Air", "Air");
+        CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
+        Select(cultures, "Belltowers");
+        CheckRaces(row: 0, ["Bellfounder", "Dwarf", "Human"], ["Dwarf", "Bellfounder", "Human"]);
+        Select(cultures, "Delta");
+        CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
+        Check(
+            cultures.TooltipText.Split('\n').SequenceEqual(
+                [
+                    "Whom each culture has with these elements:", "Belltowers: Bellfounder, Dwarf, Human", "Celtic: Dwarf, Elf, Human", "Delta: Elf, Human, Stilter", "Medieval European: Dwarf, Elf, Human",
+                    "Norse: Bellfounder, Dwarf, Human",
+                ]),
+            $"the list of cultures says whom each of them has, not \"{cultures.TooltipText}\"");
+        await RestMouseOn(cultures);
+        await Photograph($"{size}races-of-each-culture");
+        await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
+
+        // A rival can have a culture and leave the faith open.
+        Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Delta");
+        CheckRaces(row: 1, ["Any", "Elf", "Human", "Stilter"], ["Any", "Any", "Any"]);
+        Set(row: 1, "Any", "Any", "Stilter", "Any", "Any", "Any");
+        CheckRaces(row: 1, ["Any", "Dwarf", "Elf", "Human"], ["Dwarf", "Any", "Any"]);
+        Set(row: 1, "Any", "Any", "Any");
+
+        Set(row: 0, "Water", "Life");
+        CheckRaces(row: 0, ["Elf", "Human", "Mudling", "Reedling", "Stilter"], ["Stilter", "Elf", "Human"]);
+        await NextFrames();
+        await OpenTheRaces($"{size}five-races-of-a-culture");
     }
 
     /// <summary>The form in the editor has the same lists.</summary>
