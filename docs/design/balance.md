@@ -1416,6 +1416,19 @@ buildings give it other lots. When the halls did not count for that, every numbe
 before. So a computer player has to pay for a hall too seldom for anybody to see it, and spells, creatures and heavy
 troops wait for nothing longer than before. The price of 50 gold and the 3 turns can stay.
 
+Those who begin with two other buildings and [keep to one branch](#whole-campaigns) have the hall of their guild as well.
+In 400 random worlds for each row, against somebody who builds as usual:
+
+| Whose troops only ever come from | won and lost before | after |
+|---|---|---|
+| the barracks | 174 and 211 | 187 and 197 |
+| the mages' tower | 229 and 156 | 235 and 149 |
+| the archery range | 203 and 177 | 204 and 178 |
+| the stables | 214 and 166 | 218 and 158 |
+
+A [careful beginner](#a-beginner-on-every-level) in 400 other random worlds loses 49 games on the easy level, 328 on the
+normal one and 384 on the hard one, and lost 52, 338 and 382 before.
+
 ## Single squads
 
 Squads that find no room in the largest army, or no way to it, attack nobody until they are three, and only take what
