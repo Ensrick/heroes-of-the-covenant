@@ -22,13 +22,14 @@ internal static class MarshPack
 
     /// <summary>
     /// In the Delta they stand in for Dwarves, but not with Fire. Some of their infantry and their archers are called Low Stilters there,
-    /// and under Air two tall ones make a squad of heavy infantry.
+    /// and under Air two tall ones make a squad of heavy infantry. All of them learn more slowly than others.
     /// </summary>
     public const string Stilters = """
         {
           "id": "marsh:stiltfolk", "name": "Stilter",
           "branch": { "of": "base:dwarf", "cultures": ["marsh:delta"], "except": { "elements": ["base:fire"] } },
           "traits": { "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "march": 12000 },
+          "learning": 8000,
           "types": [
             { "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 },
             {
@@ -43,12 +44,16 @@ internal static class MarshPack
         }
         """;
 
-    /// <summary>In the Belltowers and in the north they stand in for Elves, but not with Water, where the Reedlings have that place.</summary>
+    /// <summary>
+    /// In the Belltowers and in the north they stand in for Elves, but not with Water, where the Reedlings have that place. They carry
+    /// the elements of their faith in them.
+    /// </summary>
     public const string Bellfounders = """
         {
           "id": "marsh:bellfolk", "name": "Bellfounder",
           "branch": { "of": "base:elf", "cultures": ["marsh:belltowers", "base:norse"], "except": { "elements": ["base:water"] } },
-          "traits": { "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000, "accuracy": 10000, "armour": 12000 }
+          "traits": { "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000, "accuracy": 10000, "armour": 12000 },
+          "gift": { "attack": 400, "worth": 300 }
         }
         """;
 

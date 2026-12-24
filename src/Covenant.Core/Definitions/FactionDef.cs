@@ -74,6 +74,22 @@ public sealed record CultureDef(
 /// <param name="Role">Whom it concerns: infantry, riders or those who shoot on foot. Null for all of them.</param>
 public sealed record CustomDef(SquadChange Change, UnitRole? Role = null);
 
+/// <summary>
+/// People who carry the elements of their faith in them, so that whatever they strike or shoot with does a little damage of these
+/// elements as well, without any consecration. It is the faith of the faction that they fight for, so whoever serves nobody has
+/// nothing of it.
+/// </summary>
+/// <param name="Attack">
+/// The share of extra damage of each element of the faith, in basis points. A pure faith has its element twice, so it counts twice.
+/// See <see cref="GameContent.MagicOf(FactionDef?, UnitDef, Kit?)"/>.
+/// </param>
+/// <param name="Worth">How much stronger it makes a squad on the map, in basis points of its worth. Prices do not contain it.</param>
+public sealed record GiftDef(int Attack, int Worth)
+{
+    public const int MostAttack = FixedMath.Whole / 5;
+    public const int MostWorth = FixedMath.Whole / 2;
+}
+
 /// <param name="Traits">What sets its troops apart from those in the unit files. Null for the one race that has exactly those.</param>
 /// <param name="Deeper">
 /// What a faction that has picked it twice changes in battle about its troops of this race, and then, instead of that, what one
@@ -87,12 +103,21 @@ public sealed record CustomDef(SquadChange Change, UnitRole? Role = null);
 /// What its people resist whatever their faith is, element by element, in basis points. It comes from their body, so they have it
 /// also where they serve nobody. Null for nothing. See <see cref="GameContent.ResistanceOf(FactionDef?, UnitDef, Kit?)"/>.
 /// </param>
+/// <param name="Gift">Null for a race whose weapons do no damage of an element by nature, like most.</param>
+/// <param name="Learning">
+/// How much of the experience that others would keep its squads keep, in basis points. What they miss goes to nobody. Lords and
+/// other champions learn at their own pace, whoever leads them.
+/// </param>
 public sealed record RaceDef(
     string Id, string Name, RaceTraits? Traits = null, IReadOnlyList<SquadChange>? Deeper = null, RaceWeapons? Weapons = null, BranchDef? Branch = null,
-    IReadOnlyList<RaceTypeDef>? Types = null, IReadOnlyList<KindDef>? Kinds = null, IReadOnlyDictionary<string, int>? Resistance = null)
+    IReadOnlyList<RaceTypeDef>? Types = null, IReadOnlyList<KindDef>? Kinds = null, IReadOnlyDictionary<string, int>? Resistance = null,
+    GiftDef? Gift = null, int Learning = FixedMath.Whole)
 {
     /// <summary>More than this nobody resists of a single element by nature.</summary>
     public const int MostResistance = FixedMath.Whole / 2;
+
+    /// <summary>However slowly somebody learns, they keep at least half of what others would.</summary>
+    public const int LeastLearning = FixedMath.Whole / 2;
 
     public string Adjective => Traits?.Adjective ?? Name;
 
@@ -100,7 +125,7 @@ public sealed record RaceDef(
     public UnitDef VersionOf(UnitDef type) => VersionOf(type, form: null);
 
     /// <param name="form">One of <see cref="FormsOf"/>, or null for the usual version.</param>
-    public UnitDef VersionOf(UnitDef type, RaceTypeDef? form) => TraitsFor(type, form) is not { } traits ? type with { Race = Id, Type = type.Id, Look = LookOf(type), Resistance = Resistance } : type with
+    public UnitDef VersionOf(UnitDef type, RaceTypeDef? form) => TraitsFor(type, form) is not { } traits ? type with { Race = Id, Type = type.Id, Look = LookOf(type), Resistance = Resistance, Gift = Gift } : type with
     {
         Id = VersionOf(type.Id, form?.Form),
         Name = $"{traits.Adjective} {type.Name}",
@@ -131,6 +156,7 @@ public sealed record RaceDef(
         Charge = type.Charge is not { } charge ? null : charge with { Impact = FixedMath.ApplyBasisPoints(charge.Impact, traits.Impact) },
         Look = LookOf(type, traits, kind: null),
         Resistance = Resistance,
+        Gift = Gift,
     };
 
     /// <summary>

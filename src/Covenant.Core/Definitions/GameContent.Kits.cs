@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Definitions;
 
@@ -31,9 +32,23 @@ public sealed partial record GameContent
     /// <param name="owner">Whom it fights for, or null for nobody.</param>
     /// <returns>Null for nothing.</returns>
     public IReadOnlyDictionary<string, int>? MagicOf(FactionDef? owner, Kit? kit) =>
-        owner is not null && kit is { Blessing: > 0 } && Rules.Equipment.Blessing is { } blessing
-            ? Faiths[owner.Faith].Elements.GroupBy(element => element).ToDictionary(element => element.Key, element => element.Count() * kit.Blessing * blessing.Attack, StringComparer.Ordinal)
-            : null;
+        owner is not null && kit is { Blessing: > 0 } && Rules.Equipment.Blessing is { } blessing ? OfEachElement(owner, kit.Blessing * blessing.Attack) : null;
+
+    /// <summary>
+    /// All that blows, shots and throws of a squad do of an element: what consecrated weapons add, and what its race has by nature.
+    /// Both come from the faith of its faction, so the recruits of a captured town strike with that of their new ruler.
+    /// </summary>
+    /// <param name="owner">Whom it fights for, or null for nobody. Then there is no faith, and so there is nothing to add.</param>
+    /// <param name="kit">What it carries instead of the usual things, or null.</param>
+    /// <returns>Null for nothing.</returns>
+    public IReadOnlyDictionary<string, int>? MagicOf(FactionDef? owner, UnitDef unit, Kit? kit) =>
+        owner is null || unit.Gift is not { Attack: > 0 } gift ? MagicOf(owner, kit) : OfEachElement(owner, gift.Attack + ((kit?.Blessing ?? 0) * (Rules.Equipment.Blessing?.Attack ?? 0)));
+
+    private Dictionary<string, int> OfEachElement(FactionDef owner, int share) =>
+        Faiths[owner.Faith].Elements.GroupBy(element => element).ToDictionary(element => element.Key, element => element.Count() * share, StringComparer.Ordinal);
+
+    /// <summary>How much of the experience that others would keep a squad keeps because of its race, in basis points.</summary>
+    public int LearningOf(UnitDef unit) => unit.Race is { } race ? Races[race].Learning : FixedMath.Whole;
 
     /// <summary>
     /// What a squad resists, element by element, in basis points: what the faith of its faction gives, what its race has by nature,
