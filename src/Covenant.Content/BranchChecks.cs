@@ -23,7 +23,20 @@ internal static class BranchChecks
                 .Select(race => $"{culture.Id}: '{race}' stands in for another race, so no culture lists it.")),
             .. races.SelectMany(race => CheckTypes(race, content)),
             .. races.SelectMany(race => CheckKinds(race, content)),
+            .. CheckReadyMade(content),
         ];
+    }
+
+    /// <summary>Two ready-made factions can become the same people when a race takes the place of another. No game could begin with both.</summary>
+    private static IEnumerable<string> CheckReadyMade(GameContent content)
+    {
+        FactionDef[] known =
+        [
+            .. content.Factions.Values.Where(faction => content.Faiths.ContainsKey(faction.Faith) && faction.Races.Count == FactionDef.RacePicks)
+                .OrderBy(faction => faction.Id, StringComparer.Ordinal).Select(content.AsPlayed),
+        ];
+        return known.SelectMany((faction, number) => known.Take(number).Where(earlier => earlier.IsSamePeopleAs(faction))
+            .Select(earlier => $"{faction.Id}: in a new game this is the same people as {earlier.Id}."));
     }
 
     private static IEnumerable<string> CheckBranch(RaceDef race, BranchDef branch, GameContent content) =>

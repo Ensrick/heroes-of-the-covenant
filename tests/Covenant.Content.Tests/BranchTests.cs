@@ -480,6 +480,11 @@ public sealed class BranchTests : IDisposable
         Assert.Equal([$"marsh:court: a faction of the faith 'base:fire' and the culture 'base:celtic' cannot have the race '{Reed}'."], error.Problems);
         Assert.NotNull(Marsh(factions: Faction("base:fire-water", Elf, Reed, Human)));
 
+        string tide = Faction("base:fire-water", Reed, Human, Elf).Replace("marsh:court", "marsh:tide", StringComparison.Ordinal);
+        error = Assert.Throws<ContentException>(() => Marsh(factions: $"{Faction("base:fire-water", Elf, Human, Elf)}, {tide}"));
+        Assert.Equal(["marsh:tide: in a new game this is the same people as marsh:court."], error.Problems);
+        Assert.NotNull(Marsh(factions: $"{Faction("base:life-water", Elf, Human, Elf)}, {tide.Replace("fire-water", "life-water", StringComparison.Ordinal)}"));
+
         File.WriteAllText(Path.Combine(_folder, "cultures.json"), """[{ "id": "marsh:reed-folk", "name": "Reed Folk", "races": ["base:elf", "marsh:reedfolk"] }]""");
         error = Assert.Throws<ContentException>(() => Marsh());
         Assert.Equal([$"marsh:reed-folk: '{Reed}' stands in for another race, so no culture lists it."], error.Problems);
