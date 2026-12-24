@@ -90,6 +90,17 @@ const string Usage = """
                                                  start of a random world. Fails when a group is much stronger or weaker than
                                                  the usual guards, when weak places become too strong with time, when a lair
                                                  or a group never turns up, or when a start has no weak or no dangerous places.
+    covenant match <games> "<people>" "<people>" [from=<world>] [packs]
+                                                 Let two peoples of your choice play whole games, twice in every world with swapped
+                                                 places, and report who wins how much of the short, the middling and the long ones, and
+                                                 how sure that is. A people is a line in quotes: two elements, a culture, three races
+                                                 with the leading one first, and Shield or BothHands, which you can leave out. Like
+                                                 "base:life base:air base:celtic base:elf base:elf base:human Shield". With from=1000
+                                                 they play in other worlds.
+    covenant match every [only=<words>] [packs]  Let every faith in every culture play once, for 20 turns, and save and load each game on
+                                                 the way. Fails when a game breaks off or goes another way after that, when a first army
+                                                 is not of the leading race, or when somebody never recruits. "only=base:norse,base:elf"
+                                                 plays only the games with somebody whose line has one of these words.
 
     covenant save <file> [pack] ...              Check that a saved game can be loaded, and let computer players go on with it
                                                  for a turn. The file stays as it is.
@@ -135,6 +146,8 @@ try
         ["armies", .. string[] rest] => TimeArmies(rest),
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
         ["fields", .. string[] rest] => LookAtFields(rest),
+        ["match", "every", .. string[] rest] => PlayEverybody(rest),
+        ["match", string games, string one, string other, .. string[] rest] => PlayMatch(int.Parse(games), one, other, rest),
         _ => Fail(Usage),
     };
 }
@@ -538,6 +551,22 @@ static int LookIntoLairs(string[] options)
 {
     (int worlds, IReadOnlyList<string> packs) = NumberAndPacks(options, usual: 30);
     return new LairReport(ContentLoader.Load(packs), worlds).Print() ? 0 : 1;
+}
+
+static int PlayMatch(int games, string one, string other, string[] options)
+{
+    const string From = "from=";
+    ulong first = options.FirstOrDefault(option => option.StartsWith(From, StringComparison.Ordinal)) is { } from ? ulong.Parse(from[From.Length..]) : 0;
+    MatchReport.Print(ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(From, StringComparison.Ordinal))])), games, one, other, first);
+    return 0;
+}
+
+static int PlayEverybody(string[] options)
+{
+    const string Only = "only=";
+    string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
+    IReadOnlyList<string> problems = MatchReport.PrintEverybody(ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))])), words);
+    return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
 
 /// <summary>Both can be missing, so whoever names packs does not have to know a good number.</summary>
