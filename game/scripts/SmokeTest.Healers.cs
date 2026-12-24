@@ -1,6 +1,7 @@
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
+using Godot;
 
 namespace Covenant.Game;
 
@@ -110,7 +111,7 @@ internal sealed partial class SmokeTest
         int before = army.Squads.Sum(squad => squad.FigureHealth.Sum());
         await Choose("Healers");
         string heal = $"Heal {army.Squads.Count} squads: {EffectText.Gold(price)} gold";
-        Check(WordsInDialog().First() == $"Healers: {capital.Name}" && ButtonsNamed(heal).Any(), $"the window has a price for all of them, not \"{string.Join(" | ", Find<Godot.Button>(main.Dialog.Panel).Select(button => button.Text))}\"");
+        Check(WordsInDialog().First() == $"Healers: {capital.Name}" && ButtonsNamed(heal).Any(), $"the window has a price for all of them, not \"{string.Join(" | ", Find<Button>(main.Dialog.Panel).Select(button => button.Text))}\"");
         await Photograph(pictures + "healers");
         await Choose(heal);
         Check(!main.Dialog.Visible && player.Gold == 5000 - price && army.Squads.Sum(squad => squad.FigureHealth.Sum()) > before && army.Squads.TrueForAll(squad => squad is { HealedToday: true, Movement: 0 }), $"the army is healed and stays: \"{main.Message}\"");
