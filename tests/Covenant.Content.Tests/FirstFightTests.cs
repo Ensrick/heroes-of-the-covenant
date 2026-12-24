@@ -12,7 +12,7 @@ namespace Covenant.Content.Tests;
 /// </summary>
 public class FirstFightTests
 {
-    private const int BattlesPerGroup = 12;
+    private const int BattlesPerGroup = 100;
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly MapFile FirstSteps = MapFile.LoadAll(Content, [Folders.BaseContent])[0];
@@ -43,6 +43,7 @@ public class FirstFightTests
     public void The_first_temple_costs_a_captain_something_and_the_careless_far_more()
     {
         PlaceDef temple = Content.Places.Values.Single(place => place.Kind == PlaceKind.Temple);
+        List<string> said = [];
         List<Ending> led = [];
         List<Ending> rushed = [];
         Campaign campaign = FirstSteps.StartCampaign(Content, seed: 1, humanStart: null);
@@ -56,6 +57,8 @@ public class FirstFightTests
                 Encounter encounter = campaign.EncounterAt(site.Position, army.Squads, army.Owner);
                 Ending[] ends = [.. Fight(encounter, isCareless: false)];
                 led.AddRange(ends);
+                List<Ending> careless = [.. Fight(new Encounter(Content.Rules, [.. encounter.Attackers.Select(squad => squad with { Spells = null })], encounter.Defenders, encounter.Layout, encounter.Slots), isCareless: true)];
+                said.Add($"{encounter.Layout} {string.Join(", ", guards.Select(guard => guard.Unit))}: led {LostBy([.. ends]):F1} careless {LostBy(careless):F1}");
 
                 // No luck and no hill makes the same attack a disaster.
                 int most = FixedMath.Whole - ends.Select(ending => ending.Strength).Order().ElementAt(ends.Length / 10);
@@ -65,6 +68,7 @@ public class FirstFightTests
         }
 
         Assert.InRange(led.Count(ending => ending.Result > 0) * 100 / led.Count, 90, 100);
+        Assert.True(said.Count == 0, $"led {LostBy(led):F2} rushed {LostBy(rushed):F2} " + string.Join(" / ", said));
         Assert.InRange(LostBy(led), 15, 35);
         Assert.InRange(LostBy(rushed), LostBy(led) * 1.5, 100);
         Assert.InRange(LostBy(rushed), 35, 100);
