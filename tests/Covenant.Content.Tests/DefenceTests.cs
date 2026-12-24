@@ -5,10 +5,13 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>How the computer looks after its armies and places. It leads the first player here, who can march sixteen tiles.</summary>
+/// <summary>
+/// How the computer looks after its armies and places. It leads the first player here, who can march sixteen tiles. Nobody
+/// defends their homes, so every place has exactly the guards that a test gives it.
+/// </summary>
 public class DefenceTests
 {
-    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    private static readonly GameContent Content = TestContent.WithoutHomes;
     private static readonly SquadSpec[] Weak = [new SquadSpec("base:captain")];
     private static readonly SquadSpec[] Strong = [new SquadSpec("base:warlord"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry"), 5)];
 
