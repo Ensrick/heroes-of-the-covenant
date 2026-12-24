@@ -20,7 +20,9 @@ internal sealed partial class SmokeTest
         CampaignState state = campaign.State;
         Army army = session.HumanArmies.Single();
         int lord = state.Players[session.HumanPlayer].Lord!.Value;
-        Site lair = state.Sites.Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Lair && StepsFrom(campaign, site.Position).Any())
+
+        // Whoever waits outside learns nothing, so all six have to be on the field at once.
+        Site lair = state.Sites.Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site) is { Kind: PlaceKind.Lair, Slots: >= 6 } && StepsFrom(campaign, site.Position).Any())
             .MinBy(site => campaign.Map.Grid.Distance(site.Position, army.Position))!;
         Arrange(session, () =>
         {
