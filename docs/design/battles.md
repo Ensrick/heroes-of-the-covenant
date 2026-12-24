@@ -657,9 +657,9 @@ nobody is immune.
 
   | Ability | Whose | When | What it does |
   |---|---|---|---|
-  | Heavy Blows | warriors | once, for 12 s | Every blow does 50% more damage, hits up to 3 enemies in front, all but the first for 60% of it, and has twice the force |
-  | Stand Together | warriors | once, for 15 s | The champion and all own squads within 5 tiles have 40 more armour and are half as fast, and nothing throws them back or knocks them down |
-  | Leads From the Front | warriors | by itself | While they fight hand to hand, and 3 s longer, all other own squads within 4 tiles do 25% more damage, with blows and with shots |
+  | Heavy Blows | warriors | once, for 12 s | Every blow does twice the damage, hits up to 3 enemies in front, all but the first for 60% of it, and has twice the force |
+  | Stand Together | warriors | once, for 15 s | The champion and all own squads within 8 tiles have 40 more armour and are half as fast, and nothing throws them back or knocks them down |
+  | Leads From the Front | warriors | by itself | While they fight hand to hand, and 3 s longer, all other own squads within 4 tiles do 40% more damage, with blows and with shots |
   | Hide | rogues | once, for up to 12 s | No enemy sees them, and the blows out of hiding are critical |
   | Ward | mages | by itself | They and all own squads within 5 tiles take 30% less damage from shots and spells |
 
@@ -798,7 +798,7 @@ one of the player. Captains give this order too, in automatic battles and agains
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
   a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
   it. It keeps its mana when nothing is worth it.
-- Champions use an [ability](#abilities) once it is worth about as much as it is on average, also counted in gold, and
+- Champions use an [ability](#abilities) once it is worth half as much as it is on average, also counted in gold, and
   never before anybody fights. For that the captain looks at whom it would help, how hard they fight and are hit at that
   moment, and how many enemies a heavy blow would reach. That nobody is thrown down any more is not counted. A rogue hides
   once the lines have met, for the enemy whom the blows out of hiding hurt most among those whom they can reach in time,

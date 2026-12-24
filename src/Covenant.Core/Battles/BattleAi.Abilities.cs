@@ -4,12 +4,18 @@ using Covenant.Core.Numerics;
 namespace Covenant.Core.Battles;
 
 /// <content>
-/// When captains use the abilities of champions. Each one is there once, so they wait until it is worth about what it is worth on
-/// average. They weigh what an ability changes, whom a swing would hit and whom somebody could reach out of hiding, but not that
-/// blows have more force or that nobody is thrown.
+/// When captains use the abilities of champions. Each one is there once, so they wait until it is worth something. They weigh what
+/// an ability changes, whom a swing would hit and whom somebody could reach out of hiding, but not that blows have more force or
+/// that nobody is thrown.
 /// </content>
 public sealed partial class BattleAi
 {
+    /// <summary>
+    /// An ability has to be worth this share of what it is worth on average, in percent. A small or a hurt army never gets a better
+    /// moment, and whoever waits for one gets nothing in the end. In large armies nothing is lost by it.
+    /// </summary>
+    private const int LeastShare = 50;
+
     /// <summary>Whoever hides has to be there after this share of the time, because the way is never straight.</summary>
     private const int TimeToArrive = 7500;
 
@@ -27,7 +33,7 @@ public sealed partial class BattleAi
         }
 
         (long[] dealt, long[] taken) = Losses(battle, squad.Side);
-        long best = LeastWorth;
+        long best = LeastShare;
         int found = -1;
         BattleSquad? victim = null;
         for (int number = 0; number < squad.Abilities.Count; number++)
