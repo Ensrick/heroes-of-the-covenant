@@ -4,7 +4,7 @@ using static Covenant.Content.Tests.GuildContent;
 namespace Covenant.Content.Tests;
 
 /// <summary>Which buildings belong together, and what has to stand before each of them.</summary>
-public class BranchTests
+public sealed class BuildingBranchTests
 {
     private const string Smithy = "base:smithy";
 
