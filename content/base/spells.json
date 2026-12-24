@@ -397,7 +397,7 @@
     "range": 15000,
     "target": "foe",
     "radius": 6000,
-    "damage": 2080
+    "damage": 1950
   },
   {
     "id": "base:boulder",
