@@ -137,7 +137,7 @@ public class ForecastTests
 
         // Whoever adds something to a squad has to add it to the number as well.
         Assert.Equal(10, typeof(SquadSetup).GetProperties().Length);
-        Assert.Equal(6, typeof(SquadChange).GetProperties().Length);
+        Assert.Equal(9, typeof(SquadChange).GetProperties().Length);
     }
 
     private static Encounter Between(int attackers, int defenders) => new(BattleTests.Rules, Setups(attackers, 0), Setups(defenders, 100));

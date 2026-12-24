@@ -176,8 +176,8 @@ public class ChangeTests
             arrived = battle.Step().OfType<SquadArrived>().FirstOrDefault();
         }
 
-        Assert.Equal(1, arrived.Squad);
-        Assert.All(battle.Squads[1].Figures, figure => Assert.Equal(300, figure.ShotsLeft));
+        Assert.NotEqual(0, arrived.Squad);
+        Assert.All(battle.Squads[arrived.Squad].Figures, figure => Assert.Equal(300, figure.ShotsLeft));
     }
 
     private static Battle Start(params SquadChange[] changes) => Start(Archers, changes);

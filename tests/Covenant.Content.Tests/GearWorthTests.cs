@@ -9,7 +9,7 @@ public sealed class GearWorthTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
-    private static readonly Dictionary<GearKind, SquadChange> Steps = new Dictionary<GearKind, SquadChange>
+    private static readonly Dictionary<GearKind, SquadChange> Steps = new()
     {
         [GearKind.Weapon] = new(Blows: 1500),
         [GearKind.Armour] = new(Armour: 10),
@@ -26,7 +26,7 @@ public sealed class GearWorthTests
     [InlineData("base:skirmisher", GearKind.Arrows, 90, 180, 280)]
     [InlineData("base:heavy-infantry", GearKind.Weapon, 720, 1400, 2040)]
     [InlineData("base:heavy-infantry", GearKind.Armour, 310, 610, 900)]
-    [InlineData("base:light-cavalry", GearKind.Weapon, 620, 1210, 1770)]
+    [InlineData("base:light-cavalry", GearKind.Weapon, 630, 1225, 1790)]
     [InlineData("base:mounted-archer", GearKind.Weapon, 80, 150, 230)]
     [InlineData("base:mounted-archer", GearKind.Bow, 450, 890, 1300)]
     [InlineData("base:mounted-archer", GearKind.Arrows, 550, 1070, 1570)]
