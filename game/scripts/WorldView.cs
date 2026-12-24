@@ -322,8 +322,7 @@ public partial class WorldView : TileView
         PlayerView view = Session.View;
         Color color = Session.ColorOf(view.Viewer);
 
-        // What stands right above a place comes first, because what belongs to an arrow finds room more easily.
-        foreach (IGrouping<(string From, string To), FollowerWay> way in view.WaysOf(view.Viewer).GroupBy(way => (way.From, way.To)).OrderBy(way => way.Key.From != way.Key.To))
+        foreach (IGrouping<(string From, string To), FollowerWay> way in view.WaysOf(view.Viewer).GroupBy(way => (way.From, way.To)))
         {
             if (view.State.Sites.Find(site => site.Id == way.Key.From) is not { } from || view.State.Sites.Find(site => site.Id == way.Key.To) is not { } to)
             {

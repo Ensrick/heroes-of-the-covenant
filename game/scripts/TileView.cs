@@ -73,6 +73,7 @@ public abstract partial class TileView : Node2D
 
     /// <summary>The arrows on show with what they say, and the notes once all arrows are known.</summary>
     private readonly List<(Vector2 From, Vector2 To, IReadOnlyList<string> Lines, Color Color)> _arrows = [];
+    private readonly List<(Vector2 Foot, IReadOnlyList<string> Lines, Color Color)> _stays = [];
     private readonly List<(WayNote Note, Color Color)> _wayNotes = [];
 
     /// <summary>The numbers and crowns of armies, and round signs. They lie in front of all figures, and behind the names of places.</summary>
@@ -719,34 +720,52 @@ public abstract partial class TileView : Node2D
         Pen.DrawPolyline([.. diamond, diamond[0]], color, WidthOf(3));
     }
 
-    /// <summary>Lines of text about those who stay on a tile, above everything that stands there and beside whatever stands around it.</summary>
+    /// <summary>Lines of text about those who stay on a tile, above everything that stands there. They show with <see cref="DrawWayNotes"/>, too.</summary>
     protected void DrawStay(GridPoint tile, IReadOnlyList<string> lines, Color color) =>
-        _wayNotes.Add((WayNote.Above(NearestCentreOf(tile) + new Vector2(0, BoxOf(tile).Position.Y - 12), lines, TakenByNow()), color));
+        _stays.Add((NearestCentreOf(tile) + new Vector2(0, BoxOf(tile).Position.Y - 12), lines, color));
 
     /// <summary>Forgets what the ways said in the last picture.</summary>
     protected void ForgetWayNotes()
     {
         _arrows.Clear();
+        _stays.Clear();
         _wayNotes.Clear();
     }
 
     /// <summary>What the ways say, in front of all arrows and beside whatever stands on the land.</summary>
     protected void DrawWayNotes()
     {
-        List<Rect2> taken = TakenByNow();
+        List<Rect2> taken = TakenByOthers();
+
+        // Whoever stays is best told of right above their place. Where something stands in the way, they wait until all arrows have
+        // their notes, because those have to be close to an arrow.
+        ILookup<bool, (Vector2 Foot, IReadOnlyList<string> Lines, Color Color)> stays =
+            _stays.ToLookup(stay => WayNote.Above(stay.Foot, stay.Lines).Box is var box && !taken.Exists(other => other.Intersects(box)));
+        foreach ((Vector2 foot, IReadOnlyList<string> lines, Color color) in stays[true])
+        {
+            Add(WayNote.Above(foot, lines), color);
+        }
+
         for (int arrow = 0; arrow < _arrows.Count; arrow++)
         {
             (Vector2 from, Vector2 to, IReadOnlyList<string> lines, Color color) = _arrows[arrow];
             WayNote note = WayNote.Beyond((from, to), lines, taken, [.. _arrows.Where((_, other) => other != arrow).Select(other => (other.From, other.To))]);
-            _wayNotes.Add((note, color));
-            taken.Add(note.Box);
+            Add(note, color);
+        }
+
+        foreach ((Vector2 foot, IReadOnlyList<string> lines, Color color) in stays[false])
+        {
+            Add(WayNote.Near(foot, lines, taken, [.. _arrows.Select(arrow => (arrow.From, arrow.To))]), color);
         }
 
         _wayNotes.ForEach(note => note.Note.DrawOn(Pen, note.Color));
-    }
 
-    /// <summary>What a further note must not cover: whatever stands on the tiles in sight, and all notes that have their room already.</summary>
-    private List<Rect2> TakenByNow() => [.. TakenByOthers(), .. _wayNotes.Select(note => note.Note.Box)];
+        void Add(WayNote note, Color color)
+        {
+            _wayNotes.Add((note, color));
+            taken.Add(note.Box);
+        }
+    }
 
     /// <summary>Everything that stands on the tiles in sight: places with their names, armies, and whoever else travels.</summary>
     private List<Rect2> TakenByOthers() =>

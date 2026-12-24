@@ -159,16 +159,20 @@ internal sealed partial class SmokeTest
 
         // Whoever stays has no arrow, and their note is above the place. An army beside it can be in the way of a long one.
         Vector2 foot = new(400, 300);
-        Rect2 above = WayNote.Above(foot, lines, []).Box;
+        Rect2 above = WayNote.Above(foot, lines).Box;
         Check(Mathf.IsEqualApprox(above.GetCenter().X, foot.X) && Mathf.IsEqualApprox(above.End.Y, foot.Y), $"the note of those who stay is right above their place, not at {above}");
         foreach (Vector2 army in (Vector2[])[new(above.Position.X - 30, foot.Y - 20), new(above.End.X - 18, foot.Y - 20), new(above.Position.X, foot.Y - 70)])
         {
             Rect2 taken = new(army, new Vector2(48, 48));
-            WayNote moved = WayNote.Above(foot, lines, [taken]);
+            WayNote moved = WayNote.Near(foot, lines, [taken], []);
             Check(taken.Intersects(above) && !taken.Intersects(moved.Box) && moved.Gap <= 40, $"it makes room for an army at {taken}, but not more than it has to, at {moved.Box}");
         }
 
-        Check(WayNote.Above(foot, lines, [new Rect2(-9000, -9000, 18000, 18000)]).Box == above, "and without any room it stays above the place");
+        // An arrow that leads up from the place is not in the way like an army, but it is better seen.
+        (Vector2 From, Vector2 To) up = (foot, foot - new Vector2(0, 200));
+        WayNote beside = WayNote.Near(foot, lines, [], [up]);
+        Check(!beside.Box.HasPoint(new Vector2(foot.X, beside.Box.GetCenter().Y)) && beside.Gap <= 40, $"it lies beside an arrow, at {beside.Box}");
+        Check(WayNote.Near(foot, lines, [new Rect2(-9000, -9000, 18000, 18000)], []).Box == above, "and without any room it stays above the place");
     }
 
     /// <summary>What the arrows of followers say stands at the arrow that it belongs to, or a line leads back, and it covers nothing.</summary>
