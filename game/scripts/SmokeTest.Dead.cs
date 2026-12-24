@@ -1,4 +1,5 @@
 using Covenant.Content;
+using Covenant.Core.Battles;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
 using Godot;
@@ -11,6 +12,13 @@ internal sealed partial class SmokeTest
     /// <summary>The battle whose dead the test watches, and what showed each of them when they had reached the ground.</summary>
     private BattleView? _watched;
     private readonly Dictionary<int, Appearance> _fallen = [];
+
+    /// <summary>
+    /// Where each of them is by the rules, and since which tick. Something large throws whoever it kills, also those who lay on the
+    /// ground before. Such a flight becomes half as fast with every tick, so none is left after this many.
+    /// </summary>
+    private readonly Dictionary<int, (BattlePoint Place, int Since)> _resting = [];
+    private const int Rest = 15;
 
     /// <summary>How many dead bodies it has looked at, and the first of them with which something was wrong.</summary>
     private int _bodies;
@@ -31,6 +39,7 @@ internal sealed partial class SmokeTest
         {
             _watched = view;
             _fallen.Clear();
+            _resting.Clear();
         }
 
         foreach (BattleActor actor in view.Dead)
@@ -61,22 +70,29 @@ internal sealed partial class SmokeTest
             return _fallen.ContainsKey(body) ? "they have got up again" : null;
         }
 
+        BattlePoint place = actor.Figure.Position;
+        if (!_resting.TryGetValue(body, out (BattlePoint Place, int Since) rest) || (rest.Place != place && !_fallen.ContainsKey(body)))
+        {
+            rest = _resting[body] = (place, view.Battle.Tick);
+        }
+
         // Whoever was struck down before may still be on the last bit of their way when they die.
-        if (view.PlaceOf(actor.Figure).Real != BattleActor.TileOf(actor.Figure.Position))
+        if (view.PlaceOf(actor.Figure).Real != BattleActor.TileOf(place))
         {
             return null;
         }
 
-        if (!_fallen.TryGetValue(body, out Appearance before))
-        {
-            _bodies++;
-        }
-        else if (before.At.DistanceTo(seen.At) > 0.5f)
+        if (_fallen.TryGetValue(body, out Appearance before) && before.At.DistanceTo(seen.At) > 0.5f)
         {
             return $"they lay at {before.At} and now at {seen.At}";
         }
 
-        _fallen[body] = seen;
+        if (view.Battle.IsOver || view.Battle.Tick - rest.Since >= Rest)
+        {
+            _bodies += _fallen.ContainsKey(body) ? 0 : 1;
+            _fallen[body] = seen;
+        }
+
         if (actor.Sprite is not { } sprite)
         {
             return null;
