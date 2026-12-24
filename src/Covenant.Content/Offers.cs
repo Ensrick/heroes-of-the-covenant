@@ -25,6 +25,22 @@ public static class Offers
         }
     }
 
+    /// <summary>
+    /// The same people with a faith and a culture that have these races. Those that are not there everywhere count first, or others
+    /// would play in their place. They keep their own if no others have more of them, and change their culture only if no faith alone
+    /// helps as much.
+    /// </summary>
+    public static FactionDef Under(GameContent content, FactionDef people, IReadOnlyList<string> races)
+    {
+        FaithDef[] faiths = [.. content.Faiths.Values.OrderBy(faith => faith.Id != people.Faith).ThenBy(faith => faith.Id, StringComparer.Ordinal)];
+        (CultureDef culture, FaithDef faith) = content.Cultures.Values.OrderBy(culture => culture.Id != people.Culture).ThenBy(culture => culture.Id, StringComparer.Ordinal)
+            .SelectMany(_ => faiths, (culture, faith) => (culture, faith))
+            .MaxBy(home => CountIn(content.RacesFor(home.faith, home.culture)));
+        return people with { Faith = faith.Id, Culture = culture.Id };
+
+        (int Branches, int All) CountIn(IReadOnlyList<string> there) => (there.Count(race => races.Contains(race) && content.Races[race].Branch is not null), there.Count(races.Contains));
+    }
+
     private static IEnumerable<string> LinesOf(GameContent content, FaithDef faith, CultureDef culture, string race)
     {
         // Nobody plays with a single pick, but further ones would change more than the customs do.

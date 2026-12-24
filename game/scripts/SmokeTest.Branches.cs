@@ -190,6 +190,25 @@ internal sealed partial class SmokeTest
         }
     }
 
+    /// <summary>A closed list that has no room for the name of a race says it in its explanation. All others say what they always say.</summary>
+    private void ReadALongName()
+    {
+        Check(ListsOf(row: 0).Skip(2).Take(FactionDef.RacePicks).Select(list => list.TooltipText).SequenceEqual(["Primary race", "Secondary race", "Tertiary race"]), "a name that one can read is not explained");
+        const string LongName = "Bellfounder of the Long Marsh";
+        GameContent content = GameSession.LoadContent();
+        content = content with { Races = content.Races.Values.Select(race => race.Id == "marsh:bellfolk" ? race with { Name = LongName } : race).ToFrozenDictionary(race => race.Id) };
+        FactionPicks picks = new(content, new FactionWish("base:air", "base:air", "marsh:belltowers", ["base:dwarf", "marsh:bellfolk", "base:human"], Grip.Shield), canStayOpen: false, () => { });
+        picks.Squeeze(isNarrow: true, spare: 0);
+        string[] cut = [.. picks.Lists.Skip(2).Take(FactionDef.RacePicks).Select(list => list.TooltipText)];
+        Check(cut.SequenceEqual(["Primary race", $"Secondary race: {LongName}", "Tertiary race"]), $"a name that is cut off stands in the explanation, not \"{string.Join(", ", cut)}\"");
+        picks.Squeeze(isNarrow: false, spare: 900);
+        Check(picks.Lists[3].TooltipText == "Secondary race", "and with enough room for all of it nobody has to explain it");
+        foreach (OptionButton list in picks.Lists)
+        {
+            list.Free();
+        }
+    }
+
     /// <summary>A people that only one culture has leaves with another culture or element and comes back, and one can read where it lives.</summary>
     private async Task ChooseWhereSomebodyLives(string size)
     {
@@ -208,6 +227,7 @@ internal sealed partial class SmokeTest
         CheckRaces(row: 0, ["Bellfounder", "Dwarf", "Human"], ["Dwarf", "Bellfounder", "Human"]);
         await NextFrames();
         CheckChoices(except: size.Length > 0 ? "Culture" : string.Empty);
+        ReadALongName();
         Select(cultures, "Delta");
         CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
         CheckPeoples(

@@ -124,6 +124,7 @@ internal sealed class FactionPicks
             list.CustomMinimumSize = new Vector2(Widths[FirstRace] + more, 0);
         }
 
+        ExplainRaces();
         int left = Math.Max(0, (int)spare - (FactionDef.RacePicks * Math.Max(0, more - MostForRaces)));
         _lists[Culture].CustomMinimumSize = new Vector2(isNarrow ? NarrowCulture - (FactionDef.RacePicks * more) : Widths[Culture] + Math.Min(_moreForCultures, left), 0);
     }
@@ -190,7 +191,19 @@ internal sealed class FactionPicks
             chosen[number] = _ids[number][list.Selected];
         }
 
+        ExplainRaces();
         _lists[Culture].TooltipText = CultureText.AboutPeoples(_content, Wish.Elements) is { Length: > 0 } peoples ? peoples : Names[Culture];
+    }
+
+    /// <summary>A pack can have a name that is too long for the closed list, at least with large text. Its explanation has all of it.</summary>
+    private void ExplainRaces()
+    {
+        for (int number = FirstRace; number < Culture; number++)
+        {
+            OptionButton list = _lists[number];
+            string name = list.GetItemText(list.Selected);
+            list.TooltipText = WidthFor(list, name) > list.CustomMinimumSize.X ? $"{Names[number]}: {name}" : Names[number];
+        }
     }
 
     /// <summary>How much wider than usual a list has to be for the longest of these names.</summary>

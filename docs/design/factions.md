@@ -126,7 +126,7 @@ their place under every faith with Water but one:
   the faith that luck brings.
 - A culture can have a people of its own. The same pack brings two cultures: the Delta, where Stilters stand in for
   Dwarves, and the Belltowers, where Bellfounders stand in for Elves, as they do in the Norse culture. Both races have an
-  exception: there are no Stilters with Fire, and no Bellfounders with Water, where the Reedlings have that place.
+  exception: there are no Stilters with Fire, and no Bellfounders with Water, which brings the Reedlings.
 
   | Culture | Faith | Races to choose from |
   |---|---|---|
@@ -135,6 +135,7 @@ their place under every faith with Water but one:
   | Delta | Water and Life | Humans, Elves, Stilters and Reedlings |
   | Belltowers or Norse | Earth | Humans, Bellfounders, Dwarves |
   | Belltowers or Norse | Water | Humans, Reedlings, Dwarves |
+  | Belltowers or Norse | Water and Life | Humans, Elves, Dwarves and Reedlings |
   | Celtic or Medieval European | Earth | Humans, Elves, Dwarves |
 
 - As long as somebody has not chosen a culture, nobody is in the lists who needs a certain one. A wish for Dwarves also

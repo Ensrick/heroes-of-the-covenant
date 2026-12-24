@@ -31,6 +31,8 @@ internal static class BranchChecks
         .. race.Traits is null ? (string[])[$"{race.Id}: a race that stands in for another needs traits."] : [],
         .. branch.Elements is not { Count: > 0 } && branch.Cultures is not { Count: > 0 } ? (string[])[$"{race.Id}: branch needs an element or a culture where the race stands in."] : [],
         .. branch.Except is { Elements: not { Count: > 0 }, Cultures: not { Count: > 0 } } ? (string[])[$"{race.Id}: branch.except needs an element or a culture."] : [],
+        .. branch.Except is not null && IsEverThere(branch with { Except = null }, content) && !IsEverThere(branch, content)
+            ? (string[])[$"{race.Id}: branch.except leaves no faith in any culture, so nobody ever meets this race."] : [],
         .. CheckElements(race.Id, "branch.elements", branch.Elements ?? [], content),
         .. CheckElements(race.Id, "branch.beside", branch.Beside ?? [], content),
         .. CheckElements(race.Id, "branch.except.elements", branch.Except?.Elements ?? [], content),
@@ -41,6 +43,9 @@ internal static class BranchChecks
         .. ((string[])[.. branch.Cultures ?? [], .. branch.Except?.Cultures ?? []]).GroupBy(culture => culture).Where(same => same.Count() > 1)
             .Select(same => $"{race.Id}: branch names the culture '{same.Key}' twice."),
     ];
+
+    private static bool IsEverThere(BranchDef branch, GameContent content) => content.Cultures.Values.Where(culture => culture.Races.Contains(branch.Of)).Any(culture =>
+        content.Faiths.Values.Any(faith => branch.TakesPlaceIn(faith.Elements, culture.Id) || branch.IsBesideIn(faith.Elements, culture.Id)));
 
     /// <summary>
     /// Nobody shares a place: in every culture and under every element at most one branch stands in for a family. A pure faith tells all
