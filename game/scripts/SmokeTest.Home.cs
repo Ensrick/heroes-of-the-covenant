@@ -112,6 +112,9 @@ internal sealed partial class SmokeTest
         Check(main.GetViewport().GetVisibleRect().Encloses(main.PlacePanel.GetGlobalRect()), $"a whole garrison shows with the largest text, too, and not at {main.PlacePanel.GetGlobalRect()}");
         Check(main.TurnList.Visible, "a whole garrison leaves room for the list of what there is to do");
         Check(main.PlacePanel.Defence == $"{capital.Defenders().Count} defenders", $"large text leaves room for one number, not \"{main.PlacePanel.Defence}\"");
+        Site temple = TempleOf(session);
+        await ClickOn(temple.Position, above: 28);
+        Check(main.Place?.Id == temple.Id && main.PlacePanel.Defence == $"strength {session.View.StrengthOf(temple.Defenders())}", $"and at a place of somebody else that is their strength, not \"{main.PlacePanel.Defence}\"");
         Settings.InterfaceScale = 1;
         main.GetTree().Root.EmitSignal(Viewport.SignalName.SizeChanged);
         await NextFrames();

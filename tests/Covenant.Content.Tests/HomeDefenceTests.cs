@@ -270,10 +270,11 @@ public class HomeDefenceTests
         (village.Followers, campaign.State.Players[0].Gold) = (grows.Followers, grows.Price);
         Assert.Null(campaign.Execute(new GrowSettlement(village.Id)).Refusal);
         List<int> counts = [];
-        for (int round = 0; round < (Turns * TownHome.Length) + Turns; round++)
+        for (int round = 0; round < grows.Turns + (Turns * TownHome.Length) + Turns; round++)
         {
             CampaignTests.PlayRound(campaign);
             counts.Add(village.Home.Count);
+            Assert.True(campaign.PlaceOf(village).Kind == PlaceKind.Town || village.Home.Count == VillageHome.Length, "as long as it is a village, it has as many as one");
         }
 
         Assert.Equal(TownHome.Length, counts[^1]);

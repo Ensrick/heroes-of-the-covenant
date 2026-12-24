@@ -175,7 +175,7 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>
-    /// As many squads as there can be, on both sides. Each has a banner above it and a card, no card hides much of another one,
+    /// As many squads as fight at once at a temple, on both sides. Each has a banner above it and a card, no card hides much of another one,
     /// and what the player reads there is as large as there is room.
     /// </summary>
     /// <param name="size">Put before the names of the pictures.</param>
@@ -185,14 +185,15 @@ internal sealed partial class SmokeTest
         CampaignState state = session.Truth.State;
         List<Squad> army = session.HumanArmies.Single().Squads;
         List<Squad> guards = session.Truth.SiteAt(state.Pending!.Target)!.Guards;
+        int slots = session.Truth.SlotsAt(state.Pending!.Target)!.Value;
         Arrange(session, () =>
         {
-            Gather(session, army, session.Content.Rules.Opponent.FullArmy);
-            Gather(session, guards, session.Content.Rules.Opponent.FullArmy);
+            Gather(session, army, slots);
+            Gather(session, guards, slots);
         });
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
-        Check(view.Battle.Squads.Count == 2 * session.Content.Rules.Opponent.FullArmy, "every squad has come");
+        Check(slots >= 12 && view.Battle.Squads.Count == 2 * slots, "every squad has come");
         await NextFrames();
         foreach (BattleSquad squad in view.Battle.Squads)
         {

@@ -161,6 +161,9 @@ public class SlotTests
         site.Home.Clear();
         site.HomeBack = null;
         campaign.CallUpHomes();
+
+        // The computer has seen the village of nobody that this was. Its next look tells who lives there now.
+        CampaignTests.PlayRound(campaign);
         Assert.Equal((home, 4), (site.Home.Count, campaign.SlotsAt(site.Position)));
 
         // Each of them makes the village stronger, whoever asks, and nobody has to see them on the field before.
@@ -221,10 +224,15 @@ public class SlotTests
     [InlineData(12, true)]
     public void A_computer_knows_how_many_of_its_squads_fight_at_once(int slots, bool attacks)
     {
-        GameContent content = Content with { Places = Content.Places.ToFrozenDictionary(place => place.Key, place => place.Value with { Slots = slots }) };
+        const int Full = 12;
+        GameContent content = Content with
+        {
+            Places = Content.Places.ToFrozenDictionary(place => place.Key, place => place.Value with { Slots = slots }),
+            Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { FullArmy = Full } },
+        };
 
         // One squad less than a full army, which looks for its rival first.
-        SquadSpec[] army = [.. Enumerable.Repeat(new SquadSpec("base:heavy-infantry", 2), content.Rules.Opponent.FullArmy - 1)];
+        SquadSpec[] army = [.. Enumerable.Repeat(new SquadSpec("base:heavy-infantry", 2), Full - 1)];
 
         // Guards who are just weak enough for all of them.
         Campaign campaign = Enumerable.Range(1, 50).Select(Meet).First(met =>

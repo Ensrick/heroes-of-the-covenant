@@ -189,6 +189,7 @@ public sealed class ConstructionTests : IDisposable
         Army rivals = campaign.State.Armies[1];
         rivals.Position = campaign.Map.Grid.Offset(capital.Position, new GridPoint(1, 0));
         capital.Guards.Clear();
+        capital.Home.Clear();
         Assert.Contains(new SiteTaken(capital.Id, 0, 1), campaign.Execute(new MoveArmy(rivals.Id, capital.Position)).Events);
         Assert.Equal([House, Tower], capital.UnderWay.Select(work => work.Building));
         Assert.All(capital.UnderWay, work => Assert.Equal(0, campaign.RefundFor(work)));
