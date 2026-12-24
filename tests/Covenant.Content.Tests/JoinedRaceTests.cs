@@ -253,6 +253,7 @@ public sealed class JoinedRaceTests : IDisposable
         MapFile map = World(Bells, Reeds);
         Campaign campaign = map.StartCampaign(Before(), 1, humanStart: 0);
         Site captured = campaign.State.Sites[1];
+        campaign.State.Armies[1].Position = new GridPoint(30, 12);
         captured.Owner = 0;
         captured.Home.Clear();
         captured.HomeBack = null;
