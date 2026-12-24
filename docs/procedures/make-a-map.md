@@ -20,7 +20,8 @@ in a turn, and two players have enough room on a map that is 96 to 128 tiles wid
    (Esc) leads back to the editor.
 
 A right click on a place, a start or an event changes it or takes it away. A place has a name, gold and guards, and a
-start has an army. Guards of places that belong to nobody
+start has an army. The people of a town [defend it](../design/settlements.md#home-defence) by themselves, so it needs no
+guards. Guards of places that belong to nobody
 [grow stronger with time](../design/world.md#lairs-and-roaming-creatures), so leave something close to a start that is
 easy. Where someone starts in a town, the click means the start, and a button leads on to the town. Hold the right button
 to move the map, and turn the wheel to zoom. Ctrl+Z goes back a step, Ctrl+Y forward again. An event shows its name while

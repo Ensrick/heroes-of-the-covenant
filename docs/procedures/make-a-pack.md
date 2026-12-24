@@ -279,6 +279,25 @@ starts have a unit close by on the first turn, in 30 random worlds. It fails and
 Behind the number it takes the folders of packs, as `campaigns`, `fights` and `starts` do:
 `lairs 30 content/base content/marsh`.
 
+### Who defends their homes
+
+`home` lists the types of troops that the people of a village or a town defend it with, for nothing and from the first
+turn on, see [Home defence](../design/settlements.md#home-defence):
+
+```json
+[{ "id": "base:village", "like": "base:village", "home": ["base:light-infantry", "base:archer", "base:light-infantry"] }]
+```
+
+- They stand up in this order, one squad for each entry, and an easy level leaves only the first ones at the places of
+  rivals. So begin with some who fight and some who shoot.
+- Name conventional types, like `base:archer`. Every people brings its own version of them, with the form, the size of its
+  squads and the armour that it has elsewhere.
+- A town whose people defend it needs no `guards`, so the list can be empty. A village needs some all the same: they
+  are the bandits or creatures who hold it before anybody rules there.
+- Together with all guards for whom its buildings make room they are 40 squads at most. More of them than
+  [`slots`](#how-many-fight-at-a-place) come in when others have fallen.
+- A place without `home` is only defended by guards and armies. That is so in a pack from before, too.
+
 ### A lair with little room
 
 `most` says how many squads of creatures a kind of lair has room for. In this one a single squad of old boars lives, and
