@@ -139,6 +139,7 @@ public sealed partial class Battle
         squad.Pace = command.Pace;
         squad.IsOwnChoice = command.IsOwnChoice && order.Kind == OrderKind.Cast;
         squad.CastingMs = 0;
+        LeaveOthers(squad);
         StartWalking(squad);
         return true;
     }

@@ -79,12 +79,16 @@ public sealed partial class Battle
             : AbilityHurdle.None;
     }
 
-    /// <summary>Everyone whom an ability helps when a champion uses it now, or as long as it works by itself: the champion and those around.</summary>
+    /// <summary>
+    /// Everyone whom an ability helps when a champion uses it now, or as long as it works by itself: the champion and those around.
+    /// Whoever retreats does not listen to a champion any more, see <see cref="LeaveOthers"/>.
+    /// </summary>
     public IEnumerable<BattleSquad> ReachedBy(BattleSquad squad, AbilityDef ability)
     {
         BattlePoint centre = squad.Centre;
-        return _squads.Where(other => other == squad
-            || (ability.Radius > 0 && other.Side == squad.Side && other.IsActive && other.Centre.SquaredDistanceTo(centre) <= (long)ability.Radius * ability.Radius));
+        return _squads.Where(other => (other == squad
+            || (ability.Radius > 0 && other.Side == squad.Side && other.IsActive && other.Centre.SquaredDistanceTo(centre) <= (long)ability.Radius * ability.Radius))
+            && (ability.Kind == AbilityKind.Battle || ability.Radius == 0 || other.Order.Kind != OrderKind.Retreat));
     }
 
     /// <summary>
@@ -146,6 +150,18 @@ public sealed partial class Battle
         {
             squad.HiddenMs = 0;
             _events.Add(new SquadUncovered(squad.Index));
+        }
+    }
+
+    /// <summary>
+    /// Whoever retreats runs for their life and does what nobody else does, so what a champion has told several squads ends for them.
+    /// Otherwise a lord who has told everybody to stand together, and is slow himself, would hardly ever get away.
+    /// </summary>
+    private static void LeaveOthers(BattleSquad squad)
+    {
+        if (squad.Order.Kind == OrderKind.Retreat)
+        {
+            squad.VoiceList.RemoveAll(voice => voice.Ability.Radius > 0);
         }
     }
 

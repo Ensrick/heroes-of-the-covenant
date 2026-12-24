@@ -67,7 +67,7 @@ internal static class AbilityText
             (ability.Hide is not null, $"No enemy sees them for {Seconds(ability.DurationMs)} at most, so nobody can attack them, shoot at them or cast on them. A blow of their own ends it, and so does every wound."),
             (hide.StrikesHardMs > 0, $"That blow and all others within {Seconds(hide.StrikesHardMs)} are critical, for {EffectText.Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage."),
             (hide.Clear > 0 || hide.UnhurtMs > 0, $"Only while no enemy is within {EffectText.Tenths(hide.Clear)} tiles and nobody has hurt them for {Seconds(hide.UnhurtMs)}."),
-            (ability.Hide is null && ability.DurationMs > 0, $"It lasts {Seconds(ability.DurationMs)}."),
+            (ability.Hide is null && ability.DurationMs > 0, $"It lasts {Seconds(ability.DurationMs)}{(ability.Radius > 0 ? ", or until they retreat" : string.Empty)}."),
         ];
         return string.Join(' ', sentences.Where(sentence => sentence.IsPresent).Select(sentence => char.ToUpperInvariant(sentence.Text[0]) + sentence.Text[1..]));
     }

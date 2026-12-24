@@ -63,6 +63,25 @@ public class AbilityTests
         Assert.Equal((40, 0), (battle.Squads[1].Armour, battle.Squads[2].Armour));
     }
 
+    /// <summary>They would be too slow to get away. Whoever retreats already does not listen, and a champion who does so can still call to the others.</summary>
+    [Fact]
+    public void Whoever_retreats_does_not_stand_together_any_more()
+    {
+        AbilityDef stand = Stand with { DurationMs = 60_000 };
+        Battle battle = Start([(Champion, stand), (Champion, stand), (Crowd, null), (Crowd, null)], [Crowd], At(10, 13), At(10, 15), At(12, 12), At(12, 14), At(35, 13));
+        LeadByHandTests.Give(battle, 3, SquadOrder.Retreat);
+        Assert.True(battle.Give(new AbilityCall(Battle.Attacker, 0, 0)));
+        Assert.Equal([40, 40, 40, 0], battle.Squads.Take(4).Select(squad => squad.Armour));
+
+        LeadByHandTests.Give(battle, 0, SquadOrder.Retreat);
+        LeadByHandTests.Give(battle, 2, SquadOrder.Retreat);
+        Assert.Equal([(0, 2000), (40, 1000), (0, 2000), (0, 2000)], battle.Squads.Take(4).Select(squad => (squad.Armour, squad.Speed)));
+
+        LeadByHandTests.Give(battle, 1, SquadOrder.Retreat);
+        Assert.True(battle.Give(new AbilityCall(Battle.Attacker, 1, 0)));
+        Assert.All(battle.Squads, squad => Assert.Empty(squad.Voices));
+    }
+
     [Fact]
     public void An_ability_is_there_once_in_a_battle()
     {
@@ -127,6 +146,7 @@ public class AbilityTests
         Assert.False(battle.Give(new AbilityCall(Battle.Attacker, 0, 0)));
         while (battle.Figures[0].IsInterrupted || battle.Figures[0].Thrown != default)
         {
+            Assert.True(battle.Tick < 120 * Battle.TicksPerSecond);
             battle.Step();
         }
 
@@ -218,7 +238,7 @@ public class AbilityTests
         }
 
         LeadByHandTests.Give(battle, champions + 2, SquadOrder.AttackSquad(0));
-        while (beside.Auras.Count == 0)
+        while (beside.Auras.Count == 0 || battle.Squads[0].Auras.Count < champions - 1)
         {
             Assert.True(battle.Tick < 60 * Battle.TicksPerSecond && !battle.IsOver);
             battle.Step();
@@ -242,16 +262,21 @@ public class AbilityTests
             battle.Step();
         }
 
-        // He goes only a few steps, so that the others stay close to him.
+        // He goes only a few steps, so that the others stay close to him, and waits there.
+        int start = battle.Tick;
         LeadByHandTests.Give(battle, 0, SquadOrder.MoveTo(At(14, 13)));
-        int ticks = 0;
         while (battle.Squads[1].Auras.Count > 0)
         {
+            Assert.True(battle.Tick < start + (20 * Battle.TicksPerSecond));
+            if (battle.Squads[0].Order.Kind == OrderKind.Guard)
+            {
+                LeadByHandTests.Give(battle, 0, SquadOrder.Hold);
+            }
+
             battle.Step();
-            ticks++;
         }
 
-        Assert.InRange(ticks * Battle.TickMs, Lead.WhileFightingMs, Lead.WhileFightingMs + 500);
+        Assert.InRange((battle.Tick - start) * Battle.TickMs, Lead.WhileFightingMs, Lead.WhileFightingMs + 500);
     }
 
     /// <summary>It comes after everything else that spares somebody damage, and blows are as hard as ever.</summary>

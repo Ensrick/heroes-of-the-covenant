@@ -637,12 +637,12 @@ public sealed class TravellerTests : IDisposable
         Assert.Contains(new TradeImproved(1, East.Id, Rules.TradeTurns), CampaignAi.PlayTurn(campaign, _ => false));
     }
 
-    /// <summary>The artifact waits at a village of its own, and the lord fetches it.</summary>
+    /// <summary>The artifact waits at a village of its own, and the lord fetches it. It only gives mana, so the lord has to be somebody who casts.</summary>
     [Fact]
     public void The_computer_buys_an_artifact_and_its_lord_fetches_it()
     {
         MapFile map = Map(new MapSite("village", "base:village", "Village", 28, 16, 0, []));
-        Campaign campaign = Start(map with { Starts = [map.Starts[0], map.Starts[1] with { Squads = [new SquadSpec("base:warlord")] }] });
+        Campaign campaign = Start(map with { Starts = [map.Starts[0], map.Starts[1] with { Squads = [new SquadSpec("base:mage")] }] });
         Site village = campaign.State.Sites.Single(site => site.Id == "village");
         village.Owner = 1;
         campaign.State.Players[1].Gold = 5000;

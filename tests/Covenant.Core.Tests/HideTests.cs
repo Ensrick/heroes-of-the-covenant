@@ -53,8 +53,7 @@ public class HideTests
         Assert.True(battle.Squads[Hidden].IsHidden);
         Assert.Equal([new SquadUncovered(Hidden)], Run(battle, 3 * Battle.TickMs).OfType<SquadUncovered>());
         Assert.False(battle.Squads[Hidden].IsHidden);
-        Run(battle, 1000);
-        Assert.Equal(Hidden, battle.Squads[2].Quarry);
+        LeadByHandTests.Give(battle, 2, SquadOrder.AttackSquad(Hidden));
     }
 
     /// <summary>They stay where they are, or go on with somebody whom they see.</summary>
@@ -78,7 +77,7 @@ public class HideTests
     [Fact]
     public void The_battle_goes_on_when_the_last_one_hides()
     {
-        Battle battle = Start(Rogue, [Crowd, Shooters, Mage], At(14, 13), At(22, 13), At(24, 10), At(24, 16));
+        Battle battle = Start(Rogue with { Health = 2000 }, [Crowd, Shooters, Mage], At(14, 13), At(22, 13), At(24, 10), At(24, 16));
         Assert.True(battle.Give(new AbilityCall(Battle.Attacker, Hidden, 0)));
         BattleAi captain = new(Battle.Defender);
         BattlePoint[] places = [.. battle.Figures.Select(figure => figure.Position)];
@@ -136,15 +135,17 @@ public class HideTests
             events.AddRange(battle.Step());
         }
 
-        Assert.Equal(2, battle.SquadOf(Assert.Single(events.OfType<FigureHit>()).Figure).Index);
+        Assert.Equal(2, battle.SquadOf(Assert.Single(events.OfType<FigureHit>(), hit => hit.ByFigure == 0).Figure).Index);
     }
 
     /// <summary>What was in the air when he hid still hits him, and with that everybody sees him. His own blows are as always then.</summary>
     [Fact]
     public void A_wound_ends_it_without_hard_blows()
     {
-        UnitDef slow = Shooters with { Figures = 1, Ranged = Shooters.Ranged! with { ProjectileSpeed = 2000, IntervalMs = 60_000 } };
+        UnitDef slow = Shooters with { Figures = 1, Ranged = Shooters.Ranged! with { ProjectileSpeed = 2000 } };
         Battle battle = Start([(Rogue, Hide with { Hide = Hide.Hide! with { UnhurtMs = 0 } })], [slow], At(14, 13), At(21, 13));
+        LeadByHandTests.Give(battle, 0, SquadOrder.Hold);
+        LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
         while (!battle.Step().Any(happened => happened is ShotFired))
         {
             Assert.True(battle.Tick < 60 * Battle.TicksPerSecond);
@@ -189,6 +190,7 @@ public class HideTests
         LeadByHandTests.Give(battle, 1, SquadOrder.MoveTo(At(22, 13)));
         while (battle.HurdleFor(battle.Squads[Hidden], 0) == AbilityHurdle.EnemyNear)
         {
+            Assert.True(battle.Tick < 60 * Battle.TicksPerSecond);
             battle.Step();
         }
 

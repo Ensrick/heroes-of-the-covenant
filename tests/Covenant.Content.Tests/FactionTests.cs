@@ -214,7 +214,8 @@ public sealed class FactionTests : IDisposable
 
     /// <summary>
     /// Everybody can recruit light infantry, a creature and two heroes here, so a quarter of all recruits are light infantry. With
-    /// several races there are more versions of it to choose from, and still no more of it.
+    /// several races there are more versions of it to choose from, and still no more of it. A mage is there already, or it would call
+    /// one first of all because of the tower.
     /// </summary>
     [Theory]
     [InlineData("human human human")]
@@ -223,7 +224,7 @@ public sealed class FactionTests : IDisposable
     public void The_computer_calls_creatures_and_heroes_as_often_for_every_mix_of_races(string races)
     {
         const int Games = 400;
-        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 28) with
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:captain"), new SquadSpec("base:mage")], [new SquadSpec("base:warlord")], distance: 28) with
         {
             Sites = [new MapSite("capital", "base:capital", "Capital", 6, 4, 0, [])],
         };

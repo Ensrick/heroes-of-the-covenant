@@ -614,7 +614,8 @@ it against magic. Nothing gives it against the four forces of one kind yet, and 
   | Ward | mages | by itself | They and all own squads within 5 tiles take 30% less damage from shots and spells |
 
 - Two champions with the same ability do not add up. The second one only makes it last longer.
-- Stand Together belongs to those who are there when it is called, wherever they go afterwards.
+- Stand Together belongs to those who are there when it is called, wherever they go afterwards. It ends for whoever
+  retreats, because they would be too slow to get away.
 - What the first blow of Heavy Blows does beyond a kill goes on to the next enemy as always. What it does to the others
   beyond a kill is lost.
 - Whoever has fallen or left the field helps nobody any more. Whoever only retreats still does.

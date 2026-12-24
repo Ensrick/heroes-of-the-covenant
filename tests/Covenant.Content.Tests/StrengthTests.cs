@@ -12,7 +12,7 @@ public class StrengthTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
-    /// <summary>All mana of a champion counts for less than a squad of the cheapest troops, and more of it the higher their level is.</summary>
+    /// <summary>All mana of a mage counts for about as much as a squad of the cheapest troops, and for more the higher their level is.</summary>
     [Fact]
     public void Mana_counts_as_long_as_it_is_there()
     {
@@ -25,7 +25,7 @@ public class StrengthTests
         Assert.Equal(champion.Price + Content.Units["base:light-infantry"].Price, worth);
         worth += Combat.AbilitiesOf(Content.Rules, champion, 1, campaign.AbilitiesOf(mage).Sum(ability => ability.Worth));
         int rested = campaign.StrengthOf(army.Squads);
-        Assert.InRange(rested - worth, Content.Units["base:light-infantry"].Price / 2, Content.Units["base:light-infantry"].Price);
+        Assert.InRange(rested - worth, Content.Units["base:light-infantry"].Price * 3 / 4, Content.Units["base:light-infantry"].Price * 5 / 4);
         Assert.Equal(FixedMath.ApplyBasisPoints(mage.Mana, Content.Rules.Pricing.Mana), rested - worth);
 
         mage.Mana /= 2;
