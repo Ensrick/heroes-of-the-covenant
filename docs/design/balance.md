@@ -500,14 +500,14 @@ is worth:
 | All steps together | Weaponsmith | Armourer | Bowyer | Fletcher | All four |
 |---|---|---|---|---|---|
 | Light infantry | 7, 14, 20 | 5, 9, 13 | | | 12, 24, 37 |
-| Skirmishers | 7, 13, 20 | 4, 8, 12 | 1, 1, 2 | 1, 2, 3 | 13, 26, 38 |
+| Skirmishers | 3, 6, 8 | 4, 8, 12 | 2, 3, 5 | 4, 8, 12 | 13, 26, 39 |
 | Heavy infantry | 7, 14, 20 | 3, 6, 9 | | | 11, 21, 31 |
-| Light cavalry | 6, 12, 18 | 4, 8, 12 | | | 11, 21, 32 |
-| Mounted archers | 1, 2, 2 | 5, 9, 13 | 5, 9, 13 | 6, 11, 16 | 16, 31, 46 |
-| Heavy cavalry | 6, 11, 16 | 3, 6, 9 | | | 9, 18, 27 |
-| Archers | 2, 4, 6 | 5, 10, 14 | 4, 9, 13 | 6, 11, 16 | 17, 33, 49 |
-| Armoured archers | 4, 7, 11 | 3, 7, 10 | 3, 6, 9 | 4, 7, 11 | 14, 27, 40 |
-| Rangers | 2, 4, 6 | 4, 8, 12 | 4, 5, 6 | 6, 11, 16 | 15, 28, 40 |
+| Light cavalry | 3, 6, 9 | 4, 8, 12 | | | 8, 15, 23 |
+| Mounted archers | 0, 0, 1 | 5, 9, 13 | 8, 15, 21 | 7, 13, 19 | 19, 38, 57 |
+| Heavy cavalry | 3, 6, 8 | 3, 6, 9 | | | 6, 12, 18 |
+| Archers | 0, 0, 1 | 5, 10, 14 | 7, 14, 20 | 7, 13, 19 | 19, 38, 57 |
+| Armoured archers | 0, 0, 1 | 3, 7, 10 | 7, 14, 20 | 7, 13, 19 | 18, 35, 51 |
+| Rangers | 0, 0, 1 | 4, 8, 12 | 6, 10, 12 | 7, 13, 19 | 18, 32, 46 |
 
 These come from the formula and not from battles yet. Everything below was measured before there were
 [workshops](equipment.md#workshops), when one step of anything gave 5% more damage and 5 more armour, and is about what
