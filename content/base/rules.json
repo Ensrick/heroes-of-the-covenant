@@ -167,7 +167,7 @@
     "armyNeeds": 5000,
     "homeTurns": 2,
     "homeNewOwner": 5,
-    "homeLevelTurns": 12
+    "homeLevelTurns": 24
   },
   "equipment": {
     "shield": { "armour": 20, "blows": -1500 },

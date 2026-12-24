@@ -226,7 +226,8 @@ public class BuildingTests
 
     /// <summary>
     /// Rivals bring the troops of their own branch, and not only those whom everybody has from the beginning. Norse people mostly go
-    /// for the barracks and medieval Europeans for the stables, but not always.
+    /// for the barracks and medieval Europeans for the stables, but not always. At first they fill an army with whoever can come,
+    /// so it takes a while until it shows.
     /// </summary>
     [Fact]
     public void The_computer_brings_troops_that_fit_its_people()
@@ -243,7 +244,7 @@ public class BuildingTests
                 FactionDef people = Map("base:capital").Starts[0].Faction with { Culture = culture };
                 Campaign campaign = WithTowns(people: people, content: Content with { Rules = Content.Rules with { Opponent = opponent } }, seed: seed);
                 campaign.State.Armies.Where(army => army.Owner == 1).SelectMany(army => army.Squads).ToList().ForEach(squad => squad.Level = 60);
-                for (int step = 0; step < 60 && campaign.State.Turn <= 14 && campaign.State.Winner is null; step++)
+                for (int step = 0; step < 60 && campaign.State.Turn <= 18 && campaign.State.Winner is null; step++)
                 {
                     if (campaign.State.ActivePlayer == 1)
                     {
