@@ -30,6 +30,20 @@ public sealed class DeedLotsTests
         Assert.Equal("base:sabotage", Assert.IsType<DoDeed>(Decide(campaign)).Ability);
     }
 
+    /// <summary>Whoever can clear a lair soon gets all the gold there, so nobody goes for a third of it.</summary>
+    [Theory]
+    [InlineData("base:heavy-infantry", false)]
+    [InlineData("base:light-infantry", true)]
+    public void A_lair_is_only_robbed_while_nobody_can_clear_it(string army, bool isRobbed)
+    {
+        Campaign campaign = Start([new SquadSpec("base:rogue")], "base:bandit-camp");
+        Site lair = campaign.State.Sites[0];
+        (lair.Owner, lair.EmptyUntil, lair.Loot) = (Player.Nobody, null, 150);
+        campaign.State.Armies.Add(new Army { Id = campaign.State.TakeId(), Owner = 0, Position = new GridPoint(1, 12), Squads = [.. Enumerable.Range(0, isRobbed ? 2 : 11).Select(_ => Fresh(campaign, army))] });
+        campaign.Begin();
+        Assert.Equal(isRobbed, Decide(campaign) is DoDeed);
+    }
+
     /// <summary>Whoever can have all of it does not take a little.</summary>
     [Fact]
     public void A_place_that_nobody_guards_is_taken()

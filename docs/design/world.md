@@ -639,7 +639,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - Its rogues [steal and damage](#deeds-of-rogues) what is within their reach when it works in at least 3 of 4 cases.
   Somebody alone does it at once, unless an enemy could attack them there, and an army only when it does not march any
   more. It steals, unless an army of its own could take the place within two turns. Then it damages it, so that nobody
-  joins the guards. It never sends its lord, and never robs a place that nobody guards, because it takes that instead.
+  joins the guards. It never sends its lord. It never robs a place that nobody guards, because it takes that instead, or a
+  lair that an army of its own can clear within two turns, because then all the gold there is its own.
 - Such a rogue also goes ahead alone to a place where they can still do it on the same day, unless their army goes to a
   fight or an enemy could attack them there. Then they come back.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and

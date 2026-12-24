@@ -6,7 +6,8 @@ namespace Covenant.Core.Campaigns;
 
 /// <summary>
 /// How a computer player lets its champions steal from places of others and damage them. It never sends its lord, and only does what
-/// mostly works. Whoever does it cannot march on in that turn. A place that nobody guards is there to be taken, not to be robbed.
+/// mostly works. Whoever does it cannot march on in that turn. A place that nobody guards is there to be taken, not to be robbed, and
+/// so is a lair that an army of its own can clear soon, because then all the gold is there for it.
 /// </summary>
 internal static class DeedLots
 {
@@ -22,7 +23,7 @@ internal static class DeedLots
     public static DoDeed? Choose(CampaignView campaign, int player, Threats threats, bool haveMarched) => campaign.State.Sites
         .SelectMany(site => campaign.DeedsAt(site, player))
         .Where(offer => offer.Refusal is null && offer.Odds >= GoodOdds && offer.Squad.Id != campaign.State.Players[player].Lord && campaign.DefendersAt(offer.Site.Position).Count > 0
-            && (offer.Army.Squads.Count > 1 ? haveMarched : !threats.IsDangerous(offer.Army.Position, offer.Army)))
+            && (offer.Army.Squads.Count > 1 ? haveMarched : !threats.IsDangerous(offer.Army.Position, offer.Army)) && !IsOursSoon(campaign, offer))
         .OrderByDescending(offer => WorthOf(campaign, offer)).ThenBy(offer => offer.Site.Id, StringComparer.Ordinal).ThenBy(offer => offer.Ability.Id, StringComparer.Ordinal).ThenBy(offer => offer.Squad.Id)
         .Select(offer => new DoDeed(offer.Army.Id, offer.Squad.Id, offer.Ability.Id, offer.Site.Id)).FirstOrDefault();
 
@@ -57,7 +58,7 @@ internal static class DeedLots
                     .Select(site => (Site: site, Tile: ClosestTo(site, costs, march)))
                     .Where(way => way.Tile is not null)
                     .SelectMany(way => deeds, (way, deed) => (Offer: campaign.DeedAt(AloneAt(army, champion, way.Tile!.Value), champion, deed, way.Site), Tile: way.Tile!.Value))
-                    .Where(way => way.Offer.Refusal is null && way.Offer.Odds >= GoodOdds && !threats.IsDangerous(way.Tile, way.Offer.Army))
+                    .Where(way => way.Offer.Refusal is null && way.Offer.Odds >= GoodOdds && !threats.IsDangerous(way.Tile, way.Offer.Army) && !IsOursSoon(campaign, way.Offer))
                     .OrderByDescending(way => WorthOf(campaign, way.Offer)).ThenBy(way => way.Offer.Site.Id, StringComparer.Ordinal)
                     .Select(way => ((DeedOffer, GridPoint)?)way).FirstOrDefault();
                 if (best is { } goal && !isBusy(army))
@@ -95,14 +96,19 @@ internal static class DeedLots
         return IsAboutToFall(campaign, offer) ? 2 * made : made / 2;
     }
 
+    private static bool IsOursSoon(CampaignView campaign, DeedOffer offer) => offer.Site.Owner == Player.Nobody && IsAboutToFall(campaign, offer);
+
     /// <summary>
-    /// Whether an army of the same player that is stronger than all who defend the place could be there within two turns. Whoever is
-    /// alone goes back to the others instead of taking it.
+    /// Whether an army of the same player that dares to attack the place could be there within two turns. Whoever is alone goes back to
+    /// the others instead of taking it.
     /// </summary>
     private static bool IsAboutToFall(CampaignView campaign, DeedOffer offer)
     {
-        int theirs = campaign.StrengthOf(campaign.DefendersAt(offer.Site.Position));
-        return campaign.State.Armies.Where(army => army.Owner == offer.Army.Owner && (army.Squads.Count > 1 || army.Squads[0].Id != offer.Squad.Id) && campaign.StrengthOf(army.Squads) > theirs)
+        OpponentRules rules = campaign.Content.Rules.Opponent;
+        int player = offer.Army.Owner;
+        long needed = campaign.StrengthOf(campaign.DefendersAt(offer.Site.Position)) * (long)(offer.Site.Owner == Player.Nobody ? rules.SiteOdds : campaign.State.Players[player].RivalOdds ?? rules.RivalOdds);
+        return campaign.State.Armies
+            .Where(army => army.Owner == player && (army.Squads.Count > 1 || army.Squads[0].Id != offer.Squad.Id) && campaign.StrengthOf(army.Squads) * (long)FixedMath.Whole >= needed)
             .Any(army => campaign.TravelCosts(army).IsWithin(offer.Site.Position, 2 * campaign.FullMovement(army.Squads)));
     }
 }
