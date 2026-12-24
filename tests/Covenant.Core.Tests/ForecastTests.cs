@@ -124,6 +124,7 @@ public class ForecastTests
             .. others.Select(other => new Encounter(BattleTests.Rules, [other], enemy).Hash()),
             new Encounter(BattleTests.Rules, enemy, [squad]).Hash(),
             new Encounter(BattleTests.Rules, [squad, .. enemy], []).Hash(),
+            new Encounter(BattleTests.Rules, [squad], enemy, FieldLayout.Corners).Hash(),
             new Encounter(BattleTests.Rules, [squad], enemy, slots: 4).Hash(),
             new Encounter(BattleTests.Rules, [squad], enemy, slots: 6).Hash(),
         ];

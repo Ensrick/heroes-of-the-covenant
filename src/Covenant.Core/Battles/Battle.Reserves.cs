@@ -19,8 +19,8 @@ public sealed partial class Battle
     /// <summary>For each slot that somebody has left, the tick on which the next one comes in.</summary>
     private readonly Queue<int>[] _arrivals = [new(), new()];
 
-    /// <summary>Whether everybody of a side was leaving when it last had somebody on the field.</summary>
-    private readonly bool[] _wasCalledOff = new bool[2];
+    /// <summary>See <see cref="IsCalledOff"/>.</summary>
+    private readonly bool[] _isCalledOff = new bool[2];
 
     /// <summary>How many squads of each side fight at once. Null where there is room for everybody.</summary>
     public int? Slots { get; }
@@ -31,27 +31,10 @@ public sealed partial class Battle
     public IReadOnlyList<SquadSetup> Waiting(int side) => _waiting[side];
 
     /// <summary>
-    /// Whether nobody else of a side comes in, because everybody whom it has on the field is about to leave. That ends as soon as one
+    /// Whether nobody else of a side comes in, because everybody whom it had on the field was told to leave. That ends as soon as one
     /// of them is told something else.
     /// </summary>
-    public bool IsCalledOff(int side)
-    {
-        bool isAnybodyThere = false;
-        foreach (BattleSquad squad in _squads)
-        {
-            if (squad.Side == side && squad.IsActive)
-            {
-                if (squad.Order.Kind != OrderKind.Retreat)
-                {
-                    return false;
-                }
-
-                isAnybodyThere = true;
-            }
-        }
-
-        return isAnybodyThere || _wasCalledOff[side];
-    }
+    public bool IsCalledOff(int side) => _isCalledOff[side];
 
     /// <summary>Whether somebody who waits is still going to come in.</summary>
     public bool HasReserve(int side) => _waiting[side].Count > 0 && !IsCalledOff(side);
@@ -60,14 +43,15 @@ public sealed partial class Battle
     internal long StrengthInReserve(int side) =>
         HasReserve(side) ? _waiting[side].Sum(squad => (long)Combat.StrengthOf(_rules, squad.Unit, squad.Level, squad.FigureHealth.Sum())) : 0;
 
-    /// <summary>Orders only change between two ticks. So whoever falls or leaves in this one was told so before.</summary>
-    private void NoteWhoIsCalledOff()
-    {
-        for (int side = 0; side < _wasCalledOff.Length; side++)
-        {
-            _wasCalledOff[side] = _waiting[side].Count > 0 && IsCalledOff(side);
-        }
-    }
+    /// <summary>
+    /// Only an order can give a battle up, or take that back. If the others fall while one squad is on the way out, nobody has decided
+    /// anything, so the next ones come in.
+    /// </summary>
+    private void NoteWhetherCalledOff(int side) =>
+        _isCalledOff[side] = _squads.TrueForAll(squad => squad.Side != side || !squad.IsActive || IsLeaving(squad));
+
+    /// <summary>Whoever casts on the way out goes on leaving afterwards.</summary>
+    private static bool IsLeaving(BattleSquad squad) => (squad.Order.Kind == OrderKind.Cast ? squad.Later : squad.Order).Kind == OrderKind.Retreat;
 
     private void FillSlots()
     {
@@ -173,13 +157,13 @@ public sealed partial class Battle
             squads.Select(squad => squad.Centre.SquaredDistanceTo(place)).DefaultIfEmpty(long.MaxValue).Min();
     }
 
-    private static bool StaysWith(BattleSquad squad, int side) => squad.Side == side && squad.IsActive && squad.Order.Kind != OrderKind.Retreat;
+    private static bool StaysWith(BattleSquad squad, int side) => squad.Side == side && squad.IsActive && !IsLeaving(squad);
 
     private void AddReserve(StateHash hash)
     {
         for (int side = 0; side < _waiting.Length; side++)
         {
-            hash.Add(_wasCalledOff[side] ? 1 : 0);
+            hash.Add(_isCalledOff[side] ? 1 : 0);
             hash.Add(_arrivals[side].Count);
             foreach (int due in _arrivals[side])
             {

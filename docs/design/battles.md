@@ -150,8 +150,9 @@
 - Without an order a new squad follows its closest friends who fight, or else the closest who are there, and takes on
   whoever is in the way. If nobody is there, it waits at the edge. If all others of the player are selected at that
   moment, it is selected too.
-- A side has lost when it has nobody on the field and nobody waiting. If everybody whom it has on the field retreats, the
-  battle is given up, and nobody else comes in. That ends when one of them is told something else.
+- A side has lost when it has nobody on the field and nobody waiting. Whoever tells everybody on the field to retreat
+  gives the battle up, and nobody else comes in. That ends when one of them is told something else. If all others fall
+  while one squad is on the way out, nobody has given up, and the next ones come in.
 - Captains count those who wait when they judge whether a battle is lost. A wounded champion does not leave the field as
   the last one while others wait.
 - When a battle is lost, those who never came in go with those who got away: attackers are still with their army, and an

@@ -143,6 +143,7 @@ public sealed partial class Battle
         squad.IsJoining = false;
         squad.IsOwnChoice = command.IsOwnChoice && order.Kind == OrderKind.Cast;
         squad.CastingMs = 0;
+        NoteWhetherCalledOff(squad.Side);
         StartWalking(squad);
         return true;
     }
@@ -185,7 +186,6 @@ public sealed partial class Battle
             return _events;
         }
 
-        NoteWhoIsCalledOff();
         if (Tick % FieldRefreshTicks == 0)
         {
             _fieldsToSquads.Clear();
