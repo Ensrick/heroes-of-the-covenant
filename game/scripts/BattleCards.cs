@@ -77,15 +77,13 @@ internal sealed partial class BattleCards : Control
             Show();
         }
 
-        // More of them can come while the battle goes on.
+        // More of them can come while the battle goes on. Each takes the place of somebody who has fallen or left.
         for (; _seen < view.Battle.Squads.Count; _seen++)
         {
             BattleSquad squad = view.Battle.Squads[_seen];
             if ((squad.Side == view.Side) == _isOurs)
             {
-                Card card = new(view, squad, Describe);
-                _cards.Add(card);
-                AddChild(card);
+                Put(new Card(view, squad, Describe));
             }
         }
 
@@ -138,6 +136,28 @@ internal sealed partial class BattleCards : Control
             _bar.Value += wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1;
             AcceptEvent();
         }
+    }
+
+    private void Put(Card card)
+    {
+        if (_cards.FindIndex(other => !other.Squad.IsActive) is >= 0 and int place)
+        {
+            // In a list that scrolls the others stay where they are, too.
+            if (Array.IndexOf(_order, _cards[place]) is >= 0 and int shown)
+            {
+                _order[shown] = card;
+            }
+
+            RemoveChild(_cards[place]);
+            _cards[place].QueueFree();
+            _cards[place] = card;
+        }
+        else
+        {
+            _cards.Add(card);
+        }
+
+        AddChild(card);
     }
 
     /// <summary>Puts the cards at the outer end of the room that they have, one after the other, in one row or several.</summary>

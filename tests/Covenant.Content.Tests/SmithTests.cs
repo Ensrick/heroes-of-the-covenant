@@ -261,7 +261,7 @@ public sealed class SmithTests : IDisposable
         IReadOnlyList<KitOffer> offers = campaign.SmithOffersAt(campaign.State.Sites[0]);
         (int light, int riders, int archers, int heavy) = (StepFor(Light), StepFor(Riders), StepFor(Archers), StepFor(Heavy));
         Assert.Equal([0, light, riders, archers, heavy], offers.Select(offer => offer.Price));
-        Assert.Equal([Light, Archers], For(light + riders - 1));
+        Assert.Equal([Light, Archers], For(light + archers));
         Assert.Equal([Light, Riders], For(light + riders));
         Assert.Equal([Light, Riders, Archers, Heavy], For(light + riders + archers + heavy));
         Assert.Empty(For(archers - 1));

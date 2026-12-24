@@ -60,7 +60,7 @@ internal sealed partial class SmokeTest
         void Says(string expected, Dictionary<int, int> learned, params int[] waiting)
         {
             BattleResolved battle = BattleWith(learned, waiting);
-            string said = LearningText.Describe(view, battle, new Fighters(string.Empty, Strength: 1, [.. battle.Left.Select(squad => new Fighter(squad, _ => default))]));
+            string said = LearningText.Describe(view, battle, new Fighters(string.Empty, Strength: 1, [.. battle.Left.Select(squad => new Fighter(squad, _ => default))], Slots: null));
             Check(said == expected, $"the line about experience should be \"{expected}\", not \"{said}\"");
         }
 

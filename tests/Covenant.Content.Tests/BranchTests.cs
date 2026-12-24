@@ -389,7 +389,7 @@ public sealed class BranchTests : IDisposable
         UnitDef[] mud = [.. ((string[])["light-infantry", "heavy-infantry", "archer", "light-infantry"]).Select(type => content.Units[$"{Mud}-{type}"])];
         UnitDef[] others = [.. ((string[])["light-infantry", "heavy-infantry", "archer", "light-infantry"]).Select(type => content.Units[$"base:{type}"])];
         Assert.Equal([2, 5, 5, 2], mud.Select(unit => unit.Figures));
-        Battle battle = new(content.Rules, ArenaFactory.Create(new Rng(3)), Duels.Setups(mud), Duels.Setups(others), new Rng(3));
+        Battle battle = new(content.Rules, ArenaFactory.Create(new Rng(3), squads: 4), Duels.Setups(mud), Duels.Setups(others), new Rng(3));
         Assert.Equal([2, 5, 5, 2], battle.Squads.Where(squad => squad.Side == Battle.Attacker).Select(squad => squad.Figures.Count));
         BattleAi.PlayOut(battle);
         Assert.True(battle.IsOver);
@@ -482,6 +482,11 @@ public sealed class BranchTests : IDisposable
         ContentException error = Assert.Throws<ContentException>(() => Marsh(factions: Faction(Fire, Elf, Reed, Human)));
         Assert.Equal([$"marsh:court: a faction of the faith 'base:fire' and the culture 'base:celtic' cannot have the race '{Reed}'."], error.Problems);
         Assert.NotNull(Marsh(factions: Faction("base:fire-water", Elf, Reed, Human)));
+
+        string tide = Faction("base:fire-water", Reed, Human, Elf).Replace("marsh:court", "marsh:tide", StringComparison.Ordinal);
+        error = Assert.Throws<ContentException>(() => Marsh(factions: $"{Faction("base:fire-water", Elf, Human, Elf)}, {tide}"));
+        Assert.Equal(["marsh:tide: in a new game this is the same people as marsh:court."], error.Problems);
+        Assert.NotNull(Marsh(factions: $"{Faction("base:life-water", Elf, Human, Elf)}, {tide.Replace("fire-water", "life-water", StringComparison.Ordinal)}"));
 
         File.WriteAllText(Path.Combine(_folder, "cultures.json"), """[{ "id": "marsh:reed-folk", "name": "Reed Folk", "races": ["base:elf", "marsh:reedfolk"] }]""");
         error = Assert.Throws<ContentException>(() => Marsh());

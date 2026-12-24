@@ -89,8 +89,9 @@ public partial class BattleView : Node2D
     private BattleActor[] _actors = [];
     private Vector2[] _places = [];
     private Crowd _crowd = null!;
-    private GridPoint[] _rocks = [];
+    private Vector2I[] _rocks = [];
     private BattleGround _land = null!;
+    private FieldTurn _turn = null!;
     private EdgeScroll _edge = null!;
     private double _pendingTicks;
     private Vector2? _dragStart;
@@ -166,6 +167,9 @@ public partial class BattleView : Node2D
     public GameSession Session { get; set; } = null!;
 
     public (int Attacker, int Defender) Owners { get; set; }
+
+    /// <summary>See <see cref="FieldTurn"/>. It decides at which of the two lower sides the player starts.</summary>
+    public bool IsEnemyAtTheRight { get; set; }
 
     /// <summary>What the map shows around the battle, in tiles from there.</summary>
     internal Func<int, int, Land> LandAround { get; set; } = null!;
@@ -243,7 +247,10 @@ public partial class BattleView : Node2D
     internal Vector2 Middle => Ground.FromView(_camera);
 
     /// <summary>Where a point of the battlefield is on the screen.</summary>
-    public Vector2 ToScreen(BattlePoint point) => ToScreen(BattleActor.TileOf(point));
+    public Vector2 ToScreen(BattlePoint point) => ToScreen(_turn.TileOf(point));
+
+    /// <summary>How the field lies on the screen.</summary>
+    internal FieldTurn Turn => _turn;
 
     public void Begin(Battle battle, int side)
     {
@@ -251,12 +258,11 @@ public partial class BattleView : Node2D
         Side = side;
         _opponent = side == Battle.Attacker ? _enemy : _ally;
         _autopilot = side == Battle.Attacker ? _ally : _enemy;
+        _turn = _orders.Turn = new FieldTurn(battle.Arena, side, IsEnemyAtTheRight);
         _previous = [.. battle.Figures.Select(figure => figure.Position)];
         _healthBefore = [.. battle.Figures.Select(figure => figure.Health)];
-        _actors = [.. battle.Figures.Select(figure => new BattleActor(
-            figure, battle.SquadOf(figure.Id), BattleActor.TileOf(figure.Position), battle.SquadOf(figure.Id).Side == Battle.Attacker ? 0 : Mathf.Pi,
-            LookOf(battle.SquadOf(figure.Id)), PicturesOf(battle.SquadOf(figure.Id))))];
-        if (Array.Exists(_actors, actor => actor.Sprite is not null))
+        _actors = [.. battle.Figures.Select(ActorOf)];
+        if (Array.Exists(_actors, actor => actor.Sprite is not null) || HasSpritesInReserve)
         {
             _sprites = new BattleSprites();
             foreach (SpritePlayer sprite in SpritePlayers)
@@ -265,25 +271,16 @@ public partial class BattleView : Node2D
             }
         }
 
-        _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell))];
-        _places = [.. battle.Figures.Select(figure => BattleActor.TileOf(figure.Position))];
+        _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell)).Select(cell => (Vector2I)_turn.TileOf(BattlePoint.CentreOf(cell)))];
+        _places = [.. battle.Figures.Select(figure => _turn.TileOf(figure.Position))];
         _crowd = new Crowd(
             [.. _actors.Select(actor => actor.Squad.Side)], [.. _actors.Select(actor => (float)actor.Squad.Unit.Radius / BattlePoint.Tile)],
-            _places, [.. _rocks.Select(rock => new Vector2(rock.X + 0.5f, rock.Y + 0.5f))], new Vector2(battle.Arena.Width, battle.Arena.Height));
-        _land = new BattleGround(battle.Arena.Width, battle.Arena.Height, LandAround, Place, Houses);
+            _places, [.. _rocks.Select(rock => new Vector2(rock.X + 0.5f, rock.Y + 0.5f))], _turn.Size);
+        _land = new BattleGround(_turn.Size, LandAround, Place, Houses, _turn.EndOf(Battle.Defender));
         _effects.Dust = _land.Color.Lightened(0.5f);
         SelectAll();
         ShowEveryone();
     }
-
-    private LookDef LookOf(BattleSquad squad)
-    {
-        Squad? known = Known.GetValueOrDefault(squad.SquadId);
-        return Session.Content.LookOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), known?.Kit, known?.Faith);
-    }
-
-    private UnitPictures? PicturesOf(BattleSquad squad) =>
-        Session.Content.PicturesOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), Known.GetValueOrDefault(squad.SquadId)?.Kit);
 
     public override void _Ready()
     {
@@ -391,7 +388,7 @@ public partial class BattleView : Node2D
         if (squad.IsActive)
         {
             _shown = null;
-            Vector2 at = BattleActor.TileOf(squad.Centre);
+            Vector2 at = _turn.TileOf(squad.Centre);
             _camera = Ground.ToView(at.X, at.Y);
         }
     }
@@ -521,7 +518,7 @@ public partial class BattleView : Node2D
         float part = IsPaused ? 1 : (float)Math.Clamp(_pendingTicks, 0, 1);
         for (int id = 0; id < _places.Length; id++)
         {
-            _places[id] = BattleActor.TileOf(_previous[id]).Lerp(BattleActor.TileOf(Battle.Figures[id].Position), part);
+            _places[id] = _turn.TileOf(_previous[id]).Lerp(_turn.TileOf(Battle.Figures[id].Position), part);
         }
 
         _crowd.Move(_places, id => !IsInTheBattle(_actors[id]));
@@ -671,7 +668,7 @@ public partial class BattleView : Node2D
             return;
         }
 
-        shown = shown.Merge(all);
+        shown = Opened(shown, shown.Merge(all), seconds);
         Rect2 goal = WithRoom(all);
         float needed = OwnZoom(shown) / OwnZoom(goal);
         _isClosing = needed < (_isClosing ? StopClosing : BeginToClose);
@@ -707,7 +704,7 @@ public partial class BattleView : Node2D
     {
         _shown = null;
         Vector2 tile = Ground.FromView(_camera + (by / _zoom));
-        tile = tile.Clamp(Vector2.Zero, new Vector2(Battle.Arena.Width, Battle.Arena.Height));
+        tile = tile.Clamp(Vector2.Zero, _turn.Size);
         _camera = Ground.ToView(tile.X, tile.Y);
     }
 
@@ -715,7 +712,7 @@ public partial class BattleView : Node2D
     private void ZoomBy(float factor, Vector2 around)
     {
         Rect2 area = Stage();
-        float tiles = Battle.Arena.Width + Battle.Arena.Height;
+        float tiles = _turn.Size.X + _turn.Size.Y;
         float whole = Math.Min(area.Size.X / (tiles * Ground.TileWidth / 2), area.Size.Y / (tiles * Ground.TileHeight / 2));
         float zoom = Math.Clamp(_zoom * factor, Math.Min(whole, _zoom), LargestZoom);
         Vector2 aside = around - area.GetCenter();
@@ -875,7 +872,7 @@ public partial class BattleView : Node2D
         static Vector2 View(Vector2 tile) => Ground.ToView(tile.X, tile.Y);
     }
 
-    private void DrawRock(Brush brush, GridPoint cell)
+    private void DrawRock(Brush brush, Vector2I cell)
     {
         // Each one looks a little different, but always the same.
         int kind = ((cell.X * 7) + (cell.Y * 13)) % 5;
@@ -1063,11 +1060,11 @@ public partial class BattleView : Node2D
         if (AimedSpell is { } spell && Caster is { } caster)
         {
             Color color = BattleEffects.ColorOf(caster.Spells[spell]);
-            Vector2 from = BattleActor.TileOf(caster.Centre);
+            Vector2 from = _turn.TileOf(caster.Centre);
             _orders.Reach(from, (float)(caster.Spells[spell].Range + caster.Unit.Radius) / BattlePoint.Tile, color);
             if (IsTooFar)
             {
-                _orders.Dashes(from, BattleActor.TileOf(Pointed!.Centre), 1.1f, color, 1, hasPoint: true);
+                _orders.Dashes(from, _turn.TileOf(Pointed!.Centre), 1.1f, color, 1, hasPoint: true);
             }
         }
     }
@@ -1330,7 +1327,7 @@ public partial class BattleView : Node2D
         const int LineHeight = Captions.LineHeight;
         if (_banners.Of(squad.Index) is not { } banner)
         {
-            return KeepInside(ToScreen(BattleActor.TileOf(squad.Centre), FigureModel.Height) - new Vector2(0, 14 + (line * LineHeight)), half);
+            return KeepInside(ToScreen(_turn.TileOf(squad.Centre), FigureModel.Height) - new Vector2(0, 14 + (line * LineHeight)), half);
         }
 
         Rect2 stage = Stage();
@@ -1451,7 +1448,7 @@ public partial class BattleView : Node2D
         }
 
         // Where a squad stood is known only from before, because a spell may leave nobody of it.
-        Vector2?[] centres = [.. Battle.Squads.Select(squad => squad.IsActive ? BattleActor.TileOf(squad.Centre) : (Vector2?)null)];
+        Vector2?[] centres = [.. Battle.Squads.Select(squad => squad.IsActive ? _turn.TileOf(squad.Centre) : (Vector2?)null)];
 
         _opponent.Act(Battle);
         if (IsAutomatic)
@@ -1547,6 +1544,9 @@ public partial class BattleView : Node2D
                 case FigureDied died:
                     Sound(DeathOf(_actors[died.Figure].Look), died.Figure);
                     break;
+                case SquadArrived arrived:
+                    Welcome(Battle.Squads[arrived.Squad]);
+                    break;
                 case BattleEnded ended:
                     End(ended.Outcome);
                     break;
@@ -1601,7 +1601,7 @@ public partial class BattleView : Node2D
 
     private void Sound(SoundCue cue, int figure) => Heard?.Invoke(cue, ToScreen(_actors[figure].At));
 
-    private void Sound(SoundCue cue, BattleSquad squad) => Heard?.Invoke(cue, ToScreen(BattleActor.TileOf(squad.Centre)));
+    private void Sound(SoundCue cue, BattleSquad squad) => Heard?.Invoke(cue, ToScreen(_turn.TileOf(squad.Centre)));
 
     private static SoundCue DeathOf(LookDef look)
     {
@@ -1716,9 +1716,5 @@ public partial class BattleView : Node2D
     private OrderKind OrderOnGround(BattleSquad[] squads, BattlePoint point, bool onlyWalk) =>
         !onlyWalk && GroupOrder.IsTowardsEnemy(Battle, squads, point) ? OrderKind.Advance : OrderKind.Move;
 
-    private BattlePoint PointAt(Vector2 screen)
-    {
-        Vector2 at = ToTile(screen) * BattlePoint.Tile;
-        return new BattlePoint((int)at.X, (int)at.Y);
-    }
+    private BattlePoint PointAt(Vector2 screen) => _turn.PointAt(ToTile(screen));
 }

@@ -131,13 +131,15 @@ internal sealed partial class Scenery
     }
 
     /// <summary>A piece of a wall with battlements.</summary>
-    public void Rampart(Vector2 at, float half, float high)
+    /// <param name="isAlongX">Whether it runs from the upper left to the lower right, and not from the upper right to the lower left.</param>
+    public void Rampart(Vector2 at, float half, float high, bool isAlongX)
     {
-        Box(at, half, 0.3f, 0, high, Stone);
+        Box(at, isAlongX ? half : 0.3f, isAlongX ? 0.3f : half, 0, high, Stone);
         int teeth = Math.Max(2, Mathf.RoundToInt(half / 0.4f));
         for (int tooth = 0; tooth < teeth; tooth++)
         {
-            Box(at + new Vector2((((tooth + 0.5f) / teeth * 2) - 1) * half, 0.18f), half / teeth * 0.5f, 0.1f, high, high + 0.24f, Stone.Lightened(0.06f));
+            (float along, float wide) = ((((tooth + 0.5f) / teeth * 2) - 1) * half, half / teeth * 0.5f);
+            Box(at + (isAlongX ? new Vector2(along, 0.18f) : new Vector2(0.18f, along)), isAlongX ? wide : 0.1f, isAlongX ? 0.1f : wide, high, high + 0.24f, Stone.Lightened(0.06f));
         }
     }
 }

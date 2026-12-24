@@ -52,7 +52,7 @@ internal sealed partial class FieldPainter
         }
     }
 
-    private void Disc(Vector2 at, float radius, Color middle, Color rim) => brush.Disc(at, radius, Seen(middle), Seen(rim), corners: 16);
+    private void Disc(Vector2 at, float radius, Color middle, Color rim) => brush.Disc(shown(at), radius, Seen(middle), Seen(rim), corners: 16);
 
     /// <summary>Points close to each other on a smooth line through these.</summary>
     private static Vector2[] Curve(ReadOnlySpan<Vector2> points)
@@ -183,7 +183,7 @@ internal sealed partial class FieldPainter
 
         Disc(at + new Vector2(0.06f, 0.06f), 0.62f, new Color(stone.Darkened(0.55f), 0.7f), new Color(stone.Darkened(0.55f), 0.5f));
         Disc(at, 0.58f, stone.Darkened(0.1f), stone.Darkened(0.05f));
-        brush.Ring(at, 0.36f, 0.42f, Seen(new Color(stone.Darkened(0.4f), 0.7f)));
+        brush.Ring(shown(at), 0.36f, 0.42f, Seen(new Color(stone.Darkened(0.4f), 0.7f)));
         Disc(at, 0.36f, stone.Lightened(0.08f), stone);
     }
 
@@ -504,7 +504,7 @@ internal sealed partial class FieldPainter
     {
         Vector2 foot = View(at);
         Vector2 up = new Vector2(0, -5) * size;
-        brush.Disc(at + new Vector2(0.09f, 0.05f), 0.4f * size, Seen(new Color(0, 0, 0, 0.3f)), new Color(0, 0, 0, 0), corners: 12);
+        brush.Disc(shown(at) + new Vector2(0.09f, 0.05f), 0.4f * size, Seen(new Color(0, 0, 0, 0.3f)), new Color(0, 0, 0, 0), corners: 12);
         foreach (Vector2 root in (Vector2[])[new(-15, 1), new(13, 4), new(1, 9)])
         {
             Vector2 aside = root.Normalized().Orthogonal() * 4 * size;
@@ -626,7 +626,7 @@ internal sealed partial class FieldPainter
         for (int leaf = 0; leaf < 4; leaf++)
         {
             Vector2 middle = at + new Vector2(Part(chance, leaf + 50) - 0.5f, Part(chance, leaf + 60) - 0.5f);
-            brush.Disc(middle, 0.13f + (0.06f * Part(chance, leaf + 70)), Leaf.Lerp(here.Color, 0.3f), Leaf.Darkened(0.1f).Lerp(here.Color, 0.3f), corners: 9);
+            brush.Disc(shown(middle), 0.13f + (0.06f * Part(chance, leaf + 70)), Leaf.Lerp(here.Color, 0.3f), Leaf.Darkened(0.1f).Lerp(here.Color, 0.3f), corners: 9);
         }
 
         if (chance % 3 == 0)

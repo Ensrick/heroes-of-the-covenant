@@ -25,6 +25,9 @@ internal sealed class BattleOrders(Brush brush)
     private readonly List<(Vector2 At, BattleSquad? Squad, Color Color, float Age)> _answers = [];
     private float _wandered;
 
+    /// <summary>How the field of the battle lies on the screen.</summary>
+    public FieldTurn Turn { get; set; } = null!;
+
     /// <summary>How many orders are being answered at the moment.</summary>
     public int Answers => _answers.Count;
 
@@ -61,12 +64,12 @@ internal sealed class BattleOrders(Brush brush)
     /// <param name="strength">From 0 to 1.</param>
     public void Draw(Battle battle, BattleSquad squad, float strength)
     {
-        Vector2 from = BattleActor.TileOf(squad.Centre);
+        Vector2 from = Turn.TileOf(squad.Centre);
         Color color = ColorOf(squad.Order.Kind);
         switch (squad.Order.Kind)
         {
             case OrderKind.Move or OrderKind.Advance:
-                Vector2 goal = BattleActor.TileOf(squad.Order.Destination);
+                Vector2 goal = Turn.TileOf(squad.Order.Destination);
                 bool isAdvance = squad.Order.Kind == OrderKind.Advance;
                 Dashes(from, goal, GoalRadius + 0.1f, color, strength, hasHeads: isAdvance);
                 brush.Ring(goal, GoalRadius - 0.14f, GoalRadius + 0.05f, new Color(Edge, 0.35f * strength));
@@ -80,10 +83,11 @@ internal sealed class BattleOrders(Brush brush)
 
                 break;
             case OrderKind.Attack or OrderKind.Cast when battle.Squads[squad.Order.TargetSquad] is { IsActive: true } target:
-                Dashes(from, BattleActor.TileOf(target.Centre), RoomAroundASquad, color, strength, hasPoint: true);
+                Dashes(from, Turn.TileOf(target.Centre), RoomAroundASquad, color, strength, hasPoint: true);
                 break;
             case OrderKind.Retreat:
-                Dashes(from, new Vector2(squad.Side == Battle.Attacker ? 0 : battle.Arena.Width, from.Y), 0, color, strength, hasPoint: true);
+                BattlePoint way = battle.Arena.EdgeOf(squad.Side).Select(BattlePoint.CentreOf).MinBy(squad.Centre.SquaredDistanceTo);
+                Dashes(from, Turn.TileOf(way), 0, color, strength, hasPoint: true);
                 break;
             default:
                 break;
@@ -106,7 +110,7 @@ internal sealed class BattleOrders(Brush brush)
             // Fast at first and slower at the end, and there they fade.
             float distance = Mathf.Lerp(near, far, (1 - done) * (1 - done));
             float strength = Math.Min(1, 3 * (1 - done));
-            Vector2 at = squad is null ? point : BattleActor.TileOf(squad.Centre);
+            Vector2 at = squad is null ? point : Turn.TileOf(squad.Centre);
             for (int side = 0; side < 4; side++)
             {
                 // Seen on the screen, they come from above, below, left and right.
