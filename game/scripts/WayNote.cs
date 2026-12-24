@@ -133,12 +133,28 @@ internal readonly record struct WayNote(IReadOnlyList<string> Lines, Rect2 Box, 
         return begin <= end;
     }
 
-    /// <summary>A note about those who stay at a place, right above it.</summary>
+    /// <summary>
+    /// A note about those who stay at a place, right above it. Where a long one would cover something, it takes the closest free room
+    /// higher up or aside.
+    /// </summary>
     /// <param name="foot">The middle of the lower edge.</param>
-    public static WayNote Above(Vector2 foot, IReadOnlyList<string> lines)
+    /// <param name="taken">What it must not cover.</param>
+    public static WayNote Above(Vector2 foot, IReadOnlyList<string> lines, IReadOnlyCollection<Rect2> taken)
     {
         Vector2 size = SizeOf(lines);
-        return new WayNote(lines, new Rect2(foot - new Vector2(size.X / 2, size.Y), size), foot);
+        WayNote usual = At(Vector2.Zero);
+        if (IsFree(usual))
+        {
+            return usual;
+        }
+
+        int steps = (int)(MostAside / Step);
+        return Enumerable.Range(0, steps + 1).SelectMany(_ => Enumerable.Range(-steps, (2 * steps) + 1), (up, aside) => new Vector2(aside, -up) * Step)
+            .OrderBy(move => move.LengthSquared()).Select(At).Where(IsFree).Append(usual).First();
+
+        WayNote At(Vector2 move) => new(lines, new Rect2(foot + move - new Vector2(size.X / 2, size.Y), size), foot);
+
+        bool IsFree(WayNote note) => !taken.Any(other => other.Intersects(note.Box));
     }
 
     /// <param name="color">That of the arrow.</param>

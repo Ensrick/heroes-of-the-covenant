@@ -719,9 +719,9 @@ public abstract partial class TileView : Node2D
         Pen.DrawPolyline([.. diamond, diamond[0]], color, WidthOf(3));
     }
 
-    /// <summary>Lines of text about those who stay on a tile, above everything that stands there.</summary>
+    /// <summary>Lines of text about those who stay on a tile, above everything that stands there and beside whatever stands around it.</summary>
     protected void DrawStay(GridPoint tile, IReadOnlyList<string> lines, Color color) =>
-        _wayNotes.Add((WayNote.Above(NearestCentreOf(tile) + new Vector2(0, BoxOf(tile).Position.Y - 12), lines), color));
+        _wayNotes.Add((WayNote.Above(NearestCentreOf(tile) + new Vector2(0, BoxOf(tile).Position.Y - 12), lines, TakenByNow()), color));
 
     /// <summary>Forgets what the ways said in the last picture.</summary>
     protected void ForgetWayNotes()
@@ -733,7 +733,7 @@ public abstract partial class TileView : Node2D
     /// <summary>What the ways say, in front of all arrows and beside whatever stands on the land.</summary>
     protected void DrawWayNotes()
     {
-        List<Rect2> taken = [.. TakenByOthers(), .. _wayNotes.Select(note => note.Note.Box)];
+        List<Rect2> taken = TakenByNow();
         for (int arrow = 0; arrow < _arrows.Count; arrow++)
         {
             (Vector2 from, Vector2 to, IReadOnlyList<string> lines, Color color) = _arrows[arrow];
@@ -744,6 +744,9 @@ public abstract partial class TileView : Node2D
 
         _wayNotes.ForEach(note => note.Note.DrawOn(Pen, note.Color));
     }
+
+    /// <summary>What a further note must not cover: whatever stands on the tiles in sight, and all notes that have their room already.</summary>
+    private List<Rect2> TakenByNow() => [.. TakenByOthers(), .. _wayNotes.Select(note => note.Note.Box)];
 
     /// <summary>Everything that stands on the tiles in sight: places with their names, armies, and whoever else travels.</summary>
     private List<Rect2> TakenByOthers() =>

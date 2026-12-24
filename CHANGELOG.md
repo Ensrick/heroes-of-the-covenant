@@ -565,4 +565,5 @@ and maps carry their own format versions.
   those with the same races share a line. `validate` refuses accents that are signs of their own, and the self-test
   names letters that the typefaces of the game lack. It also passes with a pack that gives cultures other names. The
   lists before a game are as wide as long names of races and cultures need, and the page about a people scrolls where
-  large text leaves too little room.
+  large text leaves too little room. While the ways of followers show, a long note about new guards makes room for an
+  army beside the place.
