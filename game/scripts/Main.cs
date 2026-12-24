@@ -1079,7 +1079,7 @@ public partial class Main : Node
         {
             (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
 
-            // With the largest text, an explanation of more lines would be so wide that it covers the card in the middle of the window.
+            // With the largest text, an explanation of more lines would be too wide to fit beside the mouse in the middle of the window.
             bool isShort = _dialog.IsCrowded;
             string hint = Explain(unit, level, _session.HumanPlayer, needs, faith: place.People?.Faith)
                 + (unit.Role == UnitRole.Champion && _session.Content.Skills.Count > 0 ? $"\nComes with a specialization of their own{(isShort ? string.Empty : ", which you see when they join")}" : string.Empty)
