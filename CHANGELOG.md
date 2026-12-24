@@ -286,6 +286,7 @@ and maps carry their own format versions.
   infantry costs 300 gold instead of 315, and unicorns 350 instead of 320.
 - Two of the four groups who can guard a Great Temple are a little stronger, because armies that begin closer together
   forgive more.
+- The shield of a squad that holds its place always stands right above its banner, and never on another one.
 - At places, only so many squads of each side fight at once, and the field is only as large as they need: 4 in the
   smallest lairs, 6 to 12 in larger ones, at hamlets, villages and temples, 20 in towns and 30 in capitals. The others
   wait. When a squad has fallen or left, the next one of the army comes in over its own edge of the field, for both

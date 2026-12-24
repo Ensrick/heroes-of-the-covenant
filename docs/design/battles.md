@@ -81,8 +81,8 @@
 - What the selected squads have been told shows on the ground: a white line of dashes to where they walk, an orange row
   of arrowheads to where they advance, a red line to those whom they attack, a golden one to the target of a spell, and
   a grey one to the edge where they leave. The rings of those whom they go for are orange, red or golden. A shield
-  stands right above the banner of a squad that holds its place. While the battle is paused, the orders of the other
-  squads show too, only paler. While the captains lead, none do.
+  stands right above the banner of a squad that holds its place, and no other banner is in its way. While the battle is
+  paused, the orders of the other squads show too, only paler. While the captains lead, none do.
 - Every order is answered where it was given: four wedges close in on that point or on the squad, and it can be heard.
   Rest the mouse on an enemy while squads are selected, and that whole squad lights up red. When nobody is selected, a
   right-click says so.
