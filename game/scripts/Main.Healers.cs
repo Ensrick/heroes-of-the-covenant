@@ -35,8 +35,7 @@ public partial class Main
         string title = $"Healers: {place.Name}";
         if (offer.Refusal is not null || offer.Price > human.Gold)
         {
-            string tooDear = offer.Refusal is null ? $"\nTo heal them costs {EffectText.Gold(offer.Price)} gold." : string.Empty;
-            _dialog.Ask(title, HealerText.Introduce(campaign, place) + tooDear, Nothing, columns, back);
+            _dialog.Ask(title, HealerText.Introduce(campaign, place), Nothing, columns, back);
             return;
         }
 

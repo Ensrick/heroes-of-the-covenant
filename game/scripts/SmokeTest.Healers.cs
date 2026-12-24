@@ -125,6 +125,34 @@ internal sealed partial class SmokeTest
         Check(main.TurnList.Rows.Single(row => row.Text == $"Heal: {capital.Name}").Detail == $"For {EffectText.Gold(price)} gold", "the list leads to them too");
         await Photograph(pictures + "healers-place");
 
+        // Whoever cannot pay for it reads what it costs, and only then of those who have fallen, whose cards are below. However many
+        // they are, the window fits on the screen.
+        Arrange(session, () =>
+        {
+            player.Gold = price - 1;
+            foreach (int number in Enumerable.Range(1, 20))
+            {
+                Squad hero = Squad.Fresh(session.Content, 9999 + number, "base:warrior", level: number);
+                hero.FigureHealth.Clear();
+                player.Fallen.Add(new FallenHero(number, hero));
+            }
+        });
+        await LookAt(capital);
+        await Choose("Healers");
+        Check(WordsInDialog().Any(words => words.Contains($" need it now, for {EffectText.Gold(price)} gold.\n", StringComparison.Ordinal) && words.EndsWith("without artifacts:", StringComparison.Ordinal)) && !Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Heal ", StringComparison.Ordinal)),
+            $"the window says what is missing to heal the army: \"{string.Join(" | ", WordsInDialog())}\"");
+        Rect2 panel = main.Dialog.Panel.GetGlobalRect();
+        Check(main.Dialog.GetGlobalRect().Encloses(panel) && panel.Encloses(ButtonNamed("Back").GetGlobalRect()) && Find<Button>(main.Dialog.Panel).Count(button => button.Text.StartsWith("Warrior, level ", StringComparison.Ordinal)) == 20,
+            $"there is room for all who have fallen, not {panel} in {main.Dialog.GetGlobalRect()}");
+        await Photograph(pictures + "healers-many");
+        await Press(Key.Escape);
+        Arrange(session, () =>
+        {
+            player.Gold = 5000;
+            player.Fallen.Clear();
+        });
+        await LookAt(capital);
+
         // One answer heals everybody. That works once in a turn.
         int before = army.Squads.Sum(squad => squad.FigureHealth.Sum());
         await Choose("Healers");
