@@ -320,8 +320,8 @@ static void CompareRaces(GameContent content, IReadOnlyList<UnitDef> troops, int
         Console.WriteLine($"{troops[row].Id,-26}{troops[row].Price,7}" + string.Concat(worth.Skip(row * races.Length).Take(races.Length).Select(gold => $"{gold,10}")));
     }
 
-    // A form that differs only in its name fights the battles of the usual version, which are above.
-    IEnumerable<UnitDef> all = troops.SelectMany(type => races.SelectMany(race => race.FormsOf(type.Id).Select(form => content.Units[race.VersionOf(type.Id, form.Form)])));
+    // A form that differs only in its name fights the battles of the usual version, which are above. One for nobody needs no price.
+    IEnumerable<UnitDef> all = troops.SelectMany(type => races.SelectMany(race => race.FormsOf(type.Id).Where(form => form.Follows is { Count: > 0 }).Select(form => content.Units[race.VersionOf(type.Id, form.Form)])));
     UnitDef[] forms = [.. Branches.WithoutEquals([.. versions, .. all], out string[] about).Except(versions)];
     int[] worthOfForms = new int[forms.Length];
     Parallel.For(0, forms.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, form =>

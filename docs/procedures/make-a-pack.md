@@ -457,11 +457,16 @@ describes the usual version, which every race has of each type:
 - `form` is the end of a new id. The race keeps `marsh:stiltfolk-heavy-infantry`, and the pack also has
   `marsh:stiltfolk-heavy-infantry-tall` and `marsh:stiltfolk-heavy-infantry-low`. Small letters, digits and hyphens.
 - `follows` says who has it, with a `faith`, a `culture` or both, as for [a creature](#whom-a-unit-follows). One entry
-  that fits is enough. Everybody else has the usual version, and so has whoever serves nobody, like a captive.
-- The first form that fits wins, so the one for fewer factions stands first. Here heavy infantry of the Delta is tall
-  under Air and low under all other faiths. A form that nobody can ever have, because others stand before it, is refused.
+  that fits is enough. Everybody else has the usual version, and so has whoever serves nobody, like a captive or a
+  mercenary. `offers` shows who has the form in the end. A form for a faith or a culture where its race never lives is no
+  mistake, but nobody has it.
+- The first form that fits wins, so the one for fewer factions stands first. Here the heavy infantry of the Stilters is
+  tall under Air and low under all their other faiths. A form that nobody can ever have, because others stand before it,
+  is refused.
 - What a form leaves out is that of the usual version of its type. Without any number it is the same squad under another
   name, at the same strength. A new `size` or `girth` counts, but it has no weapons of its own.
+- Give each form an `adjective`. Without one its troops have the same name as the usual ones, and the text about a
+  faction does not speak of them.
 - `types` instead of `type` names several types at once, also in an entry without a `form`.
 
 Whoever leads such a faction has the form everywhere: in the first army, on guard, among the recruits, and in a town
@@ -473,7 +478,7 @@ you want a form no longer, leave it there with `"follows": []`, which is for nob
 game in which such a squad lives.
 
 `prices marsh:stiltfolk` measures forms like all others. Where one has the numbers of its usual version, both are
-measured once, and a line says so. `balance` does the same.
+measured once, and a line says so. `balance` does the same, and leaves out the forms that are for nobody.
 
 ### Does everybody work
 

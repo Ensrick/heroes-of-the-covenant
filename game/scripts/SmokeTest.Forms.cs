@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Definitions;
 using Godot;
 
@@ -15,6 +16,7 @@ internal sealed partial class SmokeTest
         CheckForms("Low Stilter");
         Set(row: 0, "Air", "Air");
         CheckForms("Low Stilter and Tall Stilter (2 in a squad)");
+        CheckWordsForForms(GameSession.LoadContent(), Summary().Faction!);
         string[] infantry = [.. Summary().Explained.Select(figure => figure.TooltipText.Split(':')[0]).Where(name => name.EndsWith("Light Infantry", StringComparison.Ordinal))];
         Check(infantry.Length > 0 && infantry.All(name => name == "Low Stilter Light Infantry"), $"the first army has the form too, not \"{string.Join(", ", infantry)}\"");
 
@@ -42,6 +44,35 @@ internal sealed partial class SmokeTest
             string[] lines = Summary().GetChildren().OfType<Label>().First().Text.Split('\n');
             int recruits = Array.FindIndex(lines, line => line.StartsWith("You recruit Stilter, ", StringComparison.Ordinal));
             Check(recruits >= 0 && lines[recruits + 1] == $"Stilter troops here include {who}.", $"one reads which of them live there, not \"{string.Join(" / ", lines)}\"");
+        }
+    }
+
+    /// <summary>Packs can have forms for all types, or some without a name, and the line about them is still right. Those of the scene above need only one way to say it.</summary>
+    private static void CheckWordsForForms(GameContent content, FactionDef faction)
+    {
+        UnitDef[] types = [.. content.Units.Values.Where(unit => unit.Conventional && unit.Id == unit.Type)];
+        RaceTypeDef form = new(Form: "old", Follows: [new AllegianceDef()]);
+        string[] all = [.. types.Select(type => type.Id)];
+        CheckLine("Stilter troops here are Old Stilter (1 in a squad).", form with { Types = all, Adjective = "Old Stilter", Figures = 1 });
+        CheckLine(
+            "Stilter troops here include Old Stilter (1 to 3 in a squad).",
+            form with { Type = "base:heavy-infantry", Adjective = "Old Stilter", Figures = 1 },
+            form with { Type = "base:archer", Adjective = "Old Stilter", Figures = 3 });
+        CheckLine(string.Empty, form with { Types = all, Figures = 1 });
+        CheckLine(string.Empty, new RaceTypeDef("base:archer", Adjective: "Great Stilter"), form with { Type = "base:archer", Figures = 1 });
+        CheckLine(string.Empty, form with { Types = all, Follows = [], Adjective = "Old Stilter" });
+
+        void CheckLine(string expected, params RaceTypeDef[] own)
+        {
+            RaceDef race = content.Races[faction.LeadingRace] with { Types = own };
+            UnitDef[] versions = [.. types.SelectMany(type => race.FormsOf(type.Id).Prepend<RaceTypeDef?>(null).Select(one => race.VersionOf(type, one)))];
+            GameContent other = content with
+            {
+                Races = content.Races.Values.Where(kept => kept.Id != race.Id).Append(race).ToFrozenDictionary(kept => kept.Id),
+                Units = content.Units.Values.Where(kept => kept.Race != race.Id).Concat(versions).ToFrozenDictionary(kept => kept.Id),
+            };
+            string line = RaceText.Forms(other, race, faction);
+            Check(line == expected, $"forms are told as \"{expected}\", not as \"{line}\"");
         }
     }
 }

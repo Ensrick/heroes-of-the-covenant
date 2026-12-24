@@ -29,14 +29,15 @@ internal static class RaceText
 
     /// <summary>
     /// Which forms of a race a faction has, like "Stilter troops here include Low Stilter and Tall Stilter (2 in a squad)." The first
-    /// of them are those of the cheapest type. Empty for everybody who only has the usual versions.
+    /// of them are those of the cheapest type. Empty for everybody who only has the usual versions, or forms that are called like them.
     /// </summary>
     public static string Forms(GameContent content, RaceDef race, FactionDef faction)
     {
         (UnitDef Unit, UnitDef Type)[] troops = [.. TroopsOf(content, race, faction).OrderBy(troop => troop.Type.Price).ThenBy(troop => troop.Type.Id, StringComparer.Ordinal)];
         IGrouping<string, (UnitDef Unit, UnitDef Type)>[] forms =
         [
-            .. troops.Where(troop => troop.Unit.Form is not null).GroupBy(troop => TraitsOf(race, troop.Unit, troop.Type)!.Adjective).Where(form => form.Key != race.Adjective),
+            .. troops.Where(troop => troop.Unit.Name != content.Units[race.VersionOf(troop.Type.Id)].Name)
+                .GroupBy(troop => TraitsOf(race, troop.Unit, troop.Type)!.Adjective).Where(form => form.Key != race.Adjective),
         ];
         return forms.Length == 0 ? string.Empty
             : $"{race.Adjective} troops here {(forms.Sum(form => form.Count()) == troops.Length ? "are" : "include")} {EffectText.Listed([.. forms.Select(form => $"{form.Key}{Size([.. form])}")])}.";
