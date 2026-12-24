@@ -47,8 +47,12 @@ public sealed partial record GameContent
     /// <summary>By whom they show. <see cref="PicturesOf"/> finds the right ones.</summary>
     public required FrozenDictionary<SpriteKey, SpriteDef> Sprites { get; init; }
 
-    /// <summary>The version of a conventional type that the leading race of a faction has. Everyone else stays who they are.</summary>
-    public string VersionFor(FactionDef faction, string unit) => Units[unit].Conventional ? Races[faction.LeadingRace].VersionOf(unit) : unit;
+    /// <summary>
+    /// The version of a conventional type that the leading race of a faction has. Everyone else stays who they are, and so does
+    /// whoever is the version of a race already.
+    /// </summary>
+    public string VersionFor(FactionDef faction, string unit) =>
+        Units[unit] is { Conventional: true } type && (type.Race is null || Races[type.Race].Traits is null) ? Races[faction.LeadingRace].VersionOf(unit) : unit;
 
     /// <summary>
     /// What somebody looks like who serves a faction, with the weapons that it has chosen and shields as its culture makes them.

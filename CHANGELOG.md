@@ -263,6 +263,8 @@ and maps carry their own format versions.
 - Armies have no largest size any more. What limits them is what their squads eat and cost. Recruits, mercenaries and
   freed prisoners always join the army at their place, and two armies can always become one.
 - Large battles take the computer far less time.
+- A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
+  if Humans did.
 
 ### Added
 
