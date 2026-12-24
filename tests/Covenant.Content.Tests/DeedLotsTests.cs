@@ -61,7 +61,44 @@ public sealed class DeedLotsTests
     public void An_army_does_not_wait_for_a_thief()
     {
         Campaign campaign = Start([new SquadSpec("base:rogue", 5), new SquadSpec("base:heavy-infantry", 5), new SquadSpec("base:heavy-infantry", 5)], "base:village", guards: 1);
-        Assert.IsType<MoveArmy>(Decide(campaign));
+        Assert.Null(Assert.IsType<MoveArmy>(Decide(campaign)).Squads);
+    }
+
+    /// <summary>An army that has nothing to fight today does not need everybody. Whoever is alone comes back to it afterwards.</summary>
+    [Fact]
+    public void A_thief_goes_ahead_when_a_place_is_close_enough()
+    {
+        Campaign campaign = Start([new SquadSpec("base:rogue"), new SquadSpec("base:light-infantry")], "base:village");
+        Army army = campaign.State.Armies[0];
+        army.Position = new GridPoint(6, 13);
+        campaign.Begin();
+        int thief = army.Squads[0].Id;
+        MoveArmy way = Assert.IsType<MoveArmy>(Decide(campaign));
+        Assert.Equal([thief], way.Squads!);
+        Assert.Null(campaign.Execute(way).Refusal);
+        DoDeed deed = Assert.IsType<DoDeed>(Decide(campaign));
+        Assert.Equal((thief, Village), (deed.Squad, deed.Site));
+        Assert.Null(campaign.Execute(deed).Refusal);
+        Assert.Equal(2, campaign.State.Armies.Count(other => other.Owner == 0));
+        int end = campaign.State.Turn + 2;
+        while (campaign.State.Turn < end)
+        {
+            campaign.State.Players[0].Gold = 0;
+            CampaignAi.PlayTurn(campaign);
+        }
+
+        Assert.Single(campaign.State.Armies, other => other.Owner == 0);
+    }
+
+    [Theory]
+    [InlineData(16)]
+    [InlineData(20)]
+    public void Nobody_goes_ahead_who_would_come_too_late(int distance)
+    {
+        Campaign campaign = Start([new SquadSpec("base:rogue"), new SquadSpec("base:light-infantry")], "base:village");
+        campaign.State.Armies[0].Position = new GridPoint(6, 6 + distance);
+        campaign.Begin();
+        Assert.True(Decide(campaign) is not MoveArmy { Squads: not null });
     }
 
     [Fact]

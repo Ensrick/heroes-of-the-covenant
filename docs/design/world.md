@@ -640,6 +640,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   Somebody alone does it at once, unless an enemy could attack them there, and an army only when it does not march any
   more. It steals, unless an army of its own could take the place within two turns. Then it damages it, so that nobody
   joins the guards. It never sends its lord, and never robs a place that nobody guards, because it takes that instead.
+- Such a rogue also goes ahead alone to a place where they can still do it on the same day, unless their army goes to a
+  fight or an enemy could attack them there. Then they come back.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.

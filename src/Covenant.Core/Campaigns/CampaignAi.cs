@@ -94,6 +94,11 @@ public static class CampaignAi
             {
                 return deed;
             }
+
+            if (DeedLots.GoThere(campaign, player, threats, army => WillFight(campaign, army, threats)) is { } way)
+            {
+                return way;
+            }
         }
 
         // Every step costs movement, so a turn always comes to its end.
@@ -432,6 +437,10 @@ public static class CampaignAi
         GridPoint to = stop < 0 ? way[^1] : way[stop];
         return CanEnter(campaign, army, to) ? new MoveArmy(army.Id, to) : null;
     }
+
+    /// <summary>Whether an army goes to where it can attack somebody in this turn, and so needs everybody.</summary>
+    private static bool WillFight(CampaignView campaign, Army army, Threats threats) => army.Squads.Count > 1
+        && ChoosePlan(campaign, army, threats, campaign.TravelCosts(army)) is { EndsInBattle: true } plan && plan.ReachableSteps == plan.Path.Steps.Count;
 
     /// <summary>Whether an army may end a move on this tile: nobody is there, somebody else, or a friend who wants all of it.</summary>
     private static bool CanEnter(CampaignView campaign, Army army, GridPoint tile) =>
