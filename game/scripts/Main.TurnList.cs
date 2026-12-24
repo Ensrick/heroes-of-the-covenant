@@ -139,6 +139,12 @@ public partial class Main
             yield return first;
         }
 
+        // The player asked for this line, so no other one hides it.
+        if (WayToGoal() is { Kind: TurnRowKind.Order } way)
+        {
+            yield return way;
+        }
+
         foreach (Army army in _session.HumanArmies.Where(IsIdle))
         {
             yield return new TurnRow(TurnRowKind.Order, $"Move: {NameOf(army)}", "This army can still go somewhere. Press S if it should stay where it is.", () => ShowArmy(army));
@@ -147,15 +153,8 @@ public partial class Main
         foreach (Site site in _session.HumanPlaces)
         {
             // Whoever has the gold could always build one more thing somewhere. It is only worth a line where nobody builds at all, and
-            // where the player has a goal, that one takes its place.
-            if (Goal?.Site == site.Id)
-            {
-                if (WayToGoal() is { Kind: TurnRowKind.Order } way)
-                {
-                    yield return way;
-                }
-            }
-            else if (site.UnderWay.Count == 0 && !_restful.Contains(site.Id) && CanBuildAt(site))
+            // where the player does not know already what they want.
+            if (Goal?.Site != site.Id && site.UnderWay.Count == 0 && !_restful.Contains(site.Id) && CanBuildAt(site))
             {
                 yield return new TurnRow(
                     TurnRowKind.Order,

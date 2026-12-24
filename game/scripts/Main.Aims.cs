@@ -44,8 +44,8 @@ public partial class Main
     }
 
     /// <summary>
-    /// The line for the goal: what comes next, and what it costs. With the gold for it, it is something to do in this turn. Null
-    /// without a goal, and while the goal itself is under way, because then another line says when it stands.
+    /// The line for the goal: what comes next, and what it costs or how much gold is missing for it. With the gold, it is something
+    /// to do in this turn. Null without a goal, and while the goal itself is under way, because then another line says when it stands.
     /// </summary>
     private TurnRow? WayToGoal()
     {
@@ -59,8 +59,8 @@ public partial class Main
         BuildingDef next = WayText.Next(view, town, building);
         string? left = ConstructionText.LeftOf(view, town, next);
         int missing = next.Price - view.State.Players[_session.HumanPlayer].Gold;
-        string price = $"{EffectText.Gold(next.Price)} gold{(missing > 0 ? $", {EffectText.Gold(missing)} missing" : string.Empty)}";
-        string step = left is not null ? $"{next.Name}: {left}" : next == building ? price : $"{next.Name}, {price}";
+        string price = missing > 0 ? $"{EffectText.Gold(missing)} gold missing" : $"{EffectText.Gold(next.Price)} gold";
+        string step = left is not null ? $"{next.Name}: {left}" : next == building ? price : $"{next.Name}{(missing > 0 ? ":" : ",")} {price}";
 
         // Only whoever could mean another place has to read which one it is.
         string where = _session.HumanPlaces.Count(site => view.BuildingsFor(site).Contains(building)) > 1 ? $" at {town.Name}" : string.Empty;

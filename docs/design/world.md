@@ -86,9 +86,9 @@
 - A list at the left says, from top to bottom: which armies of rivals are in sight, what has happened, which champions
   can choose a [skill](#heroes), what is left to do in this turn, what is being built and how long it takes, and what is
   worth doing next. The building at which the player [aims](settlements.md#guilds) has a line there too: with the gold
-  for its next step it is among what is left to do, and without it right below how the game is won. A click on a line
-  shows what it is about. In a small window it is folded into one button. Below it stand only an army of a rival, a
-  skill to choose or else the first thing that is left to do, and how to win.
+  for its next step it is the first thing that is left to do, and without it right below how the game is won. A click on
+  a line shows what it is about. In a small window it is folded into one button. Below it stand only an army of a rival,
+  a skill to choose or else the first thing that is left to do, and how to win.
 - The first goal in that list is always how the game is won, and it stays in sight when the list is folded or too long:
   - as long as the player knows no place of a rival, to find them. A click shows the way to where an army would see the
     most new land for its way, and never leads into a battle,

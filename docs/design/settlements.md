@@ -403,9 +403,9 @@ end. How sieges work, with walls to fight on.
   remembers it, also in a save, until the building stands or its place is lost. It costs nothing and changes nothing
   else, rivals do not know of it, and the computer never does it.
 - A click on the card of a building that cannot begin yet makes it the goal and shows what comes first. From then on one
-  line in the list at the left names the next step, like "For the Tamers: Mages' tower, 75 gold", and a click on it leads
-  there. A right-click on the line or another click on the card puts the goal away. There is only one goal, so there is
-  nothing to put in order, and nothing is ever built by itself.
+  line in the list at the left names the next step, like "For the Tamers: Mages' tower, 75 gold", or how much gold is
+  missing for it, and a click on it leads there. A right-click on the line or another click on the card puts the goal
+  away. There is only one goal, so there is nothing to put in order, and nothing is ever built by itself.
 - While there is a goal, the list has no other line that would lead to the same step, and none about smiths. The dark
   cards of recruits still lead to a building without making it the goal, because whoever looks at them asks a question
   and has not decided anything. So do the plots in the picture, where a click only tells what stands there.

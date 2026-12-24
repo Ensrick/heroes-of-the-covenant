@@ -26,8 +26,8 @@ internal static class WayText
     }
 
     /// <summary>
-    /// For the explanation of a building that has to wait: every step of the way with its price and its turns, all of them together,
-    /// and what they use up every turn once they stand. One line each.
+    /// For the explanation of a building that has to wait: what the whole way takes, every step of it with its price and its turns,
+    /// and what all of them use up every turn once they stand. One line each.
     /// </summary>
     public static string Explain(PlayerView campaign, Site town, BuildingDef goal)
     {
@@ -36,9 +36,8 @@ internal static class WayText
         Goods upkeep = Goods.Sum(way.Select(step => step.Needs));
         string[] lines =
         [
-            "What it takes:",
+            $"What it takes: {EffectText.Gold(price)} gold, at least {ConstructionText.Turns(TurnsFor(campaign, town, way))}",
             .. way.Select(step => $"{step.Name}: {ConstructionText.LeftOf(campaign, town, step) ?? ConstructionText.CostOf(step.Price, step.Turns)}"),
-            $"Together: {EffectText.Gold(price)} gold, at least {ConstructionText.Turns(TurnsFor(campaign, town, way))}",
         ];
         return string.Join('\n', upkeep == default ? lines : [.. lines, $"Upkeep: {EffectText.Amounts(0, upkeep)} per turn"]);
     }

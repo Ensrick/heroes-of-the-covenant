@@ -54,7 +54,7 @@ internal sealed partial class SmokeTest
 
         // The line for it takes the place of the one that only says that something can be built.
         await CheckNewsInTheList(goal, $"{tower.Name}, {tower.Price} gold");
-        Check(RowOf(goal)!.Kind == TurnRowKind.Order && RowOf(build) is null, $"it is something to do in this turn, and the only line about building there: {RowsInTheList()}");
+        Check(main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Order).Text == goal && RowOf(build) is null, $"it is the first thing to do in this turn, and the only line about building there: {RowsInTheList()}");
         CheckThatGoalsFit(content, goal);
         await Photograph($"{pictures}goal");
         bool asked = Settings.AsksBeforeEndTurn;
@@ -71,7 +71,7 @@ internal sealed partial class SmokeTest
         // Without the gold it is nothing to do now, but it stays the goal.
         Arrange(session, () => player.Gold = tower.Price - 5);
         await LookAt(capital);
-        await CheckNewsInTheList(goal, $"{tower.Name}, {tower.Price} gold, 5 missing");
+        await CheckNewsInTheList(goal, $"{tower.Name}: 5 gold missing");
         Check(RowOf(goal)!.Kind == TurnRowKind.Goal, "what costs too much is nothing to do in this turn");
         Arrange(session, () => player.Gold = 2000);
         await LookAt(capital);
@@ -140,7 +140,7 @@ internal sealed partial class SmokeTest
         await Press(Key.F9);
         await WaitUntil(() => main.IsPlayersTurn);
         Check(main.Session != session && main.Session!.Truth.State.Players[main.Session.HumanPlayer].Goal == new BuildingGoal(capital.Id, library.Id), "a saved game keeps the goal");
-        await CheckNewsInTheList($"For the {library.Name}", $"{library.Price} gold, {library.Price} missing");
+        await CheckNewsInTheList($"For the {library.Name}", $"{library.Price} gold missing");
     }
 
     /// <summary>The first card of every guild is its main building, and the explanation of all that has to wait names every step with its price and its turns.</summary>
@@ -158,7 +158,7 @@ internal sealed partial class SmokeTest
                 IReadOnlyList<BuildingDef> way = content.NeededFor(building, town.Buildings);
                 string[] lines = CardOf(building).TooltipText.Split('\n');
                 Check(way.Count > 1 && way.All(step => lines.Contains($"{step.Name}: {ConstructionText.CostOf(step.Price, step.Turns)}")), $"the explanation of '{building.Name}' names all {way.Count} steps, not \"{string.Join(" | ", lines)}\"");
-                Check(lines.Contains($"Together: {EffectText.Gold(way.Sum(step => step.Price))} gold, at least {ConstructionText.Turns(way.Sum(step => step.Turns))}"), $"and what they take together, not \"{string.Join(" | ", lines)}\"");
+                Check(lines.Contains($"What it takes: {EffectText.Gold(way.Sum(step => step.Price))} gold, at least {ConstructionText.Turns(way.Sum(step => step.Turns))}"), $"and what they take together, not \"{string.Join(" | ", lines)}\"");
                 Goods upkeep = Goods.Sum(way.Select(step => step.Needs));
                 Check(lines[^1] == "A click makes it your goal." && lines[^2].StartsWith("Upkeep: ", StringComparison.Ordinal) == (upkeep != default) && (upkeep == default || lines[^2] == $"Upkeep: {EffectText.Amounts(0, upkeep)} per turn"),
                     $"and their upkeep on a line of its own, not \"{string.Join(" | ", lines)}\"");
@@ -200,7 +200,7 @@ internal sealed partial class SmokeTest
         await ShowGuildOf(tamers);
         string[] lines = CardOf(tamers).TooltipText.Split('\n');
         int turns = Math.Max(tower.Turns + circle.Turns, stables.Turns) + tamers.Turns;
-        Check(lines.Contains($"Together: {tower.Price + circle.Price + stables.Price + tamers.Price} gold, at least {ConstructionText.Turns(turns)}"), $"what can be built at the same time takes no longer, not \"{string.Join(" | ", lines)}\"");
+        Check(lines.Contains($"What it takes: {tower.Price + circle.Price + stables.Price + tamers.Price} gold, at least {ConstructionText.Turns(turns)}"), $"what can be built at the same time takes no longer, not \"{string.Join(" | ", lines)}\"");
         await RestMouseOn(CardOf(tamers));
         await Photograph($"{pictures}two-ways");
         await Choose(tamers.Name);
@@ -230,7 +230,7 @@ internal sealed partial class SmokeTest
         foreach (BuildingDef building in content.Buildings.Values)
         {
             Check(WidthOf(row, $"For the {building.Name}") <= room, $"the line for the goal '{building.Name}' is not cut off");
-            foreach (string step in (string[])[$"{building.Name}, {building.Price} gold, {building.Price} missing", $"{building.Name}: {ConstructionText.Turns(building.Turns)} left"])
+            foreach (string step in (string[])[$"{building.Name}, {building.Price} gold", $"{building.Name}: {building.Price} gold missing", $"{building.Name}: {ConstructionText.Turns(building.Turns)} left"])
             {
                 Check(WidthOf(below, step) <= below.Size.X, $"\"{step}\" is not cut off");
             }
