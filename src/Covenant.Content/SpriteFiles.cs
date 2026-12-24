@@ -29,14 +29,14 @@ internal static class SpriteFiles
     /// <summary>The signature of a .png file, and that its first part has the measures.</summary>
     private static ReadOnlySpan<byte> PngStart => [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R'];
 
-    /// <summary>A pack replaces the pictures that packs before it have for the same people: the same unit, culture, way to fight and weapon.</summary>
+    /// <summary>A pack replaces the pictures that packs before it have for the same people: the same unit, culture, way to fight, weapon and step of armour.</summary>
     public static void Collect(string pack, PackFiles files, Dictionary<SpriteKey, SpriteDef> into, List<string> problems)
     {
         string list = Path.Combine(pack, "sprites.json");
         HashSet<SpriteKey> seen = [];
         foreach (SpriteDef sprites in File.Exists(list) ? ContentLoader.Read<List<SpriteDef>>(list, problems) ?? [] : [])
         {
-            SpriteKey key = new(sprites.Unit, sprites.Culture, sprites.Grip, sprites.Weapon);
+            SpriteKey key = SpriteKey.Of(sprites);
             string name = NameOf(key);
             if (!seen.Add(key))
             {
@@ -59,7 +59,11 @@ internal static class SpriteFiles
     public static string NameOf(SpriteKey key)
     {
         string culture = key.Culture is null ? string.Empty : $" of {key.Culture}";
-        string[] kit = [.. new[] { key.Grip?.ToString(), key.Weapon?.ToString() }.OfType<string>().Select(JsonNamingPolicy.CamelCase.ConvertName)];
+        string[] kit =
+        [
+            .. new[] { key.Grip?.ToString(), key.Weapon?.ToString() }.OfType<string>().Select(JsonNamingPolicy.CamelCase.ConvertName),
+            .. key.Armour is { } armour ? [$"armour {armour}"] : Array.Empty<string>(),
+        ];
         return $"sprites.json: {key.Unit}{culture}{(kit.Length == 0 ? string.Empty : $" with {string.Join(" and ", kit)}")}";
     }
 

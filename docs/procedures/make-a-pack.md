@@ -751,17 +751,36 @@ stands in for another asks for those of that one first, and [a form](#a-form-for
 its usual version. A second record for the same unit with `"culture": "base:norse"` shows the people of that culture,
 and the one without a culture shows everybody else.
 
-**Shields, both hands and weapons.** A record can also say for which `grip` it is, `shield` or `bothHands`, and for which
-`weapon`, one of those for hand to hand or for shots in the table above. What somebody shoots or throws comes before what
-they fight with hand to hand. A record is only used for squads that have all that it names. If
-several fit, a record with the right grip comes before one with the right weapon, and that one before one with the right
-culture. Without any of them the usual record is shown. Pictures of the race's own version always come before those of
-the type:
+**Shields, both hands, weapons and armour.** A record can also say for which `grip` it is, `shield` or `bothHands`, and
+for which `weapon`, one of those for hand to hand or for shots in the table above. What somebody shoots or throws comes
+before what they fight with hand to hand. A record is only used for squads that have all that it names. If several fit,
+a record with the right grip comes before one with the right weapon, and that one before one with the right culture.
+Without any of them the usual record is shown. Pictures of the race's own version always come before those of the type:
 
 ```json
 { "unit": "base:heavy-infantry", "grip": "bothHands", "weapon": "axe", "culture": "base:norse", ... }
 ```
 
+`armour` makes a record only for squads whose [armour is made at least so well](#better-weapons-and-armour). They change
+their look as soon as they get it, and also in the window that offers it to them:
+
+```json
+{ "unit": "base:heavy-infantry", "armour": 2, ... }
+```
+
+Of several, the highest step that a squad reaches is shown. Better armour comes before the right grip, weapon and
+culture, except that whoever fights with both hands gets a record for `bothHands` before any other, so that nobody
+shows a shield who has none. If you have records for both ways to fight, give each of them one for better armour.
+
+| Records of a unit | A squad has | It is shown with |
+|---|---|---|
+| for all, `armour` 2 | armour +1 | for all |
+| for all, `armour` 1, `armour` 3 | armour +2 | `armour` 1 |
+| `shield`, `armour` 2 | shields, armour +2 | `armour` 2 |
+| `bothHands`, `armour` 2 | both hands, armour +2 | `bothHands` |
+| `bothHands`, `bothHands` with `armour` 1, `armour` 2 | both hands, armour +2 | `bothHands` with `armour` 1 |
+
+Only a unit with `arms` can have an `armour`, from 1 to `best` in `rules.json`.
 Only infantry whose unit says `"arms": { "hands": true }` can have a `grip`, and champions who fight with one of the
 [weapons of the races](#who-carries-which-weapons). Mace and hammer are two weapons, and two records can name the same
 files.

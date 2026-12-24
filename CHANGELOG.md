@@ -623,3 +623,5 @@ and maps carry their own format versions.
   brings 1 fame.
 - The computer builds workshops for an army of eight squads and more when they are worth their price for it, and equips
   the squads that wait at home, too. Nobody of its armies gets better things of a kind that costs more than it helps.
+- For packs: pictures can be for squads whose armour is made at least so well, so that a squad looks better once it is.
+  Its cards, the map, the battle and the windows of merchants and workshops all show it.

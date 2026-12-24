@@ -21,7 +21,21 @@ internal static class KitChecks
             .Order(StringComparer.Ordinal).Select(name => $"{name}: nobody chooses between a shield and both hands for them, so there cannot be a 'grip'."),
         .. content.Sprites.Keys.Where(key => key.Weapon is { } weapon && (weapon.IsShot() || weapon.IsThrown()) && content.Units.TryGetValue(key.Unit, out UnitDef? unit) && unit.Ranged is null)
             .Select(SpriteFiles.NameOf).Order(StringComparer.Ordinal).Select(name => $"{name}: they neither shoot nor throw anything."),
+        .. content.Sprites.Keys.Where(key => key.Armour is not null).SelectMany(key => CheckArmour(key, content)).Order(StringComparer.Ordinal),
     ];
+
+    /// <summary>Pictures for better armour that nobody could ever wear.</summary>
+    private static IEnumerable<string> CheckArmour(SpriteKey key, GameContent content)
+    {
+        (string name, int best) = (SpriteFiles.NameOf(key), content.Rules.Equipment.Best);
+        return
+        [
+            .. content.Units.TryGetValue(key.Unit, out UnitDef? unit) && !GameContent.Uses(unit, GearKind.Armour)
+                ? (string[])[$"{name}: they never take better armour, because their unit has no 'arms', so there cannot be an 'armour'."] : [],
+            .. key.Armour < 1 ? (string[])[$"{name}: 'armour' begins at 1. Leave it out for those with plain armour."] : [],
+            .. key.Armour > Math.Max(0, best) ? (string[])[$"{name}: nobody ever has armour as good as that, because equipment.best in rules.json is {best}."] : [],
+        ];
+    }
 
     /// <summary>Better weapons and armour, and where they lie.</summary>
     public static IEnumerable<string> CheckCraft(EquipmentRules rules)

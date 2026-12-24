@@ -268,6 +268,7 @@ its people yet.
 - One set in four is also [consecrated](#consecration).
 - Everybody who sees an army sees what its squads wear: "+2" on their cards, gilt edges on weapons and shields from +2
   on, and with +3 a gilt helmet as well. Only its owner knows of a set that nobody has put on yet.
+- A pack can bring [other pictures](../procedures/make-a-pack.md#pictures-for-a-unit) for a squad with better armour.
 - The [strength](balance.md#strength) of an army counts what it wears. The experience that others get for beating it does
   not.
 - The numbers are `steps`, `best` and `sets` under `equipment` in `content/base/rules.json`.
