@@ -48,7 +48,9 @@ jobs:
           read -ra arguments <<< "$REPORT"
           case "$REPORT" in balance | "match every") ;; *) arguments+=("$GAMES") ;; esac
           # Whatever stands in quotes is a single argument, like a people of the report "match".
-          mapfile -t changes < <(xargs -r -n 1 printf '%s\n' <<< "$CHANGES")
+          # A quote that nobody closes stops everything here. Otherwise the report would leave out whatever follows it.
+          xargs -r -n 1 printf '%s\n' <<< "$CHANGES" > changes.txt
+          mapfile -t changes < changes.txt
           arguments+=("${changes[@]}")
           dotnet run --project src/Covenant.Cli -c Release -- "${arguments[@]}" | tee report.txt
           { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
