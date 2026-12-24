@@ -74,7 +74,7 @@ public partial class Main
         CommandResult result = _session.Execute(new BringBackHero(place.Id, fallen.Hero.Id));
         Selected = _session.View.ArmyFor(place) ?? Selected;
         string name = _session.Content.Units[fallen.Hero.Unit].Name;
-        Say(result.IsDone ? $"{name}, level {fallen.Hero.Level}, is back at {place.Name}, hardly alive. {(IsWithoutLord ? "They can be your lord again." : "They rest there until the next turn.")}" : Text(result.Refusal!));
+        Say(result.IsDone ? $"{name}, level {fallen.Hero.Level}, is back at {place.Name}, hardly alive. {(IsWithoutLord ? "They can be your lord now." : "They rest there until the next turn.")}" : Text(result.Refusal!));
         RefreshWorld();
         SeeWhatHappened();
     }

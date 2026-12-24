@@ -34,6 +34,9 @@ public enum BuildingUse
 
     /// <summary>It teaches spells.</summary>
     Spells,
+
+    /// <summary>Healers work there.</summary>
+    Healing,
 }
 
 /// <summary>A part of a town. What stands in it belongs together, and trains the same troops.</summary>

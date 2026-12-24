@@ -151,7 +151,8 @@ public sealed partial record GameContent
         BuildingDef branch = BranchOf(building);
         IReadOnlyList<BuildingDef> way = NeededFor(building, []);
         BuildingDef part = way[Math.Min(1, way.Count - 1)];
-        return branch.Training > 0 ? BuildingUse.Practice
+        return building.Healing > 0 ? BuildingUse.Healing
+            : branch.Training > 0 ? BuildingUse.Practice
             : Units.Values.Any(unit => unit is { Role: UnitRole.Cavalry, Building: { } stable } && BranchOf(Buildings[stable]) == branch) ? BuildingUse.Horses
             : Spells.Values.Select(spell => spell.Building).OfType<string>().Distinct().Any(school => NeededFor(Buildings[school], []).Contains(part)) ? BuildingUse.Spells
             : BuildingUse.Other;

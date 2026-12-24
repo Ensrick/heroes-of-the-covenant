@@ -65,7 +65,7 @@ internal static class HealerLots
         BuildingDef? next = content.Buildings.Values.Where(building => building.Healing > 0 && builds?.Invoke(building) != false && campaign.PlaceOf(home).HasRoomFor(building))
             .Select(building => content.NeededFor(building, home.Buildings)).OrderBy(way => way.Sum(step => step.Price)).ThenBy(way => way[^1].Id, StringComparer.Ordinal)
             .FirstOrDefault()?[0];
-        if (next is null || (next.Healing == 0 && !isUrgent) || !campaign.OffersAt(home).Contains(next))
+        if (next is null || (next.Healing == 0 && !isUrgent) || builds?.Invoke(next) == false || !campaign.OffersAt(home).Contains(next))
         {
             return null;
         }

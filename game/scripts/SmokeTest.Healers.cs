@@ -79,7 +79,7 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "healers-bring-back");
         await Choose("Captain, level 3");
         army = session.HumanArmies.Single();
-        Check(player.Gold == 300 && player.Fallen.Count == 0 && player.Lord is null && army.Position == capital.Position && army.Squads is [{ Level: 3, Movement: 0, FigureHealth: [1] }] && main.Message == $"Captain, level 3, is back at {capital.Name}, hardly alive. They can be your lord again.",
+        Check(player.Gold == 300 && player.Fallen.Count == 0 && player.Lord is null && army.Position == capital.Position && army.Squads is [{ Level: 3, Movement: 0, FigureHealth: [1] }] && main.Message == $"Captain, level 3, is back at {capital.Name}, hardly alive. They can be your lord now.",
             $"a champion is back, and nobody is the lord yet: \"{main.Message}\"");
         Check(main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Order).Text == "Choose a lord", "the list says first that they can lead again");
         await Photograph(pictures + "healers-back");
