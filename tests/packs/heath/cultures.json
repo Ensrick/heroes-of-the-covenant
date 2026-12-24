@@ -1,0 +1,12 @@
+[
+  { "id": "base:celtic", "like": "base:celtic", "name": "Żelfen" },
+  { "id": "base:norse", "like": "base:norse", "name": "Æblefen" },
+  { "id": "base:medieval-european", "like": "base:medieval-european", "name": "Štilwater" },
+  { "id": "heath:belltowers", "name": "Belltowers", "races": ["base:human", "base:elf", "base:dwarf"], "customs": [{ "role": "missile", "change": { "range": 500 } }] },
+  { "id": "heath:oremarsh", "name": "Öremarsh", "races": ["base:human", "base:elf", "base:dwarf"], "customs": [{ "change": { "speed": 300 } }] },
+  { "id": "heath:lunamoor", "name": "Lūnamoor", "races": ["base:human", "base:elf", "base:dwarf"], "customs": [{ "change": { "speed": 300 } }] },
+  { "id": "heath:caldmere", "name": "Çaldmere", "races": ["base:human", "base:elf", "base:dwarf"] },
+  { "id": "heath:delta", "name": "Delta", "races": ["base:human", "base:elf"] },
+  { "id": "heath:reedbanks", "name": "Reedbanks", "races": ["base:human", "base:elf", "base:dwarf"] },
+  { "id": "heath:upper-moor", "name": "Upper Moor", "races": ["base:human", "base:elf", "base:dwarf"] }
+]

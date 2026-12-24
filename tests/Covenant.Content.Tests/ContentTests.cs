@@ -1100,6 +1100,8 @@ internal static class Folders
 
     public static string Sounds { get; } = Path.Combine(FindRoot(), "content", "sounds");
 
+    public static string PackForTheSelfTest { get; } = Path.Combine(FindRoot(), "tests", "packs", "heath");
+
     private static string FindRoot()
     {
         DirectoryInfo? folder = new(AppContext.BaseDirectory);

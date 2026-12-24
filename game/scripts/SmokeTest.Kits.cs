@@ -28,17 +28,24 @@ internal sealed partial class SmokeTest
         }
     }
 
-    /// <summary>The window before a game says of dwarves with both hands what they carry, and the same words stand in every explanation of a squad.</summary>
+    /// <summary>
+    /// The window before a game says of people with both hands what they carry, and the same words stand in every explanation of a
+    /// squad. In the open set those are dwarves. Whoever stands in for them can have other weapons.
+    /// </summary>
     private async Task ReadWhatTheyCarry()
     {
+        GameContent content = GameSession.LoadContent();
+        FactionDef faction = Summary().Faction! with { Grip = Grip.BothHands };
         Control infantry = Summary().Explained[1];
-        Check(infantry.TooltipText.Contains("Carries: great axes for both hands", StringComparison.Ordinal), $"one reads what the infantry carries, not \"{infantry.TooltipText}\"");
+        string carried = KitText.Describe(content, content.Units[content.VersionFor(faction, "base:light-infantry")], faction);
+        Check(infantry.TooltipText.Contains(carried, StringComparison.Ordinal) && carried.Contains(" for both hands", StringComparison.Ordinal), $"one reads what the infantry carries, and not \"{infantry.TooltipText}\" without \"{carried}\"");
         await RestMouseOn(infantry);
         await Photograph("what-they-carry");
-        GameContent content = GameSession.LoadContent();
-        string line = KitText.Describe(content, content.Units["base:dwarf-skirmisher"], Summary().Faction! with { Grip = Grip.Shield });
+        string great = KitText.Describe(content, content.Units["base:dwarf-light-infantry"], faction);
+        Check(great.StartsWith("Carries: great axes for both hands", StringComparison.Ordinal), $"dwarves have axes, and not \"{great}\"");
+        string line = KitText.Describe(content, content.Units["base:dwarf-skirmisher"], faction with { Grip = Grip.Shield });
         Check(line == "Carries: axes, shields and throwing axes (+20 armour, -15% damage of blows)", $"and what a shield is good for, not \"{line}\"");
-        string free = KitText.Describe(content, Summary().Faction! with { Grip = Grip.BothHands }, isYours: true);
+        string free = KitText.Describe(content, faction, isYours: true);
         Check(free == "Both hands: without shields your infantry have 20 less armour and do 18% more damage with blows.", $"and what both hands mean, not \"{free}\"");
     }
 
