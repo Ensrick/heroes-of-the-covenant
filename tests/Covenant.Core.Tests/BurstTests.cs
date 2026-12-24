@@ -348,7 +348,8 @@ public class BurstTests
     [Fact]
     public void Of_two_who_are_as_good_it_stays_with_the_first()
     {
-        UnitDef lone = Wall with { Speed = 2000 };
+        // No pot pushes them, so they get where they are sent.
+        UnitDef lone = Wall with { Speed = 2000, Mass = 5000 };
         Battle battle = new(Rules, BattleTests.Open(), BattleTests.Setups([Thrower]), BattleTests.Setups([lone, lone]), new Rng(1));
         LeadByHandTests.Send(battle, (0, At(13, 13)), (1, At(18, 11)), (2, At(18, 16)));
         LeadByHandTests.Give(battle, 0, SquadOrder.Hold);
@@ -446,7 +447,7 @@ public class BurstTests
             Assert.Equal(one.Hash(), other.Hash());
         }
 
-        Assert.Equal(0UL, one.Hash());
+        Assert.Equal(8873424982270647280UL, one.Hash());
 
         static BattleAi[] Captains() => [new(Battle.Attacker), new(Battle.Defender)];
         static Battle Begin()

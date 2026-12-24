@@ -109,11 +109,11 @@ public class ThrowerCaptainTests
         }
     }
 
-    /// <summary>A share of 5,000 for each of them, and a third of that counts.</summary>
+    /// <summary>A share of 5,000 for each other one, and a third of that counts. Of twelve in two ranks, eight are close to the middle.</summary>
     [Theory]
     [InlineData(1, 1000)]
     [InlineData(6, 1833)]
-    [InlineData(12, 2333)]
+    [InlineData(12, 2166)]
     public void The_more_of_them_stand_together_the_better_for_a_burst(int figures, int score)
     {
         Battle battle = new(Rules, BattleTests.Open(), BattleTests.Setups([Large]), BattleTests.Setups([Heavy with { Figures = figures }]), new Rng(1));
