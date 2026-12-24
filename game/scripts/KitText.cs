@@ -76,10 +76,15 @@ internal static class KitText
         };
     }
 
-    /// <summary>What a set holds for whoever has a choice, like "swords and shields" or "great axes".</summary>
+    /// <summary>
+    /// What a set holds for whoever has a choice, like "swords and shields" or "great axes". Those who keep their own kind of weapon
+    /// still change how they fight.
+    /// </summary>
     public static string NameOf(Kit set) => (set.Weapon, set.Grip) switch
     {
-        (null, _) => "weapons and armour",
+        (null, null) => "weapons and armour",
+        (null, Grip.BothHands) => "great weapons",
+        (null, _) => "weapons and shields",
         ({ } weapon, Grip.BothHands) => Great(weapon, isAlone: false),
         ({ } weapon, _) => $"{Several(weapon)} and shields",
     };
