@@ -85,10 +85,11 @@ const string Usage = """
                                                  Report what peoples that differ a lot find around their start on every map
                                                  and in random worlds, and how their first turns go.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
-    covenant lairs [worlds] [packs]              Print who guards places of nobody, and how often each unit stands close to a
-                                                 start of a random world. Fails when a group is much stronger or weaker than
-                                                 the usual guards, when weak places become too strong with time, when a lair
-                                                 or a group never turns up, or when a start has no weak or no dangerous places.
+    covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
+                                                 how often each unit stands close to a start of a random world. Fails when a
+                                                 group is much stronger or weaker than the usual guards, when weak places become
+                                                 too strong with time, when a lair or a group never turns up, or when a start
+                                                 has no weak or no dangerous places.
     covenant match <games> "<people>" "<people>" [from=<world>] [packs]
                                                  Let two peoples of your choice play whole games, twice in every world with swapped
                                                  places, and report who wins how much of the short, the middling and the long ones, and

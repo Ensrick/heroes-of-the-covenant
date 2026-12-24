@@ -78,12 +78,12 @@ foreach ((string name, GameContent content) in new[] { ("room for one", one), ("
 // An old game with the pack from before, opened with the new one.
 string file = Path.Combine(packs, $"old-{from}.save");
 int opened = 0, crowded = 0;
-for (int seed = from; seed < from + games && opened < 6; seed++)
+for (int seed = from; seed < from + games && opened < 12; seed++)
 {
     MapFile map = MapGenerator.Generate(usual, new MapSettings(MapSettings.SizeFor(2), Factions.ForGame(usual, 2, (ulong)seed)), (ulong)seed);
     if (!map.Sites.Any(site => site.Place == Wallow && site.Guards.Count > 0)) { continue; }
-    Campaign campaign = map.StartCampaign(usual, (ulong)seed, null);
-    while (campaign.State.Winner is null && campaign.State.Turn <= 20) { CampaignAi.PlayTurn(campaign); }
+    Campaign campaign = map.StartCampaign(usual, (ulong)seed, 0);
+    while (campaign.State.Winner is null && (campaign.State.Turn <= 20 || campaign.State.ActivePlayer != 0)) { CampaignAi.PlayTurn(campaign); }
     if (campaign.State.Winner is not null) { continue; }
     SaveFile.Write(file, map, campaign.State);
     Campaign loaded = SaveFile.Load(file, one).Campaign;

@@ -84,11 +84,13 @@ internal sealed partial class SmokeTest
     private async Task SeeALairWithRoomForOne()
     {
         GameContent usual = GameSession.LoadContent();
-        GameSession session = NewGame("Order", usual with
+        GameContent content = usual with
         {
             Places = usual.Places.Values.Select(place => place is { Kind: PlaceKind.Lair, Tier: > 1 } ? place with { Most = 1, Guards = [place.Guards[0]], OtherGuards = null } : place)
                 .ToFrozenDictionary(place => place.Id),
-        });
+        };
+        MapFile map = GameSession.LoadMaps(content)[0];
+        GameSession session = GameSession.OnMap(content, map, map.Starts.ToList().FindIndex(start => start.Faction.Name == "Order"), seed: 1, content.Rules.Difficulties.First(difficulty => difficulty.IsFair));
         main.StartSession(session);
         Campaign campaign = session.Truth;
         int days = session.Content.Rules.Wild.TurnsPerLevel;
@@ -112,11 +114,11 @@ internal sealed partial class SmokeTest
 
         const string Alone = "Room for 1 squad of creatures, so nobody joins them and no bands set out";
         PlaceDef kind = campaign.PlaceOf(lair);
-        Check(EffectText.Describe(session.Content, kind).Split('\n').Contains(Alone), $"the editor says that they are alone, not \"{EffectText.Describe(session.Content, kind)}\"");
-        int usually = usual.Rules.Wild.SquadsPerTier * (kind.Tier - 1);
-        Check(EffectText.Describe(session.Content, kind with { Most = 3 }).Contains("\nRoom for 3 squads of creatures at most", StringComparison.Ordinal)
-            && EffectText.Describe(session.Content, kind with { Most = MapFile.MostGuards }).Contains($"\nRoom for {usually} squads of creatures at most", StringComparison.Ordinal)
-            && !EffectText.Describe(usual, usual.Places[kind.Id]).Contains("Room for", StringComparison.Ordinal), "and of others how many come together there, if there is a limit");
+        Check(EffectText.Describe(content, kind).Split('\n').Contains(Alone), $"the editor says that they are alone, not \"{EffectText.Describe(content, kind)}\"");
+        int usually = content.Rules.Wild.SquadsPerTier * (kind.Tier - 1);
+        Check(EffectText.Describe(content, kind with { Most = 3 }).Contains("\nRoom for 3 squads of creatures at most", StringComparison.Ordinal)
+            && EffectText.Describe(content, kind with { Most = MapFile.MostGuards }).Contains($"\nRoom for {usually} squads of creatures at most", StringComparison.Ordinal)
+            && !EffectText.Describe(content, kind with { Most = null }).Contains("Room for", StringComparison.Ordinal), "and of others how many come together there, if there is a limit");
     }
 
     /// <summary>Somewhere from where an army sees the place, but not right next to it.</summary>

@@ -15,11 +15,11 @@ internal sealed class LairReport(GameContent content, int worlds)
     {
         Stopwatch watch = Stopwatch.StartNew();
         PlaceDef[] places = [.. content.Places.Values.Where(place => place.Guards.Count > 0).OrderBy(place => place.Kind).ThenBy(place => place.Tier).ThenBy(place => place.Id, StringComparer.Ordinal)];
-        Console.WriteLine("What the usual guards of a place are worth, how many squads can live there once others have joined them, and what all other groups are worth in percent of the usual ones. Groups are separated by a line, and a number stands for so many squads.");
+        Console.WriteLine($"What the usual guards of a place are worth on the first turn, and after turn {LairChecks.LastTurn} with those who have joined them, how many squads can live there in the end, and what all other groups are worth in percent of the usual ones. Groups are separated by a line, and a number stands for so many squads.");
         foreach (PlaceDef place in places)
         {
             int usual = LairChecks.WorthOf(content, place.Guards);
-            Console.WriteLine($"{place.Id,-28}{place.Kind.ToString().ToLowerInvariant(),-9}{place.Tier}{usual,7}{LairChecks.MostIn(content, place),4}  "
+            Console.WriteLine($"{place.Id,-28}{place.Kind.ToString().ToLowerInvariant(),-9}{place.Tier}{usual,7}{LairChecks.WorthInTheEnd(content, place),7}{LairChecks.MostIn(content, place),4}  "
                 + string.Join(" | ", (place.OtherGuards ?? []).Select(other => $"{LairChecks.WorthOf(content, other) * 100 / Math.Max(1, usual)}% {Short(other)}").Prepend(Short(place.Guards)))
                 + (place.SendsBands ? string.Empty : "; no bands set out"));
         }
@@ -44,8 +44,8 @@ internal sealed class LairReport(GameContent content, int worlds)
         }
 
         Console.WriteLine($"Looked at in {watch.Elapsed.TotalSeconds:F0} s.");
-        RoomProbe.Run(content, 60, 0);
-        RoomProbe.Run(content, 60, 5000);
+        RoomProbe.Run(content, 120, 5000);
+        RoomProbe.Run(content, 120, 90000);
         return problems.Length == 0;
     }
 
