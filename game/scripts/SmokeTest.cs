@@ -669,8 +669,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         double speed = Settings.BattleSpeed;
         Settings.BattleSpeed = 1;
         await RunUntil(view, () => (main.Sounds.Played > played && view.Battle.Tick > 7 * Battle.TicksPerSecond) || view.Battle.IsOver);
+        int heard = view.Battle.Tick;
         await RunUntilEverySquadShows(view);
-        Check(!view.Battle.IsOver, $"everybody still fights in tick {view.Battle.Tick}");
+        Check(!view.Battle.IsOver, $"everybody still fights in tick {view.Battle.Tick}, and blows were heard in tick {heard}");
         await Photograph("battle");
         await CommandEverySquad(view);
         Settings.BattleSpeed = speed;

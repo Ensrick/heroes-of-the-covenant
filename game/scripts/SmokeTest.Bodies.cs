@@ -43,14 +43,15 @@ internal sealed partial class SmokeTest
 
     /// <summary>
     /// The last ones of a squad may stand behind others for a moment, where nobody can click on them. So a battle goes on until
-    /// somebody of every squad can be seen.
+    /// somebody of every squad can be seen. That may only last for a few pictures where large people fight, so it looks at each.
     /// </summary>
     private async Task RunUntilEverySquadShows(BattleView view)
     {
-        while (!view.Battle.IsOver && view.Battle.Squads.Any(squad => squad.IsActive && !squad.Figures.Any(figure => figure.IsAlive && view.SpotOn(figure) is not null)))
+        while (!IsDone())
         {
-            int next = view.Battle.Tick + Battle.TicksPerSecond;
-            await RunUntil(view, () => view.Battle.IsOver || view.Battle.Tick >= next);
+            await RunUntil(view, IsDone);
         }
+
+        bool IsDone() => view.Battle.IsOver || view.Battle.Squads.All(squad => !squad.IsActive || squad.Figures.Any(figure => figure.IsAlive && view.SpotOn(figure) is not null));
     }
 }
