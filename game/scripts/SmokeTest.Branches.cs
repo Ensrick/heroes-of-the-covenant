@@ -192,6 +192,9 @@ internal sealed partial class SmokeTest
     /// <summary>However much there is to say about somebody, all of it is on the screen, also where there is the least room. The window with the recruits is open.</summary>
     private async Task ReadLongExplanations(FactionDef faction)
     {
+        // What an explanation has room for is decided when the window opens.
+        await Choose("Back");
+        await Choose("Recruit");
         Button card = ButtonNamed("Mud Light Infantry");
         await RestMouseOn(card);
         await Photograph("largest-armour-by-nature");

@@ -116,6 +116,13 @@ internal sealed partial class SmokeTest
         {
             Check(main.Dialog.IsCrowded, $"the line of \"{name}\" at {seen.GetGlobalRect()} shows at once in the window at {body.GetGlobalRect()}");
             await ScrollTo(seen);
+            while (!body.GetGlobalRect().Grow(1).Encloses(seen.GetGlobalRect()))
+            {
+                int before = body.ScrollVertical;
+                await Click(body.GetGlobalRect().GetCenter(), MouseButton.WheelDown);
+                Check(body.ScrollVertical > before, $"the mouse wheel scrolls on to the end of the line at {seen.GetGlobalRect()} in {body.GetGlobalRect()}");
+            }
+
             await Photograph(picture + "-below");
         }
 
@@ -127,22 +134,24 @@ internal sealed partial class SmokeTest
     private async Task LoseAPlaceToABand(string pictures)
     {
         (GameSession session, Army ours) = await BeginWithBands();
-        Site temple = TempleOf(session);
-        GridPoint beside = StepsFrom(session.Truth, temple.Position).First();
+
+        // Nobody lives there, so there are no news of people who flee.
+        Site fields = session.Truth.State.Sites.Where(site => session.Truth.PlaceOf(site).Kind == PlaceKind.Hamlet).MinBy(site => session.Truth.Map.Grid.Distance(site.Position, session.HumanStart))!;
+        GridPoint beside = StepsFrom(session.Truth, fields.Position).First();
         Army riders = AddBand(session, "base:rider-camp", beside, squads: 4, level: 3);
         string name = WordsOf(session, riders).Name;
         Arrange(session, () =>
         {
-            temple.Guards.Clear();
-            temple.Owner = session.HumanPlayer;
+            fields.Guards.Clear();
+            fields.Owner = session.HumanPlayer;
         });
         await EndTurn();
-        await CheckNewsInTheList($"Creatures took {temple.Name}", name);
-        Check(main.Message.Contains($"Creatures took {temple.Name}: {name}.", StringComparison.Ordinal), $"and so does the message, not \"{main.Message}\"");
-        Check(temple.Folk == riders.Folk && temple.Guards.Count == 4, "they stay there as who they were");
+        await CheckNewsInTheList($"Creatures took {fields.Name}", name);
+        Check(main.Message.Contains($"Creatures took {fields.Name}: {name}.", StringComparison.Ordinal), $"and so does the message, not \"{main.Message}\"");
+        Check(fields.Folk == riders.Folk && fields.Guards.Count == 4, "they stay there as who they were");
         await Photograph(pictures + "band-took-a-place");
-        Arrange(session, () => ours.Position = TilesAround(session, temple.Position).First(tile => session.Truth.Map.Grid.StepsBetween(tile, temple.Position) >= 3));
-        await ReadOfThoseAt(session, temple, pictures + "band-at-a-place");
+        Arrange(session, () => ours.Position = TilesAround(session, fields.Position).First(tile => session.Truth.Map.Grid.StepsBetween(tile, fields.Position) >= 3));
+        await ReadOfThoseAt(session, fields, pictures + "band-at-a-place");
     }
 
     /// <summary>The panel of a place says who holds it for nobody, and the plate at the mouse calls them the same.</summary>
