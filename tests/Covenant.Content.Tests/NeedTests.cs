@@ -13,6 +13,7 @@ public sealed class NeedTests : IDisposable
     private const string Academy = "test:academy";
     private const string Barracks = "base:barracks";
     private const string Smithy = "base:smithy";
+    private const string AnyStep = "Building base:light-armoury or base:heavy-armoury or base:coursers or base:destriers";
 
     private readonly string _folder = Directory.CreateTempSubdirectory("covenant-").FullName;
 
@@ -22,11 +23,11 @@ public sealed class NeedTests : IDisposable
     public void A_town_says_everything_that_a_building_waits_for()
     {
         (Campaign campaign, Site capital, Site village) = WithVillage();
-        Assert.Equal("Building base:light-armoury or base:coursers, Building base:smithy", Lacks(capital, Academy));
+        Assert.Equal($"{AnyStep}, Building base:smithy", Lacks(capital, Academy));
         capital.Buildings.Add(Smithy);
-        Assert.Equal("Building base:light-armoury or base:coursers", Lacks(capital, Academy));
+        Assert.Equal(AnyStep, Lacks(capital, Academy));
         capital.UnderWay.Add(new Construction("base:light-armoury", 1, 3, 75));
-        Assert.Equal("Building base:light-armoury or base:coursers", Lacks(capital, Academy));
+        Assert.Equal(AnyStep, Lacks(capital, Academy));
         Assert.Equal("UnderWay", Lacks(capital, "base:light-armoury"));
         capital.Buildings.Add("base:light-armoury");
         capital.UnderWay.Clear();

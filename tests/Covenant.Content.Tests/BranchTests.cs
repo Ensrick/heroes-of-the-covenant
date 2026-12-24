@@ -64,18 +64,18 @@ public class BranchTests
     /// <summary>With a main building, everything that begins a branch waits for it, also what a pack adds without a word about it.</summary>
     [Theory]
     [InlineData("base:stables", "", "test:warriors-hall base:stables")]
-    [InlineData("base:destriers", "", "test:warriors-hall base:stables base:coursers base:destriers")]
-    [InlineData("base:destriers", "base:stables base:coursers", "base:destriers")]
+    [InlineData("base:destriers", "", "test:warriors-hall base:stables base:destriers")]
+    [InlineData("base:destriers", "test:warriors-hall base:barracks base:stables", "base:destriers")]
     [InlineData("test:shed", "", "test:warriors-hall test:shed")]
     [InlineData("test:warriors-hall", "", "test:warriors-hall")]
     public void The_main_building_comes_first(string building, string standing, string expected) => Assert.Equal(expected, Way(WithAcademy, building, standing));
 
     /// <summary>Two steps of one of two branches, and a smithy.</summary>
     [Theory]
-    [InlineData("", "test:warriors-hall; base:light-armoury base:coursers; base:smithy")]
+    [InlineData("", "test:warriors-hall; base:light-armoury base:heavy-armoury base:coursers base:destriers; base:smithy")]
     [InlineData("test:warriors-hall base:barracks base:light-armoury", "base:smithy")]
-    [InlineData("test:warriors-hall base:barracks base:smithy", "base:light-armoury base:coursers")]
-    [InlineData("test:warriors-hall base:barracks base:stables", "base:light-armoury base:coursers; base:smithy")]
+    [InlineData("test:warriors-hall base:barracks base:smithy", "base:light-armoury base:heavy-armoury base:coursers base:destriers")]
+    [InlineData("test:warriors-hall base:barracks base:stables", "base:light-armoury base:heavy-armoury base:coursers base:destriers; base:smithy")]
     [InlineData("test:warriors-hall base:stables base:coursers base:smithy", "")]
     [InlineData("test:warriors-hall base:barracks base:light-armoury base:heavy-armoury base:smithy base:weaponsmiths", "")]
     public void A_building_can_ask_for_steps_of_any_branch(string standing, string expected) => Assert.Equal(
