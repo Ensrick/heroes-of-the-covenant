@@ -12,7 +12,8 @@ namespace Covenant.Cli;
 
 /// <summary>Plays many whole campaigns without a human and sums up how the computer does in them.</summary>
 /// <param name="words">Only rows with one of these words are played. Without any it is all of them.</param>
-internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int games, IReadOnlyList<string> words)
+/// <param name="changed">Numbers that differ for everybody in all rows, see <see cref="Changes"/>.</param>
+internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int games, IReadOnlyList<string> words, string? changed = null)
 {
     private const int LastTurn = 60;
 
@@ -21,7 +22,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
 
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
-    private readonly GameContent _content = ContentLoader.Load(packs);
+    private readonly GameContent _content = changed is null ? ContentLoader.Load(packs) : Changes.Apply(ContentLoader.Load(packs), changed);
 
     /// <summary>Nobody waits in any lair for a player with it.</summary>
     private Handicap WithoutCaptives => new(Content: _content with { Rules = _content.Rules with { Captives = [] } });
