@@ -584,3 +584,6 @@ and maps carry their own format versions.
 - For packs: a kind of lair can say how many squads of creatures it has room for, with `most`. Nobody joins them beyond
   that, and with room for one no band sets out from there. `covenant lairs` prints how many can live at every place, and
   what they are worth after turn 40. The open set has no such lair.
+- For packs: a race can have a form of a type of troops that only some faiths and cultures get, with a name, numbers and
+  a size of the squad of its own. The text about a faction names them. One entry can describe several types at once, and
+  a single figure can be up to eight times as strong or as heavy as that of the type. The open set has no such form.

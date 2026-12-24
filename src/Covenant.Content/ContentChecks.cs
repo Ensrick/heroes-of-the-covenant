@@ -680,7 +680,7 @@ internal static class ContentChecks
         .. InRange(id, $"{part}.blows", change.Blows, -FixedMath.Whole, FixedMath.Whole),
     ];
 
-    private static IEnumerable<string> CheckAllegiance(string id, AllegianceDef allegiance, GameContent content) =>
+    public static IEnumerable<string> CheckAllegiance(string id, AllegianceDef allegiance, GameContent content) =>
     [
         .. allegiance.Faith is { } faith && !content.Faiths.ContainsKey(faith) ? (string[])[$"{id}: follows unknown faith '{faith}'."] : [],
         .. allegiance.Culture is { } culture && !content.Cultures.ContainsKey(culture) ? (string[])[$"{id}: follows unknown culture '{culture}'."] : [],

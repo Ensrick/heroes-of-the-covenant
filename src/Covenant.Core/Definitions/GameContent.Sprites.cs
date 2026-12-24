@@ -8,8 +8,8 @@ public sealed partial record GameContent
     /// <summary>
     /// The pictures that show somebody: those that were made for their way to fight, their weapon and their culture, as far as
     /// there are any, or else those for everybody. The version of a race that has none borrows those of the type that it comes
-    /// from, in its own size, and that of a branch asks its family first. The captains of a faction have the size of its leading
-    /// race. The game draws a figure for everyone who gets none.
+    /// from, in its own size. Before that a form asks the usual version of its race, and a branch its family. The captains of a
+    /// faction have the size of its leading race. The game draws a figure for everyone who gets none.
     /// </summary>
     /// <param name="owner">Whom they serve, or null for nobody.</param>
     /// <param name="kit">What the squad carries instead of the usual things, or null.</param>
@@ -30,19 +30,22 @@ public sealed partial record GameContent
                 : new UnitPictures(own);
         }
 
-        if (unit.Race is null || Units.Values.FirstOrDefault(type => type.Conventional && type.Id != unit.Id && Races[unit.Race].VersionOf(type.Id) == unit.Id) is not { } type)
+        if (unit is not { Race: { } race, Type: { } type } || type == unit.Id)
         {
             return null;
         }
 
-        UnitDef lender = Races[unit.Race].Branch is { } branch && Units[Races[branch.Of].VersionOf(type.Id)] is var version && Find(version.Id) is not null ? version : type;
-        if (Find(lender.Id) is not { } borrowed)
+        string family = Races[race].Branch is { } branch ? Races[branch.Of].VersionOf(type) : type;
+        foreach (string lender in (string[])[Races[race].VersionOf(type), family, type])
         {
-            return null;
+            if (Find(lender) is { } borrowed)
+            {
+                LookDef before = Units[lender].Look ?? LookDef.Of(Units[lender].Role);
+                return new UnitPictures(borrowed, Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Part(look.Size, before.Size));
+            }
         }
 
-        LookDef before = lender.Look ?? LookDef.Of(lender.Role);
-        return new UnitPictures(borrowed, Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Part(look.Size, before.Size));
+        return null;
 
         // How somebody fights matters more than with what, and that more than where they come from. A bow or a javelin comes before
         // the dagger beside it, because it is what one sees of them most of the time.
