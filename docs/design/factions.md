@@ -190,10 +190,33 @@ their place under every faith with Water but one:
   its first army, on guard, among its recruits and in a town that somebody else captures, because there the faith and
   the culture of the town count. Whoever serves nobody, like captives and mercenaries, has the usual version. Price,
   needs, offence and defence stay those of the type, and weapons those of the race. A game that runs already keeps its
-  squads as they are.
+  squads as they are, unless their whole race has joined another one, as below.
+- (**Provisional**) A form can also resist elements, carry its faith and learn at a pace of its own. What it says about
+  one of the three takes the place of what its race has.
+- (**Provisional**) A race can join another one. In a later version of the example the Reedlings and the Bellfounders
+  have become one race, the Shorelings, who stand in for Elves in three cultures. What each of the two had by nature lives
+  on in a form:
+
+  | Culture | The troops of the Shorelings |
+  |---|---|
+  | Belltowers | all are Bellfounders, do 4% more damage of each element of their faith, and learn 10% less than others |
+  | Delta | four of the nine types are Reedlings and resist Water with 15%, the others are Shorelings |
+  | Norse | all are Shorelings |
+
+  Nobody can pick the old races any more, and nobody meets them. Saved games, maps and the choice that the game remembers
+  go on with the new race. Every pick stays in its place, so whoever led still leads, and two picks that have become the
+  same race count as two of it.
+- When a saved game has squads of an old race, each of them becomes the same type of the new one, in the form for the
+  faith and the culture of its people. For guards that is the people of their town. Those who serve nobody get the usual
+  version. Level, experience and equipment stay. The health of the whole squad stays, too, as far as the new one has room
+  for it: two unhurt giants become six unhurt soldiers, and nobody is healed for nothing. Only recruits of a captured
+  town that has the faith of its new ruler get the form of that ruler, because nothing in a save tells where they came
+  from.
 - Before a game the text about a faction names the forms, the distance, the natural armour, the resistance and the
   elements of its races, and how much experience they keep, like "Stilter troops here include Low Stilter and Tall
-  Stilter (2 in a squad)." or "Bellfounder troops do 4% more damage of Air and 4% of Earth by nature."
+  Stilter (2 in a squad)." or "Bellfounder troops do 4% more damage of Air and 4% of Earth by nature." If only some of the
+  nine types have one of these, it names those: "Reed troops resist by nature: spells of Water hurt them 15% less." The
+  explanations of the lists of races say which forms one gets, as soon as faith and culture are chosen.
 - Its people can have another word before their name and other colours under each faith. That shows in the explanation of
   a squad, and no rule asks for it.
 

@@ -301,6 +301,7 @@ and maps carry their own format versions.
   the others had heals them. Before, it kept all of them, and its card could say 6 of 5.
 - With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops are a
   little smaller there.
+- Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 
 ### Added
 
@@ -620,3 +621,7 @@ and maps carry their own format versions.
   joins, also for single cultures, races and faiths. A theme can give one lair of a random world a name of its own.
   `covenant words` lists everybody without words of their own. The words of the open set are plain ones.
 - With the largest text the explanation of whoever can be recruited has fewer lines, so that it fits beside the mouse.
+- A pack can say that a race has joined another one. Saved games, maps and remembered choices with the old race go on
+  with the new one, and every squad gets the form that its faith and culture have.
+- A form of a race can resist elements, carry its faith and learn at a pace of its own. The texts say which troops of the
+  race that is about.
