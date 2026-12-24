@@ -332,11 +332,18 @@ internal sealed partial class SmokeTest
     /// <summary>What the list at the left says of bands that have come into sight.</summary>
     private string[] NewsOfBands() => [.. main.TurnList.Rows.Where(row => row.Kind == TurnRowKind.News && row.Text.EndsWith(" in sight", StringComparison.Ordinal)).Select(row => row.Text)];
 
-    /// <summary>A new game without mercenaries and merchants, who would be news as well.</summary>
+    /// <summary>
+    /// A new game without mercenaries and merchants, who would be news as well. Nobody defends their home in the capital, or no band
+    /// would dare to come close.
+    /// </summary>
     private async Task<(GameSession Session, Army Ours)> BeginWithBands()
     {
         GameSession session = NewGame("Order");
-        Arrange(session, session.Truth.State.Travellers.Clear);
+        Arrange(session, () =>
+        {
+            session.Truth.State.Travellers.Clear();
+            session.HumanPlaces.Single().Home.Clear();
+        });
         main.StartSession(session);
         await WaitUntil(() => main.IsPlayersTurn);
         return (session, session.HumanArmies.Single());
