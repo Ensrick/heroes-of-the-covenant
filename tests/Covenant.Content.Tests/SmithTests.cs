@@ -123,16 +123,15 @@ public sealed class SmithTests : IDisposable
         Site capital = campaign.SiteAt(army.Position)!;
         Assert.Equal((0, GearKinds.None), (capital.Owner, campaign.MadeAt(capital)));
 
-        // The halls and the workshops take many turns to pay for. Whoever has them again has as much gold as at the beginning.
+        // The halls and the workshops take many turns to pay for. By then there is as much gold again as at the beginning.
         int gold = campaign.State.Players[0].Gold;
-        foreach (string workshop in Workshops.Of(1))
+        foreach (string needed in Workshops.Of(1).SelectMany(workshop => Content.NeededFor(Content.Buildings[workshop], capital.Buildings)).Select(step => step.Id).Distinct().ToArray())
         {
             campaign.State.Players[0].Gold = 1000;
-            CampaignTests.Raise(campaign, capital, workshop);
+            CampaignTests.Raise(campaign, capital, needed);
         }
 
         campaign.State.Players[0].Gold = gold;
-
         IReadOnlyList<KitOffer> offers = campaign.SmithOffersAt(capital);
         Assert.Equal(army.Squads, offers.Select(offer => offer.Squad));
         int price = offers.Sum(offer => offer.Price);
