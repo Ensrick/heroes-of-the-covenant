@@ -97,7 +97,7 @@ public sealed class FormByNatureTests : IDisposable
     public void Two_forms_of_a_race_learn_at_their_own_pace()
     {
         GameContent content = Marsh(ReedNature, $"{ReedNature}, \"learning\": 7000");
-        string[] units = [Captain, $"{Shore}-archer-reed", $"{Shore}-heavy-infantry", Light];
+        string[] units = [Captain, $"{Shore}-archer-reed", $"{Shore}-heavy-infantry", "base:dwarf-light-infantry"];
         MapFile map = CampaignTests.Duel([.. units.Select(unit => new SquadSpec(unit, Level: 10))], [new SquadSpec("base:ogre"), new SquadSpec("base:ogre")], distance: 6);
         FactionDef people = People(MarshPack.Delta, "base:life-water") with { Races = [Shore, "base:human", "base:dwarf"] };
         Campaign campaign = (map with { Starts = [map.Starts[0] with { Faction = people }, map.Starts[1]] }).StartCampaign(content, 1, humanStart: 0);
