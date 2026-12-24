@@ -356,8 +356,18 @@ public class BurstTests
         LeadByHandTests.Give(battle, 2, SquadOrder.Hold);
         LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
         Assert.Equal(1, Until<ShotFired>(battle, _ => true).AtFigure);
+
+        // Without another order it would go for the thrower once it is there.
         LeadByHandTests.Give(battle, 1, SquadOrder.MoveTo(new BattlePoint(18_500, 10_200)));
-        ShotFired[] shots = [.. Run(battle, seconds: 10).OfType<ShotFired>()];
+        List<BattleEvent> events = [];
+        while (battle.Squads[1].Order.Kind == OrderKind.Move)
+        {
+            Assert.True(battle.Tick < 60 * Battle.TicksPerSecond);
+            events.AddRange(battle.Step());
+        }
+
+        LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
+        ShotFired[] shots = [.. events.Concat(Run(battle, seconds: 10)).OfType<ShotFired>()];
         Assert.True(battle.Figures[1].Position.SquaredDistanceTo(battle.Figures[0].Position) > battle.Figures[2].Position.SquaredDistanceTo(battle.Figures[0].Position));
         Assert.True(shots.Length > 5);
         Assert.All(shots, shot => Assert.Equal(1, shot.AtFigure));
