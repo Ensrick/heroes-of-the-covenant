@@ -1925,11 +1925,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(Chosen(row: 0).SequenceEqual(EntriesFor(ReadyMade("Order"))) && Chosen(row: 1).SequenceEqual(EntriesFor(ReadyMade("Chaos"))), "a random world begins with the ready-made factions");
         Check(Lists.Count() == 2 + (2 * FactionPicks.Names.Count), "only as many rivals show as there are");
         Check(Land!.GetItemText(Land.Selected) == "Any" && Land.ItemCount == content.Landscapes.Count + 1, "luck chooses the land of a random world, unless the player does");
-        Set(row: 0, shields);
+        SetAll(row: 0, shields);
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Shields: your infantry have 20 more armour and do 15% less damage with blows.", StringComparison.Ordinal)), "the window says what shields mean");
         await Photograph("own-faction-shields");
-        Set(row: 0, own);
+        SetAll(row: 0, own);
         await NextFrames();
         FactionDef shown = Summary().Faction!;
         (RaceDef leading, RaceDef second) = (content.Races[shown.Races[0]], content.Races[shown.Races[1]]);
@@ -1946,7 +1946,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("spells-of-a-faith");
 
         // Everybody can be anybody, but nobody meets their own people.
-        Set(row: 1, [own[1], own[0], .. own[2..^1]]);
+        SetAll(row: 1, [own[1], own[0], .. own[2..^1]]);
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "the window says when a rival is the same people");
         await Choose("Start");
@@ -1955,7 +1955,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "another try fails for the same reason");
         await Choose("Back");
         Check(Chosen(row: 0).SequenceEqual(own), "all choices are still there after a mistake");
-        Set(row: 1, EntriesFor(ReadyMade("Chaos"))[..^1]);
+        SetAll(row: 1, EntriesFor(ReadyMade("Chaos"))[..^1]);
         Select(Lists.ElementAt(FactionPicks.Names.Count), "3");
         await NextFrames();
         Check(Chosen(row: 3).All(entry => entry == "Any"), "whom the player does not choose is left to luck");
@@ -1965,7 +1965,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("rivals");
         await Choose("Surprise me");
         Check(!Chosen(row: 0).Contains("Any") && Chosen(row: 2).SequenceEqual(["Any", death, "Any", "Any", "Any", celtic, "Any"]), "a surprise only changes the player");
-        Set(row: 0, own);
+        SetAll(row: 0, own);
         shown = Summary().Faction!;
         Select(Land!, "Highlands");
         await Choose("Start");
@@ -2038,7 +2038,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             {
                 await Choose("Choose your rivals");
                 Select(Lists.ElementAt(FactionPicks.Names.Count), "1");
-                Set(row: 0, EntriesFor(ReadyMade(leader)));
+                SetAll(row: 0, EntriesFor(ReadyMade(leader)));
                 Set(row: 1, "Any", "Any", "Any", "Any", "Any", "Any", "Any");
             }
             else

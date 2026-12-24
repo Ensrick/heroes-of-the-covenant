@@ -34,6 +34,13 @@ internal sealed partial class SmokeTest
         return EntriesFor(elements[0], elements[1], faction.Culture, faction.Races, faction.Grip);
     }
 
+    /// <summary>Puts together a faction whose races may be there in no other culture. So the culture comes first.</summary>
+    private void SetAll(int row, string[] entries)
+    {
+        Select(CulturesOf(row), entries[2 + FactionDef.RacePicks]);
+        Set(row, entries);
+    }
+
     private static FactionDef ReadyMade(string name) => GameSession.LoadContent().ReadyMadeFactions().Single(faction => faction.Name == name);
 
     /// <summary>

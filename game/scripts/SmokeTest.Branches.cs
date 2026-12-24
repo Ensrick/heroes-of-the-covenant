@@ -206,6 +206,8 @@ internal sealed partial class SmokeTest
         CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
         Select(cultures, "Belltowers");
         CheckRaces(row: 0, ["Bellfounder", "Dwarf", "Human"], ["Dwarf", "Bellfounder", "Human"]);
+        await NextFrames();
+        CheckChoices(except: size.Length > 0 ? "Culture" : string.Empty);
         Select(cultures, "Delta");
         CheckRaces(row: 0, ["Elf", "Human", "Stilter"], ["Stilter", "Elf", "Human"]);
         CheckPeoples(
@@ -277,8 +279,8 @@ internal sealed partial class SmokeTest
         // The rival has the usual name of this faith, so the player's gets that of the culture in front.
         await MeetOneRival();
         string[] rival = EntriesFor(ReadyMade("Order"));
-        Set(row: 1, rival);
-        Set(row: 0, rival);
+        SetAll(row: 1, rival);
+        SetAll(row: 0, rival);
         Select(CulturesOf(row: 0), "Lūnamoor");
         await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
