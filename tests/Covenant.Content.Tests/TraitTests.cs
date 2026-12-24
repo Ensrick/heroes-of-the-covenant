@@ -22,7 +22,7 @@ public class TraitTests
     [InlineData("base:giant", UnitTrait.HitsSeveral, UnitTrait.BreaksOut)]
     [InlineData("base:warrior", UnitTrait.HitsHard, UnitTrait.HeavyArmour)]
     [InlineData("base:rogue", UnitTrait.ShootsFar, UnitTrait.OftenCritical)]
-    [InlineData("base:mage", UnitTrait.Spells)]
+    [InlineData("base:mage", UnitTrait.Spells, UnitTrait.WeakHandToHand)]
     [InlineData("base:ranger", UnitTrait.ShootsVeryFar, UnitTrait.HardToSee)]
     public void A_unit_says_first_what_it_is_there_for(string unit, params UnitTrait[] expected) => Assert.Equal(expected, Content.TraitsOf(Content.Units[unit]));
 

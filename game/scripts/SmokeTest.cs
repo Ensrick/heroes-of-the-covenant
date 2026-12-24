@@ -705,6 +705,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Campaign campaign = session.Truth;
         Player player = campaign.State.Players[session.HumanPlayer];
         Army army = session.HumanArmies.Single();
+
+        // Whoever came along to cast would train the creatures of the temple.
+        Arrange(session, () => army.Squads.RemoveAll(squad => session.Content.Units[squad.Unit].Mana > 0));
         int squads = army.Squads.Count;
         int gold = player.Gold;
         (Site capital, Site temple) = (session.HumanPlaces.Single(site => campaign.BuildingsFor(site).Count > 0), session.HumanPlaces.Single(site => site.Position == army.Position));

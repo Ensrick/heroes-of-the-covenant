@@ -17,30 +17,31 @@ public class AbilityUseTests
         Assert.All(Content.Units.Values, unit => Assert.InRange(Content.AbilitiesOf(unit).Count(ability => ability.Kind == AbilityKind.Order), 0, 2));
 
     /// <summary>
-    /// In battles between equal armies captains use everything that champions can do, but nothing before somebody is hurt, and nobody
-    /// is told to go for somebody whom nobody sees.
+    /// In battles between equal armies captains use everything that champions can do, but nothing before two squads are close to each
+    /// other, and nobody is told to go for somebody whom nobody sees.
     /// </summary>
     [Fact]
-    public void Captains_use_every_ability_once_the_fight_has_begun()
+    public void Captains_use_every_ability_once_the_lines_are_close()
     {
         const int Battles = 10;
+        const int Close = 9 * BattlePoint.Tile;
         string[] army = [Captain, Rogue, "base:mage", "base:heavy-infantry", "base:light-infantry", "base:light-cavalry", "base:archer"];
         Encounter encounter = new(Content.Rules, Setups(army), Setups(army));
         Dictionary<string, int> uses = [];
         for (int number = 0; number < Battles; number++)
         {
-            bool hasBegun = false;
+            bool isClose = false;
             Battle battle = encounter.Begin(seed: 1, number);
             BattleAi[] captains = [new(Battle.Attacker), new(Battle.Defender)];
             while (!battle.IsOver)
             {
+                isClose |= battle.Squads.Any(squad => battle.Squads.Any(other => other.Side != squad.Side && other.Centre.SquaredDistanceTo(squad.Centre) < (long)Close * Close));
                 Array.ForEach(captains, captain => captain.Act(battle));
                 foreach (BattleEvent happened in battle.Step())
                 {
-                    hasBegun |= happened is FigureHit;
                     if (happened is AbilityUsed used)
                     {
-                        Assert.True(hasBegun, $"nobody uses {used.Ability.Name} before anybody is hurt");
+                        Assert.True(isClose, $"nobody uses {used.Ability.Name} while everybody is far away");
                         uses[used.Ability.Id] = uses.GetValueOrDefault(used.Ability.Id) + 1;
                     }
                 }

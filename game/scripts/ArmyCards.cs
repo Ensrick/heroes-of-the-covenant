@@ -100,8 +100,9 @@ internal sealed partial class ArmyCards : ScrollContainer
 
     public override void _Process(double delta)
     {
+        // The engine turns this on once more when the list gets into the window, so asking is safer than turning it off before.
         Rect2 box = GetGlobalRect();
-        if (box.Grow(Edge).HasPoint(_mouse))
+        if (IsArranging && box.Grow(Edge).HasPoint(_mouse))
         {
             int way = _mouse.Y < box.Position.Y + Edge ? -1 : _mouse.Y > box.End.Y - Edge ? 1 : 0;
             ScrollVertical += (int)Math.Round(way * Pace * delta);
