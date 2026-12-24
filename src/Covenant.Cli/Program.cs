@@ -38,7 +38,7 @@ const string Usage = """
     covenant beginner [games] [changes] ...      Let somebody who plays by simple rules play against a computer player on every
                                                  level, or against ones like income=7000,rivalOdds=14000. With from=1000 it
                                                  is in other worlds, and with wild=62 they attack guards up to 62% as strong
-                                                 as their army.
+                                                 as their army. With deeds=off nobody steals or damages anything.
     covenant strength [games] [changes] ...      Report how well the strength of two armies tells who wins, as it is and with
                                                  changes like mana=9000.
     covenant wilderness [games] [change] ...     Report how many places of nobody are a match for the armies of players as

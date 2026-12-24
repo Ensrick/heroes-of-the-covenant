@@ -597,7 +597,8 @@ whoever uses all of this should win 47 to 60 of 100 games.
   places within two days of it. In the worst 20 turns a realm suffered 3 deeds in one of ten games, and 7 at most, which
   is as often as three turns on watch allow.
 - A realm loses less than 1% of what its places make by all that.
-- 18 of 1,648 rogues fell before their next turn began, because nobody goes where an enemy could get them.
+- After 18 of 1,648 deeds the rogue fell before their next turn began. Computers send nobody where an enemy could get
+  them.
 - Half of all games ended by turn 30, with deeds and without.
 
 With `tending` one side heals its army with the mana that its mages have left, and the other does not. Whoever does it
