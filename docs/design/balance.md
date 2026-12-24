@@ -1429,6 +1429,42 @@ In 400 random worlds for each row, against somebody who builds as usual:
 A [careful beginner](#a-beginner-on-every-level) in 400 other random worlds loses 49 games on the easy level, 328 on the
 normal one and 384 on the hard one, and lost 52, 338 and 382 before.
 
+### Healers
+
+[Healers](settlements.md#healers) stand in the mages' guild and ask for its tower. The report above from the same 400
+games in each world, before healers and with them:
+
+| | First Steps, before | with healers | random worlds, before | with healers |
+|---|---|---|---|---|
+| the middle of the games ends by turn | 30 | 32 | 31 | 30 |
+| nobody has won by turn 60, of 100 games | 8 | 6 | 6 | 5 |
+| buildings that a player builds in a game | 16.5 | 17.1 | 17.8 | 18.2 |
+| first new kind of troops | 62, 15 | 61, 15 | 58, 15 | 56, 15 |
+| first heavy troops | 13, 24 | 13, 23 | 11, 18 | 11, 18 |
+| first creature | 30, 33 | 29, 32 | 40, 25 | 39, 26 |
+| first spells | 44, 28 | 43, 28 | 63, 22 | 61, 21 |
+| first industry with all three buildings | 35, 31 | 35, 31 | 28, 31 | 30, 31 |
+| healers | | 37, 29 | | 49, 21 |
+
+So the game goes on as before. A player loses 1.4 heroes in a game on First Steps and 1.5 in random worlds, half of them
+of level 1 or 2, and 15 of 100 players bring at least one of them back. The computer has healers heal an army only 0.4
+times in a game. If only one of the two has built healers, that one wins 161 of 325 games.
+
+- At first the computer built them, and the tower, as soon as it had gold to spare. Then only 47 of 100 players on First
+  Steps ever had a new kind of troops instead of 62, because many of them began with the same tower. Now it only builds
+  a tower for healers once a hero of level 3 or more has fallen.
+- Nobody has to have them. In 1,600 random worlds a computer that never builds healers wins 782 games and loses 743
+  against one that does. When both build them, it is 780 and 752 in the same worlds.
+- A computer that pays half as much more for a hero, or no more than 60% of what they are worth, that has an army healed
+  once a fifth of it is hurt, or that builds healers after any hero has fallen wins as often as the usual one: between
+  176 and 196 of 400 games in all eight rows of the report `opponents`, and loses 182 to 201.
+- Healing is no way to learn faster. In 400 random worlds of the report [`learning`](#how-fast-armies-learn) a champion
+  alone gets back every turn, wherever they are, what healers would give them at their place. Even so they beat 22.1
+  places by turn 40, where one without healers beats 21.4 and one with six squads 26.0. They are level 7.4 by then, and
+  the one without healers is 7.1.
+- A [careful beginner](#a-beginner-on-every-level), who never goes to healers, loses 47 of 400 games on the easy level,
+  324 on the normal one and 380 on the hard one, and lost 49, 328 and 384 before.
+
 ## Single squads
 
 Squads that find no room in the largest army, or no way to it, attack nobody until they are three, and only take what
@@ -1653,7 +1689,7 @@ and 199, and 161 and 169.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
 - In 5 or 6 of 400 random worlds the computer has not beaten a rival by turn 60 who does nothing at all.
-- In 33 of 400 games between computer players on First Steps, and in 23 of 400 in random worlds, nobody has won by turn
+- In 25 of 400 games between computer players on First Steps, and in 21 of 400 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.

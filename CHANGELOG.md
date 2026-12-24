@@ -274,8 +274,8 @@ and maps carry their own format versions.
 
 ### Added
 
-- The game remembers every hero whom you lose, with their level and skills, so that healers can bring them back in a later
-  build. That works for games that you play now, too, for everybody who falls from this build on.
+- The game remembers every hero whom you lose, with their level and skills, so that healers can bring them back. That
+  works for games that you play now, too, for everybody who falls from this build on.
 - Hamlets: fields with a mill, pastures, fishing huts, vineyards and mines around every start, under weak guards. Their
   flour, grapes and ore go to the closest settlement of whoever holds them, where a town counts for three times as much as
   a village. There they become food, drink, gold, armaments and crystal once the building for it stands. The panel of a
@@ -536,3 +536,9 @@ and maps carry their own format versions.
   map names the next step and leads to it, until the building stands. A saved game keeps the goal, and rivals do not
   know of it. A right-click on the line or another click on the card puts it away.
 - The news of a finished building say who can join now and what can be built from now on.
+- Healers, a building of the mages' guild that needs only the tower: 75 gold, 4 turns and 2 crystal per turn. Once a turn
+  they give an army at their place 30% of its health at once, for a tenth of what the wounds are worth. They also bring
+  back every hero whom you have lost, with their level and skills, for the price of a new one and 100 gold for each level
+  above the first. A lord comes back as a hero, whom you can promote if you have no lord. Whoever is healed or comes back
+  stays there until your next turn. After a battle the window says where to go with those who fell, and rivals use healers
+  too.
