@@ -570,5 +570,5 @@ and maps carry their own format versions.
   swapped places, and reports how they do in short, middling and long games. `covenant match every` lets every faith
   play once in every culture, saves and loads each game on the way, and fails when anything goes wrong.
 - For packs: a kind of lair can say how many squads of creatures it has room for, with `most`. Nobody joins them beyond
-  that, and with room for one no band sets out from there. `covenant lairs` prints how many can live at every place. The
-  open set has no such lair.
+  that, and with room for one no band sets out from there. `covenant lairs` prints how many can live at every place, and
+  what they are worth after turn 40. The open set has no such lair.

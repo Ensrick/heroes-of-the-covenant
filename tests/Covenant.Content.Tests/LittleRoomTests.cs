@@ -183,7 +183,37 @@ public sealed class LittleRoomTests : IDisposable
         Assert.True(campaign.State.Turn > content.Rules.Wild.TurnsPerLevel, $"the game was over on turn {campaign.State.Turn}");
     }
 
-    /// <summary>What the command <c>lairs</c> prints: whoever holds a place on the first day, and all who can join them.</summary>
+    /// <summary>What the command <c>lairs</c> prints. Levels alone bring much less than others who join, so such a lair falls behind.</summary>
+    [Fact]
+    public void How_much_they_are_worth_in_the_end()
+    {
+        GameContent content = Marsh();
+        PlaceDef wallow = content.Places[Wallow];
+        foreach (PlaceDef kind in (PlaceDef[])[wallow, wallow with { Most = 3 }, wallow with { Most = null }, content.Places["base:wolf-den"] with { OtherGuards = null }])
+        {
+            (Campaign campaign, Site lair) = Around(content, kind);
+            Assert.Equal(LairChecks.WorthOf(content, kind.Guards), campaign.StrengthOf(lair.Guards));
+            while (campaign.State.Turn <= LairChecks.LastTurn)
+            {
+                CampaignTests.PlayRound(campaign);
+            }
+
+            // Whoever joins a lair of one kind of creature is known. Rounding for each squad may take a gold piece.
+            Assert.InRange(campaign.StrengthOf(lair.Guards) - LairChecks.WorthInTheEnd(content, kind), -1, 1);
+        }
+
+        Assert.True(LairChecks.WorthInTheEnd(content, wallow with { Most = null }) > 3 * LairChecks.WorthInTheEnd(content, wallow));
+
+        // Where chance decides who joins, it lies between the weakest and the strongest who can come. Nobody joins the guards of a village.
+        PlaceDef cave = content.Places[Cave];
+        int[] each = [.. LairChecks.GroupsOf(cave).SelectMany(group => group).Select(squad => LairChecks.WorthOf(content, [squad], LairChecks.LastTurn / content.Rules.Wild.TurnsPerLevel))];
+        int others = LairChecks.WorthInTheEnd(content, cave) - LairChecks.WorthInTheEnd(content, cave with { Most = cave.Guards.Count });
+        Assert.InRange(others / (LairChecks.MostIn(content, cave) - cave.Guards.Count), each.Min() + 1, each.Max() - 1);
+        Assert.All(content.Places.Values.Where(place => place.Guards.Count > 0 && (place.Tier == 1 || place.Kind != PlaceKind.Lair)),
+            place => Assert.Equal(LairChecks.WorthOf(content, place.Guards, LairChecks.LastTurn / content.Rules.Wild.TurnsPerLevel), LairChecks.WorthInTheEnd(content, place)));
+    }
+
+    /// <summary>Whoever holds a place on the first day, and all who can join them. <c>lairs</c> prints that, too.</summary>
     [Fact]
     public void How_many_can_live_at_a_place_in_the_end()
     {

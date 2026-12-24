@@ -43,6 +43,19 @@ public static class LairChecks
     public static int WorthOf(GameContent content, IEnumerable<SquadSpec> group, int later = 0) =>
         group.Sum(squad => Combat.WorthOf(content.Rules, content.Units[squad.Unit], Math.Min(squad.Level + later, Combat.MaximumLevel)));
 
+    /// <summary>
+    /// What those who usually hold a place are worth after turn <see cref="LastTurn"/> if nobody beats them, with all who have joined
+    /// them by then. Chance decides who joins, so it counts them as they are on average.
+    /// </summary>
+    public static int WorthInTheEnd(GameContent content, PlaceDef place)
+    {
+        int later = LastTurn / content.Rules.Wild.TurnsPerLevel;
+        int others = place.Kind == PlaceKind.Lair ? Math.Clamp(content.Rules.Wild.RoomIn(place) - place.Guards.Count, 0, later) : 0;
+        int level = place.Guards.Min(squad => squad.Level);
+        double each = GroupsOf(place).Average(group => group.Average(squad => WorthOf(content, [new SquadSpec(squad.Unit, level)], later)));
+        return WorthOf(content, place.Guards, later) + (int)Math.Round(others * each);
+    }
+
     /// <summary>Always the same random worlds, every second one with four players instead of two.</summary>
     public static IReadOnlyList<MapFile> Worlds(GameContent content, int count) => [.. Enumerable.Range(0, count).AsParallel().AsOrdered().WithDegreeOfParallelism(4).Select(seed =>
     {

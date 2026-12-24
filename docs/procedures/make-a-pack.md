@@ -201,8 +201,9 @@ squads join them, each of them drawn from one of these groups. A pack with a `ru
 `squadsPerTier` in `wild`, the room for such squads for each tier above the first. With 0 nobody joins, and without it the
 pack does not load.
 
-`lairs 30` prints what every group is worth, how many squads can live at a place in the end, and how many of 100 starts
-have a unit close by on the first turn, in 30 random worlds. It fails and says where when
+`lairs 30` prints what the guards of every place are worth on the first turn and after turn 40, with those who have joined
+them, how many squads can live there in the end, and what the other groups are worth. Then it says how many of 100
+starts have a unit close by on the first turn, in 30 random worlds. It fails and says where when
 
 - a group is worth less than 70% or more than 130% of the usual one,
 - the guards of a village, hamlet or lair of the first tier are worth more than two thirds of the first army after turn
@@ -230,6 +231,12 @@ ever joins it:
 - Others join until there are so many. `most` never makes more room than `squadsPerTier`, so in a lair of the first
   tier nobody joins, whatever it says. Without it a lair has all the room of its tier.
 - With 1, no band sets out from there either. Whoever lives there still gains levels, and so do those who move in later.
+- Levels alone bring little. After turn 40 this boar is worth a third more than on the first turn, and those in most
+  lairs of the second tier twice as much, with everybody who has joined them. A level adds a tenth of the price of a
+  unit, whatever level it has already. So somebody who is strong at level 1 keeps up better than somebody weak at a high
+  level. If nobody ever joined anybody, a large army would [find little to
+  fight](../design/balance.md#how-dangerous-the-wilderness-stays) late in a game, so only some lairs should be like
+  that.
 - `guards` and every group in `otherGuards` have to fit, or the pack does not load. Only a lair can have it: nobody joins
   the guards of other places.
 - Whoever makes a map can still put more creatures there. In a game that was saved before the pack had `most`, all who
