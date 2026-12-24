@@ -1660,8 +1660,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Army rival = RivalOf(session);
         Meet(session, strong: session.HumanArmies.Single(), weak: rival);
 
-        // Alone against a whole army that comes at once, but tough enough to get out of it again.
-        Arrange(session, () => rival.Squads[0] = Squad.Fresh(session.Content, rival.Squads[0].Id, rival.Squads[0].Unit, level: 8));
+        // Alone against a whole army that comes at once, but tough enough to get out of it again. How tough that is changes with
+        // whatever champions can do, so captains play it ahead.
+        Army army = session.HumanArmies.Single();
+        Arrange(session, () => rival.Squads[0] = Enumerable.Range(6, 20).Select(level => Squad.Fresh(session.Content, rival.Squads[0].Id, rival.Squads[0].Unit, level)).First(lord =>
+        {
+            rival.Squads[0] = lord;
+            return session.Truth.EncounterAt(rival.Position, army.Squads, army.Owner).Foresee(Battle.Defender, lord.Id, seed: 1, battles: 15) is { LordFalls: 0, Won: 0 };
+        }));
         await SendToArmy(rival.Position);
         Check(main.Dialog.Visible, "two right-clicks on the top of an army attack it");
         await Choose("Automatic");

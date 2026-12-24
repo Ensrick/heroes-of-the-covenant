@@ -19,7 +19,8 @@ const string Usage = """
                                                  spells, elements and faiths. Without any it is all of them.
     covenant abilities [battles] [ids]           Print what the abilities of champions are worth in a battle, alone and all of
                                                  a champion together, and how often captains use them. The ids are those of
-                                                 abilities and units.
+                                                 abilities and units. Numbers like durationMs=9000,sweep.share=8000 are
+                                                 tried beside those that the abilities have.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [players] [land]   Generate many maps, and report how it went and how
                                                  far the first two players are from each other.
@@ -228,7 +229,8 @@ static int Abilities(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     int battles = options.Length > 0 ? int.Parse(options[0]) : 400;
-    string[] ids = [.. options.Skip(1)];
+    string[] others = [.. options.Skip(1).Where(option => option.Contains('='))];
+    string[] ids = [.. options.Skip(1).Except(others)];
     string[] unknown = [.. ids.Where(id => !content.Abilities.ContainsKey(id) && !content.Units.ContainsKey(id))];
     if (unknown.Length > 0)
     {
@@ -237,7 +239,7 @@ static int Abilities(string[] options)
 
     List<UnitDef> troops = [.. StandardTroops(content)];
     List<string> problems = [];
-    new AbilityReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, ids, problems);
+    new AbilityReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, ids, others, problems);
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
 
