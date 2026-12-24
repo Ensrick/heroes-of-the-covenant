@@ -100,8 +100,11 @@ public sealed record ChronicleEntry(
         _ => Places is not null,
     };
 
-    /// <summary>Whether it tells that this unit joined.</summary>
-    internal bool IsAbout(UnitDef unit) => Ids?.Contains(unit.Id) ?? Units?.Contains(unit.Name) == true;
+    /// <summary>
+    /// Whether it tells that this unit joined, or another one of the same name. Whoever reads the story only sees the name, and
+    /// would read twice that they joined for the first time.
+    /// </summary>
+    internal bool IsAbout(UnitDef unit) => Units?.Contains(unit.Name) == true || Ids?.Contains(unit.Id) == true;
 }
 
 /// <summary>

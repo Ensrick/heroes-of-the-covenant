@@ -232,6 +232,24 @@ public sealed class ChronicleTests : IDisposable
         Assert.Equal([creature.Name, hero.Name], Of(campaign).Entries.Select(entry => Assert.Single(entry.Units!)));
     }
 
+    /// <summary>A pack can have several creatures of one name. The story only shows the name, so it would tell twice of a first time.</summary>
+    [Fact]
+    public void Creatures_who_share_a_name_are_told_of_once()
+    {
+        (Campaign campaign, Site capital) = WithCapital();
+        capital.Buildings.AddRange(Content.Buildings.Keys.Except(capital.Buildings).Order(StringComparer.Ordinal));
+        UnitDef creature = campaign.RecruitableTroops(capital).First(unit => !unit.TakesFollower);
+        GameContent content = Content with { Units = Content.Units.Values.Append(creature with { Id = "marsh:twin" }).Append(creature with { Id = "marsh:other", Name = "Reed Beast" }).ToFrozenDictionary(unit => unit.Id) };
+        Campaign game = new(content, campaign.Map, campaign.State);
+        foreach (string unit in (string[])[creature.Id, "marsh:twin", "marsh:other"])
+        {
+            (capital.Recruited, capital.Followers) = (0, 50);
+            Assert.True(game.Execute(new RecruitSquad(capital.Id, unit)).IsDone);
+        }
+
+        Assert.Equal([creature.Name, "Reed Beast"], Of(game).Entries.Select(entry => Assert.Single(entry.Units!)));
+    }
+
     /// <summary>A pack can call creatures by another name while a game runs. That does not make them others. Saves from before only have the name.</summary>
     [Theory]
     [InlineData(true, 1)]
