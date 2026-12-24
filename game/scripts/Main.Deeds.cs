@@ -28,7 +28,7 @@ public partial class Main
     /// <summary>The button is only there while somebody who can do something is close enough.</summary>
     private void RefreshDeeds(Site site)
     {
-        DeedOffer? best = _session.IsOver ? null : _session.View.DeedsAt(site, _session.HumanPlayer).FirstOrDefault();
+        DeedOffer? best = _session.IsOver ? null : _session.View.DeedsAt(site, _session.HumanPlayer) is [DeedOffer first, ..] ? first : null;
         _deeds.Visible = best is not null;
         if (best is not null)
         {

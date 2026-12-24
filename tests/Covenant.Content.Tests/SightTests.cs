@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
@@ -82,8 +83,14 @@ public class SightTests
         Assert.Equal(12 * Torus.StraightStep, VisibilityOf(four));
         Assert.Equal(6 * Torus.StraightStep, VisibilityOf([.. four, "base:rogue"]));
         Assert.Equal(6 * Torus.StraightStep, VisibilityOf(["base:rogue", .. four, "base:rogue"]));
-        Assert.Equal(CampaignView.SmallestVisibility, VisibilityOf("base:goblin", "base:rogue"));
+        Assert.Equal(3 * Torus.StraightStep, VisibilityOf("base:goblin", "base:rogue"));
         Assert.Equal(CampaignView.SmallestVisibility, VisibilityOf("base:rogue"));
+
+        // A pack can let them lead even more quietly, but only up to that.
+        AbilityDef quieter = campaign.Content.Abilities["base:quiet-march"] with { Quiet = 1000 };
+        GameContent other = campaign.Content with { Abilities = campaign.Content.Abilities.ToFrozenDictionary(pair => pair.Key, pair => pair.Value.Quiet > 0 ? quieter : pair.Value) };
+        (Campaign near, Army led) = Facing(3, "base:goblin", "base:rogue");
+        Assert.Equal(CampaignView.SmallestVisibility, new Campaign(other, near.Map, near.State).VisibilityOf(led.Squads));
 
         // Nobody has to know why. They just do not see it.
         (Campaign close, Army army) = Facing(6, [.. four, "base:rogue"]);

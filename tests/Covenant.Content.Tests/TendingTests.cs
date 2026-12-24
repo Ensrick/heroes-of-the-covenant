@@ -24,7 +24,7 @@ public sealed class TendingTests
         (int light, int heavy) = (first[0], second[0]);
         first[3] = light / 2;
         second[2] = heavy / 10;
-        second[5] = heavy * 9 / 10;
+        second[3] = heavy * 9 / 10;
 
         // Enough for the one who has a tenth left, and for some of the one who has half. Fallen ones do not come back.
         first.RemoveAt(first.Count - 1);
@@ -35,7 +35,7 @@ public sealed class TendingTests
         CampaignTests.PlayRound(campaign);
         Assert.Equal(heavy, second[2]);
         Assert.Equal((light / 2) + health - (heavy - (heavy / 10)), first[3]);
-        Assert.Equal((heavy * 9 / 10, left), (second[5], first.Count));
+        Assert.Equal((heavy * 9 / 10, left), (second[3], first.Count));
         Assert.Equal(Content.Units[Healer].Mana, mage.Mana);
     }
 
