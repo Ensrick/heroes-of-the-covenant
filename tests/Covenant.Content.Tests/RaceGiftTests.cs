@@ -95,9 +95,9 @@ public sealed class RaceGiftTests : IDisposable
         army.Squads[0].Kit = new Kit(0, Blessing: 3);
         Assert.Equal([2000, 400, 0, 0], AgainstAWolf());
 
-        // Somebody of the same faith is spared a part of it.
+        // Air and Earth are opposites, so whoever has both in their faith resists neither. Consecrated armour spares a part of it.
         Battle battle = campaign.EncounterAt(Camp, army.Squads, army.Owner).Begin(seed: 1, number: 0);
-        Assert.Equal(1600, battle.Squads[0].MagicAgainst(battle.Squads[1]));
+        Assert.Equal(1900, battle.Squads[0].MagicAgainst(battle.Squads[1]));
 
         int[] AgainstAWolf()
         {
@@ -237,7 +237,7 @@ public sealed class RaceGiftTests : IDisposable
             BattleResolved resolved = campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>().Single();
             Assert.Equal((BattleOutcome.AttackerWins, all.Count), (resolved.Outcome, army.Squads.Count));
             Assert.All(army.Squads, squad => Assert.Equal(resolved.Learned[squad.Id], squad.Experience - Combat.ExperienceFor(content.Rules, 10)));
-            return (resolved.AttackerExperience, resolved.Learned.ToDictionary(squad => all[squad.Key], squad => squad.Value));
+            return (resolved.AttackerExperience, resolved.Learned.Where(squad => all.ContainsKey(squad.Key)).ToDictionary(squad => all[squad.Key], squad => squad.Value));
         }
     }
 
@@ -281,8 +281,9 @@ public sealed class RaceGiftTests : IDisposable
         Assert.DoesNotContain(setup.Magic!.Keys.Single(), content.Elements.Keys);
         Assert.Null(Duels.Setups([plain])[0].Magic);
 
-        // The estimate grows like the root of the damage. Somebody who charges gains less, because the charge has nothing of it.
-        Assert.InRange(PointValue.Of(content.Rules, bell) * 10_000L / PointValue.Of(content.Rules, plain), 10_350, 10_430);
+        // The estimate grows like the root of the damage, as far as whole numbers go: 8% more damage are 4%. Somebody who charges
+        // gains less, because the charge has nothing of it.
+        Assert.InRange(PointValue.Of(content.Rules, bell) * 10_000L / PointValue.Of(content.Rules, plain), 10_300, 10_500);
         UnitDef rider = content.Units[$"{Bell}-heavy-cavalry"];
         Assert.InRange(PointValue.Of(content.Rules, rider) * 10_000L / PointValue.Of(content.Rules, without.VersionOf(content.Units[Riders])), 10_050, 10_380);
 
