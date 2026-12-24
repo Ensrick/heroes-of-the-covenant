@@ -16,7 +16,8 @@ const string Usage = """
                                                  the price, when a conventional troop type beats all others or none, or
                                                  when one faith, culture or race, or a shield, is better than another.
     covenant spells [battles] [ids]              Print only what spells are worth, from more battles. The ids are those of
-                                                 spells, elements and faiths. Without any it is all of them.
+                                                 spells, elements and faiths. Without any it is all of them. Numbers like
+                                                 healing=2400,change.armour=20 are tried beside those that the spells have.
     covenant abilities [battles] [ids]           Print what the abilities of champions are worth in a battle, alone and all of
                                                  a champion together, and how often captains use them. The ids are those of
                                                  abilities and units. Numbers like durationMs=9000,sweep.share=8000 are
@@ -203,7 +204,7 @@ static int Balance(IReadOnlyList<string> packs)
     KitReport.Print(content, troops, edge, problems);
     KitReport.PrintCraft(content, troops, edge, problems);
     KitReport.PrintBlessing(content, troops, edge, problems);
-    new SpellReport(content, troops, edge).Print(SpellBattles, FaithBattles, [], problems);
+    new SpellReport(content, troops, edge).Print(SpellBattles, FaithBattles, [], [], problems);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
@@ -212,7 +213,8 @@ static int Spells(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     int battles = options.Length > 0 ? int.Parse(options[0]) : 800;
-    string[] ids = [.. options.Skip(1)];
+    string[] others = [.. options.Skip(1).Where(option => option.Contains('='))];
+    string[] ids = [.. options.Skip(1).Except(others)];
     string[] unknown = [.. ids.Where(id => !content.Spells.ContainsKey(id) && !content.Elements.ContainsKey(id) && !content.Faiths.ContainsKey(id))];
     if (unknown.Length > 0)
     {
@@ -221,7 +223,7 @@ static int Spells(string[] options)
 
     List<UnitDef> troops = [.. StandardTroops(content)];
     List<string> problems = [];
-    new SpellReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, battles, ids, problems);
+    new SpellReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, battles, ids, others, problems);
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
 

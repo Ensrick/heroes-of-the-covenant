@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 
@@ -20,7 +18,7 @@ internal sealed class AbilityReport(GameContent content, IReadOnlyList<UnitDef> 
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
     /// <param name="ids">Of the only abilities and units that count. Empty for all of them.</param>
-    /// <param name="others">Other numbers to try for each of those abilities, see <see cref="With"/>. One row for each.</param>
+    /// <param name="others">Other numbers to try for each of those abilities, see <see cref="Numbers.With"/>. One row for each.</param>
     public void Print(int battles, IReadOnlyCollection<string> ids, IReadOnlyList<string> others, List<string> problems)
     {
         Stopwatch watch = Stopwatch.StartNew();
@@ -33,7 +31,7 @@ internal sealed class AbilityReport(GameContent content, IReadOnlyList<UnitDef> 
                let unit = content.Units[ability.Units[0]]
                where IsMeant(ability, unit)
                from other in others
-               select (unit, (AbilityDef[])[With(ability, other)], $"{ability.Name}, {other}"),
+               select (unit, (AbilityDef[])[Numbers.With(ability, other)], $"{ability.Name}, {other}"),
             .. from unit in content.Units.Values.OrderBy(unit => unit.Id, StringComparer.Ordinal)
                let own = abilities.Where(ability => ability.Units.Contains(unit.Id)).ToArray()
                where own.Length > 1 && own.Any(ability => IsMeant(ability, unit))
@@ -65,26 +63,5 @@ internal sealed class AbilityReport(GameContent content, IReadOnlyList<UnitDef> 
         Console.WriteLine($"Abilities measured in {watch.Elapsed.TotalSeconds:F0} s.");
 
         bool IsMeant(AbilityDef ability, UnitDef unit) => ids.Count == 0 || ids.Contains(ability.Id) || ids.Contains(unit.Id);
-    }
-
-    /// <summary>The same ability with other numbers, to find out which ones it should have.</summary>
-    /// <param name="change">Like "durationMs=12000,sweep.share=8000", with the names from abilities.json.</param>
-    private static AbilityDef With(AbilityDef ability, string change)
-    {
-        JsonObject all = JsonSerializer.SerializeToNode(ability, JsonSerializerOptions.Web)!.AsObject();
-        foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
-        {
-            string[] path = pair[0].Split('.');
-            JsonObject numbers = all;
-            foreach (string part in path[..^1])
-            {
-                numbers = (numbers[part] ??= new JsonObject()).AsObject();
-            }
-
-            numbers[path[^1]] = int.Parse(pair[1]);
-        }
-
-        AbilityDef other = all.Deserialize<AbilityDef>(JsonSerializerOptions.Web)! with { Units = ability.Units };
-        return other != ability ? other : throw new ArgumentException($"\"{change}\" changes nothing about {ability.Id}.");
     }
 }
