@@ -37,6 +37,15 @@ public class LairChecksTests
         Assert.StartsWith("base:boar-wood: base:wolf, base:wolf, base:wolf, base:wolf, base:wolf, base:wolf are worth ", problem, StringComparison.Ordinal);
         Assert.EndsWith("% of the first army after turn 40, more than 66%.", problem, StringComparison.Ordinal);
 
+        // Whoever is only just too strong reads a number that says so.
+        GameContent close = Content with
+        {
+            Rules = Content.Rules with { StartingArmy = [new SquadSpec("mod:army")], Wild = Content.Rules.Wild with { TurnsPerLevel = 1000 } },
+            Units = new[] { Content.Units["base:wolf"] with { Id = "mod:army", Price = 1000 }, Content.Units["base:wolf"] with { Id = "mod:guard", Price = 667 } }.ToFrozenDictionary(unit => unit.Id),
+            Places = new[] { Content.Places[Wood] with { Guards = [new SquadSpec("mod:guard")], OtherGuards = null } }.ToFrozenDictionary(place => place.Id),
+        };
+        Assert.Equal(["base:boar-wood: mod:guard are worth 67% of the first army after turn 40, more than 66%."], LairChecks.OfGrowth(close));
+
         // In a lair of the second tier they may.
         PlaceDef camp = Content.Places["base:rider-camp"];
         Assert.Equal(2, camp.Tier);
@@ -56,6 +65,16 @@ public class LairChecksTests
         IReadOnlyList<string> after = LairChecks.OfWorlds(content, Worlds);
         Assert.Equal(["base:wolf-den: base:boar, base:wolf never hold it in 6 worlds.", "marsh:reed-wood: chosen 0 times in 6 worlds, fewer than 1."], after.Except(before).Order(StringComparer.Ordinal));
         Assert.Empty(before.Except(after));
+    }
+
+    /// <summary>Random worlds have villages of the first tier only, so whoever holds another one stands there for nobody.</summary>
+    [Fact]
+    public void Other_places_whose_guards_nobody_meets_are_named()
+    {
+        PlaceDef village = Content.Places["base:village"];
+        Assert.NotNull(village.OtherGuards);
+        GameContent content = With(village with { Id = "marsh:far-village", Tier = 2 }, village with { Id = "marsh:quiet-village", Tier = 2, OtherGuards = null });
+        Assert.Equal(["marsh:far-village: never there with guards in 6 worlds."], LairChecks.OfWorlds(content, Worlds).Except(LairChecks.OfWorlds(Content, Worlds)));
     }
 
     /// <summary>All starts of a world get the same, so a lair that was drawn once does not count several times.</summary>

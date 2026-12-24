@@ -470,9 +470,9 @@ static int Scale(string[] options)
 
 static int Fights(string[] options)
 {
-    IReadOnlyList<string> packs = OrAll([.. options.Skip(1)]);
+    (int battles, IReadOnlyList<string> packs) = NumberAndPacks(options, usual: 200);
     GameContent content = ContentLoader.Load(packs);
-    new FightReport(content, MapFile.LoadAll(content, packs)[0]).Print(options.Length > 0 ? int.Parse(options[0]) : 200);
+    new FightReport(content, MapFile.LoadAll(content, packs)[0]).Print(battles);
     return 0;
 }
 
@@ -485,8 +485,15 @@ static int Starts(string[] options)
     return 0;
 }
 
-static int LookIntoLairs(string[] options) =>
-    new LairReport(ContentLoader.Load(OrAll([.. options.Skip(1)])), options.Length > 0 ? int.Parse(options[0]) : 30).Print() ? 0 : 1;
+static int LookIntoLairs(string[] options)
+{
+    (int worlds, IReadOnlyList<string> packs) = NumberAndPacks(options, usual: 30);
+    return new LairReport(ContentLoader.Load(packs), worlds).Print() ? 0 : 1;
+}
+
+/// <summary>Both can be missing, so whoever names packs does not have to know a good number.</summary>
+static (int Number, IReadOnlyList<string> Packs) NumberAndPacks(string[] options, int usual) =>
+    options is [string first, .. string[] rest] && int.TryParse(first, out int number) ? (Math.Max(1, number), OrAll(rest)) : (usual, OrAll(options));
 
 static int TimeArmies(string[] options)
 {

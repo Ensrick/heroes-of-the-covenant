@@ -73,11 +73,14 @@ public static class LairChecks
                from guards in GroupsOf(place)
                let worth = WorthOf(content, guards, later)
                where place.Kind == PlaceKind.Temple ? worth > ours : worth * 3 > ours * 2
-               select $"{place.Id}: {NameOf(guards)} are worth {worth * 100 / ours}% of the first army after turn {LastTurn}, more than {most}%.",
+               select $"{place.Id}: {NameOf(guards)} are worth {((worth * 100) + ours - 1) / ours}% of the first army after turn {LastTurn}, more than {most}%.",
         ];
     }
 
-    /// <summary>A lair that no world ever has would be work for nothing, and so would guards whom nobody meets.</summary>
+    /// <summary>
+    /// A lair that no world ever has would be work for nothing, and so would guards whom nobody meets. Other places without a
+    /// choice of guards can be there for something else, like the town that a village grows into, so their absence is no mistake.
+    /// </summary>
     public static IReadOnlyList<string> OfWorlds(GameContent content, IReadOnlyList<MapFile> worlds)
     {
         // All starts of a world get the same, so that is one choice and not several.
@@ -92,6 +95,9 @@ public static class LairChecks
                let times = found[lair.Id].Count()
                where times < least
                select $"{lair.Id}: chosen {(times == 1 ? "once" : $"{times} times")} in {worlds.Count} worlds, fewer than {least}.",
+            .. from place in Ordered(content)
+               where place.Kind != PlaceKind.Lair && place.OtherGuards is not null && !found[place.Id].Any()
+               select $"{place.Id}: never there with guards in {worlds.Count} worlds.",
             .. from place in Ordered(content)
                where place.OtherGuards is not null && found[place.Id].Any()
                from guards in GroupsOf(place)

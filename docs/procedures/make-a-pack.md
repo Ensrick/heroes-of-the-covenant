@@ -205,7 +205,8 @@ random worlds. It fails and says where when
 - a group is worth less than 70% or more than 130% of the usual one,
 - the guards of a village, hamlet or lair of the first tier are worth more than two thirds of the first army after turn
   40, or those of a temple more than all of it,
-- a lair or a group never turns up in these worlds. One that is only rare does in more of them, like `lairs 100`,
+- a lair never turns up in these worlds, or some group of any place. One that is only rare does in more of them, like
+  `lairs 100`,
 - a start has fewer than four weak places close by, or none that is worth half of its army, or no dangerous one.
 
 Behind the number it takes the folders of packs, as `campaigns`, `fights` and `starts` do:
