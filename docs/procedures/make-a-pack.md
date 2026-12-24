@@ -331,7 +331,8 @@ comes from.
 ```
 
 - `lair` is for those who live in a lair, `empty` for one that they have left, `road` for a band, and `guards` for those
-  who hold any other place. Bands of nearly every lair can take a village, so the theme of a lair needs all four.
+  who hold any other place. Bands of nearly every lair can take a village, so the theme of a lair needs all four. Nobody
+  sets out from a lair where `most` is 1, so there `lair` and `empty` are enough.
 - Each is a list. Chance picks one of its lines, and the same place or band always has the same one.
 - The first squad of a group says who all of them are. A theme fits if every condition that it has is true: the place is
   in `places`, the first squad is in `units`, and the place has the name in `home`. A conventional type in `units`

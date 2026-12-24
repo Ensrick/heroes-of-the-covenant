@@ -114,13 +114,15 @@ internal static class Wild
         }
 
         (Site home, GridPoint? tile) = ready[dice.Next(ready.Length)];
+        int id = state.TakeId();
+        List<Squad> squads = SquadsOf(campaign, Draw(campaign, home, areJoined: false, Themes.KinOf(campaign.Content, home)));
         Army band = new()
         {
-            Id = state.TakeId(),
+            Id = id,
             Owner = Player.Nobody,
             Position = tile!.Value,
-            Squads = SquadsOf(campaign, Draw(campaign, home, areJoined: false, Themes.KinOf(campaign.Content, home))),
-            Folk = Themes.Of(campaign.Content, home)?.Id,
+            Squads = squads,
+            Folk = Themes.OfBandFrom(campaign.Content, home, squads[0].Unit),
         };
         state.Armies.Add(band);
         events.Add(new BandSetOut(band.Id, band.Position, [.. band.Squads.Select(squad => squad.Unit)]));

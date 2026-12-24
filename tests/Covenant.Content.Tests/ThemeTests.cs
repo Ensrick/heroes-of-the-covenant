@@ -29,6 +29,9 @@ public sealed class ThemeTests : IDisposable
     private static readonly GameContent Base = ContentLoader.Load(Folders.BaseContent);
     private static readonly GameContent Wordless = Base with { Themes = FrozenDictionary<string, ThemeDef>.Empty, RecruitWords = FrozenDictionary<string, RecruitWordsDef>.Empty };
 
+    /// <summary>Two near each start of the map of these tests.</summary>
+    private static readonly GridPoint[] LairsOnTheMap = [new(12, 10), new(10, 14), new(34, 22), new(22, 34)];
+
     private readonly string _folder = Directory.CreateTempSubdirectory("covenant-theme-").FullName;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
@@ -197,6 +200,19 @@ public sealed class ThemeTests : IDisposable
         Assert.DoesNotContain(all, line => line.StartsWith("base:elf-archer: ", StringComparison.Ordinal) || line.StartsWith("base:captain: ", StringComparison.Ordinal));
     }
 
+    /// <summary>Nobody sets out from a lair with room for one squad, so nobody ever meets those who live there anywhere else.</summary>
+    [Fact]
+    public void A_lair_that_sends_no_bands_needs_no_words_for_them()
+    {
+        PlaceDef cave = Base.Places["base:troll-cave"];
+        GameContent content = Wordless with { Places = Base.Places.Values.Select(place => place == cave ? cave with { Most = 1 } : place).ToFrozenDictionary(place => place.Id) };
+        Assert.Equal(["'empty'", "'guards'", "'lair'", "'road'"], MomentsWithout(Wordless));
+        Assert.Equal(["'empty'", "'lair'"], MomentsWithout(content));
+
+        IEnumerable<string> MomentsWithout(GameContent pack) =>
+            ThemeChecks.Missing(pack).Where(line => line.StartsWith($"{cave.Id}: ", StringComparison.Ordinal)).Select(line => line.Split(' ')[4]).Distinct().Order(StringComparer.Ordinal);
+    }
+
     [Theory]
     [InlineData("""{ "id": "marsh:x", "name": "X", "places": ["base:nowhere"] }""", "marsh:x: unknown place 'base:nowhere'.")]
     [InlineData("""{ "id": "marsh:x", "name": "X", "units": ["base:nobody"] }""", "marsh:x: unknown unit 'base:nobody'.")]
@@ -281,10 +297,30 @@ public sealed class ThemeTests : IDisposable
         band.Squads.Add(Squad.Fresh(content, campaign.State.TakeId(), "base:outlaw-archer", level: 1));
         band.Position = FreeTileNear(campaign, band.Position);
         campaign.State.Armies.Add(band);
-        Campaign loaded = SaveAndLoad(campaign, map, content, older: false);
-        Assert.Equal(("Lantern post", "Unlit."), Heard(content, loaded.State.Armies.Single(army => army.Id == band.Id)));
-        Assert.Equal(campaign.State.Sites.Select(site => site.Folk), loaded.State.Sites.Select(site => site.Folk));
-        Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
+
+        // The game goes on after each of three saves, and every time as it would have gone without them.
+        Campaign loaded = campaign;
+        for (int time = 0; time < 3; time++)
+        {
+            loaded = SaveAndLoad(loaded, map, content, older: false);
+            Assert.Equal(("Lantern post", "Unlit."), Heard(content, loaded.State.Armies.Single(army => army.Id == band.Id)));
+            Assert.Equal(campaign.State.Sites.Select(site => site.Folk), loaded.State.Sites.Select(site => site.Folk));
+            Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
+            CampaignTests.PlayRound(campaign);
+            CampaignTests.PlayRound(loaded);
+        }
+    }
+
+    /// <summary>Whoever makes a map can put anybody into a lair. Those who set out from there are still who they usually are.</summary>
+    [Fact]
+    public void A_band_is_not_called_after_strangers_in_its_lair()
+    {
+        MapFile map = CampaignTests.Map([.. LairsOnTheMap.Select((point, number) => new MapSite($"cave-{number}", "base:troll-cave", "Troll cave", point.X, point.Y, 0, [new SquadSpec("base:wolf")]))]);
+        Campaign campaign = map.StartCampaign(Base, 1, humanStart: 0);
+        Assert.All(campaign.State.Sites, cave => Assert.Equal("base:wolves", cave.Folk));
+        Army band = BandsOf(campaign).First();
+        Assert.Equal((null, "base:cave-troll"), (band.Folk, band.Squads[0].Unit));
+        Assert.Equal(("Cave trolls", Base.Themes["base:troll-cave"].Road![0]), Heard(Base, band));
     }
 
     [Theory]
@@ -455,7 +491,7 @@ public sealed class ThemeTests : IDisposable
     private static (Campaign Campaign, MapFile Map) WithPosts(GameContent content, string first)
     {
         IReadOnlyList<SquadSpec> group = content.Places[Post].Groups.First(group => group[0].Unit == first);
-        MapFile map = CampaignTests.Map([.. new GridPoint[] { new(12, 10), new(10, 14), new(34, 22), new(22, 34) }.Select((point, number) => new MapSite($"post-{number}", Post, "Outlaw post", point.X, point.Y, 0, group))]);
+        MapFile map = CampaignTests.Map([.. LairsOnTheMap.Select((point, number) => new MapSite($"post-{number}", Post, "Outlaw post", point.X, point.Y, 0, group))]);
         return (map.StartCampaign(content, 1, humanStart: 0), map);
     }
 

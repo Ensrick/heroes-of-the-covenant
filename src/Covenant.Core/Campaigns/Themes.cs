@@ -113,10 +113,18 @@ public static class Themes
     internal static IReadOnlyList<IReadOnlyList<SquadSpec>> KinOf(GameContent content, Site lair)
     {
         IReadOnlyList<IReadOnlyList<SquadSpec>> groups = content.Places[lair.Place].Groups;
-        ThemeDef? folk = Of(content, lair);
-        IReadOnlyList<SquadSpec>[] kin = [.. groups.Where(group => folk is not null && Best(content, lair.Place, lair.Name, FirstOf(group)).Contains(folk))];
+        IReadOnlyList<SquadSpec>[] kin = [.. groups.Where(group => OfBandFrom(content, lair, group[0].Unit) is not null)];
         return kin.Length > 0 ? kin : groups;
     }
+
+    /// <summary>
+    /// What a band remembers that sets out from a lair: the theme of its inhabitants, if somebody of that theme leads the band. A map can
+    /// put others into a lair than those who usually live there. Then the band says itself who it is.
+    /// </summary>
+    /// <param name="unit">Its first squad.</param>
+    /// <returns>The id of a <see cref="ThemeDef"/>, or null.</returns>
+    internal static string? OfBandFrom(GameContent content, Site lair, string unit) =>
+        Of(content, lair) is { } folk && Best(content, lair.Place, lair.Name, unit).Contains(folk) ? folk.Id : null;
 
     /// <summary>All themes that can speak for those at a place, the one that it remembers first.</summary>
     private static IEnumerable<ThemeDef> AllAt(GameContent content, Site site) =>

@@ -488,7 +488,8 @@ side wins clearly less often, so villages do matter.
   other place that they hold. Packs have the words, see [Words for whom one
   meets](../procedures/make-a-pack.md#words-for-whom-one-meets), and those of the open set are plain.
 - A lair remembers its theme until others move in, also while it is empty. A band keeps the one of its lair wherever it
-  goes. It is one of the groups who can live there, but never one with another theme than whoever lives there now.
+  goes. It is one of the groups who can live there, but never one with another theme than whoever lives there now. A map
+  can put others into a lair than those who usually live there. A band from it then has a theme for its own squads.
   Whoever joins a lair later changes nothing about its theme. Nothing else depends on it, neither strength nor chance.
 - When a turn begins, the message and the list at the left tell of bands that have come into sight: of the closest two,
   and of each only once. A click on them leads there. An army that stops because it sees one says who it is, too.
@@ -498,7 +499,8 @@ side wins clearly less often, so villages do matter.
 - Squads keep the names of their units, and reports and the journal call everybody who belongs to nobody "Creatures".
 - With the largest text there is less room. Then the plate, the message when a turn begins and the explanations of
   recruits go without the line. A click on a band still tells it. The panel of a place that somebody holds has it in the
-  explanation of its name, together with who they are, so that the list above the panel stays in sight.
+  explanation of its name, together with who they are, so that the list above the panel stays in sight. The window
+  before a battle covers that panel, so there it stands below everything else.
 
 So clearing the lairs near your villages keeps them safer, for a while.
 

@@ -36,10 +36,14 @@ public static class ThemeChecks
         return
         [
             .. from holder in names.SelectMany(name => Themes.Best(content, place.Id, name, unit).DefaultIfEmpty(null).Select(theme => (Name: name, Theme: theme))).DistinctBy(holder => holder.Theme)
-               from moment in place.Kind == PlaceKind.Lair ? Enum.GetValues<Moment>() : [Moment.Guards]
+               from moment in MomentsOf(place)
                where !WhoSpeaks(holder.Name, holder.Theme, moment).Any(theme => theme is { IsForAnybody: false } && theme.LinesFor(moment).Count > 0)
                select $"{place.Id}: no line for '{moment.ToString().ToLowerInvariant()}' if {unit} comes first{(holder.Theme is { IsForAnybody: false } theme ? $", which is {theme.Id}" : string.Empty)}.",
         ];
+
+        // Only a band brings those of a lair to another place.
+        static Moment[] MomentsOf(PlaceDef place) =>
+            place.Kind != PlaceKind.Lair ? [Moment.Guards] : place.SendsBands ? Enum.GetValues<Moment>() : [Moment.Lair, Moment.Empty];
 
         // A band can march and settle anywhere. Once it has left, it matters no more what else fits its lair.
         IEnumerable<ThemeDef?> WhoSpeaks(string name, ThemeDef? holder, Moment moment) =>
