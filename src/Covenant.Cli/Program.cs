@@ -40,7 +40,8 @@ const string Usage = """
                                                  and more, how much gold they do not use, and whether whoever is ahead
                                                  early wins. "only=random" plays only that world.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
-                                                 ones. A change is like patience=20 or patience=20,rivalOdds=8000.
+                                                 ones. A change is like patience=20 or patience=20,rivalOdds=8000,
+                                                 or base:town=10 for smaller towns that ten squads of their people defend.
     covenant beginner [games] [changes] ...      Let somebody who plays by simple rules play against a computer player on every
                                                  level, or against ones like income=7000,rivalOdds=14000. With from=1000 it
                                                  is in other worlds, and with wild=62 they attack guards up to 62% as strong
