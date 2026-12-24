@@ -164,6 +164,12 @@ internal sealed partial class SmokeTest
         await Choose("Mud troops");
         Check(ButtonNamed("Mud Light Infantry").TooltipText.Contains("2 figures, each with ", StringComparison.Ordinal), "a type of a race has squads of its own size");
         await Photograph($"{size}recruit-a-branch");
+
+        // These have the longest names of all. The window is as wide as the screen at most, and nothing is cut off.
+        await Choose("Dwarven troops");
+        await Photograph($"{size}recruit-long-names");
+        ChoiceButton[] cards = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>()];
+        Check(cards.Length > 0 && cards.All(card => card.LeastWidth <= card.Size.X), "the words of all recruits fit on their cards");
         await Choose("Back");
         GameSession.ContentFolder = own;
         Directory.Delete(folder, recursive: true);
