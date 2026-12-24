@@ -55,6 +55,7 @@ internal static class ContentChecks
             .Concat(content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal).SelectMany(spell => CheckSpell(spell, content)))
             .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
             .Concat(content.Skills.Values.OrderBy(skill => skill.Id, StringComparer.Ordinal).SelectMany(CheckSkill))
+            .Concat(AbilityChecks.Run(content))
             .Concat(content.Sprites.Keys.Select(key => key.Unit).Where(unit => !content.Units.ContainsKey(unit)).Distinct().Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
             .Concat(content.Sprites.Keys.Select(key => key.Culture).OfType<string>().Where(culture => !content.Cultures.ContainsKey(culture)).Distinct().Order(StringComparer.Ordinal)
                 .Select(culture => $"sprites.json: unknown culture '{culture}'."))
@@ -308,6 +309,7 @@ internal static class ContentChecks
         .. InRange("rules", "pricing.collisions", rules.Pricing.Collisions, 0, 20),
         .. InRange("rules", "pricing.mana", rules.Pricing.Mana, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "pricing.skills", rules.Pricing.Skills, 0, 2 * FixedMath.Whole),
+        .. InRange("rules", "pricing.abilities", rules.Pricing.Abilities, 0, 2 * FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckPoise(PoiseRules poise) =>
@@ -613,7 +615,7 @@ internal static class ContentChecks
         .. InRange(id, "loot", benefit.Loot, 0, FixedMath.Whole),
     ];
 
-    private static IEnumerable<string> CheckChange(string id, string part, SquadChange? change) => change is null ? [] :
+    internal static IEnumerable<string> CheckChange(string id, string part, SquadChange? change) => change is null ? [] :
     [
         .. InRange(id, $"{part}.speed", change.Speed, -FixedMath.Whole, FixedMath.Whole),
         .. InRange(id, $"{part}.attack", change.Attack, -FixedMath.Whole, FixedMath.Whole),

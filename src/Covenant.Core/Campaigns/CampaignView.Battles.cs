@@ -31,7 +31,7 @@ public partial class CampaignView
         FactionDef? faction = owner == Player.Nobody ? null : State.Players[owner].Faction;
         return [.. squads.Select(squad => new SquadSetup(
             squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, Content.Units[squad.Unit].Mana > 0 ? spells : [],
-            ChangesFor(squad, benefits, owner), faction is null ? null : Content.ResistanceOf(faction, squad.Kit), canFlee(squad), Content.MagicOf(faction, squad.Kit)))];
+            ChangesFor(squad, benefits, owner), faction is null ? null : Content.ResistanceOf(faction, squad.Kit), canFlee(squad), Content.MagicOf(faction, squad.Kit), AbilitiesOf(squad)))];
     }
 
     /// <summary>What is different about a squad from the start to the end of a battle.</summary>

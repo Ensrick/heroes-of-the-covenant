@@ -73,12 +73,13 @@ public readonly record struct SpellChoice(int Side, int Squad, bool CastsAlone);
 /// <param name="Resistance">Element by element, see <see cref="GameContent.ResistanceOf"/>. Null for nobody who resists anything.</param>
 /// <param name="CanFlee">Whether it gets away when it leaves the field and its side loses. Captains only order a retreat for those who do.</param>
 /// <param name="Magic">What consecrated weapons add to its blows, shots and throws, element by element, see <see cref="GameContent.MagicOf"/>. Null for nothing.</param>
+/// <param name="Abilities">What the champion can do, or null for nothing.</param>
 public sealed record SquadSetup(
     int SquadId, UnitDef Unit, int Level, IReadOnlyList<int> FigureHealth, int Mana = 0, IReadOnlyList<SpellDef>? Spells = null,
     IReadOnlyList<SquadChange>? Changes = null, IReadOnlyDictionary<string, int>? Resistance = null, bool CanFlee = false,
-    IReadOnlyDictionary<string, int>? Magic = null);
+    IReadOnlyDictionary<string, int>? Magic = null, IReadOnlyList<AbilityDef>? Abilities = null);
 
-public sealed class BattleSquad
+public sealed partial class BattleSquad
 {
     /// <summary>However many changes work together, this much of every number is left.</summary>
     private const int LeastShare = 2000;
@@ -104,6 +105,8 @@ public sealed class BattleSquad
         Level = setup.Level;
         Mana = setup.Mana;
         Spells = setup.Spells ?? [];
+        Abilities = [.. (setup.Abilities ?? []).Where(ability => ability.Kind == AbilityKind.Order)];
+        Standing = [.. (setup.Abilities ?? []).Where(ability => ability.Kind == AbilityKind.Battle)];
         _lasting = SquadChange.Sum(setup.Changes ?? []);
         _resistance = setup.Resistance ?? new Dictionary<string, int>();
         _magic = [.. setup.Magic ?? new Dictionary<string, int>()];
@@ -311,7 +314,7 @@ public sealed class BattleSquad
             sum += part(spell.Change!);
         }
 
-        return sum;
+        return VoiceList.Count + AuraList.Count == 0 ? sum : sum + SumOfAbilities(part);
     }
 }
 

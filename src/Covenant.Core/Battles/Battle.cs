@@ -64,6 +64,7 @@ public sealed partial class Battle
         Deploy(Defender, defenders);
         _stands = new bool[_figures.Count];
         _fights = new bool[_figures.Count];
+        _hasStanding = _squads.Exists(squad => squad.Standing.Count > 0);
         Outcome = DecideOutcome();
     }
 
@@ -180,6 +181,8 @@ public sealed partial class Battle
             return _events;
         }
 
+        _events.AddRange(_news);
+        _news.Clear();
         if (Tick % FieldRefreshTicks == 0)
         {
             _fieldsToSquads.Clear();
@@ -197,6 +200,7 @@ public sealed partial class Battle
 
         FillGrid(before);
         EndSpells();
+        AdvanceAbilities();
 
         // Each choice rests only on where everybody was before, and on whom they fought then.
         int[] quarries = [.. _squads.Select(squad => squad.IsActive ? FindQuarry(squad) : -1)];
@@ -269,6 +273,8 @@ public sealed partial class Battle
                 hash.Add(spell.Id);
                 hash.Add(endsAt);
             }
+
+            squad.AddAbilitiesTo(hash);
         }
 
         foreach (BattleFigure figure in _figures)

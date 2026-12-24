@@ -5,8 +5,8 @@ using Covenant.Core.Numerics;
 namespace Covenant.Core.Battles;
 
 /// <content>
-/// The swings of large creatures, which hit everybody in front of them, and how those fly from them. Nothing here happens to
-/// anybody whose enemies have no <see cref="SweepDef"/>.
+/// The swings of large creatures, which hit everybody in front of them, and how those fly from them. An ability can give a champion
+/// such a swing for a while. Nothing here happens to anybody whose enemies have no <see cref="SweepDef"/>.
 /// </content>
 public sealed partial class Battle
 {
@@ -19,7 +19,7 @@ public sealed partial class Battle
     /// </summary>
     private void SwingAt(BattleSquad squad, BattleFigure figure, BattlePoint[] before)
     {
-        if (squad.Unit.Melee.Sweep is not { } sweep)
+        if (squad.Sweep is not { } sweep)
         {
             return;
         }
@@ -52,7 +52,7 @@ public sealed partial class Battle
         int attack = FixedMath.ApplyBasisPoints(squad.MeleeAttack, sweep.Share);
         foreach ((_, int other) in reached.Take(sweep.Targets - 1))
         {
-            _hits.Add(new PendingHit(figure.Id, other, attack, HitKind.Blow, sweep.Share));
+            _hits.Add(new PendingHit(figure.Id, other, attack, HitKind.Blow, sweep.Share, IsBeside: true));
         }
     }
 
@@ -64,7 +64,7 @@ public sealed partial class Battle
     {
         BattleSquad squad = _squadOfFigure[victim.Id];
         long share = ShareOf(ForceOf(hit), FixedMath.Whole, squad.Poise);
-        if ((Stagger)Math.Min((int)StaggerAt(share), (int)squad.Unit.WorstStagger) >= Stagger.ThrownBack)
+        if ((Stagger)Math.Min((int)StaggerAt(share), (int)squad.WorstStagger) >= Stagger.ThrownBack)
         {
             Throw(victim, OriginOf(hit, victim), share);
             _hurled.Add(victim);
