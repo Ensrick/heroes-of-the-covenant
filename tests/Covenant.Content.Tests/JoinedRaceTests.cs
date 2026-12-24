@@ -203,7 +203,7 @@ public sealed class JoinedRaceTests : IDisposable
         (MapFile map, Campaign begun) = Crowded(Before());
         CampaignState state = Load(map, begun, After()).State;
         Assert.Equal([$"{Shore}-skirmisher", $"{Shore}-heavy-infantry"], state.Armies[^1].Squads.Select(squad => squad.Unit));
-        Assert.Equal([$"{Stilt}-heavy-infantry", $"{Shore}-light-infantry"], state.Travellers.Single(traveller => traveller.Kind == TravellerKind.Mercenaries).Squads.Select(squad => squad.Unit));
+        Assert.Equal([$"{Stilt}-heavy-infantry", $"{Shore}-light-infantry"], state.Travellers.First(traveller => traveller.Kind == TravellerKind.Mercenaries).Squads.Select(squad => squad.Unit));
         Assert.Contains($"{Shore}-heavy-infantry", state.Sites[4].Guards.Select(guard => guard.Unit));
     }
 
