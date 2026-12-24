@@ -103,6 +103,10 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 BuyArtifact order => Buy(order),
                 BuySet order => Buy(order),
                 BuyTrade order => Deal(order),
+                HireOnTheRoad order => Hire(order),
+                BuyArtifactOnTheRoad order => Buy(order),
+                BuySetOnTheRoad order => Buy(order),
+                BuyTradeOnTheRoad order => Deal(order),
                 DirectFollowers order => Direct(order),
                 AssignWorkers order => Assign(order),
                 GiveSet order => Give(order),
@@ -626,6 +630,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             attacker.Squads.ForEach(squad => squad.Movement = 0);
         }
 
+        Remember(attacker.Owner, fought.Take(attacking.Squads));
+        Remember(defender, fought.Skip(attacking.Squads));
         Inherit(battle.Outcome switch
         {
             BattleOutcome.AttackerWins => attacker,
@@ -682,6 +688,22 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             squads?.ForEach(squad => squad.FigureHealth.Clear());
             squads?.Clear();
+        }
+    }
+
+    /// <summary>The champions of a player who have fallen, or had nowhere to go, are not forgotten.</summary>
+    /// <param name="fought">Everybody who was in the battle, when it is clear who is left.</param>
+    private void Remember(int owner, IEnumerable<Squad> fought)
+    {
+        if (owner == Player.Nobody)
+        {
+            return;
+        }
+
+        foreach (Squad hero in fought.Where(squad => squad.FigureHealth.Count == 0 && Content.Units[squad.Unit].Role == UnitRole.Champion))
+        {
+            (hero.Movement, hero.StaysToday) = (0, false);
+            State.Players[owner].Fallen.Add(new FallenHero(State.Turn, hero));
         }
     }
 
@@ -796,6 +818,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         Player fallen = State.Players[player];
         (fallen.IsDefeated, fallen.Lord, fallen.HasLostLord) = (true, null, true);
         fallen.NewSets.Clear();
+        fallen.Fallen.Clear();
         _events.Add(new PlayerDefeated(player));
         Disband(player);
     }

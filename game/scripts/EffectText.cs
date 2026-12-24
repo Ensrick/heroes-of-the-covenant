@@ -158,14 +158,14 @@ internal static class EffectText
 
     /// <summary>
     /// Who stays at a place, and the last turn on which they are there: a sentence for each of them who has anything left to
-    /// offer, like "Mercenaries stay until turn 7: Bandit (2), Goblin."
+    /// offer, like "Mercenaries stay until turn 7: Bandit (2), Goblin." On the road nobody knows how long they stay.
     /// </summary>
     public static IEnumerable<string> Travellers(GameContent content, IEnumerable<Traveller> travellers) => travellers
         .Select(traveller => traveller.Kind switch
         {
             TravellerKind.Mercenaries when traveller.Squads.Count > 0 =>
-                $"Mercenaries stay until turn {traveller.Until - 1}: {Squads(content, traveller.Squads.Select(squad => squad.Unit))}.",
-            TravellerKind.Merchant => $"A merchant stays until turn {traveller.Until - 1}, with " + Listed(
+                $"{(traveller.Site is null ? "Mercenaries are here" : $"Mercenaries stay until turn {traveller.Until - 1}")}: {Squads(content, traveller.Squads.Select(squad => squad.Unit))}.",
+            TravellerKind.Merchant => $"A merchant {(traveller.Site is null ? "is here" : $"stays until turn {traveller.Until - 1}")}, with " + Listed(
             [
                 .. traveller.Artifact is { } artifact ? (string[])[$"the {content.Artifacts[artifact].Name}"] : [],
                 .. traveller.Sets.Count > 0 ? (string[])["better weapons"] : [],

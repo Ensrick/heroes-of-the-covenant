@@ -7,8 +7,8 @@ namespace Covenant.Core.Campaigns;
 public sealed partial class Campaign
 {
     /// <summary>
-    /// What a merchant who arrives now has to sell. The later in the game, the better it is. Shields and great weapons take
-    /// turns, so that among two sets there is always one for each way to fight. The dice are others than those for the visit,
+    /// What a merchant who sets out now has to sell. The later in the game, the better it is. Shields and great weapons take
+    /// turns, so that among two sets there is always one for each way to fight. The dice are others than those for the journey,
     /// so where travellers go and what else they bring does not depend on it.
     /// </summary>
     private IEnumerable<Kit> DrawWares(Traveller merchant)
@@ -54,26 +54,34 @@ public sealed partial class Campaign
             return "refusal.not-your-place";
         }
 
-        if (SetOffersAt(site).FirstOrDefault(offer => offer.Number == order.Number) is not { } wanted)
+        return Buy(MerchantsAt(site), SetOffersAt(site), order.Number, ArmyFor(site), site.Id);
+    }
+
+    /// <param name="offers">All sets of these merchants.</param>
+    /// <param name="army">Who would take it.</param>
+    /// <param name="site">The place where the merchants stay, or null on the road.</param>
+    private string? Buy(IReadOnlyList<Traveller> merchants, IReadOnlyList<SetOffer> offers, int chosen, Army? army, string? site)
+    {
+        if (offers.FirstOrDefault(offer => offer.Number == chosen) is not { } wanted)
         {
             return "refusal.not-for-sale";
         }
 
-        if (wanted.Refusal is not null)
+        if (army is null || wanted.Refusal is not null)
         {
             return wanted.Refusal;
         }
 
-        Player player = State.Players[site.Owner];
+        Player player = State.Players[army.Owner];
         if (player.Gold < wanted.Price)
         {
             return "refusal.no-gold";
         }
 
         player.Gold -= wanted.Price;
-        (Traveller seller, int number) = MerchantsAt(site).SelectMany(merchant => Enumerable.Range(0, merchant.Sets.Count).Select(number => (merchant, number))).ElementAt(order.Number);
+        (Traveller seller, int number) = merchants.SelectMany(merchant => Enumerable.Range(0, merchant.Sets.Count).Select(number => (merchant, number))).ElementAt(chosen);
         seller.Sets.RemoveAt(number);
-        _events.Add(new SetBought(site.Owner, site.Id, Offer(wanted.Set, ArmyFor(site)!)!.Id, wanted.Set));
+        _events.Add(new SetBought(army.Owner, site, Offer(wanted.Set, army)!.Id, wanted.Set));
         return null;
     }
 }

@@ -34,6 +34,12 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     /// <param name="Armies">Armies of rivals nearby.</param>
     public sealed record Habits(string Name, int Wild, int Places, int Armies);
 
+    /// <summary>It takes more risks than a careful one.</summary>
+    public static Habits Bold { get; } = new("bold", Wild: 62, Places: 88, Armies: 95);
+
+    /// <summary>What came of its orders. Whoever reads it empties it.</summary>
+    public List<CampaignEvent> Events { get; } = [];
+
     private GameContent Content => campaign.Content;
 
     private CampaignState State => campaign.State;
@@ -83,13 +89,14 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     /// <summary>Carries out an order, and fights at once if it leads to a battle.</summary>
     private bool Do(CampaignCommand command)
     {
-        bool isDone = campaign.Execute(command).IsDone;
+        CommandResult result = campaign.Execute(command);
+        Events.AddRange(result.Events);
         if (State.Pending is not null)
         {
             resolve();
         }
 
-        return isDone;
+        return result.IsDone;
     }
 
     private Army? Leading() => campaign.ArmyOfLord(player) ?? State.Armies.Where(army => army.Owner == player).MaxBy(army => campaign.StrengthOf(army.Squads));
@@ -154,7 +161,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
         Site? Closest(IEnumerable<Site> sites) => sites.Where(site => costs.CostOf(site.Position) < Pathfinder.Unreachable).MinBy(site => costs.CostOf(site.Position));
     }
 
-    /// <summary>Mercenaries and artifacts, then what earns its price within ten turns, then squads, and at last whatever else its capital can build.</summary>
+    /// <summary>Mercenaries and artifacts, at its places and with its armies, then what earns its price within ten turns, then squads, and at last whatever else its capital can build.</summary>
     private void Buy()
     {
         Player buyer = State.Players[player];
@@ -173,6 +180,26 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
                 if (campaign.ChampionsOf(player).Count > 0 && Content.Artifacts[artifact].Price <= buyer.Gold)
                 {
                     Do(new BuyArtifact(site.Id, artifact));
+                }
+            }
+        }
+
+        // Whoever stands with somebody on the road deals with them there.
+        foreach (Army army in State.Armies.Where(army => army.Owner == player).ToArray())
+        {
+            foreach (Squad squad in campaign.MercenariesWith(army).ToArray())
+            {
+                if (campaign.WorthOf(squad) <= buyer.Gold && campaign.NetIncomeOnTheMarch(player, squad) >= 0)
+                {
+                    Do(new HireOnTheRoad(army.Id, squad.Id));
+                }
+            }
+
+            foreach (string artifact in campaign.MerchantsWith(army).Select(merchant => merchant.Artifact).OfType<string>().ToArray())
+            {
+                if (campaign.HasChampion(army) && Content.Artifacts[artifact].Price <= buyer.Gold)
+                {
+                    Do(new BuyArtifactOnTheRoad(army.Id, artifact));
                 }
             }
         }

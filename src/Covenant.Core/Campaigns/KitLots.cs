@@ -14,27 +14,34 @@ internal static class KitLots
     private const int DearestSet = 15_000;
 
     /// <summary>
-    /// What the leading army of the player should buy next where it stands. Merchants come first, because whoever takes their
-    /// sets can march on.
+    /// What the leading army of the player should buy next where it stands, at a place or on the road. Merchants come first,
+    /// because whoever takes their sets can march on.
     /// </summary>
     /// <returns>Null for nothing.</returns>
     public static CampaignCommand? Choose(CampaignView campaign, int player, Army leading) =>
-        campaign.SiteAt(leading.Position) is not { } site || site.Owner != player ? null
-            : (CampaignCommand?)ChooseSet(campaign, player, site) ?? ChooseGear(campaign, player, leading, site);
+        ChooseSet(campaign, player, campaign.SetOffersFor(leading)) is { } met ? new BuySetOnTheRoad(leading.Id, met.Number)
+            : campaign.SiteAt(leading.Position) is not { } site || site.Owner != player ? null
+            : ChooseSet(campaign, player, campaign.SetOffersAt(site)) is { } found ? new BuySet(site.Id, found.Number)
+            : ChooseGear(campaign, player, leading, site);
 
     /// <summary>
-    /// The set of a merchant at a place that makes the most of a squad there. The gold has to last, and smiths must not make the
-    /// same for much less.
+    /// The set of a merchant that makes the most of a squad there. The gold has to last, and smiths must not make the same for
+    /// much less.
     /// </summary>
     /// <returns>Null for none.</returns>
-    private static BuySet? ChooseSet(CampaignView campaign, int player, Site site)
+    private static SetOffer? ChooseSet(CampaignView campaign, int player, IReadOnlyList<SetOffer> offers)
     {
+        if (offers.Count == 0)
+        {
+            return null;
+        }
+
         int perTurn = campaign.NetIncomeOf(player);
-        return campaign.SetOffersAt(site)
+        return offers
             .Where(offer => offer is { Refusal: null, Taker: { } taker } && offer.Price <= FixedMath.ApplyBasisPoints(PriceFor(taker, offer.Set), DearestSet)
                 && CampaignAi.CanAfford(campaign, player, offer.Price, perTurn))
             .OrderByDescending(offer => campaign.GainFrom(offer.Set, offer.Taker!)).ThenBy(offer => offer.Price).ThenBy(offer => offer.Number)
-            .Select(offer => new BuySet(site.Id, offer.Number)).FirstOrDefault();
+            .FirstOrDefault();
 
         // What smiths and a temple would ask for the same.
         int PriceFor(Squad taker, Kit set)

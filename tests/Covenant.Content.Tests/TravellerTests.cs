@@ -24,25 +24,30 @@ public sealed class TravellerTests : IDisposable
         Assert.Equal((Rules.Bands + Rules.Merchants) * 2, campaign.State.Travellers.Count);
         Assert.All(campaign.State.Travellers, traveller => Assert.Null(traveller.Site));
 
+        // They have what they offer from the beginning.
+        Traveller band = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Mercenaries);
+        int[] squads = [.. band.Squads.Select(squad => squad.Id)];
+        Assert.Equal(Rules.Squads, squads.Length);
+        Assert.All(band.Squads, squad => Assert.True(Content.Units[squad.Unit].Mercenary));
+
         List<TravellerArrived> arrived = PlayUntil(campaign, Rules.First).OfType<TravellerArrived>().ToList();
         Assert.Equal(campaign.State.Travellers.Count, arrived.Count);
         foreach (int player in (int[])[0, 1])
         {
             Site home = campaign.State.Sites.Single(site => site.Owner == player);
             Assert.Equal([TravellerKind.Mercenaries, TravellerKind.Merchant], arrived.Where(arrival => arrival.Player == player).Select(arrival => arrival.Kind).Order());
-            Assert.All(arrived.Where(arrival => arrival.Player == player), arrival => Assert.Equal((home.Id, Rules.First + Rules.Stay), (arrival.Site, arrival.Leaves)));
+            Assert.All(arrived.Where(arrival => arrival.Player == player), arrival => Assert.Equal((home.Id, Rules.First + campaign.StayAt(home)), (arrival.Site, arrival.Leaves)));
             Assert.All(campaign.TravellersAt(home), traveller => Assert.Equal(home.Position, traveller.Position));
         }
 
-        Traveller band = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Mercenaries);
-        Assert.Equal(Rules.Squads, band.Squads.Count);
-        Assert.All(band.Squads, squad => Assert.True(Content.Units[squad.Unit].Mercenary));
+        Assert.Equal(squads, band.Squads.Select(squad => squad.Id));
         (int host, GridPoint stay) = (band.Host, band.Position);
 
-        // They leave at once, on their way to the place of the next player.
-        PlayUntil(campaign, Rules.First + Rules.Stay);
+        // They leave at once, on their way to the place of the next player, with others than before.
+        PlayUntil(campaign, band.Until);
         Assert.Null(band.Site);
-        Assert.Empty(band.Squads);
+        Assert.Equal(Rules.Squads, band.Squads.Count);
+        Assert.DoesNotContain(band.Squads, squad => squads.Contains(squad.Id));
         Assert.Equal(1 - host, band.Host);
         Assert.Equal(campaign.State.Sites.Single(site => site.Owner == 1 - host).Id, band.Goal);
         Assert.NotEqual(stay, band.Position);
@@ -119,7 +124,7 @@ public sealed class TravellerTests : IDisposable
         Traveller band = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Mercenaries);
         Assert.NotNull(band.Site);
 
-        PlayUntil(campaign, Rules.First + Rules.Stay);
+        PlayUntil(campaign, band.Until);
         Assert.Equal(1704, Pathfinder.Find(campaign.Map, new GridPoint(4, 4), new GridPoint(28, 28))!.TotalCost);
         int arrives = campaign.State.Turn + 17;
         Assert.Equal(arrives, band.Until);
@@ -167,14 +172,18 @@ public sealed class TravellerTests : IDisposable
         PlayUntil(campaign, Rules.First);
         Assert.All(campaign.State.Travellers.SelectMany(traveller => traveller.Squads), squad => Assert.Equal(1, squad.Level));
         PlayUntil(campaign, 3 * Content.Rules.Wild.TurnsPerLevel);
-        while (!campaign.State.Travellers.Exists(traveller => traveller.Squads.Count > 0))
+
+        // What counts is the turn in which they have set out.
+        Traveller band = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Mercenaries);
+        while (band.Site is null)
         {
             CampaignTests.PlayRound(campaign);
         }
 
+        PlayUntil(campaign, band.Until);
         int level = Math.Min(1 + (campaign.State.Turn / Content.Rules.Wild.TurnsPerLevel), Combat.MaximumLevel);
         Assert.True(level > 1);
-        Assert.All(campaign.State.Travellers.SelectMany(traveller => traveller.Squads), squad => Assert.Equal(level, squad.Level));
+        Assert.All(band.Squads, squad => Assert.Equal(level, squad.Level));
     }
 
     [Fact]
@@ -318,7 +327,7 @@ public sealed class TravellerTests : IDisposable
         Assert.True(campaign.Execute(new BuyTrade(west.Id)).IsDone);
         Refused(new BuyTrade(west.Id), "refusal.has-deal");
 
-        PlayUntil(campaign, Rules.First + Rules.Stay);
+        PlayUntil(campaign, Assert.Single(campaign.MerchantsAt(west)).Until);
         campaign.State.Players[0].TradeDeal = 0;
         Refused(new BuyTrade(west.Id), "refusal.no-merchant");
         Refused(new HireMercenary(west.Id, mercenary.Id), "refusal.no-mercenary");
@@ -350,7 +359,7 @@ public sealed class TravellerTests : IDisposable
         foreach (TravellerKind kind in Enum.GetValues<TravellerKind>())
         {
             (int first, int second) = (visits.GetValueOrDefault((0, kind)), visits.GetValueOrDefault((1, kind)));
-            Assert.InRange(first, 4, 10);
+            Assert.InRange(first, 6, 12);
             Assert.InRange(Math.Abs(first - second), 0, 1);
         }
     }
@@ -398,17 +407,19 @@ public sealed class TravellerTests : IDisposable
     [InlineData(true)]
     public void Travellers_set_out_even_while_the_next_player_has_no_settlement(bool hasOneAgain)
     {
-        Campaign campaign = Start();
+        // Chance gives them more time than the way across this map takes, wherever they turn.
+        TravellerRules slow = Rules with { RoamLeast = 4, RoamMost = 10 };
+        Campaign campaign = Map().StartCampaign(Content with { Rules = Content.Rules with { Travellers = slow } }, seed: 1, humanStart: 0);
         PlayUntil(campaign, Rules.First);
         Site east = campaign.State.Sites.Single(site => site.Id == East.Id);
         east.Owner = 0;
-        PlayUntil(campaign, Rules.First + Rules.Stay);
+        PlayUntil(campaign, campaign.State.Travellers.Max(traveller => traveller.Until));
         Traveller[] leaving = [.. campaign.State.Travellers.Where(traveller => traveller.Host == 1)];
         Assert.Equal(Rules.Bands + Rules.Merchants, leaving.Length);
         Assert.All(leaving, traveller =>
         {
             Assert.NotNull(traveller.Goal);
-            Assert.InRange(traveller.Until, campaign.State.Turn + Rules.RoamLeast, campaign.State.Turn + Rules.RoamMost);
+            Assert.InRange(traveller.Until, campaign.State.Turn + slow.RoamLeast, campaign.State.Turn + slow.RoamMost);
         });
 
         int[] due = [.. leaving.Select(traveller => traveller.Until)];
@@ -446,7 +457,7 @@ public sealed class TravellerTests : IDisposable
         campaign.State.Sites.Single(site => site.Id == East.Id).Owner = Player.Nobody;
         campaign.State.Armies.RemoveAll(army => army.Owner == 1);
         campaign.State.Players[1].IsDefeated = true;
-        PlayUntil(campaign, Rules.First + Rules.Stay);
+        PlayUntil(campaign, guests.Max(traveller => traveller.Until));
         Assert.All(guests, traveller => Assert.Equal((2, south.Id), (traveller.Host, traveller.Goal)));
     }
 
@@ -499,7 +510,7 @@ public sealed class TravellerTests : IDisposable
         // They stay where they are when the place falls, and its new owner can deal with them. The army of the first player
         // still stands there and sees them.
         campaign.State.Sites.Single(site => site.Id == West.Id).Owner = 1;
-        Assert.All(campaign.ViewOf(0).State.Travellers, AssertOnlySeen);
+        Assert.All(campaign.ViewOf(0).State.Travellers, traveller => AssertOnlySeen(traveller, West.Id));
         Assert.Equal(Rules.Bands + Rules.Merchants, campaign.ViewOf(0).TravellersOn(new GridPoint(West.X, West.Y)).Count);
         Assert.Equal(2 * (Rules.Bands + Rules.Merchants), campaign.ViewOf(1).State.Travellers.Count);
         Assert.Equal(2 * (Rules.Bands + Rules.Merchants), campaign.ViewOf(1).State.Travellers.Count(traveller => traveller.Squads.Count > 0 || traveller.Kind == TravellerKind.Merchant));
@@ -650,9 +661,10 @@ public sealed class TravellerTests : IDisposable
         Assert.Equal(campaign.State.Players[1].Lord, campaign.State.Artifacts.Single(held => held.Id == artifact).Bearer);
     }
 
-    private static void AssertOnlySeen(Traveller traveller)
+    /// <param name="site">Where everybody sees that they have settled down, or null on the road.</param>
+    private static void AssertOnlySeen(Traveller traveller, string? site = null)
     {
-        Assert.Equal((Player.Nobody, null, null, 0, null), (traveller.Host, traveller.Site, traveller.Goal, traveller.Until, traveller.Artifact));
+        Assert.Equal((Player.Nobody, site, null, 0, null), (traveller.Host, traveller.Site, traveller.Goal, traveller.Until, traveller.Artifact));
         Assert.Empty(traveller.Squads);
         Assert.Empty(traveller.Sets);
     }

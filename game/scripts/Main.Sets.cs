@@ -64,14 +64,14 @@ public partial class Main
             StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), player, _session.View.FullMana(player, squad), IsLord(squad, player), KitThen(squad));
     }
 
-    /// <summary>The sets that merchants at a place sell, each with the squad that would take it.</summary>
-    private IEnumerable<Choice> SetsForSale(Site place)
+    /// <summary>The sets that merchants sell, each with the squad that would take it.</summary>
+    private IEnumerable<Choice> SetsForSale(Meeting meeting)
     {
         const int Letters = 30;
         PlayerView campaign = _session.View;
         GameContent content = _session.Content;
         int player = _session.HumanPlayer;
-        return campaign.SetOffersAt(place).Select(offer =>
+        return meeting.Sets.Select(offer =>
         {
             UnitDef? taker = offer.Taker is { } squad ? content.Units[squad.Unit] : null;
             bool isTooDear = offer.Refusal is null && offer.Price > campaign.State.Players[player].Gold;
@@ -90,7 +90,7 @@ public partial class Main
             string about = $"{SetPicker.TitleFor(offer.Set)}, for a whole squad.\n";
             return new Choice(
                 $"Weapons and armour, +{offer.Set.Craft}\n{offer.Price} gold\n{Widgets.Wrapped(Capitalized(what), Letters)}",
-                offer.Refusal is null && !isTooDear ? () => BuySet(place, offer) : null,
+                offer.Refusal is null && !isTooDear ? () => BuySet(meeting, offer) : null,
                 about + (taker is null ? Text(offer.Refusal!)
                     : $"{HintFor(offer.Taker!, offer.Set)}\nThey put them on when the turn ends. Until then you can give them to others, from the list at the left."),
                 taker is null ? null : PersonOf(taker, player, content.PutOn(offer.Taker!.Kit, offer.Set, taker)),
@@ -99,14 +99,14 @@ public partial class Main
         });
     }
 
-    private void BuySet(Site place, SetOffer offer)
+    private void BuySet(Meeting meeting, SetOffer offer)
     {
-        CommandResult result = _session.Execute(new BuySet(place.Id, offer.Number));
+        CommandResult result = _session.Execute(meeting.BuySet(offer));
         Say(result.Events.OfType<SetBought>().FirstOrDefault() is { } bought
             ? $"Bought: weapons and armour, +{bought.Set.Craft}{(bought.Set.Blessing > 0 ? $", {BlessingText.NameOf(bought.Set.Blessing)}" : string.Empty)}. Your {_session.Content.Units[_session.View.FindSquad(bought.Squad)!.Unit].Name} puts them on when the turn ends."
             : Text(result.Refusal!));
         RefreshStatus();
-        SeeWhatHappened();
+        SeeWhatHappened(meeting.Again);
     }
 
     /// <summary>What a squad has now, and what it would be like with a set.</summary>

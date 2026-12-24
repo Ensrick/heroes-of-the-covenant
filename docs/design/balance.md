@@ -887,35 +887,38 @@ dotnet run --project src/Covenant.Cli -c Release -- starts 100 40 10
 
 lets five peoples that differ a lot begin on First Steps and in ten random worlds that no test looks at, and lets their
 first army attack everything within three turns, 100 times each. In all 55 of these starts at least ten places are cheap:
-even in the worst battle that captains play ahead 70% of the army is left. One to seven cost more, and at most two would
+even in the worst battle that captains play ahead 70% of the army is left. One to ten cost more, and at most two would
 be a defeat. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that costs most:
 
 | People | temple: captains lose | the careless lose | dangerous lair: captains lose, and win | the careless lose, and win |
 |---|---|---|---|---|
-| Chaos, Norse humans | 27% | 46% | 43%, 99% | 74%, 68% |
-| Order, medieval humans | 25% | 44% | 44%, 98% | 72%, 78% |
-| Air, Celtic dwarves | 26% | 45% | 48%, 98% | 78%, 75% |
-| Death, medieval elves | 20% | 43% | 33%, 100% | 67%, 84% |
-| Earth, Norse humans | 22% | 44% | 37%, 100% | 70%, 78% |
+| Chaos, Norse humans | 24% | 41% | 52%, 98% | 77%, 64% |
+| Order, medieval humans | 23% | 39% | 46%, 100% | 77%, 63% |
+| Air, Celtic dwarves | 23% | 40% | 45%, 100% | 79%, 61% |
+| Death, medieval elves | 18% | 38% | 38%, 100% | 76%, 64% |
+| Earth, Norse humans | 19% | 39% | 42%, 100% | 77%, 61% |
 
-So nobody is stuck, and no people suffers much more than the others. Before, the temple cost captains 13 to 16% and the
-careless 21 to 23%.
+So nobody is stuck, and no people suffers much more than the others. Before the guards grew stronger, the temple cost
+captains 13 to 16% and the careless 21 to 23%.
 
-Then somebody who attacks guards up to 62% as strong as their army plays the first 20 turns, 300 games in random worlds
-each. This is how strong all of their armies are, and the one of the computer player beside them:
+Then somebody who attacks guards up to 62% as strong as their army plays the first 20 turns at the normal level, 200
+games in random worlds for each way to lead. This is how strong all of their armies are, and those of the computer player
+beside them:
 
-| | turn 5, before and now | turn 10 | turn 20 |
-|---|---|---|---|
-| captains lead | 1395, 1356 | 1842, 1827 | 2611, 2334 |
-| nobody takes care | 1203, 1079 | 1658, 1478 | 1987, 1786 |
-| the computer player | 1478, 1441 | 2075, 2052 | 2689, 2702 |
+| | turn 5 | turn 10 | turn 20 | the lord fell |
+|---|---|---|---|---|
+| captains lead | 1388 | 1827 | 2098 | 31% |
+| nobody takes care | 1077 | 1430 | 1390 | 49% |
+| the computer player | 1516 | 2166 | 2716 | 7% |
 
-- Both tables are from before captains [chose whom they fight](#captains-who-choose), with the prices of that time.
-- Without care an army is a fifth smaller now after five turns instead of a seventh, and it stays behind.
-- Computer players grow as they did. But in 9 of 100 worlds one of two had not taken its own temple by turn 25, instead
-  of in 3. It takes whatever is closest first, and comes back late.
-- None of these places ever ended the lord of the beginner. The rival did, on average on turn 16. If captains lead, that
-  happened in 26% of the games in random worlds, and before in 17%.
+- Without care an army is a fifth smaller after five turns, and a third by turn 20.
+- In an earlier run nearly every lord who fell did so in a battle with the rival, on average on turn 16, and none of the
+  places around the start ever ended one.
+- Computer players take their own temple by turn 25 in 97 of 100 games. When the guards had just grown stronger it was 91,
+  before captains [chose whom they fight](#captains-who-choose).
+- Before the guards grew stronger, the armies of somebody with captains were worth 2611 on turn 20, and their lord fell in
+  17% of the games. Computer players had as much as now. So the normal level has become harder for beginners, which
+  [whole games](#a-beginner-on-every-level) show too.
 
 ## Critical hits
 
@@ -1070,13 +1073,14 @@ wins 59. The stables won 68 before mercenaries came. With 200 games per row they
 to one branch helps by itself, and a head start in it helps too, which is why the computer now buys its buildings for
 troops in one branch only.
 
-Mercenaries and merchants visit both players about equally often: 7.9 and 7.9 times in a game on First Steps, 8.6 and
-8.9 times on random worlds, and with 200 games per row no row differs by more than 0.4. In a game between equals each
-computer player hires 3 or 4 squads of mercenaries and recruits 5 or 6 squads fewer than before, and buys better trade
-about once and an artifact about once. Games between equals end sooner: on First Steps a tenth of them by turn 17
-instead of 26, and only 17 of 100 stay open instead of 32. With 200 games per row the second hundred stayed close to
-before, 21 open instead of 23, so part of that is chance. Whoever moves first won 46 of the 83 decided games on First
-Steps and 35 of 78 on random worlds, which is chance as well.
+The next two paragraphs are from before mercenaries and merchants [stayed longer](#mercenaries-and-merchants). They
+visit both players about equally often: 7.9 and 7.9 times in a game on First Steps, 8.6 and 8.9 times on random worlds,
+and with 200 games per row no row differs by more than 0.4. In a game between equals each computer player hires 3 or 4
+squads of mercenaries and recruits 5 or 6 squads fewer than before, and buys better trade about once and an artifact
+about once. Games between equals end sooner: on First Steps a tenth of them by turn 17 instead of 26, and only 17 of 100
+stay open instead of 32. With 200 games per row the second hundred stayed close to before, 21 open instead of 23, so
+part of that is chance. Whoever moves first won 46 of the 83 decided games on First Steps and 35 of 78 on random worlds,
+which is chance as well.
 
 Since mercenaries and merchants walk the map, a way that is too long for the time that chance gave them takes longer, on
 average a tenth of a turn on First Steps and a fifth on random worlds. The report shows 8.2 and 8.2 visits on First
@@ -1098,6 +1102,55 @@ other creatures have moved in.
 CI prints both tables for every pull request, and the one with [cultures and races](#cultures-and-races) too. A hundred
 games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100. With changes
 like `only=none,building` it plays only the rows that have one of these words, which takes less time.
+
+## Mercenaries and merchants
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- travellers 800 players=2 only=computers swap
+```
+
+The report counts what travellers bring to each player in random worlds. With `swap` every world is played once for
+every place in the turn order, with the peoples moved on by one, so that nobody takes the people for the turn order.
+"Before" are the old numbers, `stay=3,stayMost=3,roamLeast=4,roamMost=10`: 3 turns at every place, and 4 to 10 between
+two of them. Both play the same games with all other rules of now, so armies deal with travellers on the road in both:
+800 with two players and 120 with four. All players are computers, and the games go up to turn 80:
+
+| For each player | two players, before | now | four players, before | now |
+|---|---|---|---|---|
+| Time that travellers spend at places | 30% | 51% | 27% | 42% |
+| Turns at each place, and on the road between two | 2.8 and 6.6 | 3.9 and 3.7 | 2.9 and 7.6 | 4.3 and 6.0 |
+| Turns that begin with mercenaries for hire at a place | 28% | 46% | 31% | 42% |
+| Turns that begin with a merchant at a place | 28% | 49% | 31% | 44% |
+| Visits in a game | 6.7 | 8.5 | 13.2 | 13.2 |
+| Mercenaries hired, and how many of them on the road | 4.3 and 0.7 | 6.1 and 0.5 | 6.9 and 1.0 | 8.9 and 0.8 |
+| Squads recruited | 12.3 | 11.2 | 27.8 | 26.0 |
+| Better trade, artifacts and sets bought | 1.4, 0.8 and 1.0 | 1.7, 0.9 and 1.0 | 3.0, 0.8 and 1.3 | 3.3, 0.8 and 1.2 |
+| Games that are over by turn 80 | 796 of 800 | 790 of 800 | 69 of 120 | 79 of 120 |
+| Turn on which half of the games are over | 29 | 29 | 73 | 71 |
+
+Nobody gains from their place in the turn order, as far as 1,600 games can tell. With the numbers of now, whoever moves
+first wins 756 of them and whoever moves second 819, and chance alone makes a difference of up to 80 in 19 of 20 such
+reports. In the first 800 games it is 363 to 427, and in the other 800 it is 393 to 392. With the numbers from before it
+was 398 to 398. Both begin 46 and 45% of their turns with mercenaries for hire, have 8.4 and 8.5 visits and hire 6.1 and
+6.2 squads. The ready-made Chaos wins more of these games than Order: 59 of 100 now, 935 to 640, and 56 of 100 with the
+numbers from before, 448 to 348. Chance alone can make that difference, but 800 games are too few to be sure. With four
+players it is 20, 22, 12 and 25 of the 79 decided games, and 18, 20, 14 and 17 of 69 before, which is chance as well.
+
+Before armies could deal with anybody on the road, and before another band took the place of one that was hired, a
+computer player hired 3.2 squads in a game with two players and recruited 13.0. On the same 400 worlds it is 6.2 and
+11.4 now.
+
+A beginner who follows simple rules against one computer player hires 7.1 squads in a game instead of 4.2, and wins 46 of
+400 games instead of 42. Those games were played before and after all of it was built, on the same worlds.
+
+- Travellers go to a place drawn by lot, and half of the places where they come have 3 followers or fewer. So most stays
+  are short, and only few are long. That is why 4 turns at the least instead of 3 changes little: 55% of the time at
+  places, and 6.1 squads hired.
+- Most ways take longer than the 1 to 3 turns of chance, because a traveller walks 14 tiles of open ground in a turn. So
+  the shares hardly depend on that chance any more. With four players the ways between them are longer, which is why
+  travellers there still spend more than half of their time on the road.
+- Since merchants set out with sets, and sell them on the road as well, a computer player buys about one in a game with
+  two players. That was 0.3 in random worlds before.
 
 ## How dangerous the wilderness stays
 
@@ -1307,9 +1360,19 @@ each row, up to turn 60:
 
 | Level | careful: won, lost, open | bold: won, lost, open | half of the first attacks come by turn |
 |---|---|---|---|
-| Easy | 197, 105, 98 | 230, 92, 78 | 28 |
-| Normal | 33, 353, 14 | 43, 349, 8 | 20 |
-| Hard | 11, 388, 1 | 17, 379, 4 | 17 |
+| Easy | 272, 46, 82 | 288, 47, 65 | 28 |
+| Normal | 44, 337, 19 | 62, 309, 29 | 20 |
+| Hard | 17, 379, 4 | 24, 371, 5 | 18 |
+
+This is with armies [without a largest size](world.md), experience for
+[whoever was there](battles.md#who-learns-from-a-battle) and mercenaries who can be hired on the road. Together they
+help a beginner on the easy level a lot. Before them the same 400 worlds gave:
+
+| Level | careful: won, lost, open | bold: won, lost, open |
+|---|---|---|
+| Easy | 197, 105, 98 | 230, 92, 78 |
+| Normal | 33, 353, 14 | 43, 349, 8 |
+| Hard | 11, 388, 1 | 17, 379, 4 |
 
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
@@ -1322,7 +1385,7 @@ Right before the guards of the [first fights](#first-fights), [critical hits](#c
 
 All of these together made the game harder for beginners. With 40% the careful one won only 127 games on the easy level
 now and lost 202, and the bold one 151 and 183. With 25% they lose 58 and 51. So places pay a rival 30% there, and the
-careful one loses a quarter of the games again. On the normal level the careful one wins only 33 games instead of 71,
+careful one lost a quarter of the games again. On the normal level the careful one won only 33 games instead of 71,
 and the bold one 43 instead of 91. That is where somebody has to play better than these rules do.
 
 One reason is that the careful one only attacks guards who are up to half as strong as its army. Those of a temple are

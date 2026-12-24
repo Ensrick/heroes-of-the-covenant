@@ -59,6 +59,9 @@ const string Usage = """
     covenant learning [games] [changes] ...      Report how fast armies learn: a champion alone, with 3, 6 and 12 squads who do nothing but
                                                  look for guards whom they can beat, whoever tries to learn faster than that
                                                  ("only=trick"), and everybody in whole games.
+    covenant travellers [games] [changes] ...    Report how mercenaries and merchants spend their time, and how often players
+                                                 hire somebody. "players=4" plays only such worlds, "only=computers" or
+                                                 "only=beginner" only those rows, and a change is like stay=5,roamMost=6.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
     covenant fights [battles]                    Report what the places around a start cost the army that everybody begins
                                                  with, how much one battle differs from the next, and how good shooters
@@ -95,6 +98,7 @@ try
         ["orders", .. string[] rest] => LeadByHand(rest),
         ["skills", .. string[] rest] => PlayWithSkills(rest),
         ["captains", .. string[] rest] => TestCaptains(rest),
+        ["travellers", .. string[] rest] => FollowTravellers(rest),
         ["scale", .. string[] rest] => Scale(rest),
         ["learning", .. string[] rest] => Learn(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
@@ -447,6 +451,12 @@ static int TestCaptains(string[] options)
 static int Learn(string[] options)
 {
     new LearningReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
+    return 0;
+}
+
+static int FollowTravellers(string[] options)
+{
+    new TravellerReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
     return 0;
 }
 

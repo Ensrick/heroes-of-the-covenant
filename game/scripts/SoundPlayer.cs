@@ -43,8 +43,8 @@ internal sealed partial class SoundPlayer : Node
         : command switch
         {
             MoveArmy => SoundCue.March,
-            RecruitSquad or HireMercenary or EnlistGuard or PromoteLord => SoundCue.Join,
-            BuyArtifact or BuyTrade => SoundCue.Coins,
+            RecruitSquad or HireMercenary or HireOnTheRoad or EnlistGuard or PromoteLord => SoundCue.Join,
+            BuyArtifact or BuyTrade or BuyTradeOnTheRoad => SoundCue.Coins,
             ConstructBuilding or GrowSettlement => SoundCue.Build,
             EndTurn => SoundCue.Turn,
             _ => null,
