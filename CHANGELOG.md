@@ -587,3 +587,8 @@ and maps carry their own format versions.
 - For packs: a race can have a form of a type of troops that only some faiths and cultures get, with a name, numbers and
   a size of the squad of its own. The text about a faction names them. One entry can describe several types at once, and
   a single figure can be up to eight times as strong or as heavy as that of the type. The open set has no such form.
+- For packs: a race can carry the elements of its faith in it, as `gift`. Its blows, throws and shots do a small share of
+  extra damage of each of them, like consecrated weapons, and the strength on the map counts it. A race can also learn
+  more slowly than others, as `learning`: its squads keep a smaller share of their experience, and what they miss goes
+  to nobody. Cards and the text about a faction say both, and the window after a battle names everybody who has learned
+  another amount than most. `covenant offers` has a column for each. The open set has no such race.

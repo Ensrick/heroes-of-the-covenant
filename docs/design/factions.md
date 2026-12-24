@@ -166,6 +166,15 @@ their place under every faith with Water but one:
   Water with 15%. That adds to what their faith and consecrated armour give them: under the pure faith of Water they
   resist it with 35%, and Fire hurts them 20% more, like all of that faith. Reedlings who serve nobody have the 15% too,
   because it comes from their bodies. See [Resistance](battles.md#resistance).
+- A race can carry the elements of its faith. Its blows, throws and shots then do a small share of extra damage of each
+  of them, as if its weapons were a little [consecrated](equipment.md#consecration), and whoever resists an element is
+  spared as much of it. The Bellfounders of the example do 4% more damage of each element of their faith, so 4% of Air
+  and 4% of Earth under a faith of both, and 8% of Air under the pure one. Consecration comes on top. It is the faith of
+  whoever they fight for: recruits of a captured town strike with that of their new ruler, and whoever serves nobody has
+  nothing of it. The [strength](balance.md#strength) on the map counts it.
+- A race can learn at a pace of its own, from half as fast to as fast as others. The Stilters of the example keep 80% of
+  what others would. That comes on top of what a people of several races keeps, so among three races it is 64%. What
+  they miss goes to nobody, and lords and heroes learn as ever.
 - A race can have a form of a type that is only there for some faiths and cultures, with a name, numbers and a size of
   the squad of its own. In the example some troops of the Stilters are Low Stilters in the Delta, who only have another
   name, and under Air two Tall Stilters make a squad of heavy infantry there:
@@ -181,8 +190,9 @@ their place under every faith with Water but one:
   the culture of the town count. Whoever serves nobody, like captives and mercenaries, has the usual version. Price,
   needs, offence and defence stay those of the type, and weapons those of the race. A game that runs already keeps its
   squads as they are.
-- Before a game the text about a faction names the forms, the distance, the natural armour and the resistance of its
-  races, like "Stilter troops here include Low Stilter and Tall Stilter (2 in a squad)."
+- Before a game the text about a faction names the forms, the distance, the natural armour, the resistance and the
+  elements of its races, and how much experience they keep, like "Stilter troops here include Low Stilter and Tall
+  Stilter (2 in a squad)." or "Bellfounder troops do 4% more damage of Air and 4% of Earth by nature."
 - Its people can have another word before their name and other colours under each faith. That shows in the explanation of
   a squad, and no rule asks for it.
 
