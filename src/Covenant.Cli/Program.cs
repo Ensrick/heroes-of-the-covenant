@@ -18,6 +18,9 @@ const string Usage = """
     covenant prices [battles] <ids> [packs]      Print only the price of some units, what the rules reckon that they are worth and
                                                  what they are worth in battles, and mark everybody who is more than 10%
                                                  off. The ids can be beginnings, like base:elf- for all troops of a race.
+    covenant offers [packs]                      List whom every faith and culture can recruit of each race: a line for each unit,
+                                                 with its role, figures, health, armour, whether it shoots, its speed without
+                                                 and with the customs, and its march. Tabs stand between the columns.
     covenant spells [battles] [ids]              Print only what spells are worth, from more battles. The ids are those of
                                                  spells, elements and faiths. Without any it is all of them.
     covenant mapgen <seed> [size]                Write a random map to standard output.
@@ -96,6 +99,7 @@ try
         ["validate", .. string[] packs] => Validate(OrAll(packs)),
         ["balance", .. string[] packs] => Balance(OrAll(packs)),
         ["prices", .. string[] rest] => PriceReport.Print(rest) is { } problem ? Fail(problem) : 0,
+        ["offers", .. string[] packs] => ListOffers(OrAll(packs)),
         ["spells", .. string[] rest] => Spells(rest),
         ["mapgen", string seed, .. string[] rest] => Generate(ulong.Parse(seed), rest),
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
@@ -148,6 +152,16 @@ static int Validate(IReadOnlyList<string> packs)
     }
 
     Console.WriteLine($"OK: {content.ReadyMadeFactions().Count} ready-made factions, {content.Units.Count} units, {content.Terrains.Count} terrains, {maps} maps.");
+    return 0;
+}
+
+static int ListOffers(IReadOnlyList<string> packs)
+{
+    foreach (string line in Offers.Lines(ContentLoader.Load(packs)))
+    {
+        Console.WriteLine(line);
+    }
+
     return 0;
 }
 

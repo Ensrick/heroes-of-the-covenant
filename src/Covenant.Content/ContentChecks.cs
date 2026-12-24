@@ -160,7 +160,11 @@ internal static class ContentChecks
     }
 
     /// <summary>Also for the factions in maps and saves, which need not be ready-made ones.</summary>
-    public static IEnumerable<string> CheckFaction(FactionDef faction, GameContent content)
+    /// <param name="isPlaying">
+    /// Whether they are in a game that runs already. Those keep their people, wherever a race may stand in for another today: a pack
+    /// that changes its mind about that ends no game.
+    /// </param>
+    public static IEnumerable<string> CheckFaction(FactionDef faction, GameContent content, bool isPlaying = false)
     {
         foreach (string problem in IsColor(faction.Id, faction.Color))
         {
@@ -179,7 +183,7 @@ internal static class ContentChecks
 
         if (!content.Cultures.TryGetValue(faction.Culture, out CultureDef? culture))
         {
-            yield return $"{faction.Id}: unknown culture '{faction.Culture}'.";
+            yield return isPlaying ? $"no loaded pack provides the culture '{faction.Culture}'." : $"{faction.Id}: unknown culture '{faction.Culture}'.";
             yield break;
         }
 
@@ -187,7 +191,13 @@ internal static class ContentChecks
         IReadOnlyList<string> there = content.Faiths.TryGetValue(faction.Faith, out FaithDef? faith) ? content.RacesFor(faith, culture) : [];
         foreach (string race in faction.Races.Distinct().Where(race => !culture.Races.Contains(race) && !there.Contains(race)))
         {
-            yield return content.Races.TryGetValue(race, out RaceDef? known) && known.Branch is not null
+            BranchDef? branch = content.Races.GetValueOrDefault(race)?.Branch;
+            if (isPlaying && branch is not null && culture.Races.Contains(branch.Of))
+            {
+                continue;
+            }
+
+            yield return branch is not null
                 ? $"{faction.Id}: a faction of the faith '{faction.Faith}' and the culture '{culture.Id}' cannot have the race '{race}'."
                 : $"{faction.Id}: the culture '{culture.Id}' has no race '{race}'.";
         }

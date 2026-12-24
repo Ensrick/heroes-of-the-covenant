@@ -113,7 +113,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         {
             PrintDuels(
                 $"{_content.Cultures[one].Name} against {_content.Cultures[other].Name}",
-                WorldsFor(people => people with { Culture = one }, people => people with { Culture = other }),
+                WorldsFor(people => _content.AsPlayed(people with { Culture = one }), people => _content.AsPlayed(people with { Culture = other })),
                 new Handicap());
         }
 
@@ -123,7 +123,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         RaceDef[] mix = [.. Enumerable.Range(0, FactionDef.RacePicks).Select(pick => _content.Races[families[pick % families.Count]])];
         foreach (string line in Branches.About(_content))
         {
-            Console.WriteLine($"{line} Both players have a faith with as many of the races of a row as there can be.");
+            Console.WriteLine($"{line} Both players have a faith{(_content.HasRacesOfCultures() ? " and a culture" : string.Empty)} with as many of the races of a row as there can be.");
         }
 
         foreach ((RaceDef[] picks, RaceDef[] rivals) in ((RaceDef[], RaceDef[])[])

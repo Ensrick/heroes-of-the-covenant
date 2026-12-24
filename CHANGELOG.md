@@ -534,3 +534,8 @@ and maps carry their own format versions.
   and in the editor always show who is there. A race can have squads of another size and other numbers for single types of
   troops, and its people another word, text and colours under each faith. The open set has no such race.
 - `covenant prices` measures what single units are worth, also those of packs, and marks who is far from the price.
+- For packs: a culture can have a people of its own. A race can stand in for another one in certain cultures, with or
+  without certain elements, and with exceptions. The lists before a game and in the editor follow the culture as well, and
+  the explanation of the list of cultures names the races of each. A game that runs already keeps its races, even if a
+  pack changes later where they stand in. `covenant offers` lists whom every faith and culture can recruit, with numbers.
+  The open set has no such race.

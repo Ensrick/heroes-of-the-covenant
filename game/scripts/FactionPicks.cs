@@ -7,7 +7,7 @@ namespace Covenant.Game;
 /// <summary>
 /// The lists in which somebody puts together a faction: its faith from two elements, its three races, its culture and how its
 /// infantry fights. Whatever does not fit the choices before it can be read, but not chosen. Only the races that are there under
-/// the chosen elements are listed at all.
+/// the chosen elements and in the chosen culture are listed at all.
 /// </summary>
 internal sealed class FactionPicks
 {
@@ -49,7 +49,7 @@ internal sealed class FactionPicks
         IEnumerable<(string Id, string Name)> elements = content.Elements.Values.Select(element => (element.Id, element.Name));
         IEnumerable<(string Id, string Name)> cultures = content.Cultures.Values.Select(culture => (culture.Id, culture.Name));
         (string? Id, string Name)[] grips = [.. Enum.GetValues<Grip>().Select(grip => ((string?)grip.ToString(), KitText.NameOf(grip)))];
-        (string? Id, string Name)[][] entries = [.. new[] { elements, elements }.Select(EntriesOf), .. Enumerable.Repeat(RacesUnder([]), FactionDef.RacePicks), EntriesOf(cultures), [.. OrOpen(grips)]];
+        (string? Id, string Name)[][] entries = [.. new[] { elements, elements }.Select(EntriesOf), .. Enumerable.Repeat(RacesUnder([], null), FactionDef.RacePicks), EntriesOf(cultures), [.. OrOpen(grips)]];
         _ids = [.. entries.Select(list => list.Select(entry => entry.Id).ToArray())];
         _lists = [.. entries.Select(list => Widgets.Choice(list.Select(entry => entry.Name), 0))];
         _moreForRaces = Math.Clamp(Mathf.CeilToInt(content.Races.Values.Max(race => WidthFor(_lists[FirstRace], race.Name))) - Widths[FirstRace], 0, MostForRaces);
@@ -102,12 +102,14 @@ internal sealed class FactionPicks
 
     private string[] ElementsChosen => [.. Enumerable.Range(0, FirstRace).Select(number => _ids[number][_lists[number].Selected]).OfType<string>()];
 
-    /// <summary>Lists the races that are there under the elements chosen now.</summary>
-    /// <param name="wanted">The race to choose. If another one stands in for it, that one is chosen, and it comes back with the elements.</param>
+    private string? CultureChosen => _ids[Culture][_lists[Culture].Selected];
+
+    /// <summary>Lists the races that are there under the elements and in the culture chosen now.</summary>
+    /// <param name="wanted">The race to choose. If another one stands in for it, that one is chosen, and it comes back with the elements and the culture.</param>
     private void Offer(int number, string? wanted)
     {
-        string[] elements = ElementsChosen;
-        (string? Id, string Name)[] entries = RacesUnder(elements);
+        (string[] elements, string? culture) = (ElementsChosen, CultureChosen);
+        (string? Id, string Name)[] entries = RacesUnder(elements, culture);
         if (!entries.Select(entry => entry.Id).SequenceEqual(_ids[number]))
         {
             _ids[number] = [.. entries.Select(entry => entry.Id)];
@@ -118,11 +120,33 @@ internal sealed class FactionPicks
             }
         }
 
-        _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], wanted is null ? null : _content.RaceIn(elements, wanted))));
+        _lists[number].Select(Math.Max(0, Array.IndexOf(_ids[number], wanted is null ? null : _content.RaceIn(elements, culture, wanted))));
     }
 
-    private (string? Id, string Name)[] RacesUnder(IReadOnlyList<string> elements) =>
-        EntriesOf(_content.RacesFor(elements, _content.Families()).Select(race => (race, _content.Races[race].Name)));
+    private (string? Id, string Name)[] RacesUnder(IReadOnlyList<string> elements, string? culture) =>
+        EntriesOf(_content.RacesFor(elements, culture).Select(race => (race, _content.Races[race].Name)));
+
+    /// <summary>
+    /// Whom each culture has under the elements chosen now, or nobody would find a people that is only there in some. Whoever is there
+    /// with other elements is named as well. As long as the culture makes no difference, there is nothing to say.
+    /// </summary>
+    private string AboutCultures()
+    {
+        if (!_content.HasRacesOfCultures())
+        {
+            return Names[Culture];
+        }
+
+        string[] elements = ElementsChosen;
+        return string.Join('\n', _content.Cultures.Values.OrderBy(culture => culture.Name, StringComparer.Ordinal).Select(culture =>
+        {
+            RaceDef[] there = [.. _content.RacesFor(elements, culture.Id).Select(race => _content.Races[race]).Where(race => culture.Races.Contains(race.Branch?.Of ?? race.Id))];
+            RaceDef[] elsewhere = [.. _content.Races.Values.Where(race => race.Branch?.Cultures?.Contains(culture.Id) == true && !there.Contains(race))];
+            return $"{culture.Name}: {Listed(there)}{(elsewhere.Length > 0 ? $" ({(elements.Length > 0 ? "with other elements" : "with some elements")} also {Listed(elsewhere)})" : string.Empty)}";
+        }).Prepend(elements.Length > 0 ? "Whom each culture has with these elements:" : "Whom each culture has:"));
+
+        static string Listed(IEnumerable<RaceDef> races) => string.Join(", ", races.Select(race => race.Name).Order(StringComparer.Ordinal));
+    }
 
     private (string? Id, string Name)[] EntriesOf(IEnumerable<(string Id, string Name)> things) =>
         [.. OrOpen(things.OrderBy(thing => thing.Name, StringComparer.Ordinal).Select(thing => ((string?)thing.Id, thing.Name)))];
@@ -153,6 +177,8 @@ internal sealed class FactionPicks
 
             chosen[number] = _ids[number][list.Selected];
         }
+
+        _lists[Culture].TooltipText = AboutCultures();
     }
 
     /// <summary>How wide a list has to be so that one can read all of an entry.</summary>

@@ -17,27 +17,27 @@ public class FactionsTests
         Assert.Equal(ReadyMade.Take(1), Factions.ForGame(Content, 1, seed: 1));
     }
 
-    /// <summary>36 faiths and three cultures, each with every order of the races.</summary>
+    /// <summary>Every faith with every culture. The first and the last race of each take turns.</summary>
     [Fact]
     public void Every_people_can_be_chosen_and_meet_every_other()
     {
-        int count = 0;
+        HashSet<(string, string)> seen = [];
         FactionWish rival = FactionWish.For(Content, ReadyMade[0]);
         foreach (FaithDef faith in Content.Faiths.Values)
         {
             foreach (CultureDef culture in Content.Cultures.Values)
             {
-                count++;
                 FactionWish wish = new(faith.Elements[1], faith.Elements[0], culture.Id, [culture.Races[^1], culture.Races[0], culture.Races[^1]]);
                 IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [wish, rival], ReadyMade, seed: 1);
                 Assert.True(wish.IsComplete && wish.IsPossible(Content) && wish.IsFulfilledBy(Content, factions[0]));
                 Assert.Equal((faith.Id, culture.Id), (factions[0].Faith, factions[0].Culture));
+                seen.Add((factions[0].Faith, factions[0].Culture));
                 Assert.Equal(wish.Races, factions[0].Races);
                 Assert.Equal(ReadyMade[0], factions[1]);
             }
         }
 
-        Assert.Equal(108, count);
+        Assert.Equal(Content.Faiths.Count * Content.Cultures.Count, seen.Count);
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class FactionsTests
             Assert.Equal(3, factions.Select(faction => faction.Faith).Distinct().Count());
         });
         Assert.All(Enumerable.Range(0, 3), number => Assert.True(games.Select(factions => factions[number].Faith).Distinct().Count() > 4));
-        Assert.True(games.Select(factions => factions[1].LeadingRace).Distinct().Count() == 3);
+        Assert.Equal(Content.Cultures["base:norse"].Races.Order(), games.Select(factions => factions[1].LeadingRace).Distinct().Order());
     }
 
     /// <summary>Somebody with a fixed faith and many peoples to choose from still gets it for themselves.</summary>
@@ -75,15 +75,16 @@ public class FactionsTests
     {
         FactionWish order = FactionWish.For(Content, Content.Factions["base:order"]);
         FactionWish anyCulture = order with { Culture = null };
+        FactionWish[] others = [.. Enumerable.Repeat(anyCulture, Content.Cultures.Count - 1)];
         for (ulong seed = 0; seed < 10; seed++)
         {
-            IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [anyCulture, anyCulture, order], ReadyMade, seed);
-            Assert.Equal(3, factions.Select(faction => faction.Culture).Distinct().Count());
-            Assert.Equal(Content.Factions["base:order"], factions[2]);
+            IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [.. others, order], ReadyMade, seed);
+            Assert.Equal(Content.Cultures.Count, factions.Select(faction => faction.Culture).Distinct().Count());
+            Assert.Equal(Content.Factions["base:order"], factions[^1]);
         }
 
         Assert.Throws<ContentException>(() => Factions.ForGame(Content, [order, order], ReadyMade, seed: 1));
-        Assert.Throws<ContentException>(() => Factions.ForGame(Content, [order, anyCulture, anyCulture, anyCulture], ReadyMade, seed: 1));
+        Assert.Throws<ContentException>(() => Factions.ForGame(Content, [order, .. others, anyCulture], ReadyMade, seed: 1));
         Assert.False((order with { Culture = "base:nobody" }).IsPossible(Content));
         Assert.False((order with { Races = [null, "base:nobody", null] }).IsPossible(Content));
     }
@@ -99,7 +100,7 @@ public class FactionsTests
         IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, count, seed: 7);
         Assert.Equal(count, factions.Count);
         Assert.All(factions, faction => Assert.Matches("^[0-9a-f]{6}$", faction.Color));
-        Assert.All(factions, faction => Assert.All(faction.Races, race => Assert.Contains(race, Content.Cultures[faction.Culture].Races)));
+        Assert.All(factions, faction => Assert.All(faction.Races, race => Assert.Contains(race, Content.RacesFor(Content.Faiths[faction.Faith], Content.Cultures[faction.Culture]))));
         Assert.Equal(count, factions.Select(faction => faction.Name).Distinct().Count());
         Assert.Equal(Math.Min(count, Content.Faiths.Count), factions.Select(faction => faction.Faith).Distinct().Count());
         for (int number = 0; number < count; number++)
