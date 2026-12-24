@@ -64,7 +64,7 @@ public sealed partial record GameContent
             return race;
         }
 
-        IReadOnlyList<string> there = RacesFor(elements, culture, [asked.Branch?.Of ?? race]);
+        string[] there = RacesFor(elements, culture, [asked.Branch?.Of ?? race]);
         return there.Contains(race) ? race : there[0];
     }
 
