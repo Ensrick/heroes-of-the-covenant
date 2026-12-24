@@ -1,3 +1,5 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
 using Godot;
 
 namespace Covenant.Game;
@@ -69,8 +71,11 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.IsPlayersTurn);
         GameSession session = main.Session!;
         Check(session.FactionOf(session.HumanPlayer)!.Races.SequenceEqual(["marsh:shorefolk", "marsh:shorefolk", "marsh:shorefolk"]), "the people of a saved game belongs to the race that has taken it in");
-        string[] army = [.. session.HumanArmies.Single().Squads.Select(squad => session.Content.Units[squad.Unit]).Where(unit => unit.Conventional).Select(unit => unit.Name)];
-        Check(army.Length > 0 && army.All(name => name.StartsWith("Bellfounder ", StringComparison.Ordinal)), $"and its troops are still Bellfounders, not {string.Join(", ", army)}");
+        string[] army = NamesOf(session.HumanArmies.Single().Squads);
+        string[] home = NamesOf(session.View.State.Sites.Single(site => site.Owner == session.HumanPlayer).Defenders());
+        Check(new[] { army, home }.All(names => names.Length > 0 && names.All(name => name.StartsWith("Bellfounder ", StringComparison.Ordinal))),
+            $"and its troops and those who defend their homes are still Bellfounders, not {string.Join(", ", army.Concat(home))}");
+        CheckWordsForNature(session.Content, session.FactionOf(session.HumanPlayer)!);
         await Photograph($"{size}army-that-has-joined");
 
         // The lists begin with whoever played last.
@@ -92,6 +97,8 @@ internal sealed partial class SmokeTest
         Select(CulturesOf(row: 0), "Delta");
         CheckRaces(row: 0, ["Human", "Shoreling", "Stilter"], ["Shoreling", "Shoreling", "Shoreling"]);
         CheckWhom(row: 0, "Primary race", "Shore troops here include Reed.");
+        string about = Summary().GetChildren().OfType<Label>().First().Text;
+        Check(about.Contains("\nReed troops resist by nature: spells of Water hurt them 15% less.\n", StringComparison.Ordinal), $"and one reads what only those have by nature, not \"{about}\"");
         Select(CulturesOf(row: 0), "Norse");
         CheckWhom(row: 0, "Primary race", line: null);
 
@@ -114,9 +121,37 @@ internal sealed partial class SmokeTest
         await Photograph($"{size}recruit-who-has-joined");
         await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
         await Choose("Back");
+
+        // A captive who serves nobody has no form, and learns like everybody else.
+        session = main.Session!;
+        Squad[] both = [.. ((string[])["marsh:shorefolk-archer", "marsh:shorefolk-archer-bell"]).Select(unit => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1))];
+        Arrange(session, () => session.HumanArmies.Single().Squads.AddRange(both));
+        CheckLearning(session.View, "Experience, shared by 2: 100 each, 90 for Bellfounder troops.", new() { [both[0].Id] = 100, [both[1].Id] = 90 });
         GameSession.ContentFolder = before;
         Settings.Factions = choice;
         Directory.Delete(folder, recursive: true);
+
+        string[] NamesOf(IEnumerable<Squad> squads) => [.. squads.Select(squad => session.Content.Units[squad.Unit]).Where(unit => unit.Conventional).Select(unit => unit.Name)];
+    }
+
+    /// <summary>If only some troops of a race have something by nature, the sentences name those whom they are about.</summary>
+    private static void CheckWordsForNature(GameContent content, FactionDef faction)
+    {
+        RaceTypeDef old = new(
+            Types: ["base:light-infantry", "base:archer"], Form: "old", Follows: [new AllegianceDef()], Adjective: "Old Shore",
+            Resistance: new Dictionary<string, int> { ["base:water"] = 1500 }, Gift: new GiftDef(400, 300), Learning: 8000);
+        CheckLines("Old Shore troops", "who keep 100% of their experience, but Old Shore troops only 80%", old);
+        CheckLines("Some Shore troops", "who keep 100% of their experience, but some Shore troops only 80%", old with { Adjective = null });
+        CheckLines("Shore troops", "who keep 80% of their experience", old with { Types = [.. TypesIn(content).Select(type => type.Id)] });
+
+        void CheckLines(string who, string learning, RaceTypeDef own)
+        {
+            GameContent other = WithForms(content, faction.LeadingRace, own);
+            RaceDef race = other.Races[faction.LeadingRace];
+            string[] expected = [$"{who} resist by nature: spells of Water hurt them 15% less.", $"{who} do 8% more damage of Air by nature.", learning];
+            string[] lines = [RaceText.Resists(other, race, faction), RaceText.Strikes(other, race, faction), RaceText.LearningOf(other, faction)];
+            Check(lines.SequenceEqual(expected), $"one reads \"{string.Join(" / ", expected)}\", not \"{string.Join(" / ", lines)}\"");
+        }
     }
 
     /// <summary>What the explanation of the first list of races says below the name of the list, if it says anything.</summary>
