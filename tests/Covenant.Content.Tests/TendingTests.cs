@@ -5,7 +5,7 @@ using Covenant.Core.Definitions;
 namespace Covenant.Content.Tests;
 
 /// <summary>What mana is left when the next turn begins heals the wounded of the army.</summary>
-public class TendingTests
+public sealed class TendingTests
 {
     private const string Healer = "base:mage";
     private const string Troops = "base:light-infantry";

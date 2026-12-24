@@ -24,6 +24,8 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 - Everyone starts in their capital. It is theirs from the beginning, with its whole garrison: followers who stand guard
   already, see [Garrisons](#garrisons). Whoever loses it can go on, and can take it back.
 - A capital has room for buildings of all five tiers, a smaller town for those up to tier 3.
+- Where a rogue has [damaged](world.md#deeds-of-rogues) something, nobody joins and nothing is built for two turns. That is
+  true for villages and temples as well.
 - In random worlds everyone finds one smaller town about as far away as the others do. Its guards are too strong for the
   first army.
 - Capital and Great Temple together pay what the temple alone paid when everything was built there: crystal comes from

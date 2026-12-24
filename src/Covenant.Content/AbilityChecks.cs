@@ -1,5 +1,7 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
+using Covenant.Core.World;
 using static Covenant.Content.ContentChecks;
 
 namespace Covenant.Content;
@@ -11,7 +13,25 @@ internal static class AbilityChecks
     private const int MostOrders = 2;
 
     public static IEnumerable<string> Run(GameContent content) => content.Abilities.Values.OrderBy(ability => ability.Id, StringComparer.Ordinal).SelectMany(ability => Check(ability, content))
-        .Concat(content.Units.Values.OrderBy(unit => unit.Id, StringComparer.Ordinal).SelectMany(unit => CheckRoom(unit, content)));
+        .Concat(content.Units.Values.OrderBy(unit => unit.Id, StringComparer.Ordinal).SelectMany(unit => CheckRoom(unit, content)))
+        .Concat(content.Rules.Deeds is { } deeds ? CheckDeeds(deeds) : []);
+
+    private static IEnumerable<string> CheckDeeds(DeedRules deeds) =>
+    [
+        .. InRange("rules", "deeds.reach", deeds.Reach, Torus.DiagonalStep, 1000),
+        .. InRange("rules", "deeds.movement", deeds.Movement, 0, 2000),
+        .. deeds.Odds.Count is >= 1 and <= 8 && deeds.Odds.Zip(deeds.Odds.Skip(1)).All(pair => pair.First > pair.Second)
+            ? (string[])[] : ["rules: deeds.odds needs 1 to 8 numbers that fall."],
+        .. deeds.Odds.SelectMany(odds => InRange("rules", "deeds.odds", odds, 1, FixedMath.Whole)),
+        .. InRange("rules", "deeds.harm", deeds.Harm, 0, 9000),
+        .. InRange("rules", "deeds.watch", deeds.Watch, 0, SaveFile.LongestWatch),
+        .. InRange("rules", "deeds.stolenTurns", deeds.StolenTurns, 1, 20),
+        .. InRange("rules", "deeds.sabotagedTurns", deeds.SabotagedTurns, 1, SaveFile.LongestRest),
+        .. InRange("rules", "deeds.lairShare", deeds.LairShare, 0, FixedMath.Whole),
+        .. InRange("rules", "deeds.strongLair", deeds.StrongLair, 1, 100),
+        .. deeds.EasierAt.Zip(deeds.EasierAt.Skip(1)).All(pair => pair.First < pair.Second) ? (string[])[] : ["rules: deeds.easierAt needs levels that rise."],
+        .. deeds.EasierAt.SelectMany(level => InRange("rules", "deeds.easierAt", level, 2, Combat.MaximumLevel)),
+    ];
 
     private static IEnumerable<string> CheckRoom(UnitDef unit, GameContent content)
     {
@@ -29,7 +49,8 @@ internal static class AbilityChecks
         {
             AbilityKind.Order => [.. CheckInBattle(ability), .. CheckOrder(ability, content)],
             AbilityKind.Battle => [.. CheckInBattle(ability), .. CheckByItself(ability)],
-            _ => CheckOnTheMap(ability),
+            AbilityKind.March => CheckOnTheMap(ability),
+            _ => CheckDeed(ability, content),
         },
     ];
 
@@ -38,10 +59,9 @@ internal static class AbilityChecks
         .. InRange(ability.Id, "worth", ability.Worth, 1, 1000),
         .. InRange(ability.Id, "radius", ability.Radius, 0, 15_000),
         .. CheckChange(ability.Id, "change", ability.Change),
-        .. NotFor(ability.Id, "battles", ("quiet", ability.Quiet != 0), ("tends", ability.Tends != 0)),
+        .. NotFor(ability.Id, "battles", ("quiet", ability.Quiet != 0), ("tends", ability.Tends != 0), ("deed", ability.Deed is not null)),
     ];
 
-    /// <summary>Its worth is what it adds to the strength of an army in battle, so on the map there is none.</summary>
     private static IEnumerable<string> CheckOnTheMap(AbilityDef ability) =>
     [
         .. (ability.Quiet != 0, ability.Tends != 0) switch
@@ -51,6 +71,21 @@ internal static class AbilityChecks
             (true, _) => InRange(ability.Id, "quiet", ability.Quiet, 1, FixedMath.Whole - 1),
             _ => InRange(ability.Id, "tends", ability.Tends, 1, 1000),
         },
+        .. NotFor(ability.Id, "a march", ("deed", ability.Deed is not null)),
+        .. NothingForBattles(ability),
+    ];
+
+    private static IEnumerable<string> CheckDeed(AbilityDef ability, GameContent content) =>
+    [
+        .. ability.Deed is null ? (string[])[$"{ability.Id}: needs 'deed', which says what it does."] : [],
+        .. content.Rules.Deeds is null ? (string[])[$"{ability.Id}: is a deed, and the rules have no 'deeds'."] : [],
+        .. NotFor(ability.Id, "deeds", ("quiet", ability.Quiet != 0), ("tends", ability.Tends != 0)),
+        .. NothingForBattles(ability),
+    ];
+
+    /// <summary>Its worth is what it adds to the strength of an army in battle, so on the map there is none.</summary>
+    private static IEnumerable<string> NothingForBattles(AbilityDef ability) =>
+    [
         .. NotFor(
             ability.Id, "the map", ("worth", ability.Worth != 0), ("radius", ability.Radius != 0), ("durationMs", ability.DurationMs != 0), ("change", ability.Change is not null),
             ("worst", ability.Worst is not null), ("sweep", ability.Sweep is not null), ("force", ability.Force is not null), ("spared", ability.Spared != 0),

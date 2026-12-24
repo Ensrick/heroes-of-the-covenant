@@ -20,6 +20,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     /// <summary>Far longer than better trade ever lasts.</summary>
     private const int LongestDeal = 1000;
 
+    /// <summary>No realm is on watch for more turns than this, and no place is damaged for more than the next one says.</summary>
+    internal const int LongestWatch = 50;
+    internal const int LongestRest = 20;
+
     public static void Write(string file, MapFile map, CampaignState state) =>
         ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options), waitsForDisk: true);
 
@@ -251,6 +255,12 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
                 : traveller.Goal is null && state.Sites.Exists(site => site.Id == traveller.Site && site.Position == traveller.Position))))
         {
             yield return "a traveller is where nobody can be, or on the way to a place that does not exist.";
+        }
+
+        if (!state.Players.TrueForAll(player => player.WatchUntil >= 0 && player.WatchUntil <= state.Turn + LongestWatch)
+            || !sites.TrueForAll(site => site.WatchUntil >= 0 && site.WatchUntil <= state.Turn + LongestWatch && site.Rests is >= 0 and <= LongestRest))
+        {
+            yield return "somebody is on watch, or a place is damaged, for an impossible time.";
         }
 
         if (!state.Players.TrueForAll(player => player.TradeDeal is >= 0 and <= LongestDeal))

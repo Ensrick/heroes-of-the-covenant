@@ -106,6 +106,11 @@ public sealed partial class Campaign
             return "refusal.not-a-guard";
         }
 
+        if (site.IsResting)
+        {
+            return Damaged;
+        }
+
         if (RecruitsLeftAt(site) == 0)
         {
             return "refusal.no-recruits";

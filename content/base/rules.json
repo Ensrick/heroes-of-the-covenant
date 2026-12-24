@@ -205,5 +205,17 @@
     "setPrice": 25,
     "setTurns": 12,
     "blessingPrice": 5
+  },
+  "deeds": {
+    "reach": 142,
+    "movement": 300,
+    "odds": [9000, 7500, 5000, 2500],
+    "harm": 5000,
+    "watch": 3,
+    "stolenTurns": 2,
+    "sabotagedTurns": 2,
+    "lairShare": 3333,
+    "strongLair": 3,
+    "easierAt": [3, 5]
   }
 }

@@ -64,6 +64,8 @@ The numbers are in `trade` of `content/base/rules.json`.
 - A place makes what the table says without anybody working there. That lasts until all raw goods come from
   [hamlets](#hamlets). The villages already make less of their own good than before there were any.
 - In random worlds every player finds one village of each kind.
+- A place that a rogue has [damaged](world.md#deeds-of-rogues) makes nothing but food for two turns, neither by itself nor
+  by those who work there.
 
 The numbers are in `content/base/places.json` and `content/base/buildings.json`.
 

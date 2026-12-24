@@ -529,3 +529,7 @@ and maps carry their own format versions.
   rivals use all of it as well.
 - An army with a rogue is seen from half as far on the map, but always from two tiles away.
 - Mages heal the wounded of their army with the mana that they have left when your next turn begins.
+- Rogues steal gold from places of rivals and from lairs, and damage places so that they make nothing but food for two
+  turns, and nobody joins or builds there. A button on the panel of a place within two tiles sends them, and a window
+  says how likely it works. Whoever is caught loses half of their health. Afterwards that realm is on watch for three
+  turns. Your rivals do it as well.

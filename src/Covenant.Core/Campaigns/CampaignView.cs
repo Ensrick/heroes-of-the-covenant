@@ -46,13 +46,13 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public int IncomeOf(int player) => RealmOf(player).Income;
 
     /// <summary>Gold that a place pays every turn, unless the difficulty changes it for its owner. What a settlement makes out of raw goods counts for the hamlet.</summary>
-    public int IncomeOf(Site site) => PlaceOf(site).Income + WorkAt(site).Sum(industry => industry.Workers * industry.Income) + WorkedUp(site, MarketOf(site)).Income;
+    public int IncomeOf(Site site) => MadeBy(site).Income + WorkAt(site).Sum(industry => industry.Workers * industry.Income) + WorkedUp(site, MarketOf(site)).Income;
 
     /// <summary>Goods that the places of a player make every turn, with what the followers who work there make.</summary>
     public Goods YieldsOf(int player) => RealmOf(player).Yields;
 
     /// <summary>Goods that a place makes every turn, unless the difficulty changes it for its owner. What a settlement makes out of raw goods counts for the hamlet.</summary>
-    public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(WorkAt(site).Select(industry => industry.Yields.Each(amount => industry.Workers * amount)))
+    public Goods YieldsOf(Site site) => MadeBy(site).Yields + Goods.Sum(WorkAt(site).Select(industry => industry.Yields.Each(amount => industry.Workers * amount)))
         + WorkedUp(site, MarketOf(site)).Yields;
 
     /// <summary>
@@ -349,7 +349,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         [.. State.Artifacts.Where(artifact => artifact.Bearer is { } bearer && squads.Any(squad => squad.Id == bearer)).Select(artifact => Content.Artifacts[artifact.Id])];
 
     /// <summary>Squads that can still be recruited at a site this turn.</summary>
-    public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits - site.Recruited);
+    public int RecruitsLeftAt(Site site) => site.IsResting ? 0 : Math.Max(0, PlaceOf(site).Recruits - site.Recruited);
 
     /// <summary>Everything that stands at a site, the oldest first.</summary>
     public IEnumerable<BuildingDef> BuildingsAt(Site site) => site.Buildings.Select(building => Content.Buildings[building]);

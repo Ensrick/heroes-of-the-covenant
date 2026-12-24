@@ -65,6 +65,13 @@ have it:
 - `worth` is what it is worth in gold at level 1. The strength of an army counts a part of that, and captains wait until
   an order is worth about as much. `abilities 400 marsh:war-song` measures it.
 
+- `kind` can also be `march` for what works by itself on the map: `quiet` is the share of the usual distance from which
+  others see the army, in basis points, and `tends` the health that each point of mana heals that is left when the next
+  turn begins. Each ability has one of the two, and no `worth`, because that is only for battles.
+- `kind` is `deed` for what a champion does at places of others when the player sends them, and `deed` says what it is,
+  `steal` or `sabotage`. How close they have to be, how likely it works and what comes of it is in `deeds` of
+  `rules.json`, see [Deeds of rogues](../design/world.md#deeds-of-rogues). Without that, a pack cannot have any.
+
 To give an ability of the open set to a unit of your own, copy its whole record, keep the id and add the unit.
 
 ### Who waits in a lair

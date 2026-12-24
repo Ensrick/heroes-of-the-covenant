@@ -143,6 +143,14 @@ public sealed record ForgeKit(string Site, int Squad, Grip? Grip = null) : Campa
 /// <param name="Squad">Its id.</param>
 public sealed record ConsecrateKit(string Site, int Squad) : CampaignCommand;
 
+/// <summary>
+/// Sends a champion to steal from a place of others or to damage it, from an army that stands close enough. The rest of their march
+/// is gone afterwards. See <see cref="CampaignView.DeedAt"/>.
+/// </summary>
+/// <param name="Squad">Id of the champion.</param>
+/// <param name="Ability">Id of the <see cref="AbilityDef"/>, which is a <see cref="AbilityKind.Deed"/>.</param>
+public sealed record DoDeed(int Army, int Squad, string Ability, string Site) : CampaignCommand;
+
 public sealed record EndTurn : CampaignCommand;
 
 public abstract record CampaignEvent;
@@ -292,6 +300,19 @@ public sealed record SetBought(int Player, string? Site, int Squad, Kit Set) : C
 /// <param name="Site">The place where the merchant stayed, or null on the road.</param>
 /// <param name="Turns">For how many turns it lasts.</param>
 public sealed record TradeImproved(int Player, string? Site, int Turns) : CampaignEvent;
+
+/// <summary>
+/// Somebody has tried to steal from a place or to damage it. Only the two sides hear of it, and the victim learns who it was only if
+/// they were caught.
+/// </summary>
+/// <param name="Squad">Id of the champion who did it.</param>
+/// <param name="Unit">Who that is, because the victim does not see everybody.</param>
+/// <param name="Ability">See <see cref="DoDeed.Ability"/>.</param>
+/// <param name="Victim">The owner of the place, or <see cref="Player.Nobody"/> for a lair.</param>
+/// <param name="IsCaught">Whether it went wrong, so that nothing has happened to the place.</param>
+/// <param name="Gold">What the champion brings home.</param>
+/// <param name="Lost">What the owner has lost of it, who may not have had as much.</param>
+public sealed record DeedDone(int Player, int Squad, string Unit, string Ability, string Site, int Victim, bool IsCaught, int Gold, int Lost) : CampaignEvent;
 
 /// <summary>A lair has sent out creatures that roam the world.</summary>
 public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<string> Units) : CampaignEvent;

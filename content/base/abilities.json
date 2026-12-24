@@ -37,6 +37,13 @@
     "quiet": 5000
   },
   {
+    "id": "base:sabotage",
+    "name": "Sabotage",
+    "units": ["base:rogue"],
+    "kind": "deed",
+    "deed": "sabotage"
+  },
+  {
     "id": "base:stand-together",
     "name": "Stand Together",
     "units": ["base:captain", "base:warlord", "base:warrior"],
@@ -46,6 +53,13 @@
     "durationMs": 15000,
     "change": { "speed": -5000, "armour": 40 },
     "worst": "heavy"
+  },
+  {
+    "id": "base:steal",
+    "name": "Steal",
+    "units": ["base:rogue"],
+    "kind": "deed",
+    "deed": "steal"
   },
   {
     "id": "base:tend-the-wounded",

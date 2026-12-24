@@ -358,6 +358,55 @@ much each is worth is told under [Balance](balance.md#skills).
 - If all six skills stay, what they are called, and if there should be more, like one for mana, or for the abilities of a
   class.
 
+### Deeds of rogues
+
+**Decided**: rogues are above all good at hiding, stealing and sabotage.
+
+**Provisional**: everything else here. The numbers are in `deeds` of `content/base/rules.json`.
+
+- A rogue steals from a town, a village or a temple of a rival, or damages it. From a lair they can only steal. They have
+  to stand within two tiles of the place, alone or with their army. Nobody does that at hamlets, at places that belong
+  to nobody, or at their own.
+- It takes six tiles of their march, and then all that is left of it. They also need more than half of their health. So
+  somebody alone can walk eleven tiles over open ground, do it, and then stands two tiles from the place until their next
+  turn, where its owner sees them. That is the danger in it.
+- It works in 9 of 10 cases, 3 of 4, half of them, or 1 of 4. They begin with the best odds, and each of these makes it a
+  step harder:
+  - The place is a town, or a lair of the third tier or above.
+  - Somebody who is hard to notice guards it: rangers, ghosts, or another rogue.
+  - Somebody is with them in their army whom others notice.
+- It gets a step easier at level 3, and one more at level 5. It never gets better than the best odds or worse than the
+  worst. How many guard the place makes no difference.
+- Whoever steals from a rival takes what the place itself makes in two turns, with goods at one gold each: 130 gold from
+  the town where somebody began, 60 from any other, 50 from a village and 40 from a temple. The owner loses as much of
+  that as they have. The thief gets all of it, even if the owner has less.
+- From a lair they take a third of the gold in it, once until creatures move in again. Nobody can tell from outside how
+  much that is. The rest stays for whoever fights for it.
+- A place that they damage makes nothing but food for the next two turns of its owner, whoever works there. Nobody joins
+  there and nothing is built. What its workers would make out of the goods of hamlets is lost, too. Whoever takes the
+  place begins anew.
+- Whoever is caught loses half of their full health, and nothing happens to the place. Nobody ever dies of it, and nobody
+  learns anything from a deed.
+- Afterwards everybody in that realm is on watch for three turns, whether it worked or not: until then nobody can do
+  anything of the kind anywhere in it, no rival at all. Everybody sees that. In a lair they are only on watch if somebody
+  was caught there.
+- The owner hears of it when their next turn begins, but learns who it was only if they caught somebody.
+- The dice belong to the turn, the place and the rogue, so nobody gets others by loading a game.
+- When a rogue is close enough, the panel of the place has a button that sends them. A window tells how likely it is and
+  why, and what they can do there. A line in the list at the left says so too, while it works in at least half of the
+  cases.
+- A lord can do it if you want that. The computer never sends its own.
+- What can be stolen where hangs on a single function, `StealableAt`. Once every town has gold and goods of its own, only
+  that has to change.
+
+**Open**
+
+- What the abilities and the deeds are called, and what they look like on the map.
+- If somebody who is caught could be held captive, or die.
+- If a thief should get no more than what the owner has.
+- If riders can do any of this, once a rogue can ride.
+- If the owner should have other ways to protect a place, like a building that makes it harder.
+
 ## Towns, temples, villages and gold
 
 **Decided**
@@ -587,6 +636,10 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - Its champions choose a [skill](#heroes) as soon as they can. It draws lots, and a skill has as many of them as its next
   rank is worth to the army of that champion in gold, more or less: Archery more the more squads there can shoot, Scouting
   more in the first twenty turns, and nothing at all what another champion in that army knows as well already.
+- Its rogues [steal and damage](#deeds-of-rogues) what is within their reach when it works in at least 3 of 4 cases.
+  Somebody alone does it at once, unless an enemy could attack them there, and an army only when it does not march any
+  more. It steals, unless an army of its own could take the place within two turns. Then it damages it, so that nobody
+  joins the guards. It never sends its lord, and never robs a place that nobody guards, because it takes that instead.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.

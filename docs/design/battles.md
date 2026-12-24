@@ -598,7 +598,9 @@ it against magic. Nothing gives it against the four forces of one kind yet, and 
   stealing and sabotage. Mages have magical abilities that can help troops, but help mainly with spells.
 
 **Provisional**: which abilities there are, what they are called, and all numbers. They are in
-`content/base/abilities.json`.
+`content/base/abilities.json`. This page tells about those for battle. On the map, rogues lead an army
+[quietly](world.md#what-you-know) and [steal and damage](world.md#deeds-of-rogues) at places of others, and mages
+[tend the wounded](world.md) with the mana that they have left.
 
 - A captain and a warlord are warriors.
 - What a champion does when told to is there once in every battle. It has a square button in the row of actions above the

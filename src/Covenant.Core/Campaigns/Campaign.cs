@@ -112,6 +112,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 GiveSet order => Give(order),
                 ForgeKit order => Forge(order),
                 ConsecrateKit order => Consecrate(order),
+                DoDeed order => Do(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -392,6 +393,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         site.Owner = owner;
         site.Recruited = 0;
         site.HasBuilt = false;
+        ForgetDeeds(site);
         site.Settled = 0;
         site.KeepsEveryone = false;
         site.Work.Clear();
@@ -402,6 +404,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer)
         {
             return "refusal.not-your-place";
+        }
+
+        if (site.IsResting)
+        {
+            return Damaged;
         }
 
         if (AttitudeAt(site, site.Owner) == Attitude.Hostile)
@@ -471,6 +478,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.not-your-place";
         }
 
+        if (site.IsResting)
+        {
+            return Damaged;
+        }
+
         if (OffersAt(site).FirstOrDefault(offer => offer.Id == order.Building) is not { } building)
         {
             return "refusal.nothing-to-build";
@@ -500,6 +512,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer || site.Owner == Player.Nobody)
         {
             return "refusal.not-your-place";
+        }
+
+        if (site.IsResting)
+        {
+            return Damaged;
         }
 
         if (GrowthOf(site) is not { } growth)
@@ -944,12 +961,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (Site site in State.Sites.Where(site => site.Owner == active))
         {
             site.Recruited = 0;
-            site.HasBuilt = false;
+            site.IsResting = site.HasBuilt = site.Rests > 0;
         }
 
         Player player = State.Players[active];
         Hunger hunger = HungerOf(active);
         int gold = player.Gold + NetIncomeOf(active);
+        Repair(active);
         player.Gold = Math.Max(0, gold);
         player.TradeDeal = Math.Max(0, player.TradeDeal - 1);
         if (hunger.Missing > 0)

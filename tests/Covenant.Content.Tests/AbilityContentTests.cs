@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Covenant.Core.Definitions;
 
 namespace Covenant.Content.Tests;
@@ -41,11 +42,44 @@ public sealed class AbilityContentTests : IDisposable
         "mod:cry: quiet is 10000, outside", "mod:cry: 'worth' is not for the map.", "mod:cry: 'spared' is not for the map.")]
     [InlineData($$"""{ {{Units}}, "kind": "march", "quiet": 5000, "tends": 25 }""", "mod:cry: has 'quiet' and 'tends', and one ability is one thing.")]
     [InlineData($$"""{ {{Units}}, "kind": "march", "tends": 2000 }""", "mod:cry: tends is 2000, outside")]
+    [InlineData($$"""{ {{Units}}, "kind": "march", "quiet": 5000, "deed": "steal" }""", "mod:cry: 'deed' is not for a march.")]
+    [InlineData($$"""{ {{Units}}, "kind": "battle", "worth": 10, "radius": 1000, "spared": 100, "deed": "steal" }""", "mod:cry: 'deed' is not for battles.")]
+    [InlineData($$"""{ {{Units}}, "kind": "deed" }""", "mod:cry: needs 'deed', which says what it does.")]
+    [InlineData($$"""{ {{Units}}, "kind": "deed", "deed": "steal", "quiet": 5000, "worth": 10 }""", "mod:cry: 'quiet' is not for deeds.", "mod:cry: 'worth' is not for the map.")]
+    [InlineData($$"""{ {{Units}}, "kind": "deed", "deed": "murder" }""", "abilities.json")]
     [InlineData($$"""{ {{Units}}, "kind": "song", "worth": 10 }""", "abilities.json")]
     public void An_ability_that_makes_no_sense_is_refused(string ability, params string[] expected)
     {
         ContentException error = Assert.Throws<ContentException>(() => LoadWith(Named("cry", ability)));
         Assert.All(expected, problem => Assert.Contains(problem, error.Message, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("reach", "10", "deeds.reach is 10, outside")]
+    [InlineData("movement", "-1", "deeds.movement is -1, outside")]
+    [InlineData("odds", "[]", "deeds.odds needs 1 to 8 numbers that fall.")]
+    [InlineData("odds", "[5000, 5000]", "deeds.odds needs 1 to 8 numbers that fall.")]
+    [InlineData("odds", "[11000, 0]", "deeds.odds is 11000, outside", "deeds.odds is 0, outside")]
+    [InlineData("harm", "10000", "deeds.harm is 10000, outside")]
+    [InlineData("watch", "51", "deeds.watch is 51, outside")]
+    [InlineData("stolenTurns", "0", "deeds.stolenTurns is 0, outside")]
+    [InlineData("sabotagedTurns", "21", "deeds.sabotagedTurns is 21, outside")]
+    [InlineData("lairShare", "10001", "deeds.lairShare is 10001, outside")]
+    [InlineData("strongLair", "0", "deeds.strongLair is 0, outside")]
+    [InlineData("easierAt", "[5, 3]", "deeds.easierAt needs levels that rise.")]
+    [InlineData("easierAt", "[1]", "deeds.easierAt is 1, outside")]
+    public void Rules_for_deeds_that_make_no_sense_are_refused(string number, string value, params string[] expected)
+    {
+        ContentException error = Assert.Throws<ContentException>(() => LoadWithRules(rules => rules["deeds"]![number] = JsonNode.Parse(value)));
+        Assert.All(expected, problem => Assert.Contains($"rules: {problem}", error.Message, StringComparison.Ordinal));
+    }
+
+    /// <summary>A pack can take all deeds out of the game, but then nobody can have an ability for one.</summary>
+    [Fact]
+    public void Without_rules_for_deeds_there_is_no_ability_for_any()
+    {
+        ContentException error = Assert.Throws<ContentException>(() => LoadWithRules(rules => rules.Remove("deeds")));
+        Assert.Contains("base:steal: is a deed, and the rules have no 'deeds'.", error.Message, StringComparison.Ordinal);
     }
 
     /// <summary>More would be hard to choose from, and there is no room for them on the screen.</summary>
@@ -74,6 +108,14 @@ public sealed class AbilityContentTests : IDisposable
     }
 
     private static string Named(string name, string ability) => $$"""{ "id": "mod:{{name}}", "name": "{{name}}", {{ability.TrimStart()[1..]}}""";
+
+    private GameContent LoadWithRules(Action<JsonObject> change)
+    {
+        JsonObject rules = JsonNode.Parse(File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json")))!.AsObject();
+        change(rules);
+        File.WriteAllText(Path.Combine(_folder, "rules.json"), rules.ToJsonString());
+        return LoadWith();
+    }
 
     private GameContent LoadWith(params string[] abilities)
     {

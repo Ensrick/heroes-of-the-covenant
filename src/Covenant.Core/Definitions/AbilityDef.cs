@@ -11,6 +11,19 @@ public enum AbilityKind
 
     /// <summary>By itself, for the army with which its champion marches.</summary>
     March,
+
+    /// <summary>On the map, when its champion is told to do it at a place of others.</summary>
+    Deed,
+}
+
+/// <summary>What a champion does secretly at a place of others, see <see cref="DeedRules"/>.</summary>
+public enum DeedKind
+{
+    /// <summary>Takes gold: from a rival what the place makes in some turns, and from a lair a share of what is there.</summary>
+    Steal,
+
+    /// <summary>Damages a place of a rival, so that for some turns it makes nothing but food, and nobody joins or builds there.</summary>
+    Sabotage,
 }
 
 /// <summary>How somebody hides in the middle of a battle.</summary>
@@ -42,6 +55,7 @@ public sealed record HideDef(int Clear, int UnhurtMs, int StrikesHardMs);
 /// So much health the army gets back for each point of mana that the champion has left when the next turn of their side begins, at
 /// level 1. It grows with the level like spells that heal.
 /// </param>
+/// <param name="Deed">What the champion does at places of others, or null. How that goes says <see cref="GameRules.Deeds"/>.</param>
 public sealed record AbilityDef(
     string Id, string Name, IReadOnlyList<string> Units, AbilityKind Kind, int Worth = 0, int Radius = 0, int DurationMs = 0, SquadChange? Change = null,
-    Stagger? Worst = null, SweepDef? Sweep = null, int? Force = null, int Spared = 0, int WhileFightingMs = 0, HideDef? Hide = null, int Quiet = 0, int Tends = 0);
+    Stagger? Worst = null, SweepDef? Sweep = null, int? Force = null, int Spared = 0, int WhileFightingMs = 0, HideDef? Hide = null, int Quiet = 0, int Tends = 0, DeedKind? Deed = null);

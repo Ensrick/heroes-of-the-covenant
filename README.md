@@ -30,11 +30,11 @@ camps](docs/pictures/world.webp)
 | Computer opponent | Basic: explores, expands, recruits, builds, attacks what it expects to beat, and keeps away from what it does not. Three levels of difficulty change only its income |
 | Random maps | Work for any factions and any number of players, with a fairness check |
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own: each has its own spells, creatures, customs and looks ([picture](docs/pictures/factions.webp)) |
-| Open set of content | 39 units, 48 spells, 40 buildings in 9 districts, 6 artifacts, 6 skills, 5 abilities, 1 hand-made map, all with working names |
+| Open set of content | 39 units, 48 spells, 40 buildings in 9 districts, 6 artifacts, 6 skills, 9 abilities, 1 hand-made map, all with working names |
 | Magic | Mages cast the spells of their faith, 6 for each of the 36, which stand in until the designer decides |
 | Equipment | Factions fight with shields or with both hands, each race has weapons of its own, and better ones for whole squads come from smiths, out of lairs and from merchants. Temples consecrate them |
 | Artifacts | Works. They lie in the most dangerous lairs or are sold by merchants, and champions carry them |
-| Abilities | Warriors, rogues and mages each have their own for battles. All of them stand in until the designer decides |
+| Abilities | Warriors, rogues and mages each have their own for battles. On the map, rogues steal, damage places and lead armies quietly, and mages heal. All of them stand in until the designer decides |
 | Skills | Champions learn one of six with every level, and each has a specialization. All of it stands in until the designer decides |
 | Mods | Packs of JSON files add units, factions, spells and maps, or replace them ([how](docs/procedures/make-a-pack.md)) |
 | Map editor | Paint land, place towns, temples, villages, lairs and starts, plan events, and play at once ([how](docs/procedures/make-a-map.md)) |
