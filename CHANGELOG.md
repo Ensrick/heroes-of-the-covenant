@@ -295,8 +295,8 @@ and maps carry their own format versions.
   Computer players let their strongest squads stand first, and know that those who wait count for less.
 - A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
   if Humans did.
-- With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above
-  the edge.
+- With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above the
+  edge.
 
 ### Added
 
