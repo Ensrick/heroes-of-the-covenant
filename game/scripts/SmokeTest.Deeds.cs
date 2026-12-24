@@ -13,7 +13,7 @@ internal sealed partial class SmokeTest
 
     /// <summary>
     /// Somebody alone at a village of a rival steals there, comes back to damage it, and is caught the third time. Then the same at a
-    /// town where everything is against them, and at a lair. At the end a town of the player is damaged.
+    /// town where everything is against them, and at a lair. At the end a town of the player is damaged, and a rival sends thieves.
     /// </summary>
     /// <param name="pictures">What the names of the pictures begin with.</param>
     private async Task DoDeeds(string pictures)
@@ -46,6 +46,7 @@ internal sealed partial class SmokeTest
         await RestMouseOn(ButtonNamed("Sabotage"));
         CheckAllOfItIsSeen("Sabotage");
         await Photograph($"{pictures}deeds-window");
+        await PutTheMouseAway();
         await Choose("Not now");
         Check(!main.Dialog.Visible && state.Hash() == before, "whoever only looks has done nothing");
 
@@ -62,6 +63,7 @@ internal sealed partial class SmokeTest
 
         // As if everybody had forgotten it.
         Arrange(session, () => ComeAgain(village, isCaught: false));
+        await ClickOn(village.Position);
         await Choose(Send);
         await Choose("Sabotage");
         Check(village.Rests == rules.SabotagedTurns && main.Message == $"{village.Name} makes nothing but food for {rules.SabotagedTurns} turns.", $"the village is damaged, and the top line says so, not \"{main.Message}\"");
@@ -70,6 +72,7 @@ internal sealed partial class SmokeTest
 
         Arrange(session, () => ComeAgain(village, isCaught: true));
         (int health, ours) = (army.Squads[0].FigureHealth[0], us.Gold);
+        await ClickOn(village.Position);
         await Choose(Send);
         await Choose($"Steal {gold} gold");
         Check(army.Squads[0].FigureHealth[0] == health - (health / 2) && us.Gold == ours && main.Message == $"Your Rogue was caught at {village.Name} and has lost half of their health.", $"whoever is caught brings nothing home, and the top line says so, not \"{main.Message}\"");
@@ -77,6 +80,7 @@ internal sealed partial class SmokeTest
         await GoWhereItIsHard(session, army, pictures);
         await StealFromALair(session, army, pictures);
         await LiveInADamagedTown(session, pictures);
+        await HearOfThieves(session, pictures);
 
         void ComeAgain(Site site, bool isCaught)
         {
@@ -85,17 +89,7 @@ internal sealed partial class SmokeTest
             (them.WatchUntil, site.Rests) = (0, 0);
         }
 
-        // The dice belong to the champion, so it takes only a few to find one who has luck, or has none.
-        Squad Thief(Site site, bool isCaught)
-        {
-            Squad thief;
-            do
-            {
-                thief = NewSquad("base:rogue");
-            }
-            while (Rng.ForPurpose(state.Seed, $"deed-{site.Id}-{thief.Id}", state.Turn).Chance(rules.Odds[0]) == isCaught);
-            return thief;
-        }
+        Squad Thief(Site site, bool isCaught) => FindAThief(session, site, isCaught, state.Turn);
 
         Squad NewSquad(string unit) => Squad.Fresh(session.Content, state.TakeId(), unit, level: 1);
 
@@ -155,6 +149,66 @@ internal sealed partial class SmokeTest
         Check(Find<Label>(main.TownScreen).Any(label => label.IsVisibleInTree() && label.Text.StartsWith(DeedText.Damaged, StringComparison.Ordinal)), "the town itself says why nothing is built");
         await Photograph($"{pictures}damaged-town");
         await Press(Key.Escape);
+    }
+
+    /// <summary>The list says what a rival has done, and who it was only if somebody was caught.</summary>
+    private async Task HearOfThieves(GameSession session, string pictures)
+    {
+        CampaignState state = session.Truth.State;
+        Site village = state.Sites.Single(site => site.Id == "north-village");
+        Army? thieves = null;
+        Arrange(session, () =>
+        {
+            village.Owner = session.HumanPlayer;
+            village.Guards.Clear();
+            village.Guards.Add(Squad.Fresh(session.Content, state.TakeId(), "base:light-infantry", level: 1));
+        });
+        int gold = session.Truth.StealableAt(village);
+        await HearOf(isCaught: false, $"Somebody has stolen {gold} gold at {village.Name}.", "robbed");
+        await HearOf(isCaught: true, $"A Rogue of Chaos was caught at {village.Name}.", "thief-caught");
+
+        async Task HearOf(bool isCaught, string news, string picture)
+        {
+            Arrange(session, () =>
+            {
+                state.Players[session.HumanPlayer].WatchUntil = 0;
+                state.Armies.RemoveAll(army => army == thieves);
+
+                // The rival may play in this turn or in the next one, depending on who began.
+                Squad thief = FindAThief(session, village, isCaught, state.Turn, state.Turn + 1);
+                thieves = new Army { Id = state.TakeId(), Owner = 1 - session.HumanPlayer, Position = FindTwoTilesFrom(session.Truth, village.Position), Squads = [thief] };
+                state.Armies.Add(thieves);
+            });
+            await RestAndEndTurn(session);
+            Check(main.TurnList.Rows.Any(row => row.Text == news && row.Detail == $"Everybody is on watch for {session.Content.Rules.Deeds!.Watch} turns."), $"the list says \"{news}\", not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
+            await LookAt(village);
+
+            // Beside large text the list is folded away.
+            string? folded = Find<Button>(main.TurnList).FirstOrDefault(button => button.IsVisibleInTree() && button.Text.StartsWith("To do: ", StringComparison.Ordinal))?.Text;
+            if (folded is not null)
+            {
+                await Choose(folded);
+            }
+
+            await Photograph($"{pictures}{picture}");
+            if (folded is not null)
+            {
+                await Choose(folded);
+            }
+        }
+    }
+
+    /// <summary>The dice belong to the champion, so it takes only a few to find one who has luck in all these turns, or in none.</summary>
+    private static Squad FindAThief(GameSession session, Site site, bool isCaught, params int[] turns)
+    {
+        CampaignState state = session.Truth.State;
+        Squad thief;
+        do
+        {
+            thief = Squad.Fresh(session.Content, state.TakeId(), "base:rogue", level: 1);
+        }
+        while (Array.Exists(turns, turn => Rng.ForPurpose(state.Seed, $"deed-{site.Id}-{thief.Id}", turn).Chance(session.Content.Rules.Deeds!.Odds[0]) == isCaught));
+        return thief;
     }
 
     private void CheckTheWindow(Site site, string words, params string[] choices)
