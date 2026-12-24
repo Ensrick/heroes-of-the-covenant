@@ -115,6 +115,12 @@ public class SlotTests
         Assert.Equal(strengths.OrderDescending(), strengths);
         Assert.Single(army.Squads[^1].FigureHealth);
 
+        // A single wounded squad goes to the end at once, and nobody else has to move.
+        army.Squads[0].FigureHealth.RemoveRange(1, army.Squads[0].FigureHealth.Count - 1);
+        Assert.True(campaign.Execute(Assert.IsType<ArrangeArmy>(CampaignAi.Decide(campaign.ViewOf(0)))).IsDone);
+        Assert.IsNotType<ArrangeArmy>(CampaignAi.Decide(campaign.ViewOf(0)));
+        Assert.Equal(2, army.Squads.TakeLast(2).Count(squad => squad.FigureHealth.Count == 1));
+
         // Where everybody fights at once in any case, nobody has to move.
         army.Squads.RemoveRange(4, army.Squads.Count - 4);
         army.Squads.Reverse();
