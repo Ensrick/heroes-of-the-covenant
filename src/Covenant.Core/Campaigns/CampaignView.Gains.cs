@@ -27,14 +27,14 @@ public partial class CampaignView
 
     /// <summary>
     /// Whom a building lets join, in the version of the leading race. The first one of a guild also brings its hero, who comes
-    /// last. See <see cref="IsForVillages"/> for where they join.
+    /// last, and a main building that stands goes on to say so. See <see cref="IsForVillages"/> for where they join.
     /// </summary>
     public IReadOnlyList<UnitDef> UnlockedBy(Site town, BuildingDef building)
     {
         bool isForVillages = IsForVillages(town);
         string race = (isForVillages ? State.Players[town.Owner].Faction : PeopleOf(town)).LeadingRace;
         IReadOnlyCollection<string> standing = isForVillages ? BuildingsOf(town.Owner) : town.Buildings;
-        bool isFirst = Content.BeginsDistrict(building, standing);
+        bool isFirst = Content.BeginsDistrict(building, standing) || (Content.IsMain(building) && town.Buildings.Contains(building.Id));
         return [.. TroopsOf(town).Where(unit => (unit.Building == building.Id || (isFirst && unit.District == building.District)) && (unit.Race is null || unit.Race == race))
             .OrderBy(unit => unit.District is not null)];
     }

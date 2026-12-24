@@ -132,6 +132,7 @@ public class CapturedTownTests
 
         // The first building of a guild brings its hero as well, and one that needs another is never the first.
         Assert.Equal(["base:mage"], Unlocked(campaign, town, "base:mages-tower"));
+        Assert.Equal(["base:warrior"], Unlocked(campaign, town, GuildContent.Hall));
         Assert.Equal(["base:elf-archer"], Unlocked(campaign, town, "base:range"));
         Assert.Equal(["base:elf-armoured-archer"], Unlocked(campaign, town, "base:archers-armoury"));
     }
