@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+using Covenant.Content;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
@@ -24,8 +26,8 @@ internal sealed partial class SmokeTest
         Site far = lairs.First(site => campaign.Map.Grid.Distance(near.Position, site.Position) > 2 * session.Content.Rules.Sight.Homeland);
 
         // The army has been at the other lair before, and now it stands close to this one.
-        Arrange(session, () => (campaign.State.Turn, army.Position) = (days, TileBeside(far)));
-        Arrange(session, () => army.Position = TileBeside(near));
+        Arrange(session, () => (campaign.State.Turn, army.Position) = (days, TileBeside(campaign, far)));
+        Arrange(session, () => army.Position = TileBeside(campaign, near));
         await ClickOn(near.Position);
         Check(main.PlacePanel.Words.Contains("Its guards grow stronger with time.", StringComparison.Ordinal), $"the panel of a lair says that its creatures grow stronger, not \"{main.PlacePanel.Words}\"");
         Check(main.PlacePanel.Guards.Contains($"Every {days} turns each squad here gains a level, and another one joins them.", StringComparison.Ordinal), $"and the explanation says how fast, not \"{main.PlacePanel.Guards}\"");
@@ -73,8 +75,49 @@ internal sealed partial class SmokeTest
         Settings.InterfaceScale = 1;
         window.EmitSignal(Viewport.SignalName.SizeChanged);
         await NextFrames();
-
-        GridPoint TileBeside(Site site) => campaign.Map.Grid.TilesWithin(site.Position, 5 * Torus.StraightStep)
-            .First(tile => campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.Map.Grid.Distance(tile, site.Position) > 3 * Torus.StraightStep);
     }
+
+    /// <summary>
+    /// In some lairs of a pack there is only room for one squad. The explanation of such a lair does not say that others join them, and
+    /// nobody does. Whoever makes a map reads it before they put the lair there. The open set has none, so here all lairs are like that in which others would join.
+    /// </summary>
+    private async Task SeeALairWithRoomForOne()
+    {
+        GameContent usual = GameSession.LoadContent();
+        GameSession session = NewGame("Order", usual with
+        {
+            Places = usual.Places.Values.Select(place => place is { Kind: PlaceKind.Lair, Tier: > 1 } ? place with { Most = 1, Guards = [place.Guards[0]], OtherGuards = null } : place)
+                .ToFrozenDictionary(place => place.Id),
+        });
+        main.StartSession(session);
+        Campaign campaign = session.Truth;
+        int days = session.Content.Rules.Wild.TurnsPerLevel;
+        Site lair = campaign.State.Sites.Where(site => campaign.PlaceOf(site).Most == 1 && site.Guards.Count > 0).MinBy(site => campaign.Map.Grid.Distance(session.HumanStart, site.Position))!;
+        Arrange(session, () =>
+        {
+            lair.Guards.RemoveRange(1, lair.Guards.Count - 1);
+            (campaign.State.Turn, session.HumanArmies.Single().Position) = (days, TileBeside(campaign, lair));
+        });
+        int level = lair.Guards[0].Level;
+        await ClickOn(lair.Position);
+        Check(main.PlacePanel.Guards.Contains($"Every {days} turns each squad here gains a level.", StringComparison.Ordinal) && !main.PlacePanel.Guards.Contains("join", StringComparison.Ordinal),
+            $"the explanation of a lair with room for one says that they grow and not that others join them, not \"{main.PlacePanel.Guards}\"");
+        await RestMouseOn(Find<HBoxContainer>(main.PlacePanel).OfType<SignLabel>().Single(sign => sign.TooltipText == main.PlacePanel.Guards));
+        await Photograph("lair-for-one");
+        await MoveMouse(main.GetViewport().GetVisibleRect().GetCenter(), by: Vector2.One, held: 0);
+        await EndTurn();
+        await ClickOn(lair.Position);
+        Check(main.PlacePanel.Cards.Count() == 1 && lair.Guards.Single().Level == level + 1 && main.PlacePanel.Guards.Contains($"Strength {campaign.StrengthOf(lair.Guards)}.", StringComparison.Ordinal),
+            $"after turn {days} they are stronger, and still alone, not \"{main.PlacePanel.Guards}\"");
+
+        const string Alone = "Room for 1 squad of creatures, so nobody joins them and no bands set out";
+        PlaceDef kind = campaign.PlaceOf(lair);
+        Check(EffectText.Describe(session.Content, kind).Split('\n').Contains(Alone), $"the editor says that they are alone, not \"{EffectText.Describe(session.Content, kind)}\"");
+        Check(EffectText.Describe(session.Content, kind with { Most = 3 }).Contains("\nRoom for 3 squads of creatures at most", StringComparison.Ordinal)
+            && !EffectText.Describe(usual, usual.Places[kind.Id]).Contains("Room for", StringComparison.Ordinal), "and of others how many have room, if there is a limit");
+    }
+
+    /// <summary>Somewhere from where an army sees the place, but not right next to it.</summary>
+    private static GridPoint TileBeside(Campaign campaign, Site site) => campaign.Map.Grid.TilesWithin(site.Position, 5 * Torus.StraightStep)
+        .First(tile => campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.Map.Grid.Distance(tile, site.Position) > 3 * Torus.StraightStep);
 }

@@ -174,6 +174,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ConsecrateAnArmy(string.Empty);
         await BuyASet(string.Empty);
         await SeeALairGrow();
+        await SeeALairWithRoomForOne();
     }
 
     private async Task PlayToTheEnd()
@@ -2922,9 +2923,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     }
 
     /// <summary>A fair game on the first map.</summary>
-    private static GameSession NewGame(string leader)
+    /// <param name="changed">Something other than the packs that are there.</param>
+    private static GameSession NewGame(string leader, GameContent? changed = null)
     {
-        GameContent content = GameSession.LoadContent();
+        GameContent content = changed ?? GameSession.LoadContent();
         MapFile map = GameSession.LoadMaps(content)[0];
         int start = map.Starts.ToList().FindIndex(start => start.Faction.Name == leader);
         return GameSession.OnMap(content, map, start, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
