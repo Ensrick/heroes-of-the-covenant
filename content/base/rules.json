@@ -215,6 +215,7 @@
     "stolenTurns": 2,
     "sabotagedTurns": 2,
     "lairShare": 3333,
+    "lairMost": 100,
     "strongLair": 3,
     "easierAt": [3, 5]
   }

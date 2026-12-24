@@ -380,8 +380,9 @@ much each is worth is told under [Balance](balance.md#skills).
 - Whoever steals from a rival takes what the place itself makes in two turns, with goods at one gold each: 130 gold from
   the town where somebody began, 60 from any other, 50 from a village and 40 from a temple. The owner loses as much of
   that as they have. The thief gets all of it, even if the owner has less.
-- From a lair they take a third of the gold in it, once until creatures move in again. Nobody can tell from outside how
-  much that is. The rest stays for whoever fights for it.
+- From a lair they take a third of the gold in it, but never more than 100 gold, and only once until creatures move in
+  again. Nobody can tell from outside how much that is. The rest stays for whoever fights for it. In a strong lair there
+  can be 2,000 gold, and whoever takes a third of that [needs no army](balance.md#abilities-on-the-map).
 - A place that they damage makes nothing but food for the next two turns of its owner, whoever works there. Nobody joins
   there and nothing is built. What its workers would make out of the goods of hamlets is lost, too. Whoever takes the
   place begins anew.

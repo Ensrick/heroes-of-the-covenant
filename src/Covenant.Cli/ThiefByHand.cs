@@ -59,6 +59,6 @@ internal sealed class ThiefByHand(Campaign campaign, Squad champion)
             .Select(way => ((Site, GridPoint)?)(way.Site, way.Tile)).FirstOrDefault();
 
         // Nobody sees from outside how much gold is in a lair, but everybody knows what there is in others like it.
-        double GoldOf(DeedOffer offer) => offer.Gold ?? (view.PlaceOf(offer.Site).UsualLoot * rules.LairShare / 10_000d);
+        int GoldOf(DeedOffer offer) => offer.Gold ?? rules.FromLairWith(view.PlaceOf(offer.Site).UsualLoot);
     }
 }

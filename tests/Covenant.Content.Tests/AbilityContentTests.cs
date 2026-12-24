@@ -65,6 +65,7 @@ public sealed class AbilityContentTests : IDisposable
     [InlineData("stolenTurns", "0", "deeds.stolenTurns is 0, outside")]
     [InlineData("sabotagedTurns", "21", "deeds.sabotagedTurns is 21, outside")]
     [InlineData("lairShare", "10001", "deeds.lairShare is 10001, outside")]
+    [InlineData("lairMost", "-1", "deeds.lairMost is -1, outside")]
     [InlineData("strongLair", "0", "deeds.strongLair is 0, outside")]
     [InlineData("easierAt", "[5, 3]", "deeds.easierAt needs levels that rise.")]
     [InlineData("easierAt", "[1]", "deeds.easierAt is 1, outside")]

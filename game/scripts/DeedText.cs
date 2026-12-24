@@ -45,13 +45,13 @@ internal static class DeedText
     public static string Name(DeedOffer offer, DeedRules rules) =>
         offer.Ability.Deed == DeedKind.Sabotage ? $"{offer.Ability.Name}\nfor {Turns(rules.SabotagedTurns)} nothing but food"
         : offer.Gold is { } gold ? $"{offer.Ability.Name} {EffectText.Gold(gold)} gold\nwhat it makes in {Turns(rules.StolenTurns)}"
-        : $"{offer.Ability.Name} {AbilityText.Part(rules.LairShare)} of the gold\nonce, until others live there";
+        : $"{offer.Ability.Name} {AbilityText.Part(rules.LairShare)} of the gold\n{EffectText.Gold(rules.LairMost)} at most, and only once";
 
     /// <summary>The same in whole sentences, for the mouse.</summary>
     public static string Explain(DeedOffer offer, DeedRules rules) =>
         offer.Ability.Deed == DeedKind.Sabotage ? $"For {Turns(rules.SabotagedTurns)} {offer.Site.Name} makes nothing but food, nobody joins there and nothing is built."
         : offer.Gold is not null ? $"That is what the place itself makes in {Turns(rules.StolenTurns)}, with goods at one gold each. Its owner loses it, as far as they have it."
-        : "Nobody can see from outside how much that is. The rest stays there for whoever fights for it.";
+        : "Nobody can see from outside how much that is. The rest stays there for whoever fights for it. It does not work again until others live there.";
 
     /// <summary>What the player hears at once of what a champion of theirs has done.</summary>
     public static string Report(DeedDone done, DeedKind deed, string champion, string place, DeedRules rules) =>
@@ -123,7 +123,7 @@ internal static class DeedText
 
     /// <summary>What an ability of this kind does, in whole sentences.</summary>
     public static string Describe(DeedKind deed, DeedRules rules) =>
-        (deed == DeedKind.Steal ? $"Takes what a place of a rival makes in {Turns(rules.StolenTurns)}, in gold, or {AbilityText.Part(rules.LairShare)} of the gold in a lair."
+        (deed == DeedKind.Steal ? $"Takes what a place of a rival makes in {Turns(rules.StolenTurns)}, in gold, or {AbilityText.Part(rules.LairShare)} of the gold in a lair, {EffectText.Gold(rules.LairMost)} at most."
             : $"For {Turns(rules.SabotagedTurns)} a place of a rival makes nothing but food, and nobody joins or builds there.")
         + $" Within {EffectText.Distance(rules.Reach)} of it, with {EffectText.Distance(rules.Movement)} of the march left.";
 

@@ -1,3 +1,5 @@
+using Covenant.Core.Numerics;
+
 namespace Covenant.Core.Definitions;
 
 /// <summary>What champions with a <see cref="DeedKind"/> can do at places of others, how likely it works, and what comes of it.</summary>
@@ -11,7 +13,12 @@ namespace Covenant.Core.Definitions;
 /// <param name="StolenTurns">What is stolen from a rival is what the place itself makes in so many turns.</param>
 /// <param name="SabotagedTurns">For so many turns of its owner a place makes nothing but food.</param>
 /// <param name="LairShare">The share of the gold in a lair that can be stolen, in basis points. The rest stays for whoever fights for it.</param>
+/// <param name="LairMost">They never carry away more gold than this from a lair, however much is there.</param>
 /// <param name="StrongLair">Lairs of this tier and above are a step harder, like towns.</param>
 /// <param name="EasierAt">At each of these levels of the champion it gets a step easier, the lowest first.</param>
 public sealed record DeedRules(
-    int Reach, int Movement, IReadOnlyList<int> Odds, int Harm, int Watch, int StolenTurns, int SabotagedTurns, int LairShare, int StrongLair, IReadOnlyList<int> EasierAt);
+    int Reach, int Movement, IReadOnlyList<int> Odds, int Harm, int Watch, int StolenTurns, int SabotagedTurns, int LairShare, int LairMost, int StrongLair, IReadOnlyList<int> EasierAt)
+{
+    /// <summary>What can be stolen from a lair with so much gold.</summary>
+    public int FromLairWith(int gold) => Math.Min(LairMost, FixedMath.ApplyBasisPoints(gold, LairShare));
+}

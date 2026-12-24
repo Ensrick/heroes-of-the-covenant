@@ -28,6 +28,7 @@ internal static class AbilityChecks
         .. InRange("rules", "deeds.stolenTurns", deeds.StolenTurns, 1, 20),
         .. InRange("rules", "deeds.sabotagedTurns", deeds.SabotagedTurns, 1, SaveFile.LongestRest),
         .. InRange("rules", "deeds.lairShare", deeds.LairShare, 0, FixedMath.Whole),
+        .. InRange("rules", "deeds.lairMost", deeds.LairMost, 0, 100_000),
         .. InRange("rules", "deeds.strongLair", deeds.StrongLair, 1, 100),
         .. deeds.EasierAt.Zip(deeds.EasierAt.Skip(1)).All(pair => pair.First < pair.Second) ? (string[])[] : ["rules: deeds.easierAt needs levels that rise."],
         .. deeds.EasierAt.SelectMany(level => InRange("rules", "deeds.easierAt", level, 2, Combat.MaximumLevel)),

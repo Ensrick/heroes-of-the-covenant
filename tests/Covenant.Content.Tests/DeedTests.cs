@@ -148,6 +148,20 @@ public sealed class DeedTests : IDisposable
         Assert.Equal((0, health, 0), (thief.Movement, thief.FigureHealth[0], thief.Experience));
     }
 
+    /// <summary>However rich a lair is, nobody can live from emptying one after the other.</summary>
+    [Theory]
+    [InlineData(91, 30)]
+    [InlineData(270, 90)]
+    [InlineData(304, 100)]
+    [InlineData(2000, 100)]
+    public void Nobody_carries_more_than_so_much_out_of_a_lair(int loot, int gold)
+    {
+        Campaign campaign = Start(Lucky, new MapSite(Lair, "base:sunken-crypt", "Lair", 6, 5, loot, [new SquadSpec("base:bandit")]));
+        int before = campaign.State.Players[0].Gold;
+        Assert.Equal((gold, gold), (campaign.StealableAt(SiteOf(campaign, Lair)), Do(campaign, Steal, Lair).Gold));
+        Assert.Equal((loot - gold, before + gold), (SiteOf(campaign, Lair).Loot, campaign.State.Players[0].Gold));
+    }
+
     [Fact]
     public void A_lair_can_be_robbed_once_until_others_live_there()
     {

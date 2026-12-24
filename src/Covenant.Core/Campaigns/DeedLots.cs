@@ -95,7 +95,7 @@ internal static class DeedLots
         if (offer.Ability.Deed == DeedKind.Steal)
         {
             // Nobody sees from outside how much gold is in a lair, but everybody knows what there is in others like it.
-            int gold = offer.Gold ?? FixedMath.ApplyBasisPoints(place.UsualLoot, campaign.Content.Rules.Deeds!.LairShare);
+            int gold = offer.Gold ?? campaign.Content.Rules.Deeds!.FromLairWith(place.UsualLoot);
             return FixedMath.ApplyBasisPoints(gold, offer.Odds);
         }
 

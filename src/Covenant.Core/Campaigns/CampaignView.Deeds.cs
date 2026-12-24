@@ -42,7 +42,7 @@ public partial class CampaignView
     {
         PlaceDef place = PlaceOf(site);
         return Content.Rules.Deeds is not { } rules || site.IsRobbed ? 0
-            : place.Kind == PlaceKind.Lair ? FixedMath.ApplyBasisPoints(site.Loot, rules.LairShare)
+            : place.Kind == PlaceKind.Lair ? rules.FromLairWith(site.Loot)
             : rules.StolenTurns * (place.Income + place.Yields.Drink + place.Yields.Armaments + place.Yields.Crystal + place.Yields.Food);
     }
 
