@@ -755,7 +755,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
 - **Provisional.** Every player gets a capital, a temple, a smaller town, a village of each kind and seven lairs, with
   the same guards and loot, at travel costs that differ by at most 25%. Danger and loot grow with distance. The closest
-  village is held by two thirds of the group that holds the others of its kind, so that everybody can take one early.
+  village is held by three fifths of the group that holds the others of its kind, so that everybody can take one early.
   The temple can be freed on the first turn, but its guards are worth about half of the first army. One lair of the
   third tier lies close to every start, about a day's march away: dangerous, and worth it, and nobody has to go there
   first.

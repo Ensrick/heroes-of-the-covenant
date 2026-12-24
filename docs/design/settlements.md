@@ -722,7 +722,7 @@ rivals and in towns of nobody alike.
   first ones of each list.
 - Creatures and bandits who hold a place are no home defence, and while they are there nobody else stands up. Villages of
   nobody are held by as many of them as are about as hard to beat as a home defence. In a random world the closest village
-  of each start has two thirds of such a group.
+  of each start has three fifths of such a group.
 - The panel of a place says how many defend it and how strong they are, and its explanation who they are: home defence,
   guards or an army. Beside the largest text there is only room for one of the two numbers: how many they are at a place
   of the player, and how strong at all others. For its owner it also says on which turn the next squad comes back. Of
