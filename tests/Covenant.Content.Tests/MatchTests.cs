@@ -168,7 +168,7 @@ public sealed class MatchTests : IDisposable
         }
 
         // Where everybody has the same races, they lead equally often.
-        int[] led = [.. EveryPeople.Of(Base).CountBy(people => people.Races[0]).Select(race => race.Value)];
+        int[] led = [.. EveryPeople.Of(Base).CountBy(people => people.Races[0]!).Select(race => race.Value)];
         Assert.InRange(led.Max() - led.Min(), 0, 1);
 
         // Nobody is left over, however many there are.
@@ -228,10 +228,12 @@ public sealed class MatchTests : IDisposable
         GameContent gone = Base with { Cultures = Base.Cultures.Values.Where(culture => culture.Id != pair[0].Culture).ToFrozenDictionary(culture => culture.Id) };
         Assert.Contains("it broke off on turn 11: ", Assert.Single(EveryPeople.Play(Base, pair, 0, gone).Problems), StringComparison.Ordinal);
 
-        // The Elves have lost the names of their troops, so whoever is led by them begins with Humans.
+        // The Elves have lost all their troops to Humans, so whoever is led by them begins with those and never finds an Elf.
         IReadOnlyList<FactionWish> elves = EveryPeople.PairsOf(Base).First(pair => pair[0].Races[0] == Elf);
         GameContent mixed = Base with { Units = Base.Units.ToFrozenDictionary(unit => unit.Key, unit => unit.Key.StartsWith("base:elf-", StringComparison.Ordinal) ? Base.Units["base:light-infantry"] : unit.Value) };
-        Assert.Contains(EveryPeople.Play(mixed, elves, 0).Problems, problem => problem.EndsWith("begin with base:light-infantry, who are not of the leading race.", StringComparison.Ordinal));
+        IReadOnlyList<string> problems = EveryPeople.Play(mixed, elves, 0).Problems;
+        Assert.Contains(problems, problem => problem.EndsWith($"\"{elves[0]}\" begin with base:light-infantry, who are not of the leading race.", StringComparison.Ordinal));
+        Assert.Contains(problems, problem => problem.EndsWith($"\"{elves[0]}\" begin where nobody of {Elf} can be recruited.", StringComparison.Ordinal));
     }
 
     private GameContent Marsh() => MarshPack.Load(_folder, $"{MarshPack.Reedlings}, {MarshPack.Mudlings}, {MarshPack.Stilters}, {MarshPack.Bellfounders}", cultures: MarshPack.Cultures);

@@ -135,7 +135,10 @@ public static class EveryPeople
             .Select(race => $"Nobody ever recruited a squad of the race '{race.Key}', which {race.Count()} peoples have picked.").Order(StringComparer.Ordinal),
     ];
 
-    /// <summary>The first army and the garrison are of the leading race. Creatures and captains can be there, too.</summary>
+    /// <summary>
+    /// The first army and the garrison are of the leading race, although creatures and captains can be there, too. And whoever begins
+    /// can recruit somebody of every race that they have picked.
+    /// </summary>
     private static IEnumerable<string> CheckBeginning(Campaign campaign, IReadOnlyList<FactionWish> peoples)
     {
         CampaignState state = campaign.State;
@@ -155,6 +158,13 @@ public static class EveryPeople
             if (strangers.Length > 0)
             {
                 yield return $"\"{peoples[player]}\" begin with {string.Join(", ", strangers)}, who are not of the leading race.";
+            }
+
+            HashSet<string?> ready = [.. state.Sites.Where(site => site.Owner == player).SelectMany(campaign.RecruitableTroops).Where(unit => unit.Conventional).Select(unit => unit.Race)];
+            string[] missing = [.. faction.Races.Distinct().Where(race => !ready.Contains(race))];
+            if (missing.Length > 0)
+            {
+                yield return $"\"{peoples[player]}\" begin where nobody of {string.Join(", ", missing)} can be recruited.";
             }
         }
     }

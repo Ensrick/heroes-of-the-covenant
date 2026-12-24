@@ -420,7 +420,7 @@ Whoever wins before that plays again in another world. It prints a line for each
 went wrong. It fails when
 
 - a game breaks off, goes another way after it was loaded, or never lasts long enough to be saved,
-- somebody begins with troops who are not of the leading race, or with other races than they have picked,
+- somebody begins with troops who are not of the leading race, or cannot recruit all races there that they have picked,
 - somebody recruits nobody in 20 turns, or nobody ever recruits a race that others have picked.
 
 A people picks different races as long as there are any, and those take turns in who leads. With `only=marsh:delta` it
