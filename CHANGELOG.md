@@ -295,12 +295,23 @@ and maps carry their own format versions.
   Computer players let their strongest squads stand first, and know that those who wait count for less.
 - A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
   if Humans did.
-- With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above the
-  edge.
+- With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above
+  the edge.
 - A pack can make the squads of a type smaller. In a game from before, such a squad keeps its healthiest figures, and what
   the others had heals them. Before, it kept all of them, and its card could say 6 of 5.
-- With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops are a
-  little smaller there.
+- With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops
+  are a little smaller there.
+- The dead stay where they fell for as long as one sees the battlefield, whole and to be recognized. They are a fifth
+  darker than the living, no longer more than half. With pictures out of a content pack, a body no longer changes into
+  something else for a moment when the view comes back to it after a while, in a battle of many kinds of units. And
+  whoever falls no longer slips behind others while they still stand, if the pack does not say when a body hits the
+  ground.
+- Villages, towns and capitals are hard to take. A village of nobody is held by three to four times as many bandits or
+  creatures as before, and the first army only beats the closest one for sure. In exchange a capital begins with 14
+  followers instead of 6. Computers gather up to 20 squads in one army, so that they can still take towns, and on the
+  easy level fewer people defend theirs.
+- The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
+  should take it once your captains are sure to win there.
 
 ### Added
 
@@ -600,3 +611,9 @@ and maps carry their own format versions.
   map names the next step and leads to it, until the building stands. A saved game keeps the goal, and rivals do not
   know of it. A right-click on the line or another click on the card puts it away.
 - The news of a finished building say who can join now and what can be built from now on.
+- People defend the place where they live: 9 squads in a village, 14 in a smaller town and 17 in a capital, from the
+  first turn on, for you, for your rivals and in towns of nobody. They cost nothing, take no follower and never leave.
+  Guards and armies come on top. Whoever falls comes back squad by squad, later for a new ruler than for the old one, and
+  with time all of them gain levels. The panel of a place says how many defend it, who they are and when the next ones
+  come, and warns you when a place that you have not seen for a while is probably stronger now. Games that you play now
+  get them, too.

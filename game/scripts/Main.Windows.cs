@@ -134,8 +134,8 @@ public partial class Main
         : place.Owner == _session.HumanPlayer ? $"your {place.Name}"
         : $"the {place.Name}";
 
-    /// <summary>Whoever guards a place for nobody is known by the place.</summary>
-    private string NameOfDefender(int owner, Site? place) => owner == Player.Nobody && place is not null ? $"Guards of {NameIn(place)}" : _session.NameOf(owner);
+    /// <summary>Whoever defends a place for nobody is known by the place.</summary>
+    private string NameOfDefender(int owner, Site? place) => owner == Player.Nobody && place is not null ? $"Defenders of {NameIn(place)}" : _session.NameOf(owner);
 
     /// <summary>A text inside of a window, from the left and as long as it has to be.</summary>
     private static Label Words(string text) => new() { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart };

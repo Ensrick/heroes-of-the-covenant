@@ -260,7 +260,7 @@ internal sealed class LearningReport(GameContent content, int games)
 
         return new Game([.. looks], state.Winner, state.BattleCount, state.Turn);
 
-        Dictionary<string, (int Owner, bool IsGuarded)> Places() => state.Sites.ToDictionary(site => site.Id, site => (site.Owner, site.Guards.Count > 0), StringComparer.Ordinal);
+        Dictionary<string, (int Owner, bool IsGuarded)> Places() => state.Sites.ToDictionary(site => site.Id, site => (site.Owner, site.Defenders().Count > 0), StringComparer.Ordinal);
     }
 
     private static Look LookAt(Campaign campaign, int player, int beaten)

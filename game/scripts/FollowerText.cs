@@ -12,7 +12,7 @@ internal static class FollowerText
     public const string AboutSwitch = "On: at the end of your turn, followers with nothing to do find work, or go on guard.\n"
         + "Off: they wait until you send them.\nThis holds for all your places, not only for this one.";
 
-    /// <summary>Who lives at a place of the player and stands guard there, and where they go.</summary>
+    /// <summary>Who lives at a place of the player and defends it, and where they go.</summary>
     public static string About(PlayerView campaign, Site place)
     {
         int idle = campaign.IdleAt(place);
@@ -22,6 +22,7 @@ internal static class FollowerText
         [
             place.Followers == 0 ? "No followers live here." : $"Followers here: {place.Followers}{sent}. {(idle == place.Followers ? "None of them work." : idle == 0 ? "All of them work." : $"{idle} of them have nothing to do.")}",
             arriving > 0 ? $"On their way here: {arriving}." : string.Empty,
+            HomeText.About(campaign, place),
             $"Guards: {place.Guards.Count} of {campaign.RoomAt(place)}.",
             NewGuards(campaign, place),
             place.Followers == 0 ? string.Empty : WhereTheyGo(campaign, place),

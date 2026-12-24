@@ -103,8 +103,11 @@
   of your armies and places it could attack in its next turn, and what strength it will
   have again by then if it has spent mana.
 - Places that the captains would take at little cost come after that. If they know of none, the next goal is to grow
-  strong for the closest one with guards, with both strengths. Until they have weighed up enough places, the list says
+  strong for the closest one with defenders, with both strengths. Until they have weighed up enough places, the list says
   nothing.
+- Whoever has no village reads about the one with the weakest defenders of those that they know. The list only says that
+  they should take it once their captains are sure to win there. Before that it is something to grow strong for. A hamlet
+  comes first, because fewer defend it.
 - All of that is only what the player knows. A strength is the one that they saw last, and the line says on which turn.
 - The window before a battle says in its heading who attacks and where, then what the captains expect, and who fights.
   What the answers mean comes last, and in one line if the player can order a retreat during the fight and where the
@@ -381,7 +384,10 @@ much each is worth is told under [Balance](balance.md#skills).
   Every squad and hero takes one of the [followers](settlements.md#followers) who live there, except magical creatures.
   A guard who joins the army there instead counts as that squad.
 - Squads heal 30% instead of 15% per turn at all of these places, if they are their own.
-- [Followers](settlements.md#garrisons) guard these places, one squad each, as far as there is room: 4 squads in a
+- The people of villages, smaller towns and capitals [defend their homes](settlements.md#home-defence): 9, 14 and 17
+  squads, whoever rules there. That is why a village is no prey for the first army any more, but a fight that it can
+  lose, and a capital one for a large army.
+- [Followers](settlements.md#garrisons) guard these places too, one squad each, as far as there is room: 4 squads in a
   capital and at a temple, 3 in a smaller town and 2 in a village. Whoever starts in a capital finds two squads of light
   infantry and two of archers on guard there. Guards leave their place only to join an army there, so those who flee
   from a battle are gone.
@@ -433,11 +439,13 @@ side wins clearly less often, so villages do matter.
   | 40 and more | 3 or 4 |
 
 - Loot is drawn anew for them. They guard as much more gold as their levels make them worth.
-- Guards who hold a place that belongs to nobody, and creatures in lairs, grow stronger until somebody beats them. After
-  every 6 turns all of them gain a level. In lairs above the first tier another squad of their kind joins them on the
-  same day, until 4 live together in a lair of the second tier, 8 in one of the third and 12 in one of the fourth. Their
-  gold grows with what they are worth. That way a large army should still find a match for itself late in a game, and an
-  army that is small or late should still find somebody whom it can beat close to where it began.
+- Bandits and creatures who hold a place that belongs to nobody, and those in lairs, grow stronger until somebody beats
+  them. After every 6 turns all of them gain a level. The people of a town of nobody are its [home
+  defence](settlements.md#home-defence), which has a rule of its own. In lairs above the first tier another squad of
+  their kind joins them on the same day, until 4 live together in a lair of the second tier, 8 in one of the third and
+  12 in one of the fourth. Their gold grows with what they are worth. That way a large army should still find a match
+  for itself late in a game, and an army that is small or late should still find somebody whom it can beat close to
+  where it began.
 - A kind of lair can have less room than that, for creatures who live alone or in small groups. Then nobody joins them
   once it is full. With room for a single squad nobody joins it at all, and no band sets out from there, because nobody
   would be left at home. They only gain levels, so other lairs of their tier leave them behind as the turns go by. No lair
@@ -540,28 +548,29 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - It follows the same rules as a human player, and knows only what its armies and places have seen.
 - Before a game you choose how hard it is to beat. The level changes what the same places pay it: 30% of what they pay
   you when it is easy, as much on the normal level, and twice as much when it is hard. When it is easy, rivals also only
-  attack who is clearly weaker, with 1.4 times their strength instead of nine tenths. The choice says so.
+  attack who is clearly weaker, with 1.4 times their strength instead of nine tenths, and only three tenths of the people
+  who [defend their homes](settlements.md#home-defence) elsewhere do so at their places. The choice says so.
 - First it builds what earns its price within ten turns, in any town: counting houses, markets, breweries, smithies,
   temples and what extends them, the best bargain before the others. The turns until it stands count, so of these ten a
   counting house has seven to pay for itself. It leaves out those that would take longer, and those for which its gold
-  would not last until they stand. Once its leading army has ten squads, twenty turns are soon enough, so then it builds
+  would not last until they stand. Once its leading army has 16 squads, twenty turns are soon enough, so then it builds
   the largest ones, too. It counts how much more its realm would have every turn with the followers that it has now,
   less what they would no longer make in their old work, and as if everything under way stood already, because nobody
   can work in two places. Followers with nothing to do at its other places count as well, each of them once, because
   they would come to work wherever they bring the most. So it builds in its villages when its towns are full. Then
-  squads come first until its leading army has ten of them, as long as somebody can join. After that it draws lots: in
+  squads come first until its leading army has 16 of them, as long as somebody can join. After that it draws lots: in
   seven of ten cases it wants another building and otherwise a squad. Whenever it wants creatures, as told below, and
   none can come yet, it draws lots before that, too. For both, its gold has to last for ten more turns. Any number of
   buildings can be under way, but with a smaller army it begins one that brings no gold only if enough is left for
   whoever can join in the next turn. It makes more room for guards only where all of it is taken. New squads march to
-  the army of their lord when the way is safe, as long as it has no more than twelve squads with them. That is all
+  the army of their lord when the way is safe, as long as it has no more than 20 squads with them. That is all
   that a computer wants in one army, and it calls such an army full. Those whom it does not want any more, or who find
   no way to it, take whatever nobody defends, gather in its town with the most fame, and set out as an army of their
   own once they are three. While its leading army is full, nobody joins at a place where an artifact lies, because
   they would stand in its way.
-- At the end of its turn it sends a follower to guard each town, village and temple of its own that has no guards, from
-  the closest town and even from their work. Hamlets only get those who have nothing to do. Against each other,
-  computers win as often without that, but a human could walk into place after place.
+- At the end of its turn it sends a follower to guard each town, village and temple of its own that nobody defends, not
+  even its own people, from the closest town and even from their work. Hamlets only get those who have nothing to do.
+  Against each other, computers win as often without that, but a human could walk into place after place.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
   the archery range or the mages' tower, what extends them, and the guildhall that they need if it does not stand yet. It
   never buys a guildhall only for the hero of the guild. A branch that the customs of its culture are made for is
@@ -599,12 +608,14 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is 1.6 times as
-  strong, armies and places of rivals when it has at least 90% of their strength. Closer fights with creatures cost more
-  squads than they bring. Whoever waited until it was twice as strong lost more games. [Strength](balance.md#strength)
-  is what squads are worth with their wounds, and what the mana that they have left and the artifacts of their champions
-  add to that. Of others the computer only counts what it has seen, like the player. It knows how many squads
-  [fight at once](battles.md#battlefields) at each place, so those who would have to wait there count for less, on both
-  sides. In its own armies the strongest squads stand first.
+  strong, villages and towns of nobody when it is 1.25 times as strong, because they are worth more than what a fight
+  costs, and armies and places of rivals when it has at least 90% of their strength. Closer fights with creatures cost
+  more squads than they bring. Whoever waited until it was twice as strong lost more games.
+  [Strength](balance.md#strength) is what squads are worth with their wounds, and what the mana that they have left and
+  the artifacts of their champions add to that. Of others the computer only counts what it has seen, like the player. It
+  counts all who defend a place, also those who come in only when others have fallen. But it knows how many squads
+  [fight at once](battles.md#battlefields) there, so those who would have to wait count for less, on both sides. In its
+  own armies the strongest squads stand first.
 - When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
   first, and some time every army does. It goes for their towns and the army of their lord before their villages and
   hamlets, because only those keep them in the game. Each player has a patience of their own for that, from 20 to 35
@@ -644,9 +655,11 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** The hand-made map is the same for both sides: after half a turn its one half lies on the other. Before
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
 - **Provisional.** Every player gets a capital, a temple, a smaller town, a village of each kind and seven lairs, with
-  the same guards and loot, at travel costs that differ by at most 25%. Danger and loot grow with distance. The temple
-  can be freed on the first turn, but its guards are worth about half of the first army. One lair of the third tier lies
-  close to every start, about a day's march away: dangerous, and worth it, and nobody has to go there first.
+  the same guards and loot, at travel costs that differ by at most 25%. Danger and loot grow with distance. The closest
+  village is held by two thirds of the group that holds the others of its kind, so that everybody can take one early.
+  The temple can be freed on the first turn, but its guards are worth about half of the first army. One lair of the
+  third tier lies close to every start, about a day's march away: dangerous, and worth it, and nobody has to go there
+  first.
 - **Provisional.** Each start also gets up to five [hamlets](economy.md#hamlets), the same for everybody, on land that
   suits them.
 - **Provisional.** The rest of the land gets more lairs in the same way, until there is one for every 480 tiles of land.

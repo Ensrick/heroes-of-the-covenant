@@ -269,11 +269,12 @@ them, how many squads can live there in the end, and what the other groups are w
 starts have a unit close by on the first turn, in 30 random worlds. It fails and says where when
 
 - a group is worth less than 70% or more than 130% of the usual one,
-- the guards of a village, hamlet or lair of the first tier are worth more than two thirds of the first army after turn
-  40, or those of a temple more than all of it,
+- the guards of a hamlet or lair of the first tier are worth more than two thirds of the first army after turn 40, or
+  those of a temple more than all of it. Villages and towns are for those who grow,
 - a lair never turns up in these worlds, or some group of any place. One that is only rare does in more of them, like
   `lairs 100`,
-- a start has fewer than four weak places close by, or none that is worth half of its army, or no dangerous one.
+- a start has fewer than three weak places close by, or none that is worth half of its army, or no dangerous one. The
+  people who defend their homes count there.
 
 Behind the number it takes the folders of packs, as `campaigns`, `fights` and `starts` do:
 `lairs 30 content/base content/marsh`.
@@ -702,7 +703,8 @@ map while it leads an army. In the editor and until the pictures are loaded the 
   cloth nearly grey. With `"dyed": false` nothing changes.
 - **`contact`** is the frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground. The game
   plays a motion so that this frame comes in time. The first frame is number 0, and without a `contact` nobody draws
-  back their arm before a blow.
+  back their arm before a blow. A body without one is on the ground with the last frame of `die`, and that frame is the
+  one that stays until the battle ends.
 - **`stride`** is how far one round of walking or running goes, in thousandths of a tile. A tile is about 1.2 metres.
 
 | `action` | When it is seen |

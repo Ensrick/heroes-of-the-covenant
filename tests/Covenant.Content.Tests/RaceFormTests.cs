@@ -119,6 +119,11 @@ public sealed class RaceFormTests : IDisposable
         Assert.Equal(content.Places["base:capital"].Garrison.Select(squad => content.VersionFor(Heron(content, faith), squad.Unit)), town.Guards.Select(guard => guard.Unit));
         Assert.Contains(town.Guards, guard => content.Units[guard.Unit].Form is not null);
 
+        // So are those who defend their homes there, each squad as large as it should be.
+        Assert.Equal(content.Places["base:capital"].Home!.Select(unit => content.VersionFor(Heron(content, faith), unit)), town.Home.Select(squad => squad.Unit));
+        Assert.Contains(town.Home, squad => squad.Unit == forms[1]);
+        Assert.All(town.Home, squad => Assert.Equal((Stilt, content.Units[squad.Unit].Figures), (content.Units[squad.Unit].Race, squad.FigureHealth.Count)));
+
         // Whoever is recruited or trained in the town.
         UnitDef[] recruits = [.. campaign.RecruitsAt(town).Where(unit => unit.Race == Stilt)];
         Assert.Equal(["low", "low", heavy], recruits.Where(unit => unit.Form is not null).OrderBy(unit => unit.Price).Select(unit => unit.Form));

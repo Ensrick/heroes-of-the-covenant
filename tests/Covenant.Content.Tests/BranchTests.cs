@@ -301,7 +301,7 @@ public sealed class BranchTests : IDisposable
     public void A_running_game_goes_on_with_squads_of_another_size()
     {
         GameContent before = Marsh(only: MarshPack.Reedlings.Replace("\"figures\": 3,", "\"figures\": 6,", StringComparison.Ordinal));
-        MapFile map = CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:bandit")]));
+        MapFile map = CampaignTests.Map(new MapSite("home", "base:capital", "Home", 4, 4, 0, []), new MapSite("camp", "base:bandit-camp", "Camp", 8, 4, 150, [new SquadSpec("base:bandit")]));
         FactionDef tide = map.Starts[0].Faction with { Name = "Tide", Faith = "base:fire-water", Races = [Reed, Reed, Dwarf] };
         map = map with { Starts = [map.Starts[0] with { Faction = tide, Squads = [new SquadSpec(Heavy, 2), new SquadSpec("base:captain")] }, map.Starts[1]] };
         string file = Path.Combine(_folder, "old.save.json");
@@ -309,6 +309,7 @@ public sealed class BranchTests : IDisposable
         List<int> hurt = begun.State.Armies[0].Squads[0].FigureHealth;
         int full = hurt[0];
         Assert.Equal(6, hurt.Count);
+        Assert.Contains(begun.State.Sites[0].Home, squad => squad.Unit == begun.State.Armies[0].Squads[0].Unit && squad.FigureHealth.Count == 6);
         hurt.Clear();
         hurt.AddRange([100, full, full / 2, 200]);
         SaveFile.Write(file, map, begun.State);
@@ -319,6 +320,7 @@ public sealed class BranchTests : IDisposable
         Army army = campaign.State.Armies[0];
         Assert.Equal(3, content.Units[army.Squads[0].Unit].Figures);
         Assert.Equal([full, (full / 2) + 100, 200], army.Squads[0].FigureHealth);
+        Assert.All(campaign.State.Sites[0].Defenders(), squad => Assert.Equal(content.Units[squad.Unit].Figures, squad.FigureHealth.Count));
         Assert.True(campaign.Execute(new MoveArmy(army.Id, new GridPoint(8, 4))).IsDone);
         Battle battle = campaign.CreatePendingBattle();
         BattleAi.PlayOut(battle);

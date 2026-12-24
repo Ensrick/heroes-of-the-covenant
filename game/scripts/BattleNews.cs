@@ -7,7 +7,7 @@ namespace Covenant.Game;
 /// <summary>What a battle or a march has changed for the player, the most important first: places, then armies, then what to do now.</summary>
 internal static class BattleNews
 {
-    /// <summary>A line for every place that the player has just taken, with what it brings. Nobody has to have fought there.</summary>
+    /// <summary>A line for every place that the player has just taken, with what it brings, and one if nobody defends it yet. Nobody has to have fought there.</summary>
     public static IEnumerable<string> Taken(GameSession session, IEnumerable<CampaignEvent> events)
     {
         foreach (SiteTaken taken in events.OfType<SiteTaken>().Where(taken => taken.To == session.HumanPlayer))
@@ -22,6 +22,10 @@ internal static class BattleNews
                 yield return brings.Length > 0 ? $"{site.Name} is yours: {brings}."
                     : place.Raw is { } raw && session.View.MarketOf(site) is { } market ? $"{site.Name} is yours. {market.Name} gets its {raw.Name}."
                     : $"{site.Name} is yours.";
+                if (HomeText.AfterConquest(session.View, site) is { Length: > 0 } alone)
+                {
+                    yield return alone;
+                }
             }
         }
     }

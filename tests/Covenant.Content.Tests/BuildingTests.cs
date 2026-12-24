@@ -79,6 +79,7 @@ public class BuildingTests
         (int ours, int theirs) = (campaign.IncomeOf(0) - campaign.IncomeOf(site), campaign.IncomeOf(1));
         campaign.Execute(new EndTurn());
         (campaign.State.Players[1].Gold, campaign.State.Armies[1].Position) = (1000, new GridPoint(4, 14));
+        site.Home.Clear();
         Assert.Contains(new SiteTaken(site.Id, 0, 1), campaign.Execute(new MoveArmy(campaign.State.Armies[1].Id, site.Position)).Events);
 
         // Whoever has not fled works there for the new owner.
@@ -232,7 +233,8 @@ public class BuildingTests
 
     /// <summary>
     /// Rivals bring the troops of their own branch, and not only those whom everybody has from the beginning. Norse people mostly go
-    /// for the barracks and medieval Europeans for the stables, but not always.
+    /// for the barracks and medieval Europeans for the stables, but not always. At first they fill an army with whoever can come,
+    /// so it takes a while until it shows.
     /// </summary>
     [Fact]
     public void The_computer_brings_troops_that_fit_its_people()

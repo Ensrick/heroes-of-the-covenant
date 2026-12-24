@@ -99,6 +99,76 @@ public class SlotTests
         Assert.Equal((0, 0), (den.Owner, den.Guards.Count));
     }
 
+    /// <summary>
+    /// The army of a capital stands first, then its guards, and the people who defend their homes come last. They can be more than
+    /// there is room for. Whoever has to wait comes in like everybody else, and nobody has the capital before all of them are beaten.
+    /// </summary>
+    [Fact]
+    public void People_who_defend_a_capital_come_in_after_its_army_and_its_guards()
+    {
+        Campaign campaign = CampaignTests.Map(new MapSite("capital", "base:capital", "Capital", 4, 4, 0, [])).StartCampaign(Content, 1, humanStart: 0);
+        (Army army, Army enemy) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        Site capital = campaign.State.Sites[0];
+        int slots = campaign.PlaceOf(capital).Slots;
+        Assert.Equal(capital.Position, army.Position);
+        Assert.InRange(capital.Guards.Count, 1, slots / 2);
+        Assert.InRange(capital.Home.Count, 4, slots / 2 + 5);
+        Gather(army, slots + 3 - capital.Guards.Count - capital.Home.Count, "base:light-infantry", level: 1);
+        Gather(enemy, slots + 5, "base:heavy-cavalry", level: 20);
+        enemy.Position = new GridPoint(5, 4);
+        campaign.State.Pending = new PendingBattle(enemy.Id, capital.Position);
+
+        Battle battle = campaign.CreatePendingBattle();
+        int[] order = [.. army.Squads.Concat(capital.Guards).Concat(capital.Home).Select(squad => squad.Id)];
+        Assert.Equal(order[..slots], battle.Squads.Where(squad => squad.Side == Battle.Defender).Select(squad => squad.SquadId));
+        Assert.Equal(capital.Home.TakeLast(3).Select(squad => squad.Id), battle.Waiting(Battle.Defender).Select(squad => squad.SquadId));
+
+        BattleAi.PlayOut(battle);
+        Assert.Equal(order, battle.Squads.Where(squad => squad.Side == Battle.Defender).Select(squad => squad.SquadId));
+        IReadOnlyList<CampaignEvent> events = campaign.FinishPendingBattle(battle).Events;
+        Assert.Contains(new SiteTaken(capital.Id, 0, 1), events);
+        Assert.Equal(order.Length, Assert.Single(events.OfType<BattleResolved>()).Defending.Squads);
+        Assert.Empty(capital.Home);
+
+        void Gather(Army into, int wanted, string unit, int level)
+        {
+            while (into.Squads.Count < wanted)
+            {
+                into.Squads.Add(Squad.Fresh(Content, campaign.State.TakeId(), unit, level));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Those who defend their homes and have to wait for a slot are no secret. A computer that could beat the first of them does not
+    /// go to a village where many more would come in after them.
+    /// </summary>
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(12, false)]
+    public void A_computer_counts_everybody_who_defends_a_place_and_not_only_who_begins(int home, bool attacks)
+    {
+        const string Village = "base:village";
+        PlaceDef village = Content.Places[Village] with { Slots = 4, Home = [.. Enumerable.Repeat("base:heavy-infantry", home)] };
+        GameContent content = Content with { Places = Content.Places.ToFrozenDictionary(place => place.Key, place => place.Key == Village ? village : place.Value) };
+        SquadSpec[] squads = [.. Enumerable.Repeat(new SquadSpec("base:heavy-infantry", 2), 6)];
+        Campaign campaign = (CampaignTests.Duel(squads, [new SquadSpec("base:goblin")], distance: 24) with
+        {
+            Sites = [new MapSite("village", Village, "Village", 5, 4, 0, [])],
+        }).StartCampaign(content, 1, humanStart: 1);
+        Site site = campaign.State.Sites[0];
+        site.Owner = 1;
+        site.Home.Clear();
+        site.HomeBack = null;
+        campaign.CallUpHomes();
+        Assert.Equal((home, 4), (site.Home.Count, campaign.SlotsAt(site.Position)));
+
+        // Each of them makes the village stronger, whoever asks, and nobody has to see them on the field before.
+        int[] strengths = [.. Enumerable.Range(1, home).Select(count => campaign.StrengthAt(site.Position, [.. site.Home.Take(count)]))];
+        Assert.All(strengths.Zip(strengths.Skip(1)), next => Assert.True(next.Second > next.First, string.Join(", ", strengths)));
+        Assert.Equal(attacks, Equals(new MoveArmy(campaign.State.Armies[0].Id, site.Position), CampaignAi.Decide(campaign.ViewOf(0))));
+    }
+
     /// <summary>What captains expect is what comes of it, also where most of an army waits.</summary>
     [Fact]
     public void A_forecast_plays_the_same_battle_as_the_campaign()

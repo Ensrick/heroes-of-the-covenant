@@ -86,7 +86,10 @@ internal sealed partial class SmokeTest
         await Choose("Continue");
     }
 
-    /// <summary>More than thirty squads come for the capital, and as many stand before it. Thirty of each side fight at once.</summary>
+    /// <summary>
+    /// More than thirty squads come for the capital, and as many defend it: an army, guards, and the people who live there. Thirty of
+    /// each side fight at once, and the people come in last.
+    /// </summary>
     private async Task FightForACapital(string size)
     {
         const int Many = 34;
@@ -100,7 +103,7 @@ internal sealed partial class SmokeTest
         {
             army.Position = capital.Position;
             rival.Position = StepsFrom(campaign, capital.Position).First();
-            Gather(session, army.Squads, Many - capital.Guards.Count);
+            Gather(session, army.Squads, Many - capital.Defenders().Count);
             Gather(session, rival.Squads, Many);
         });
         await Press(Key.Enter);
@@ -112,6 +115,7 @@ internal sealed partial class SmokeTest
         await NextFrames();
         Check(battle.Slots == 30 && battle.Squads.Count == 60 && battle.Waiting(0).Count + battle.Waiting(1).Count == 8, $"thirty of each side begin a battle for a capital, not {battle.Squads.Count} together");
         CheckWhoWaits(view, ours: 4, theirs: 4);
+        Check(battle.Waiting(view.Side).Select(squad => squad.SquadId).SequenceEqual(capital.Home.TakeLast(4).Select(squad => squad.Id)), "those who defend their homes come in after the army and the guards");
         await Photograph($"{size}slots-capital-start");
         await Choose("Automatic");
         await RunUntil(view, () => battle.IsOver || battle.Waiting(view.Side).Count == 0);

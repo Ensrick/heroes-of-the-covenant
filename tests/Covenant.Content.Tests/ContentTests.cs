@@ -360,6 +360,17 @@ public sealed class ContentTests : IDisposable
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
         "mod:mill: only a hamlet can have 'raw' goods.")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:den", "name": "Den", "kind": "village", "tier": 1, "lootMinimum": 0, "lootMaximum": 0, "home": ["base:archer", "base:wolf"],
+           "guards": [], "garrison": [] },
+         { "id": "mod:farm", "name": "Farm", "kind": "hamlet", "tier": 1, "lootMinimum": 0, "lootMaximum": 0, "home": ["base:archer"],
+           "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:den: 'base:wolf' cannot defend its home",
+        "mod:den: guards is 0, outside",
+        "mod:farm: only in villages and towns do people live")]
     public void Broken_content_says_what_is_wrong(string file, string json, params string[] expected)
     {
         WritePack();
@@ -379,6 +390,9 @@ public sealed class ContentTests : IDisposable
     [InlineData("sharing.absent", -1, "rules: sharing.absent is -1, outside")]
     [InlineData("sharing.usual", 0, "rules: sharing.usual is 0, outside")]
     [InlineData("opponent.skillLoot", -5, "rules: opponent.skillLoot is -5, outside")]
+    [InlineData("opponent.placeOdds", -1, "rules: opponent.placeOdds is -1, outside")]
+    [InlineData("garrisons.homeTurns", 0, "rules: garrisons.homeTurns is 0, outside")]
+    [InlineData("garrisons.homeNewOwner", 0, "rules: garrisons.homeNewOwner is 0, outside")]
     [InlineData("travellers.trade.foodPrice", 2500, "rules: travellers.trade.foodPrice has to be the same as trade.foodPrice.")]
     public void Rules_with_a_number_that_makes_no_sense_are_refused(string number, int value, string expected)
     {

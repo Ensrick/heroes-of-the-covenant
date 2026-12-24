@@ -10,15 +10,17 @@ namespace Covenant.Cli;
 internal static class Changes
 {
     /// <param name="change">
-    /// Numbers of <see cref="OpponentRules"/>, <see cref="PricingRules"/> or <see cref="SharingRules"/>, by the names that they have in
-    /// rules.json. And "slots", how many squads fight at once at every place. With 99 a computer decides as if everybody always did.
+    /// Numbers of <see cref="OpponentRules"/>, <see cref="PricingRules"/>, <see cref="SharingRules"/> or <see cref="GarrisonRules"/>, by the
+    /// names that they have in rules.json. And "slots", how many squads fight at once at every place. With 99 a computer decides as if
+    /// everybody always did.
     /// </param>
     public static GameContent Apply(GameContent content, string change)
     {
         JsonObject opponent = ToJson(content.Rules.Opponent);
         JsonObject pricing = ToJson(content.Rules.Pricing);
         JsonObject sharing = ToJson(content.Rules.Sharing);
-        JsonObject[] all = [opponent, pricing, sharing];
+        JsonObject garrisons = ToJson(content.Rules.Garrisons);
+        JsonObject[] all = [opponent, pricing, sharing, garrisons];
         foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
         {
             if (pair[0] == "slots")
@@ -40,6 +42,7 @@ internal static class Changes
                 Opponent = opponent.Deserialize<OpponentRules>(JsonSerializerOptions.Web)!,
                 Pricing = pricing.Deserialize<PricingRules>(JsonSerializerOptions.Web)!,
                 Sharing = sharing.Deserialize<SharingRules>(JsonSerializerOptions.Web)!,
+                Garrisons = garrisons.Deserialize<GarrisonRules>(JsonSerializerOptions.Web)!,
             },
         };
     }
