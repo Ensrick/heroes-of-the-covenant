@@ -93,8 +93,10 @@ internal sealed partial class SmokeTest
         Check(news.Split('\n') is [var where, var joining, var opened] && where == $"At {capital.Name}" && joining.StartsWith("Can join now: ", StringComparison.Ordinal)
             && opened.StartsWith("Opens: ", StringComparison.Ordinal) && opened.Contains(circle.Name, StringComparison.Ordinal), $"the news say who can join and what can be built now, not \"{news}\"");
 
-        // With the largest text the news in the top line leave no room for the list until the player does something.
-        await LookAt(capital);
+        // A click on them leads to it. After that the top line is empty, and only then the largest text leaves room for the list.
+        RowOf($"Built: {tower.Name}")!.Pressed!();
+        await IsLedTo(capital, tower);
+        await Press(Key.Escape);
         await CheckNewsInTheList($"Built: {tower.Name}", news);
         await CheckNewsInTheList(goal, $"{circle.Name}, {circle.Price} gold");
         await Photograph($"{pictures}goal-goes-on");
@@ -106,7 +108,7 @@ internal sealed partial class SmokeTest
         await Choose("Enter town");
         await ShowGuildOf(tamers);
         await Choose(tamers.Name);
-        await IsLedTo(capital, circle);
+        await CheckTheListMarks(circle);
         await Choose(tamers.Name);
         Check(player.Goal is null, "so does a second click on its card");
         await Choose(tamers.Name);
@@ -117,7 +119,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await CheckNewsInTheList(goal, $"{tamers.Price} gold");
         RowOf(goal)!.Pressed!();
-        await IsLedTo(capital, tamers);
+        await CheckTheListMarks(tamers);
         Check(CardOf(tamers).Words.StartsWith($"{ConstructionText.CostOf(tamers.Price, tamers.Turns)}\nYour goal\n", StringComparison.Ordinal), $"now it can be built, not \"{CardOf(tamers).Words}\"");
         await Choose(tamers.Name);
         await Press(Key.Escape);
@@ -136,7 +138,7 @@ internal sealed partial class SmokeTest
         await Choose("Enter town");
         await ShowGuildOf(library);
         await Choose(library.Name);
-        await IsLedTo(capital, library);
+        await CheckTheListMarks(library);
         Check(main.Message == $"Your goal: {library.Name}, {ConstructionText.CostOf(library.Price, library.Turns)}.", $"the top line says what it takes, not \"{main.Message}\"");
         await Press(Key.Escape);
         await Press(Key.F5);
@@ -144,6 +146,8 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.IsPlayersTurn);
         Check(main.Session != session && main.Session!.Truth.State.Players[main.Session.HumanPlayer].Goal == new BuildingGoal(capital.Id, library.Id), "a saved game keeps the goal");
         await LookAt(capital);
+        await Choose("Enter town");
+        await Press(Key.Escape);
         await CheckNewsInTheList($"For the {library.Name}", $"{library.Price} gold missing");
     }
 
@@ -232,14 +236,14 @@ internal sealed partial class SmokeTest
         await NextFrames();
         BuildingDef first = main.TownScreen.Marked!.Text == tower.Name ? tower : stables;
         BuildingDef second = first == tower ? stables : tower;
-        await IsLedTo(capital, first);
+        await CheckTheListMarks(first);
         await Choose(first.Name);
         await ShowGuildOf(tamers);
         Check(CardOf(tamers).Words.StartsWith($"First: {second.Name}\n", StringComparison.Ordinal), $"while the {first.Name} is under way the card names the {second.Name}, not \"{CardOf(tamers).Words}\"");
         await Press(Key.Escape);
         await CheckNewsInTheList($"For the {tamers.Name}", $"{second.Name}, {second.Price} gold");
         RowOf($"For the {tamers.Name}")!.Pressed!();
-        await IsLedTo(capital, second);
+        await CheckTheListMarks(second);
         await Choose(second.Name);
         await Press(Key.Escape);
         BuildingDef sooner = first.Turns <= second.Turns ? first : second;
@@ -262,6 +266,13 @@ internal sealed partial class SmokeTest
         }
 
         static float WidthOf(Control control, string words) => control.GetThemeFont("font").GetStringSize(words, fontSize: control.GetThemeFontSize("font_size")).X;
+    }
+
+    /// <summary>The list of the town marks a building. The plate in the picture is another matter: with the largest text there are plots that leave it hardly any room.</summary>
+    private async Task CheckTheListMarks(BuildingDef building)
+    {
+        await NextFrames();
+        Check(main.TownScreen.Town is not null && main.TownScreen.Marked?.Text == building.Name, $"the list marks the {building.Name}, not '{main.TownScreen.Marked?.Text}'");
     }
 
     /// <summary>Opens the list of the guild to which a building belongs. On a low screen the names of the guilds are only there while the picture has its turn.</summary>

@@ -205,6 +205,7 @@ internal sealed partial class SmokeTest
             if (!Find<Button>(main.TurnList).Any(button => button.Text == text)
                 && Find<Button>(main.TurnList).SingleOrDefault(button => button.Text.StartsWith(way, StringComparison.Ordinal)) is { ButtonPressed: false } more)
             {
+                await ScrollTo(more);
                 await Click(more.GetGlobalRect().GetCenter());
             }
         }
