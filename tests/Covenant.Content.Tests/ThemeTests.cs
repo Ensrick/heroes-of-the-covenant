@@ -160,7 +160,7 @@ public sealed class ThemeTests : IDisposable
         Assert.Equal("Low.", Themes.ForRecruit(content, low, delta, delta, "town"));
         Assert.Equal(Base.RecruitWords["base:archer"].Lines[0], Themes.ForRecruit(content, usual, delta, delta, "town"));
         Assert.Equal(Base.RecruitWords["base:archer"].Lines[0], Themes.ForRecruit(content, low, people: null, delta, "lair"));
-        Assert.Equal("base:townsfolk", Themes.Of(content, At("base:town", "Town", "marsh:stiltfolk-heavy-infantry-tall"))?.Id);
+        Assert.Equal("base:townsfolk", Assert.Single(Themes.Best(content, "base:town", "Town", "marsh:stiltfolk-heavy-infantry-tall")).Id);
         Assert.Empty(ThemeChecks.Missing(content));
     }
 
