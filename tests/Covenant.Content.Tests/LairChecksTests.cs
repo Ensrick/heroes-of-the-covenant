@@ -109,6 +109,34 @@ public class LairChecksTests
         MapFile Guarded(IReadOnlyList<SquadSpec> guards) => world with { Sites = [.. world.Sites.Select(site => site.Guards.Count > 0 ? site with { Guards = guards } : site)] };
     }
 
+    /// <summary>The example of docs/procedures/make-a-pack.md, from its files to the random worlds in which somebody meets the new boars.</summary>
+    [Fact]
+    public void The_pack_that_the_page_explains_has_nothing_wrong()
+    {
+        string pack = Directory.CreateTempSubdirectory("covenant-lairs-").FullName;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(pack, "units"));
+            File.WriteAllText(Path.Combine(pack, "pack.json"), """{ "id": "marsh", "name": "Folk of the Marsh", "version": "1.0.0" }""");
+            File.WriteAllText(Path.Combine(pack, "units", "creatures.json"), """
+                [{
+                  "id": "marsh:reed-boar", "like": "base:boar", "name": "Reed Boar", "glyph": "Rb", "price": 230, "health": 3500,
+                  "melee": { "attack": 210 }, "look": { "skin": "4a5a3c" }
+                }]
+                """);
+            File.WriteAllText(Path.Combine(pack, "places.json"), """[{ "id": "base:boar-wood", "like": "base:boar-wood", "otherGuards": ["...", [{ "unit": "marsh:reed-boar" }]] }]""");
+            GameContent content = ContentLoader.Load(Folders.BaseContent, pack);
+            IReadOnlyList<MapFile> worlds = LairChecks.Worlds(content, 30);
+            Assert.Contains(worlds.SelectMany(world => world.Sites), site => site.Place == Wood && site.Guards is [{ Unit: "marsh:reed-boar" }]);
+            string[] problems = [.. LairChecks.OfGroups(content), .. LairChecks.OfGrowth(content), .. LairChecks.OfWorlds(content, worlds), .. LairChecks.OfStarts(LairChecks.StartsOf(content, worlds))];
+            Assert.Empty(problems);
+        }
+        finally
+        {
+            Directory.Delete(pack, recursive: true);
+        }
+    }
+
     /// <summary>Whoever compares two packs looks at the same worlds.</summary>
     [Fact]
     public void The_worlds_are_always_the_same()
