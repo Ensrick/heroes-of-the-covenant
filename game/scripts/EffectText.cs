@@ -31,8 +31,7 @@ internal static class EffectText
         people = unit.Ranged is null ? people with { Range = 0 } : people;
         string introduction = UnitText.Introduce(content, unit);
         PeopleWords? who = content.PeopleOf(unit, faith ?? owner?.Faith);
-        string gift = RaceText.GiftOf(content, owner, unit);
-        string nature = RaceText.ResistanceOf(content, unit.Resistance);
+        string nature = string.Join(", and ", ((string[])[RaceText.GiftOf(content, owner, unit), RaceText.ResistanceOf(content, unit.Resistance)]).Where(text => text.Length > 0));
         string learning = RaceText.LearningOf(content, unit);
         (bool IsPresent, string Text)[] lines =
         [
@@ -53,7 +52,6 @@ internal static class EffectText
             (true, $"{Combat.CriticalChanceOf(rules, unit) / 100}% of {(isOne ? "the" : "their")} hits are critical, for {Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage"),
             (unit.Avoidance > 0, $"Avoid {unit.Avoidance / 100}% of the blows and shots that would hit"),
             (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
-            (gift.Length > 0, $"By nature: {gift}"),
             (nature.Length > 0, $"By nature: {nature}"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells"),
