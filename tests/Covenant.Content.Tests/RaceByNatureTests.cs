@@ -110,7 +110,7 @@ public sealed class RaceByNatureTests : IDisposable
         int Rested(string[] army, string skill = "base:protection")
         {
             Campaign campaign = CampaignTests.Duel([.. army.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:goblin")], distance: 20).StartCampaign(content, 1, humanStart: 0);
-            IReadOnlyList<Squad> squads = campaign.State.Armies[0].Squads;
+            List<Squad> squads = campaign.State.Armies[0].Squads;
             if (army[0] == Captain)
             {
                 squads[0].Specialization = skill;
