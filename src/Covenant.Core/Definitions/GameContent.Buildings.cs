@@ -1,3 +1,6 @@
+using System.Collections.Frozen;
+using System.Runtime.CompilerServices;
+
 namespace Covenant.Core.Definitions;
 
 /// <summary>
@@ -6,6 +9,12 @@ namespace Covenant.Core.Definitions;
 /// </summary>
 public sealed partial record GameContent
 {
+    /// <summary>
+    /// What <see cref="BranchOf"/> says about every building of a content. The computer asks for all of them before every step, so
+    /// they are worked out once. A changed copy of a content is another one, and gets answers of its own.
+    /// </summary>
+    private static readonly ConditionalWeakTable<GameContent, FrozenDictionary<string, BuildingDef>> Branches = [];
+
     /// <summary>
     /// A building and those that it extends, the first one first. All that begin with the same one are a branch. Other things can have
     /// to stand before it as well, see <see cref="NeededFor"/>.
@@ -80,7 +89,10 @@ public sealed partial record GameContent
     /// district: whoever wants creatures begins with the tower of the mages. A main building that stands in every new town is no
     /// decision, so there each branch has its own first building.
     /// </summary>
-    public BuildingDef BranchOf(BuildingDef building)
+    public BuildingDef BranchOf(BuildingDef building) =>
+        Branches.GetValue(this, content => content.Buildings.ToFrozenDictionary(pair => pair.Key, pair => content.FindBranch(pair.Value)))[building.Id];
+
+    private BuildingDef FindBranch(BuildingDef building)
     {
         BuildingDef start = WayTo(building)[0];
         return NeededFor(start, []).FirstOrDefault(step => !Places.Values.Any(place => place.Buildings?.Contains(step.Id) == true)) ?? start;
