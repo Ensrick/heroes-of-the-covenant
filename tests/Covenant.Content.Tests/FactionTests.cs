@@ -213,8 +213,8 @@ public sealed class FactionTests : IDisposable
     }
 
     /// <summary>
-    /// Everybody can recruit light infantry, a creature and two heroes here, so a quarter of all recruits are light infantry. With
-    /// several races there are more versions of it to choose from, and still no more of it.
+    /// Everybody can recruit light infantry, a creature and two heroes here, and likes none of them better. So a quarter of all recruits
+    /// are light infantry. With several races there are more versions of it to choose from, and still no more of it.
     /// </summary>
     [Theory]
     [InlineData("human human human")]
@@ -236,10 +236,12 @@ public sealed class FactionTests : IDisposable
 
         UnitDef RecruitOf(int seed)
         {
-            Campaign campaign = map.StartCampaign(Content, (ulong)seed, humanStart: null);
+            OpponentRules opponent = Content.Rules.Opponent with { CreatureOdds = 0, OwnOdds = 0 };
+            Campaign campaign = map.StartCampaign(Content with { Rules = Content.Rules with { Opponent = opponent } }, (ulong)seed, humanStart: null);
             Site capital = campaign.State.Sites[0];
             (capital.Owner, capital.Followers) = (0, 10);
-            capital.Buildings.AddRange(["base:barracks", "base:mages-tower", "base:summoning-circle"]);
+            capital.Buildings.Clear();
+            capital.Buildings.AddRange([GuildContent.Hall, "base:barracks", "base:mages-tower", "base:summoning-circle"]);
             campaign.State.Players[0].Gold = 10_000;
             return Content.Units[Assert.IsType<RecruitSquad>(CampaignAi.Decide(campaign.ViewOf(0), _ => false)).Unit];
         }
