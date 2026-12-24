@@ -166,7 +166,7 @@ internal sealed partial class SmokeTest
                 IReadOnlyList<BuildingDef> way = content.NeededFor(building, town.Buildings);
                 string[] lines = CardOf(building).TooltipText.Split('\n');
                 Check(way.Count > 1 && way.All(step => lines.Contains($"{step.Name}: {ConstructionText.CostOf(step.Price, step.Turns)}")), $"the explanation of '{building.Name}' names all {way.Count} steps, not \"{string.Join(" | ", lines)}\"");
-                Check(lines.Contains($"What it takes: {EffectText.Gold(way.Sum(step => step.Price))} gold, at least {ConstructionText.Turns(way.Sum(step => step.Turns))}"), $"and what they take together, not \"{string.Join(" | ", lines)}\"");
+                Check(lines.Contains($"What it takes: {EffectText.Gold(way.Sum(step => step.Price))} gold, at least {ConstructionText.Turns(Earliest(building))}"), $"and what they take together, not \"{string.Join(" | ", lines)}\"");
                 Goods upkeep = Goods.Sum(way.Select(step => step.Needs));
                 Check(lines[^1] == "A click makes it your goal." && lines[^2].StartsWith("Upkeep: ", StringComparison.Ordinal) == (upkeep != default) && (upkeep == default || lines[^2] == $"Upkeep: {EffectText.Amounts(0, upkeep)} per turn"),
                     $"and their upkeep on a line of its own, not \"{string.Join(" | ", lines)}\"");
@@ -175,6 +175,9 @@ internal sealed partial class SmokeTest
             }
 
             int LinesOf(BuildingDef building) => content.NeededFor(building, town.Buildings).Count + 4;
+
+            // Whatever does not wait for each other is built at the same time, like a hall and the workshops that need the one before.
+            int Earliest(BuildingDef building) => building.Turns + content.NeededFor(building, town.Buildings).SkipLast(1).Select(Earliest).DefaultIfEmpty(0).Max();
         }
 
         // The longest explanation of all can still be read to its end.
@@ -209,7 +212,7 @@ internal sealed partial class SmokeTest
 
     /// <summary>
     /// A building can need two others that do not need each other. Whoever aims at it is led to the second one while the first one is
-    /// under way. Nothing in the game itself does so yet, so this scene has content of its own.
+    /// under way. Only the best workshops do so in the game itself, so this scene has content of its own.
     /// </summary>
     private async Task BuildTwoWaysAtOnce(string pictures)
     {
