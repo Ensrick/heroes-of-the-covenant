@@ -435,6 +435,27 @@ public sealed class RacesByCultureTests : IDisposable
         Assert.All(Offers.Lines(Base).Skip(1), line => Assert.Contains(line.Split('\t')[2], (string[])[Human, Elf, Dwarf]));
     }
 
+    /// <summary>A report that compares somebody with all families must not play with whoever has their place at home.</summary>
+    [Theory]
+    [InlineData(Stilt)]
+    [InlineData(Bell)]
+    [InlineData(Reed)]
+    [InlineData(Dwarf)]
+    [InlineData(Elf)]
+    public void Whoever_is_compared_gets_a_home_where_they_are(string race)
+    {
+        GameContent content = Marsh();
+        string[] thrice = [race, race, race];
+        foreach (FactionDef people in Base.Factions.Values.SelectMany(_ => content.Cultures.Keys, (people, culture) => people with { Culture = culture }))
+        {
+            FactionDef home = Offers.Under(content, people, [.. thrice.Concat([Human, Elf, Dwarf]).Distinct()]);
+            Assert.Equal(thrice, content.AsPlayed(home with { Races = thrice }).Races);
+        }
+
+        FactionDef celts = Base.Factions["base:order"] with { Faith = Earth, Culture = Celtic };
+        Assert.Equal(celts, Offers.Under(content, celts, [Human, Elf, Dwarf]));
+    }
+
     private static string Faction(string faith, string culture, params string[] races) =>
         $$"""{ "id": "marsh:court", "name": "Court", "color": "406080", "faith": "{{faith}}", "culture": "{{culture}}", "races": [{{string.Join(", ", races.Select(race => $"\"{race}\""))}}] }""";
 

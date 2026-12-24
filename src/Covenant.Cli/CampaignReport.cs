@@ -132,7 +132,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             string[] all = [.. picks.Concat(rivals).Select(race => race.Id).Distinct()];
             PrintDuels($"{NamesOf(picks)} against {NamesOf(rivals)}", WorldsFor(people => With(people, picks), people => With(people, rivals)), new Handicap());
 
-            FactionDef With(FactionDef people, RaceDef[] picked) => Branches.Under(_content, people, all) with { Races = [.. picked.Select(race => race.Id)] };
+            FactionDef With(FactionDef people, RaceDef[] picked) => Offers.Under(_content, people, all) with { Races = [.. picked.Select(race => race.Id)] };
         }
 
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
