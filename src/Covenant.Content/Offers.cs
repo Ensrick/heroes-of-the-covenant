@@ -12,18 +12,27 @@ public static class Offers
     private static readonly string[] Columns = ["culture", "faith", "race", "unit", "role", "figures", "health", "armour", "shoots", "speed", "speedWithCustoms", "march"];
 
     /// <summary>What the columns are called, and then a line for each unit. Tabs stand between the columns. The order is always the same.</summary>
-    public static IEnumerable<string> Lines(GameContent content) =>
-        (from culture in content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal)
-         from faith in content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal)
-         from race in content.RacesFor(faith, culture)
+    public static IEnumerable<string> Lines(GameContent content)
+    {
+        yield return string.Join('\t', Columns);
+        FaithDef[] faiths = [.. content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal)];
+        foreach ((CultureDef culture, FaithDef faith) in content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal).SelectMany(_ => faiths, (culture, faith) => (culture, faith)))
+        {
+            foreach (string line in content.RacesFor(faith, culture).SelectMany(race => LinesOf(content, faith, culture, race)))
+            {
+                yield return line;
+            }
+        }
+    }
 
-         // Nobody plays with a single pick, but further ones would change more than the customs do.
-         let people = Factions.Create(content, "offers", faith, culture, [race])
-         from unit in content.RecruitsOf(people).Where(unit => unit.Conventional)
-         let customs = SquadChange.Sum(content.ChangesOf(people, unit))
-         select (object[])
-         [
-             culture.Id, faith.Id, race, unit.Id, unit.Role, unit.Figures, unit.Health, unit.Armour, unit.Ranged is null ? "no" : "yes",
-             unit.Speed, FixedMath.ApplyBasisPoints(unit.Speed, FixedMath.Whole + customs.Speed), unit.March,
-         ]).Prepend(Columns).Select(line => string.Join('\t', line));
+    private static IEnumerable<string> LinesOf(GameContent content, FaithDef faith, CultureDef culture, string race)
+    {
+        // Nobody plays with a single pick, but further ones would change more than the customs do.
+        FactionDef people = Factions.Create(content, "offers", faith, culture, [race]);
+        foreach (UnitDef unit in content.RecruitsOf(people).Where(unit => unit.Conventional))
+        {
+            int speed = FixedMath.ApplyBasisPoints(unit.Speed, FixedMath.Whole + SquadChange.Sum(content.ChangesOf(people, unit)).Speed);
+            yield return $"{culture.Id}\t{faith.Id}\t{race}\t{unit.Id}\t{unit.Role}\t{unit.Figures}\t{unit.Health}\t{unit.Armour}\t{(unit.Ranged is null ? "no" : "yes")}\t{unit.Speed}\t{speed}\t{unit.March}";
+        }
+    }
 }
