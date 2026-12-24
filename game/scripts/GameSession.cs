@@ -172,7 +172,8 @@ public sealed class GameSession
             if (IsNews(number))
             {
                 MapEvent happened = EventOf(number);
-                return (happened.Name, Journal[number].Text, View.IsInSight(happened.Position) || happened.Then.Reveals > 0 ? happened.Position : null, happened.IsLesson);
+                string troops = ThemeText.OfTroops(View, happened.Then.Troops ?? [], happened.Id);
+                return (happened.Name, troops.Length == 0 ? Journal[number].Text : $"{Journal[number].Text}\n{troops}", View.IsInSight(happened.Position) || happened.Then.Reveals > 0 ? happened.Position : null, happened.IsLesson);
             }
         }
 

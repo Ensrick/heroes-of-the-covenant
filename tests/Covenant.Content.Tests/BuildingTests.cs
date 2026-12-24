@@ -202,7 +202,10 @@ public class BuildingTests
         }
     }
 
-    /// <summary>In a content pack a faith can have no spells, and a people no creatures. Nobody pays for a building that does nothing.</summary>
+    /// <summary>
+    /// In a content pack a faith can have no spells, and a people no creatures. Nobody pays for a building that does nothing. Healers
+    /// are of use for everybody, and so is the tower that they need.
+    /// </summary>
     [Fact]
     public void A_town_offers_nothing_that_its_owner_cannot_use()
     {
@@ -211,8 +214,8 @@ public class BuildingTests
         {
             Campaign campaign = WithTowns(people: people, content: Content with { Units = soldiers, Spells = FrozenDictionary<string, SpellDef>.Empty });
             IReadOnlyList<BuildingDef> offered = campaign.BuildingsFor(campaign.State.Sites[0]);
-            Assert.DoesNotContain(offered, building => building.Mana > 0 || Content.Spells.Values.Any(spell => spell.Building == building.Id));
-            Assert.All(offered, building => Assert.True(building.District != Content.Buildings["base:mages-tower"].District, building.Id));
+            Assert.DoesNotContain(offered, building => Content.Spells.Values.Any(spell => spell.Building == building.Id));
+            Assert.Equal(["base:healers", "base:mages-tower"], offered.Where(building => building.District == Content.Buildings["base:mages-tower"].District).Select(building => building.Id).Order(StringComparer.Ordinal));
             Assert.Contains(Content.Buildings[Vaults], offered);
 
             // The computer gets along without them, and everybody can still join elsewhere.

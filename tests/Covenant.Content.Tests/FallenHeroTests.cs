@@ -6,7 +6,7 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>The game remembers the champions of a player who fall, so that they can come back one day. The rules are in docs/design/world.md.</summary>
+/// <summary>The game remembers the champions of a player who fall, so that healers can bring them back, see <see cref="HealerTests"/>. The rules are in docs/design/world.md.</summary>
 public sealed class FallenHeroTests : IDisposable
 {
     private const string Captain = "base:captain";

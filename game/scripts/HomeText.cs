@@ -54,10 +54,11 @@ internal static class HomeText
     public static string AfterConquest(PlayerView campaign, Site site) => !HasHome(campaign, site) || site.Home.Count > 0 || campaign.HomeIsBackOn(site) is not { } turn ? string.Empty
         : $"Nobody defends it yet: home defence comes from turn {turn} on, one squad after the other.";
 
-    /// <summary>For the note at the mouse: whose army it is, and how many defend the place there beside it.</summary>
-    /// <param name="army">The owner of the army there, or null without one.</param>
-    public static string Who(string? army, int defenders) =>
-        army is null ? Defenders(defenders) : defenders == 0 ? army : $"{army} and {Defenders(defenders)}";
+    /// <summary>For the note at the mouse: whose army it is, or who holds the place there, and how many defend it.</summary>
+    /// <param name="name">What they are called, or null if nobody says so.</param>
+    /// <param name="isArmy">Whether that is an army, which stands beside those who defend the place.</param>
+    public static string Who(string? name, bool isArmy, int defenders) =>
+        name is null ? Defenders(defenders) : defenders == 0 ? name : $"{name}{(isArmy ? " and " : ", ")}{Defenders(defenders)}";
 
     /// <summary>For a kind of place, whoever holds it.</summary>
     public static string Of(GameContent content, PlaceDef place) =>

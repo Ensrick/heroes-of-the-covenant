@@ -259,6 +259,11 @@ public sealed class CampaignState
             hash.Add(squad.Experience);
             hash.Add(squad.Movement);
             hash.Add(squad.StaysToday ? 1 : 0);
+            if (squad.HealedToday)
+            {
+                hash.Add(nameof(squad.HealedToday));
+            }
+
             hash.Add(squad.Mana);
             hash.Add(squad.Specialization ?? string.Empty);
             hash.Add(squad.Skills.Count);
@@ -326,7 +331,7 @@ public sealed class Player
     /// <summary>Weapons and armour that the player has found in this turn, and who puts them on when it ends. Nobody else knows.</summary>
     public List<NewSet> NewSets { get; init; } = [];
 
-    /// <summary>The champions whom the player has lost in battle, the oldest first, so that somebody can bring them back one day. Nobody else knows.</summary>
+    /// <summary>The champions whom the player has lost in battle, the oldest first, whom healers can bring back. Nobody else knows.</summary>
     public List<FallenHero> Fallen { get; init; } = [];
 
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
@@ -439,10 +444,13 @@ public sealed class Squad
     public int Movement { get; set; }
 
     /// <summary>
-    /// Whether it stays at its place for the rest of the turn because smiths or a temple have worked for it. The others there can
-    /// still do so, although nothing is left of its march.
+    /// Whether it stays at its place for the rest of the turn because smiths, a temple or healers have worked for it. The others there
+    /// can still do so, although nothing is left of its march.
     /// </summary>
     public bool StaysToday { get; set; }
+
+    /// <summary>Whether healers have already worked for it in this turn. They do so only once.</summary>
+    public bool HealedToday { get; set; }
 
     /// <summary>What a caster has left for spells. It returns every turn.</summary>
     public int Mana { get; set; }
@@ -471,6 +479,7 @@ public sealed class Squad
         Experience = Experience,
         Movement = Movement,
         StaysToday = StaysToday,
+        HealedToday = HealedToday,
         Mana = Mana,
         Specialization = Specialization,
         Skills = [.. Skills],
@@ -511,8 +520,14 @@ public sealed class Army
 
     public required List<Squad> Squads { get; init; }
 
+    /// <summary>
+    /// The id of the <see cref="ThemeDef"/> of a band: that of the lair that it comes from, whatever becomes of it. Null for the armies
+    /// of players and where nobody knows it. Only <see cref="Themes"/> reads this, and it is no part of <see cref="CampaignState.Hash"/>.
+    /// </summary>
+    public string? Folk { get; init; }
+
     /// <summary>What it is like right now, for those who remember it later.</summary>
-    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Squads = [.. Squads.Select(squad => squad.Copy())] };
+    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Folk = Folk, Squads = [.. Squads.Select(squad => squad.Copy())] };
 }
 
 public sealed class Site
@@ -604,6 +619,12 @@ public sealed class Site
     public List<Squad> Defenders() => [.. Guards, .. Home];
 
     /// <summary>
+    /// The id of the <see cref="ThemeDef"/> of those who hold it while it belongs to nobody. A lair that is empty remembers who has left. Null where
+    /// nobody knows it, and for every other place of a player. Only <see cref="Themes"/> reads this, and it is no part of <see cref="CampaignState.Hash"/>.
+    /// </summary>
+    public string? Folk { get; set; }
+
+    /// <summary>
     /// What anyone can see of it right now. Nobody knows how much loot there is, what the owner does here, how many
     /// followers live here, or when an empty lair fills again.
     /// </summary>
@@ -623,6 +644,7 @@ public sealed class Site
         Rests = Rests,
         Guards = [.. Guards.Select(squad => squad.Copy())],
         Home = [.. Home.Select(squad => squad.Copy())],
+        Folk = Folk,
     };
 }
 

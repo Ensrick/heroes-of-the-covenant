@@ -26,7 +26,15 @@ public static class ContentNames
         .. All(content.Spells.Values, spell => spell.Id, spell => [spell.Name]),
         .. All(content.Artifacts.Values, artifact => artifact.Id, artifact => [artifact.Name]),
         .. All(content.Skills.Values, skill => skill.Id, skill => [skill.Name]),
+        .. All(content.Themes.Values, theme => theme.Id, theme => [theme.Name, .. theme.Home is { } home ? (string[])[home] : []]),
         .. All(content.Rules.Difficulties, level => level.Id, level => [level.Name]),
+    ];
+
+    /// <summary>What one sees or hears of those whom one meets, in the same order.</summary>
+    public static IEnumerable<(string Id, string Line)> LinesOf(GameContent content) =>
+    [
+        .. All(content.Themes.Values, theme => theme.Id, theme => [.. Enum.GetValues<Moment>().SelectMany(theme.LinesFor)]),
+        .. All(content.RecruitWords.Values, words => words.Id, words => [.. words.Lines]),
     ];
 
     /// <summary>The same for a map, which also names its places, its people and what happens on it.</summary>

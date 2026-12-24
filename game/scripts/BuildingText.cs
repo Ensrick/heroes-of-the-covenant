@@ -36,6 +36,8 @@ internal static class BuildingText
             (building.Training > 0 && (isNews || !isForVillages), $"+{Levels(building.Training)} for {(isForVillages ? "recruits" : "these recruits")}{where}"),
             (building.Craft > 0, $"Equips armies, up to +{CraftWith(campaign, building)}"),
             (building.Blessing > 0, $"Consecrates weapons, up to +{BlessingText.StepsWith(campaign, building)}"),
+            (building.Healing > 0, HealerText.Heals(building)),
+            (building.Healing > 0, HealerText.Returns),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
             (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
             (nobody.Length > 0 && isNews, nobody),
@@ -58,14 +60,19 @@ internal static class BuildingText
     /// <summary>Whether a building can begin as soon as nothing at its place is damaged any more, so that only gold can be missing.</summary>
     public static bool IsNext(PlayerView campaign, Site town, BuildingDef building) => campaign.WhyNot(town, building).All(lack => lack.Kind == LackKind.Damaged);
 
-    /// <summary>What is new since these buildings stand in a town, for the news: who can join, and what can begin now. One short line each, or nothing.</summary>
+    /// <summary>
+    /// What is new since these buildings stand in a town, for the news: who can join, who can come back because these are the first
+    /// healers of the player, and what can begin now. One short line each, or nothing.
+    /// </summary>
     public static string OpenedBy(PlayerView campaign, Site town, IReadOnlyCollection<BuildingDef> finished)
     {
         bool isForVillages = campaign.IsForVillages(town);
         string[] joining = NamesOf(finished.Where(building => !isForVillages || !campaign.StandsElsewhere(town, building)).SelectMany(building => campaign.UnlockedBy(town, building)));
+        bool areFirstHealers = finished.Any(building => building.Healing > 0) && campaign.HealersOf(town.Owner).All(place => place == town);
+        string[] returning = NamesOf(areFirstHealers ? campaign.State.Players[town.Owner].Fallen.Select(fallen => campaign.Content.Units[fallen.Hero.Unit]) : []);
         string[] before = [.. town.Buildings.Except(finished.Select(building => building.Id))];
         string[] opened = [.. campaign.OffersAt(town).Where(offer => campaign.Content.LacksOf(offer, before).Count > 0).Select(offer => offer.Name)];
-        (string About, string[] Names)[] news = [(isForVillages ? "In your villages" : "Can join now", joining), ("Opens", opened)];
+        (string About, string[] Names)[] news = [(isForVillages ? "In your villages" : "Can join now", joining), ("Can come back", returning), ("Opens", opened)];
         return string.Join('\n', news.Where(entry => entry.Names.Length > 0).Select(entry => InShort(entry.About, entry.Names)));
     }
 
@@ -98,6 +105,7 @@ internal static class BuildingText
             (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher{where}"),
             (building.Craft > 0, $"Its smiths equip squads that stand here, up to +{CraftWith(campaign, building)}{(campaign.Content.Rules.Equipment.Step is { } step ? $". Every + is {EffectText.Describe(step)}" : string.Empty)}"),
             (building.Blessing > 0, BlessingText.About(campaign, campaign.State.Players[town.Owner].Faction, building)),
+            (building.Healing > 0, HealerText.About(campaign.Content, building)),
             (building.Room > 0, $"Room for {building.Room} more squads of guards beside its home defence, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
             (nobody.Length > 0, nobody),
