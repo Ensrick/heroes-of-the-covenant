@@ -1490,8 +1490,13 @@ each row, up to turn 60:
 | Hard | 9, 388, 3 | 13, 381, 6 | 17 to 18 |
 
 Before champions had [abilities on the map](#abilities-on-the-map), the careful one won 264, 34 and 6 games on the three
-levels in the same worlds, and lost 57, 352 and 391. The bold one won 285, 44 and 11, and lost 47, 338 and 383. These
-beginners steal and damage nothing themselves, and on the easy level that costs them 2 to 3 of 100 games.
+levels in the same worlds, and lost 57, 352 and 391. The bold one won 285, 44 and 11, and lost 47, 338 and 383. So on the
+easy level they win 2 to 3 of 100 games less, and lose 3 to 4 more. These beginners steal and damage nothing themselves.
+
+What rogues steal and damage is about half of that. In 1,200 worlds on the easy level, once with it and once with
+`deeds=off`, the careful one won 776 games instead of 800 and lost 179 instead of 153. The bold one won 832 instead of 848
+and lost 172 instead of 148. That is 1 to 2 of 100 games won less, and 2 lost more, give or take 3. **Provisional**: if it
+were more than 3, computers on the easy level should not do it to people.
 
 While the captain of the first army still cast, the careful one won 272, 44 and 17 games and lost 46, 337 and 379. The
 bold one won 288, 62 and 24, and lost 47, 309 and 371. So since only mages cast, it is a little harder everywhere, by 1 to
