@@ -866,25 +866,27 @@ are battles won out of 400, so they are off by less than 5.
 | The player | 3 squads | 5 squads | 8 squads | before: 3 | 5 | 8 |
 |---|---|---|---|---|---|---|
 | uses "Automatic" | 50% | 50% | 50% | 50% | 50% | 50% |
-| advances into the middle of the enemies | 36% | 38% | 39% | 51% | 46% | 47% |
-| sends each squad at the closest enemy | 27% | 13% | 12% | 29% | 18% | 16% |
-| sends everybody at the same enemy | 34% | 32% | 29% | 49% | 47% | 34% |
-| walks into the middle of the enemies | 2% | 0% | 0% | 0% | 1% | 1% |
-| waits until they are close, then uses "Automatic" | 32% | 37% | 43% | 30% | 41% | 40% |
-| gives no order at all | 22% | 14% | 15% | 17% | 21% | 20% |
+| advances into the middle of the enemies | 41% | 36% | 39% | 51% | 46% | 47% |
+| sends each squad at the closest enemy | 41% | 27% | 22% | 29% | 18% | 16% |
+| sends everybody at the same enemy | 41% | 32% | 28% | 49% | 47% | 34% |
+| walks into the middle of the enemies | 2% | 1% | 0% | 0% | 1% | 1% |
+| waits until they are close, then uses "Automatic" | 35% | 42% | 42% | 30% | 41% | 40% |
+| gives no order at all | 25% | 19% | 16% | 17% | 21% | 20% |
 
 "Before" is the same report before captains [chose whom they fight](#captains-who-choose), when each squad went for
-whoever was closest. Then a player who advanced and did nothing else was about as good as they were. Now that wins less
-than two battles in five. Who sends squads one by one still loses, because they arrive one by one. When the computer
+whoever was closest. Then a player who advanced and did nothing else was about as good as they were. Now that wins
+about two battles in five. Who sends squads one by one still loses, because they arrive one by one, but it costs less
+since armies [begin closer to each other](#how-battles-begin): at the old distance that won 27%, 13% and 12%, and
+nothing else in the table moved by more than chance. When the computer
 sent its squads in one after the other, too, the best that a player could do was to wait for them, and that won 83% with
 eight squads.
 
 In both columns champions choose their spells alone. Without that a player who never casts wins at most 6% of these
 battles whatever else they do, because the other side does cast.
 
-Whoever attacks and only waits rarely wins, because the defenders wait too. Of these battles about 60% end undecided with
-three squads, 40% with five and a third with eight, and then the attacker withdraws. Whoever waits as the defender wins
-46%, 42% and 52%, where the captains win 58%, 56% and 52%.
+Whoever attacks and only waits rarely wins, because the defenders wait too. Of these battles more than half end undecided
+with three squads, 38% with five and a third with eight, and then the attacker withdraws. Whoever waits as the defender
+wins 46%, 52% and 52%, about as often as the captains, who win 52% with any number of squads.
 
 ## Captains who choose
 
