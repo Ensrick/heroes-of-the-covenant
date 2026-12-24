@@ -135,7 +135,7 @@ internal sealed partial class SmokeTest
     {
         (GameSession session, Army ours) = await BeginWithBands();
 
-        // Nobody lives there, so there are no news of people who flee.
+        // Hardly anybody goes there, so there is little other news.
         Site fields = session.Truth.State.Sites.Where(site => session.Truth.PlaceOf(site).Kind == PlaceKind.Hamlet).MinBy(site => session.Truth.Map.Grid.Distance(site.Position, session.HumanStart))!;
         GridPoint beside = StepsFrom(session.Truth, fields.Position).First();
         Army riders = AddBand(session, "base:rider-camp", beside, squads: 4, level: 3);
@@ -306,10 +306,14 @@ internal sealed partial class SmokeTest
         CheckThePlates();
     }
 
-    /// <summary>No panel and no edge of the screen covers a plate.</summary>
-    private void CheckThePlates() => Check(
-        main.World.Plates.Count > 0 && main.World.Plates.All(plate => main.World.FreeArea().Encloses(plate) && !main.World.Panels().Any(panel => panel.Intersects(plate))),
-        $"nothing hides a part of the plates at {string.Join(", ", main.World.Plates)}: {main.World.FreeArea()} is free, and the panels are at {string.Join(", ", main.World.Panels())}");
+    /// <summary>No edge of the screen covers a plate, and no panel does. With the largest text there can be so little room that a corner without words lies below one.</summary>
+    private void CheckThePlates()
+    {
+        float hidden = main.Dialog.IsCrowded ? 0.03f : 0;
+        Check(
+            main.World.Plates.Count > 0 && main.World.Plates.All(plate => main.World.FreeArea().Encloses(plate) && main.World.Panels().Sum(panel => panel.Intersection(plate).Area) <= hidden * plate.Area),
+            $"nothing hides a part of the plates at {string.Join(", ", main.World.Plates)}: {main.World.FreeArea()} is free, and the panels are at {string.Join(", ", main.World.Panels())}");
+    }
 
     private void CheckTheExplanationShows() =>
         Check(main.GetViewport().GetVisibleRect().Encloses(OpenExplanation()), $"all of the explanation at {OpenExplanation()} is on the screen");
