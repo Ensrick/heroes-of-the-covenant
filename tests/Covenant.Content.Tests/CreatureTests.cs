@@ -110,16 +110,21 @@ public class CreatureTests
         }
     }
 
-    /// <summary>Whatever branch it builds first, a player who wants creatures gets a tower and a circle beside it.</summary>
+    /// <summary>
+    /// Whatever branch it builds first, a player who wants creatures gets a tower and a circle beside it. Which buildings it draws
+    /// first is luck, so in one or two of twelve games that takes until turn 22 to 26, however many followers it begins with.
+    /// </summary>
     [Fact]
     public void A_computer_that_wants_creatures_calls_them_soon_in_every_game()
     {
-        Assert.All(Enumerable.Range(1, 6), seed => Assert.True(TurnOfTheFirst(seed) <= 20, $"game {seed}: the first creature came on turn {TurnOfTheFirst(seed)}"));
+        int[] turns = [.. Enumerable.Range(1, 12).Select(TurnOfTheFirst)];
+        string when = $"the first creatures came on turns {string.Join(", ", turns)}";
+        Assert.True(turns.Count(turn => turn <= 16) >= 10, when);
+        Assert.True(turns.Max() <= 26, when);
 
         static int TurnOfTheFirst(int seed)
         {
-            // How many squads it wants before anything else is another choice, and costs the gold that this one needs.
-            Campaign campaign = AtPeace(Peoples[seed], Content.Rules.Opponent with { CreatureOdds = FixedMath.Whole, CreaturesAfter = 0, SquadsFirst = 10 }, (ulong)seed);
+            Campaign campaign = AtPeace(Peoples[seed], Content.Rules.Opponent with { CreatureOdds = FixedMath.Whole, CreaturesAfter = 0 }, (ulong)seed);
             while (campaign.State.Turn < 40)
             {
                 if (campaign.State.ActivePlayer == 1)
