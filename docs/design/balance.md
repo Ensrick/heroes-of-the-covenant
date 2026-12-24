@@ -805,12 +805,12 @@ which is what they [warn of](battles.md#what-captains-expect):
 | a defeat | 1,015 | 0.8% | 99.2% | 35%, 35% | 3.8, 3.8 | 4% |
 
 - They used to name the average alone, which says nothing of how much worse it can get. Of the victories that they
-  expect against guards of nobody whom the player has seen, only 2.3% cost more than their warning, 5.9% of those at
+  expect against guards of nobody whom the player has seen, only 2.0% cost more than their warning, 5.9% of those at
   places of rivals, and 6.3% of those against armies.
-- They are least sure of guards of nobody who have [grown stronger](world.md#lairs-and-roaming-creatures) since the
-  player saw them: 5% of the victories that they expect there are lost, 22% cost more than their warning, and of all
-  others only 0.4% are lost. The game says of such a place that its guards are probably stronger now, and an army stops
-  when it sees that they are.
+- They are least sure of places of nobody whose guards have [grown stronger](world.md#lairs-and-roaming-creatures) since
+  the player saw them, or whose [people](settlements.md#home-defence) have come back: 4% of the victories that they
+  expect there are lost, 22% cost more than their warning, and of all others less than 0.4% are lost. The game says of
+  such a place that those who defend it are probably stronger now, and an army stops when it sees that they are.
 - The lord falls in 0.3% of the battles that they expect to win, and in 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 - Fewer do little harm, which counts for [large armies](#how-long-large-battles-take-the-computer). In a later run of 60
@@ -1789,6 +1789,9 @@ on the same worlds:
   How people do who plan better than these rules, nobody has measured.
 - On the easy level the places of rivals have only three tenths of their home defence. With four tenths, 120 and 101 games
   stayed open.
+- On the normal level they have all of it. With six tenths the careful and the bold one win 16 and 29 of the same 400
+  games and lose 355 and 343, and with three tenths they win 18 and 37 and lose 359 and 338. So with three tenths about
+  half of the victories come back that home defence cost them, and they lose hardly fewer games.
 
 This is what the careful one and the rival have on the normal level, on average, before and now:
 
