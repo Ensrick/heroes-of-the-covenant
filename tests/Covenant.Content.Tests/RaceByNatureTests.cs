@@ -122,6 +122,31 @@ public sealed class RaceByNatureTests : IDisposable
         }
     }
 
+    /// <summary>A pack can get these numbers, change them or lose them while somebody plays. The save opens, and from the next turn on everybody has the new ones.</summary>
+    [Theory]
+    [InlineData("\"march\": 10000", "\"march\": 12000, \"naturalArmour\": 7")]
+    [InlineData("\"march\": 20000, \"naturalArmour\": 7", "\"march\": 5000")]
+    public void A_running_game_goes_on_with_other_numbers(string first, string then)
+    {
+        (GameContent before, GameContent after) = (With(first), With(then));
+        string[] stilters = [$"{Stilt}-heavy-infantry", $"{Stilt}-light-infantry"];
+        MapFile map = CampaignTests.Duel([.. stilters.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:goblin")], distance: 20);
+        string file = Path.Combine(_folder, "stilters.save.json");
+        SaveFile.Write(file, map, map.StartCampaign(before, 1, humanStart: 0).State);
+
+        // They still go as far today as they could when it began.
+        Campaign loaded = SaveFile.Load(file, after).Campaign;
+        Army army = loaded.State.Armies[0];
+        Assert.Equal(before.Units[stilters[0]].March, CampaignView.MovementLeft(army.Squads));
+        Assert.NotEqual(CampaignView.MovementLeft(army.Squads), loaded.FullMovement(army.Squads));
+        Assert.True(loaded.Execute(new MoveArmy(army.Id, new GridPoint(4, 6))).IsDone);
+        CampaignTests.PlayRound(loaded);
+        Assert.Equal(after.Units[stilters[0]].March, CampaignView.MovementLeft(army.Squads));
+        Assert.Equal(after.Units[stilters[0]].Armour, loaded.EncounterAt(loaded.State.Armies[1].Position, army.Squads, army.Owner).Begin(seed: 1, number: 0).Squads.First(squad => squad.SquadId == army.Squads[0].Id).Unit.Armour);
+
+        GameContent With(string numbers) => Marsh(MarshPack.Stilters.Replace("\"march\": 12000", numbers, StringComparison.Ordinal));
+    }
+
     /// <summary>It is one armour: a shield, better work and spells change it like that of everybody, and it ends where all armour ends.</summary>
     [Fact]
     public void Natural_armour_adds_to_everything_else()
@@ -261,6 +286,9 @@ public sealed class RaceByNatureTests : IDisposable
         MapFile map = CampaignTests.Map(new MapSite("lair", "base:cursed-keep", "Lair", 8, 4, 100, [new SquadSpec($"{Reed}-heavy-infantry"), new SquadSpec("base:wolf")]));
         Campaign campaign = (map with { Starts = [new MapStart(water, 4, 4, [new SquadSpec($"{Reed}-light-infantry"), new SquadSpec(Captain)]), map.Starts[1]] }).StartCampaign(content, 1, humanStart: 0);
         Army army = campaign.State.Armies[0];
+        SpellDef weakens = content.Spells.Values.Where(spell => spell is { Element: Water, Target: SpellTarget.Foe, Change: not null }).MinBy(spell => spell.Id, StringComparer.Ordinal)!;
+        BattleSquad usual = campaign.EncounterAt(Camp, army.Squads, army.Owner).Begin(seed: 1, number: 0).Squads.Single(squad => squad.SquadId == army.Squads[0].Id);
+        Assert.Equal((3500, FixedMath.ApplyBasisPoints(weakens.DurationMs, 6500)), (usual.ResistanceTo(Water), Battle.DurationOf(weakens, usual)));
         army.Squads[0].Kit = new Kit(0, Blessing: 2);
         Battle battle = campaign.EncounterAt(Camp, army.Squads, army.Owner).Begin(seed: 1, number: 0);
         BattleSquad own = Find($"{Reed}-light-infantry");
@@ -272,7 +300,6 @@ public sealed class RaceByNatureTests : IDisposable
         // Two steps of a pure faith add 8% of Water to every blow.
         Assert.Equal((800, 680), (own.MagicAgainst(wolf), own.MagicAgainst(guard)));
 
-        SpellDef weakens = content.Spells.Values.Where(spell => spell is { Element: Water, Target: SpellTarget.Foe, Change: not null }).MinBy(spell => spell.Id, StringComparer.Ordinal)!;
         Assert.Equal(FixedMath.ApplyBasisPoints(weakens.DurationMs, 8500), Battle.DurationOf(weakens, guard));
         Assert.Equal(1000 * 85 / 100, Battle.Resisted(1000, weakens, guard));
         Assert.Equal(weakens.DurationMs, Battle.DurationOf(weakens, wolf));
@@ -298,6 +325,23 @@ public sealed class RaceByNatureTests : IDisposable
         }
 
         Assert.Contains(expected, Assert.Throws<ContentException>(() => Marsh(reedlings)).Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A race that is like another one keeps all of it, adds to it, changes it or does without.</summary>
+    [Theory]
+    [InlineData("", 12000, 0, "base:water=1500")]
+    [InlineData(""", "resistance": { "base:fire": 500 }, "traits": { "naturalArmour": 5 }""", 12000, 5, "base:fire=500 base:water=1500")]
+    [InlineData(""", "resistance": { "base:water": 0 }, "traits": { "march": null }""", 10000, 0, "")]
+    [InlineData(""", "resistance": null, "traits": { "march": 8000 }""", 8000, 0, "")]
+    public void A_race_like_another_one_has_it_too(string own, int march, int points, string resistance)
+    {
+        string model = MarshPack.Reedlings.Replace("\"skin\": \"8aa37a\"", "\"skin\": \"8aa37a\", \"march\": 12000", StringComparison.Ordinal);
+        GameContent content = MarshPack.Load(_folder, $$"""{{model}}, { "id": "marsh:heronfolk", "like": "marsh:reedfolk", "name": "Heron"{{own}} }""");
+        UnitDef light = content.Units["marsh:heronfolk-light-infantry"];
+        UnitDef type = content.Units[Light];
+        Assert.Equal((Share(type.March, march), type.Armour + points, points), (light.March, light.Armour, light.NaturalArmour));
+        Assert.Equal(resistance, string.Join(' ', (light.Resistance ?? new Dictionary<string, int>()).Where(entry => entry.Value > 0).OrderBy(entry => entry.Key, StringComparer.Ordinal).Select(entry => $"{entry.Key}={entry.Value}")));
+        Assert.Equal((Share(type.March, 12000), 1500), (content.Units[$"{Reed}-light-infantry"].March, content.Units[$"{Reed}-light-infantry"].Resistance![Water]));
     }
 
     /// <summary>It belongs to races. Whoever writes it in the record of a unit reads that it is no field there, instead of wondering why nothing happens.</summary>

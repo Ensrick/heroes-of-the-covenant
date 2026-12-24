@@ -588,8 +588,8 @@ automatic battles, and the prices that they measure, stay as they were.
 - The sum ends at 80%.
 
 **Decided.** Faith and [consecrated armour](equipment.md#consecration) are what gives any of it now, and the armour gives
-it against magic. In a pack a race can resist single elements by nature, also those four together. In the open set none
-does, and nobody is immune.
+it against magic. In a pack a race can resist single elements by nature, one or several. In the open set none does, and
+nobody is immune.
 
 - Everyone has one resistance for each of the eight elements. It is the sum of all that they have:
 
