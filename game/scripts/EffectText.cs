@@ -87,10 +87,11 @@ internal static class EffectText
             .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt {whose} troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
             .. faction.Races.Distinct().Select(race => RaceText.Resists(content, content.Races[race])).Where(line => line.Length > 0),
             $"{(isYours ? "You" : "They")} recruit {Listed(races)} troops, who keep {content.Rules.ExperienceByRaces[faction.RaceCount - 1] / 100}% of their experience.",
+            .. faction.Races.Distinct().Select(race => RaceText.Forms(content, content.Races[race], faction)).Where(line => line.Length > 0),
             .. races.Length > 1 ? [$"{(isYours ? "Your" : "Their")} primary race leads: {whose} first army and all guards are {races[0]}."] : Array.Empty<string>(),
             .. KitText.Describe(content, faction, isYours) is { Length: > 0 } kit ? [kit] : Array.Empty<string>(),
             .. changes.Where(entry => entry.Change != new SquadChange()).Select(entry => $"{entry.Who} {Does(entry.Change)}."),
-            .. faction.Races.Distinct().SelectMany(race => RaceText.Describe(content, content.Races[race])),
+            .. faction.Races.Distinct().SelectMany(race => RaceText.Describe(content, content.Races[race], faction)),
         ];
         return string.Join('\n', lines);
     }

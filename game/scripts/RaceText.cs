@@ -27,13 +27,32 @@ internal static class RaceText
     public static string Resists(GameContent content, RaceDef race) =>
         ResistanceOf(content, race.Resistance) is { Length: > 0 } less ? $"{race.Adjective} troops resist by nature: {less}." : string.Empty;
 
-    /// <summary>A sentence for everything else that somebody who leads them should know. None for a race that has nothing of the kind.</summary>
-    public static IEnumerable<string> Describe(GameContent content, RaceDef race)
+    /// <summary>
+    /// Which forms of a race a faction has, like "Stilter troops here include Low Stilter and Tall Stilter (2 in a squad)." The first
+    /// of them are those of the cheapest type. Empty for everybody who only has the usual versions.
+    /// </summary>
+    public static string Forms(GameContent content, RaceDef race, FactionDef faction)
     {
-        RaceTraits[] traits =
+        (UnitDef Unit, UnitDef Type)[] troops = [.. TroopsOf(content, race, faction).OrderBy(troop => troop.Type.Price).ThenBy(troop => troop.Type.Id, StringComparer.Ordinal)];
+        IGrouping<string, (UnitDef Unit, UnitDef Type)>[] forms =
         [
-            .. content.Units.Values.Where(unit => unit.Conventional && (unit.Race is null || content.Races[unit.Race].Traits is null)).Select(race.TraitsFor).OfType<RaceTraits>(),
+            .. troops.Where(troop => troop.Unit.Form is not null).GroupBy(troop => TraitsOf(race, troop.Unit, troop.Type)!.Adjective).Where(form => form.Key != race.Adjective),
         ];
+        return forms.Length == 0 ? string.Empty
+            : $"{race.Adjective} troops here {(forms.Sum(form => form.Count()) == troops.Length ? "are" : "include")} {EffectText.Listed([.. forms.Select(form => $"{form.Key}{Size([.. form])}")])}.";
+
+        // Only where it is another one than usual, or the line would say what everybody knows.
+        static string Size((UnitDef Unit, UnitDef Type)[] form)
+        {
+            (int least, int most) = (form.Min(troop => troop.Unit.Figures), form.Max(troop => troop.Unit.Figures));
+            return form.All(troop => troop.Unit.Figures == troop.Type.Figures) ? string.Empty : $" ({(least == most ? $"{least}" : $"{least} to {most}")} in a squad)";
+        }
+    }
+
+    /// <summary>A sentence for everything else that somebody who leads them should know. None for a race that has nothing of the kind.</summary>
+    public static IEnumerable<string> Describe(GameContent content, RaceDef race, FactionDef faction)
+    {
+        RaceTraits[] traits = [.. TroopsOf(content, race, faction).Select(troop => TraitsOf(race, troop.Unit, troop.Type)).OfType<RaceTraits>()];
         if (traits.Length == 0)
         {
             yield break;
@@ -54,6 +73,12 @@ internal static class RaceText
             yield return $"{race.Adjective} troops have {(traits.All(own => own.NaturalArmour == armour) ? string.Empty : "up to ")}{armour} armour by nature, on top of what they wear.";
         }
     }
+
+    /// <summary>Whom a faction has of a race, and the types that they come from.</summary>
+    private static IEnumerable<(UnitDef Unit, UnitDef Type)> TroopsOf(GameContent content, RaceDef race, FactionDef faction) =>
+        content.Units.Values.Where(unit => unit.Conventional && (unit.Race is null || content.Races[unit.Race].Traits is null)).Select(type => (content.VersionOf(race.Id, type.Id, faction), type));
+
+    private static RaceTraits? TraitsOf(RaceDef race, UnitDef unit, UnitDef type) => race.TraitsFor(type, race.FormsOf(type.Id).FirstOrDefault(form => form.Form == unit.Form));
 
     private static string Percent(int share) => $"{EffectText.Number(Math.Abs(share) / 100f)}%";
 }
