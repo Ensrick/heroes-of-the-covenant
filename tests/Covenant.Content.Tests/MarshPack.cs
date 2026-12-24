@@ -25,8 +25,8 @@ internal static class MarshPack
         {
           "id": "marsh:stiltfolk", "name": "Stilter",
           "branch": { "of": "base:dwarf", "cultures": ["marsh:delta"], "except": { "elements": ["base:fire"] } },
-          "traits": { "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000 },
-          "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500 }]
+          "traits": { "adjective": "Stilter", "health": 10500, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "march": 12000 },
+          "types": [{ "type": "base:heavy-cavalry", "figures": 2, "health": 14500, "blow": 14500, "impact": 15000 }]
         }
         """;
 
@@ -35,7 +35,7 @@ internal static class MarshPack
         {
           "id": "marsh:bellfolk", "name": "Bellfounder",
           "branch": { "of": "base:elf", "cultures": ["marsh:belltowers", "base:norse"], "except": { "elements": ["base:water"] } },
-          "traits": { "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000, "accuracy": 10000 }
+          "traits": { "adjective": "Bellfounder", "health": 9500, "blow": 10000, "interval": 9500, "shot": 10000, "range": 10000, "accuracy": 10000, "armour": 12000 }
         }
         """;
 
@@ -47,6 +47,7 @@ internal static class MarshPack
             "adjective": "Reed", "health": 9000, "blow": 9500, "interval": 8500, "shot": 10000, "range": 10500, "accuracy": 10500,
             "speed": 10400, "size": 9400, "girth": 9000, "skin": "8aa37a"
           },
+          "resistance": { "base:water": 1500 },
           "types": [
             {
               "type": "base:heavy-infantry", "people": "Great Reedling", "adjective": "Great Reed", "figures": 3,
@@ -69,7 +70,7 @@ internal static class MarshPack
           "branch": { "of": "base:human", "elements": ["base:water"], "beside": ["base:life"] },
           "traits": { "adjective": "Mud", "health": 10000, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000 },
           "types": [
-            { "type": "base:light-infantry", "figures": 2, "health": 27000, "blow": 28000, "mass": 30000, "radius": 14000, "reach": 12000 },
+            { "type": "base:light-infantry", "figures": 2, "health": 27000, "blow": 28000, "mass": 30000, "radius": 14000, "reach": 12000, "naturalArmour": 12 },
             { "type": "base:heavy-infantry", "figures": 5, "health": 8000, "blow": 8000, "mass": 7000, "radius": 9000 }
           ]
         }

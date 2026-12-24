@@ -24,6 +24,10 @@ public sealed partial class ExplanationMover : Node
     /// <summary>A screen that is less wide has large text. Shorter lines leave room for an explanation beside a panel there.</summary>
     private const int WideScreen = 900;
     private const int LettersOfShortLines = 46;
+    private const int LettersOfLines = 60;
+
+    /// <summary>Longer lines than these are hard to read, so they are only there for an explanation that would not fit the screen otherwise.</summary>
+    private const int LettersOfLongLines = 80;
 
     private Vector2I _mouse;
 
@@ -45,20 +49,42 @@ public sealed partial class ExplanationMover : Node
         if (node is PopupPanel { ThemeTypeVariation: { } type } explanation && type == "TooltipPanel")
         {
             explanation.AboutToPopup += () => Callable.From(() => Place(explanation)).CallDeferred();
-            bool isNarrow = GetViewport().GetVisibleRect().Size.X < WideScreen;
+            Vector2 screen = GetViewport().GetVisibleRect().Size;
+            float frame = explanation.GetThemeStylebox("panel").GetMinimumSize().Y;
             foreach (Label words in explanation.GetChildren().OfType<Label>())
             {
-                words.Text = isNarrow ? string.Join('\n', words.Text.Split('\n').Select(Shortened)) : Widgets.Wrapped(words.Text);
+                float line = words.GetThemeFont("font").GetHeight(words.GetThemeFontSize("font_size")) + words.GetThemeConstant("line_spacing");
+                words.Text = Broken(words.Text, screen.X < WideScreen, room: (int)((screen.Y - frame) / line));
             }
         }
     }
 
-    /// <summary>A line of an explanation in short lines. Many are only a little too long, and no single word should be left over.</summary>
-    private static string Shortened(string line)
+    /// <summary>
+    /// An explanation in lines that are easy to read. One with more of them than the screen has room for gets longer ones, because its
+    /// beginning would lie above the edge of the screen, and that says whom it is about.
+    /// </summary>
+    /// <param name="room">For how many lines there is room.</param>
+    internal static string Broken(string text, bool isNarrow, int room)
     {
-        int letters = LettersOfShortLines;
+        int letters = isNarrow ? LettersOfShortLines : LettersOfLines;
+        string broken = isNarrow ? InLines(letters) : Widgets.Wrapped(text, letters);
+        while (letters < LettersOfLongLines && broken.Split('\n').Length > room)
+        {
+            letters++;
+            broken = InLines(letters);
+        }
+
+        return broken;
+
+        string InLines(int most) => string.Join('\n', text.Split('\n').Select(line => Shortened(line, most)));
+    }
+
+    /// <summary>A line of an explanation in shorter lines. Many are only a little too long, and no single word should be left over.</summary>
+    private static string Shortened(string line, int most)
+    {
+        int letters = most;
         string broken = Widgets.Wrapped(line, letters);
-        while (letters > LettersOfShortLines / 2 && broken.Contains('\n') && broken.LastIndexOf(' ') < broken.LastIndexOf('\n'))
+        while (letters > most / 2 && broken.Contains('\n') && broken.LastIndexOf(' ') < broken.LastIndexOf('\n'))
         {
             letters--;
             broken = Widgets.Wrapped(line, letters);
@@ -80,11 +106,24 @@ public sealed partial class ExplanationMover : Node
             return;
         }
 
-        // It only lies on the mouse because there is no room below, so it goes above.
-        int above = _mouse.Y - Gap - explanation.Size.Y;
-        if (above >= 0 && new Rect2I(explanation.Position, explanation.Size).HasPoint(_mouse))
+        // If not even longer lines were enough, the end of it is missing and not the beginning.
+        explanation.Position = explanation.Position.Max(Vector2I.Zero);
+        if (!new Rect2I(explanation.Position, explanation.Size).HasPoint(_mouse))
         {
-            explanation.Position = new Vector2I(explanation.Position.X, above);
+            return;
+        }
+
+        // It only lies on the mouse because there is no room below, so it goes above. One that is about as high as the screen has no
+        // room there either, and goes to the side of the screen that is farther away.
+        int above = _mouse.Y - Gap - explanation.Size.Y;
+        int right = (int)GetViewport().GetVisibleRect().Size.X - explanation.Size.X;
+        if (above >= 0)
+        {
+            explanation.Position = explanation.Position with { Y = above };
+        }
+        else if (explanation.Size.X <= _mouse.X || right > _mouse.X)
+        {
+            explanation.Position = explanation.Position with { X = right > _mouse.X ? right : 0 };
         }
     }
 

@@ -24,6 +24,9 @@ internal sealed class SquadBanners(Brush brush)
     private const float BarRoom = 9;
     private const float BarWidth = 1.25f;
 
+    /// <summary>What the shield of a squad that holds its place needs above the banner.</summary>
+    private const float ShieldRoom = 21;
+
     /// <summary>One banner that is this much closer to the back of the squad takes over from another one.</summary>
     private const float Better = 26;
     private static readonly Color Dark = new("15120f");
@@ -63,14 +66,17 @@ internal sealed class SquadBanners(Brush brush)
         .Sum(banner => banner.Flag.Intersection(box).Area + (banner.Bar?.Intersection(box).Area ?? 0));
 
     /// <summary>Finds places for all banners, each above somebody of its squad and none on another one.</summary>
-    /// <param name="squads">The heads of whoever is left of each squad, on the screen, how it is ranked, and whether it has lost health.</param>
+    /// <param name="squads">
+    /// The heads of whoever is left of each squad, on the screen, how it is ranked, whether it has lost health, and whether
+    /// a shield stands above its banner.
+    /// </param>
     /// <param name="area">In it everything has to stay.</param>
     /// <param name="size">1 for the usual size.</param>
     /// <param name="seconds">Of the player, since the last picture.</param>
-    public void Place(IReadOnlyList<(int Squad, SquadRank Rank, bool IsHurt, IReadOnlyList<(int Figure, Vector2 Head)> Heads)> squads, Rect2 area, float size, float seconds)
+    public void Place(IReadOnlyList<(int Squad, SquadRank Rank, bool IsHurt, bool HasShield, IReadOnlyList<(int Figure, Vector2 Head)> Heads)> squads, Rect2 area, float size, float seconds)
     {
         Rect2 near = area.Grow(30);
-        foreach ((int squad, SquadRank rank, bool isHurt, IReadOnlyList<(int Figure, Vector2 Head)> all) in squads)
+        foreach ((int squad, SquadRank rank, bool isHurt, bool hasShield, IReadOnlyList<(int Figure, Vector2 Head)> all) in squads)
         {
             // Close by only a part of the squad may be seen, and then one of those carries it.
             (int Figure, Vector2 Head)[] heads = [.. all.Where(one => near.HasPoint(one.Head))];
@@ -88,6 +94,7 @@ internal sealed class SquadBanners(Brush brush)
             banner.Follow(heads, seconds);
             banner.High = (22 * size) + (rank == SquadRank.None ? 0 : 15 * size);
             banner.HasBar = isHurt;
+            banner.HasShield = hasShield;
         }
 
         // Whoever stands in front keeps the lowest place, and the poles of the others grow above it.
@@ -97,14 +104,15 @@ internal sealed class SquadBanners(Brush brush)
         {
             // The bar has a black edge.
             float wide = BarWidth * cloth.X;
-            Vector2 needed = new(banner.HasBar ? wide + 2 : cloth.X, banner.High + (banner.HasBar ? BarRoom : 0));
+            float shield = banner.HasShield ? ShieldRoom : 0;
+            Vector2 needed = new(banner.HasBar ? wide + 2 : cloth.X, shield + banner.High + (banner.HasBar ? BarRoom : 0));
             Rect2 usual = new(banner.Head - new Vector2(needed.X / 2, Pole + needed.Y), needed);
             Rect2 wanted = Free(usual, isLeft: banner.Shift.X < 0);
             placed.Add(wanted);
             banner.MoveTo(wanted.Position - usual.Position, seconds);
 
             Rect2 room = Inside(new Rect2(usual.Position + banner.Shift, needed));
-            Vector2 top = new(room.GetCenter().X, room.Position.Y);
+            Vector2 top = new(room.GetCenter().X, room.Position.Y + shield);
             Rect2 flag = new(top.X - (cloth.X / 2), top.Y + banner.High - cloth.Y, cloth);
             banner.Place = new Shown(banner.Head, flag, top, banner.HasBar ? new Rect2(top.X - (wide / 2), flag.End.Y + 3, wide, 4) : null);
         }
@@ -276,6 +284,8 @@ internal sealed class SquadBanners(Brush brush)
         public float High { get; set; }
 
         public bool HasBar { get; set; }
+
+        public bool HasShield { get; set; }
 
         /// <summary>From right above the head to where it is now, because another one stands in the way, or the edge of the field.</summary>
         public Vector2 Shift { get; private set; }
