@@ -677,10 +677,11 @@ rivals and in towns of nobody alike.
   nobody are held by as many of them as are about as hard to beat as a home defence. In a random world the closest village
   of each start has two thirds of such a group.
 - The panel of a place says how many defend it and how strong they are, and its explanation who they are: home defence,
-  guards or an army. For its owner it also says on which turn the next squad comes back. Of others the player only knows
-  who stands there. If the player has not seen a place for a while, the panel and the note at the mouse say that its
-  defenders are probably stronger now: all of them have gained a level since then, or some were missing and have had the
-  time to come back.
+  guards or an army. Beside the largest text there is only room for one of the two numbers: how many they are at a place
+  of the player, and how strong at all others. For its owner it also says on which turn the next squad comes back. Of
+  others the player only knows who stands there. If the player has not seen a place for a while, the panel and the note
+  at the mouse say that its defenders are probably stronger now: all of them have gained a level since then, or some
+  were missing and have had the time to come back.
 - The numbers are `homeTurns`, `homeNewOwner` and `homeLevelTurns` in `garrisons` in `content/base/rules.json`. How hard
   places are to take with them is told under [Balance](balance.md#villages-and-towns).
 

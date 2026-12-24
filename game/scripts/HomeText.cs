@@ -22,7 +22,7 @@ internal static class HomeText
 
         List<Squad> defenders = site.Defenders();
         string strength = $"strength {campaign.StrengthOf(defenders)}";
-        return isLair || defenders.Count == 0 ? strength : $"{Defenders(defenders.Count)}, {strength}";
+        return isLair || defenders.Count == 0 || isCrowded ? strength : $"{Defenders(defenders.Count)}, {strength}";
     }
 
     /// <summary>For the explanation of that sign: who they are, how strong, and what else can come.</summary>
