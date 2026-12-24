@@ -53,7 +53,8 @@ public sealed record MapFile(
         foreach (string file in packFolders.Select(pack => Path.Combine(pack, "maps")).Where(Directory.Exists)
             .SelectMany(folder => Directory.GetFiles(folder, "*.map.json").Order(StringComparer.Ordinal)))
         {
-            MapFile map = Load(file, content);
+            // Players can write the names of their own maps as they like, but a pack is checked before others get it.
+            MapFile map = Load(file, read => [.. read.Check(content), .. ContentChecks.CheckNames(ContentNames.Of(read))]);
             maps[map.Id] = map;
         }
 

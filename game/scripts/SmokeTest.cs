@@ -1533,7 +1533,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Press(Key.W);
         Check(main.World.ShowsWays && main.Ways.ButtonPressed && main.Message.StartsWith("Your followers on their way: 2.", StringComparison.Ordinal),
             $"W shows the way of the two followers, not \"{main.Message}\"");
-        ReadTheWays(notes: 1, NameOf(fallen.Unit));
+        ReadTheWays(notes: 1);
         await Photograph("ways");
 
         while (campaign.State.Turn < arrives)

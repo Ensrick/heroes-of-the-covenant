@@ -100,6 +100,24 @@ public sealed class NameTests : IDisposable
         _ = MarshPack.Load(_folder, race.Replace("e\\u0304", "ē", StringComparison.Ordinal), cultures: cultures.Replace("O\\u0308", "Ö", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void The_names_on_the_maps_of_a_pack_are_checked_like_all_others()
+    {
+        MapFile map = MapFile.LoadAll(Base, Folders.BaseContent)[0];
+        Assert.Superset(new HashSet<string> { map.Name, map.Starts[0].Faction.Name, map.Sites[^1].Name, map.Events[0].Name }, ContentNames.Of(map).Select(entry => entry.Name).ToHashSet());
+        MapFile loose = map with { Id = "marsh:moor", Name = "Lu\u0304namoor", Sites = [.. map.Sites.Take(map.Sites.Count - 1), map.Sites[^1] with { Name = "O\u0308remarsh" }] };
+        string file = loose.Write(Path.Combine(Directory.CreateDirectory(Path.Combine(_folder, "maps")).FullName, "moor.map.json"));
+        Assert.Equal(
+            [
+                "moor.map.json: marsh:moor: a letter of the name 'Lu\u0304namoor' and its accent are two signs. Write both as one.",
+                $"moor.map.json: {map.Sites[^1].Id}: a letter of the name 'O\u0308remarsh' and its accent are two signs. Write both as one.",
+            ],
+            Assert.Throws<ContentException>(() => MapFile.LoadAll(Base, _folder)).Problems);
+
+        // Whoever makes a map in the game can write its names as they like.
+        Assert.Equal(loose.Name, MapFile.Load(file, Base).Name);
+    }
+
     /// <summary>CI plays the self-test with this pack too. It gives the open cultures other names, adds more, and has another race for each of the usual ones there.</summary>
     [Fact]
     public void The_pack_for_the_self_test_changes_who_lives_in_the_open_cultures()
