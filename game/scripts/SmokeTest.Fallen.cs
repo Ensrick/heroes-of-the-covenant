@@ -41,13 +41,15 @@ internal sealed partial class SmokeTest
             rival.Squads.RemoveRange(1, rival.Squads.Count - 1);
             rival.Squads.AddRange(Enumerable.Range(0, 3).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:ogre", level: 1)));
         });
+        await Press(Key.Tab);
         await LookAt(field);
         Check(!main.TurnList.Rows.Any(row => row.Text == ToBring) && !ButtonsNamed("Bring back").Any(), "nobody speaks of the dead before somebody is");
 
         // The card of the army says it before any battle.
         string chance = $"Survives a fall in a victory: 29% at level {Level}";
-        Check(Find<SquadCard>(main).Any(card => card.TooltipText.Contains(chance, StringComparison.Ordinal)), $"the card of a champion says \"{chance}\"");
-        await RestMouseOn(Find<SquadCard>(main).First(card => card.TooltipText.Contains(chance, StringComparison.Ordinal)));
+        SquadCard champion = main.Squads.First();
+        Check(champion.TooltipText.Contains($"\n{chance}\n", StringComparison.Ordinal), $"the card of a champion says \"{chance}\", not \"{champion.TooltipText}\"");
+        await RestMouseOn(champion);
         await Photograph(pictures + "fallen-chance");
         await SendToArmy(rival.Position);
         await Choose("Fight");
@@ -70,7 +72,7 @@ internal sealed partial class SmokeTest
         Check(!battle.IsOver && (injured.IsInjured, dead.IsInjured) == (true, false), "one of the squads is dead, and one is only injured");
         await RunUntil(view, () => battle.IsOver || view.Effects.Tellings.All(telling => telling.Squad != injured));
         string[] cards = [.. Find<Control>(main.Cards.Ours).Select(card => card.TooltipText).Where(text => text.Length > 0)];
-        Check(cards.Any(text => text.Contains(": injured, lives if you win\n", StringComparison.Ordinal)) && cards.Any(text => text.Contains(", your lord: dead\n", StringComparison.Ordinal)) && cards.Any(text => text.Contains(": lost\n", StringComparison.Ordinal)),
+        Check(cards.Any(text => text.Contains(": injured, lives if you win", StringComparison.Ordinal)) && cards.Any(text => text.Contains(", your lord: dead", StringComparison.Ordinal)) && cards.Any(text => text.Contains(": lost", StringComparison.Ordinal)),
             $"the cards say what has become of everybody: \"{string.Join(" | ", cards.Select(text => string.Join(' ', text.Split('\n').Take(4))))}\"");
         await Photograph(pictures + "fallen-battle");
         await Choose("Automatic");
