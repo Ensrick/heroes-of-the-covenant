@@ -751,8 +751,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Player player = campaign.State.Players[session.HumanPlayer];
         Army army = session.HumanArmies.Single();
 
-        // Whoever came along to cast would train the creatures of the temple.
-        Arrange(session, () => army.Squads.RemoveAll(squad => session.Content.Units[squad.Unit].Mana > 0));
+        // Whoever came along to cast would train the creatures of the temple. Who of the others has outlived the battle depends on the moments
+        // in which they got their orders, and every squad less needs less gold and food. So whoever fell is back, or the top line would show
+        // other numbers in some runs.
+        Arrange(session, () =>
+        {
+            army.Squads.RemoveAll(squad => session.Content.Units[squad.Unit].Mana > 0);
+            StandUpAgain(session, army);
+        });
+        Check(army.Squads.Select(squad => squad.Unit).Order().SequenceEqual(NewGame("Order").HumanArmies.Single().Squads.Select(squad => squad.Unit).Order()), "the towns below are seen with the same army in every run");
         int squads = army.Squads.Count;
         int gold = player.Gold;
         (Site capital, Site temple) = (session.HumanPlaces.Single(site => campaign.BuildingsFor(site).Count > 0), session.HumanPlaces.Single(site => site.Position == army.Position));
@@ -2727,6 +2734,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Automatic");
         await RunUntil(view, () => view.Battle.IsOver || view.Battle.Tick > 12 * Battle.TicksPerSecond);
         await Photograph($"circle-creatures{number}-fight");
+    }
+
+    /// <summary>Gives the first army of a game back whoever it has lost.</summary>
+    private static void StandUpAgain(GameSession session, Army army)
+    {
+        List<string> lost = [.. NewGame("Order").HumanArmies.Single().Squads.Select(squad => squad.Unit)];
+        army.Squads.ForEach(squad => lost.Remove(squad.Unit));
+        army.Squads.AddRange(lost.Select(unit => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1)));
     }
 
     /// <summary>The champion of the first army casts nothing, so somebody has to come who does.</summary>
