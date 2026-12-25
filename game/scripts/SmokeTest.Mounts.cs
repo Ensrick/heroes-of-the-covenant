@@ -1,4 +1,5 @@
 using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
 
@@ -9,15 +10,18 @@ internal sealed partial class SmokeTest
 {
     private const string Riders = "base:light-cavalry";
 
+    /// <summary>So many mounts without riders at once make a picture that is worth a look.</summary>
+    private const int EnoughMounts = 4;
+
     /// <summary>Riders fall to people on foot, to arrows, to a charge and to a giant. Only the giant leaves no mount alive.</summary>
     private async Task LetMountsGo()
     {
-        await FollowAMount(await RideAgainst("on-foot", "base:light-infantry", 8));
-        foreach ((string picture, string foes) in ((string, string)[])[("arrows", "base:archer"), ("charge", "base:heavy-cavalry")])
+        await FollowAMount(await RideAgainst("on-foot", "base:heavy-infantry", 8));
+        foreach ((string picture, string foes, int squads) in ((string, string, int)[])[("arrows", "base:archer", 14), ("charge", "base:heavy-cavalry", 8)])
         {
-            BattleView view = await RideAgainst(picture, foes, 8);
-            await RunUntil(view, () => view.Battle.IsOver || view.Mounts.Count(mount => mount.Age > 1) >= 3);
-            Check(view.Mounts.Count > 0, $"mounts go off alone after a fight against {foes}");
+            BattleView view = await RideAgainst(picture, foes, squads);
+            await RunUntil(view, () => view.Battle.IsOver || view.Mounts.Count(mount => mount.Age > 1) >= EnoughMounts);
+            Check(view.Mounts.Count > 0, $"mounts go off alone in a fight against {foes}, but {view.Dead.Count(actor => actor.Squad.Side == view.Side)} riders have died and left none");
             await Photograph($"loose-mounts-{picture}");
         }
 
@@ -34,11 +38,11 @@ internal sealed partial class SmokeTest
     {
         string own = GameSession.ContentFolder;
         GameSession.ContentFolder = folder;
-        BattleView view = await RideAgainst("painted", "base:light-infantry", 8);
+        BattleView view = await RideAgainst("painted", "base:heavy-infantry", 10, TestSheets.Riders);
         GameSession.ContentFolder = own;
         await WaitUntil(() => view.HasSprites);
         HashSet<LooseMount> seen = [];
-        await RunUntil(view, () => view.Battle.IsOver || Look().Count(mount => mount.Age > 1) >= 3);
+        await RunUntil(view, () => view.Battle.IsOver || Look().Count(mount => mount.Age > 1) >= EnoughMounts);
         await Photograph("loose-mounts-painted");
         Check(seen.Count > 0 && seen.All(mount => mount.Sprite is { Sprites.Unit: TestSheets.Pony, Shown: not null }), "a mount goes on in the pictures of a pack");
         BattleActor[] fallen = [.. view.Dead.Where(actor => seen.Any(mount => mount.Figure == actor.Figure.Id))];
@@ -58,8 +62,8 @@ internal sealed partial class SmokeTest
         }
     }
 
-    /// <summary>Eight squads of riders against so many others, who fight by themselves.</summary>
-    private async Task<BattleView> RideAgainst(string picture, string foes, int squads)
+    /// <summary>Eight squads of riders against so many others, who have fought before and win. Both fight by themselves.</summary>
+    private async Task<BattleView> RideAgainst(string picture, string foes, int squads, string riders = Riders)
     {
         GameSession session = await WalkIntoBattle($"loose-mounts-{picture}-world");
         List<Squad> army = session.HumanArmies.Single().Squads;
@@ -67,23 +71,23 @@ internal sealed partial class SmokeTest
         Arrange(session, () =>
         {
             army.RemoveRange(1, army.Count - 1);
-            army.AddRange(Many(Riders, 8));
+            army.AddRange(Many(riders, 8, level: 1));
             guards.Clear();
-            guards.AddRange(Many(foes, squads));
+            guards.AddRange(Many(foes, squads, level: 4));
         });
         await Choose("Fight");
         await Choose("Automatic");
         return main.CurrentBattle!;
 
-        IEnumerable<Squad> Many(string unit, int count) => Enumerable.Range(0, count).Select(_ => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1));
+        IEnumerable<Squad> Many(string unit, int count, int level) => Enumerable.Range(0, count).Select(_ => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level));
     }
 
     /// <summary>It walks to the edge and is gone there. Nobody can click on it, and it waits as long as the battle does.</summary>
     private async Task FollowAMount(BattleView view)
     {
         HashSet<LooseMount> seen = [];
-        await RunUntil(view, () => view.Battle.IsOver || Look().Count(mount => mount.Age > 1) >= 3);
-        Check(!view.Battle.IsOver, "mounts go off alone while the others still fight");
+        await RunUntil(view, () => view.Battle.IsOver || Look().Count(mount => mount.Age > 1) >= EnoughMounts);
+        Check(!view.Battle.IsOver, $"mounts go off alone while the others still fight, but of {view.Dead.Count(actor => actor.Squad.Side == view.Side)} dead riders only {seen.Count} left one");
         await Photograph("loose-mounts");
 
         LooseMount first = view.Mounts[0];

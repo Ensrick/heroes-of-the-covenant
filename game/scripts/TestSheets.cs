@@ -37,7 +37,7 @@ internal static class TestSheets
     }
 
     /// <summary>Whoever rides in the pictures, and somebody on foot who shows how they fall once their pony goes on alone.</summary>
-    public const string Riders = "base:light-cavalry";
+    public const string Riders = "base:heavy-cavalry";
     public const string Fallen = "base:light-infantry";
     public const string Pony = "painted:pony";
 
