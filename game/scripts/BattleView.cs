@@ -204,7 +204,7 @@ public partial class BattleView : Node2D
     public PlaceShape? Place { get; set; }
 
     /// <summary>How the people of the place build.</summary>
-    public HouseShape Houses { get; set; }
+    public BuildStyle Houses { get; set; }
 
     /// <summary>The squads as the campaign knows them, by their ids: what they carry instead of the usual things of their faction, and what faith they have.</summary>
     public IReadOnlyDictionary<int, Squad> Known { get; set; } = new Dictionary<int, Squad>();

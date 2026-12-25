@@ -4,6 +4,7 @@
     "name": "Celtic",
     "houses": "roundhouse",
     "shield": "oval",
+    "build": { "temple": { "top": "tree", "walls": "8d8878", "roof": "4c7a3a" } },
     "races": [
       "base:human",
       "base:elf",
@@ -18,6 +19,7 @@
     "name": "Norse",
     "houses": "longhouse",
     "shield": "round",
+    "build": { "temple": { "top": "tiers", "slope": 14000, "walls": "5a4531", "roof": "3f3a33" } },
     "races": [
       "base:human",
       "base:elf",
@@ -31,6 +33,7 @@
     "id": "base:medieval-european",
     "name": "Medieval European",
     "shield": "tall",
+    "build": { "finish": "beams", "temple": { "top": "spire", "walls": "a39c90", "roof": "4e5a68" } },
     "races": [
       "base:human",
       "base:elf",

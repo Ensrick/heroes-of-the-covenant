@@ -16,7 +16,7 @@ internal sealed partial class FactionScene : Control
     private readonly Label _people = Caption();
     private readonly Label _creatures = Caption();
     private Color _cloth;
-    private HouseShape _houses;
+    private BuildStyle _houses;
     private int _squads;
     private int _others;
 
@@ -48,7 +48,7 @@ internal sealed partial class FactionScene : Control
         }
 
         _figures.Clear();
-        (_cloth, _houses) = (new Color(faction.Color), _content.Cultures[faction.Culture].Houses);
+        (_cloth, _houses) = (new Color(faction.Color), _content.StyleOf(faction).Building);
 
         // The lord comes first, wherever the army lists them.
         UnitDef[] squads = [.. army.Select(squad => _content.Units[_content.VersionFor(faction, squad.Unit)]).OrderByDescending(unit => unit.Role == UnitRole.Champion)];

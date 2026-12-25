@@ -67,7 +67,7 @@ internal sealed class TownPainter
     private Vector2 _origin;
     private float _scale = 1;
     private bool _isVillage;
-    private HouseShape _houses;
+    private BuildStyle _houses;
 
     public TownPainter()
     {
@@ -108,7 +108,7 @@ internal sealed class TownPainter
     /// <param name="people">Those who stand around, one figure for each.</param>
     /// <param name="guards">Those who stand at the keep and at the walls.</param>
     public void Paint(
-        Vector2 origin, float scale, Rect2 view, TownPlan plan, IReadOnlyList<(DistrictShape Shape, IReadOnlyList<Plot> Plots)> lots, HouseShape houses, Color owner,
+        Vector2 origin, float scale, Rect2 view, TownPlan plan, IReadOnlyList<(DistrictShape Shape, IReadOnlyList<Plot> Plots)> lots, BuildStyle houses, Color owner,
         PlaceShape shape, int followers, IReadOnlyList<LookDef> people, IReadOnlyList<Person> guards)
     {
         bool hasKeep = shape == PlaceShape.Castle;
@@ -312,24 +312,24 @@ internal sealed class TownPainter
         TowerAt(foot + aside, 0.26f, 0.98f, owner);
     }
 
-    private Color OfWalls => _houses switch { HouseShape.Longhouse => new Color("6d563f"), HouseShape.Roundhouse => new Color("8d8878"), _ => WallColor };
+    private Color OfWalls => Scenery.OfFence(_houses, _houses.Houses switch { HouseShape.Longhouse => new Color("6d563f"), HouseShape.Roundhouse => new Color("8d8878"), _ => WallColor });
 
     /// <param name="foot">In points of the view.</param>
     /// <param name="roof">Null for one that has none, or only a plain one.</param>
     private void TowerAt(Vector2 foot, float radius, float high, Color? roof)
     {
         Vector2 at = Ground.FromView(foot);
-        switch (_houses)
+        if (Scenery.FenceOf(_houses) == FenceShape.Stakes)
         {
-            case HouseShape.Longhouse:
-                _scenery.WoodenTower(at, 0.85f * radius, high, roof ?? new Color("6b5138"));
-                break;
-            case HouseShape.Roundhouse:
-                _scenery.Tower(at, radius, 0.75f * high, OfWalls, roof ?? new Color("a07f45"));
-                break;
-            default:
-                _scenery.Tower(at, radius, high, WallColor, roof);
-                break;
+            _scenery.WoodenTower(at, 0.85f * radius, high, roof ?? new Color("6b5138"), _houses.Build?.FenceColor is { } wood ? new Color(wood) : null);
+        }
+        else if (_houses.Houses == HouseShape.Roundhouse)
+        {
+            _scenery.Tower(at, radius, 0.75f * high, OfWalls, roof ?? new Color("a07f45"));
+        }
+        else
+        {
+            _scenery.Tower(at, radius, high, OfWalls, roof);
         }
     }
 
@@ -353,9 +353,9 @@ internal sealed class TownPainter
             return;
         }
 
-        if (_houses == HouseShape.Longhouse)
+        if (Scenery.FenceOf(_houses) == FenceShape.Stakes)
         {
-            _scenery.Palisade(new Vector2(left, bottom), new Vector2(right, bottom), 0.6f, (right - left) / 11);
+            _scenery.Palisade(new Vector2(left, bottom), new Vector2(right, bottom), 0.6f, (right - left) / 11, _houses.Build?.FenceColor is { } wood ? new Color(wood) : null);
             return;
         }
 
@@ -376,11 +376,11 @@ internal sealed class TownPainter
         }
 
         // Only walls of hewn stone have teeth.
-        for (float tooth = _houses == HouseShape.Gabled ? 4 : float.MaxValue; tooth < right - left - 9; tooth += 17)
+        for (float tooth = _houses.Houses == HouseShape.Gabled ? 4 : float.MaxValue; tooth < right - left - 9; tooth += 17)
         {
             Vector2 at = top + new Vector2(tooth, -5);
             _things.Bar(new Rect2(at - new Vector2(1.2f, 1.2f), new Vector2(11.4f, 11)), Line);
-            _things.Bar(new Rect2(at, new Vector2(9, 9)), WallColor);
+            _things.Bar(new Rect2(at, new Vector2(9, 9)), wall);
             _things.Bar(new Rect2(at, new Vector2(9, 3)), light);
         }
     }
