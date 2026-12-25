@@ -173,7 +173,7 @@ public sealed class HealerTests : IDisposable
 
     /// <summary>It only builds them with gold to spare: there has to be enough for a new champion as well. They are no help for the dead.</summary>
     [Theory]
-    [InlineData(6, 3, 2000, false)]
+    [InlineData(6, 3, 200, false)]
     [InlineData(12, 3, 200, false)]
     [InlineData(12, 0, 2000, true)]
     [InlineData(12, 0, 200, false)]

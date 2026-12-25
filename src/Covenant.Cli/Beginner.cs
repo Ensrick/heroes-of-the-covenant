@@ -274,14 +274,14 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     {
         foreach (Squad hero in buyer.Fallen.Select(fallen => fallen.Hero).OrderByDescending(hero => hero.Level).ThenBy(hero => hero.Id).ToArray())
         {
-            if (campaign.TemplesFor(player, hero, Capital?.Position ?? default).FirstOrDefault() is { } temple)
+            if (campaign.TemplesFor(player, hero, Capital?.Position ?? default) is [{ } temple, ..])
             {
                 if (campaign.PriceOfReturn(hero) <= buyer.Gold)
                 {
                     Do(new BringBackHero(temple.Id, hero.Id));
                 }
             }
-            else if (campaign.TemplesToBuild(player, hero).FirstOrDefault() is { Way: [{ } next, ..] } plan && campaign.OffersAt(plan.Site).Contains(next) && next.Price <= buyer.Gold)
+            else if (campaign.TemplesToBuild(player, hero) is [{ Way: [{ } next, ..] } plan, ..] && campaign.OffersAt(plan.Site).Contains(next) && next.Price <= buyer.Gold)
             {
                 Do(new ConstructBuilding(plan.Site.Id, next.Id));
             }

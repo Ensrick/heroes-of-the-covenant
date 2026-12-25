@@ -88,7 +88,7 @@ internal static class BattleNews
             : !isAnybodyLeft ? LostIn(session, events) is { } lost ? $"Another army can win {lost.Name} back." : "Recruit more before you try that again."
             : !session.HumanPlaces.Any() ? "You have no place left. Take one where your army can rest."
             : "Rest at a place of yours, where wounds heal faster, and recruit more.";
-        return hasLostLord ? $"You have no lord now, and without one your army needs more goods. {help}".TrimEnd() : help;
+        return hasLostLord && session.HumanArmies.Any() ? $"You have no lord now, and without one your army needs more goods. {help}".TrimEnd() : help;
     }
 
     public static bool IsChampion(UnitDef unit) => unit.Role == UnitRole.Champion;
@@ -111,7 +111,7 @@ internal static class BattleNews
     }
 
     /// <summary>The place that a battle has cost the player, or null. A lair is no loss, because nobody owns one for long.</summary>
-    private static Site? LostIn(GameSession session, IEnumerable<CampaignEvent> events) => events.OfType<SiteTaken>().Where(taken => taken.From == session.HumanPlayer)
+    public static Site? LostIn(GameSession session, IEnumerable<CampaignEvent> events) => events.OfType<SiteTaken>().Where(taken => taken.From == session.HumanPlayer)
         .Select(taken => session.View.State.Sites.Find(site => site.Id == taken.Site)).FirstOrDefault(site => site is not null && session.View.PlaceOf(site).Kind != PlaceKind.Lair);
 
     /// <summary>1 if the player has won, -1 if they have lost, and 0 if nobody has.</summary>

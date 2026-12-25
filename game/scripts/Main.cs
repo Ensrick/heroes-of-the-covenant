@@ -1881,10 +1881,13 @@ public partial class Main : Node
         PlayResult(SetsIn(result).Any() ? SoundCue.Triumph : ending);
 
         int risen = _fighters[0].RisenWith(left);
+
+        // The title names a champion who is dead. Only the loss of a place comes before what helps them.
+        IEnumerable<string> fallen = FallenText.AfterBattle(_session, result.Events, _fighters[0]);
+        IEnumerable<string> ended = BattleNews.Describe(_session, result.Events, _fighters[0], _fighters[1], _paid);
         string[] news =
         [
-            .. FallenText.AfterBattle(_session, result.Events, _fighters[0]),
-            .. BattleNews.Describe(_session, result.Events, _fighters[0], _fighters[1], _paid),
+            .. BattleNews.LostIn(_session, result.Events) is null ? fallen.Concat(ended) : ended.Concat(fallen),
             .. DescribeCaptives(result),
             .. DescribeSets(result),
             .. result.Events.Select(Rumour).OfType<string>(),

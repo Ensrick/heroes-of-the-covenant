@@ -257,6 +257,9 @@ public sealed class TempleTests : IDisposable
     {
         Campaign campaign = Computer(squads: 6, gold: 3000, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { HeroPremium = premium } } });
         campaign.State.Armies[1].Position = new GridPoint(24, 28);
+
+        // With the mages' tower a champion has more mana, and that counts, too.
+        campaign.State.Sites[1].Buildings.Add("base:mages-tower");
         Squad hero = Fall(campaign, Captain, level, player: 1);
         IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, _ => false);
         Assert.Equal(returns ? [hero.Id] : [], events.OfType<HeroReturned>().Select(happened => happened.Squad));
@@ -265,16 +268,19 @@ public sealed class TempleTests : IDisposable
 
     /// <summary>Without a temple it builds one, but only for a champion who had learned something, and never two of them.</summary>
     [Theory]
-    [InlineData(3, 200, true)]
-    [InlineData(2, 200, false)]
+    [InlineData(3, 400, true)]
+    [InlineData(2, 400, false)]
     [InlineData(3, 50, false)]
     public void The_computer_builds_a_temple_for_a_good_champion(int level, int gold, bool builds)
     {
         Campaign campaign = Computer(squads: 6, gold);
         Site home = campaign.State.Sites[1];
         home.Buildings.Remove(Temple);
+
+        // Without anybody who would work there, it does not pay.
+        home.Followers = 0;
         Fall(campaign, Captain, level, player: 1);
-        Assert.Equal(builds ? [Temple] : [], CampaignAi.PlayTurn(campaign, building => building.Id == Temple && !IsInvestment(campaign)).OfType<BuildingBegan>().Select(began => began.Building));
+        Assert.Equal(builds ? [Temple] : [], CampaignAi.PlayTurn(campaign, building => building.Id == Temple).OfType<BuildingBegan>().Select(began => began.Building));
         Assert.Equal(builds ? 1 : 0, home.UnderWay.Count);
         CampaignTests.PlayRound(campaign);
         campaign.Execute(new EndTurn());
@@ -327,14 +333,6 @@ public sealed class TempleTests : IDisposable
             File.WriteAllText(Path.Combine(_folder, "rules.json"), own.Replace(before, after, StringComparison.Ordinal));
             Assert.Contains(problem, Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder)).Message, StringComparison.Ordinal);
         }
-    }
-
-    /// <summary>Whether a temple would also be built because it pays, which is not what this is about.</summary>
-    private static bool IsInvestment(Campaign campaign)
-    {
-        Site home = campaign.State.Sites[1];
-        BuildingDef temple = Content.Buildings[Temple];
-        return (campaign.NetIncomeOnceBuilt(home, temple) - campaign.NetIncomeOnceBuilt(1)) * (Content.Rules.Opponent.Payback - temple.Turns) >= temple.Price;
     }
 
     /// <summary>The army of a player stands at its capital with a temple. The player has 1000 gold.</summary>
