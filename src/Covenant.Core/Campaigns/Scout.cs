@@ -50,9 +50,9 @@ internal static class Scout
     public static GridPoint? FindTowns(CampaignView campaign, int player, TravelField costs)
     {
         Torus grid = campaign.Map.Grid;
-        IEnumerable<GridPoint> known = campaign.State.Sites.Where(site => IsOfRival(site.Owner)).Select(site => site.Position)
-            .Concat(campaign.State.Armies.Where(other => IsOfRival(other.Owner)).Select(other => other.Position));
-        int[] distances = grid.DistancesTo(known);
+        GridPoint[] known = [
+            .. campaign.State.Sites.Where(site => IsOfRival(site.Owner)).Select(site => site.Position),
+            .. campaign.State.Armies.Where(other => IsOfRival(other.Owner)).Select(other => other.Position)];
         HashSet<int> towns = [.. campaign.State.Sites
             .Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town && campaign.State.Turn - campaign.SeenOn(site.Position) > TownAge)
             .Select(site => grid.IndexOf(site.Position))];
@@ -60,10 +60,13 @@ internal static class Scout
         for (int tile = 0; tile < worths.Length; tile++)
         {
             int news = towns.Contains(tile) ? TownWorth : campaign.SeenOn(tile) == 0 ? 1 : 0;
-
-            // When nothing is known of any rival, all land is worth the same.
-            int away = distances[tile] == int.MaxValue ? 0 : distances[tile];
-            worths[tile] = news * (1_000_000 / (SearchWay + away));
+            if (news > 0)
+            {
+                // When nothing is known of any rival, all land is worth the same.
+                GridPoint point = grid.PointAt(tile);
+                int away = known.Length == 0 ? 0 : known.Min(place => grid.Distance(place, point));
+                worths[tile] = news * (1_000_000 / (SearchWay + away));
+            }
         }
 
         return FindBest(campaign, costs, worths, SearchWay);
