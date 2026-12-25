@@ -1777,6 +1777,107 @@ times in a game. If only one of the two has built healers, that one wins 162 of 
 - What is in the table and about the beginner was measured again when healers came together with guildhalls and the new
   battlefields. The other numbers are from before that.
 
+### The fallen
+
+**Provisional**
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- fallen 200 injuries=0 injuries=200
+```
+
+counts [who goes down](battles.md#the-fallen) in whole campaigns in random worlds, up to turn 60: 200 games between two
+computer players, and 200 more for each of the two [beginners](#a-beginner-on-every-level) on the normal level. With
+`injuries=0` whoever goes down is dead, and `injuries=200` doubles every chance. Between two computer players that gives:
+
+| | nobody lives | the rule | twice the chance |
+|---|---|---|---|
+| of 100 champions who fight in a victory, go down | 1.5 | 1.3 | 1.2 |
+| and are dead | 1.5 | 1.0 | 0.6 |
+| of 100 champions who fight in a defeat, are dead | 61 | 65 | 62 |
+| whole squads that go down in a victory | 0.39 | 0.38 | 0.41 |
+| of 100 of those, only injured | 0 | 33 | 64 |
+| champions of one player who die in a game | 3.0 | 2.7 | 2.3 |
+| of those, brought back | 0.95 | 0.84 | 0.60 |
+| players without any champion for more than five turns | 4% | 2% | 2% |
+| half of the games end by turn | 32 | 33 | 31 |
+| nobody has won by turn 60, of 200 games | 14 | 12 | 7 |
+
+- So in campaigns champions rarely die in a victory, because captains only go for whoever is clearly weaker. At lairs,
+  hamlets and temples hardly anybody does, and at the first village of a player one in a hundred.
+- It is another thing in large and even battles. By squads on both sides together, this many of 100 champions go down in
+  a victory and are dead after it:
+
+  | | up to 8 | 9 to 16 | 17 to 24 | 25 or more |
+  |---|---|---|---|---|
+  | computer players | 0.3, 0.1 | 0.5, 0.4 | 1.0, 0.8 | 7.7, 6.3 |
+  | a careful beginner | 0.5, 0.4 | 0.5, 0.4 | 2.0, 1.6 | 37, 26 |
+  | a bold beginner | 0.5, 0.5 | 0.4, 0.2 | 2.2, 1.9 | 23, 15 |
+
+  Beginners fight few battles that large, 121 and 162 victories in 200 games. In a defeat the computer loses 42, 67, 71
+  and 65 of 100.
+- **Levels hardly count.** Nobody comes near the level where a chance reaches 75%. The best champion and the best squad
+  of a computer player, and the average of all of them, on the turns that are left:
+
+  | | best champion | all champions | best squad | all squads |
+  |---|---|---|---|---|
+  | turn 10 | 3.1 | 2.6 | 2.7 | 1.8 |
+  | turn 20 | 4.3 | 3.2 | 3.8 | 2.5 |
+  | turn 40, in a quarter of the games | 3.8 | 2.9 | 5.0 | 3.1 |
+  | turn 60, in 13 of 200 games | 4.7 | 3.3 | 8.0 | 4.7 |
+
+  On these turns nobody was above level 8 with a champion, or above 10 with a squad. So champions have a chance of 25 to
+  32%, and squads one of 30 to 48%. Squads learn a little more slowly at first, but the best of them are ahead of the
+  champions from turn 40 on, most likely because champions die and new ones begin at level 1.
+
+**Temples.** The report `buildings`, from 400 games on each world, when healers brought back champions and now:
+
+| | First Steps, before | now | random worlds, before | now |
+|---|---|---|---|---|
+| champions that a player loses in a game | 2.2 | 2.5 | 1.9 | 2.4 |
+| of those, brought back | 0.64 | 0.96 | 0.35 | 0.81 |
+| players who bring back any | 23% | 38% | 18% | 34% |
+| players who build healers | 52% | 31% | 56% | 41% |
+| half of the games end by turn | 35 | 36 | 32 | 33 |
+| nobody has won by turn 60, of 400 games | 42 | 47 | 19 | 20 |
+
+**Hurt champions draw back.** Everybody goes for champions, so in an even battle that captains win, most champions went
+down. That was no loss while the winner carried them away. Now captains
+[keep them behind the others](battles.md#how-the-computer-leads-squads) once they have less than a third of their health.
+From 2,000 battles against captains of before with the same army:
+
+| | 3 squads | 8 squads | 12 squads |
+|---|---|---|---|
+| of 100 champions, go down in a battle that their side wins, before | 54 | 81 | 94 |
+| now | 39 | 61 | 80 |
+| battles won, before | 65.0% | 75.7% | 75.9% |
+| now | 64.2% | 75.5% | 75.8% |
+| battles won, if they draw back whenever the others are worth 80% of the enemy | 46.4% | 34.4% | 38.9% |
+
+- They have to win without the champion, or it costs far more battles than champions. That is why the others have to be
+  worth a tenth more than the enemy. With as much as the enemy fewer champions go down, 32, 47 and 61, but they win 1 to 2
+  of 100 battles less. Whether a champion turns back with a quarter, a third or half of their health changes nothing.
+- In the first battle for a village, which is about even, the lord of the [first army](#first-fights) is not there any
+  more after 22 of 100 battles that captains lead, won or lost. It would be 32 if nobody drew back, and was 13 while the
+  winner carried them away. Whoever fights without any care loses them in 90, and lost them in 70.
+
+**Beginners.** 400 games on the normal level for each row, won, lost and open:
+
+| | careful | bold |
+|---|---|---|
+| before, when champions never died in a victory | 12, 315, 73 | 64, 269, 67 |
+| nobody who goes down lives | 9, 308, 83 | 53, 260, 87 |
+| the rule | 6, 319, 75 | 46, 295, 59 |
+| **the rule, and hurt champions draw back** | **7, 322, 71** | **51, 293, 56** |
+| twice the chance, without drawing back | 9, 326, 65 | 69, 272, 59 |
+
+- Luck moves these numbers by about ten games, so the careful one does as before. The bold one loses 6 of 100 games more,
+  but not when nobody lives at all. So that is hardly the work of champions who die.
+- On the easy level they win 286 and 316 games and lose 29 and 19. It was 280 and 311, and 32 and 21. On the hard level
+  they win 0 and 16 instead of 1 and 18.
+- They bring back their best champion whenever they have the gold, and build a temple for it. That happens in one of five
+  deaths. In 44 of 100 games they have no champion at all for more than five turns, and it was 38 and 30 of 100 in a
+  smaller run in which champions never died in a victory. A computer player hardly ever goes without one.
+
 ## Single squads
 
 Squads that find no room in the largest army, or no way to it, attack nobody until they are three, and only take what
@@ -1852,6 +1953,7 @@ before, with [guildhalls](#guildhalls), [battlefields that fit the armies](battl
   who plan better than these rules, nobody has measured.
 - On the easy level the places of rivals have only three tenths of their home defence. It is the only level with fewer
   defenders, because then the level is no longer fair, and one of them has to be.
+- Since then champions who go down [can be dead](#the-fallen) after a victory as well. That changed little here.
 
 Those numbers of defenders and of squads in the armies of rivals were chosen among these, before there were healers, again
 in 400 games on the normal level for each row:
