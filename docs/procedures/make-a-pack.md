@@ -102,6 +102,62 @@ and the others are skirmishers with small ones:
 - They can have [pictures](#pictures-for-a-unit) of what they throw. Without them, the game draws what `look` names in
   the colour of the element.
 
+### A creature with a breath
+
+Nobody in the open set has one. This toad is like a giant, only heavier and with other blows, and it breathes hot steam:
+
+```json
+[{
+  "id": "marsh:steam-toad", "like": "base:giant", "name": "Steam Toad", "glyph": "St", "price": 345,
+  "mass": 1500, "worstStagger": "heavy",
+  "melee": {
+    "force": 1700, "sweep": { "arc": 100, "targets": 4 },
+    "blows": [
+      { "name": "right-foot", "attack": 8500 },
+      { "name": "left-foot", "attack": 8500 },
+      { "name": "bite", "attack": 13000, "force": 500, "sweeps": false }
+    ]
+  },
+  "breath": {
+    "name": "Hot steam", "element": "base:fire", "damage": 800, "range": 4500, "width": 1500,
+    "windUpMs": 600, "lastsMs": 1200, "pauseMs": 20000, "enemies": 3
+  }
+}]
+```
+
+A `breath` needs all nine fields. Only a creature can have one, and nobody who charges.
+
+| In `breath` | What it means | Limits |
+|---|---|---|
+| `name` | What the game calls it | 1 to 24 letters |
+| `element` | Id of an element. Only resistance against it and a ward help, and no armour or defence | |
+| `damage` | To everybody whom it touches, friends too, once in each breath at level 1 | 10 to 10,000 |
+| `range` | How far it goes from the edge of the body, in thousandths of a tile | 1,000 to 8,000 |
+| `width` | How wide it is from one side to the other, in thousandths of a tile | 500 to 4,000 |
+| `windUpMs` | How long the creature draws breath, in thousandths of a second like the next two. Others can get away or stop it | 300 to 3,000 |
+| `lastsMs` | How long the breath comes and hurts whoever steps into it | 100 to 3,000 |
+| `pauseMs` | From the end of one breath to the next | 5,000 to 60,000 |
+| `enemies` | How many it wants to hurt at least. With fewer enemies on the field, all of them are enough | 1 to 12 |
+
+`blows` in `melee` is a list of two to six blows, which come in turn. A unit without it always strikes the same one.
+
+| In `blows` | What it means | Without it |
+|---|---|---|
+| `name` | Small letters from a to z and hyphens, up to 24, and only once in a unit | It has to be there |
+| `attack` | Share of `melee.attack` in hundredths of a percent, 1,000 to 30,000. All of them together have to be 10,000 for each blow, so that `melee.attack` is what they do on average | 10,000 |
+| `force` | Share of the mass behind it in hundredths of a percent, 0 to 50,000 | `melee.force` |
+| `sweeps` | `false` for a blow that hits only one. The others hit as many as `melee.sweep` says | `true` |
+
+- [Battles](../design/battles.md#the-breath-of-a-creature) has the rules.
+- `"worstStagger": "heavy"` says that nothing throws the creature back or down. It can still be stopped for a moment,
+  which ends a breath.
+- Keep `damage` below the health of light troops, with the highest roll of 120%. Otherwise one breath kills whole squads
+  who have not a scratch.
+- What it is worth is a guess until you have measured it.
+  `giants 400 breath content/base folder/of/your/pack` plays battles with your creature and without its breath. It says
+  what price would fit, and if the breath is too strong. See [Balance](../design/balance.md#a-breath).
+- So far the game shows a breath only as a creature that draws back as for a blow, and what it does to others.
+
 ### Names in any language
 
 A name can have letters of any language:
