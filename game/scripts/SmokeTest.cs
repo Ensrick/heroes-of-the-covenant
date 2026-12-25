@@ -2837,8 +2837,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await RunUntil(view, () => view.Effects.Spikes.Any(spike => spike.Age is > 0.05f and < 0.3f));
         await Photograph("critical");
 
-        // Three at once on somebody with nobody else's around, and one can still read all of them.
-        int victim = view.Battle.Figures.First(figure => figure.IsAlive).Id;
+        // Three at once on somebody with nobody else's around, and one can still read all of them. Words and the edge of the field take
+        // room too, so it is whoever stands farthest from both.
+        int victim = view.Battle.Figures.Where(figure => figure.IsAlive).MaxBy(figure => RoomAround(view.ToScreen(figure.Position)))!.Id;
         view.Effects.Forget(_ => true);
         ShowCriticals(3);
         Check(view.Effects.Spikes.Count() == 3, "the damage of three critical hits on the same enemy stands side by side");
@@ -2852,6 +2853,13 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Rect2[] words = [.. view.WordsOfDeeds];
         Check(words.Length > 0 && !view.Effects.Spikes.Any(spike => words.Any(word => word.Intersects(view.RoomOf(spike)))), "what a spell has done covers no damage of a critical hit");
         Settings.BattleSpeed = before;
+
+        float RoomAround(Vector2 at)
+        {
+            Rect2 field = view.FreeArea();
+            float[] edges = [at.X - field.Position.X, at.Y - field.Position.Y, field.End.X - at.X, field.End.Y - at.Y];
+            return edges.Concat(view.Written.Select(room => room.GetCenter().DistanceTo(at))).Min();
+        }
 
         void ShowCriticals(int blows)
         {
