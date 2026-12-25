@@ -1479,10 +1479,10 @@ So games lasted a turn or two longer. With home defence they last longer still. 
 | still open on turn 60 | 42 | 64 | 84 | 19 | 31 | 52 |
 
 So 17 of 100 games have no winner by turn 60 now. It was 12 with abilities alone, 8 with home defence alone and 6 before
-that, and the fallen alone [hardly changed it](#the-fallen). It is because champions die in victories: when all of them
-live and no whole squad does, as before, 76 and 24 games stay open. That a computer pays more for champions than they
-are worth changes nothing, 85 and 53 without it. These are more than the 5 of 100 games that people who defend their
-homes were allowed to add, and nothing has been tried yet that brings them down.
+that, and the fallen alone [hardly changed it](#the-fallen). Mostly it is because champions die in victories: when all
+of them live and no whole squad does, as before, 76 and 24 games stay open. That a computer pays more for champions than
+they are worth changes nothing, 85 and 53 without it. These are more than the 5 of 100 games that people who defend
+their homes were allowed to add, and nothing has been tried yet that brings them down.
 
 What abilities add to it alone is not because of deeds, and other numbers for the computer hardly change it: 66 and 31
 games stay open when it fills its army up to 17 squads instead of 14, 70 and 33 with 20, 61 and 21 when it only attacks
@@ -2035,6 +2035,9 @@ and now that champions have abilities as well:
 | half of the games end by turn | 35 | 36 | 44 | 32 | 33 | 39 |
 | nobody has won by turn 60, of 400 games | 42 | 47 | 84 | 19 | 20 | 52 |
 
+With abilities, but healers instead of temples, a player lost 3.1 and 2.7 champions and brought back 1.1 and 0.7. So
+abilities cost more champions than the new rule about the fallen.
+
 **Hurt champions draw back.** Everybody goes for champions, so in an even battle that captains win, most champions went
 down. That was no loss while the winner carried them away. Now captains
 [keep them behind the others](battles.md#how-the-computer-leads-squads) once they have less than a third of their health.
@@ -2180,7 +2183,9 @@ last one does that with the most defenders:
 - Both together win 215 games now and lose 386. More of them never end by turn 60, 199 instead of 77 before home
   defence.
 - Whoever stays at home for the whole game never wins, and loses 281 of 400 instead of 362 on "Even".
-- Since then champions who go down [can be dead](#the-fallen) after a victory as well. That changed hardly anything here.
+- Since then champions who go down [can be dead](#the-fallen) after a victory as well, and champions have
+  [abilities](#champions-with-abilities). Either of them changed little here, but both together did,
+  [see below](#beginners-abilities-and-the-fallen).
 
 Those numbers of defenders and of squads in the armies of rivals were chosen among these, before there were healers, again
 in 400 games on the normal level for each row:
@@ -2260,6 +2265,35 @@ holds [most villages](#villages-and-towns):
   captain cast as well. Whoever hires a mage should not feel it, but nobody has measured that.
 - Their armies are as strong as before on turn 20: 2,718, 2,475 and 2,296 for the careful one on the three levels,
   instead of 2,763, 2,522 and 2,283.
+
+### Beginners, abilities and the fallen
+
+All of that was measured while champions who went down in a victory lived. Now they [can be dead](#the-fallen), and a
+temple brings them back. The same 400 worlds with both rules:
+
+| Level | careful: won, lost, open | bold: won, lost, open | at home: won, lost, open |
+|---|---|---|---|
+| Easy | 269, 26, 105 | 299, 19, 82 | 19, 36, 345 |
+| Normal | 40, 202, 158 | 116, 150, 134 | 0, 316, 84 |
+| Even | 2, 330, 68 | 37, 298, 65 | 0, 363, 37 |
+| Hard | 0, 392, 8 | 3, 390, 7 | 0, 353, 47 |
+
+- On the easy level that is nearly as before either of them, 568 games won of 800 instead of 591, and on the other levels
+  it is harder. The careful and the bold one together, in 800 games on the normal level:
+
+  | | won | lost | open |
+  |---|---|---|---|
+  | before either | 215 | 386 | 199 |
+  | champions who can be dead | 208 | 346 | 246 |
+  | abilities | 186 | 376 | 238 |
+  | **both** | **156** | **352** | **292** |
+  | both, and places pay a rival 50% instead of 60% | 223 | 266 | 311 |
+
+- So they do not lose more games, but win 7 of 100 fewer, give or take 2, and more of them never end by turn 60. That is
+  the same between [two computer players](#whole-campaigns).
+- **Open**: beginners should win about as much as before people defended their homes, and that was 191. With
+  places that pay a rival 50% of what they pay a human it would be a little more than that, and somebody who never leaves
+  home would still never win and lose 281 of 400. Nothing has been changed yet.
 
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
