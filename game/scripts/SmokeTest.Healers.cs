@@ -35,6 +35,7 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "healers-to-build");
         await Press(Key.Escape);
         Arrange(session, () => capital.Buildings.Add("base:healers"));
+
         // An army with half of its health comes home, and hears of the healers on the plate over the town.
         Arrange(session, () =>
         {
@@ -48,6 +49,7 @@ internal sealed partial class SmokeTest
             }
         });
         await LookAt(capital.Position);
+        await ClickOnArmy(army.Position);
         await SendTo(capital.Position);
         await WaitUntil(() => !main.World.IsMarching);
         int price = session.View.HealingOfferAt(capital).Price;
