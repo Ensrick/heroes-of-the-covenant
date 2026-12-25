@@ -972,17 +972,25 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     }
 
     /// <summary>
-    /// Makes squads as large as their types are now. A pack can have made some smaller since a game was saved. The healthiest
-    /// figures stay, and what the others had heals them, so nobody is hurt by it. Those whose race has joined another one can be larger
-    /// or smaller now. They keep the health of the whole squad, as far as the new one has room for it.
+    /// Makes squads what their types are now, because a pack can have changed some since a game was saved. Nobody keeps more health than a
+    /// rested one has today. Where a type has fewer figures now, the healthiest stay, and what the others had heals them, so nobody is hurt
+    /// by it. Those whose race has joined another one can be larger or smaller now. They keep the health of the whole squad, as far as the
+    /// new one has room for it.
     /// </summary>
     public void FitSquads()
     {
-        foreach (Squad squad in AllSquads().Select(all => all.Squad).Where(squad => squad.FigureHealth.Count > Content.Units[squad.Unit].Figures || _joined.Contains(squad)))
+        foreach (Squad squad in AllSquads().Select(all => all.Squad))
         {
             UnitDef unit = Content.Units[squad.Unit];
-            int[] health = [.. squad.FigureHealth.OrderDescending()];
-            List<int> fitting = HealthWith(health.Take(unit.Figures), unit, Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level), health.Skip(unit.Figures).Sum());
+            int full = Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level);
+            bool hasJoined = _joined.Contains(squad);
+            if (!hasJoined && squad.FigureHealth.Count <= unit.Figures && squad.FigureHealth.TrueForAll(health => health <= full))
+            {
+                continue;
+            }
+
+            int[] health = [.. squad.FigureHealth.Select(figure => hasJoined ? figure : Math.Min(figure, full)).OrderDescending()];
+            List<int> fitting = HealthWith(health.Take(unit.Figures), unit, full, health.Skip(unit.Figures).Sum());
             squad.FigureHealth.Clear();
             squad.FigureHealth.AddRange(fitting);
         }
