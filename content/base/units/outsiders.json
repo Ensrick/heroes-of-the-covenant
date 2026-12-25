@@ -132,6 +132,7 @@
     "glyph": "Wr",
     "mercenary": true,
     "follows": [
+      { "faith": "base:chaos" },
       { "faith": "base:chaos-air" },
       { "faith": "base:life-chaos" }
     ]
