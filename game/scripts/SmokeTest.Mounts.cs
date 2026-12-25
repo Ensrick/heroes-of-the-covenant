@@ -13,9 +13,15 @@ internal sealed partial class SmokeTest
     /// <summary>So many mounts without riders at once make a picture that is worth a look.</summary>
     private const int EnoughMounts = 4;
 
-    /// <summary>Riders fall to people on foot, to arrows, to a charge and to a giant. Only the giant leaves no mount alive.</summary>
+    /// <summary>
+    /// Riders fall to people on foot, to arrows, to a charge and to a giant. Only the giant leaves no mount alive. All of them come from
+    /// the open set, because another pack can have pictures of them that show no mount alone, and then the two fall together.
+    /// </summary>
     private async Task LetMountsGo()
     {
+        string own = GameSession.ContentFolder;
+        string folder = FolderWithBase();
+        GameSession.ContentFolder = folder;
         await FollowAMount(await RideAgainst("on-foot", "base:heavy-infantry", 8));
 
         // Arrows kill one after the other, so there are never many mounts at once.
@@ -32,6 +38,8 @@ internal sealed partial class SmokeTest
         await RunUntil(crushed, () => (hasOne |= crushed.Mounts.Count > 0) || crushed.Battle.IsOver || RidersDown(crushed) >= 8);
         Check(!hasOne && RidersDown(crushed) >= EnoughMounts, $"no mount outlives a rider whom a giant has killed, and {RidersDown(crushed)} have died");
         await Photograph("mounts-under-a-giant");
+        GameSession.ContentFolder = own;
+        Directory.Delete(folder, recursive: true);
     }
 
     /// <summary>A pack can have pictures of a mount without its rider. Then the two part in pictures as they do in what the game draws.</summary>
