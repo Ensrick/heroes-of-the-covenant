@@ -233,7 +233,7 @@ public sealed partial class Battle
                 _ => 0,
             };
             (int damage, bool isCritical) = Combat.RollDamage(_rules, expected, criticalChance, _rng);
-            if (hit.Kind is HitKind.Shot or HitKind.Spell && target.Spared is > 0 and int spared)
+            if (hit.Kind is HitKind.Shot or HitKind.Burst or HitKind.Spell && target.Spared is > 0 and int spared)
             {
                 damage = Math.Max(1, FixedMath.ApplyBasisPoints(damage, FixedMath.Whole - spared));
             }

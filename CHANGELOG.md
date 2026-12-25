@@ -325,8 +325,8 @@ and maps carry their own format versions.
 - For packs: `crafts` in a building says how much better things of each kind are made there, instead of `craft`, and
   every kind has its own `price` under `steps` in `rules.json`, instead of one `stepPrice`. A pack with the older words
   is refused.
-- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since battles
-  have reserves, that player got them all the same.
+- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since
+  battles have reserves, that player got them all the same.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 - The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
   three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
@@ -734,7 +734,7 @@ and maps carry their own format versions.
   Afterwards that realm is on watch for three turns. Your rivals do it as well.
 - Content packs can have somebody whose shots are of an element, so that only resistance helps against them, and shots
   that burst where they come down and hit everybody of the enemy around. Such shots go where most enemies stand
-  together. A large creature with a few of them throws until somebody has reached it, and then fights hand to hand. A
-  pack can also have pictures of what flies, which leaves the hand that throws it. Pictures for better armour need none of
-  their own for that. Nobody in the open set does any of this. `covenant giants` takes the folders of packs too, to
-  measure them.
+  together, but nobody counts on whoever hides there. The ward of a mage helps against all of it. A large creature with
+  a few of them throws until somebody has reached it, and then fights hand to hand. A pack can also have pictures of
+  what flies, which leaves the hand that throws it. Pictures for better armour need none of their own for that. Nobody
+  in the open set does any of this. `covenant giants` takes the folders of packs too, to measure them.

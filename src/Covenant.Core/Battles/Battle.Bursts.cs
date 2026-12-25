@@ -33,7 +33,7 @@ public sealed partial class Battle
     /// <summary>Whether a hit comes from a shot that bursts. Such a shot reaches everybody by itself, so nothing of it carries over after a kill.</summary>
     private static bool IsOfBurst(PendingHit hit, UnitDef attacker) => hit.Kind == HitKind.Burst || (hit.Kind == HitKind.Shot && attacker.Ranged?.Burst is not null);
 
-    /// <summary>Everybody alive on a side whom a burst reaches, the closest first.</summary>
+    /// <summary>Everybody alive on a side whom a burst reaches, the closest first. It also reaches whoever hides there.</summary>
     internal List<int> ReachedBy(BattlePoint place, int side, BurstDef burst)
     {
         List<(long Distance, int Figure)> reached = [];
@@ -62,8 +62,8 @@ public sealed partial class Battle
     }
 
     /// <summary>
-    /// The enemy in range around whom most others stand. Of those who are as good it is the one whom the figure has aimed at last,
-    /// so that nobody turns to and fro between two crowds, and otherwise the closest.
+    /// The enemy in range around whom most others stand, of all whom somebody sees. Of those who are as good it is the one whom the
+    /// figure has aimed at last, so that nobody turns to and fro between two crowds, and otherwise the closest.
     /// </summary>
     private int BestVictim(BattleSquad squad, BattleFigure figure, BurstDef burst, int quarry, bool quarryOnly, BattlePoint[] before)
     {
@@ -85,7 +85,7 @@ public sealed partial class Battle
         {
             long distance = from.SquaredDistanceTo(before[id]);
             long limit = reach + _squadOfFigure[id].Unit.Radius;
-            if (distance > limit * limit)
+            if (distance > limit * limit || _squadOfFigure[id].IsHidden)
             {
                 continue;
             }
@@ -100,7 +100,10 @@ public sealed partial class Battle
         return found;
     }
 
-    /// <summary>How many of its side a burst on a figure reaches, with that one.</summary>
+    /// <summary>
+    /// How many of its side a burst on a figure reaches, with that one. Nobody can count on whoever hides among them, and a shot that
+    /// goes there would give them away.
+    /// </summary>
     private int CrowdAround(int figure, BurstDef burst)
     {
         if (_crowdsOfTick != Tick)
@@ -120,7 +123,7 @@ public sealed partial class Battle
             BattlePoint place = _figures[figure].Position;
             foreach (int id in _grid.Near(place, (long)burst.Radius + _widest, side))
             {
-                crowds[figure] += IsReached(id, place, burst) ? 1 : 0;
+                crowds[figure] += !_squadOfFigure[id].IsHidden && IsReached(id, place, burst) ? 1 : 0;
             }
         }
 

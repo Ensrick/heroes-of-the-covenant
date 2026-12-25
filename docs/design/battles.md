@@ -556,6 +556,11 @@ somebody who does, like an ogre of a marsh who throws a few pots of hot water an
 - Whoever throws such shots throws them where most enemies stand together, and at somebody alone only if there is nobody
   else. Told to attack a squad, it throws only at that one, but still where most enemies stand. Of two crowds that are as
   large it stays with the one that it threw at before.
+- It neither aims at somebody who [hides](#abilities) nor counts them, and captains do not either. But such a shot hits
+  whoever hides around the place, and then everybody sees them.
+- A [ward](#abilities) spares its share of all of it, also for those around the place. Stand Together helps against
+  steel, and not against an element. Nobody who stands together is thrown by it.
+- Whoever goes down from it, also beside the one whom it was meant for, is dead or [injured](#the-fallen) in that moment.
 - For the rest it is [as with all shots](#shooting-or-hand-to-hand): it stands while it throws, strikes at whoever has
   come into reach, and goes in when it has none left.
 
