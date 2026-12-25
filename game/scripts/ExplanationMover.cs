@@ -12,13 +12,14 @@ namespace Covenant.Game;
 public sealed partial class ExplanationMover : Node
 {
     /// <summary>Whatever is in this group keeps the explanations of all that is inside of it on its left.</summary>
-    public const string OnTheLeft = "explains on the left";
+    /// <remarks>Not a text, because nobody else keeps the name while the group is empty. See <see cref="HandOver"/>.</remarks>
+    public static readonly StringName OnTheLeft = "explains on the left";
 
     /// <summary>The same, but on its right.</summary>
-    public const string OnTheRight = "explains on the right";
+    public static readonly StringName OnTheRight = "explains on the right";
 
     /// <summary>The same, but above it.</summary>
-    public const string Above = "explains above";
+    public static readonly StringName Above = "explains above";
     private const int Gap = 8;
 
     /// <summary>A screen that is less wide has large text. Shorter lines leave room for an explanation beside a panel there.</summary>

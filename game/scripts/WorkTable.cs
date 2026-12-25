@@ -120,7 +120,7 @@ public sealed partial class WorkTable : GridContainer
             }
 
             PanelContainer card = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            card.AddThemeStyleboxOverride("panel", CardGround);
+            card.SetBox("panel", CardGround);
             card.AddChild(line);
             AddChild(card);
             Row row = new(district, about, places, count, free);

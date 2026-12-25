@@ -343,6 +343,8 @@ and maps carry their own format versions.
   last. Captains who take over use everything all the same, unless you turned it off in that battle.
 - Soothe heals 2,500 instead of 2,200. A mage without a library casts the one spell that the realm knows three times, and
   healing the same squads again helped less than what others cast.
+- While the game put together a list, a card or a window, the engine could lose a part that it had just been given. That
+  left errors in the log, and in a test that forces it the game crashed. It keeps every part now.
 
 ### Added
 

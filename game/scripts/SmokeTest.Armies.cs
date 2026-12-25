@@ -188,7 +188,7 @@ internal sealed partial class SmokeTest
         Vector2 last = CardOf(9);
         foreach (bool isDown in (bool[])[true, false])
         {
-            main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = isDown, ShiftPressed = true, Position = last, GlobalPosition = last }, inLocalCoords: true);
+            main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = isDown, ShiftPressed = true, Position = last, GlobalPosition = last }, inLocalCoords: true);
         }
 
         await NextFrames();
@@ -242,7 +242,7 @@ internal sealed partial class SmokeTest
         {
             foreach (bool isDown in (bool[])[true, false])
             {
-                main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = isDown, Position = card, GlobalPosition = card }, inLocalCoords: true);
+                main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = isDown, Position = card, GlobalPosition = card }, inLocalCoords: true);
             }
         }
 
@@ -299,7 +299,7 @@ internal sealed partial class SmokeTest
 
     private async Task LetGo(Vector2 at)
     {
-        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at }, inLocalCoords: true);
+        main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at }, inLocalCoords: true);
         await NextFrames();
     }
 
