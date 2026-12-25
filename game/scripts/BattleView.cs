@@ -300,6 +300,8 @@ public partial class BattleView : Node2D
             {
                 _sprites.Prepare(sprite);
             }
+
+            PrepareToPart(_actors);
         }
 
         _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell)).Select(cell => (Vector2I)_turn.TileOf(BattlePoint.CentreOf(cell)))];
@@ -904,8 +906,7 @@ public partial class BattleView : Node2D
             }
             else if (number >= _actors.Length)
             {
-                LooseMount mount = Mounts[number - _actors.Length];
-                model.DrawMount(mount.Look, mount.Pose, mount.At, ColorOf(mount.Side));
+                DrawMount(model, Mounts[number - _actors.Length]);
             }
             else
             {

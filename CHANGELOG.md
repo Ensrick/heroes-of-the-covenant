@@ -697,3 +697,4 @@ and maps carry their own format versions.
 - When a rider falls to somebody of about normal size, the mount often lives and wanders off the field. It is in nobody's
   way.
 - A race can have riders who are one with their mount, so that it never goes on alone.
+- A pack can bring pictures of a mount without its rider.

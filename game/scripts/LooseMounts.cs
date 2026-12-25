@@ -111,6 +111,9 @@ internal sealed class LooseMount(BattleActor rider, Vector2 wayOut)
 
     public FigurePose Pose => _pose;
 
+    /// <summary>Its pictures, or null if the game draws it.</summary>
+    public MountSprite? Sprite { get; } = rider.Parted is { } parted ? new MountSprite(parted.Mount, rider.Pose.Facing, rider.Figure.Id) : null;
+
     /// <summary>For how long it has been alone, in seconds.</summary>
     public float Age { get; set; }
 
@@ -118,7 +121,9 @@ internal sealed class LooseMount(BattleActor rider, Vector2 wayOut)
 
     public void Walk(Vector2 at, float speed, float seconds)
     {
-        _pose.Stride = Mathf.PosMod(_pose.Stride + ((at - At).Length() * Mathf.Tau / BattleActor.StrideOfAnimals), Mathf.Tau);
+        float way = At.DistanceTo(at);
+        Sprite?.Walk(_pose.Facing, way);
+        _pose.Stride = Mathf.PosMod(_pose.Stride + (way * Mathf.Tau / BattleActor.StrideOfAnimals), Mathf.Tau);
         _pose.Breath += seconds * 2.2f;
         At = at;
 
@@ -130,5 +135,35 @@ internal sealed class LooseMount(BattleActor rider, Vector2 wayOut)
         Approach(ref _pose.Flash, 0, 6);
 
         void Approach(ref float value, float goal, float perSecond) => value = Mathf.MoveToward(value, goal, perSecond * seconds);
+    }
+}
+
+/// <summary>Finds the picture that shows a mount without its rider. All that it ever does is walk.</summary>
+/// <param name="facing">Where it looks in the beginning, as an angle on the ground.</param>
+/// <param name="number">Two mounts with different numbers do not put down their feet together.</param>
+internal sealed class MountSprite(UnitPictures pictures, float facing, int number) : ISpriteState
+{
+    private float _rounds = Mathf.PosMod(number * 0.31f, 1);
+
+    public SpriteDef Sprites => pictures.Sprites;
+
+    public Vector2 Size { get; } = SpritePlayer.SizeOf(pictures);
+
+    public SpriteMotion Motion { get; } = WalkOf(pictures.Sprites);
+
+    public int Frame => Math.Min((int)(_rounds * Motion.Frames), Motion.Frames - 1);
+
+    public int View { get; private set; } = SpritePlayer.ViewOf(facing);
+
+    public (SpriteSheet Sheet, int Frame)? Shown { get; set; }
+
+    public static SpriteMotion WalkOf(SpriteDef sprites) => sprites.Motions.First(motion => motion.Action == SpriteAction.Walk);
+
+    /// <param name="facing">Where it looks now.</param>
+    /// <param name="way">How far it has gone, in tiles.</param>
+    public void Walk(float facing, float way)
+    {
+        View = SpritePlayer.ViewOf(facing, View);
+        _rounds = Mathf.PosMod(_rounds + (way * 1000 / Motion.Stride / Size.Y), 1);
     }
 }

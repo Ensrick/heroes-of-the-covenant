@@ -54,7 +54,10 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
     public FigurePose Pose => _pose;
 
-    public SpritePlayer? Sprite { get; } = pictures is { } shown ? new SpritePlayer(shown, figure, squad, facing) : null;
+    public SpritePlayer? Sprite { get; private set; } = pictures is { } shown ? new SpritePlayer(shown, figure, squad, facing) : null;
+
+    /// <summary>What a pack shows once the mount goes on without its rider. Null if it has nothing for that, or shows neither.</summary>
+    public (UnitPictures Mount, UnitPictures Body)? Parted { get; init; }
 
     public bool IsDead => !figure.IsAlive;
 
@@ -73,6 +76,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     {
         _pose.Saddle = FigureModel.SaddleOf(Look);
         Look = Look with { Mount = null };
+        Sprite = Parted is { } parted ? new SpritePlayer(parted.Body, figure, squad, _pose.Facing) : null;
     }
 
     public void Strike()

@@ -28,6 +28,36 @@ internal sealed partial class SmokeTest
         await Photograph("mounts-under-a-giant");
     }
 
+    /// <summary>A pack can have pictures of a mount without its rider. Then the two part in pictures as they do in what the game draws.</summary>
+    /// <param name="folder">Content with such pictures in it.</param>
+    private async Task LetPaintedMountsGo(string folder)
+    {
+        string own = GameSession.ContentFolder;
+        GameSession.ContentFolder = folder;
+        BattleView view = await RideAgainst("painted", "base:light-infantry", 8);
+        GameSession.ContentFolder = own;
+        await WaitUntil(() => view.HasSprites);
+        HashSet<LooseMount> seen = [];
+        await RunUntil(view, () => view.Battle.IsOver || Look().Count(mount => mount.Age > 1) >= 3);
+        await Photograph("loose-mounts-painted");
+        Check(seen.Count > 0 && seen.All(mount => mount.Sprite is { Sprites.Unit: TestSheets.Pony, Shown: not null }), "a mount goes on in the pictures of a pack");
+        BattleActor[] fallen = [.. view.Dead.Where(actor => seen.Any(mount => mount.Figure == actor.Figure.Id))];
+        Check(Array.TrueForAll(fallen, actor => actor.Sprite?.Sprites.Unit == TestSheets.Fallen), "its rider lies there in those of somebody on foot");
+        await RunUntil(view, () => view.Battle.IsOver || Look().Count < seen.Count);
+        await Photograph("loose-mounts-painted-later");
+        await RunUntil(view, () => view.Battle.IsOver);
+        GD.Print($"{view.MountsAlive} mounts outlived their riders, and pictures showed {seen.Count} of them.");
+        await WaitUntil(() => main.CurrentBattle is null);
+        await Choose("Continue");
+        CheckTheDead();
+
+        IReadOnlyList<LooseMount> Look()
+        {
+            seen.UnionWith(view.Mounts);
+            return view.Mounts;
+        }
+    }
+
     /// <summary>Eight squads of riders against so many others, who fight by themselves.</summary>
     private async Task<BattleView> RideAgainst(string picture, string foes, int squads)
     {

@@ -62,7 +62,8 @@
   large creature. A rider counts as thrown if they lay on the ground or were in the air, or if the force of that hit
   would have thrown them. `mountsLive` in the rules is the chance. A pack can say with `mountFalls` that a mount never
   goes on alone. It walks to the closest edge at an easy pace, in wide bends to both sides, around rocks and through
-  everybody, with a shadow and no ring. It wears the colours of its side for as long as it can be seen.
+  everybody, with a shadow and no ring. It wears the colours of its side for as long as it can be seen. Where a pack
+  has pictures of a rider and none of the mount alone, the two fall together.
 - Every squad has a small banner above it in the colour of its side. Each culture cuts the cloth in its own way, and
   whoever belongs to nobody has a torn one. A crown stands on that of a lord, and a star on that of every other champion.
   The banner of a selected squad has a white edge, and a click on a banner means its squad. Below it is one bar if the

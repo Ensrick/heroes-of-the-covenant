@@ -1062,6 +1062,26 @@ Only infantry whose unit says `"arms": { "hands": true }` can have a `grip`, and
 [weapons of the races](#who-carries-which-weapons). Mace and hammer are two weapons, and two records can name the same
 files.
 
+**Riders and their mounts.** When a rider dies, the [mount often lives](../design/battles.md) and walks off the field.
+The pictures of a rider show both together, so without another word they also fall together. `riderless` names who shows
+them apart: a `mount` that walks, and as `rider` somebody on foot who falls. Of the mount you only need a `walk`. If it is
+no unit of its own, say so with `"figureOnly": true`:
+
+```json
+[
+  { "unit": "marsh:pony", "figureOnly": true, "framesPerSecond": 24, "scale": 2, "motions": [
+    { "action": "walk", "frames": 24, "stride": 1900, "views": [] }
+  ] },
+  { "unit": "base:light-cavalry", "framesPerSecond": 24, "scale": 2, "motions": [],
+    "riderless": { "mount": "marsh:pony", "rider": "base:light-infantry" } }
+]
+```
+
+Both need a record without a `grip` and without a `weapon`. That of the culture of the squad comes first, and then the one
+for everybody. A race that borrows the pictures of a rider borrows these two as well, and draws them as much smaller or
+larger as the rider. An animal that is a unit already, like `base:wolf`, can be a mount too. Take somebody on foot of the
+same people as `rider`, because that is who lies there afterwards.
+
 ### What land, places and districts look like
 
 The game draws them too. `shape` in the record of a terrain says what stands on it: `plain`, `meadow`, `trees`, `hills`,
