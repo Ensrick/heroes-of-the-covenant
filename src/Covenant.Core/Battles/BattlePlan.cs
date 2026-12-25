@@ -12,11 +12,12 @@ namespace Covenant.Core.Battles;
 /// <param name="Aside">How far to one side of the enemy the line goes. Dice decide to which one, or whether it goes straight at them.</param>
 /// <param name="GoesToMeet">Whether a defender goes to meet the enemy at once, and does not wait for them.</param>
 /// <param name="Care">
-/// A champion with a smaller share of their health than this goes back behind the others of their side, as long as anybody else fights.
+/// A champion with a smaller share of their health than this goes back behind the others of their side, when those can win without them.
 /// </param>
+/// <param name="Sure">What the others have to be worth for that, as a share of the enemy.</param>
 /// <param name="MindsSwings">Whether it knows what the wide swings of large creatures do, see <see cref="SwingSense"/>. Only the report asks what happens without.</param>
 public sealed record BattlePlan(
-    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Whim = 1_500, int Stay = 20_000, int Aside = 2 * BattlePoint.Tile, bool GoesToMeet = false, int Care = 0, bool MindsSwings = true)
+    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Whim = 1_500, int Stay = 20_000, int Aside = 2 * BattlePoint.Tile, bool GoesToMeet = false, int Care = 0, int Sure = 12_500, bool MindsSwings = true)
 {
     /// <summary>The seed of a battle gives each side one of them. They are about equally good, so that nobody has luck with their captain.</summary>
     public static IReadOnlyList<BattlePlan> All { get; } =

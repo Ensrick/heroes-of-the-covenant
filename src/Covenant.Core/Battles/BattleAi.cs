@@ -88,7 +88,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
                 continue;
             }
 
-            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share, isLast: staying == 1 && battle.HasReserve(side)) ? SquadOrder.Retreat : Decide(battle, squad, line, targets, choice is null ? own.Care : 0);
+            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share, isLast: staying == 1 && battle.HasReserve(side)) ? SquadOrder.Retreat : Decide(battle, squad, line, targets, own);
             staying -= order.Kind == OrderKind.Retreat ? 1 : 0;
             int pace = order.Kind == OrderKind.Advance ? line.PaceOf(squad) : 0;
             if (squad.Order != order || squad.Pace != pace)
@@ -179,14 +179,14 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
 
     private static bool IsFighting(BattleSquad squad) => squad.IsActive && squad.Order.Kind != OrderKind.Retreat;
 
-    private SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line, BattleTargets? targets, int care)
+    private SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line, BattleTargets? targets, BattlePlan own)
     {
         if (squad.CastingMs > 0)
         {
             return squad.Order;
         }
 
-        BattlePoint? shelter = ShelterOf(battle, squad, care);
+        BattlePoint? shelter = choice is null ? ShelterOf(battle, squad, own) : null;
         if (BestSpell(battle, squad, mayWalk: shelter is null) is { } spell)
         {
             return spell;
@@ -231,25 +231,33 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
 
     /// <summary>
     /// Where a champion goes who is hurt badly: behind the others of their side who fight, seen from the enemy. There they still cast
-    /// and shoot, and strike at whoever comes. Null for everybody else, and once nobody else is there to stand before them.
+    /// and shoot, and strike at whoever comes. Null for everybody else, and as long as the others need them to win: whoever is worth so
+    /// much decides many battles, and nobody spares them by losing one.
     /// </summary>
-    /// <param name="care">See <see cref="BattlePlan"/>.</param>
-    private BattlePoint? ShelterOf(Battle battle, BattleSquad squad, int care)
+    private BattlePoint? ShelterOf(Battle battle, BattleSquad squad, BattlePlan own)
     {
-        if (squad.Unit.Role != UnitRole.Champion || squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * FixedMath.Whole >= FullHealth(squad) * care
-            || MiddleOf(other => other.Side == side && other.Unit.Role != UnitRole.Champion) is not { } ours || MiddleOf(other => other.Side != side) is not { } theirs)
+        if (squad.Unit.Role != UnitRole.Champion || squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * FixedMath.Whole >= FullHealth(squad) * own.Care)
         {
             return null;
         }
 
+        BattleSquad[] others = [.. battle.Squads.Where(other => other.Side == side && IsFighting(other) && other.Unit.Role != UnitRole.Champion)];
+        BattleSquad[] enemies = [.. battle.Squads.Where(other => other.Side != side && IsFighting(other))];
+        if (others.Length == 0 || enemies.Length == 0
+            || others.Sum(other => (long)other.Strength) * FixedMath.Whole < (enemies.Sum(enemy => (long)enemy.Strength) + battle.StrengthInReserve(1 - side)) * own.Sure)
+        {
+            return null;
+        }
+
+        (BattlePoint ours, BattlePoint theirs) = (MiddleOf(others), MiddleOf(enemies));
         long between = FixedMath.Sqrt(ours.SquaredDistanceTo(theirs));
         return battle.Arena.Clamp(between < BattlePoint.Tile ? battle.Arena.Beside(ours, side, -Behind, aside: 0)
             : new BattlePoint(ours.X + (int)((ours.X - theirs.X) * (long)Behind / between), ours.Y + (int)((ours.Y - theirs.Y) * (long)Behind / between)));
 
-        BattlePoint? MiddleOf(Predicate<BattleSquad> isWanted)
+        static BattlePoint MiddleOf(BattleSquad[] squads)
         {
-            BattlePoint[] centres = [.. battle.Squads.Where(other => IsFighting(other) && isWanted(other)).Select(other => other.Centre)];
-            return centres.Length == 0 ? null : new BattlePoint((int)(centres.Sum(centre => (long)centre.X) / centres.Length), (int)(centres.Sum(centre => (long)centre.Y) / centres.Length));
+            BattlePoint[] centres = [.. squads.Select(squad => squad.Centre)];
+            return new BattlePoint((int)(centres.Sum(centre => (long)centre.X) / centres.Length), (int)(centres.Sum(centre => (long)centre.Y) / centres.Length));
         }
     }
 
