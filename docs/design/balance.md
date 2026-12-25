@@ -2165,11 +2165,12 @@ before, with [guildhalls](#guildhalls), [battlefields that fit the armies](battl
 - On the easy level the places of rivals have only three tenths of their home defence. In that version it was the only
   level with fewer defenders.
 
-So the normal level is softer now. The places of a rival pay it 60% of what they pay a human, and eight tenths of the
-defenders stand up there. What was the normal level until then is called "Even", and that is what all other numbers on
-this page mean by the normal level. Beginners should do about as well on the normal level as before home defence, when
-they won 191 of the 800 games of both rows and lost 532. Among these, 400 games for each row on the same worlds, the
-last one does that with the most defenders:
+So the normal level became softer. The places of a rival paid it 60% of what they pay a human, and eight tenths of the
+defenders stood up there. Since champions who go down in a victory can be dead, [they pay it
+55%](#beginners-abilities-and-the-fallen). What was the normal level until then is called "Even", and that is what all
+other numbers on this page mean by the normal level. Beginners should do about as well on the normal level as before
+home defence, when they won 191 of the 800 games of both rows and lost 532. Among these, 400 games for each row on the
+same worlds, the last one does that with the most defenders:
 
 | Places pay a rival | defenders | careful | bold |
 |---|---|---|---|
@@ -2181,9 +2182,9 @@ last one does that with the most defenders:
 | 70% | eight tenths | 55, 239, 106 | 123, 205, 72 |
 | **60%** | **eight tenths** | **66, 217, 117** | **149, 169, 82** |
 
-- Both together win 215 games now and lose 386. More of them never end by turn 60, 199 instead of 77 before home
+- Both together won 215 games then and lost 386. More of them never end by turn 60, 199 instead of 77 before home
   defence.
-- Whoever stays at home for the whole game never wins, and loses 281 of 400 instead of 362 on "Even".
+- Whoever stays at home for the whole game never won, and lost 281 of 400 instead of 362 on "Even".
 - Since then champions who go down [can be dead](#the-fallen) after a victory as well, and champions have
   [abilities](#champions-with-abilities). Either of them changed little here, but both together did,
   [see below](#beginners-abilities-and-the-fallen).
@@ -2275,26 +2276,30 @@ temple brings them back. The same 400 worlds with both rules:
 | Level | careful: won, lost, open | bold: won, lost, open | at home: won, lost, open |
 |---|---|---|---|
 | Easy | 269, 26, 105 | 299, 19, 82 | 19, 36, 345 |
-| Normal | 40, 202, 158 | 116, 150, 134 | 0, 316, 84 |
+| Normal, places pay a rival 60% | 40, 202, 158 | 116, 150, 134 | 0, 316, 84 |
+| **Normal now, they pay it 55%** | **58, 186, 156** | **149, 140, 111** | **0, 306, 94** |
 | Even | 2, 330, 68 | 37, 298, 65 | 0, 363, 37 |
 | Hard | 0, 392, 8 | 3, 390, 7 | 0, 353, 47 |
 
 - On the easy level that is nearly as before either of them, 568 games won of 800 instead of 591, and on the other levels
-  it is harder. The careful and the bold one together, in 800 games on the normal level:
+  it is harder. The careful and the bold one together, in 800 games on the normal level, where places paid a rival 60% of
+  what they pay a human if the row says nothing else:
 
   | | won | lost | open |
   |---|---|---|---|
   | before either | 215 | 386 | 199 |
   | champions who can be dead | 208 | 346 | 246 |
   | abilities | 186 | 376 | 238 |
-  | **both** | **156** | **352** | **292** |
-  | both, and places pay a rival 50% instead of 60% | 223 | 266 | 311 |
+  | both | 156 | 352 | 292 |
+  | **both, and places pay a rival 55%, as they do now** | **207** | **326** | **267** |
+  | both, 55%, and 75 instead of 80 of 100 defend their homes there | 205 | 307 | 288 |
+  | both, and places pay a rival 50% | 223 | 266 | 311 |
 
-- So they do not lose more games, but win 7 of 100 fewer, give or take 2, and more of them never end by turn 60. That is
-  the same between [two computer players](#whole-campaigns).
-- **Open**: beginners should win about as much as before people defended their homes, and that was 191. With
-  places that pay a rival 50% of what they pay a human it would be a little more than that, and somebody who never leaves
-  home would still never win and lose 281 of 400. Nothing has been changed yet.
+- So with both rules they did not lose more games, but won 7 of 100 fewer, give or take 2, and more of them never ended by
+  turn 60. That is the same between [two computer players](#whole-campaigns).
+- Beginners should win about as much as before people defended their homes, and that was 191. So places pay a rival 55%
+  now. The two rows with 55% were measured right after [four spells](#spells) got a little cheaper, all others right
+  before that. Somebody who never leaves home still never wins.
 
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
