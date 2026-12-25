@@ -360,6 +360,10 @@ public sealed record TurnBegan(int Turn, int Player, bool IsPaid) : CampaignEven
 /// <summary>A faction has lost its lord. That is not the end of it.</summary>
 public sealed record LordFell(int Player) : CampaignEvent;
 
+/// <summary>A champion of a player is dead. They stay in <see cref="Player.Fallen"/> until a temple brings them back.</summary>
+/// <param name="IsLord">Whether they led their side. Then a <see cref="LordFell"/> follows.</param>
+public sealed record HeroFell(int Player, int Squad, string Unit, int Level, bool IsLord) : CampaignEvent;
+
 public sealed record LordPromoted(int Player, int Squad) : CampaignEvent;
 
 /// <param name="Rank">How well the champion knows the skill now.</param>

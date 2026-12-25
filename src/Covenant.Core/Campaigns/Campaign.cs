@@ -660,6 +660,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             (hero.Movement, hero.StaysToday, hero.HealedToday) = (0, false, false);
             State.Players[owner].Fallen.Add(new FallenHero(State.Turn, hero));
+            _events.Add(new HeroFell(owner, hero.Id, hero.Unit, hero.Level, IsLord: State.Players[owner].Lord == hero.Id));
         }
     }
 

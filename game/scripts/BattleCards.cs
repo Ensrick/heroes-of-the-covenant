@@ -252,12 +252,12 @@ internal sealed partial class BattleCards : Control
         public void Refresh()
         {
             BattleFigure[] alive = [.. Squad.Figures.Where(figure => figure.IsAlive)];
-            SquadLeft left = new(Squad.SquadId, Squad.Level, alive.Length, alive.Sum(figure => figure.Health), Squad.Mana);
+            SquadLeft left = new(Squad.SquadId, Squad.Level, alive.Length, alive.Sum(figure => figure.Health), Squad.Mana, Squad.IsInjured);
             if (_shown != (left, Squad.HasEscaped))
             {
                 _shown = (left, Squad.HasEscaped);
                 (SquadState state, string hint) = _describe(left);
-                _card.Show(state);
+                _card.Show(state with { IsDead = Squad.IsDown && !Squad.IsInjured });
                 TooltipText = Squad.HasEscaped ? $"{hint}\nHas left the field." : hint;
                 Modulate = Squad.HasEscaped ? new Color(1, 1, 1, 0.45f) : Colors.White;
             }

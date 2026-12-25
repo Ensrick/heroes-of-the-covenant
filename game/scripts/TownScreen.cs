@@ -95,6 +95,7 @@ public partial class TownScreen : Control
     private Button _travellers = null!;
     private Button _equip = null!;
     private Button _healers = null!;
+    private Button _returns = null!;
     private Site? _town;
 
     /// <summary>What kind of place it was when the picture was drawn last.</summary>
@@ -162,8 +163,11 @@ public partial class TownScreen : Control
     /// <summary>Has the smiths of the town equip the army that stands there.</summary>
     public Action Equip { get; set; } = null!;
 
-    /// <summary>Has the healers of the town heal the army that stands there, or bring back a champion.</summary>
+    /// <summary>Has the healers of the town heal the army that stands there.</summary>
     public Action Healers { get; set; } = null!;
+
+    /// <summary>Asks whom the temple shall bring back.</summary>
+    public Action BringBack { get; set; } = null!;
 
     public Action NextTown { get; set; } = null!;
 
@@ -269,8 +273,9 @@ public partial class TownScreen : Control
         _travellers = Widgets.Button("Travellers", () => Travellers());
         _equip = Widgets.Button("Equip", () => Equip());
         _healers = Widgets.Button("Healers", () => Healers());
+        _returns = Widgets.Button("Bring back", () => BringBack());
         HBoxContainer visits = new();
-        foreach (Button button in (Button[])[_equip, _healers, _travellers])
+        foreach (Button button in (Button[])[_equip, _healers, _returns, _travellers])
         {
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             visits.AddChild(button);
@@ -378,7 +383,8 @@ public partial class TownScreen : Control
         _travellers.Visible = travellers.Count > 0;
         SmithText.Dress(_equip, campaign, town, isOurs: true);
         HealerText.Dress(_healers, campaign, town, isOurs: true);
-        _equip.GetParent<Control>().Visible = _equip.Visible || _healers.Visible || _travellers.Visible;
+        FallenText.Dress(_returns, campaign, town, isOurs: true);
+        _equip.GetParent<Control>().Visible = _equip.Visible || _healers.Visible || _returns.Visible || _travellers.Visible;
         ShowGrowth(town, place, gold);
         _about.Text = (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $"{visitors} " : string.Empty)
             + (town.UnderWay.Count == 0 ? "Nothing is being built." : "Being built:");

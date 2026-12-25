@@ -37,6 +37,7 @@ internal static class EffectText
             (true, introduction),
             (who is not null, who is { Text.Length: > 0 } told ? $"{told.Title}: {told.Text}" : who?.Title ?? string.Empty),
             (true, $"Level {level}{now}{RaceText.LearningOf(content, unit)}"),
+            (now.Length > 0, FallenText.ChanceOf(rules, unit, level)),
             (skills.Length > 0, skills),
             (true, $"{(isOne ? "One figure with" : $"{unit.Figures} figures, each with")} {AtLevel(unit.Health)} health"
                 + (unit.Defence > 0 ? $", {RaceText.ArmourOf(unit)}{(unit.NaturalArmour > 0 ? "," : string.Empty)} and {unit.Defence} defence" : unit.Armour > 0 ? $" and {RaceText.ArmourOf(unit)}" : " and no armour")),
@@ -61,7 +62,7 @@ internal static class EffectText
             (unit.Stealthy, $"Hard to see: others do not notice them in an army, and an army of nobody else is only seen from {Away(CampaignView.SmallestVisibility)}"),
             (!unit.TakesFollower, "Come by magic: recruiting them takes no follower"),
         ];
-        return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
+        return string.Join('\n', lines.Where(line => line.IsPresent && line.Text.Length > 0).Select(line => line.Text));
 
         int AtLevel(int value) => Combat.AtLevel(rules, unit, value, level);
 

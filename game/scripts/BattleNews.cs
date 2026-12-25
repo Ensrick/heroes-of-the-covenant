@@ -71,7 +71,7 @@ internal static class BattleNews
         static string With(int left, int all) => all == 1 ? string.Empty : left == all ? $" with all {all} squads" : $" with {left} of {all} squads";
     }
 
-    /// <summary>One thing that helps after a defeat, the most urgent one. Empty after anything else.</summary>
+    /// <summary>One thing that helps after a defeat, or after a victory that has cost the player their lord, the most urgent one. Empty after anything else.</summary>
     /// <param name="ours">Those who fought for the player. That can be guards alone, while the army is somewhere else.</param>
     public static string WhatNow(GameSession session, IReadOnlyList<CampaignEvent> events, Fighters ours)
     {
@@ -79,13 +79,16 @@ internal static class BattleNews
         BattleResolved battle = events.OfType<BattleResolved>().Single();
         HashSet<int> fought = [.. ours.Squads.Select(fighter => fighter.Before.Squad)];
         bool isAnybodyLeft = battle.Left.Any(squad => squad.Figures > 0 && fought.Contains(squad.Squad));
-        return ResultOf(session, battle) >= 0 ? string.Empty
+        bool hasLostLord = events.OfType<LordFell>().Any(fell => fell.Player == session.HumanPlayer);
+        string help = ResultOf(session, battle) >= 0 && !hasLostLord ? string.Empty
             : view.State.Players[session.HumanPlayer].Lord is null && view.ChampionsOf(session.HumanPlayer).Count > 0 ? "Choose another champion to lead you."
             : view.State.Players[session.HumanPlayer].Lord is null && TownOfChampions(session) is not null ? "You need a new lord: recruit a champion in one of your towns."
+            : ResultOf(session, battle) >= 0 ? string.Empty
             : !session.HumanArmies.Any() ? "Recruit a new army in one of your towns."
             : !isAnybodyLeft ? LostIn(session, events) is { } lost ? $"Another army can win {lost.Name} back." : "Recruit more before you try that again."
             : !session.HumanPlaces.Any() ? "You have no place left. Take one where your army can rest."
             : "Rest at a place of yours, where wounds heal faster, and recruit more.";
+        return hasLostLord ? $"You have no lord now, and without one your army needs more goods. {help}".TrimEnd() : help;
     }
 
     public static bool IsChampion(UnitDef unit) => unit.Role == UnitRole.Champion;

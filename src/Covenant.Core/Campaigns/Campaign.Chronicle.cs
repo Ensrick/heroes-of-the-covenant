@@ -75,6 +75,15 @@ public sealed partial class Campaign
                     chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.LordFell, battle is null ? null : [WhereIs(player, battle.Target)], enemy ?? Player.Nobody));
                     break;
 
+                // Of those who led their side, the entry above tells.
+                case HeroFell { IsLord: false } fallen when fallen.Player == player:
+                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.HeroFell, battle is null ? null : [WhereIs(player, battle.Target)], enemy ?? Player.Nobody, [Content.Units[fallen.Unit].Name]));
+                    break;
+
+                case HeroReturned returned when returned.Player == player:
+                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.HeroReturned, [Named(player, State.Sites.Single(site => site.Id == returned.Site))], Units: [Content.Units[returned.Unit].Name]));
+                    break;
+
                 // Everybody hears of it, but only those who were there know where it was. Whoever follows a lord can fall in the same
                 // turn, and to hear the same words twice tells nothing.
                 case LordFell fallen:

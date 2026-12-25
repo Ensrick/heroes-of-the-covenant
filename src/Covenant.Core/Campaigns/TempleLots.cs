@@ -15,7 +15,7 @@ internal static class TempleLots
     public static BringBackHero? ChooseReturn(CampaignView campaign, int player, Army? leading)
     {
         List<FallenHero> fallen = campaign.State.Players[player].Fallen;
-        if (fallen.Count == 0)
+        if (fallen.Count == 0 || (leading?.Position ?? campaign.State.Sites.Find(site => site.Owner == player)?.Position) is not { } from)
         {
             return null;
         }
@@ -27,7 +27,7 @@ internal static class TempleLots
             .OrderByDescending(offer => (long)offer.Worth * FixedMath.Whole / offer.Price).ThenBy(offer => offer.Hero.Id)
             .Select(offer => new BringBackHero(offer.Place!.Id, offer.Hero.Id)).FirstOrDefault();
 
-        Site? FindTemple(Squad hero) => campaign.TemplesFor(player, hero, leading?.Position ?? campaign.State.Sites.First(site => site.Owner == player).Position)
+        Site? FindTemple(Squad hero) => campaign.TemplesFor(player, hero, from)
             .FirstOrDefault(site => campaign.ArmyFor(site) is not { } host || host != leading || CampaignView.MovementLeft(host.Squads) == 0);
     }
 

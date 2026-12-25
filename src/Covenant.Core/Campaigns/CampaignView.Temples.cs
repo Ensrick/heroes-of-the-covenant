@@ -1,47 +1,48 @@
 using Covenant.Core.Definitions;
-using Covenant.Core.World;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Campaigns;
 
-/// <content>Which temples bring back champions who have fallen. The rules, the windows and the computer all ask here.</content>
+/// <content>What a temple does for weapons and armour, for whom and for how much, and what it and the smiths do together.</content>
 public partial class CampaignView
 {
-    /// <summary>The faith of the people of a place, which is that of its temples. Where nobody but the owner has a say, it is theirs.</summary>
-    public string FaithAt(Site site) => PeopleOf(site).Faith;
-
-    /// <summary>The faith of a squad of a player: its own, or that of whom it follows.</summary>
-    public string FaithOf(int player, Squad squad) => squad.Faith ?? State.Players[player].Faction.Faith;
-
-    /// <summary>Whether anybody who has fallen can come back at a place. For whom that is, see <see cref="BringsBack"/>.</summary>
-    public bool HasTemple(Site site) => PlaceOf(site).BringsBack || site.Buildings.Exists(building => Content.Buildings[building].BringsBack);
+    /// <summary>Whatever comes first is what a player has to know who gets nothing from smiths and temple, if the two have different reasons.</summary>
+    private static readonly string[] Reasons =
+        ["refusal.too-tired", "refusal.has-new-set", "refusal.nothing-better", "refusal.takes-no-gear", "refusal.no-smith", "refusal.no-temple"];
 
     /// <summary>
-    /// Whether a champion of the owner who has fallen can come back at this place: a temple stands here, and they share the faith of the
-    /// place. A temple of another faith only takes them in as long as their player has no place at all where one of their own could
-    /// stand. So nobody is ever lost for good because of their faith.
+    /// How often weapons and armour can be consecrated at a place, once for every building of the temple there. Those of other places do
+    /// not count. 0 where there is none.
     /// </summary>
-    public bool BringsBack(Site site, Squad hero) => HasTemple(site) && TakesIn(site, hero);
-
-    /// <summary>The places of a player where a champion who has fallen can come back now, those closest to a tile first.</summary>
-    public IReadOnlyList<Site> TemplesFor(int player, Squad hero, GridPoint from) =>
-        [.. State.Sites.Where(site => site.Owner == player && BringsBack(site, hero)).OrderBy(site => Map.Grid.Distance(site.Position, from)).ThenBy(site => site.Id, StringComparer.Ordinal)];
+    public int BlessingAt(Site site) =>
+        Content.Rules.Equipment.Blessing is null ? 0 : Math.Min(Content.Rules.Equipment.Best, site.Buildings.Sum(building => Content.Buildings[building].Blessing));
 
     /// <summary>
-    /// The places of a player where a temple could be built that brings back a champion who has fallen, or is being built already, with
-    /// everything that is missing there before it stands. The cheapest way comes first.
+    /// What the temple of a place can do for a squad: weapons and armour consecrated as often as there. It does not matter how well
+    /// they are made. Every step has its price.
     /// </summary>
-    public IReadOnlyList<(Site Site, IReadOnlyList<BuildingDef> Way)> TemplesToBuild(int player, Squad hero) =>
-        [.. State.Sites.Where(site => site.Owner == player && !HasTemple(site) && TakesIn(site, hero))
-            .SelectMany(site => TemplesOf(site), (site, temple) => (Site: site, Way: Content.NeededFor(temple, site.Buildings.Concat(UnderWayAt(site).Select(building => building.Id)).Except([temple.Id]))))
-            .OrderByDescending(offer => offer.Site.UnderWay.Exists(work => work.Building == offer.Way[^1].Id)).ThenBy(offer => offer.Way.Sum(building => building.Price))
-            .ThenBy(offer => offer.Site.Id, StringComparer.Ordinal).ThenBy(offer => offer.Way[^1].Id, StringComparer.Ordinal)];
-
-    private bool TakesIn(Site site, Squad hero)
+    public KitOffer TempleOfferFor(Squad squad, Site site)
     {
-        string faith = FaithOf(site.Owner, hero);
-        return FaithAt(site) == faith || !State.Sites.Exists(other => other.Owner == site.Owner && FaithAt(other) == faith && (HasTemple(other) || TemplesOf(other).Any()));
+        int blessing = BlessingAt(site);
+        int steps = blessing - (squad.Kit?.Blessing ?? 0);
+        string? refusal = blessing == 0 ? "refusal.no-temple"
+            : RefusalFor(squad, Content.Units[squad.Unit], steps, NewSetsOf(site.Owner).Any(set => set.Squad == squad.Id && set.Set.Blessing >= blessing));
+        int price = refusal is null ? steps * BlessingPriceOf(squad) : 0;
+        return new KitOffer(squad, price, refusal, price);
     }
 
-    /// <summary>The buildings that would bring somebody back and that have room at a place.</summary>
-    private IEnumerable<BuildingDef> TemplesOf(Site site) => Content.Buildings.Values.Where(building => building.BringsBack && PlaceOf(site).HasRoomFor(building));
+    /// <summary>What a squad pays a temple for each step.</summary>
+    public int BlessingPriceOf(Squad squad) => Math.Max(1, FixedMath.ApplyBasisPoints(WorthOf(squad), Content.Rules.Equipment.Blessing?.Price ?? 0));
+
+    /// <summary>What the temple of a place can do for every squad of the army that stands there, in the order of the army.</summary>
+    public IReadOnlyList<KitOffer> TempleOffersAt(Site site) => [.. (ArmyFor(site)?.Squads ?? []).Select(squad => TempleOfferFor(squad, site))];
+
+    /// <summary>What smiths and temple can do together for every squad of the army that stands at their place, in the order of the army.</summary>
+    /// <param name="grip">See <see cref="SmithOfferFor"/>.</param>
+    public IReadOnlyList<KitOffer> EquipOffersAt(Site site, Grip? grip = null) =>
+        [.. SmithOffersAt(site, grip).Zip(TempleOffersAt(site), (smiths, temple) => new KitOffer(
+            smiths.Squad,
+            smiths.Price + temple.Price,
+            smiths.Refusal is null || temple.Refusal is null ? null : Reasons.First(reason => reason == smiths.Refusal || reason == temple.Refusal),
+            temple.Price))];
 }

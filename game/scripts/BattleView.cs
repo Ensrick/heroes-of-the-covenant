@@ -207,8 +207,12 @@ public partial class BattleView : Node2D
     /// <summary>How large everything is drawn. 1 shows a tile as wide as <see cref="Ground.TileWidth"/>.</summary>
     internal float Zoom => _zoom;
 
-    /// <summary>What stands over the field while the battle is paused, for a moment when captains give it up, and before it ends because nobody fights. Otherwise null.</summary>
+    /// <summary>
+    /// What stands over the field for a moment when a champion has gone down or captains give up the battle, while it is paused, and
+    /// before it ends because nobody fights. Otherwise null.
+    /// </summary>
     internal string? Notice => Battle.IsOver ? null
+        : _fates.TryPeek(out string? fate) ? fate
         : _hasStoppedByItself ? "The first blow has fallen. Paused."
         : IsPaused ? "Paused. Give orders, then press Space."
         : _givenUp is not null && _sinceGivenUp < GivenUpSeconds ? _givenUp
@@ -535,6 +539,7 @@ public partial class BattleView : Node2D
         }
 
         _effects.Age(passed, delta);
+        AgeFates((float)delta);
 
         if (AimedSpell is { } aimed)
         {
@@ -972,6 +977,7 @@ public partial class BattleView : Node2D
             DrawSpike(spike);
         }
 
+        DrawFates();
         if (IsTooFar && OnCard is null)
         {
             DrawBeside(_mouse, "Has to walk closer first");
@@ -1580,6 +1586,9 @@ public partial class BattleView : Node2D
                     break;
             }
         }
+
+        // Last, because that nobody of a squad is left matters more than what a spell has done to it.
+        TellOfTheFallen(events, centres);
     }
 
     /// <summary>Where a blow meets somebody, from their feet: at the chest, on the side from which it came.</summary>

@@ -13,7 +13,7 @@ public sealed class TempleTests : IDisposable
     private const string Warrior = "base:warrior";
     private const string Light = "base:light-infantry";
     private const string Temple = "base:town-temple";
-    private const string Banner = "base:temple-banner";
+    private const string Banner = "base:war-banner";
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly MapSite Home = new("home", "base:capital", "Home", 4, 4, 0, []);
@@ -93,7 +93,7 @@ public sealed class TempleTests : IDisposable
         Refuse("refusal.nobody-fallen", "home", army.Squads[0].Id);
         home.Buildings.Remove(Temple);
         home.Buildings.AddRange(["base:mages-tower", "base:healers"]);
-        Refuse("refusal.no-temple", "home", hero.Id);
+        Refuse("refusal.nobody-returns", "home", hero.Id);
         home.Buildings.RemoveRange(home.Buildings.Count - 2, 2);
         home.Buildings.Add(Temple);
         Assert.Equal(before, campaign.State.Hash());

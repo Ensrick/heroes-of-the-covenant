@@ -48,7 +48,7 @@ public sealed partial class Campaign
 
         if (!HasTemple(site))
         {
-            return "refusal.no-temple";
+            return "refusal.nobody-returns";
         }
 
         Player player = State.Players[site.Owner];
