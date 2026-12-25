@@ -126,6 +126,13 @@ internal sealed partial class SmokeTest
             $"the list knows what to build, and what it takes: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Detail}, {row.Hint}"))}\"");
         Check(session.View.State.Players[session.HumanPlayer].Chronicle.Entries.Exists(entry => ChronicleText.Sum(session, entry).StartsWith("Your lord fell", StringComparison.Ordinal)), "the chronicle tells of it");
 
+        // While the only place for it is damaged, the same line says why nothing begins there.
+        Arrange(session, () => capital.IsResting = true);
+        await LookAt(capital);
+        Check(main.TurnList.Rows.Single(row => row.Text == ToBring).Hint.Contains($"\n{DeedText.Damaged}\nA click opens", StringComparison.Ordinal), "the list says that nothing is built at a damaged place");
+        Arrange(session, () => capital.IsResting = false);
+        await LookAt(capital);
+
         // The card in the town says what the building is good for.
         main.TurnList.Rows.Single(row => row.Text == ToBring).Pressed!();
         await NextFrames();
@@ -221,6 +228,34 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "fallen-many");
         await Press(Key.Escape);
         await Press(Key.Escape);
+        await NeedAnotherTemple(session, capital);
+    }
+
+    /// <summary>
+    /// Somebody of another faith is dead, and a place whose people share it has room for a temple. So the temple of the capital takes
+    /// nobody, and says what they need.
+    /// </summary>
+    private async Task NeedAnotherTemple(GameSession session, Site capital)
+    {
+        Player player = session.Truth.State.Players[session.HumanPlayer];
+        string ours = session.Truth.FaithAt(capital);
+        BuildingDef temple = session.Content.Buildings["base:town-temple"];
+        Site town = session.Truth.State.Sites.First(site => site.Owner == Player.Nobody && site.People is { } people && people.Faith != ours && session.Truth.PlaceOf(site).HasRoomFor(temple));
+        Squad stranger = Squad.Fresh(session.Content, 9998, "base:warrior", level: 1, town.People!.Faith);
+        stranger.FigureHealth.Clear();
+        Arrange(session, () =>
+        {
+            town.Owner = session.HumanPlayer;
+            player.Gold = 5000;
+            player.Fallen.Clear();
+            player.Fallen.Add(new FallenHero(1, stranger));
+        });
+        await LookAt(capital);
+        Check(ButtonNamed("Bring back").TooltipText == "The temple can bring back nobody of yours.\n1 champion needs a temple of another faith.", $"the button says that nobody can come back here, not \"{ButtonNamed("Bring back").TooltipText}\"");
+        await Choose("Bring back");
+        Check(ButtonNamed("Warrior, level 1") is { Disabled: true } card && card.Text.Contains($"\nNeeds a temple of {session.Content.Faiths[town.People!.Faith].Name}", StringComparison.Ordinal), $"the window says which temple they need: \"{string.Join(" | ", WordsInDialog())}\"");
+        await Press(Key.Escape);
+        Check(main.TurnList.Rows.SingleOrDefault(row => row.Text == "Bring back: Warrior") is { Kind: TurnRowKind.Goal } row && row.Hint.Contains($" of {town.Name}.", StringComparison.Ordinal), $"the list leads to the place of their faith: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Hint}"))}\"");
     }
 
     /// <summary>

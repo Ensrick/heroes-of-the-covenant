@@ -47,7 +47,7 @@ internal static class FallenText
         int here = fallen.Count(hero => campaign.BringsBack(site, hero.Hero));
         button.Disabled = site.IsResting;
         button.TooltipText = site.IsResting ? "This place is damaged. Nobody can come back here today."
-            : $"The temple can bring back {Champions(here)} of yours who {(here == 1 ? "is" : "are")} dead."
+            : (here == 0 ? "The temple can bring back nobody of yours." : $"The temple can bring back {Champions(here)} of yours who {(here == 1 ? "is" : "are")} dead.")
             + (here < fallen.Length ? $"\n{Champions(fallen.Length - here)} {(fallen.Length - here == 1 ? "needs" : "need")} a temple of another faith." : string.Empty);
     }
 
@@ -139,7 +139,7 @@ internal static class FallenText
 
         IReadOnlyList<BuildingDef> steps = session.Content.NeededFor(way.Building, way.Site.Buildings);
         string temples = session.HumanPlaces.Any(view.HasTemple) ? $"A temple of {FaithOf(view, session.HumanPlayer, hero)}" : "A temple";
-        return $"{temples} can bring them back {price}, but you have none. Build {EffectText.Listed([.. steps.Select(step => step.Name)])} at {way.Site.Name}: {ConstructionText.CostOf(steps.Sum(step => step.Price), steps.Sum(step => step.Turns))}.";
+        return $"{temples} can bring them back {price}, but you have none. Build {EffectText.Listed([.. steps.Select(step => step.Name)])} at {way.Site.Name}: {ConstructionText.CostOf(steps.Sum(step => step.Price), steps.Sum(step => step.Turns))}.{(view.DamagedFor(way.Site) > 0 ? " Nothing begins there before the damage is repaired." : string.Empty)}";
     }
 
     /// <summary>
