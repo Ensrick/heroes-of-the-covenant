@@ -51,10 +51,18 @@ public sealed partial class ExplanationMover : Node
             explanation.AboutToPopup += () => Callable.From(() => Place(explanation)).CallDeferred();
             Vector2 screen = GetViewport().GetVisibleRect().Size;
             float frame = explanation.GetThemeStylebox("panel").GetMinimumSize().Y;
+            float besideTheMouse = Math.Max(_mouse.Y - Gap, screen.Y - _mouse.Y - (2 * Gap));
             foreach (Label words in explanation.GetChildren().OfType<Label>())
             {
                 float line = words.GetThemeFont("font").GetHeight(words.GetThemeFontSize("font_size")) + words.GetThemeConstant("line_spacing");
-                words.Text = Broken(words.Text, screen.X < WideScreen, room: (int)((screen.Y - frame) / line));
+                int room = (int)((screen.Y - frame) / line);
+                bool isNarrow = screen.X < WideScreen;
+                string broken = Broken(words.Text, isNarrow, room);
+
+                // One that is too high for the room above the mouse and below it goes to its left or to its right, and there is more room
+                // for shorter lines.
+                bool goesAside = !isNarrow && !HasItsPlace(explanation) && (broken.Split('\n').Length * line) + frame > besideTheMouse;
+                words.Text = goesAside ? Broken(words.Text, isNarrow: true, room) : broken;
             }
         }
     }
@@ -127,11 +135,28 @@ public sealed partial class ExplanationMover : Node
         }
     }
 
+    /// <summary>Whether it explains something in one of the groups or an entry of an open list, and so goes beside that and not beside the mouse.</summary>
+    private static bool HasItsPlace(PopupPanel explanation) => explanation.GetParent() is Control card && (OpenListOf(card) is not null || GroupOf(card) is not null);
+
+    private static PopupMenu? OpenListOf(Control? card) => card?.GetWindow() as PopupMenu;
+
+    /// <summary>Whatever is in one of the groups and has a control inside of it. Null if nothing has.</summary>
+    private static Control? GroupOf(Control card)
+    {
+        Control? list = card;
+        while (list is not null && !list.IsInGroup(OnTheLeft) && !list.IsInGroup(OnTheRight) && !list.IsInGroup(Above))
+        {
+            list = list.GetParent() as Control;
+        }
+
+        return list;
+    }
+
     /// <summary>Where the explanation of something in one of the groups goes. Null for everything else, and when there is no room.</summary>
     private static Vector2I? PlaceBeside(PopupPanel explanation)
     {
         Control? card = explanation.GetParent() as Control;
-        if (card?.GetWindow() is PopupMenu open)
+        if (OpenListOf(card) is { } open)
         {
             // The entries of an open list explain themselves. There it goes beside the list, or it would cover the next entries.
             int right = open.Position.X + open.Size.X + Gap;
@@ -140,13 +165,7 @@ public sealed partial class ExplanationMover : Node
                 : left >= 0 ? explanation.Position with { X = left } : null;
         }
 
-        Control? list = card;
-        while (list is not null && !list.IsInGroup(OnTheLeft) && !list.IsInGroup(OnTheRight) && !list.IsInGroup(Above))
-        {
-            list = list.GetParent() as Control;
-        }
-
-        if (card is null || list is null)
+        if (card is null || GroupOf(card) is not { } list)
         {
             return null;
         }

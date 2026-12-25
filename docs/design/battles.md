@@ -719,7 +719,7 @@ nobody is immune.
 - What the first blow of Heavy Blows does beyond a kill goes on to the next enemy as always. What it does to the others
   beyond a kill is lost.
 - Whoever has fallen or left the field helps nobody any more. Whoever only retreats still does.
-  [An injured](#the-fallen) champion lies there like a dead one, so what they did for others ends in that moment.
+  [An injured](#the-fallen) champion counts like a dead one. Only what they have called for goes on until its time is up.
 - Nobody uses an ability while they lie on the ground, fly or reel.
 
 Hiding:
