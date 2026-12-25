@@ -191,6 +191,9 @@ their place under every faith with Water but one:
   the culture of the town count. Whoever serves nobody, like captives and mercenaries, has the usual version. Price,
   needs, offence and defence stay those of the type, and weapons those of the race. A game that runs already keeps its
   squads as they are, unless their whole race has joined another one, as below.
+- A pack can give a type other numbers while somebody plays, and its squads have them from then on. If they have less
+  health than before, nobody keeps more than a rested one has today. If fewer of them make a squad, the healthiest stay,
+  and what the others had heals them.
 - (**Provisional**) A form can also resist elements, carry its faith and learn at a pace of its own. What it says about
   one of the three takes the place of what its race has.
 - (**Provisional**) A race can join another one. In a later version of the example the Reedlings and the Bellfounders
@@ -213,11 +216,15 @@ their place under every faith with Water but one:
   squad stays, too, as far as the new one has room for it: two unhurt giants become six unhurt soldiers, and nobody is
   healed for nothing. Only recruits of a captured town that has the faith of its new ruler get the form of that ruler,
   because nothing in a save tells where they came from.
-- Before a game the text about a faction names the forms, the distance, the natural armour, the resistance and the
-  elements of its races, and how much experience they keep, like "Stilter troops here include Low Stilter and Tall
-  Stilter (2 in a squad)." or "Bellfounder troops do 4% more damage of Air and 4% of Earth by nature." If only some of the
-  nine types have one of these, it names those: "Reed troops resist by nature: spells of Water hurt them 15% less." The
-  explanations of the lists of races say which forms one gets, as soon as faith and culture are chosen.
+- Before a game the text about a faction says which troops come in which form: "Low Stilter: light infantry and archers.
+  Tall Stilter (2 in a squad): heavy infantry. All others are plain Stilter troops." If most of the nine types have one
+  form, it names the rest of them instead, like "Low Stilter: all Stilter troops except heavy infantry." If all have the
+  same one, that is the whole sentence: "All Shore troops here are Bellfounder troops." The explanations of the lists of
+  races say the same, as soon as faith and culture are chosen.
+- It also names the distance, the natural armour, the resistance and the elements of its races, and how much experience
+  they keep, like "Bellfounder troops do 4% more damage of Air and 4% of Earth by nature." Each of these sentences names
+  only those of whom it is true: all of a race, those of one form, all plain ones, or single types, as in "Mud light
+  infantry have 12 armour by nature, on top of what they wear."
 - Its people can have another word before their name and other colours under each faith. That shows in the explanation of
   a squad, and no rule asks for it.
 
