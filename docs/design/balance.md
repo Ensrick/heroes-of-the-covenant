@@ -376,16 +376,17 @@ before. These are the lairs as they are now, from 1,000 battles each:
 Nobody in the open set has a [breath](battles.md#the-breath-of-a-creature), so `covenant giants 800 breath` gives one to
 the giant: 800 damage, 4.5 tiles long and 1.5 wide, half a second to draw breath, more than a second of steam, and then
 a pause. All of that is **provisional**. The report compares the giant with it and without it, and says which of these
-limits it breaks:
+limits it breaks. The numbers were chosen with one set of dice. The table gives the lowest and the highest of that set
+and three others:
 
 | | Limit | Giant with a pause of 40 s, for 340 gold |
 |---|---|---|
-| What it is worth in mixed armies, off its price by | 10% | 3%, as the giant without it |
-| Battles of 100 that it wins alone against an army of its price, and would not win without | 10 | 7.5, against shooters |
-| Percent more of its health that it keeps there | 10 | 4, against riders |
+| What it is worth in mixed armies, off its price by | 10% | 2 to 4%, and 1 to 4% without it |
+| Battles of 100 that it wins alone against an army of its price, and would not win without | 10 | 6 to 8.5, against shooters |
+| Percent more of its health that it keeps there | 10 | 4 to 6.5, against riders |
 | People without a scratch whom one breath kills, on the same level and not weak to its element | nobody | nobody |
-| Friends among those who are hurt | 10% | 8% |
-| People hurt by one breath | 16 | 14, and 4.3 on average |
+| Friends among those who are hurt | 10% | 8 to 9% |
+| People hurt by one breath | 16 | 14 to 16, and 4.3 on average |
 | Time that the computer takes for a tick, with three of them on each side | 5% more | no more |
 | Breaths in a battle, alone or in armies | at least 1 | 1.0 against infantry, 1.7 in armies |
 
@@ -394,7 +395,7 @@ limits it breaks:
   after the breath fell whoever it has hurt. With a pause of 60 seconds more than a tenth of those who are hurt are
   friends, probably because most of its breaths come when the lines meet.
 - Whoever is 20% weaker than others against its element can die of one with the highest roll without a scratch before,
-  if they are as light as light infantry. That happens once in 250 to 500 breaths of the giant, and once in 100 of the
+  if they are as light as light infantry. That happens once in 140 to 500 breaths of the giant, and once in 100 of the
   toad below.
 - One of eleven breaths is stopped, by a heavy stagger, by the death of the creature or by an order to walk.
 - The first estimate counts six enemies for ten square tiles. In armies there are 4.3 people on the 6.75 of this breath,
@@ -402,8 +403,9 @@ limits it breaks:
 - What a breath adds depends on how somebody fights without it. The toad of the
   [example](../procedures/make-a-pack.md#a-creature-with-a-breath) hits fewer people with its blows than the giant. It
   is worth 295 with its breath and 268 without. Alone it wins 92 of 100 battles against shooters instead of 81, and
-  against infantry it keeps 11% more of its health. The report says that both are too much. A damage of 500 to 700
-  changes little about it (400 battles each), and a longer pause has not been tried.
+  against infantry it keeps 11% more of its health. The report says that both are too much. No other numbers that were
+  tried keep to all limits (400 battles each). A damage of 500 to 700 changes little. With a pause of 50 seconds and a
+  damage of 700 both are fine, but then a little more than a tenth of those who are hurt are friends.
 
 ## Cultures and races
 
