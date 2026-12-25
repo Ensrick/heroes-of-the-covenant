@@ -151,14 +151,7 @@
     "name": "Chaos",
     "text": "Rage that breaks whatever stands.",
     "color": "c8503c",
-    "elements": ["base:chaos", "base:chaos"],
-    "startingArmy": [
-      { "unit": "base:warlord", "level": 1 },
-      { "unit": "base:goblin", "level": 1 },
-      { "unit": "base:skirmisher", "level": 1 },
-      { "unit": "base:archer", "level": 1 },
-      { "unit": "base:wolf-rider", "level": 1 }
-    ]
+    "elements": ["base:chaos", "base:chaos"]
   },
   {
     "id": "base:chaos-air",
