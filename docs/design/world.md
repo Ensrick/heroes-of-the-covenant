@@ -645,7 +645,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   | Level | its places pay | defend their homes |
   |---|---|---|
   | Easy | 30% of what they pay you | three tenths |
-  | Normal, for whoever has never chosen | 60% | eight tenths |
+  | Normal, for whoever has never chosen | 55% | eight tenths |
   | Even | as much | all |
   | Hard | twice as much | all |
 

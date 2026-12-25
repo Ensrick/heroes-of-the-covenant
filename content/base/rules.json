@@ -133,7 +133,7 @@
     {
       "id": "normal",
       "name": "Normal",
-      "income": 6000,
+      "income": 5500,
       "home": 8000,
       "usual": true
     },
