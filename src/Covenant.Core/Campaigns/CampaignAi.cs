@@ -280,6 +280,22 @@ public static class CampaignAi
             return caster;
         }
 
+        // Trial: mages before everything that is drawn by lot, until there are so many.
+        if (leading is not null && state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count(squad => content.Units[squad.Unit].Mana > 0)) < content.Rules.Trials.MageWish
+            && places.Where(site => campaign.RecruitsLeftAt(site) > 0 && !KeepsRoom(site)).SelectMany(site => campaign.TroopsReadyAt(site).Where(unit => unit.Mana > 0), (site, unit) => (Site: site, Unit: unit)).FirstOrDefault() is { Unit: not null } wish)
+        {
+            int cost = campaign.PriceAt(wish.Site, wish.Unit);
+            if (CanAfford(campaign, player, cost, campaign.NetIncomeOnTheMarch(wish.Site, wish.Unit)))
+            {
+                return new RecruitSquad(wish.Site.Id, wish.Unit.Id);
+            }
+
+            if (state.Players[player].Gold < cost)
+            {
+                return null;
+            }
+        }
+
         // Somebody waits for it, who takes everything along that they have learned.
         if (leading is not null && TempleLots.ChooseBuilding(campaign, player, builds) is { } temple)
         {

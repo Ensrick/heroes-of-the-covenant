@@ -133,6 +133,11 @@ internal sealed class WhyReport(GameContent usual, int games)
                     Open(OpeningOf(world, parts[1]).Opening);
                     break;
 
+                // Begins like everybody, and this main building stands as well.
+                case "and":
+                    state.Sites.Single(site => site.Owner == ours).Buildings.Add(OpeningOf(world, parts[1]).Opening[0].Id);
+                    break;
+
                 // Begins like everybody and builds only this.
                 case "branch":
                     BuildingDef branch = OpeningOf(world, parts[1]).Root;

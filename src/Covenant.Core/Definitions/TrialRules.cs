@@ -110,6 +110,12 @@ public sealed record TrialRules
     /// <summary>How often a computer that recruits at random wants a hero and not a squad, in basis points. -1: every unit has one lot.</summary>
     public int HeroLots { get; init; } = -1;
 
+    /// <summary>1: a mage only joins where there is a library, and not wherever there is a tower. 2: where there is a larger one.</summary>
+    public int MageBuilding { get; init; }
+
+    /// <summary>A computer that can have a mage takes no lots before it has so many of them, and saves its gold for them.</summary>
+    public int MageWish { get; init; }
+
     /// <summary>Crystal that a mage needs every turn, or -1 for the usual.</summary>
     public int MageCrystal { get; init; } = -1;
 }

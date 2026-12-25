@@ -193,7 +193,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     {
         IReadOnlyCollection<string> standing = BuildingsForRecruitsAt(site);
         return [.. RecruitsAt(site).Where(unit => unit.Building is { } building ? standing.Contains(building)
-            : unit.District is not { } district || standing.Any(id => Content.Buildings[id].District == district))];
+            : unit.District is not { } district || standing.Any(id => Content.Buildings[id].District == district))
+            .Where(unit => unit.Mana == 0 || Content.Rules.Trials.MageBuilding == 0 || standing.Contains(Content.Rules.Trials.MageBuilding == 1 ? "base:library" : "base:larger-library"))];
     }
 
     /// <summary>Those among them for whom the place has a follower right now, or who need none.</summary>
