@@ -25,11 +25,17 @@ internal sealed partial class SmokeTest
         GameSession.ContentFolder = folder;
         double before = Settings.BattleSpeed;
         await ThrowInPictures();
-        DarkenTheLand(folder);
+
+        // The game reads the packs of a folder only once, so what differs needs another one.
+        string dark = FolderWithBase();
+        WriteThrowers(Path.Combine(dark, "marsh"));
+        DarkenTheLand(dark);
+        GameSession.ContentFolder = dark;
         await ThrowWithoutPictures();
         Settings.BattleSpeed = before;
         GameSession.ContentFolder = own;
         Directory.Delete(folder, recursive: true);
+        Directory.Delete(dark, recursive: true);
         BeginWithoutThem();
     }
 
@@ -120,7 +126,7 @@ internal sealed partial class SmokeTest
         await LetThemFinish(view);
     }
 
-    /// <summary>From now on the home of the next game lies on black sand, as a pack can have it. What flies and bursts has to be seen there, too.</summary>
+    /// <summary>The home of whoever plays lies on black sand then, as a pack can have it. What flies and bursts has to be seen there, too.</summary>
     /// <param name="folder">Has a copy of the open set.</param>
     private static void DarkenTheLand(string folder)
     {
@@ -128,7 +134,7 @@ internal sealed partial class SmokeTest
         string file = Path.Combine(folder, "base", "cultures.json");
         string cultures = File.ReadAllText(file);
         Check(cultures.Contains(Culture, StringComparison.Ordinal), "the copy of the open set has the culture whose land gets darker");
-        File.WriteAllText(file, cultures.Replace(Culture, $"{Culture} \"land\": {{ \"base:grass\": \"{BlackSand}\" }},", StringComparison.Ordinal));
+        File.WriteAllText(file, cultures.Replace(Culture, $"{Culture} \"land\": {{ \"base:grass\": \"{BlackSand}\", \"base:forest\": \"2c3024\" }},", StringComparison.Ordinal));
     }
 
     /// <summary>Somebody who throws, and their lord, against three squads on foot. The battle has not begun yet.</summary>
