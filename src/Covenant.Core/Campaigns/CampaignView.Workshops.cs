@@ -68,18 +68,20 @@ public partial class CampaignView
     /// <summary>The next workshop for every kind of things in a town, as if none of them used up any goods.</summary>
     private IEnumerable<WorkshopPlan> WorkshopsWithoutGoods(Site town, IReadOnlyCollection<Squad> squads, int growsTo)
     {
+        // Which buildings are of use takes long to find out, and is the same for every kind.
+        BuildingDef[] missing = squads.Count == 0 ? [] : [.. BuildingsFor(town).Where(building => building.Crafts is not null && !town.Buildings.Contains(building.Id))];
         HashSet<string> underWay = [.. UnderWayAt(town).Select(building => building.Id)];
         return Kit.Kinds.Select(PlanFor).OfType<WorkshopPlan>();
 
         WorkshopPlan? PlanFor(GearKind kind)
         {
             int craft = CraftAt(town, kind);
-            if (squads.Count == 0 || craft >= Content.Rules.Equipment.Best)
+            if (craft >= Content.Rules.Equipment.Best)
             {
                 return null;
             }
 
-            IReadOnlyList<BuildingDef>? way = BuildingsFor(town).Where(building => building.Crafts?.Of(kind) > 0 && !town.Buildings.Contains(building.Id))
+            IReadOnlyList<BuildingDef>? way = missing.Where(building => building.Crafts!.Of(kind) > 0)
                 .Select(building => Content.NeededFor(building, town.Buildings)).OrderBy(steps => steps.Count).ThenBy(steps => steps.Sum(step => step.Price))
                 .ThenBy(steps => steps[^1].Id, StringComparer.Ordinal).FirstOrDefault();
             if (way is null || way.Any(step => underWay.Contains(step.Id)))
