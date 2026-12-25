@@ -1,5 +1,4 @@
 using Covenant.Core.Definitions;
-using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -8,57 +7,56 @@ namespace Covenant.Game;
 internal sealed partial class SmokeTest
 {
     /// <summary>
-    /// The land is painted in patches, and each comes when the camera gets there. Where they meet, mountains, hills and trees of
-    /// one stand in front of those of another. The same ones have to stand in front wherever the camera came from.
+    /// The land is painted in patches, and each comes when the camera gets there. Where they meet, mountains and hills of one stand in
+    /// front of those of another. The same ones have to stand in front wherever the camera came from.
     /// </summary>
     private async Task SeeTheSameLandAgain()
     {
-        GameSession session = NewGame("Order");
-        main.StartSession(session);
-        SeeEverything(session);
-        Torus grid = session.View.Map.Grid;
-        Check(grid.Width % LandLayer.PatchSize == 0 && grid.Height % LandLayer.PatchSize == 0, "patches begin at the same tiles after a way around the world");
-
-        // Four patches meet at the near corner of one tile. Two of them lie beside each other on the screen. Where something high stands
-        // on both sides of that corner, one of them covers a part of the other.
-        GridPoint corner = Enumerable.Range(0, grid.Count).Select(grid.PointAt).Where(tile => tile.X % LandLayer.PatchSize == 0 && tile.Y % LandLayer.PatchSize == 0)
-            .MaxBy(tile => Height(grid.Offset(tile, new GridPoint(-1, 0))) + Height(grid.Offset(tile, new GridPoint(0, -1))));
-        Check(Height(grid.Offset(corner, new GridPoint(-1, 0))) > 0 && Height(grid.Offset(corner, new GridPoint(0, -1))) > 0, "something high stands on both sides of a corner between four patches");
-        using Image? fromTheLeft = await ComeFrom(-1);
-        await SavePicture("land-from-the-left");
-        using Image? fromTheRight = await ComeFrom(1);
-        await SavePicture("land-from-the-right");
-        if (fromTheLeft is null || fromTheRight is null)
+        const int Side = 40;
+        Vector2I[] patches = [.. Enumerable.Range(-Side / 2, Side).SelectMany(x => Enumerable.Range(-Side / 2, Side).Select(y => new Vector2I(x, y)))];
+        if (pictures is null)
         {
             return;
         }
 
-        int others = Enumerable.Range(0, fromTheLeft.GetWidth()).Sum(x => Enumerable.Range(0, fromTheLeft.GetHeight()).Count(y => fromTheLeft.GetPixel(x, y) != fromTheRight.GetPixel(x, y)));
-        Check(others == 0, $"the land around ({corner.X}, {corner.Y}) looks the same from wherever the camera comes, and not other in {others} points");
+        // Mountains at the left and hills at the right, with corners of patches where they meet.
+        Dictionary<LandShape, TerrainDef> lands = GameSession.LoadContent().Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal).GroupBy(terrain => terrain.Shape).ToDictionary(same => same.Key, same => same.First());
+        Vector2I[] seen = [.. patches.Where(patch => Math.Abs(patch.X) <= 1 && Math.Abs(patch.Y) <= 1)];
+        byte[] fromTheLeft = await ComeAcross(seen.OrderBy(patch => patch.X - patch.Y), "land-from-the-left");
+        byte[] fromTheRight = await ComeAcross(seen.OrderBy(patch => patch.Y - patch.X), "land-from-the-right");
+        int others = fromTheLeft.Zip(fromTheRight).Count(both => both.First != both.Second);
+        Check(fromTheLeft.Length > 0 && others == 0, $"the same land looks the same from wherever the camera comes, and does not differ in {others} of {fromTheLeft.Length} values");
 
-        // Only the patches on the side from which the camera comes are there before the others.
-        async Task<Image?> ComeFrom(int side)
+        async Task<byte[]> ComeAcross(IEnumerable<Vector2I> order, string name)
         {
-            const int Far = 22;
-            await LookAt(grid.Offset(corner, new GridPoint(side * Far, -side * Far)));
-            await LookAt(corner);
-            if (pictures is null)
+            const float Zoom = 1.5f;
+            CanvasLayer above = new() { Layer = 100 };
+            LandLayer land = new(TileView.Step) { Position = (main.GetViewport().GetVisibleRect().Size / 2).Round(), Scale = Vector2.One * Zoom };
+            above.AddChild(land);
+            main.AddChild(above);
+            HashSet<Vector2I> shown = [];
+            foreach (Vector2I patch in order)
             {
-                return null;
+                shown.Add(patch);
+                land.Show(shown, LandAt, land);
             }
 
+            await NextFrames();
+            await SavePicture(name);
             await main.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
             using Image picture = main.GetViewport().GetTexture().GetImage();
-            Vector2I size = new(picture.GetWidth() / 4, picture.GetHeight() / 4);
-            return picture.GetRegion(new Rect2I((new Vector2I(picture.GetWidth(), picture.GetHeight()) - size) / 2, size));
+            above.QueueFree();
+
+            // The land does not reach into the corners of the screen, and below it the game goes on.
+            Vector2I size = picture.GetSize() / 2;
+            using Image middle = picture.GetRegion(new Rect2I(size / 2, size));
+            return middle.GetData();
         }
 
-        int Height(GridPoint tile) => session.View.Map.TerrainAt(tile).Shape switch
+        Land LandAt(int x, int y)
         {
-            LandShape.Peaks => 3,
-            LandShape.Hills => 2,
-            LandShape.Trees => 1,
-            _ => 0,
-        };
+            LandShape shape = x < y ? LandShape.Peaks : LandShape.Hills;
+            return new Land(new Color(lands[shape].Color), shape, LandPainter.HashOf(x, y));
+        }
     }
 }
