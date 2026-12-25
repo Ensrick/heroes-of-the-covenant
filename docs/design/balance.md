@@ -390,18 +390,20 @@ limits it breaks:
 | Breaths in a battle, alone or in armies | at least 1 | 1.0 against infantry, 1.7 in armies |
 
 - The pause decides, and not the damage. With 20 seconds, for 345 gold, it wins 85 of 100 battles against shooters
-  instead of 56. That stays so with a damage of 500 or of 300, probably because the blows that come after the breath
-  fell whoever it has hurt. With a pause of 60 seconds more than a tenth of those who are hurt are friends, probably
-  because most of its breaths come when the lines meet.
-- Whoever is 20% weaker than others against its element can die of one with the highest roll without a scratch before, if
-  they are as light as light infantry. That happens once in 250 to 500 breaths.
+  instead of 56. That stays so with a damage of 500 or of 300 (200 battles each), probably because the blows that come
+  after the breath fell whoever it has hurt. With a pause of 60 seconds more than a tenth of those who are hurt are
+  friends, probably because most of its breaths come when the lines meet.
+- Whoever is 20% weaker than others against its element can die of one with the highest roll without a scratch before,
+  if they are as light as light infantry. That happens once in 250 to 500 breaths of the giant, and once in 100 of the
+  toad below.
 - One of eleven breaths is stopped, by a heavy stagger, by the death of the creature or by an order to walk.
 - The first estimate counts six enemies for ten square tiles. In armies there are 4.3 people on the 6.75 of this breath,
   and one of twelve is a friend.
 - What a breath adds depends on how somebody fights without it. The toad of the
-  [example](../procedures/make-a-pack.md#a-creature-with-a-breath) hits fewer people with its blows than the giant. It is
-  worth 295 with its breath and 268 without. Alone it wins 92 of 100 battles against shooters instead of 81, and against
-  infantry it keeps 11% more of its health. The report says that this is too much. Less damage changes little about it.
+  [example](../procedures/make-a-pack.md#a-creature-with-a-breath) hits fewer people with its blows than the giant. It
+  is worth 295 with its breath and 268 without. Alone it wins 92 of 100 battles against shooters instead of 81, and
+  against infantry it keeps 11% more of its health. The report says that both are too much. A damage of 500 to 700
+  changes little about it (400 battles each), and a longer pause has not been tried.
 
 ## Cultures and races
 
