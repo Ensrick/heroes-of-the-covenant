@@ -70,6 +70,33 @@ public sealed class RaceFormTests : IDisposable
         Assert.Equal(Share(usual.Look!.Size, 12000), high.Look!.Size);
     }
 
+    /// <summary>The mount of such a form never goes on alone, and its brothers still leave one. A form can also take back what its race says.</summary>
+    [Fact]
+    public void A_form_can_be_one_with_its_mount()
+    {
+        GameContent content = Marsh(WithForms("", """
+            { "types": ["base:light-cavalry", "base:heavy-cavalry"], "form": "grown", "follows": [{ "culture": "marsh:delta" }], "mountFalls": true }
+            """));
+        FactionDef heron = Heron(content, Earth);
+        foreach (string type in (string[])["base:light-cavalry", Riders])
+        {
+            UnitDef grown = content.Units[$"{Stilt}-{Short(type)}-grown"];
+            Assert.Equal(grown, content.VersionOf(Stilt, type, heron));
+            Assert.Equal((false, true, true), (LeavesMount(grown), LeavesMount(content.Units[$"{Stilt}-{Short(type)}"]), LeavesMount(content.Units[type])));
+            Assert.Equal(content.Units[$"{Stilt}-{Short(type)}"].Look, grown.Look! with { MountFalls = false });
+        }
+
+        content = Marsh(WithForms(", \"mountFalls\": true", """
+            { "type": "base:heavy-cavalry", "form": "same", "follows": [{ "culture": "marsh:delta" }] },
+            { "type": "base:heavy-cavalry", "form": "loose", "follows": [], "mountFalls": false }
+            """));
+        Assert.Equal(
+            [false, false, true, true],
+            ((string[])[$"{Stilt}-heavy-cavalry", $"{Stilt}-heavy-cavalry-same", $"{Stilt}-heavy-cavalry-loose", $"{Stilt}-light-cavalry"]).Select(id => LeavesMount(content.Units[id])));
+
+        bool LeavesMount(UnitDef unit) => content.LookOf(unit, Heron(content, Earth)).LeavesMount;
+    }
+
     /// <summary>The first form that fits wins, so nobody ever has two of them, and nobody goes without a type.</summary>
     [Fact]
     public void Every_faction_has_one_version_of_each_of_the_nine_types()
@@ -386,6 +413,9 @@ public sealed class RaceFormTests : IDisposable
     [InlineData("\"blow\": 19000", "\"blow\": 1250", null)]
     [InlineData(Tall, "\"form\": \"tall\", \"follows\": [{}, {}]", "marsh:stiltfolk: types, base:heavy-infantry as 'low': nobody ever has it, because forms before it follow the same factions. If nobody shall, its 'follows' is an empty list.")]
     [InlineData(Tall, "\"form\": \"tall\", \"follows\": []", null)]
+    [InlineData("\"blow\": 19000", "\"blow\": 19000, \"mountFalls\": true", "marsh:stiltfolk: types, base:heavy-infantry as 'tall': mountFalls is about a mount, and 'base:heavy-infantry' has none.")]
+    [InlineData("\"impact\": 15000", "\"impact\": 15000, \"features\": { \"joined\": true }, \"mountFalls\": true", null)]
+    [InlineData("\"impact\": 15000", "\"impact\": 15000, \"features\": { \"joined\": true }, \"mountFalls\": false", "marsh:stiltfolk: types, base:heavy-cavalry: mountFalls is false, but the riders of 'base:heavy-cavalry' are joined to their mount, so it cannot live without them.")]
     public void Mistakes_are_named(string right, string wrong, string? expected)
     {
         Assert.Contains(right, MarshPack.Stilters, StringComparison.Ordinal);
@@ -421,6 +451,10 @@ public sealed class RaceFormTests : IDisposable
     private static string Short(string type) => type[(type.IndexOf(':') + 1)..];
 
     private static int Share(int value, int share) => FixedMath.ApplyBasisPoints(value, share);
+
+    /// <param name="usual">What the heavy cavalry has in its usual version too.</param>
+    /// <param name="forms">All forms that the race has, in place of its own.</param>
+    private static string WithForms(string usual, string forms) => WithoutForms().Replace("\"impact\": 15000 }]", $"\"impact\": 15000{usual} }}, {forms}]", StringComparison.Ordinal);
 
     /// <summary>The same people as they were before anybody thought of forms.</summary>
     private static string WithoutForms()

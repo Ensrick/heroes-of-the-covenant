@@ -167,13 +167,16 @@ public sealed record RaceDef(
         Mass = FixedMath.ApplyBasisPoints(type.Mass, traits.Mass),
         March = FixedMath.ApplyBasisPoints(type.March, traits.March),
         Charge = type.Charge is not { } charge ? null : charge with { Impact = FixedMath.ApplyBasisPoints(charge.Impact, traits.Impact) },
-        Look = LookOf(type, traits, kind: null),
+        Look = MountOf(LookOf(type, traits, kind: null), form?.MountFalls ?? OwnOf(type)?.MountFalls),
     }) with
     {
         Resistance = form?.Resistance ?? OwnOf(type)?.Resistance ?? Resistance,
         Gift = form?.Gift ?? OwnOf(type)?.Gift ?? Gift,
         Learning = form?.Learning ?? OwnOf(type)?.Learning ?? Learning,
     };
+
+    /// <summary>The same look, but for what becomes of the mount of a dead rider if somebody says that.</summary>
+    private static LookDef MountOf(LookDef look, bool? falls) => falls is { } own ? look with { MountFalls = own } : look;
 
     /// <summary>
     /// The id of the usual version of a type. Whoever wants to know whom a faction has asks

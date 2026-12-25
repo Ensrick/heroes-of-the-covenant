@@ -760,6 +760,9 @@ describes the usual version, which every race has of each type:
 - What a form leaves out is that of the usual version of its type. Without any number it is the same squad under another
   name, at the same strength. A new `size` or `girth` counts, but it has no weapons of its own.
 - A form can have other `features`, see [above](#what-sets-the-bodies-of-a-race-apart).
+- `"mountFalls": true` is for riders who are one with their mount, whatever they are drawn like: it never goes on alone
+  when they die. Without it a form has what the usual version says, and that what the type says. It is refused for a type
+  on foot, and riders who are `joined` need no word about it.
 - Give each form an `adjective`. Without one its troops have the same name as the usual ones, and the text about a
   faction does not say who has the form. It stands in front of a colon and of the word "troops", as in "Low Stilter:
   light infantry and archers. All others are plain Stilter troops.", so it needs no plural.

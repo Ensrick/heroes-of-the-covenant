@@ -123,6 +123,7 @@ internal static class BranchChecks
                 .Select(named => $"{race.Id}: types names '{named}', which is not a conventional type."),
             .. types.SelectMany(own => CheckType(NameOf(race, own), own)),
             .. types.SelectMany(own => CheckForm(NameOf(race, own), own, content)),
+            .. types.SelectMany(own => CheckMount(NameOf(race, own), race, own, content)),
             .. types.Where(own => own.Form is not null).SelectMany(own => own.AllTypes()).Distinct().SelectMany(type => CheckOrder(race, type)),
         ];
     }
@@ -138,6 +139,15 @@ internal static class BranchChecks
         .. own.Form is null && own.Follows is not null ? (string[])[$"{id}: 'follows' says who has a form, and this has none. Without a 'form' it is for everybody."] : [],
         .. own.Form is not null && own.Follows is null ? (string[])[$"{id}: a form needs 'follows', or nobody knows who has it. An empty list is for nobody."] : [],
         .. (own.Follows ?? []).SelectMany(allegiance => ContentChecks.CheckAllegiance(id, allegiance, content)),
+    ];
+
+    /// <summary>Only riders have a mount that could fall or live, and nothing is left of a rider who grows from it.</summary>
+    private static IEnumerable<string> CheckMount(string id, RaceDef race, RaceTypeDef own, GameContent content) => own.MountFalls is not { } falls ? [] :
+    [
+        .. own.AllTypes().Where(type => content.Units.TryGetValue(type, out UnitDef? unit) && (unit.Look ?? LookDef.Of(unit.Role)).Mount is null)
+            .Select(type => $"{id}: mountFalls is about a mount, and '{type}' has none."),
+        .. own.AllTypes().Where(type => !falls && content.Units.TryGetValue(race.VersionOf(type, own.Form), out UnitDef? version) && version.Look is { Joined: true })
+            .Select(type => $"{id}: mountFalls is false, but the riders of '{type}' are joined to their mount, so it cannot live without them."),
     ];
 
     /// <summary>The first form that fits a faction wins. One that can never be the first is a mistake: the one for fewer factions has to stand before that for more.</summary>
