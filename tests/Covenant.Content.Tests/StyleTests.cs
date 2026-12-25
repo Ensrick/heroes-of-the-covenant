@@ -172,7 +172,7 @@ public sealed class StyleTests : IDisposable
     [InlineData("""{ "temple": { "top": "dome", "steps": 6 } }""", "build.temple.steps")]
     [InlineData("""{ "temple": { "top": "dome", "slope": 100 } }""", "build.temple.slope")]
     [InlineData("""{ "temple": { "top": "dome", "roof": "blue" } }""", "build.temple.roof")]
-    [InlineData("""{ "roof": "onion" }""", "onion")]
+    [InlineData("""{ "roof": "onion" }""", "build.roof")]
     [InlineData("""{ "rooof": "flat" }""", "rooof")]
     public void A_build_that_makes_no_sense_says_why(string build, string expected) => Refuse(Culture($"\"build\": {build}"), expected);
 

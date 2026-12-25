@@ -26,7 +26,7 @@ public static class ContentJson
         ReadCommentHandling = JsonCommentHandling.Skip,
         RespectNullableAnnotations = true,
         RespectRequiredConstructorParameters = true,
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveOutUsualValues, ReadOldSaves, RefuseWhatRacesGive } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveOutUsualValues, ReadOldSaves, RefuseWhatOthersGive } },
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         WriteIndented = true,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
@@ -51,17 +51,14 @@ public static class ContentJson
     }
 
     /// <summary>
-    /// What a unit only has from its race is no field of its own record, so whoever writes it there gets an error like for any other
-    /// unknown field. Without this it would be skipped without a word, because nothing can set it.
+    /// What a unit only has from its race or its culture is no field of its own record, so whoever writes it there gets an error like for
+    /// any other unknown field. Without this it would be skipped without a word, because nothing can set it.
     /// </summary>
-    private static void RefuseWhatRacesGive(JsonTypeInfo type)
+    private static void RefuseWhatOthersGive(JsonTypeInfo type)
     {
-        if (type.Type != typeof(UnitDef))
-        {
-            return;
-        }
-
-        string[] given = [.. ((string[])[nameof(UnitDef.NaturalArmour), nameof(UnitDef.Resistance), nameof(UnitDef.Gift), nameof(UnitDef.Learning), nameof(UnitDef.Type), nameof(UnitDef.Form)]).Select(JsonNamingPolicy.CamelCase.ConvertName)];
+        string[] given = type.Type == typeof(UnitDef) ? [nameof(UnitDef.NaturalArmour), nameof(UnitDef.Resistance), nameof(UnitDef.Gift), nameof(UnitDef.Learning), nameof(UnitDef.Type), nameof(UnitDef.Form)]
+            : type.Type == typeof(LookDef) ? [nameof(LookDef.Dress), nameof(LookDef.Headgear)] : [];
+        given = [.. given.Select(JsonNamingPolicy.CamelCase.ConvertName)];
         foreach (JsonPropertyInfo property in type.Properties.Where(property => given.Contains(property.Name)).ToArray())
         {
             type.Properties.Remove(property);

@@ -53,7 +53,7 @@ public sealed class DressTests : IDisposable
         GameContent content = Load(Cultures);
         FactionDef own = Of("base:order");
         DressDef dress = content.Cultures[Delta].Dress!;
-        Assert.All(content.Units.Values, unit => Assert.Equal(unit.Conventional || unit.Id == Captain ? dress : null, content.LookOf(unit, own).Dress));
+        Assert.All(content.Units.Values, unit => Assert.Equal(unit.Conventional || unit is { Role: UnitRole.Champion, Race: null } ? dress : null, content.LookOf(unit, own).Dress));
         Assert.All(content.Units.Values, unit => Assert.Null(content.LookOf(unit, null).Dress));
         Assert.All(content.Units.Values, unit => Assert.Null(content.LookOf(unit, own with { Culture = "base:norse" }).Dress));
 
@@ -179,7 +179,7 @@ public sealed class DressTests : IDisposable
     [InlineData("""{ "helmet": { "top": "comb", "rimColor": "12345" } }""", "dress.helmet.rimColor")]
     [InlineData("""{ "second": "8f9a5" }""", "dress.second")]
     [InlineData("""{ "metal": "" }""", "dress.metal")]
-    [InlineData("""{ "cut": "toga" }""", "toga")]
+    [InlineData("""{ "cut": "toga" }""", "dress.cut")]
     [InlineData("""{ "shoes": "red" }""", "shoes")]
     public void Clothes_that_make_no_sense_say_why(string dress, string expected) =>
         Refuse(expected, $$"""[{ "id": "mod:delta", "name": "Delta", "races": ["base:human"], "dress": {{dress}} }]""");
@@ -195,7 +195,7 @@ public sealed class DressTests : IDisposable
     [InlineData("\"body\": \"dragon\", \"shield\": \"round\"", "look.body is a dragon, which carries no weapon")]
     [InlineData("\"body\": \"serpent\", \"mount\": \"horse\"", "look.body is a serpent, which carries no weapon")]
     [InlineData("\"mount\": \"dragon\"", "look.mount must be a horse, a hound or a cat")]
-    [InlineData("\"wings\": \"paper\"", "paper")]
+    [InlineData("\"wings\": \"paper\"", "look.wings")]
     [InlineData("\"dress\": { \"cut\": \"robe\" }", "dress")]
     public void Bodies_that_make_no_sense_say_why(string look, string expected) =>
         Refuse(expected, units: $$"""[{ "id": "mod:beast", "like": "base:wolf", "glyph": "Be", "look": null }, { "id": "mod:beast-two", "like": "base:wolf", "glyph": "Bf", "look": { "body": "person", {{look}} } }]""".Replace("\"body\": \"person\", \"body\"", "\"body\"", StringComparison.Ordinal));
@@ -204,7 +204,7 @@ public sealed class DressTests : IDisposable
     [InlineData("""{}""", "mod:hornfolk: traits: 'features' says nothing")]
     [InlineData("""{ "skin": "brown" }""", "features.skin")]
     [InlineData("""{ "hair": "0" }""", "features.hair")]
-    [InlineData("""{ "legs": "wheels" }""", "wheels")]
+    [InlineData("""{ "legs": "wheels" }""", "features.legs")]
     public void Features_that_make_no_sense_say_why(string features, string expected) => Refuse(expected, races: $$"""
         [{
           "id": "mod:hornfolk", "name": "Hornfolk", "branch": { "of": "base:elf", "cultures": ["base:norse"] },

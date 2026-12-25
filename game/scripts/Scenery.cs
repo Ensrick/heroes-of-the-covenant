@@ -346,6 +346,9 @@ internal sealed partial class Scenery(Brush brush)
         Wall(new Vector2(-half, -half), new Vector2(half, -half));
         Wall(new Vector2(-half, -half), new Vector2(-half, half));
         CornerTower(-half, -half, 0.1f, 0.42f, null);
+
+        // Behind the walls one sees roofs and hardly anything below them.
+        BuildDef? inside = style.Build is { } way ? way with { Finish = WallFinish.Plain, Stands = Footing.Ground } : null;
         Vector2[] houses = [new(-0.3f, -0.34f), new(0.18f, -0.36f), new(-0.36f, 0.08f), new(0.3f, 0.02f), new(-0.12f, 0.34f), new(0.33f, 0.36f)];
         for (int house = 0; house < houses.Length; house++)
         {
@@ -365,7 +368,7 @@ internal sealed partial class Scenery(Brush brush)
             }
 
             Color roof = house % 3 == 0 ? Thatch : house % 3 == 1 ? new Color("8c4a36") : Slate;
-            Dwelling(style.Build, at + (houses[house] * size), 0.8f * size, PickOf(style.Build?.Roofs, house) ?? roof, PickOf(style.Build?.Walls, house));
+            Dwelling(inside, at + (houses[house] * size), 0.8f * size, PickOf(style.Build?.Roofs, house) ?? roof, PickOf(style.Build?.Walls, house));
         }
 
         CornerTower(half, -half, 0.1f, 0.42f, owner);

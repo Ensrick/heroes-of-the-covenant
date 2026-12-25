@@ -161,14 +161,21 @@ internal sealed partial class Scenery
                 for (int log = 0; log < Logs; log++)
                 {
                     float middle = low + (tall * (log + 0.5f) / Logs);
-                    Hull(wall.Lightened(0.25f), 8, Up(at + new Vector2(-half.X * 1.04f, half.Y * 1.04f), middle, 0.17f * tall));
-                    Hull(wall.Lightened(0.25f), 8, Up(at + new Vector2(half.X * 1.05f, half.Y * 1.06f), middle, 0.17f * tall));
+                    End(at + new Vector2(-half.X * 1.04f, half.Y * 1.04f), middle);
+                    End(at + new Vector2(half.X * 1.05f, half.Y * 1.06f), middle);
                 }
 
                 break;
             default:
                 Box(at, half.X, half.Y, low, high, wall);
                 break;
+        }
+
+        void End(Vector2 foot, float middle)
+        {
+            ReadOnlySpan<Ball> end = [Up(foot, middle, 0.17f * tall)];
+            brush.Hull(end, Seen(Line), Outline, 7, isFlat: true);
+            brush.Hull(end, Seen(wall).Lightened(0.25f), 0, 7, isFlat: true);
         }
 
         // On the wall that looks down to the left, and on the one that looks down to the right.
@@ -300,7 +307,14 @@ internal sealed partial class Scenery
         Color cloth = Seen(Brick);
         float over = Math.Min(door, 1.05f * high);
         brush.Quad(View(foot - wide, low + over), View(foot + wide, low + over), View(foot + wide, low), View(foot - wide, low), cloth, cloth.Darkened(0.25f));
-        Hull(roof, 18, [.. Disc(at, 1.14f * radius, top - (0.05f * radius), top), .. Disc(at, 0.8f * radius, top + (0.42f * rise), top + (0.42f * rise)), .. Disc(at, 0.26f * radius, top + rise, top + rise)]);
+        Span<Ball> rings = stackalloc Ball[30];
+        for (int side = 0; side < 10; side++)
+        {
+            Vector2 way = Vector2.FromAngle(side * Mathf.Tau / 10) * radius;
+            (rings[3 * side], rings[(3 * side) + 1], rings[(3 * side) + 2]) = (Up(at + (1.14f * way), top - (0.05f * radius), 0), Up(at + (0.8f * way), top + (0.42f * rise), 0), Up(at + (0.26f * way), top + rise, 0));
+        }
+
+        Hull(roof, 16, rings);
         Hull(roof.Darkened(0.35f), 8, Up(at, top + (0.96f * rise), 0.16f * radius));
     }
 }

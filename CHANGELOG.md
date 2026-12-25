@@ -314,7 +314,7 @@ and maps carry their own format versions.
   should take it once your captains are sure to win there.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 - The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
-  three roofs above each other, and a house beside a tall tower. The houses of medieval Europeans show their beams.
+  three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
   Ghosts hang above the ground without legs, demons have wings and a tail, and boars have a snout.
 
 ### Added

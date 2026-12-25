@@ -1036,7 +1036,7 @@ temple count. A `keep` or a `temple` has its own colours for `walls` and `roof`,
 
 | Part | What it can be |
 |---|---|
-| `top` | `roof` (a large house), `teeth` (a block with battlements and four towers), `dome` (from a `slope` of 12000 on a high one with a slender tower), `tiers` (three roofs above each other), `tower` (with sides that bend inward), `spire` (a house and a tower with a pointed roof) or `tree` (a large one in a ring of stones). Without it you see the usual building in your colours |
+| `top` | `roof` (a large house), `teeth` (a block with battlements and four towers), `dome` (from a `slope` of 12000 on a high one with a slender tower), `tiers` (three roofs above each other), `tower` (with sides that bend inward), `spire` (a house in front of a tower with a pointed roof) or `tree` (a large one in a ring of stones). Without it you see the usual building in your colours |
 | `steps` | From 0 to 5. From 4 on they are of the colour of the walls, with a stair in front in that of the roof |
 | `slope` | That of its roof or dome. Without it a `roof` has that of the houses |
 
