@@ -28,6 +28,9 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
     private static readonly Color Wood = new("8b6b48");
     private static readonly Color Sand = new("cdbb8a");
 
+    /// <summary>Leaves of trees and other green things, as they are here.</summary>
+    private readonly Color _leaf = here.Fit(Leaf, LandShape.Trees);
+
     /// <summary>Under water one sees less of everything that lies on the ground.</summary>
     private readonly float _clear = here.Shape == LandShape.Water ? 0.4f : 1;
 
@@ -359,8 +362,8 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
     private void OldGraves()
     {
         Vector2 middle = Near(1 + (3 * Part(seed, 1)), (Part(seed, 2) - 0.5f) * 5);
-        Soft(middle, 7.4f, new Color(new Color("a8a276"), 0.5f), seed);
-        Soft(middle, 3.6f, new Color(new Color("6e6a50"), 0.45f), seed + 1);
+        Soft(middle, 7.4f, new Color(here.Fit(new Color("a8a276"), LandShape.Meadow), 0.5f), seed);
+        Soft(middle, 3.6f, new Color(here.Fit(new Color("6e6a50"), LandShape.Meadow), 0.45f), seed + 1);
         int stones = 13 + (int)(seed % 5);
         for (int stone = 0; stone < stones; stone++)
         {
@@ -443,7 +446,7 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
             LandShape.Water => [new("9cc0c4"), new("5f93ad"), new("b7c4a4"), new("5d8ea6")],
             _ => [new("94a551"), new("5b8a45"), new("a8a55a"), new("6b9a55")],
         };
-        Scatter(4.6f, 1, (at, chance) => Soft(at, 2.6f + (2.6f * Part(chance, 1)), new Color(tints[chance % 4], 0.2f + (0.22f * Part(chance, 2))), chance), room: -1);
+        Scatter(4.6f, 1, (at, chance) => Soft(at, 2.6f + (2.6f * Part(chance, 1)), new Color(here.Fit(tints[chance % 4], here.Shape), 0.2f + (0.22f * Part(chance, 2))), chance), room: -1);
     }
 
     /// <summary>What the map shows at a point, or the ground of the field where that is a road.</summary>
@@ -512,7 +515,7 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
                 for (int tuft = 0; tuft < 9; tuft++)
                 {
                     uint luck = LandPainter.HashOf(tuft, (int)(chance % 8009));
-                    Tuft(at + (new Vector2(Part(luck, 1) - 0.5f, Part(luck, 2) - 0.5f) * 2.2f), luck, new Color("a9b35e"), 6, 13);
+                    Tuft(at + (new Vector2(Part(luck, 1) - 0.5f, Part(luck, 2) - 0.5f) * 2.2f), luck, here.Fit(new Color("a9b35e"), LandShape.Meadow), 6, 13);
                 }
 
                 break;
@@ -557,16 +560,16 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
                 Pebbles(at, chance, Rock);
                 break;
             case LandShape.Hills when kind < 6:
-                Tuft(at, chance, new Color("b3a564"), 5, 9);
+                Tuft(at, chance, here.Fit(new Color("b3a564"), LandShape.Hills), 5, 9);
                 break;
             case LandShape.Peaks when kind < 6:
                 Pebbles(at, chance, Rock.Darkened(0.06f));
                 break;
             case LandShape.Reeds when kind < 6:
-                Tuft(at, chance, new Color("a3ad62"), 8, 19);
+                Tuft(at, chance, here.Fit(new Color("a3ad62"), LandShape.Reeds), 8, 19);
                 break;
             case LandShape.Water when here.Shape != LandShape.Water && kind < 6:
-                Tuft(at, chance, new Color("a3ad62"), 8, 18);
+                Tuft(at, chance, here.Fit(new Color("a3ad62"), LandShape.Reeds), 8, 18);
                 break;
             case LandShape.Water when here.Shape == LandShape.Water && kind == 0:
                 Lilies(at, chance);
@@ -575,7 +578,7 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
                 Flowers(at, chance);
                 break;
             case LandShape.Meadow or LandShape.Plain when kind < 2:
-                Tuft(at, chance, new Color("a7b765"), 5, 8);
+                Tuft(at, chance, here.Fit(new Color("a7b765"), LandShape.Meadow), 5, 8);
                 break;
             default:
                 break;

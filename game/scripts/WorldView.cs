@@ -47,7 +47,6 @@ public partial class WorldView : TileView
 
     /// <summary>The places whose own followers come to guard them, while the ways of followers show.</summary>
     private HashSet<string> _stays = [];
-    private readonly Dictionary<string, Color> _colors = [];
 
     /// <param name="isOrder">True for the right button, which never selects.</param>
     [Signal]
@@ -193,9 +192,10 @@ public partial class WorldView : TileView
     {
         PlayerView view = Session.View;
         TerrainDef terrain = view.Map.TerrainAt(tile);
+        (Color color, LandTint? tint) = Session.Land.Of(terrain, tile);
         return new Land(
-            _colors.TryGetValue(terrain.Color, out Color color) ? color : _colors[terrain.Color] = new Color(terrain.Color), terrain.Shape, LandPainter.HashOf(tile.X, tile.Y),
-            view.IsInSight(tile) ? 0 : Land.RememberedFog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, view.IsInSight(tile) ? 0 : Land.RememberedHaze);
+            color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y),
+            view.IsInSight(tile) ? 0 : Land.RememberedFog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, view.IsInSight(tile) ? 0 : Land.RememberedHaze, Tint: tint);
     }
 
     internal override IEnumerable<Mark> Marks =>

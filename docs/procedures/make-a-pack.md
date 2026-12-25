@@ -59,7 +59,8 @@ the new boars live in boar woods, too:
 - What is in braces comes together field by field, like `melee` above. A list takes the place of the whole other list.
   If its first entry is `"..."`, it keeps the entries of the model and adds yours at the end.
 - `null` takes a field away, so that it is as usual: `"needs": null` for somebody who needs nothing. Something that
-  always has to be written, like `ranged`, is `null` then, as for all who do not shoot.
+  always has to be written, like `ranged`, is `null` then, as for all who do not shoot. In braces with ids, like
+  `resistance` or [`land`](#the-land-around-a-home), it takes this one entry away.
 - A new unit never takes over who can recruit it, which is `follows`, `building`, `district`, `mercenary` and
   `conventional`. Write all that you want of that, because `"..."` finds nothing there. It also needs a `glyph` of its
   own.
@@ -1075,15 +1076,42 @@ temple count. A `keep` or a `temple` has its own colours for `walls` and `roof`,
 | `steps` | From 0 to 5. From 4 on they are of the colour of the walls, with a stair in front in that of the roof |
 | `slope` | That of its roof or dome. Without it a `roof` has that of the houses |
 
+#### The land around a home
+
+The land can fit those who live there. `land` in the record of a culture names other colours for some kinds of it, by the
+id of the terrain:
+
+```json
+"land": { "base:grass": "4f9a7a", "base:forest": "1f5f56", "base:hills": "748794" }
+```
+
+Around the start of such a people everything has these colours for 24 tiles, and from there it slowly goes back to the
+usual ones, which it has again after 48 tiles. Where two homes are close to each other, their land is mixed over twelve
+tiles, so nobody sees a line. The small map, the ground of towns and battlefields go with it, and so do single trees and
+the grass on hills. It is only a look: nothing of it changes what the land costs or what is there, and it stays when a
+home falls. Land that nobody has seen does not show it.
+
+You have to see everything on it as well as on the usual land, so `validate` refuses colours that break a rule. What you
+leave out counts with its usual colour. Brightness goes from 0 to 255 and is 30% red, 59% green and 11% blue:
+
+| Rule | Why |
+|---|---|
+| Land has a brightness from 40 to 180, and a road one up to 210 | Names, ways, flags and figures show on it |
+| A road is at least 20 brighter than all dry land | So whoever has pale grass needs a paler road, too |
+| Woods are at least 24 darker than meadows and plains | A wood is a wood at first sight |
+| Water that one can wade through is at least 40 brighter than water that nobody can enter | Everybody sees where they can cross. The deep water itself belongs to nobody and cannot be changed |
+| The red, green and blue of two kinds of land are at least 30 apart in all | It is the root of the sum of their squares |
+
 **Sides.** One culture can look different under some faiths. Each entry of `sides` names `elements`, `faiths` or both, and
 fits every faith that has one of these elements or is one of these faiths. The first one that fits counts. It only says
-what is different in `houses`, `build`, `dress` and `shield`, everything else is that of the culture, and `null` takes
-something back to the usual:
+what is different in `houses`, `build`, `dress`, `shield` and `land`, everything else is that of the culture, and `null`
+takes something back to the usual, in `land` also a single colour:
 
 ```json
 "sides": [{
   "elements": ["base:fire"],
-  "build": { "roof": "flat", "roofs": ["6b5a4a"], "stands": "ground" }, "dress": { "cut": "wrap", "cap": null }
+  "build": { "roof": "flat", "roofs": ["6b5a4a"], "stands": "ground" }, "dress": { "cut": "wrap", "cap": null },
+  "land": { "base:grass": "96748a", "base:hills": null }
 }]
 ```
 

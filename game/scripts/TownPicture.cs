@@ -1,4 +1,5 @@
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -47,6 +48,7 @@ internal sealed partial class TownPicture : Control
     private IReadOnlyList<Person> _guards = [];
     private Color _owner;
     private BuildStyle _houses;
+    private LandTint? _tint;
     private PlaceShape _shape;
     private int _followers;
     private int _chosen = -1;
@@ -112,13 +114,14 @@ internal sealed partial class TownPicture : Control
 
     /// <param name="chosen">Number of the district that the player has chosen, or -1.</param>
     /// <param name="style">How its people build and dress.</param>
+    /// <param name="tint">How the land around it differs, or null.</param>
     /// <param name="owner">Colour of whoever owns the town.</param>
     /// <param name="shape">Whether it is a village, a town or a capital.</param>
     /// <param name="followers">How many people live here. Some of them stand around.</param>
     /// <param name="guards">What those who stand guard look like.</param>
-    public void Show(IReadOnlyList<TownLot> lots, int chosen, CultureStyle style, Color owner, PlaceShape shape, int followers, IReadOnlyList<Person> guards)
+    public void Show(IReadOnlyList<TownLot> lots, int chosen, CultureStyle style, LandTint? tint, Color owner, PlaceShape shape, int followers, IReadOnlyList<Person> guards)
     {
-        (_lots, _chosen, _houses, _owner, _shape, _followers, _guards) = (lots, chosen, style.Building, owner, shape, followers, guards);
+        (_lots, _chosen, _houses, _tint, _owner, _shape, _followers, _guards) = (lots, chosen, style.Building, tint, owner, shape, followers, guards);
         _people = [.. Enumerable.Range(0, Math.Min(followers, MostPeople)).Select(number => LookOfTownsman(number) with { Dress = style.Dress })];
         foreach (Button name in _names)
         {
@@ -253,7 +256,7 @@ internal sealed partial class TownPicture : Control
         // What is left over shows more of the land behind the town.
         _origin = new Vector2(Size.X / 2, Size.Y - (bottom * _scale)).Round();
         Rect2 view = new(-_origin / _scale, Size / _scale);
-        _painter.Paint(_origin, _scale, view, _plan, [.. _lots.Select(lot => (lot.Shape, lot.Plots))], _houses, _owner, _shape, _followers, _people, _guards);
+        _painter.Paint(_origin, _scale, view, _plan, [.. _lots.Select(lot => (lot.Shape, lot.Plots))], _houses, _tint, _owner, _shape, _followers, _people, _guards);
         for (int number = 0; number < _names.Count; number++)
         {
             PlaceName(number);

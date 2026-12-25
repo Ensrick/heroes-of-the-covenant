@@ -9,7 +9,8 @@ namespace Covenant.Game;
 internal sealed partial class EditorView : TileView
 {
     private readonly GameContent _content;
-    private readonly Dictionary<char, (Color Color, LandShape Shape)> _lands = [];
+    private readonly Dictionary<char, TerrainDef> _lands = [];
+    private LandColors _colors = null!;
 
     private readonly Dictionary<GridPoint, MapSite> _sites = [];
     private readonly Dictionary<GridPoint, MapStart> _starts = [];
@@ -40,16 +41,18 @@ internal sealed partial class EditorView : TileView
         get => _map;
         set
         {
+            // Only another start changes whose land something is, and nobody waits for that with every stroke of the brush.
+            bool isSame = _map is { } before && ReferenceEquals(before.Starts, value.Starts) && (before.Rows[0].Length, before.Rows.Count) == (value.Rows[0].Length, value.Rows.Count);
             _map = value;
             _grid = new Torus(value.Rows[0].Length, value.Rows.Count);
+            _colors = isSame ? _colors : new LandColors(value.HomelandsOf(_content), _grid);
             _lands.Clear();
             _sites.Clear();
             _starts.Clear();
             _events.Clear();
             foreach ((string sign, string terrain) in value.Legend)
             {
-                TerrainDef land = _content.Terrains[terrain];
-                _lands[sign[0]] = (new Color(land.Color), land.Shape);
+                _lands[sign[0]] = _content.Terrains[terrain];
             }
 
             foreach (MapSite site in value.Sites)
@@ -96,8 +99,9 @@ internal sealed partial class EditorView : TileView
 
     internal override Land LandOf(GridPoint tile)
     {
-        (Color color, LandShape shape) = _lands[_map.Rows[tile.Y][tile.X]];
-        return new Land(color, shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: Covered.ContainsKey(tile));
+        TerrainDef terrain = _lands[_map.Rows[tile.Y][tile.X]];
+        (Color color, LandTint? tint) = _colors.Of(terrain, tile);
+        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: Covered.ContainsKey(tile), Tint: tint);
     }
 
     protected override void DrawOn(GridPoint tile, Vector2 centre)

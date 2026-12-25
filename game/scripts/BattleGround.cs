@@ -401,7 +401,7 @@ internal sealed partial class BattleGround
                 break;
             case LandShape.Hills when hash % 3 != 0:
                 float wide = 4 + (2 * Part(8));
-                Color color = LandPainter.HillColor(land.Color, Part(12) / 2);
+                Color color = LandPainter.HillColor(land, Part(12) / 2);
                 Add(new Vector2(Part(0), Part(4)), 0.3f * wide, 0.45f * wide, at => _scenery.Hill(at, wide, color));
                 break;
             case LandShape.Peaks:
@@ -417,7 +417,7 @@ internal sealed partial class BattleGround
 
                 break;
             case LandShape.Meadow when hash % 23 == 0:
-                Add(Vector2.Zero, 2.8f, 1, at => _scenery.Tree(at, 2.6f + Part(4), new Color("3e6b3a"), (int)(hash % 97)));
+                Add(Vector2.Zero, 2.8f, 1, at => _scenery.Tree(at, 2.6f + Part(4), land.Fit(new Color("3e6b3a"), LandShape.Trees), (int)(hash % 97)));
                 break;
             default:
                 break;
