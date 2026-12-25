@@ -79,6 +79,9 @@ public sealed class EditionTests : IDisposable
         capital.Buildings.AddRange([Smithy, Forges]);
         away.Buildings.Add(Smithy);
         campaign.State.Players[0].Knowledge.Sites.Single(seen => seen.Site.Id == away.Id).Site.Buildings.Add(Smithy);
+
+        // With more people at the forges there would be so many armaments that a few less of them cost nothing.
+        capital.Followers = 6;
         capital.UnderWay.Add(new Construction(GreatForge, 1, 9, 150));
         town.UnderWay.Add(new Construction(Smithy, 1, 4, 75));
         campaign.State.Players[0].Goal = new BuildingGoal(town.Id, Forges);

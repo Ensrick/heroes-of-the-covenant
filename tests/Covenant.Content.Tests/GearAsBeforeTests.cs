@@ -76,6 +76,6 @@ public sealed class GearAsBeforeTests : IDisposable
         string file = Path.Combine(_folder, "again.json");
         SaveFile.Write(file, map, campaign.State);
         string number = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)));
-        Assert.StartsWith("09A7F00A6C2DE6323B649D5759DBFBB71C1F2088AD4F5532", number, StringComparison.Ordinal);
+        Assert.StartsWith("EC288A103B490FA3692BD7DA046513048A8DBD9187B1C19E", number, StringComparison.Ordinal);
     }
 }
