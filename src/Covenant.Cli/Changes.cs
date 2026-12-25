@@ -69,8 +69,14 @@ internal static class Changes
             string[] names = pair[0].Split('.');
             if (content.Cultures.TryGetValue(names[0], out CultureDef? culture))
             {
-                // Only a trial. Without its customs, or with those of another culture.
-                CultureDef without = culture with { Customs = content.Cultures.TryGetValue(pair[1], out CultureDef? other) ? other.Customs : [] };
+                // Only a trial. With 0 it has no customs, with 1 they are for the same troops but change nothing, and with a culture it has those of that one.
+                IReadOnlyList<CustomDef> customs = pair[1] switch
+                {
+                    "0" => [],
+                    "1" => [.. (culture.Customs ?? []).Select(custom => custom with { Change = new SquadChange() })],
+                    _ => content.Cultures[pair[1]].Customs ?? [],
+                };
+                CultureDef without = culture with { Customs = customs };
                 content = content with { Cultures = content.Cultures.ToFrozenDictionary(entry => entry.Key, entry => entry.Key == culture.Id ? without : entry.Value) };
                 continue;
             }
