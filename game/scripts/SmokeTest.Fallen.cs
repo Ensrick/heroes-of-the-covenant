@@ -68,8 +68,11 @@ internal sealed partial class SmokeTest
         await RunUntil(view, () => battle.IsOver || hero.IsDown);
         Check(!battle.IsOver && view.Notice == "Your lord is dead." && view.Effects.Tellings.Any(telling => telling.Squad == hero && telling.Text == "Dead"), $"nobody can miss that the lord is dead: \"{view.Notice}\"");
         await Photograph(pictures + "fallen-lord");
-        await RunUntil(view, () => battle.IsOver || (injured.IsDown && dead.IsDown));
-        Check(!battle.IsOver && (injured.IsInjured, dead.IsInjured) == (true, false), "one of the squads is dead, and one is only injured");
+        await RunUntil(view, () => battle.IsOver || injured.IsDown);
+        Check(!battle.IsOver && injured.IsInjured && view.Effects.Tellings.Where(telling => telling.Squad == injured).All(telling => telling.Text == "Injured: lives if you win"), "a squad is only injured, and the field says what that means");
+        await Photograph(pictures + "fallen-injured");
+        await RunUntil(view, () => battle.IsOver || dead.IsDown);
+        Check(!battle.IsOver && !dead.IsInjured, "the other one is dead");
         await RunUntil(view, () => battle.IsOver || view.Effects.Tellings.All(telling => telling.Squad != injured));
         string[] cards = [.. Find<Control>(main.Cards.Ours).Select(card => card.TooltipText).Where(text => text.Length > 0)];
         Check(cards.Any(text => text.Contains(": injured, lives if you win", StringComparison.Ordinal)) && cards.Any(text => text.Contains(", your lord: dead", StringComparison.Ordinal)) && cards.Any(text => text.Contains(": lost", StringComparison.Ordinal)),
