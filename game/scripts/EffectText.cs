@@ -167,6 +167,9 @@ internal static class EffectText
     /// <summary>All the gold of a player, like "1,250".</summary>
     public static string Gold(int amount) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{amount:#,0}");
 
+    /// <summary>How much of their health a squad has, in percent. Whoever is still alive never has 0.</summary>
+    public static long PercentOf(long health, long full) => health > 0 ? Math.Max(1, health * 100 / full) : 0;
+
     /// <summary>Squads of the same name together, like "Bandit (2), Outlaw Archer". Several units of a pack can share a name.</summary>
     public static string Squads(GameContent content, IEnumerable<string> units) => string.Join(", ", units.Select(unit => content.Units[unit].Name).GroupBy(name => name)
         .Select(group => group.Key + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty)));

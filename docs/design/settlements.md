@@ -480,7 +480,8 @@ to what level.
 - After a battle that cost a hero the window names the closest temple that can bring them back and the price, or else
   what to build, where, for how much and how long it takes. The list at the left leads there, too. If the gold is missing,
   it says how much, unless the player has a goal of their own. A right-click takes somebody out of the list whom the
-  player does not want back. When the first temple stands, the news name everybody who can come back.
+  player does not want back. For whoever has no lord that line comes right after the one about finding a new lord, because
+  the dead can lead again. When the first temple stands, the news name everybody who can come back.
 - The computer uses them too, see [The computer player](world.md#the-computer-player), and
   [Balance](balance.md#the-fallen) has what all of that changes.
 

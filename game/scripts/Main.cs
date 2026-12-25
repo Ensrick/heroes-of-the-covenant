@@ -2743,7 +2743,7 @@ public partial class Main : Node
                 : now.Figures == 0 ? BattleNews.IsChampion(unit) ? ": dead" : ": lost"
                 : (now.IsInjured ? ": went down and was only injured, " : ": ")
                 + (unit.Figures > 1 ? $"{now.Figures} of {unit.Figures}, " : string.Empty)
-                + $"{now.Health * 100L / FullHealth(unit, now.Level)}% health"
+                + $"{EffectText.PercentOf(now.Health, FullHealth(unit, now.Level))}% health"
                 + (unit.Mana > 0 ? $", {now.Mana} mana" : string.Empty));
 
     private void RefreshPlace()

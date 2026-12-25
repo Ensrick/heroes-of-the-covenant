@@ -1265,7 +1265,7 @@ public partial class BattleView : Node2D
     internal string WordsAbout(BattleSquad squad, SpellDef? spell)
     {
         int alive = squad.Figures.Count(figure => figure.IsAlive);
-        long health = squad.Figures.Sum(figure => (long)figure.Health) * 100 / ((long)squad.MaximumHealth * squad.Unit.Figures);
+        long health = EffectText.PercentOf(squad.Figures.Sum(figure => (long)figure.Health), (long)squad.MaximumHealth * squad.Unit.Figures);
         string text = $"{squad.Unit.Name}, level {squad.Level}: {alive} of {squad.Unit.Figures}, {health}% health";
 
         // Only what harms them is ever resisted.

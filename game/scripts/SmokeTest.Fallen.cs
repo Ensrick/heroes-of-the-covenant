@@ -48,7 +48,7 @@ internal sealed partial class SmokeTest
         // The card of the army says it before any battle.
         string chance = $"Survives a fall in a victory: 29% at level {Level}";
         SquadCard champion = main.Squads.First();
-        Check(champion.TooltipText.Contains($"\n{chance}\n", StringComparison.Ordinal), $"the card of a champion says \"{chance}\", not \"{champion.TooltipText}\"");
+        Check(champion.TooltipText.Contains(", your lord: 1% health", StringComparison.Ordinal) && champion.TooltipText.Contains($"\n{chance}\n", StringComparison.Ordinal), $"the card of a champion who is nearly dead says \"{chance}\", not \"{champion.TooltipText}\"");
         await RestMouseOn(champion);
         await Photograph(pictures + "fallen-chance");
         await SendToArmy(rival.Position);
@@ -149,6 +149,8 @@ internal sealed partial class SmokeTest
         Arrange(session, () => (player.Gold, army.Position) = (1000, capital.Position));
         await LookAt(capital);
         Check(main.TurnList.Rows.Single(row => row.Text == toBring) is { Kind: TurnRowKind.Order, Detail: "Level 5, for 700 gold" }, "the list leads to the temple that can bring somebody back");
+        string[] rows = [.. main.TurnList.Rows.Select(row => row.Text)];
+        Check(Array.IndexOf(rows, toBring) == Array.IndexOf(rows, "Recruit a champion") + 1, $"without a lord that stands right below the other way to have one: \"{string.Join(" | ", rows)}\"");
         Check(ButtonNamed("Bring back").TooltipText == "The temple can bring back 1 champion of yours who is dead.", $"the button in the panel says for whom, not \"{ButtonNamed("Bring back").TooltipText}\"");
         await Photograph(pictures + "fallen-place");
         await Choose("Bring back");
