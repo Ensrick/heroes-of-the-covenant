@@ -723,7 +723,7 @@ public static class CampaignAi
         ILookup<bool, Target> targets = Targets(campaign, army.Owner)
             .Where(target => IsEnough(campaign, strength, army.Squads.Count, target)).ToLookup(IsFirstChoice);
         IEnumerable<Goal> others = Closest(targets[false]);
-        foreach (Goal goal in isHunting ? Closest(targets[true].Where(target => threats.IsAlarming(target.Position) || KeepsAlive(campaign, target))) : [])
+        foreach (Goal goal in isHunting ? Closest(targets[true].Where(target => (threats.IsAlarming(target.Position) || KeepsAlive(campaign, target)) && CanCatch(target))) : [])
         {
             yield return goal;
         }
@@ -750,6 +750,10 @@ public static class CampaignAi
 
         IEnumerable<Goal> Closest(IEnumerable<Target> all) => costs.Closest(all, target => target.Position)
             .Select(target => new Goal(target.Item.Position, threats.IsAlarming(target.Item.Position) ? Aim.Alarm : target.Item.Owner == Player.Nobody ? Aim.Nobody : Aim.Rival));
+
+        // An army that is as fast would run away from it for ever. Places do not.
+        bool CanCatch(Target target) => rules.Opponent.Chase == 0 || campaign.SiteAt(target.Position) is not null
+            || costs.IsWithin(target.Position, CampaignView.MovementLeft(army.Squads));
 
         bool KnowsTown() => campaign.State.Sites.Exists(site => site.Owner != army.Owner && site.Owner != Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town);
 

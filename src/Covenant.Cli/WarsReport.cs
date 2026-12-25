@@ -136,6 +136,7 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
             HashSet<CampaignAi.Aim> feared = [];
             StringBuilder notes = new();
             Day? day = null;
+            string stays = string.Empty;
             while (state.Winner is null && state.ActivePlayer == mover)
             {
                 CampaignCommand command = CampaignAi.Decide(mover == Player.Nobody ? campaign : campaign.ViewOf(mover));
@@ -154,6 +155,12 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
 
                     if (command is EndTurn)
                     {
+                        if (goals.Count == 0 && Leading(view, mover) is { } resting)
+                        {
+                            (CampaignAi.Goal? next, IReadOnlyList<CampaignAi.Goal> better) = CampaignAi.Explain(view, resting);
+                            stays = $"stays with {CampaignView.MovementLeft(resting.Squads)} of {view.FullMovement(resting.Squads)} left, next {(next is { } goal ? $"{goal.Aim}>{LabelOf(campaign, goal.Place)}" : "nothing")}, wants {string.Join(" ", better.Select(goal => $"{goal.Aim}>{LabelOf(campaign, goal.Place)}"))}; ";
+                        }
+
                         day = Look(campaign, mover, view);
                     }
                 }
@@ -189,7 +196,7 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
                 day.Aims.AddRange(goals.Select(goal => goal.Goal.Aim));
                 day.Ways.AddRange(goals.Select(goal => goal.Way));
                 day.Feared.UnionWith(feared);
-                day.Notes = notes.ToString();
+                day.Notes = stays + notes.ToString();
                 days[mover].Add(day);
             }
         }
