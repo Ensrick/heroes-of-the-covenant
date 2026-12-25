@@ -95,7 +95,7 @@ internal static class EffectText
             .. races.Length > 1 ? [$"{(isYours ? "Your" : "Their")} primary race leads: {whose} first army and all guards are {races[0]}."] : Array.Empty<string>(),
             .. KitText.Describe(content, faction, isYours) is { Length: > 0 } kit ? [kit] : Array.Empty<string>(),
             .. changes.Where(entry => entry.Change != new SquadChange()).Select(entry => $"{entry.Who} {Does(entry.Change)}."),
-            .. faction.Races.Distinct().SelectMany(race => RaceText.Describe(content, content.Races[race], faction)),
+            .. RaceText.Describe(content, faction),
         ];
         return string.Join('\n', lines);
     }

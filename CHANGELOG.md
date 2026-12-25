@@ -325,6 +325,11 @@ and maps carry their own format versions.
   While a rogue's damage at its place is not repaired, a temple helps nobody.
 - A champion who is hurt badly goes back behind the others of their side when captains lead them, as long as those win
   alone as well. They still use the abilities that help others. Whoever leads by hand decides that alone.
+- Where a race has forms, one reads before a game which of its troops come in which form, like "Low Stilter: light
+  infantry and archers. All others are plain Stilter troops." Before, it only named the forms. And what the text about a
+  faction says about marching and natural armour now names only the troops of whom it is true.
+- A pack can make its troops weaker. In a game from before, nobody keeps more health than a rested one has now. Before,
+  such squads had too much until somebody hurt them.
 - Only mages cast spells now. Captains, warlords, warriors and rogues have no mana any more, in games that you play now
   too, and a window says so once when you load one. They have abilities instead. The first army has no caster, so a mage
   from the mages' guild is worth more, and that guild says when nobody of yours casts yet. The strength of an army counts
