@@ -16,9 +16,14 @@ internal sealed class LooseMounts(Vector2 size, Vector2[] rocks)
     /// <summary>In tiles per second.</summary>
     private const float Speed = 1.5f;
 
-    /// <summary>It never goes straight on: the way swings so far to both sides of the shortest one, and is back after that many seconds.</summary>
-    private const float Swing = Mathf.Pi / 4;
-    private const float SwingSeconds = 6;
+    /// <summary>
+    /// It never goes straight on. Two waves bend its way to both sides of the shortest one, a short one and a long one, so far and for
+    /// about so many seconds. Together that is 60 degrees at the most, so at least half of every step leads to the edge.
+    /// </summary>
+    private const float ShortBend = Mathf.Pi * 35 / 180;
+    private const float LongBend = Mathf.Pi * 25 / 180;
+    private const float ShortSeconds = 5;
+    private const float LongSeconds = 16;
 
     /// <summary>How far it turns in a second, at the most.</summary>
     private const float Turning = 2;
@@ -30,6 +35,13 @@ internal sealed class LooseMounts(Vector2 size, Vector2[] rocks)
     private const float RockRadius = 0.9f;
     private const float Patience = 20;
 
+    /// <summary>
+    /// How fast it turns aside while a rock holds it up, and back once it does not. Without this it would tread on the spot in front of
+    /// one until its way bends elsewhere, which can take seconds.
+    /// </summary>
+    private const float TurningAside = 3;
+    private const float TurningBack = 1;
+
     /// <summary>However much time passes between two pictures, nobody walks farther than this at once, in seconds.</summary>
     private const float LongestStep = 0.1f;
 
@@ -38,8 +50,9 @@ internal sealed class LooseMounts(Vector2 size, Vector2[] rocks)
     /// <summary>All that can be seen now.</summary>
     public IReadOnlyList<LooseMount> All => _all;
 
-    /// <summary>A mount goes on from where its rider has died, and as it was in that moment.</summary>
-    public void Add(BattleActor rider) => _all.Add(new LooseMount(rider, WayOut(rider.At)));
+    /// <summary>A mount goes on as it was when its rider died.</summary>
+    /// <param name="at">Where that was, in tiles.</param>
+    public void Add(BattleActor rider, Vector2 at) => _all.Add(new LooseMount(rider, at, WayOut(at)));
 
     /// <param name="seconds">Time that has passed in the battle, and after its end time of the player.</param>
     public void Move(float seconds)
@@ -60,21 +73,43 @@ internal sealed class LooseMounts(Vector2 size, Vector2[] rocks)
     private void Move(LooseMount mount, float seconds)
     {
         mount.Age += seconds;
-
-        // Two of them side by side do not swing together. The number of the figure decides, so nobody rolls dice for it.
-        float swing = Swing * MathF.Sin((mount.Age * Mathf.Tau / SwingSeconds) + (mount.Figure * 1.7f));
-        mount.Turn(mount.WayOut.Angle() + swing, Turning * seconds);
+        mount.Turn(mount.WayOut.Angle() + BendOf(mount) + mount.Aside, (mount.Aside == 0 ? Turning : TurningAside) * seconds);
         Vector2 at = mount.At + (Vector2.FromAngle(mount.Pose.Facing) * Speed * seconds);
+        Vector2? obstacle = null;
         if (mount.Age < Patience)
         {
             foreach (Vector2 rock in rocks)
             {
                 Vector2 apart = at - rock;
-                at = apart.LengthSquared() < RockRadius * RockRadius && apart != Vector2.Zero ? rock + (apart.Normalized() * RockRadius) : at;
+                if (apart.LengthSquared() < RockRadius * RockRadius && apart != Vector2.Zero)
+                {
+                    at = rock + (apart.Normalized() * RockRadius);
+                    obstacle = rock;
+                }
             }
         }
 
+        if (obstacle is { } inTheWay && mount.At.DistanceTo(at) < Speed * seconds * 0.8f)
+        {
+            mount.TurnAside(inTheWay, TurningAside * seconds);
+        }
+        else
+        {
+            mount.Aside = Mathf.MoveToward(mount.Aside, 0, TurningBack * seconds);
+        }
+
         mount.Walk(at, Speed, seconds);
+    }
+
+    /// <summary>
+    /// How far it looks away from the shortest way now. The waves are a little longer or shorter for each of them, so that two who have
+    /// lost their riders side by side do not walk like one. The number of the figure decides, so nobody rolls dice for it.
+    /// </summary>
+    private static float BendOf(LooseMount mount)
+    {
+        float own = Mathf.PosMod(mount.Figure * 0.618f, 1);
+        return (ShortBend * MathF.Sin((mount.Age * Mathf.Tau / (ShortSeconds + (3 * own))) + (mount.Figure * 1.7f)))
+            + (LongBend * MathF.Sin((mount.Age * Mathf.Tau / (LongSeconds - (5 * own))) + (mount.Figure * 2.9f)));
     }
 
     /// <summary>Straight to the edge that is closest.</summary>
@@ -87,8 +122,9 @@ internal sealed class LooseMounts(Vector2 size, Vector2[] rocks)
 
 /// <summary>One of <see cref="LooseMounts"/>.</summary>
 /// <param name="rider">Whoever has just died on it.</param>
+/// <param name="at">Where it is, in tiles.</param>
 /// <param name="wayOut">Where the closest edge of the field is.</param>
-internal sealed class LooseMount(BattleActor rider, Vector2 wayOut)
+internal sealed class LooseMount(BattleActor rider, Vector2 at, Vector2 wayOut)
 {
     private FigurePose _pose = rider.Pose;
 
@@ -107,7 +143,7 @@ internal sealed class LooseMount(BattleActor rider, Vector2 wayOut)
     public Vector2 WayOut => wayOut;
 
     /// <summary>Where it is drawn, in tiles.</summary>
-    public Vector2 At { get; private set; } = rider.At;
+    public Vector2 At { get; private set; } = at;
 
     public FigurePose Pose => _pose;
 
@@ -117,7 +153,17 @@ internal sealed class LooseMount(BattleActor rider, Vector2 wayOut)
     /// <summary>For how long it has been alone, in seconds.</summary>
     public float Age { get; set; }
 
+    /// <summary>How far it looks away from where it would go, as an angle, to get past a rock.</summary>
+    public float Aside { get; set; }
+
     public void Turn(float facing, float most) => _pose.Facing = Mathf.RotateToward(_pose.Facing, facing, most);
+
+    /// <summary>Turns away from a rock, to the side to which it takes less, and goes on to that side until it is past all of them.</summary>
+    public void TurnAside(Vector2 rock, float angle)
+    {
+        bool isLeft = Aside == 0 ? Vector2.FromAngle(_pose.Facing).Cross(rock - At) > 0 : Aside < 0;
+        Aside = Math.Clamp(Aside + (isLeft ? -angle : angle), -Mathf.Pi, Mathf.Pi);
+    }
 
     public void Walk(Vector2 at, float speed, float seconds)
     {

@@ -30,7 +30,7 @@ public partial class BattleView
         MountsAlive++;
         if (rider.Sprite is null || (rider.Parted is { } parted && _sprites?.CanPart(parted.Mount, parted.Body, SpritePlayer.ViewOf(rider.Pose.Facing)) == true))
         {
-            _mounts.Add(rider);
+            _mounts.Add(rider, rider.At);
             rider.Dismount();
         }
     }

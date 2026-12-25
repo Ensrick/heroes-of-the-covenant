@@ -95,7 +95,9 @@ What a player has explored is a part of the state. `Knowledge` also lists it in 
 
 `Ground` holds the angle of the view. `FigureModel` puts a figure together from balls, turns it to where it looks and
 draws the skin around them, so every direction and movement works without a picture. `LookDef` in the content says what
-it carries, and `BattleActor` turns what happens in the battle into movement. None of it is ever asked by the rules.
+it carries, and `BattleActor` turns what happens in the battle into movement. The rules ask one thing of it, and only to
+tell whoever watches: whether the mount of a dead rider can go on alone. `LooseMounts` then walks it off the field, and
+nothing else knows of it.
 What a culture wears comes to a look in `LookOf`, and `FigureModel.Dress.cs` draws it. `FigureModel.Bodies.cs` has all
 bodies that are neither those of people nor of horses, hounds and cats, and wings, snouts and tails.
 `Brush` draws all of them at once. In a large battle `FigurePainters` paints on several threads, each with a brush and a

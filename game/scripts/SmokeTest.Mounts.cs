@@ -51,7 +51,11 @@ internal sealed partial class SmokeTest
         Check(Array.TrueForAll(fallen, actor => actor.Sprite?.Sprites.Unit == TestSheets.Fallen), "its rider lies there in those of somebody on foot");
         await RunUntil(view, () => view.Battle.IsOver || Look().Count < seen.Count);
         await Photograph("loose-mounts-painted-later");
-        await RunUntil(view, () => view.Battle.IsOver);
+        await RunUntil(view, () =>
+        {
+            Look();
+            return view.Battle.IsOver;
+        });
         GD.Print($"{view.MountsAlive} mounts outlived their riders, and pictures showed {seen.Count} of them.");
         await WaitUntil(() => main.CurrentBattle is null);
         await Choose("Continue");
@@ -87,6 +91,50 @@ internal sealed partial class SmokeTest
         IEnumerable<Squad> Many(string unit, int count, int level) => Enumerable.Range(0, count).Select(_ => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level));
     }
 
+    /// <summary>
+    /// Mounts find their way off the field from everywhere beside its rocks, and none of them treads on the spot there for long. A battle
+    /// has too few of them to show that.
+    /// </summary>
+    private static void CheckTheWayOut(BattleView view)
+    {
+        const float Step = 0.1f;
+        const int Longest = 40;
+        Arena arena = view.Battle.Arena;
+        Vector2[] rocks = [.. Enumerable.Range(0, arena.Width * arena.Height).Select(arena.CellAt).Where(cell => !arena.IsOpen(cell)).Select(cell => view.Turn.TileOf(BattlePoint.CentreOf(cell)))];
+        Vector2[] places =
+        [
+            .. rocks.SelectMany(rock => Enumerable.Range(0, 8).Select(side => rock + Vector2.FromAngle(side * Mathf.Tau / 8)))
+                .Where(place => new Rect2(Vector2.Zero, view.Turn.Size).HasPoint(place) && Array.TrueForAll(rocks, rock => rock.DistanceTo(place) > 0.95f)),
+        ];
+        BattleActor[] fallen = [.. view.Dead];
+        LooseMounts mounts = new(view.Turn.Size, rocks);
+        foreach ((int number, Vector2 place) in places.Index())
+        {
+            mounts.Add(fallen[number % fallen.Length], place);
+        }
+
+        // Whoever goes less than a tenth of their usual way in a second is held up.
+        Dictionary<LooseMount, (Vector2 At, float Held)> before = mounts.All.ToDictionary(mount => mount, mount => (mount.At, 0f));
+        HashSet<LooseMount> stuck = [];
+        for (float passed = 0; passed < Longest; passed += Step)
+        {
+            mounts.Move(Step);
+            foreach (LooseMount mount in mounts.All)
+            {
+                (Vector2 at, float held) = before[mount];
+                held = mount.At.DistanceTo(at) < 0.015f ? held + Step : 0;
+                before[mount] = (mount.At, held);
+                if (held > 1)
+                {
+                    stuck.Add(mount);
+                }
+            }
+        }
+
+        Check(places.Length > 0 && mounts.All.Count == 0, $"every mount is off the field after {Longest} seconds, but {mounts.All.Count} of {places.Length} are not");
+        Check(stuck.Count * 20 <= places.Length, $"mounts get past rocks, but {stuck.Count} of {places.Length} were held up by one for more than a second");
+    }
+
     /// <summary>It walks to the edge and is gone there. Nobody can click on it, and it waits as long as the battle does.</summary>
     private async Task FollowAMount(BattleView view)
     {
@@ -116,6 +164,7 @@ internal sealed partial class SmokeTest
         Check(gone.Length > 0 || view.Battle.IsOver, "a mount leaves the field");
         Check(Array.TrueForAll(gone, mount => !new Rect2(Vector2.Zero, view.Turn.Size).HasPoint(mount.At)), "no mount disappears before it is over the edge");
         GD.Print($"{seen.Count} mounts went off alone, and {gone.Length} of them have left the field.");
+        CheckTheWayOut(view);
 
         IReadOnlyList<LooseMount> Look()
         {
