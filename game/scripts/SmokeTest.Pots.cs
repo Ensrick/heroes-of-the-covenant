@@ -143,11 +143,15 @@ internal sealed partial class SmokeTest
             .Where(popup => popup.Visible).SelectMany(popup => popup.GetChildren().OfType<Label>()).Select(label => label.Text)).Replace('\n', ' ');
         const string Throws = "Throws 3 times: 400 damage of Water, 80% hit, up to 6 tiles, and 50% of that to every other enemy within 1 tile";
         Check(words.Contains(Throws, StringComparison.Ordinal), $"the card says \"{Throws}\", and not only \"{words}\"");
-        // Whoever carries what a workshop makes does not carry the pots.
+
+        // Whoever carries what a workshop makes does not carry the pots. But whoever needs a bow for them carries that.
         GameContent content = view.Session.Content;
         FactionDef owner = view.Session.FactionOf(view.Session.HumanPlayer)! with { Grip = Grip.Shield };
-        string carried = KitText.NameOf(content, content.Units[Ogre] with { Arms = new ArmsDef(Hands: true) }, owner);
+        UnitDef armed = content.Units[Ogre] with { Arms = new ArmsDef(Hands: true) };
+        string carried = KitText.NameOf(content, armed, owner);
         Check(carried == "club and shield", $"nobody calls the pots javelins, not \"{carried}\"");
+        carried = KitText.NameOf(content, armed with { Look = armed.Look! with { Shot = WeaponShape.Bow } }, owner);
+        Check(carried == "club, shield and bow", $"whoever shoots such things with a bow carries one, not \"{carried}\"");
         await Photograph($"pots-card{(screen.Size.Y < 600 ? "-large" : string.Empty)}");
 
         // With larger text the screen has fewer points, so the card would lie at its edge, and there the mouse moves the view.

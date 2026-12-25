@@ -68,13 +68,15 @@ internal static class KitText
         LookDef look = content.LookOf(unit, owner, kit);
         bool isAlone = unit.Figures == 1;
 
-        // What is of an element is no javelin, whatever the figure of the game holds. The line about shots says what it is.
-        string[] thrown = look.Shot == WeaponShape.None || unit.Ranged?.Element is not null ? [] : [Several(look.Shot)];
+        // What is of an element and thrown is no javelin, whatever the figure of the game holds. The line about shots says what it is. But
+        // whoever shoots it with a bow carries that.
+        bool isThrown = look.Shot.IsThrown();
+        string[] shoots = look.Shot == WeaponShape.None || (isThrown && unit.Ranged?.Element is not null) ? [] : [isAlone && !isThrown ? One(look.Shot) : Several(look.Shot)];
         return unit.GripFor(owner, kit) switch
         {
             null => string.Empty,
-            Grip.BothHands => EffectText.Listed([.. thrown, $"{Great(look.Weapon, isAlone)} for both hands"]),
-            _ => EffectText.Listed([isAlone ? One(look.Weapon) : Several(look.Weapon), isAlone ? "shield" : "shields", .. thrown]),
+            Grip.BothHands => EffectText.Listed([.. shoots, $"{Great(look.Weapon, isAlone)} for both hands"]),
+            _ => EffectText.Listed([isAlone ? One(look.Weapon) : Several(look.Weapon), isAlone ? "shield" : "shields", .. shoots]),
         };
     }
 
