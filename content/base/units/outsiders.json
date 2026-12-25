@@ -93,7 +93,6 @@
     "glyph": "Go",
     "mercenary": true,
     "follows": [
-      { "faith": "base:chaos" },
       { "faith": "base:chaos-earth" },
       { "faith": "base:life-chaos" }
     ]
@@ -133,7 +132,6 @@
     "glyph": "Wr",
     "mercenary": true,
     "follows": [
-      { "faith": "base:chaos" },
       { "faith": "base:chaos-air" },
       { "faith": "base:life-chaos" }
     ]
