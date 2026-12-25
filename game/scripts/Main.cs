@@ -563,7 +563,9 @@ public partial class Main : Node
         {
             Session = session,
             Captains = _captains,
-            Marching = () => Marching,
+
+            // This map may be drawn once more after another game has begun. It must not ask about those who march in that one.
+            Marching = () => _session == session ? Marching : [],
             FreeArea = AreaBelowTopBar,
             IsCrowded = () => _dialog.IsCrowded,
             Panels = () => new Control[] { _worldBar, _placeBar, _overview, _turnList, _dialog.Panel }.Where(panel => panel.IsVisibleInTree()).Select(panel => panel.GetGlobalRect()),

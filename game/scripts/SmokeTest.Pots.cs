@@ -29,6 +29,19 @@ internal sealed partial class SmokeTest
         Settings.BattleSpeed = before;
         GameSession.ContentFolder = own;
         Directory.Delete(folder, recursive: true);
+        BeginWithoutThem();
+    }
+
+    /// <summary>
+    /// The map of a game that somebody leaves is there until the end of the frame, and may be drawn once more. Its captains only know
+    /// the units of its own packs, so nobody may ask them about an army of the next game.
+    /// </summary>
+    private void BeginWithoutThem()
+    {
+        WorldView last = main.World;
+        main.StartSession(NewGame("Order"));
+        Check(main.World != last && main.World.Marching().Count > 0, "somebody is ready to march in the next game");
+        Check(last.Attackers.All(squad => last.Session.HumanArmies.Any(army => army.Squads.Contains(squad))), "the map of the last game only knows the armies of that one");
     }
 
     private async Task ThrowInPictures()
