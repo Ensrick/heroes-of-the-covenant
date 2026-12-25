@@ -214,6 +214,39 @@ public sealed class TempleTests : IDisposable
         Assert.Equal(isWon ? [Banner] : [], campaign.ArtifactsOf(campaign.ArmyAt(new GridPoint(4, 4))!.Squads).Select(artifact => artifact.Id));
     }
 
+    /// <summary>Of a lord it tells as it always did.</summary>
+    [Fact]
+    public void The_chronicle_tells_who_fell_and_who_came_back()
+    {
+        Campaign campaign = Start([Captain, Warrior], content: Content with { Rules = NobodySurvives });
+        (Army army, Army rival) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        Squad warrior = army.Squads[1];
+        army.Squads.ForEach(squad => squad.FigureHealth[0] = 1);
+        rival.Squads.AddRange(Enumerable.Range(0, 4).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:ogre", level: 3)));
+        rival.Position = new GridPoint(8, 4);
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, rival.Position)).IsDone);
+
+        // Nobody orders a retreat.
+        Battle battle = campaign.CreatePendingBattle();
+        while (!battle.IsOver)
+        {
+            foreach (BattleSquad squad in battle.Squads.Where(squad => squad.IsActive))
+            {
+                battle.Give(new BattleCommand(squad.Side, squad.Index, SquadOrder.AttackSquad(battle.Squads.First(other => other.Side != squad.Side && other.IsActive).Index)));
+            }
+
+            battle.Step();
+        }
+
+        Assert.True(campaign.FinishPendingBattle(battle).IsDone);
+        Assert.True(campaign.Execute(new BringBackHero("home", warrior.Id)).IsDone);
+        IReadOnlyList<ChronicleEntry> entries = campaign.State.Players[0].Chronicle.Entries;
+        Assert.Equal([ChronicleKind.Battle, ChronicleKind.HeroFell, ChronicleKind.LordFell, ChronicleKind.HeroReturned], entries.Select(entry => entry.Kind));
+        Assert.Equal((1, "Warrior"), (entries[1].Who, Assert.Single(entries[1].Units!)));
+        Assert.Equal(("Home", "Warrior"), (Assert.Single(entries[3].Places!).Name, Assert.Single(entries[3].Units!)));
+        Assert.All(entries, entry => Assert.True(entry.IsWhole));
+    }
+
     /// <summary>It pays no more for a champion than the premium allows, for whatever they have learned.</summary>
     [Theory]
     [InlineData(1, 10_000, true)]

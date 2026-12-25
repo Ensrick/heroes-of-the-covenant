@@ -284,6 +284,42 @@ public class RealmTests
         Assert.Equal(lives, result.Events.OfType<BattleResolved>().Single().Left.Single(left => left.Squad == lord.Id).IsInjured);
     }
 
+    /// <summary>The same rule holds for whoever holds a place: guards, the people who live there, and the creatures of the wild.</summary>
+    [Theory]
+    [InlineData(10_000)]
+    [InlineData(0)]
+    public void Whoever_holds_a_place_gets_the_injured_back(int chance)
+    {
+        GameContent content = Content with { Rules = Content.Rules with { Injuries = new InjuryRules { Squads = new(chance, 0, chance) } } };
+        Campaign campaign = CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 6, 4, 0, [new SquadSpec("base:goblin"), .. Enumerable.Repeat(new SquadSpec("base:ogre", 5), 3)]))
+            .StartCampaign(content, seed: 1, humanStart: 0);
+        (Army army, Site camp) = (campaign.State.Armies[0], campaign.State.Sites[0]);
+        Squad weak = camp.Guards[0];
+        weak.FigureHealth.RemoveRange(1, weak.FigureHealth.Count - 1);
+        weak.FigureHealth[0] = 1;
+        army.Squads.Clear();
+        army.Squads.AddRange(Enumerable.Range(0, 2).Select(_ => Squad.Fresh(content, campaign.State.TakeId(), "base:light-infantry", level: 1)));
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, camp.Position)).IsDone);
+        Battle battle = campaign.CreatePendingBattle();
+        BattleSquad goblin = battle.Squads.Single(squad => squad.SquadId == weak.Id);
+        while (goblin.IsActive && !battle.IsOver)
+        {
+            foreach (BattleSquad squad in battle.Squads)
+            {
+                battle.Give(new BattleCommand(squad.Side, squad.Index, squad == goblin ? SquadOrder.AttackSquad(0) : squad.Side == Battle.Attacker ? SquadOrder.AttackSquad(goblin.Index) : SquadOrder.Hold));
+            }
+
+            battle.Step();
+        }
+
+        BattleAi.PlayOut(battle);
+        Assert.Equal((BattleOutcome.DefenderWins, chance > 0), (battle.Outcome, goblin.IsInjured));
+        CommandResult result = campaign.FinishPendingBattle(battle);
+        Assert.Equal(chance > 0, camp.Guards.Contains(weak));
+        Assert.Equal(chance > 0 ? [1] : [], weak.FigureHealth);
+        Assert.Equal(chance > 0, result.Events.OfType<BattleResolved>().Single().Left.Single(left => left.Squad == weak.Id).IsInjured);
+    }
+
     [Fact]
     public void The_computer_frees_a_temple_before_it_robs_a_lair()
     {
