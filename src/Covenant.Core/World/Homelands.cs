@@ -76,7 +76,7 @@ public sealed class Homelands
         long whole = 0;
         for (int home = 0; home < distances.Length; home++)
         {
-            long weight = WeightOf(home, distances);
+            long weight = WeightOf(distances[home] - nearest);
             whole += weight * (Far - Near);
             shares[home] = weight * Math.Clamp(Far - distances[home], 0, Far - Near);
         }
@@ -85,18 +85,13 @@ public sealed class Homelands
     }
 
     /// <summary>
-    /// How much a home counts. Between two of them it goes from nothing to all of it in even steps, and where three or more meet
-    /// each comparison counts.
+    /// How much a home counts beside the others. Between two of them it goes from nothing to all of it in even steps. However many homes are
+    /// close to each other, the closest one always counts in full.
     /// </summary>
-    private static long WeightOf(int home, ReadOnlySpan<int> distances)
+    /// <param name="farther">How much farther away it is than the closest one.</param>
+    private static long WeightOf(int farther)
     {
-        const int All = 1 << 16;
-        long weight = All;
-        for (int other = 0; other < distances.Length; other++)
-        {
-            weight = other == home ? weight : weight * Math.Clamp(Border + distances[other] - distances[home], 0, 2 * Border) / (2 * Border);
-        }
-
-        return weight;
+        const long All = 1 << 16;
+        return All * Math.Max(0, Border - farther) / (Border + farther);
     }
 }

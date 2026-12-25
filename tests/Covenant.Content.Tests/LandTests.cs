@@ -126,6 +126,22 @@ public sealed class LandTests : IDisposable
             "land": { "base:grass": "4f9a7a" }, "sides": [{ "elements": ["base:fire"], "land": {{land}} }]
             """), expected);
 
+    /// <summary>An empty list says as little as none, also where the culture has no land that it could take back.</summary>
+    [Fact]
+    public void A_side_with_an_empty_land_changes_nothing() =>
+        Refuse(Culture("""
+            "sides": [{ "elements": ["base:fire"], "land": {} }]
+            """), "sides, entry 1: changes nothing");
+
+    /// <summary>The land is compared with the usual colours, and one of those can be wrong itself. Then that is what the player reads, and nothing breaks.</summary>
+    [Fact]
+    public void A_terrain_without_a_colour_is_told_of_by_itself()
+    {
+        File.WriteAllText(Path.Combine(_folder, "terrains.json"), """[{ "id": "mod:sand", "name": "Sand", "moveCost": 60, "color": "yellow", "shape": "meadow" }]""");
+        ContentException error = Assert.Throws<ContentException>(() => Load(Culture(""" "land": { "base:grass": "4f9a7a" } """)));
+        Assert.Contains("mod:sand: color 'yellow' must be six hex digits", Assert.Single(error.Problems), StringComparison.Ordinal);
+    }
+
     /// <summary>What is wrong with the land of a culture is not said again for each of its sides.</summary>
     [Fact]
     public void A_mistake_is_said_once()

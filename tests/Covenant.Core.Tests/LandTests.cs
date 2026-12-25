@@ -85,6 +85,32 @@ public sealed class LandTests
         Rgb ChangeAt(GridPoint tile) => homes.At(tile)?.For(Grass) ?? default;
     }
 
+    /// <summary>A map made by hand can have a single home, or many of them side by side. Then no step shows a line either, and nowhere is more than all of a colour.</summary>
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(2, 1)]
+    [InlineData(3, 9)]
+    [InlineData(20, 1)]
+    [InlineData(20, 5)]
+    public void Any_number_of_homes_at_any_distance_makes_a_land(int count, int apart)
+    {
+        Torus grid = new(120, 90);
+        Homelands homes = new(grid, [.. Enumerable.Range(0, count).Select(number => (grid.Wrap(5 + (number % 5 * apart), 85 + (number / 5 * apart)), number % 3 == 2 ? null : number % 2 == 0 ? Red : Blue))]);
+        Assert.Contains(Enumerable.Range(0, grid.Count), tile => homes.At(grid.PointAt(tile)) is not null);
+        for (int tile = 0; tile < grid.Count; tile++)
+        {
+            Rgb here = ChangeAt(grid.PointAt(tile));
+            Assert.True(here is { Red: >= 0, Green: 0, Blue: >= 0 } && here.Red + here.Blue <= 101, $"{here} at {grid.PointAt(tile)}");
+            Assert.All(grid.NeighboursOf(tile).ToArray(), beside =>
+            {
+                Rgb there = ChangeAt(grid.PointAt(beside));
+                Assert.InRange(Math.Max(Math.Abs(here.Red - there.Red), Math.Abs(here.Blue - there.Blue)), 0, 16);
+            });
+        }
+
+        Rgb ChangeAt(GridPoint tile) => homes.At(tile)?.For(Grass) ?? default;
+    }
+
     /// <summary>Somebody who names no colours has land as well, and it is as usual.</summary>
     [Fact]
     public void Those_who_name_nothing_keep_theirs()

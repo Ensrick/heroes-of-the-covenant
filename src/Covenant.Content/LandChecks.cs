@@ -36,7 +36,10 @@ internal static class LandChecks
         }
 
         string[] mistakes = [.. land.OrderBy(own => own.Key, StringComparer.Ordinal).SelectMany(own => CheckEntry(id, own.Key, own.Value, content))];
-        return mistakes.Length > 0 ? mistakes : CheckSight(id, land, content);
+
+        // A terrain whose usual colour is none is told of by itself, and there is nothing to compare with until that is right.
+        bool isReadable = content.Terrains.Values.All(terrain => !ContentChecks.IsColor(terrain.Id, terrain.Color).Any());
+        return mistakes.Length > 0 || !isReadable ? mistakes : CheckSight(id, land, content);
     }
 
     private static IEnumerable<string> CheckEntry(string id, string terrain, string? color, GameContent content) =>

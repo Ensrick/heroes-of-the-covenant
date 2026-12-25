@@ -68,9 +68,9 @@ internal static class StyleChecks
         ];
     }
 
-    /// <summary>Lists in records are only equal to themselves, so what they would look like in a file is compared.</summary>
+    /// <summary>Lists in records are only equal to themselves, so what they would look like in a file is compared. A land without any entry is as usual.</summary>
     private static bool IsSame(CultureDef culture, SideDef side) =>
-        TextOf(side with { Elements = null, Faiths = null }) == TextOf(new SideDef(Houses: culture.Houses, Build: culture.Build, Dress: culture.Dress, Shield: culture.Shield, Land: culture.Land));
+        TextOf(side with { Elements = null, Faiths = null, Land = side.Land is { Count: 0 } ? null : side.Land }) == TextOf(new SideDef(Houses: culture.Houses, Build: culture.Build, Dress: culture.Dress, Shield: culture.Shield, Land: culture.Land));
 
     private static string TextOf(SideDef side) => JsonSerializer.Serialize(side, ContentJson.Options);
 
