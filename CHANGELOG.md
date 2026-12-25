@@ -660,4 +660,3 @@ and maps carry their own format versions.
   who lives how often. A pack with healers and without such a building is refused, and `healersAfter` is called
   `templeAfter` now.
 - The report `fallen` counts who is dead and who only injured after battles, and which levels everybody reaches.
-- A saved game also opens when a champion who has fallen in it is of a race that has joined another one since then.

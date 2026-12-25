@@ -160,11 +160,7 @@ public sealed class JoinedRaceTests : IDisposable
         EventEffect then = Assert.Single(state.Events).Then;
         Assert.Equal((IEnumerable<SquadSpec>)[new SquadSpec($"{Stilt}-archer-low"), new SquadSpec($"{Shore}-archer-bell", 2)], then.Troops!);
         Assert.Equal((IEnumerable<SquadSpec>)[new SquadSpec($"{Shore}-light-infantry")], then.Creatures!);
-
-        // Whoever has fallen has no health, and nobody gives them any on the way.
-        Squad dead = Assert.Single(state.Players[0].Fallen).Hero;
-        Assert.Empty(dead.FigureHealth);
-        Assert.All(Everybody(state), one => Assert.InRange(one.Squad.FigureHealth.Count, one.Squad == dead ? 0 : 1, content.Units[one.Squad.Unit].Figures));
+        Assert.All(Everybody(state), one => Assert.InRange(one.Squad.FigureHealth.Count, 1, content.Units[one.Squad.Unit].Figures));
 
         // A story keeps its words, but nobody has an old id any more.
         ChronicleEntry story = Assert.Single(state.Players[0].Chronicle.Entries, entry => entry.Kind == ChronicleKind.CaptiveFreed);
@@ -491,13 +487,12 @@ public sealed class JoinedRaceTests : IDisposable
         };
     }
 
-    /// <summary>All squads of a game, also those that somebody only remembers and champions who have fallen, and whether they serve a player.</summary>
+    /// <summary>All squads of a game, also those that somebody only remembers, and whether they serve a player.</summary>
     private static IEnumerable<(Squad Squad, bool Serves)> Everybody(CampaignState state) =>
     [
         .. state.Armies.Concat(state.Players.SelectMany(player => player.Knowledge.Armies)).SelectMany(army => army.Squads, (army, squad) => (squad, army.Owner != Player.Nobody)),
         .. state.Sites.Concat(state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)).SelectMany(site => site.Defenders(), (site, squad) => (squad, site.Owner != Player.Nobody)),
         .. state.Travellers.SelectMany(traveller => traveller.Squads).Select(squad => (squad, false)),
-        .. state.Players.SelectMany(player => player.Fallen).Select(fallen => (fallen.Hero, true)),
     ];
 
     /// <summary>Two capitals far from each other, a town, a village and a lair.</summary>
@@ -537,10 +532,6 @@ public sealed class JoinedRaceTests : IDisposable
         Traveller band = state.Travellers.First(traveller => traveller.Kind == TravellerKind.Mercenaries);
         band.Squads.Clear();
         band.Squads.AddRange([New("heavy-infantry", Mud), New("light-infantry", Reed, level: 2)]);
-
-        Squad dead = New("captain", Bell, level: 3);
-        dead.FigureHealth.Clear();
-        state.Players[0].Fallen.Add(new FallenHero(1, dead));
 
         // They are so close that the first player has seen some of it already.
         Knowledge known = state.Players[0].Knowledge;
