@@ -2863,6 +2863,16 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await RunUntil(view, () => view.Effects.Spikes.Count() < shown);
         Rect2[] words = [.. view.WordsOfDeeds];
         Check(words.Length > 0 && !view.Effects.Spikes.Any(spike => words.Any(word => word.Intersects(view.RoomOf(spike)))), "what a spell has done covers no damage of a critical hit");
+
+        // Nobody should miss a critical hit. So its damage only goes where there is no room for it any more.
+        view.Effects.Forget(_ => true);
+        ShowCriticals(1);
+        BattleEffects.Spike hit = view.Effects.Spikes.Single();
+        view.Effects.MoveAside(_ => hit.Aside + words[0].GetCenter() - view.LettersOf(hit).GetCenter());
+        Vector2 covered = view.Effects.Spikes.Single().Aside;
+        await NextFrames();
+        Check(view.Effects.Spikes.SingleOrDefault() is { Damage: 200 } moved && moved.Aside != covered && !view.Written.Any(room => room.Intersects(view.RoomOf(moved))), "where words get to the damage of a critical hit, it stands beside them");
+        Check(view.RoomOf(hit with { At = new Vector3(0, 0, 1000) }).Position.Y >= view.Stage().Position.Y, "above somebody at the upper edge of the field, that damage does not rise behind the line at the top");
         Settings.BattleSpeed = before;
 
         float RoomAround(Vector2 at)

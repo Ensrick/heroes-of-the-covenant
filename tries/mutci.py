@@ -9,14 +9,19 @@ STOP = '        if (main.IsInsideTree())\n        {\n            throw new Inval
 C = '        await FightInACrowd(string.Empty);\n'
 L = '        await ReadTheListBesideTheCards();\n'
 M = {
- "none": ([], '        await SeeTheSameLandAgain();\n' + L + '        await AttackAndWin();\n        await RecruitAndJoin();\n        await ThrowPots();\n' + C + '        await WithTheLargestText(() => FightInACrowd("large-"));\n        await UseAbilities(string.Empty);\n'),
- "numbers": ([("BattleView.Words.cs", " || _captions.Rooms.Any(room => room.Intersects(LettersOf(spike))));", ");")], C),
+ "none": ([], '        await SeeTheSameLandAgain();\n' + L + '        await AttackAndWin();\n        await RecruitAndJoin();\n        await ThrowPots();\n' + C + '        await WithTheLargestText(() => FightInACrowd("large-"));\n        await UseAbilities(string.Empty);\n        await LeadByHand();\n'),
+ "numbers": ([("BattleView.Words.cs", " || _captions.Rooms.Any(room => room.Intersects(LettersOf(spike)));", ";")], C),
  "land": ([("LandLayer.cs", "((patch.X + patch.Y) * Row) + patch.X", "(patch.X + patch.Y) * (Row / Row)")], '        await SeeTheSameLandAgain();\n'),
  "words": (old, C),
  "crowd": (old + crowd, C),
  "mouse": ([("BattleView.cs", "== isOurs ? seen : SquadAt(_mouse, isOurs) ?? seen]", "== isOurs ? seen : seen]")], C),
  "list": ([("Main.cs", "_placePanel.IsShort = _turnList.NeedsRoom;", "_placePanel.IsShort = false;")], L),
- "rows": ([("SmokeTest.ListRoom.cs", "        await OpenALongList();\n", "        if (main.Place?.Name == \"never\")\n        {\n            await OpenALongList();\n        }\n\n"), ("TurnList.cs", "if (_showsAll || IsUnfolded || ", "if (_showsAll || ")], L),
+ "rows": ([("SmokeTest.ListRoom.cs", "        await OpenALongList();\n", "        if (main.Session is { HumanPlayer: < -5 })\n        {\n            await OpenALongList();\n        }\n\n"), ("TurnList.cs", "if (_showsAll || IsUnfolded || ", "if (_showsAll || ")], L),
+ "vanish": ([("BattleView.Words.cs", "_effects.MoveAside(spike => IsCovered(spike)\n            ? FreePlaceFor(spike.At,", "_effects.MoveAside(spike => IsCovered(spike)\n            ? spike.Damage > 0 ? null : FreePlaceFor(spike.At,")], '        await AttackAndWin();\n'),
+ "full": ([("Captions.cs", "PlaceOf(number) : AnywhereAround(wanted, stage)) is not { } room)", "PlaceOf(number) : AnywhereAround(wanted, stage) ?? (Rect2?)wanted) is not { } room)")], C),
+ "edge": ([("BattleView.cs", "is null && SeenArea().HasPoint(_mouse);", "is null && Stage().HasPoint(_mouse);")], '        await LeadByHand();\n'),
+ "rise": ([("BattleView.cs", "Math.Max(at.Y - (TellingSize + Rise + 2), Stage().Position.Y)", "at.Y - (TellingSize + Rise + 2)")], '        await AttackAndWin();\n'),
+ "open": ([("TurnList.cs", "if (_showsAll || IsUnfolded || ", "if (_showsAll || ")], L),
  "room": ([("TurnList.cs", "IsUnfolded && RoomMade() is var made && _rows.Sum(HeightOf) > RoomWithin(_area.Size.Y - made) - (made > 0 ? 2 : 0);", "IsUnfolded && _rows.Count > 0;")], L),
  "town": ([("SmokeTest.cs", "            StandUpAgain(session, army);\n", "            if (session.HumanPlayer < 0)\n            {\n                StandUpAgain(session, army);\n            }\n")], open(os.path.dirname(os.path.abspath(__file__)) + "/town.txt").read()),
 }

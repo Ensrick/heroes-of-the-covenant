@@ -67,7 +67,9 @@ internal sealed class Captions
     /// <param name="stage">It never goes above its upper edge.</param>
     /// <param name="hides">How much of the banners a place would hide. Below where it belongs the banner of the squad itself counts too.</param>
     /// <param name="side">Whose squads can share it if they stand beside each other. Null if every squad needs its own.</param>
-    /// <param name="isNeeded">Whether it has to be read whatever happens. Then it also goes farther away, and to the sides.</param>
+    /// <param name="isNeeded">
+    /// Whether it has to be read whatever happens. Then it also goes farther away, and to the sides. It is only shared where even that is full.
+    /// </param>
     /// <returns>How far it has to move. Null if it is not written, because there is no room or because a squad beside this one says it already.</returns>
     public Vector2? Take(Rect2 wanted, int squad, string text, Rect2 stage, Func<Rect2, bool, float> hides, int? side = null, bool isNeeded = false)
     {
@@ -95,7 +97,17 @@ internal sealed class Captions
             return null;
         }
 
-        Rect2 room = best is { } number ? PlaceOf(number) : AnywhereAround(wanted, stage) ?? wanted;
+        if ((best is { } number ? PlaceOf(number) : AnywhereAround(wanted, stage)) is not { } room)
+        {
+            // So many have to be read that all around is full of them. One more on top would only make two unreadable.
+            if (side is { } own && SaidWithin(own, FarColumns, FarLines) is { } nearby)
+            {
+                _read[(squad, text)] = nearby;
+            }
+
+            return null;
+        }
+
         _rooms.Add(room);
         _read[(squad, text)] = room;
         if (side is { } whose)
@@ -121,7 +133,7 @@ internal sealed class Captions
                     (closest, least) = (place, hidden);
                 }
 
-                if (place == 0 && hidden > 0 && side is { } mine && SaidBeside(mine) is { } said)
+                if (place == 0 && hidden > 0 && !isNeeded && side is { } mine && SaidWithin(mine, 0.5f, 2) is { } said)
                 {
                     saidBeside = said;
                     return null;
@@ -131,9 +143,9 @@ internal sealed class Captions
             return closest;
         }
 
-        Rect2? SaidBeside(int mine)
+        Rect2? SaidWithin(int mine, float columns, int lines)
         {
-            Rect2 around = wanted.GrowIndividual(wanted.Size.X / 2, 2 * LineHeight, wanted.Size.X / 2, 2 * LineHeight);
+            Rect2 around = wanted.GrowIndividual(columns * wanted.Size.X, lines * LineHeight, columns * wanted.Size.X, lines * LineHeight);
             return _shared.Where(other => other.Side == mine && other.Text == text && other.Room.Intersects(around)).Select(other => (Rect2?)other.Room).FirstOrDefault();
         }
 
