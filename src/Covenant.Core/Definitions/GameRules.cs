@@ -268,6 +268,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="Hold">Trial: so many squads hold a town of ours until as many of its people defend it.</param>
 /// <param name="Second">Trial: 1 when whoever finds no room in the leading army joins the next largest one.</param>
 /// <param name="Regroup">Trial: after its patience the leading army goes home while it has fewer squads than this.</param>
+/// <param name="Room">Trial: an army that is full already hunts, but others still join it up to so many squads.</param>
 /// <param name="Escort">Trial: fewer squads than this only follow the leading army from close by, and otherwise wait at home for others.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
@@ -275,7 +276,11 @@ public sealed record OpponentRules(
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
     int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000,
-    int SiegeOdds = 0, int FieldOdds = 0, int AlarmOdds = 0, int Seek = 0, int Hold = 0, int Second = 0, int Regroup = 0, int Escort = 0);
+    int SiegeOdds = 0, int FieldOdds = 0, int AlarmOdds = 0, int Seek = 0, int Hold = 0, int Second = 0, int Regroup = 0, int Escort = 0, int Room = 0)
+{
+    /// <summary>An army never takes in others beyond so many squads.</summary>
+    public int MostTogether => Math.Max(FullArmy, Room);
+}
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

@@ -536,7 +536,7 @@ public static class CampaignAi
     /// <summary>Whether an army may end a move on this tile: nobody is there, somebody else, or a friend who wants all of it.</summary>
     private static bool CanEnter(CampaignView campaign, Army army, GridPoint tile) =>
         campaign.ArmyAt(tile) is not { } other || other == army || other.Owner != army.Owner
-            || other.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.FullArmy;
+            || other.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.MostTogether;
 
     /// <summary>
     /// The way to the best goal, unless the army would end its turn where a much stronger enemy can attack it. An army that
@@ -585,7 +585,7 @@ public static class CampaignAi
             return null;
         }
 
-        if (lead.Squads.Count + army.Squads.Count <= rules.FullArmy)
+        if (lead.Squads.Count + army.Squads.Count <= rules.MostTogether)
         {
             return lead;
         }
@@ -683,7 +683,7 @@ public static class CampaignAi
                 yield break;
             }
 
-            if (lead is null || lead.Squads.Count + army.Squads.Count > rules.Opponent.FullArmy || army.Squads.Count < rules.Opponent.Hold)
+            if (lead is null || lead.Squads.Count + army.Squads.Count > rules.Opponent.MostTogether || army.Squads.Count < rules.Opponent.Hold)
             {
                 foreach ((Site town, int _) in costs.Closest(campaign.State.Sites.Where(site => HasToBeHeld(campaign, site, army.Owner) && (campaign.ArmyAt(site.Position) is not { } there || there == lead)), site => site.Position))
                 {
