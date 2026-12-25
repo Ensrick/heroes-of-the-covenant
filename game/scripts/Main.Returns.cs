@@ -37,9 +37,9 @@ public partial class Main
             return new Choice(
                 FallenText.Describe(campaign, place, hero),
                 isTooDear || !campaign.BringsBack(place, hero.Hero) ? null : () => BringBack(place, hero),
-                Explain(unit, hero.Hero.Level, _session.HumanPlayer, campaign.NeedsOf(_session.HumanPlayer, hero.Hero), skills: SkillText.About(campaign, hero.Hero))
+                Explain(unit, hero.Hero.Level, _session.HumanPlayer, campaign.NeedsOf(_session.HumanPlayer, hero.Hero), skills: SkillText.About(campaign, hero.Hero), kit: hero.Hero.Kit)
                     + $"\nFell in turn {hero.Turn}. Joins the army here, or forms a new one" + AboutUpkeep(change, campaign.NetIncomeOf(place, hero.Hero)),
-                PersonOf(unit, hero.Hero.Faith),
+                PersonOf(unit, _session.HumanPlayer, hero.Hero.Kit, hero.Hero.Faith),
                 IsTooDear: isTooDear);
         }
     }

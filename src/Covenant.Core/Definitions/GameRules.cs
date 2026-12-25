@@ -205,7 +205,9 @@ public sealed record PoiseRules(
 /// <param name="Swept">How many of those whom a wide swing can hit beside its victim are there to be hit, on average, in basis points.</param>
 /// <param name="Crashes">How many enemies a large creature runs down while it fights, in basis points.</param>
 /// <param name="Abilities">The share of what the abilities of champions are worth that counts for the strength of their army, in basis points.</param>
-public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0, int Skills = 0, int Swept = 0, int Crashes = 0, int Abilities = 0);
+/// <param name="Burst">How many others stand within one tile of somebody who is hit by a shot that bursts, on average, in basis points.</param>
+public sealed record PricingRules(
+    int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0, int Skills = 0, int Swept = 0, int Crashes = 0, int Abilities = 0, int Burst = 0);
 
 /// <summary>How hard a computer player is to beat. On every level it follows the same rules and knows no more than it should.</summary>
 /// <param name="Income">What its places pay, as a share of what they pay a human.</param>

@@ -94,7 +94,8 @@ its people yet.
   of a squad cannot use becomes the nearest one that it can, as well made and as enchanted as before. A set of swords
   and shields becomes one of axes and shields for a race without swords.
 - Only squads of people take better weapons and gear, whatever their race: humans, elves, dwarves, orcs, goblins,
-  minotaurs, centaurs, satyrs and others like them. Creatures do not.
+  minotaurs, centaurs, satyrs and others like them. Creatures do not, as a rule. A pack can make an exception for one of
+  them with [`arms`](../procedures/make-a-pack.md#better-weapons-and-armour).
 - Merchants sell such sets too, only a few at a time.
 - Recruits of another people, such as those of a captured town, keep their culture and take the faith of the faction
   that they serve.
@@ -137,7 +138,9 @@ its people yet.
 
 - Everything that a squad carries is plain, or +1, +2 or +3: well made, finely made and masterly made. It has a number
   for its weapons, one for its armour, and one each for its bows and for its arrows if it shoots or throws. Crossbows,
-  javelins and throwing axes count like bows and arrows.
+  javelins and throwing axes count like bows and arrows. Whoever throws
+  [an element](battles.md#shots-of-an-element-and-shots-that-burst) has neither of the two, because no fletcher makes hot
+  water. That is a stand-in.
 - The first step of a workshop makes +1, the second +2 and the third +3:
 
 | Workshop | Every step gives | For one step a squad pays |
@@ -279,6 +282,7 @@ its people yet.
 - One set in four is also [consecrated](#consecration).
 - Everybody who sees an army sees what its squads wear: "+2" on their cards, gilt edges on weapons and shields from +2
   on, and with +3 a gilt helmet as well. Only its owner knows of a set that nobody has put on yet.
+- A pack can bring [other pictures](../procedures/make-a-pack.md#pictures-for-a-unit) for a squad with better armour.
 - The [strength](balance.md#strength) of an army counts what it wears. The experience that others get for beating it does
   not.
 - The numbers are `steps`, `best` and `sets` under `equipment` in `content/base/rules.json`.

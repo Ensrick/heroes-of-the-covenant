@@ -694,6 +694,9 @@ and maps carry their own format versions.
   brings 1 fame.
 - The computer builds workshops for an army of eight squads and more when they are worth their price for it, and equips
   the squads that wait at home, too. Nobody of its armies gets better things of a kind that costs more than it helps.
+- For packs: pictures can be for squads whose armour is made at least so well, so that a squad looks better once it is.
+  Its cards, the map, the battle and the windows of merchants and workshops all show it.
+- For packs: a creature can take better weapons and armour, if its record says so. In the open set none does.
 - The window that equips an army has a button for each workshop of the place and for its temple. All of them work at
   first, and whoever wants to spend less leaves some of them out.
 - In the picture of a town a larger guildhall or workshop stands on the plot of the smaller one. The news of a workshop
@@ -735,3 +738,9 @@ and maps carry their own format versions.
   way.
 - A race can have riders who are one with their mount, so that it never goes on alone.
 - A pack can bring pictures of a mount without its rider.
+- Content packs can have somebody whose shots are of an element, so that only resistance helps against them, and shots
+  that burst where they come down and hit everybody of the enemy around. Such shots go where most enemies stand
+  together, but nobody counts on whoever hides there. The ward of a mage helps against all of it. A large creature with
+  a few of them throws until somebody has reached it, and then fights hand to hand. A pack can also have pictures of
+  what flies, which leaves the hand that throws it. Pictures for better armour need none of their own for that. Nobody
+  in the open set does any of this. `covenant giants` takes the folders of packs too, to measure them.

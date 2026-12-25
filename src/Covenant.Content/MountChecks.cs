@@ -25,7 +25,7 @@ internal static class MountChecks
         [
             .. content.Units.ContainsKey(key.Unit) ? (string[])[$"{name}: figureOnly is for somebody who is no unit, and '{key.Unit}' is one."] : [],
             .. !named.Contains(key.Unit) ? (string[])[$"{name}: figureOnly is for a mount, and nobody names this one in 'riderless'."] : [],
-            .. key.Grip is not null || key.Weapon is not null ? (string[])[$"{name}: a mount without a rider has no 'grip' and no 'weapon'."] : [],
+            .. key.Grip is not null || key.Weapon is not null || key.Armour is not null ? (string[])[$"{name}: a mount without a rider has no 'grip', no 'weapon' and no 'armour'."] : [],
         ];
     }
 
@@ -51,7 +51,7 @@ internal static class MountChecks
         bool IsRider(string id) => content.Units.TryGetValue(id, out UnitDef? found) && LookOf(found).Mount is not null;
 
         string Missing(string field, string id) =>
-            $"{name}: riderless.{field} is '{id}', and there is no record for it without 'grip' and 'weapon'{(key.Culture is { } culture ? $", neither for '{culture}' nor" : string.Empty)} for every culture.";
+            $"{name}: riderless.{field} is '{id}', and there is no record for it without 'grip', 'weapon' and 'armour'{(key.Culture is { } culture ? $", neither for '{culture}' nor" : string.Empty)} for every culture.";
     }
 
     private static LookDef LookOf(UnitDef unit) => unit.Look ?? LookDef.Of(unit.Role);

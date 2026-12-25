@@ -393,6 +393,9 @@ public sealed class BattleFigure
     /// <summary>Figure being fought, or -1.</summary>
     public int Victim { get; internal set; } = -1;
 
+    /// <summary>What <see cref="Victim"/> was in the tick before this one.</summary>
+    internal int LastVictim { get; set; } = -1;
+
     public bool IsAlive => Health > 0;
 
     /// <summary>Set once a moving or retreating figure is where it was sent. It stays set when others push it away.</summary>

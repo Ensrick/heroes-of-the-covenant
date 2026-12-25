@@ -148,6 +148,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightForACapital(string.Empty);
         await StandAloneAgainstMany();
         await SurroundAGiant();
+        await ThrowPots();
         await LetMountsGo();
         await LeadByHand();
         await UseAbilities(string.Empty);
@@ -2488,16 +2489,18 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         string leader = first.HumanArmies.Single().Squads.First(squad => first.Content.Units[squad.Unit].Role == UnitRole.Champion).Unit;
         string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Defenders()).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
         string painted = Path.Combine(folder, "painted");
-        TestSheets.Paint(painted, units, free: [.. units.Where(unit => GameContent.HasChoice(first.Content.Units[unit]))]);
+        TestSheets.Paint(painted, units, free: [.. units.Where(unit => GameContent.HasChoice(first.Content.Units[unit]))], armoured: ["base:light-infantry"], throwers: []);
         GameSession.ContentFolder = folder;
         if (SheetPress.CanPress)
         {
             Check(SheetPress.Run(painted) == 0 && !File.ReadAllText(Path.Combine(painted, "sprites.json")).Contains(".png"), "the sheets of a pack can be pressed");
+            Check(File.ReadAllText(Path.Combine(painted, "sprites.json")).Contains($"\"armour\": {TestSheets.BetterArmour}"), "and the list still says whom they show");
             GameSession.LoadContent();
         }
 
         await MarchInPictures();
         await ChooseBetweenPictures();
+        await WearBetterArmour();
         GameSession session = await WalkIntoBattle("pictures-world");
         CampaignState state = session.Truth.State;
         Arrange(session, () =>
@@ -2506,6 +2509,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             state.Sites.First(site => site.Owner == session.HumanPlayer).Buildings.AddRange(["base:library", "base:larger-library"]);
             LetAMageJoin(session);
             session.HumanArmies.First().Squads.Where(squad => squad.Mana > 0).ToList().ForEach(squad => squad.Mana = 400);
+
+            // Of two squads of the same kind only this one has better armour.
+            session.HumanArmies.First().Squads.First(squad => squad.Unit == "base:light-infantry").Kit = new Kit(0, Armour: TestSheets.BetterArmour);
         });
         SquadCard[] cards = [.. main.Dialog.FindChildren("*", nameof(Button), recursive: true, owned: false).OfType<SquadCard>()];
         Check(cards.Any(card => card.HasStill) && !cards.All(card => card.HasStill), "cards show the same pictures");
@@ -2514,9 +2520,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         BattleView view = main.CurrentBattle!;
         SpritePlayer[] players = [.. view.SpritePlayers];
         Check(players.Length > 6 && players.Length < view.Battle.Figures.Count, "some have pictures, and some do not");
+        BattleSquad[] twins = [.. view.Battle.Squads.Where(squad => squad.Side == view.Side && squad.Unit.Id == "base:light-infantry")];
+        Check(twins.Length > 1 && players.Count(player => player.Sprites.Armour is not null) == twins[0].Figures.Count, "one of two squads has better armour, and only that one looks like it");
         await WaitUntil(() => view.HasSprites);
         await WaitUntil(() => players.All(player => player.Shown is not null));
         await Photograph("pictures");
+        SpriteDef[] worn = [.. players.Select(player => player.Sprites)];
         await LeadByCards(view);
         HashSet<SpriteAction> seen = [];
         IEnumerable<SpriteAction> onTheScreen = players.Where(player => player.Shown?.Sheet == player.Motion.Views[player.View]).Select(player => player.Motion.Action);
@@ -2529,6 +2538,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await SeeSpell("Rally", view.Battle.Squads.Where(squad => squad.Side == view.Side && squad != caster).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-helps");
         await SeeSpell("Bind", view.Battle.Squads.Where(squad => squad.Side != view.Side).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-weakens");
         await SeeEveryElement(view);
+        await StandTogetherInPictures(view);
+        Check(players.Select(player => player.Sprites).SequenceEqual(worn) && view.SpritePlayers.SequenceEqual(players), "armour that somebody has for a moment changes no pictures");
         Settings.BattleSpeed = Settings.FastestSpeed;
         await Choose("Automatic");
         await Watch(() => view.Effects.Bursts >= 2);
@@ -2629,7 +2640,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ClickOnArmy(home);
         Check(main.World.Selected == army, "a click on the picture of a leader selects the army");
         await Choose("Enter town");
-        Check(main.TownScreen.Picture.Stills > 0, "guards of a town stand there in the pictures of the pack");
+        Check(main.TownScreen.Picture.Stills.Any(), "guards of a town stand there in the pictures of the pack");
         await Photograph("pictures-town");
         await Press(Key.Escape);
         Check(main.TownScreen.Town is null && main.World.Visible, "and the map comes back");

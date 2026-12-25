@@ -73,9 +73,15 @@ internal sealed class BattleSprites : IDisposable
             }
         }
 
-        foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is not (SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run)))
+        foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is not (SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run or SpriteAction.Shot)))
         {
             _sheets.Prepare(motion.Views[player.View].File);
+        }
+
+        // Nobody knows yet where they will throw, and what flies is small.
+        foreach (SpriteSheet sheet in player.Missile?.Motion.Views ?? [])
+        {
+            _sheets.Prepare(sheet.File);
         }
     }
 
@@ -160,14 +166,33 @@ internal sealed class BattleSprites : IDisposable
             return false;
         }
 
-        (SpriteSheet sheet, int frame) = shown;
-        Vector2 size = new(sheet.Width, sheet.Height);
-        Rect2 source = body is null ? SheetPress.PlaceOf(sheet, frame) : new Rect2(Vector2.Zero, size);
-        Vector2 scale = player.Size / player.Sprites.Scale;
-        Rect2 place = new(feet - (new Vector2(sheet.X, sheet.Y) * scale), size * scale);
-        Color paint = player.Sprites.Dyed ? side : Colors.Black;
-        RenderingServer.CanvasItemAddTextureRectRegion(field.GetCanvasItem(), place, texture.GetRid(), source, new Color(paint, Math.Clamp(light / 2, 0, 1)), transpose: false, clipUV: true);
+        Rect2 source = body is null ? SheetPress.PlaceOf(shown.Sheet, shown.Frame) : new Rect2(Vector2.Zero, new Vector2(shown.Sheet.Width, shown.Sheet.Height));
+        Draw(field, texture, shown.Sheet, source, feet, player.Size / player.Sprites.Scale, player.Sprites.Dyed ? side : Colors.Black, light);
         return true;
+    }
+
+    /// <summary>Draws what somebody has thrown. It keeps its own colours, whoever threw it.</summary>
+    /// <param name="view">Number of the direction in which it flies.</param>
+    /// <param name="at">Where it is, in points of the view.</param>
+    /// <returns>Whether there was a picture. In the first moments there may be none.</returns>
+    public bool Draw(CanvasItem field, SpritePlayer thrower, Pictured missile, int view, double seconds, Vector2 at)
+    {
+        SpriteSheet sheet = missile.Motion.Views[view];
+        if (_sheets.Find(sheet.File) is not { } texture)
+        {
+            return false;
+        }
+
+        int frame = (int)(seconds * missile.Sprites.FramesPerSecond) % missile.Motion.Frames;
+        Draw(field, texture, sheet, SheetPress.PlaceOf(sheet, frame), at, thrower.Size / missile.Sprites.Scale, Colors.Black, light: 1);
+        return true;
+    }
+
+    /// <param name="source">Which part of the texture is the frame: one of many in a sheet, or all of it for a body, which has a texture of its own.</param>
+    private static void Draw(CanvasItem field, Texture2D texture, SpriteSheet sheet, Rect2 source, Vector2 at, Vector2 scale, Color paint, float light)
+    {
+        Rect2 place = new(at - (new Vector2(sheet.X, sheet.Y) * scale), source.Size * scale);
+        RenderingServer.CanvasItemAddTextureRectRegion(field.GetCanvasItem(), place, texture.GetRid(), source, new Color(paint, Math.Clamp(light / 2, 0, 1)), transpose: false, clipUV: true);
     }
 
     public void Dispose()

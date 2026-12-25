@@ -314,6 +314,12 @@ public sealed partial class Battle
             hash.Add(projectile.At);
             hash.Add(projectile.WillHit ? projectile.Attack : 0);
             hash.Add(projectile.LandsAt);
+            if (projectile.Place is { } place)
+            {
+                hash.Add(place.X);
+                hash.Add(place.Y);
+                hash.Add(projectile.Attack);
+            }
         }
 
         if (Slots is not null)
@@ -393,7 +399,7 @@ public sealed partial class Battle
             figure.ComposedMs = Math.Max(0, figure.ComposedMs - TickMs);
             figure.DownMs = Math.Max(0, figure.DownMs - TickMs);
             figure.ReelingMs = Math.Max(0, figure.ReelingMs - TickMs);
-            figure.Victim = -1;
+            (figure.LastVictim, figure.Victim) = (figure.Victim, -1);
             if (BreakOut(squad, figure, quarry, isWalking, isInterrupted, before) is { } farther)
             {
                 after[figure.Id] = farther;

@@ -31,16 +31,26 @@ public enum SpriteAction
     Lie,
     Rise,
     Die,
+
+    /// <summary>What flies when somebody shoots or throws, and not the one who does.</summary>
+    Shot,
 }
 
 /// <summary>A picture with all frames of a motion side by side in rows, as seen from one direction.</summary>
 /// <param name="File">A .png file, or a .dds file that was made of one, from the folder of the pack. Once loaded, it is a whole path.</param>
 /// <param name="Width">Of one frame, in pixels.</param>
 /// <param name="Columns">How many frames each row has. Only the last one may have fewer.</param>
-/// <param name="X">Where somebody stands on the ground, in pixels from the upper left corner of every frame.</param>
-public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y);
+/// <param name="X">
+/// Where somebody stands on the ground, in pixels from the upper left corner of every frame. For a <see cref="SpriteAction.Shot"/>, what
+/// follows its path.
+/// </param>
+/// <param name="From">
+/// Only for <see cref="SpriteAction.Shoot"/>: where the shot leaves, in pixels to the right of X and below Y, so a hand above the
+/// ground is below zero. One point, or null if these pictures do not say it.
+/// </param>
+public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y, IReadOnlyList<IReadOnlyList<int>>? From = null);
 
-/// <param name="Views">Eight of them. The first looks along the x-axis of the ground, down to the right, and every other one an eighth of a turn further clockwise.</param>
+/// <param name="Views">Eight of them. The first looks or flies along the x-axis of the ground, down to the right, and every other one an eighth of a turn further clockwise.</param>
 /// <param name="Contact">The frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground.</param>
 /// <param name="Stride">How far one round of walking or running goes, in thousandths of a tile of the battlefield.</param>
 public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList<SpriteSheet> Views, int Contact = 0, int Stride = 0);
@@ -52,24 +62,33 @@ public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList
 /// <param name="Culture">Id of the <see cref="CultureDef"/> whose people look like that, or null for everybody who has no pictures of their own.</param>
 /// <param name="Grip">Whether they are for those with a shield or for those who fight with both hands. Null for both.</param>
 /// <param name="Weapon">What those carry whom they show, for blows, shots or throws. Null for any weapon.</param>
+/// <param name="Armour">Only for squads whose armour is made at least so many steps better than plain armour. Null for everybody.</param>
 /// <param name="FigureOnly">Whether this shows no unit, but a mount that only the <paramref name="Riderless"/> of others name. It only walks.</param>
 /// <param name="Riderless">What shows a rider and their mount once they are parted. Null if the two always fall together.</param>
 public sealed record SpriteDef(
     string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null,
-    bool FigureOnly = false, RiderlessDef? Riderless = null);
+    int? Armour = null, bool FigureOnly = false, RiderlessDef? Riderless = null);
 
 /// <summary>
 /// The pictures of a mount that has lost its rider, and of the rider who falls from it. Both are ids of a <see cref="SpriteDef"/> that
-/// is for no particular way to fight and no particular weapon.
+/// is for no particular way to fight, no particular weapon and no better armour.
 /// </summary>
 /// <param name="Mount">Who walks.</param>
-/// <param name="Rider">Who dies on foot.</param>
+/// <param name="Rider">Who dies on foot. If the rider had better armour on, they do too, as far as there are pictures of it.</param>
 public sealed record RiderlessDef(string Mount, string Rider);
 
 /// <summary>Whom the pictures of a <see cref="SpriteDef"/> show. Nobody asks for what is null.</summary>
-public readonly record struct SpriteKey(string Unit, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null);
+public readonly record struct SpriteKey(string Unit, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null, int? Armour = null)
+{
+    public static SpriteKey Of(SpriteDef sprites) => new(sprites.Unit, sprites.Culture, sprites.Grip, sprites.Weapon, sprites.Armour);
+}
 
 /// <summary>The pictures that show somebody.</summary>
 /// <param name="Width">How much wider than in the pictures they are, in basis points. Whoever has pictures of their own is exactly like them.</param>
 /// <param name="Height">How much higher.</param>
-public readonly record struct UnitPictures(SpriteDef Sprites, int Width = FixedMath.Whole, int Height = FixedMath.Whole);
+/// <param name="Shot">
+/// Whose pictures show what they shoot or throw. Mostly it is the same record, or else another one of the same unit that fits them, too.
+/// Null if the game draws it.
+/// </param>
+/// <param name="Hand">In the same way, whose pictures say where a shot leaves. Null if it leaves where the game has it for everybody.</param>
+public readonly record struct UnitPictures(SpriteDef Sprites, int Width = FixedMath.Whole, int Height = FixedMath.Whole, SpriteDef? Shot = null, SpriteDef? Hand = null);
