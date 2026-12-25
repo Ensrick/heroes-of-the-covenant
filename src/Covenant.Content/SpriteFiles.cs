@@ -17,6 +17,9 @@ internal static class SpriteFiles
     /// <summary>With these four, the game can stand in for everything else.</summary>
     private static readonly SpriteAction[] Needed = [SpriteAction.Idle, SpriteAction.Walk, SpriteAction.Attack, SpriteAction.Die];
 
+    /// <summary>A mount without a rider does nothing else.</summary>
+    private static readonly SpriteAction[] NeededOfMounts = [SpriteAction.Walk];
+
     /// <summary>Four by four pixels of a .dds file are one block of 16 bytes.</summary>
     private const int Block = 4;
 
@@ -47,7 +50,7 @@ internal static class SpriteFiles
             [
                 .. ContentChecks.InRange(name, "framesPerSecond", sprites.FramesPerSecond, 1, 120),
                 .. ContentChecks.InRange(name, "scale", sprites.Scale, 1, 8),
-                .. Needed.Where(needed => !sprites.Motions.Any(motion => motion.Action == needed)).Select(needed => $"{name} needs '{NameOf(needed)}'."),
+                .. (sprites.FigureOnly ? NeededOfMounts : Needed).Where(needed => !sprites.Motions.Any(motion => motion.Action == needed)).Select(needed => $"{name} needs '{NameOf(needed)}'."),
                 .. sprites.Motions.GroupBy(motion => motion.Action).Where(same => same.Key != SpriteAction.Attack && same.Count() > 1)
                     .Select(same => $"{name} has '{NameOf(same.Key)}' twice. Only 'attack' can have several."),
             ]);

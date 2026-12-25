@@ -19,9 +19,10 @@ internal sealed class Stills : IDisposable
     private readonly Dictionary<string, Task<Image?>> _cut = [];
     private readonly Dictionary<(string File, Color Side), Texture2D?> _dyed = [];
 
+    /// <param name="units">All pictures of the content. A mount without a rider is on no card, and does not stand still.</param>
     public void Prepare(IEnumerable<SpriteDef> units)
     {
-        foreach (SpriteDef unit in units)
+        foreach (SpriteDef unit in units.Where(unit => !unit.FigureOnly))
         {
             _ = Cut(SheetOf(unit));
         }
