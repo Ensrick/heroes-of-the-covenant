@@ -544,23 +544,30 @@ battles already. So only the last two columns can be compared. CI fails when the
 ### Workshops
 
 A computer builds a [workshop](equipment.md#workshops) once its leading army has eight squads and the workshop is worth
-its price for them. `buildings 400` says when that is, in 400 games between equals on each world:
+its price for them. `buildings 400` says when that is, in 400 games between equals on each world, right before champions
+[could be dead](#the-fallen) and had [abilities](#champions-with-abilities), and with both:
 
-| | First Steps | random worlds |
-|---|---|---|
-| players who ever have a workshop | 52 of 100 | 52 of 100 |
-| the first one stands by turn, in the middle | 25 | 22 |
-| games of those that last 40 turns in which somebody has a Weaponsmith | 68 of 100 | 68 of 100 |
-| an Armourer | 75 | 80 |
-| a Bowyer | 54 | 53 |
-| a Fletcher | 49 | 51 |
-| squads that workshops equip for one player | 4.8 | 3.5 |
-| of all their steps, weapons, armour, bows and arrows | 27%, 45%, 14%, 11% | 21%, 45%, 17%, 15% |
-| squads that wear something better on turn 40, of all who could | 53% | 48% |
+| | First Steps, before | now | random worlds, before | now |
+|---|---|---|---|---|
+| players who ever have a workshop | 52 of 100 | 66 | 52 | 59 |
+| the first one stands by turn, in the middle | 25 | 25 | 22 | 22 |
+| games of those that last 40 turns in which somebody has a Weaponsmith | 68 of 100 | 71 | 68 | 66 |
+| an Armourer | 75 | 85 | 80 | 72 |
+| a Bowyer | 54 | 55 | 53 | 53 |
+| a Fletcher | 49 | 43 | 51 | 48 |
+| squads that workshops equip for one player | 4.8 | 7.3 | 3.5 | 4.9 |
+| of all their steps, weapons, armour, bows and arrows | 27%, 45%, 14%, 11% | 27%, 51%, 11%, 8% | 21%, 45%, 17%, 15% | 26%, 47%, 13%, 11% |
+| squads that wear something better on turn 40, of all who could | 53% | 57% | 48% | 55% |
 
-Nobody has to have any. In 800 games computers who never build one won 373 and lost 372 against the usual ones
-(`opponents 400 workshopsAfter=99`). It is much worse to build them too soon. Whoever wants a workshop before anything
-else won 301 and lost 440 (`opponents 400 workshopsAfter=1,workshopWorth=90000`).
+More players have one now, most likely because [games last longer](#whole-campaigns). It comes as early as before,
+although a temple for the dead is built first.
+
+Nobody has to have any. In 800 games computers who never build one win 324 and lose 339 against the usual ones
+(`opponents 400 workshopsAfter=99`), and it was 373 and 372 before.
+
+All that follows about workshops was measured before champions could be dead and had abilities. It is much worse to build
+them too soon. Whoever wants a workshop before anything else won 301 and lost 440
+(`opponents 400 workshopsAfter=1,workshopWorth=90000`).
 
 It does not decide much either what somebody does without. For each row one of two equal computers has that handicap, in
 the same 400 games in random worlds:
@@ -581,12 +588,12 @@ the same 400 games in random worlds:
 So no kind of them is a must. 400 games only show differences of more than about seven games in a hundred, and found sets
 come the closest to it.
 
-Whole campaigns go as they did with smiths. In 1,600 games on First Steps Order wins 840 and Chaos 609, and with smiths it
-was 802 and 642. In random worlds it is 897 and 629 instead of 863 and 678. As many stay open, 151 and 74 instead of 156
-and 59. Workshops equip 5.0 and 3.3 squads for each player there, and smiths equipped 4.4 and 2.1.
+Whole campaigns went as they did with smiths. In 1,600 games on First Steps Order won 840 and Chaos 609, and with smiths
+it was 802 and 642. In random worlds it was 897 and 629 instead of 863 and 678. As many stayed open, 151 and 74 instead of
+156 and 59. Workshops equipped 5.0 and 3.3 squads for each player there, and smiths equipped 4.4 and 2.1.
 
 How much a computer thinks of better squads is `workshopWorth`. They need no more followers and goods than others, so it
-counts what they gain two and a half times. Chosen among these, before people
+counts what they gain two and a half times. That was chosen among these, before people
 [defended their homes](#villages-and-towns), from 400 games on each world for every row:
 
 | What they gain counts | players with a workshop, First Steps and random | those with workshops won and lost against those without |
@@ -600,12 +607,12 @@ counts what they gain two and a half times. Chosen among these, before people
   random worlds saw an Armourer. With 2.5 times computers equipped 2.2 and 1.5 squads in a game, about as many as with
   smiths then.
 - Since people defend their homes, everybody hires half as many squads again, and workshops are worth it for more of
-  them. With twice what they gain, 22 and 19 of 100 players have a workshop now, and those with workshops win 385 and
-  lose 361, which chance allows.
+  them. With twice what they gain, 22 and 19 of 100 players had a workshop, and those with workshops won 385 and lost
+  361, which chance allows.
 - Steps that are half as good again, with 1.75 times, gave 34 of 100 players a workshop and changed nothing about who
   wins either: 395 and 380. So the steps stay as they are.
-- The third step of a workshop is for very large armies and very long games. A handful of 1,600 computer players ever had
-  one.
+- The third step of a workshop is for very large armies and very long games. Of 1,600 computer players no more than 14
+  ever have one now.
 - What a workshop does for an army grows with the army, and its price does not. The first Weaponsmith and the hall that
   it needs cost 175 gold, and 2 armaments every turn, and make an army of all types 3% stronger, and one of infantry 7%.
   So it is for a dozen squads who can use it, and not for six.
@@ -1596,6 +1603,11 @@ of them live and no whole squad does, as before, 76 and 24 games stay open. That
 they are worth changes nothing, 85 and 53 without it. These are more than the 5 of 100 games that people who defend
 their homes were allowed to add, and nothing has been tried yet that brings them down.
 
+That was right before [workshops](#workshops), which change nothing about it. With them the same games have 51.3 and 48.1
+battles, a player recruits 33.7 and 32.6 squads, half of the games end by turn 43 and 36, and 84 and 53 stay open.
+Order wins 171 and 222 of them and Chaos 145 and 125. That is 59 of 100 games that end, as many as with workshops alone.
+Without workshops it was 53, and luck moves that by about 3.
+
 What abilities add to it alone is not because of deeds, and other numbers for the computer hardly change it: 66 and 31
 games stay open when it fills its army up to 17 squads instead of 14, 70 and 33 with 20, 61 and 21 when it only attacks
 rivals who are no stronger than itself, and 66 and 36 when they have to be a tenth weaker.
@@ -2150,6 +2162,10 @@ and now that champions have abilities as well:
 With abilities, but healers instead of temples, a player lost 3.1 and 2.7 champions and brought back 1.1 and 0.7. So
 abilities cost more champions than the new rule about the fallen.
 
+"Now" is right before [workshops](#workshops). They change none of it: with them a player loses 3.4 and 3.5 champions and
+brings back 1.6 and 1.5, 52 of 100 players on either world bring back any, and 37 and 43 build healers. Half of the games
+end by turn 43 and 36, and 84 and 53 of 400 have no winner by turn 60.
+
 **Hurt champions draw back.** Everybody goes for champions, so in an even battle that captains win, most champions went
 down. That was no loss while the winner carried them away. Now captains
 [keep them behind the others](battles.md#how-the-computer-leads-squads) once they have less than a third of their health.
@@ -2297,9 +2313,9 @@ same worlds, the last one does that with the most defenders:
 - Both together won 215 games then and lost 386. More of them never end by turn 60, 199 instead of 77 before home
   defence.
 - Whoever stays at home for the whole game never won, and lost 281 of 400 instead of 362 on "Even".
-- [Workshops](#workshops) changed nothing for beginners. In the same worlds the careful one wins 277, 10 and 0 of 400
-  games on Easy, Even and Hard with them, and 280, 12 and 1 before. The bold one wins 300, 63 and 15 instead of 311, 64
-  and 18.
+- [Workshops](#workshops) alone changed nothing for beginners. In the same worlds the careful one won 277, 10 and 0 of
+  400 games on Easy, Even and Hard with them, and 280, 12 and 1 before. The bold one won 300, 63 and 15 instead of 311,
+  64 and 18.
 - Since then champions who go down [can be dead](#the-fallen) after a victory as well, and champions have
   [abilities](#champions-with-abilities). Either of them changed little here, but both together did,
   [see below](#beginners-abilities-and-the-fallen).
@@ -2386,13 +2402,13 @@ holds [most villages](#villages-and-towns):
 ### Beginners, abilities and the fallen
 
 All of that was measured while champions who went down in a victory lived. Now they [can be dead](#the-fallen), and a
-temple brings them back. The same 400 worlds with both rules:
+temple brings them back. The same 400 worlds with both rules, before there were workshops:
 
 | Level | careful: won, lost, open | bold: won, lost, open | at home: won, lost, open |
 |---|---|---|---|
 | Easy | 269, 26, 105 | 299, 19, 82 | 19, 36, 345 |
 | Normal, places pay a rival 60% | 40, 202, 158 | 116, 150, 134 | 0, 316, 84 |
-| **Normal now, they pay it 55%** | **58, 186, 156** | **149, 140, 111** | **0, 306, 94** |
+| **Normal, they pay it 55% as now** | **58, 186, 156** | **149, 140, 111** | **0, 306, 94** |
 | Even | 2, 330, 68 | 37, 298, 65 | 0, 363, 37 |
 | Hard | 0, 392, 8 | 3, 390, 7 | 0, 353, 47 |
 
@@ -2415,6 +2431,23 @@ temple brings them back. The same 400 worlds with both rules:
 - Beginners should win about as much as before people defended their homes, and that was 191. So places pay a rival 55%
   now. The two rows with 55% were measured right after [four spells](#spells) got a little cheaper, all others right
   before that. Somebody who never leaves home still never wins.
+
+[Workshops](#workshops) came to it after that. The same 400 worlds with all of it:
+
+| Level | careful: won, lost, open | bold: won, lost, open | at home: won, lost, open |
+|---|---|---|---|
+| Easy | 265, 30, 105 | 290, 20, 90 | 11, 52, 337 |
+| **Normal, places pay a rival 55%** | **56, 185, 159** | **123, 158, 119** | **0, 328, 72** |
+| the same with 60% | 46, 233, 121 | 131, 172, 97 | 0, 334, 66 |
+| the same with 50% | 57, 163, 180 | 155, 137, 108 | 0, 305, 95 |
+| Even | 4, 333, 63 | 33, 296, 71 | 0, 376, 24 |
+| Hard | 0, 393, 7 | 5, 392, 3 | 0, 362, 38 |
+
+- On the normal level the careful and the bold one win 179 of 800 games together and lose 343. Right before it was 207 and
+  326. With 60% it is 177 instead of 156, and with 50% it is 212 instead of 223. So workshops change nothing that is more
+  than luck here, which easily moves such a sum by 15.
+- Nothing has been changed because of that. With 50% beginners would win a little more than the 191 that are wanted, and
+  with 55% a little less.
 
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
