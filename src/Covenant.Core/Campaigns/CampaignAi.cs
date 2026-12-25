@@ -678,7 +678,7 @@ public static class CampaignAi
 
         Army? lead = LeadingArmyOf(campaign, army.Owner);
         if (rules.Opponent.Stay > 0 && army == lead && campaign.SiteAt(army.Position) is { } taken && HasToBeHeld(campaign, taken, army.Owner)
-            && threats.CouldFall(taken.Position, [.. taken.Defenders(), .. ThoseWhoHold(campaign, army)]))
+            && ((rules.Opponent.Stay > 1 && !KnowsTown()) || threats.CouldFall(taken.Position, [.. taken.Defenders(), .. ThoseWhoHold(campaign, army)])))
         {
             // The others would lose it at once, and whoever was beaten here would have a town again.
             int ours = campaign.StrengthOf(army.Squads);

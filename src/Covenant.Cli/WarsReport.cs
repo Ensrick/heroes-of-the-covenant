@@ -105,15 +105,19 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
     {
         Stopwatch watch = Stopwatch.StartNew();
         IReadOnlyList<FactionDef> factions = content.ReadyMadeFactions();
-        List<(string Name, Func<ulong, MapFile> World)> worlds =
+        DifficultyDef level = content.Rules.Difficulties.First(level => level.Id == "normal");
+        List<(string Name, Beginner.Habits? Habits, Func<ulong, Campaign> Begin)> worlds =
         [
-            .. MapFile.LoadAll(content, packs).Select(map => (map.Name, (Func<ulong, MapFile>)(game => game % 2 == 0 ? map : map with { Starts = [.. map.Starts.Reverse()] }))),
-            ("Random", game => MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players: 2), game % 2 == 0 ? factions : [.. factions.Reverse()]), game)),
+            .. MapFile.LoadAll(content, packs).Select(map => (map.Name, (Beginner.Habits?)null, (Func<ulong, Campaign>)(game =>
+                (game % 2 == 0 ? map : map with { Starts = [.. map.Starts.Reverse()] }).StartCampaign(content, game, humanStart: null)))),
+            ("Random", null, game => MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players: 2), game % 2 == 0 ? factions : [.. factions.Reverse()]), game)
+                .StartCampaign(content, game, humanStart: null)),
+            .. BeginnerReport.Kinds.Where(kind => only is not null && !kind.StaysHome).Select(kind => (kind.Name, (Beginner.Habits?)kind, (Func<ulong, Campaign>)(game => BeginnerReport.Begin(content, level, game)))),
         ];
-        foreach ((string name, Func<ulong, MapFile> world) in worlds.Where(world => only is null || world.Name.Contains(only, StringComparison.OrdinalIgnoreCase)))
+        foreach ((string name, Beginner.Habits? habits, Func<ulong, Campaign> begin) in worlds.Where(world => only is null || world.Name.Contains(only, StringComparison.OrdinalIgnoreCase)))
         {
             Game[] played = new Game[games];
-            Parallel.For(0, games, Threads, game => played[game] = Play(name, world(first + (ulong)game), first + (ulong)game));
+            Parallel.For(0, games, Threads, game => played[game] = Play(name, begin(first + (ulong)game), first + (ulong)game, habits));
             Sum(name, played);
             foreach (Game game in played.Where(game => folder is not null && (traced?.Contains(game.Seed) ?? game.Winner is null)))
             {
@@ -124,15 +128,25 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
-    private Game Play(string world, MapFile map, ulong seed)
+    private static Game Play(string world, Campaign campaign, ulong seed, Beginner.Habits? habits)
     {
-        Campaign campaign = map.StartCampaign(content, seed, humanStart: null);
         CampaignState state = campaign.State;
-        string[] names = [.. state.Players.Select(player => player.Faction.Name)];
+        string[] names = habits is null ? [.. state.Players.Select(player => player.Faction.Name)] : ["Human", "Rival"];
         List<Day>[] days = [.. state.Players.Select(_ => new List<Day>())];
         List<Fight> fights = [];
+        Beginner? beginner = habits is null ? null : new Beginner(campaign, player: 0, habits, Resolve);
         while (state.Winner is null && state.Turn <= LastTurn)
         {
+            if (beginner is not null && campaign.IsHumanTurn)
+            {
+                Day before = Look(campaign, 0, campaign.ViewOf(0));
+                beginner.PlayTurn();
+                before.Notes = string.Concat(beginner.Events.Select(happened => NoteOf(campaign, happened, 0)));
+                beginner.Events.Clear();
+                days[0].Add(before);
+                continue;
+            }
+
             int mover = state.ActivePlayer;
             int turn = state.Turn;
             List<(CampaignAi.Goal Goal, string Way)> goals = [];
@@ -184,7 +198,7 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
 
                 if (events.OfType<BattleResolved>().LastOrDefault() is { } battle && fights.Count > 0)
                 {
-                    fights[^1] = fights[^1] with { Outcome = battle.Outcome, Left = LeftOf(battle.Attacking!, battle.Left.Take(battle.Attacking!.Squads)), LeftThere = LeftOf(battle.Defending!, battle.Left.Skip(battle.Attacking!.Squads)) };
+                    fights[^1] = Ended(fights[^1], battle);
                 }
 
                 foreach (CampaignEvent happened in events)
@@ -205,7 +219,27 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
         }
 
         return new Game(world, seed, state.Winner, state.Turn, names, days, fights);
+
+        void Resolve()
+        {
+            if (state.Pending is { } pending && campaign.FindArmy(pending.AttackingArmy) is { } attacker)
+            {
+                fights.Add(Begin(campaign, attacker, pending.Target));
+            }
+
+            if (campaign.Execute(new FightAutomatically()).Events.OfType<BattleResolved>().LastOrDefault() is { } battle && fights.Count > 0)
+            {
+                fights[^1] = Ended(fights[^1], battle);
+            }
+        }
     }
+
+    private static Fight Ended(Fight fight, BattleResolved battle) => fight with
+    {
+        Outcome = battle.Outcome,
+        Left = LeftOf(battle.Attacking!, battle.Left.Take(battle.Attacking!.Squads)),
+        LeftThere = LeftOf(battle.Defending!, battle.Left.Skip(battle.Attacking!.Squads)),
+    };
 
     /// <summary>The share of its figures that is left of a side, in percent.</summary>
     private static int LeftOf(ArmyForce force, IEnumerable<SquadLeft> left) => left.Sum(squad => squad.Figures) * 100 / Math.Max(1, force.Figures);

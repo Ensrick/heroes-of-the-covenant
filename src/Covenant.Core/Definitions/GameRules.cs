@@ -270,7 +270,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="Regroup">Trial: after its patience the leading army goes home while it has fewer squads than this.</param>
 /// <param name="Room">Trial: an army that is full already hunts, but others still join it up to so many squads.</param>
 /// <param name="Chase">Trial: 1 when whoever hunts only runs after armies that it can reach today, and otherwise goes for what cannot run away.</param>
-/// <param name="Stay">Trial: 1 when the leading army itself stays in a town that it has just taken, as long as an enemy is near who could take it back.</param>
+/// <param name="Stay">Trial: 1 when the leading army itself stays in a town that it has just taken, as long as an enemy is near who could take it back. 2 when it also stays there while it knows no other town of a rival, who has to come back.</param>
 /// <param name="Gear">Trial: 1 when the leading army only gives a day to workshops that have something for half of all who could wear it, and not for a single newcomer.</param>
 /// <param name="Escort">Trial: fewer squads than this only follow the leading army from close by, and otherwise wait at home for others.</param>
 public sealed record OpponentRules(
