@@ -8,7 +8,10 @@ namespace Covenant.Game;
 /// <param name="Health">From 0 to 1. Whoever has none left has fallen.</param>
 /// <param name="Mana">From 0 to 1, or null for whoever has none.</param>
 /// <param name="CanLearn">Whether it is a champion whom the player can teach something now.</param>
-internal readonly record struct SquadState(Person Person, int Level, int Figures, float Health, float? Mana, bool IsLord, bool CanLearn = false);
+/// <param name="IsInjured">Whether all of it has gone down in a battle, and it lives if its side wins.</param>
+/// <param name="IsDead">Whether nobody of it comes back. Whoever is lost can also have left the field, so the card only says it of those of whom it is known.</param>
+internal readonly record struct SquadState(
+    Person Person, int Level, int Figures, float Health, float? Mana, bool IsLord, bool CanLearn = false, bool IsInjured = false, bool IsDead = false);
 
 /// <summary>
 /// A squad: what it looks like, how many figures it has left and how well they are. In an army it stays down while the squad
@@ -54,7 +57,7 @@ internal sealed partial class SquadCard : Button
             StyleBoxFlat box = new() { BgColor = new Color(fill), BorderColor = new Color(frame) };
             box.SetBorderWidthAll(1);
             box.SetCornerRadiusAll(3);
-            AddThemeStyleboxOverride(state, box);
+            this.SetBox(state, box);
         }
 
         GuiInput += input =>
@@ -133,7 +136,7 @@ internal sealed partial class SquadCard : Button
         {
             DrawRect(new Rect2(Vector2.One, Size - new Vector2(2, 2)), new Color(0.09f, 0.095f, 0.11f, 0.45f));
             Vector2 middle = clear.GetCenter() - new Vector2(0, bars / 2);
-            foreach ((Color color, float width) in ((Color, float)[])[(Colors.Black, 6 * scale), (new Color("d8523f"), 3 * scale)])
+            foreach ((Color color, float width) in _squad.IsInjured ? [] : ((Color, float)[])[(Colors.Black, 6 * scale), (new Color("d8523f"), 3 * scale)])
             {
                 DrawLine(middle - (new Vector2(10, 10) * scale), middle + (new Vector2(10, 10) * scale), color, width, antialiased: true);
                 DrawLine(middle - (new Vector2(10, -10) * scale), middle + (new Vector2(10, -10) * scale), color, width, antialiased: true);
@@ -154,6 +157,11 @@ internal sealed partial class SquadCard : Button
         if (_squad.CanLearn)
         {
             DrawPlus(this, PlusAt, 1.1f);
+        }
+
+        if (_squad.IsInjured || _squad.IsDead)
+        {
+            WriteFate(clear.End.Y - bars - ((_squad.Figures > 0 ? 18 : 4) * scale), scale);
         }
 
         if (_squad.Level > 1)
@@ -206,6 +214,26 @@ internal sealed partial class SquadCard : Button
     {
         DrawRect(box, Colors.Black);
         DrawRect(new Rect2(box.Position + new Vector2(0, 1), new Vector2(FilledOf(box.Size.X, part), box.Size.Y - 1)), color);
+    }
+
+    /// <summary>
+    /// Whether they are dead or only injured, as a word across the card. It uses the frame as well, and gets smaller letters where it
+    /// would not fit. Where other cards leave no room to read it, only the cross tells the dead from the injured.
+    /// </summary>
+    private void WriteFate(float line, float scale)
+    {
+        const int Least = 7;
+        string word = _squad.IsInjured ? FallenText.Injured : FallenText.Dead;
+        Font font = GetThemeDefaultFont();
+        Rect2 room = new Rect2(Vector2.Zero, Size).GrowIndividual(-1 - _covered.Left, 0, -1 - _covered.Right, 0);
+        int usual = Mathf.RoundToInt(FontSize * scale);
+        int size = Math.Min(usual, Mathf.FloorToInt(usual * room.Size.X / font.GetStringSize(word, fontSize: usual).X));
+        if (size >= Least)
+        {
+            Vector2 at = new(room.Position.X, line);
+            DrawStringOutline(font, at, word, HorizontalAlignment.Center, room.Size.X, size, 5, Colors.Black);
+            DrawString(font, at, word, HorizontalAlignment.Center, room.Size.X, size, ColorOf(_squad.IsInjured ? 0.5f : 0).Lightened(0.35f));
+        }
     }
 
     private void Write(string text, Vector2 at, HorizontalAlignment side, Color color, float scale)

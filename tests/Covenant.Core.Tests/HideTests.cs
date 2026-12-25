@@ -205,6 +205,32 @@ public class HideTests
         Assert.False(battle.Squads[Hidden].IsHidden);
     }
 
+    /// <summary>Whoever goes down is seen, whether they are dead or only injured. Nobody has to look for somebody who hides there.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(FixedMath.Whole)]
+    public void Whoever_goes_down_is_seen(int chance)
+    {
+        SquadSetup[] ours = [new SquadSetup(0, Rogue, 1, [Bolt.Damage], Abilities: [Hide]), new SquadSetup(1, Crowd, 1, [Crowd.Health])];
+        SquadSetup[] foes = [new SquadSetup(100, Mage, 1, [Mage.Health], Mage.Mana, [Bolt with { Radius = 5000 }])];
+        Battle battle = new(Rules with { Injuries = new InjuryRules { Champions = new(chance, 0, chance) } }, BattleTests.Open(), ours, foes, new Rng(1));
+        LeadByHandTests.Send(battle, (0, At(10, 13)), (1, At(12, 13)), (2, At(25, 13)));
+        LeadByHandTests.Give(battle, 0, SquadOrder.Hold);
+        LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
+        Assert.True(battle.Give(new AbilityCall(Battle.Attacker, Hidden, 0)));
+        LeadByHandTests.Give(battle, 2, SquadOrder.Cast(0, 1));
+        List<BattleEvent> events = [];
+        while (battle.Squads[Hidden].IsActive)
+        {
+            Assert.True(battle.Tick < 60 * Battle.TicksPerSecond);
+            events = [.. battle.Step()];
+        }
+
+        Assert.Equal([new SquadUncovered(Hidden), new SquadFell(Hidden, chance > 0)], events.Where(happened => happened is SquadUncovered or SquadFell));
+        Assert.Equal((false, true, chance > 0), (battle.Squads[Hidden].IsHidden, battle.Squads[Hidden].IsDown, battle.Squads[Hidden].IsInjured));
+        Assert.True(Battle.CanSee(Battle.Defender, battle.Squads[Hidden]));
+    }
+
     [Fact]
     public void Nobody_hides_from_somebody_right_there_or_with_a_fresh_wound()
     {

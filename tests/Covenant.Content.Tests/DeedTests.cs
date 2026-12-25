@@ -206,6 +206,7 @@ public sealed class DeedTests : IDisposable
         (int ours, int theirs) = (campaign.State.Players[0].Gold, campaign.State.Players[1].Gold);
         Assert.Equal(new DeedDone(0, thief.Id, Thief, deed, Village, 1, IsCaught: true, 0, 0), Do(campaign, deed, Village));
         Assert.Equal((isHurt ? 1 : full - (full / 2), 0), (thief.FigureHealth[0], thief.Movement));
+        Assert.Empty(campaign.State.Players[0].Fallen);
         Assert.Equal((ours, theirs, 0), (campaign.State.Players[0].Gold, campaign.State.Players[1].Gold, SiteOf(campaign, Village).Rests));
         Assert.True(campaign.IsOnWatch(SiteOf(campaign, Town)));
     }

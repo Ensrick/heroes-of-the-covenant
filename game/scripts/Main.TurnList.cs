@@ -43,7 +43,15 @@ public partial class Main
     {
         bool isOpen = _world.Visible && !_isWatching && !_session.IsOver && _session.View.IsHumanTurn;
         List<TurnRow> orders = isOpen ? [.. Orders()] : [];
-        _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. Deeds(), .. orders, .. UnderWay(), .. Healers(), .. Smiths(), .. Goals(), .. HealersToCome(), .. SmithsToCome()] : []);
+        TurnRow[] returns = isOpen ? [.. Returns()] : [];
+        TurnRow[] temples = isOpen ? [.. TemplesToCome()] : [];
+
+        // Whoever is dead can be the lord again. So without a lord that stands with the other ways to have one.
+        TurnRow[] heirs = isOpen && IsWithoutLord ? [.. returns, .. temples] : [];
+        int first = heirs.Length > 0 && FindALord() is not null ? 1 : 0;
+        _turnList.Show(isOpen
+            ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. Deeds(), .. orders.Take(first), .. heirs, .. orders.Skip(first), .. UnderWay(), .. Healers(), .. returns.Except(heirs), .. Smiths(), .. Goals(), .. temples.Except(heirs), .. SmithsToCome()]
+            : []);
 
         // Nothing is left to do but this.
         _endTurn.Text = _session.IsOver ? "Back to the end (Space)" : "End turn (Space)";

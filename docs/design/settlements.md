@@ -186,7 +186,7 @@ A little later the designer added:
 | | Larger circle | 3 | 125 | 6 | a large step: the creature of the faith |
 | | Great circle | 5 | 200 | 10 | the other of the two largest, for the strongest creature |
 | | Tamers | 3 | 75 | 2 | a small house beside the circle, for one level |
-| | Healers | 2 | 75 | 4 | as long as the tower. Whoever loses a hero and has neither can have them back after eight turns |
+| | Healers | 2 | 75 | 4 | as long as the tower |
 | | Master tamers | 4 | 150 | 8 | the last of its branch |
 | Treasury | Counting house | 1 | 75 | 3 | the first of the district. It pays back what it cost, so nobody should wait long |
 | | Vaults | 2 | 150 | 6 | a large step: half as much again from every worker |
@@ -200,7 +200,7 @@ A little later the designer added:
 | Smithing | Smithy | 1 | 75 | 3 | the first of the district, and the first smiths |
 | | Weaponsmiths | 2 | 100 | 6 | a large step: twice as much from every worker, and better smiths |
 | | Armourers | 4 | 150 | 8 | the last of the district, with the best smiths |
-| Temple | Town temple | 1 | 75 | 5 | the first of the district, and the example that the designer gave. The largest of all first buildings |
+| Temple | Town temple | 1 | 75 | 5 | the first of the district, and the example that the designer gave. The largest of all first buildings, and it [brings back the dead](#temples-bring-back-the-dead) |
 | | Shrines | 2 | 100 | 6 | a large step, like the bakers |
 | | Magic workshops | 4 | 150 | 8 | the last of the district |
 | Garrison | Guardhouse | 1 | 50 | 3 | the first of the district, and the cheapest building |
@@ -376,7 +376,7 @@ end. How sieges work, with walls to fight on.
   | | Great circle | 5 | 200 | larger circle | the strongest creature of the culture |
   | | Tamers | 3 | 75 | summoning circle | one level |
   | | Master tamers | 4 | 150 | tamers | one more level |
-  | | Healers | 2 | 75 | mages' tower | they heal armies and [bring heroes back](#healers), for 2 crystal per turn |
+  | | Healers | 2 | 75 | mages' tower | they [heal armies](#healers), for 2 crystal per turn |
 
 - Every guild begins with a main building, and everything else there waits for it: the guildhalls of the warriors and the
   thieves, and the tower of the mages. A guildhall costs 50 gold and takes 3 turns. It brings the hero of the guild and
@@ -440,37 +440,66 @@ to what level.
 
 **Provisional**. The numbers are in `healers` of `content/base/rules.json`, and in the building itself.
 
-- Healers are a building of the mages' guild that needs only the tower: 75 gold, 4 turns, and 2 crystal per turn. That is
-  cheap enough for whoever has just lost a hero and had none until then. They work at any place of a player that has the
-  building, for whoever owns it, whatever people live there.
+- Healers are a building of the mages' guild that needs only the tower: 75 gold, 4 turns, and 2 crystal per turn. They
+  work at any place of a player that has the building, for whoever owns it, whatever people live there.
 - **They heal an army** that stands at their place: 30% of its full health at once, on top of the rest that it gets there
   when the next turn begins. It costs a tenth of what the wounds are worth that they heal, so nobody pays for health
   that a squad already has. Every squad can be healed once in a turn.
 - Whoever is healed stays there for the rest of the turn, like a squad with the smiths, and still defends the place.
   Squads without a wound can march on. Whoever has marched all day comes too late and has to wait for the next turn.
   Smiths and healers can work for the same army in the same turn.
-- **They bring back a hero** who has [fallen](world.md#lords), with their level, skills and specialization, whenever it
-  was and wherever the hero fell. It costs as much as a new hero of the same kind and 100 gold for every level above the
-  first: 300 gold for a warrior, 500 at level 3, 700 at level 5 and 1,200 at level 10. No follower has to join for it,
-  and it takes no recruit of that turn.
-- Whoever comes back has one point of health and no mana, and stays for the rest of the turn. The healers can do nothing
-  more for them that day. Artifacts belong to whoever has taken them. What the hero wears is their own, so it comes back.
+- They do nothing for the dead. Only [temples](#temples-bring-back-the-dead) do.
 - Guards heal by themselves and not with the healers.
 - While their place is [damaged](world.md#deeds-of-rogues), healers can help nobody there.
 - A button beside the one of the smiths opens the window of the healers, on the map and in the town. One answer heals
-  the army for a price, and there is a card for everyone who has fallen, whoever fell last first. After a battle in
-  which a hero has fallen the window says which place can bring them back, or what to build for it. The list at the left
-  leads there as well, while they could heal an army that has lost a fifth of its health, or bring somebody back. If the
-  gold is missing, it says how much, unless the player has a goal of their own. Whoever has lost a hero and has no
-  healers reads there what to build, and in its explanation what all of it takes and what the healers will ask. A
-  right-click takes somebody out of the list whom the player does not want back. When the first healers stand, the news
-  name everybody who can come back.
+  the army for a price. The list at the left leads there as well, while they could heal an army that has lost a fifth of
+  its health.
 - The computer uses them too, see [The computer player](world.md#the-computer-player), and
   [Balance](balance.md#healers) has what they change.
 
 **Not built yet**: healers who can do more than the first ones.
 
-**Open**: if heroes come back weaker, or if somebody can fall too often to be brought back.
+## Temples bring back the dead
+
+**Decided**
+
+- Heroes who [fall in battle](battles.md#the-fallen) are dead, and stay so until a temple brings them back. The designer:
+
+  > They should be dead permanently, and able to be brought back at the temple (no need to lug around a corpse, any
+  > temple matching their religion should be able to bring them back)
+
+**Provisional**
+
+- The first temple of a town does it, and so every stage that is built on it. A Great Temple does as well. Which building
+  or place it is stands in `content`, so a pack can say it of its own.
+- The temple has to belong to the player. Its religion is the faith of the people who live there: in towns of the player's
+  own people, and at a Great Temple of theirs, it is that of the faction. In a captured town it is the faith of the
+  people there, so its temple brings back nobody of the player's own faith, but it does bring back heroes who share it.
+- **Nobody is lost for good because of their faith.** As long as a player has no place where a temple of the hero's own
+  faith stands or could be built, every temple of theirs takes the hero in. That goes for heroes who were hired or freed.
+- It costs as much as a new hero of the same kind and 100 gold for every level above the first: 300 gold for a warrior,
+  500 at level 3, 700 at level 5 and 1,200 at level 10. No follower has to join for it, and it takes no recruit of that
+  turn.
+- They keep their level, skills and specialization, whenever and wherever they fell. What they wear is their own, so it
+  comes back with them. So do their artifacts, if their side held the field. Otherwise the enemy has them.
+- Whoever comes back has one point of health and no mana, and stays for the rest of the turn. They join the army that
+  stands there, or are a new one. Healers can do nothing more for them that day.
+- While its place is [damaged](world.md#deeds-of-rogues), a temple brings nobody back. Another temple of the player does,
+  and nobody is told to build one for that.
+- A button with the others of a place opens the window of the temple while anybody is dead, on the map and in the town.
+  There is a card for each of them, whoever fell last first, with the price. Whoever needs a temple of another faith comes
+  last, and the card says of which. What the first temple of a town and a Great Temple are good for stands in their
+  explanations.
+- After a battle that cost a hero the window names the closest temple that can bring them back and the price, or else
+  what to build, where, for how much and how long it takes. The list at the left leads there, too. If the gold is missing,
+  it says how much, unless the player has a goal of their own. A right-click takes somebody out of the list whom the
+  player does not want back. For whoever has no lord that line comes right after the one about finding a new lord, because
+  the dead can lead again. When the first temple stands, the news name everybody who can come back.
+- The computer uses them too, see [The computer player](world.md#the-computer-player), and
+  [Balance](balance.md#the-fallen) has what all of that changes.
+
+**Open**: if heroes come back weaker, if somebody can fall too often to be brought back, and if a player can give the
+artifacts of a dead hero to another one.
 
 ## Captured towns
 

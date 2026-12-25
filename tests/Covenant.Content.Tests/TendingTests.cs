@@ -72,6 +72,33 @@ public sealed class TendingTests
         Assert.Equal(1 + grown + (8 * PerMana), army.Squads[2].FigureHealth[1]);
     }
 
+    /// <summary>
+    /// Whoever was only injured in a battle has a single point of health left, so the mages begin with them. That raises nobody: not the
+    /// others of their squad, and no champion who is dead.
+    /// </summary>
+    [Fact]
+    public void Whoever_was_injured_is_tended_first_and_nobody_is_raised()
+    {
+        (Campaign campaign, Army army) = Start(Healer, "base:warrior", Troops);
+        (Squad mage, Squad warrior, Squad injured) = (army.Squads[0], army.Squads[1], army.Squads[2]);
+        (int full, int light) = (warrior.FigureHealth[0], injured.FigureHealth[0]);
+        warrior.FigureHealth[0] = full / 2;
+        injured.FigureHealth.Clear();
+        injured.FigureHealth.Add(1);
+        Squad dead = Squad.Fresh(Content, campaign.State.TakeId(), "base:warrior", level: 1);
+        dead.FigureHealth.Clear();
+        campaign.State.Players[0].Fallen.Add(new FallenHero(1, dead));
+
+        // Enough for the injured, and four points more.
+        mage.Mana = ((light - 1 + PerMana - 1) / PerMana) + 4;
+        int left = campaign.TendingOf(mage) - (light - 1);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal([light], injured.FigureHealth);
+        Assert.Equal([(full / 2) + left], warrior.FigureHealth);
+        Assert.Empty(dead.FigureHealth);
+        Assert.Equal([dead], campaign.State.Players[0].Fallen.Select(fallen => fallen.Hero));
+    }
+
     /// <summary>Like all other healing. In the first turn everybody is rested anyway.</summary>
     [Fact]
     public void Nobody_is_tended_without_pay()

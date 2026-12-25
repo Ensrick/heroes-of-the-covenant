@@ -471,7 +471,7 @@ internal sealed partial class TownPicture : Control
     private static PanelContainer SignWith(string text)
     {
         PanelContainer sign = new() { MouseFilter = MouseFilterEnum.Ignore };
-        sign.AddThemeStyleboxOverride("panel", Board(4, 1));
+        sign.SetBox("panel", Board(4, 1));
         Label words = new() { Text = text, MouseFilter = MouseFilterEnum.Ignore };
         words.AddThemeFontSizeOverride("font_size", SmallText);
         sign.AddChild(words);
@@ -499,7 +499,7 @@ internal sealed partial class TownPicture : Control
         public PlotPlate()
         {
             MouseFilter = MouseFilterEnum.Ignore;
-            AddThemeStyleboxOverride("panel", Board(12, 5));
+            this.SetBox("panel", Board(12, 5));
             VBoxContainer lines = new() { MouseFilter = MouseFilterEnum.Ignore };
             lines.AddThemeConstantOverride("separation", 0);
             _name.HorizontalAlignment = HorizontalAlignment.Center;

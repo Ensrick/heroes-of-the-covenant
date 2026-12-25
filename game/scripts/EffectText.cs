@@ -37,6 +37,7 @@ internal static class EffectText
             (true, introduction),
             (who is not null, who is { Text.Length: > 0 } told ? $"{told.Title}: {told.Text}" : who?.Title ?? string.Empty),
             (true, $"Level {level}{now}{RaceText.LearningOf(content, unit)}"),
+            (now.Length > 0, FallenText.ChanceOf(rules, unit, level)),
             (skills.Length > 0, skills),
             (true, $"{(isOne ? "One figure with" : $"{unit.Figures} figures, each with")} {AtLevel(unit.Health)} health"
                 + (unit.Defence > 0 ? $", {RaceText.ArmourOf(unit)}{(unit.NaturalArmour > 0 ? "," : string.Empty)} and {unit.Defence} defence" : unit.Armour > 0 ? $" and {RaceText.ArmourOf(unit)}" : " and no armour")),
@@ -62,7 +63,7 @@ internal static class EffectText
             (unit.Stealthy, $"Hard to see: others do not notice them in an army, and an army of nobody else is only seen from {Away(CampaignView.SmallestVisibility)}"),
             (!unit.TakesFollower, "Come by magic: recruiting them takes no follower"),
         ];
-        return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
+        return string.Join('\n', lines.Where(line => line.IsPresent && line.Text.Length > 0).Select(line => line.Text));
 
         int AtLevel(int value) => Combat.AtLevel(rules, unit, value, level);
 
@@ -134,6 +135,7 @@ internal static class EffectText
             (place.Recruits > 0, "Raises new squads"),
             (place.Followers > 0, $"{place.Followers} followers live here"),
             (place.Fame > 0, $"Brings {place.Fame} fame"),
+            (place.BringsBack, FallenText.Returns),
             (place.Workplaces > 0, $"Each of its industries has work for {place.Workplaces} followers"),
             (place.Ceiling > 0, $"Can be built up to tier {place.Ceiling} of {BuildingDef.HighestTier}"),
             (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
@@ -169,6 +171,9 @@ internal static class EffectText
 
     /// <summary>All the gold of a player, like "1,250".</summary>
     public static string Gold(int amount) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{amount:#,0}");
+
+    /// <summary>How much of their health a squad has, in percent. Whoever is still alive never has 0.</summary>
+    public static long PercentOf(long health, long full) => health > 0 ? Math.Max(1, health * 100 / full) : 0;
 
     /// <summary>Squads of the same name together, like "Bandit (2), Outlaw Archer". Several units of a pack can share a name.</summary>
     public static string Squads(GameContent content, IEnumerable<string> units) => string.Join(", ", units.Select(unit => content.Units[unit].Name).GroupBy(name => name)

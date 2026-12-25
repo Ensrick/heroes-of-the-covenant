@@ -34,7 +34,7 @@ internal sealed partial class SetPicker : PanelContainer
         frame.SetBorderWidthAll(1);
         frame.SetCornerRadiusAll(4);
         frame.SetContentMarginAll(8);
-        AddThemeStyleboxOverride("panel", frame);
+        this.SetBox("panel", frame);
         _hint.AddThemeColorOverride("font_color", new Color("b4b9c4"));
         if (hasTitle)
         {
@@ -85,8 +85,8 @@ internal sealed partial class SetPicker : PanelContainer
         {
             // A single one is no choice, so nothing about it looks like a button.
             SquadCard card = new(isChoice: squads.Count > 1, isLarge: true) { TooltipText = squad.Hint, StaysLit = true, IsGrowing = true };
-            card.AddThemeStyleboxOverride("pressed", Chosen);
-            card.AddThemeStyleboxOverride("hover_pressed", Chosen);
+            card.SetBox("pressed", Chosen);
+            card.SetBox("hover_pressed", Chosen);
             card.SetPressedNoSignal(squad.Squad == taker);
             card.Pressed += () => Given?.Invoke(squad.Squad);
             card.Show(squad.State);

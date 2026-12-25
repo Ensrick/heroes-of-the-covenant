@@ -148,19 +148,20 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
     private void PrintSame(int battles, BattlePlan?[] plans)
     {
         int[] sizes = [3, 8, 12];
-        Console.WriteLine($"The same against captains with the same army, from {battles} battles for each number. In percent, and a battle without a winner counts half.");
-        Console.WriteLine($"{string.Empty,-38}" + string.Concat(sizes.Select(size => $" |{$"{size} squads",11}{"no spells",11}")));
+        Console.WriteLine($"The same against captains with the same army, from {battles} battles for each number. In percent, and a battle without a winner counts half. Behind it, how many of 100 champions of the side went down in battles that it won, and in the others.");
+        Console.WriteLine($"{string.Empty,-38}" + string.Concat(sizes.Select(size => $" |{$"{size} squads",16}{"no spells",16}")));
         foreach (BattlePlan? plan in plans)
         {
-            Console.WriteLine($"{plan?.Name ?? "drawn by lot",-38}" + string.Concat(sizes.Select(size => $" |{WithSame(size, battles, plan, hasSpells: true),10:F1}%{WithSame(size, battles, plan, hasSpells: false),10:F1}%")));
+            Console.WriteLine($"{plan?.Name ?? "drawn by lot",-38}" + string.Concat(sizes.Select(size => $" |{WithSame(size, battles, plan, hasSpells: true),16}{WithSame(size, battles, plan, hasSpells: false),16}")));
         }
 
         Console.WriteLine();
     }
 
-    private double WithSame(int size, int battles, BattlePlan? plan, bool hasSpells)
+    private string WithSame(int size, int battles, BattlePlan? plan, bool hasSpells)
     {
         int[] results = new int[battles];
+        int[] down = new int[battles];
         Parallel.For(0, battles, Threads, number =>
         {
             Rng rng = Rng.ForPurpose(9, "same", (size * 100_000) + (number / 2));
@@ -170,8 +171,11 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
             Battle battle = Begin(side, setups, setups, number / 2);
             Play(battle, side, new BattleAi(side, plan: plan), Former(1 - side));
             results[number] = battle.HasLost(1 - side) ? 2 : battle.HasLost(side) ? 0 : 1;
+            down[number] = battle.Squads.Count(squad => squad.Side == side && squad.Unit.Role == UnitRole.Champion && squad.IsDown);
         });
-        return results.Average() * 50;
+        return $"{results.Average() * 50:F1}%, {DownIf(isWon: true):F0} {DownIf(isWon: false):F0}";
+
+        double DownIf(bool isWon) => 100 * down.Where((_, number) => results[number] == 2 == isWon).DefaultIfEmpty().Average();
     }
 
     /// <summary>One squad of riders is led by hand, or like all others. Both sides have the same kind of captains.</summary>

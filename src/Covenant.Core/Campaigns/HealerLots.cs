@@ -4,7 +4,7 @@ using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>When a computer player builds healers, and what it has them do.</summary>
+/// <summary>When a computer player builds healers, and whom it has them heal. For the dead see <see cref="TempleLots"/>.</summary>
 internal static class HealerLots
 {
     /// <summary>
@@ -23,30 +23,8 @@ internal static class HealerLots
     }
 
     /// <summary>
-    /// The champion whose return makes the leading army the strongest for the gold, if that is not much more than squads of the same
-    /// strength would cost. They come back where the leading army is not kept from marching on.
-    /// </summary>
-    /// <param name="leading">The leading army of the player. Null for none.</param>
-    /// <returns>Null for nobody.</returns>
-    public static BringBackHero? ChooseReturn(CampaignView campaign, int player, Army? leading)
-    {
-        List<FallenHero> fallen = campaign.State.Players[player].Fallen;
-        if (fallen.Count == 0 || campaign.HealersOf(player).FirstOrDefault(site => !site.IsResting && (campaign.ArmyFor(site) is not { } host || host != leading || CampaignView.MovementLeft(host.Squads) == 0)) is not { } place)
-        {
-            return null;
-        }
-
-        return fallen.Select(entry => (entry.Hero, Price: campaign.PriceOfReturn(entry.Hero), Worth: campaign.WorthOfReturn(player, entry.Hero, leading)))
-            .Where(offer => offer.Price <= FixedMath.ApplyBasisPoints(offer.Worth, campaign.Content.Rules.Opponent.HeroPremium)
-                && CampaignAi.CanAfford(campaign, player, offer.Price, campaign.NetIncomeOnTheMarch(player, offer.Hero)))
-            .OrderByDescending(offer => (long)offer.Worth * FixedMath.Whole / offer.Price).ThenBy(offer => offer.Hero.Id)
-            .Select(offer => new BringBackHero(place.Id, offer.Hero.Id)).FirstOrDefault();
-    }
-
-    /// <summary>
-    /// The next building on the way to healers, if the player has none and somebody has fallen who had learned something. Whoever has lost
-    /// nobody only builds the healers themselves, where everything else stands that they need, and with gold to spare: enough for the
-    /// dearest recruit as well, and an army that has enough squads. Otherwise every player would begin with the same tower.
+    /// Healers, if the player has none, where everything else stands that they need, and with gold to spare: enough for the dearest
+    /// recruit as well, and an army that has enough squads. Otherwise every player would begin with the same tower.
     /// </summary>
     /// <param name="home">The town where the player builds what helps the whole realm.</param>
     /// <param name="needsSquads">Whether other squads come first for now.</param>
@@ -56,8 +34,7 @@ internal static class HealerLots
     {
         CampaignState state = campaign.State;
         GameContent content = campaign.Content;
-        bool isUrgent = state.Players[player].Fallen.Exists(entry => entry.Hero.Level >= content.Rules.Opponent.HealersAfter);
-        if ((needsSquads && !isUrgent) || state.Sites.Exists(site => site.Owner == player && (campaign.HealingAt(site) > 0 || site.UnderWay.Exists(work => work.Building is { } building && content.Buildings[building].Healing > 0))))
+        if (needsSquads || state.Sites.Exists(site => site.Owner == player && (campaign.HealingAt(site) > 0 || site.UnderWay.Exists(work => work.Building is { } building && content.Buildings[building].Healing > 0))))
         {
             return null;
         }
@@ -65,13 +42,12 @@ internal static class HealerLots
         BuildingDef? next = content.Buildings.Values.Where(building => building.Healing > 0 && builds?.Invoke(building) != false && campaign.PlaceOf(home).HasRoomFor(building))
             .Select(building => content.NeededFor(building, home.Buildings)).OrderBy(way => way.Sum(step => step.Price)).ThenBy(way => way[^1].Id, StringComparer.Ordinal)
             .FirstOrDefault()?[0];
-        if (next is null || (next.Healing == 0 && !isUrgent) || builds?.Invoke(next) == false || !campaign.OffersAt(home).Contains(next))
+        if (next is not { Healing: > 0 } || builds?.Invoke(next) == false || !campaign.OffersAt(home).Contains(next))
         {
             return null;
         }
 
-        int spared = isUrgent ? 0
-            : state.Sites.Where(site => site.Owner == player).SelectMany(site => campaign.TroopsReadyAt(site).Select(unit => campaign.PriceAt(site, unit))).DefaultIfEmpty().Max();
+        int spared = state.Sites.Where(site => site.Owner == player).SelectMany(site => campaign.TroopsReadyAt(site).Select(unit => campaign.PriceAt(site, unit))).DefaultIfEmpty().Max();
         int perTurn = Math.Min(campaign.NetIncomeOf(player), campaign.NetIncomeOnceBuilt(home, next));
         return CampaignAi.CanAfford(campaign, player, next.Price + spared, perTurn) ? new ConstructBuilding(home.Id, next.Id) : null;
     }

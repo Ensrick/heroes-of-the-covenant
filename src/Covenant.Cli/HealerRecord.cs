@@ -3,7 +3,7 @@ using Covenant.Core.Definitions;
 
 namespace Covenant.Cli;
 
-/// <summary>Whose champions fall in one campaign, who has healers, and what they do.</summary>
+/// <summary>Whose champions fall in one campaign and come back, who has healers, and what they do.</summary>
 internal sealed class HealerRecord(GameContent content, int players)
 {
     private readonly HashSet<(int Player, int Hero, int Turn)> _known = [];
@@ -17,7 +17,7 @@ internal sealed class HealerRecord(GameContent content, int players)
     /// <summary>The levels of all champions whom each player has lost in battle. Those who fell with the player themselves do not count.</summary>
     public List<int>[] Fallen { get; } = [.. Enumerable.Range(0, players).Select(_ => new List<int>())];
 
-    /// <summary>The levels of those whom healers have brought back.</summary>
+    /// <summary>The levels of those who have come back in a temple.</summary>
     public List<int>[] Returned { get; } = [.. Enumerable.Range(0, players).Select(_ => new List<int>())];
 
     public void Watch(CampaignState state, IEnumerable<CampaignEvent> events)

@@ -82,7 +82,7 @@ internal sealed partial class TurnList : PanelContainer
 
     public TurnList()
     {
-        AddThemeStyleboxOverride("panel", new PanelFrame());
+        this.SetBox("panel", new PanelFrame());
         _title = Widgets.Toggle(string.Empty, () =>
         {
             _isOpen = !_isOpen;
@@ -267,7 +267,7 @@ internal sealed partial class TurnList : PanelContainer
             {
                 StyleBoxFlat box = new() { BgColor = fill, ContentMarginLeft = RowHeight, ContentMarginRight = 4, ContentMarginBottom = HeightOf(row) - RowHeight };
                 box.SetCornerRadiusAll(3);
-                AddThemeStyleboxOverride(state, box);
+                this.SetBox(state, box);
             }
 
             AddThemeFontSizeOverride("font_size", 15);
