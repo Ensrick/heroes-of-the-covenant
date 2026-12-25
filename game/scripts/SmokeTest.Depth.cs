@@ -14,6 +14,8 @@ internal sealed partial class SmokeTest
     {
         const int Side = 40;
         Vector2I[] patches = [.. Enumerable.Range(-Side / 2, Side).SelectMany(x => Enumerable.Range(-Side / 2, Side).Select(y => new Vector2I(x, y)))];
+        Check(patches.Select(LandLayer.PlaceOf).Distinct().Count() == patches.Length, "no two patches of land are drawn at the same place in the order, or chance would decide between them");
+        Check(patches.OrderBy(LandLayer.PlaceOf).SequenceEqual(patches.OrderBy(patch => patch.X + patch.Y).ThenBy(patch => patch.X)), "nearer patches are drawn later, and those beside each other from left to right");
         if (pictures is null)
         {
             return;

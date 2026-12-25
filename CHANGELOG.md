@@ -360,6 +360,8 @@ and maps carry their own format versions.
   healing the same squads again helped less than what others cast.
 - While the game put together a list, a card or a window, the engine could lose a part that it had just been given. That
   left errors in the log, and in a test that forces it the game crashed. It keeps every part now.
+- On the map of the world, the same mountain, hill or tree always stands in front of the one beside it. Before, that could
+  change with every way on which the view came there.
 
 ### Added
 
