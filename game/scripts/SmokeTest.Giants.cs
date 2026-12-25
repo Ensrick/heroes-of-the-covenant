@@ -82,14 +82,14 @@ internal sealed partial class SmokeTest
         {
             WorstStagger = Stagger.Heavy,
             Melee = giant.Melee with { Blows = [new BlowDef("right-foot"), new BlowDef("bite", Sweeps: false)] },
-            Breath = new BreathDef("Hot steam", "base:fire", Damage: 800, Range: 4500, Width: 1500, WindUpMs: 600, LastsMs: 1200, PauseMs: 20_000, Enemies: 3),
+            Breath = new BreathDef("Hot steam", "base:fire", Damage: 800, Range: 4500, Width: 1500, WindUpMs: 600, LastsMs: 1200, PauseMs: 40_000, Enemies: 3),
         };
         string[] usual = EffectText.Describe(content, giant, level: 1, default).Split('\n');
         string[] more = [.. EffectText.Describe(content, steaming, level: 1, default).Split('\n').Except(usual)];
         string[] expected =
         [
             "Strike in turn: right foot, bite",
-            "Hot steam, at most every 20 s: 800 damage to everyone in front, friends too, up to 4.5 tiles away and 1.5 wide. Armour does not help. Resistance to Fire and a ward do, as against spells",
+            "Hot steam, at most every 40 s: 800 damage to everyone in front, friends too, up to 4.5 tiles away and 1.5 wide. Armour does not help. Resistance to Fire and a ward do, as against spells",
             "Nothing throws them back or down",
         ];
         Check(more.SequenceEqual(expected), $"a card tells about a breath and about blows in turn, not \"{string.Join('\n', more)}\"");

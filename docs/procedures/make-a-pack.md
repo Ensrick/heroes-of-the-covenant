@@ -108,7 +108,7 @@ Nobody in the open set has one. This toad is like a giant, only heavier and with
 
 ```json
 [{
-  "id": "marsh:steam-toad", "like": "base:giant", "name": "Steam Toad", "glyph": "St", "price": 345,
+  "id": "marsh:steam-toad", "like": "base:giant", "name": "Steam Toad", "glyph": "St", "price": 295,
   "mass": 1500, "worstStagger": "heavy",
   "melee": {
     "force": 1700, "sweep": { "arc": 100, "targets": 4 },
@@ -120,7 +120,7 @@ Nobody in the open set has one. This toad is like a giant, only heavier and with
   },
   "breath": {
     "name": "Hot steam", "element": "base:fire", "damage": 800, "range": 4500, "width": 1500,
-    "windUpMs": 600, "lastsMs": 1200, "pauseMs": 20000, "enemies": 3
+    "windUpMs": 600, "lastsMs": 1200, "pauseMs": 40000, "enemies": 3
   }
 }]
 ```

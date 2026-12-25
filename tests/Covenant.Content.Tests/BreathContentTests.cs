@@ -28,7 +28,7 @@ public sealed class BreathContentTests : IDisposable
     [Fact]
     public void A_pack_can_give_a_creature_a_breath()
     {
-        Assert.Equal(new BreathDef("Hot steam", "base:fire", 800, 4500, 1500, 600, 1200, 20_000, 3), Toad.Breath);
+        Assert.Equal(new BreathDef("Hot steam", "base:fire", 800, 4500, 1500, 600, 1200, 40_000, 3), Toad.Breath);
         Assert.Equal([new BlowDef("right-foot", 8500), new BlowDef("left-foot", 8500), new BlowDef("bite", 13_000, 500, Sweeps: false)], Toad.Melee.Blows);
         Assert.Equal((Stagger.Heavy, 1500), (Toad.WorstStagger, Toad.Mass));
         Assert.All(Content.Units.Values.Where(unit => unit.Id.StartsWith("base:", StringComparison.Ordinal)), unit => Assert.Equal((null, null), (unit.Breath, unit.Melee.Blows)));

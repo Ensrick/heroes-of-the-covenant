@@ -8,7 +8,8 @@ namespace Covenant.Cli;
 
 /// <summary>
 /// What a breath changes about a large creature. The Giant of the open set gets one, because nobody there has any, and every creature
-/// of a pack that has one loses it. Both of them do the same things then, and the limits at the end say whether the breath is fair.
+/// of a pack that has one loses it, and then costs as much less as the first estimate says. Both of them do the same things then, and
+/// the limits at the end say whether the breath is fair.
 /// </summary>
 /// <param name="changes">Other numbers to try, like "damage=700,pauseMs=25000", see <see cref="Numbers.With"/>, or "price=330" for the Giant with it.</param>
 internal sealed class BreathReport(GameContent content, IReadOnlyList<UnitDef> troops, IReadOnlyList<string> changes)
@@ -21,9 +22,9 @@ internal sealed class BreathReport(GameContent content, IReadOnlyList<UnitDef> t
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
     /// <summary>The example of docs/procedures/make-a-pack.md.</summary>
-    private static readonly BreathDef Example = new("Hot steam", "base:fire", Damage: 800, Range: 4500, Width: 1500, WindUpMs: 600, LastsMs: 1200, PauseMs: 20_000, Enemies: 3);
+    private static readonly BreathDef Example = new("Hot steam", "base:fire", Damage: 800, Range: 4500, Width: 1500, WindUpMs: 600, LastsMs: 1200, PauseMs: 40_000, Enemies: 3);
 
-    private const int PriceOfExample = 345;
+    private const int PriceOfExample = 340;
 
     /// <summary>What the breaths of one side did.</summary>
     /// <param name="Drawn">How often somebody drew breath.</param>
@@ -64,7 +65,8 @@ internal sealed class BreathReport(GameContent content, IReadOnlyList<UnitDef> t
         yield return (giant, giant with { Breath = breath, Price = price });
         foreach (UnitDef unit in content.Units.Values.Where(unit => unit.Breath is not null).OrderBy(unit => unit.Id, StringComparer.Ordinal))
         {
-            yield return (unit with { Breath = null }, unit);
+            UnitDef plain = unit with { Breath = null };
+            yield return (plain with { Price = (int)((long)unit.Price * PointValue.Of(content.Rules, plain) / PointValue.Of(content.Rules, unit)) }, unit);
         }
     }
 

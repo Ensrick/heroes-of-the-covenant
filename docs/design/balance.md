@@ -27,8 +27,8 @@ set. Blows alone give the usual damage per second of those that land. On top of 
   [bursts](battles.md#shots-of-an-element-and-shots-that-burst) counts for two others within one tile, with their share of
   the damage, and for more or fewer with a wider or a narrower burst. That is `burst` in the rules about prices. Nobody in
   the open set has one, so it is a guess until somebody measures it with `covenant prices` for a pack that does,
-- for a creature with a [breath](battles.md#the-breath-of-a-creature), everybody whom it meets. That is half an enemy on
-  every square tile of its strip, which is `burnt` in the rules about prices. The first breath comes at once and the
+- for a creature with a [breath](battles.md#the-breath-of-a-creature), everybody whom it meets. That is six enemies for
+  ten square tiles of its strip, which is `burnt` in the rules about prices. The first breath comes at once and the
   others after their pause, and while it breathes it strikes no blows.
 
 Of [blows in turn](battles.md#blows-in-turn) only those that sweep count as swings.
