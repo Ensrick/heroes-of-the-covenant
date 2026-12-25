@@ -23,6 +23,21 @@ internal readonly record struct Land(
     public static readonly Color Unknown = new("2b303a");
     private static readonly Color HazeColor = new("5a6272");
 
+    /// <summary>
+    /// How dark and how pale land is that somebody has seen, but does not see now. Where the open ground is darker than any land of the
+    /// open set, like black sand, there is more mist and less night on all of it. Otherwise it would look nearly the same as before, and
+    /// nobody would see where their sight ends.
+    /// </summary>
+    /// <param name="tint">How the land differs there, or null.</param>
+    public static (float Fog, float Haze) Remembered(LandTint? tint)
+    {
+        const float Dark = 87 / 255f;
+        const float Darkest = 72 / 255f;
+        Color ground = LandColors.Fit(LandPainter.Grass, tint, LandShape.Meadow);
+        float share = tint is null ? 0 : Math.Clamp((Dark - (0.299f * ground.R) - (0.587f * ground.G) - (0.114f * ground.B)) / (Dark - Darkest), 0, 1);
+        return (RememberedFog * (1 - share), RememberedHaze + (0.25f * share));
+    }
+
     /// <summary>What something of this colour looks like from afar, in the dark or in the haze.</summary>
     public static Color Dim(Color color, float fog, float haze) => haze > 0 ? color.Lerp(new Color(HazeColor, color.A), haze).Darkened(fog) : color.Darkened(fog);
 
@@ -50,7 +65,7 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
     private static readonly Color Sand = new("cdbd8c");
 
     /// <summary>Grows on the hills.</summary>
-    private static readonly Color Grass = new("6f9a4d");
+    internal static readonly Color Grass = new("6f9a4d");
     private static readonly (int X, int Y)[] Around = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)];
     private readonly Scenery _scenery = new(growth) { Outline = 0.9f };
 

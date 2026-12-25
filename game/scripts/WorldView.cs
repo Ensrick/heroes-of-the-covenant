@@ -193,9 +193,8 @@ public partial class WorldView : TileView
         PlayerView view = Session.View;
         TerrainDef terrain = view.Map.TerrainAt(tile);
         (Color color, LandTint? tint) = Session.Land.Of(terrain, tile);
-        return new Land(
-            color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y),
-            view.IsInSight(tile) ? 0 : Land.RememberedFog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, view.IsInSight(tile) ? 0 : Land.RememberedHaze, Tint: tint);
+        (float fog, float haze) = view.IsInSight(tile) ? (0, 0) : Land.Remembered(tint);
+        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), fog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, haze, Tint: tint);
     }
 
     internal override IEnumerable<Mark> Marks =>

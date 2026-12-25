@@ -1111,7 +1111,8 @@ Around the start of such a people everything has these colours for 24 tiles, and
 usual ones, which it has again after 48 tiles. Where two homes are close to each other, their land is mixed over twelve
 tiles, so nobody sees a line. The small map, the ground of towns and battlefields go with it, and so do single trees and
 the grass on hills. It is only a look: nothing of it changes what the land costs or what is there, and it stays when a
-home falls. Land that nobody has seen does not show it.
+home falls. Land that nobody has seen does not show it. Where the open ground is darker than 87, land that nobody sees
+at the moment lies in more mist than usual, so that one still sees where one's sight ends.
 
 You have to see everything on it as well as on the usual land, so `validate` refuses colours that break a rule. What you
 leave out counts with its usual colour. Brightness goes from 0 to 255 and is 30% red, 59% green and 11% blue:

@@ -29,6 +29,9 @@ internal sealed partial class SmokeTest
         if (peoples.Length > 1)
         {
             await LiveOnDifferentLand(content, any with { Name = "Order", Culture = peoples[1].Culture, Faith = peoples[1].Faith }, any with { Name = "Others", Color = "3a6fc0", Culture = peoples[0].Culture, Faith = peoples[0].Faith });
+
+            // Nothing of their land stays when the next game begins.
+            await LeaveTheUsualLandAsItIs();
         }
 
         static string TextOf(IReadOnlyDictionary<string, string> land) => string.Join(' ', land.OrderBy(own => own.Key, StringComparer.Ordinal).Select(own => $"{own.Key} {own.Value}"));
@@ -61,6 +64,11 @@ internal sealed partial class SmokeTest
     /// <summary>All lands of a pack with the usual one before them, as many as there is room for on a picture.</summary>
     private async Task ShowTheirLands(GameContent content, FactionDef[] peoples)
     {
+        const string BlackSand = "5e4a3e";
+        TerrainDef open = content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal).First(terrain => terrain.Shape == LandShape.Meadow);
+        Check(peoples.Select(content.LandAround).Append(LandTint.Of(content.Terrains.Values, new Dictionary<string, string> { [open.Id] = BlackSand })).Append(null).All(EndsClearly),
+            "one sees on every open ground where one's sight ends, on dark sand, too");
+
         Dictionary<LandShape, TerrainDef> lands = content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal).GroupBy(terrain => terrain.Shape)
             .ToDictionary(same => same.Key, same => same.FirstOrDefault(terrain => terrain.IsPassable) ?? same.First());
         lands[LandShape.Plain] = content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal).First(terrain => !terrain.IsPassable);
@@ -77,6 +85,15 @@ internal sealed partial class SmokeTest
             main.AddChild(above);
             await Photograph($"land-of-the-pack-{number + 1}");
             above.QueueFree();
+        }
+
+        // By at least a twelfth of a full red, green or blue. The woods of the open set have a little more than that.
+        bool EndsClearly(LandTint? tint)
+        {
+            Color seen = LandColors.Fit(new Color(open.Color), tint, LandShape.Meadow);
+            (float fog, float haze) = Land.Remembered(tint);
+            Color later = Land.Dim(seen, fog, haze);
+            return new Vector3(seen.R, seen.G, seen.B).DistanceTo(new Vector3(later.R, later.G, later.B)) >= 1 / 12f;
         }
     }
 
