@@ -107,6 +107,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// <summary>Everything from the first screen on. The other parts begin in a game, and none needs what happened in the one before it.</summary>
     private async Task PlayTheFirstTurns()
     {
+        await BreakPart1();
+        if (main.IsInsideTree())
+        {
+            return;
+        }
+
         await ChooseNothingYet();
         ReadEveryName();
         await MakeAMap();
@@ -135,6 +141,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
     private async Task PlayBattles()
     {
+        await BreakPart2();
+        if (main.IsInsideTree())
+        {
+            return;
+        }
+
         await FightWithPictures();
         await LookAtAllCreatures();
         await TeaseAnArmy();
@@ -168,6 +180,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
     private async Task PlayWithPeopleAndHeroes()
     {
+        await BreakPart3();
+        if (main.IsInsideTree())
+        {
+            return;
+        }
+
         await SendFollowersByHand();
         await ReadWhatIsMissing(string.Empty);
         await LeadThePeopleOfATown(string.Empty);
@@ -200,6 +218,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
     private async Task PlayToTheEnd()
     {
+        await BreakPart4();
+        if (main.IsInsideTree())
+        {
+            return;
+        }
+
         await BeAttackedAndLose();
         await LoseAPlace(isCapital: false);
         await TakeAnOpenPlace();

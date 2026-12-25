@@ -1030,6 +1030,8 @@ public partial class BattleView : Node2D
         _brush.Bar(new Rect2(at, new Vector2(SquadCard.FilledOf(wide, health), 4)), new Color(health > 0.5f ? Colors.LimeGreen : health > 0.25f ? Colors.Orange : Colors.Red, Fading));
     }
 
+    internal static readonly List<double> WordsTook = [];
+
     /// <summary>Text and signs that are as large at every distance.</summary>
     private void DrawMarks()
     {
@@ -1058,7 +1060,9 @@ public partial class BattleView : Node2D
             DrawShield(place, StrengthOf(squad));
         }
 
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
         DrawWords(shown);
+        WordsTook.Add(System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds);
         if (IsTooFar && OnCard is null)
         {
             DrawBeside(_mouse, "Has to walk closer first");
