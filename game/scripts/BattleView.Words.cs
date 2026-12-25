@@ -15,11 +15,11 @@ public partial class BattleView
     /// <summary>What a word is about. The first of them get their places first.</summary>
     private enum WordRank
     {
+        /// <summary>The squad under the mouse, whose name the player waits for. It stands right there, however much else there is to say.</summary>
+        Pointed,
+
         /// <summary>Somebody is dead or injured. That is always written.</summary>
         Fate,
-
-        /// <summary>The squad under the mouse, whose name the player waits for.</summary>
-        Pointed,
         Selected,
         Champion,
 
@@ -44,17 +44,18 @@ public partial class BattleView
 
     /// <summary>
     /// Writes all words above squads, and the damage of critical hits. What was just done stands there longer than that damage, so every
-    /// number goes that it would cover on its way up. All other words move with their squads, so a number goes when they get to it.
+    /// number makes room that it would cover on its way up. All other words move with their squads, so a number makes room when they get to it.
     /// </summary>
     private void DrawWords(BattleSquad[] shown)
     {
         List<(Words Words, Vector2 Away)> written = [];
         List<Rect2> told = [];
-        foreach (Words words in AllWords(shown).OrderBy(words => words.Rank).ThenBy(words => words.Squad.Index))
+
+        // Whoever has been down for longer keeps their place when somebody else goes down.
+        foreach (Words words in AllWords(shown).OrderBy(words => words.Rank).ThenBy(words => words.Rank == WordRank.Fate ? _down.FindIndex(down => down.Squad == words.Squad) : words.Squad.Index))
         {
-            // The player asks for whatever is under the mouse, and nobody else has the same fate.
-            bool isNeeded = words.Rank is WordRank.Fate or WordRank.Pointed;
-            if (_captions.Take(words.Plate, words.Squad.Index, words.Text, Stage(), Hidden, isNeeded ? null : words.Squad.Side, isNeeded) is { } away)
+            bool isNeeded = words.Rank is WordRank.Pointed or WordRank.Fate;
+            if (_captions.Take(words.Plate, words.Squad.Index, words.Text, Stage(), Hidden, words.Rank == WordRank.Pointed ? null : words.Squad.Side, isNeeded) is { } away)
             {
                 written.Add((words, away));
                 if (words.IsTold)
@@ -67,7 +68,9 @@ public partial class BattleView
         }
 
         WordsOfDeeds = told;
-        _effects.Forget(spike => told.Exists(room => room.Intersects(RoomOf(spike))) || _captions.Rooms.Any(room => room.Intersects(LettersOf(spike))));
+        _effects.MoveAside(spike => IsCovered(spike)
+            ? FreePlaceFor(spike.At, spike.Damage, [.. _captions.Rooms, .. _effects.Spikes.Where(other => other != spike).Select(RoomOf)])
+            : spike.Aside);
         Numbers = Battle.IsOver ? [] : [.. _effects.Spikes.Select(LettersOf)];
         if (!Battle.IsOver)
         {
@@ -81,6 +84,8 @@ public partial class BattleView
         {
             words.Draw(away);
         }
+
+        bool IsCovered(BattleEffects.Spike spike) => told.Exists(room => room.Intersects(RoomOf(spike))) || _captions.Rooms.Any(room => room.Intersects(LettersOf(spike)));
     }
 
     private IEnumerable<Words> AllWords(BattleSquad[] shown)
@@ -119,8 +124,8 @@ public partial class BattleView
     }
 
     private WordRank RankOfWords(BattleSquad squad, bool isTold) =>
-        _down.Exists(down => down.Squad == squad) ? WordRank.Fate
-        : squad == Pointed && _dragStart is null ? WordRank.Pointed
+        squad == Pointed && _dragStart is null ? WordRank.Pointed
+        : _down.Exists(down => down.Squad == squad) ? WordRank.Fate
         : _selected.Contains(squad.Index) ? WordRank.Selected
         : squad.Unit.Role == UnitRole.Champion ? WordRank.Champion
         : isTold ? WordRank.JustDone

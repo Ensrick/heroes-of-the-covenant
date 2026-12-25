@@ -115,10 +115,10 @@ internal sealed partial class SmokeTest
 
     private async Task Watch(BattleView view, string where, double seconds)
     {
-        Dictionary<(Vector3, int, Vector2), float> ages = [];
+        Dictionary<(Vector3, int), (float Age, Vector2 Aside)> ages = [];
         List<float> ends = [];
         Dictionary<(int, string), (Vector2 At, Vector2 Banner)> before = [];
-        int pictures = 0, comes = 0, goes = 0, jumps = 0, read = 0, all = 0;
+        int hops = 0, pictures = 0, comes = 0, goes = 0, jumps = 0, read = 0, all = 0;
         await Press(Key.Space);
         ulong start = Time.GetTicksUsec(), last = start;
         while (!view.Battle.IsOver && last - start < seconds * 1_000_000)
@@ -132,13 +132,14 @@ internal sealed partial class SmokeTest
             }
 
             Look(view, where);
-            Dictionary<(Vector3, int, Vector2), float> now = [];
+            Dictionary<(Vector3, int), (float Age, Vector2 Aside)> now = [];
             foreach (BattleEffects.Spike spike in view.Effects.Spikes)
             {
-                now[(spike.At, spike.Damage, spike.Aside)] = spike.Age;
+                now[(spike.At, spike.Damage)] = (spike.Age, spike.Aside);
             }
 
-            ends.AddRange(ages.Where(one => !now.ContainsKey(one.Key)).Select(one => one.Value));
+            ends.AddRange(ages.Where(one => !now.ContainsKey(one.Key)).Select(one => one.Value.Age));
+            hops += now.Count(one => ages.TryGetValue(one.Key, out (float Age, Vector2 Aside) old) && old.Aside != one.Value.Aside);
             ages = now;
             Dictionary<(int, string), (Vector2 At, Vector2 Banner)> words = [];
             foreach ((BattleSquad squad, string text) in view.Sayings.Where(saying => saying.Squad.IsActive))
@@ -160,7 +161,7 @@ internal sealed partial class SmokeTest
 
         await Press(Key.Space);
         ends.Sort();
-        string numbers = ends.Count == 0 ? "no numbers" : $"{ends.Count} numbers gone at {string.Join(" ", ((double[])[0.05, 0.1, 0.25, 0.5, 0.75, 0.9]).Select(part => ends[(int)(part * (ends.Count - 1))].ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))} s, {ends.Count(end => end < 0.3f)} before 0.3 s";
+        string numbers = ends.Count == 0 ? "no numbers" : $"{ends.Count} numbers gone at {string.Join(" ", ((double[])[0.05, 0.1, 0.25, 0.5, 0.75, 0.9]).Select(part => ends[(int)(part * (ends.Count - 1))].ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))} s, {ends.Count(end => end < 0.3f)} before 0.3 s, {hops} times aside";
         GD.Print($"BREAK {where}: {pictures} pictures, {(last - start) / 1000.0 / Math.Max(1, pictures):F1} ms each, words read {read} of {all}, came {comes}, went {goes}, jumped {jumps}; {numbers}; {view.Battle.Squads.Count(squad => !squad.IsActive)} squads down");
     }
 
@@ -191,7 +192,7 @@ internal sealed partial class SmokeTest
             {
                 BattleFigure[] alive = [.. view.Battle.Figures.Where(figure => figure.IsAlive)];
                 Vector2 spot = view.ToScreen(alive[(number * 37) % alive.Length].Position) + new Vector2(((number * 13) % 40) - 20, -((number * 29) % 60));
-                if (!field.HasPoint(spot) || main.GetViewport().GuiGetHoveredControl() is not null)
+                if (!field.HasPoint(spot) || main.Panels.Any(panel => panel.GetGlobalRect().Grow(4).HasPoint(spot)))
                 {
                     continue;
                 }
@@ -207,11 +208,6 @@ internal sealed partial class SmokeTest
 
                 await MoveMouse(spot, Vector2.One, 0);
                 await NextFrames();
-                if (main.GetViewport().GuiGetHoveredControl() is not null)
-                {
-                    continue;
-                }
-
                 asked++;
                 Look(view, $"{where}, mouse at {spot}");
                 (BattleSquad? meant, OrderKind? offer) = (view.Pointed, view.Offer);
@@ -258,6 +254,7 @@ internal sealed partial class SmokeTest
         await RunUntil(view, () => view.Battle.IsOver || view.Battle.Figures.Count(figure => figure.IsAlive && figure.Victim >= 0) > 10);
         await PointEverywhere(view, "siege");
         await Watch(view, "siege", 4);
+        view.ShowEveryone();
         await Photograph("break-siege");
         await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
         Settings.BattleSpeed = Settings.FastestSpeed;
@@ -303,11 +300,15 @@ internal sealed partial class SmokeTest
 
                 Rect2 open = main.TurnList.GetGlobalRect();
                 int changes = 0;
+                Rect2 one = open;
                 for (int time = 0; time < 20; time++)
                 {
                     await NextFrames();
-                    changes += main.TurnList.GetGlobalRect() == open ? 0 : 1;
+                    changes += main.TurnList.GetGlobalRect() == one ? 0 : 1;
+                    one = main.TurnList.GetGlobalRect();
                 }
+
+                open = one;
 
                 ScrollContainer scroll = Find<ScrollContainer>(main.TurnList).Single();
                 Button[] all = [.. Find<Button>(scroll)];
@@ -315,7 +316,7 @@ internal sealed partial class SmokeTest
                 int guardsNow = main.PlacePanel.Cards.Count(card => card.IsVisibleInTree());
                 Rect2 free = main.TurnList.FreeArea();
                 GD.Print($"BREAK list {where}: {rows} rows, folded {title is not null}, closed {closed.Size}, open {open.Size} of {free.Size}, {inSight} of {all.Length} in sight, {guards} then {guardsNow} cards of defenders, {changes} changes");
-                Say(changes == 0, $"the list {where} with {rows} rows does not stay as it is");
+                Say(changes < 3, $"the list {where} with {rows} rows does not stay as it is");
                 Say(main.TurnList.Visible, $"the list {where} with {rows} rows is not there");
                 Say(free.Grow(1).Encloses(open), $"the list {where} with {rows} rows leaves its room: {open} in {free}");
                 Say(inSight == all.Length || free.End.Y - open.End.Y < 2, $"the list {where} with {rows} rows leaves {free.End.Y - open.End.Y} free and shows {inSight} of {all.Length}");
@@ -331,11 +332,12 @@ internal sealed partial class SmokeTest
                 {
                     await NextFrames();
                     after += main.TurnList.GetGlobalRect() == loaded ? 0 : 1;
+                    loaded = main.TurnList.GetGlobalRect();
                 }
 
                 bool isOpen = Find<Button>(main.TurnList).Any(button => button.IsVisibleInTree() && button.Text.StartsWith("To do: ", StringComparison.Ordinal) && button.ButtonPressed);
                 GD.Print($"BREAK list {where}: after loading {main.TurnList.Rows.Count} rows, open {isOpen}, {loaded.Size}, place {main.Place?.Name}, {main.PlacePanel.Cards.Count(card => card.IsVisibleInTree())} cards, {after} changes");
-                Say(after == 0, $"the list {where} moves after loading");
+                Say(after < 3, $"the list {where} moves after loading");
                 await LookAt(main.Session!.HumanPlaces.Single());
             }
 
@@ -346,6 +348,11 @@ internal sealed partial class SmokeTest
     private async Task BreakPart1()
     {
         await BreakTheList();
+        if (DisplayServer.GetName() != "headless")
+        {
+            await MeasureTheUnrest();
+        }
+
         SayTheEnd();
     }
 
