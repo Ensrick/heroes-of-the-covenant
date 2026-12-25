@@ -1479,10 +1479,10 @@ public partial class BattleView : Node2D
     /// <summary>For the test: whether the pictures of everybody who can die are in memory.</summary>
     internal bool HasBodies => _sprites is { HasBodies: true };
 
-    /// <summary>For the test: everybody who has fallen for good.</summary>
     /// <summary>For the test: how a figure is shown.</summary>
     internal BattleActor SeenAs(BattleFigure figure) => _actors[figure.Id];
 
+    /// <summary>For the test: everybody who has fallen for good.</summary>
     internal IEnumerable<BattleActor> Dead => _actors.Where(actor => actor.IsDead);
 
     /// <summary>For the test: what shows somebody in the last picture, or null if they are too far away from it.</summary>
