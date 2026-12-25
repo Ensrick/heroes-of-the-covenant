@@ -54,6 +54,12 @@ internal static class KitLots
     private static CampaignCommand? ChooseGear(CampaignView campaign, int player, Army leading, Site site)
     {
         bool staysAnyway = CampaignView.MovementLeft(leading.Squads) == 0;
+        if (campaign.Content.Rules.Opponent.Gear > 0 && !staysAnyway
+            && 2 * leading.Squads.Count(squad => OfferFor(campaign, squad, site).Refusal is null) < leading.Squads.Count(squad => campaign.Content.Units[squad.Unit].Arms is not null))
+        {
+            return null;
+        }
+
         return campaign.MadeAt(site) != GearKinds.None && NextOf(campaign, player, leading.Squads.Select(squad => OfferFor(campaign, squad, site)), staysAnyway) is { } next
                 ? new ForgeKit(site.Id, next.Squad.Id, Kinds: KindsFor(campaign, next.Squad, site))
             : campaign.BlessingAt(site) > 0 && NextOf(campaign, player, campaign.TempleOffersAt(site), staysAnyway) is { } blessed ? new ConsecrateKit(site.Id, blessed.Squad.Id)
