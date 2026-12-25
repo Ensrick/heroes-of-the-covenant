@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
+using Covenant.Content;
 using Covenant.Core.Balance;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
