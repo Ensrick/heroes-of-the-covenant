@@ -165,6 +165,7 @@ internal static class RaceText
     {
         List<string> whole = [];
         List<string> parts = [];
+        List<string> most = [];
         foreach (IGrouping<RaceDef, Troop> own in some.GroupBy(troop => troop.Race))
         {
             Troop[] people = [.. all.Where(troop => troop.Race == own.Key)];
@@ -185,7 +186,7 @@ internal static class RaceText
                 }
                 else if (others.Length > 0)
                 {
-                    parts.Add($"all {name} troops except {TypesOf(others, people)}");
+                    most.Add($"all {name} troops except {TypesOf(others, people)}");
                 }
                 else
                 {
@@ -194,7 +195,8 @@ internal static class RaceText
             }
         }
 
-        return EffectText.Listed([.. whole.Count > 0 ? [$"{EffectText.Listed([.. whole])} troops"] : Array.Empty<string>(), .. parts]);
+        // Whoever stands behind the word "except" would seem to belong to those who are left out, so these come last.
+        return EffectText.Listed([.. whole.Count > 0 ? [$"{EffectText.Listed([.. whole])} troops"] : Array.Empty<string>(), .. parts, .. most]);
     }
 
     /// <summary>Some of the nine types in few words, like "light infantry and archers", or "riders" if it is all of them who ride.</summary>

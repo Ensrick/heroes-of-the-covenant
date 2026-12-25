@@ -18,6 +18,11 @@ internal sealed partial class SmokeTest
         const string Both = "Low Stilter: light infantry and archers. Tall Stilter (2 in a squad): heavy infantry. All others are plain Stilter troops.";
         CheckForms(Both);
         CheckWhom(row: 0, "Primary race", Both);
+        if (size.Length > 0)
+        {
+            await ReadWhomAPickBrings("Stilter", Both, "three-");
+        }
+
         CheckWordsForForms(GameSession.LoadContent(), Summary().Faction!);
         string[] infantry = [.. Summary().Explained.Select(figure => figure.TooltipText.Split(':')[0]).Where(name => name.EndsWith("Light Infantry", StringComparison.Ordinal))];
         Check(infantry.Length > 0 && infantry.All(name => name == "Low Stilter Light Infantry"), $"the first army has the form too, not \"{string.Join(", ", infantry)}\"");

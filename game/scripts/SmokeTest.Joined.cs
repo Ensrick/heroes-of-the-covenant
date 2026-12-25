@@ -95,7 +95,7 @@ internal sealed partial class SmokeTest
         CheckWhom(row: 0, "Primary race", Reed);
         if (size.Length > 0)
         {
-            await ReadWhomAPickBrings(entry: 1, Reed);
+            await ReadWhomAPickBrings("Shoreling", Reed);
         }
 
         string about = Summary().GetChildren().OfType<Label>().First().Text;
@@ -166,6 +166,12 @@ internal sealed partial class SmokeTest
             mixed, both, $"Old Shore and Stilter troops march 20% farther on the map. {Slowest}", "Old Shore troops have 12 armour by nature and Stilter heavy infantry 5, on top of what they wear.");
         CheckNature(faction with { Races = ["base:human", "base:human", "base:human"] }, both);
 
+        // Whoever else is named stands in front of the word "except", or they would seem to be left out as well.
+        both = WithForms(
+            WithForms(content, faction.LeadingRace, old with { Adjective = null, Types = [.. all.Except(riders)], NaturalArmour = null }), Stilts,
+            new RaceTypeDef(Types: all, March: 10000), new RaceTypeDef("base:heavy-infantry", Form: "old", Follows: [new AllegianceDef()], March: 12000));
+        CheckNature(mixed, both, $"Stilter heavy infantry and all Shore troops except riders march 20% farther on the map. {Slowest}");
+
         void CheckLines(string who, RaceTypeDef own)
         {
             GameContent other = WithForms(content, faction.LeadingRace, own);
@@ -196,8 +202,9 @@ internal sealed partial class SmokeTest
         Check(lines[0].StartsWith(list, StringComparison.Ordinal) && lines.Skip(1).SequenceEqual(line is null ? [] : [line]), $"the list of races explains \"{line}\", and not \"{string.Join(" / ", lines)}\"");
     }
 
-    /// <summary>The same on the smallest screen with the largest text.</summary>
-    private async Task ReadWhomAPickBrings(int entry, string line)
+    /// <summary>The same on the smallest screen with the largest text, also for the entry of the open list.</summary>
+    /// <param name="kind">Tells the pictures apart, if there are others of the same.</param>
+    private async Task ReadWhomAPickBrings(string race, string line, string kind = "")
     {
         Window window = main.GetTree().Root;
         Vector2I usual = window.Size;
@@ -205,14 +212,14 @@ internal sealed partial class SmokeTest
         await WithTheLargestText(async () =>
         {
             await RestMouseOn(ListsOf(row: 0).ElementAt(2));
-            await Photograph("largest-whom-a-pick-brings");
+            await Photograph($"largest-{kind}whom-a-pick-brings");
             Rect2 screen = main.GetViewport().GetVisibleRect();
             Check(screen.Encloses(OpenExplanation()), $"all of the explanation is on the screen {screen}, not at {OpenExplanation()}");
             await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
-            await OpenList(ListsOf(row: 0).ElementAt(2), "largest-races-that-are-left", async open =>
+            await OpenList(ListsOf(row: 0).ElementAt(2), $"largest-{kind}races-that-are-left", async open =>
             {
-                await RestMouseOnEntry(open, entry, line);
-                await SavePicture("largest-whom-each-pick-brings");
+                await RestMouseOnEntry(open, Enumerable.Range(0, open.ItemCount).Single(entry => open.GetItemText(entry) == race), line);
+                await SavePicture($"largest-{kind}whom-each-pick-brings");
             });
         });
         window.Size = usual;

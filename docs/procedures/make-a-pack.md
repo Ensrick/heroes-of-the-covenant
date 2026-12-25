@@ -690,8 +690,8 @@ describes the usual version, which every race has of each type:
 - What a form leaves out is that of the usual version of its type. Without any number it is the same squad under another
   name, at the same strength. A new `size` or `girth` counts, but it has no weapons of its own.
 - Give each form an `adjective`. Without one its troops have the same name as the usual ones, and the text about a
-  faction does not speak of them. It stands in front of a colon and of the word "troops", as in "Low Stilter: light
-  infantry and archers. All others are plain Stilter troops.", so it needs no plural.
+  faction does not say who has the form. It stands in front of a colon and of the word "troops", as in "Low Stilter:
+  light infantry and archers. All others are plain Stilter troops.", so it needs no plural.
 - `types` instead of `type` names several types at once, also in an entry without a `form`.
 - An entry can have its own `resistance`, `gift` and `learning`, as they [stand beside the `traits` of a
   race](#what-cultures-and-races-change). Each of the three takes the place of what the form would have without it: the
