@@ -271,6 +271,28 @@ public class AbilityTests
         Assert.Single(beside.Auras);
     }
 
+    /// <summary>What he adds comes on top of what better weapons and arrows add, and both count once: 45% and 20% are 65% more, not 74%.</summary>
+    [Fact]
+    public void Whoever_fights_beside_him_has_better_weapons_as_well()
+    {
+        List<SquadSetup> ours = Setups([(Champion, Lead), (Shooters, null)]);
+        ours[1] = ours[1] with { Changes = [new SquadChange(Blows: 4500), new SquadChange(Shots: 3000)] };
+        Battle battle = new(Rules, BattleTests.Open(), ours, BattleTests.Setups([Crowd]), new Rng(1));
+        LeadByHandTests.Send(battle, (0, At(14, 13)), (1, At(14, 11)), (2, At(17, 13)));
+        LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
+        LeadByHandTests.Give(battle, 0, SquadOrder.AttackSquad(2));
+        LeadByHandTests.Give(battle, 2, SquadOrder.Hold);
+        BattleSquad beside = battle.Squads[1];
+        Assert.Equal((87, 195), (beside.MeleeAttack, beside.RangedAttack));
+        while (beside.Auras.Count == 0)
+        {
+            Assert.True(battle.Tick < 60 * Battle.TicksPerSecond);
+            battle.Step();
+        }
+
+        Assert.Equal((99, 225), (beside.MeleeAttack, beside.RangedAttack));
+    }
+
     [Fact]
     public void It_ends_soon_after_the_fight_and_at_once_when_the_champion_falls()
     {
