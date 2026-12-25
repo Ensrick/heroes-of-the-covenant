@@ -26,6 +26,7 @@ internal static class ContentChecks
             .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
             .Concat(BranchChecks.Run(content))
             .Concat(KitChecks.Run(content))
+            .Concat(MountChecks.Run(content))
             .Concat(StyleChecks.Run(content))
             .Concat(ThemeChecks.Run(content))
             .Concat(content.Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).SelectMany(faction => CheckFaction(faction, content)));
@@ -61,7 +62,7 @@ internal static class ContentChecks
             .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
             .Concat(content.Skills.Values.OrderBy(skill => skill.Id, StringComparer.Ordinal).SelectMany(CheckSkill))
             .Concat(AbilityChecks.Run(content))
-            .Concat(content.Sprites.Keys.Select(key => key.Unit).Where(unit => !content.Units.ContainsKey(unit)).Distinct().Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
+            .Concat(content.Sprites.Values.Where(sprites => !sprites.FigureOnly).Select(sprites => sprites.Unit).Where(unit => !content.Units.ContainsKey(unit)).Distinct().Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
             .Concat(content.Sprites.Keys.Select(key => key.Culture).OfType<string>().Where(culture => !content.Cultures.ContainsKey(culture)).Distinct().Order(StringComparer.Ordinal)
                 .Select(culture => $"sprites.json: unknown culture '{culture}'."))
             .Concat(content.Rules.Travellers.Bands > 0 && !content.Units.Values.Any(unit => unit.Mercenary)
@@ -232,6 +233,7 @@ internal static class ContentChecks
         .. InRange("rules", "championGrowth", rules.ChampionGrowth, 0, FixedMath.Whole),
         .. InRange("rules", "healingPerTurn", rules.HealingPerTurn, 0, FixedMath.Whole),
         .. InRange("rules", "refund", rules.Refund, 0, FixedMath.Whole),
+        .. InRange("rules", "mountsLive", rules.MountsLive, 0, FixedMath.Whole),
         .. InRange("rules", "mostAvoidance", rules.MostAvoidance, 0, FixedMath.Whole - 1),
         .. InRange("rules", "heroTraining", rules.HeroTraining, 0, 10),
         .. InRange("rules", "startingGold", rules.StartingGold, 0, 1_000_000),
@@ -664,6 +666,7 @@ internal static class ContentChecks
         .. IsColor(unit.Id, look.Hair),
         .. look.Cloth is { } cloth ? IsColor(unit.Id, cloth) : [],
         .. look.Mount == BodyShape.Person ? (string[])[$"{unit.Id}: look.mount must be an animal."] : [],
+        .. look is { MountFalls: true, Mount: null } ? (string[])[$"{unit.Id}: look.mountFalls is about a mount, and there is none."] : [],
         .. look.Weapon.IsShot() || look.Weapon.IsThrown() ? (string[])[$"{unit.Id}: look.weapon is for hand to hand. What shoots or is thrown belongs to look.shot."] : [],
         .. look.Shot == WeaponShape.None || look.Shot.IsShot() || look.Shot.IsThrown() ? (string[])[] : [$"{unit.Id}: look.shot must be a bow, a crossbow, a javelin or a throwing axe."],
         .. look.Great && look.Shield != ShieldShape.None ? (string[])[$"{unit.Id}: look.great needs both hands, so there is none left for a look.shield."] : [],

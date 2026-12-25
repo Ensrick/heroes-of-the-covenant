@@ -22,14 +22,14 @@
 - The player always stands at the bottom of the field, close to the enemy, and the field is as large as the armies need,
   see [Battlefields](#battlefields).
 - The dead stay where they fell. No body disappears from a battlefield for as long as the field can be seen.
-
-**Decided, not built yet**
-
-- What squads carry decides little of their strength, see [Equipment](equipment.md).
 - When a rider is killed by somebody of about normal size, the mount lives in about half of the cases. It wanders off
   without aim, towards the edge of the field, and is gone there. When the rider was knocked down or thrown, or was
   killed by a massive creature, the mount dies with them. This is only for the eye: a mount without a rider fights
   nobody, cannot be chosen or hit, is in nobody's way and changes no number.
+
+**Decided, not built yet**
+
+- What squads carry decides little of their strength, see [Equipment](equipment.md).
 
 **Provisional**
 
@@ -58,6 +58,12 @@
   rings of creatures and bandits that belong to nobody are broken. Rest the mouse on somebody to read who it is.
 - The dead are a fifth darker than the living and have no ring, so one can tell them apart and still see who they were.
   They lie flat, so whoever stands or walks there covers them for that long.
+- A mount can outlive its rider whether a blow, a shot or a spell has killed them, as long as it did not come from a
+  large creature. A rider counts as thrown if they lay on the ground or were in the air, or if the force of that hit
+  would have thrown them. `mountsLive` in the rules is the chance. A pack can say with `mountFalls` that a mount never
+  goes on alone. It walks to the closest edge at an easy pace, in wide bends that no other mount takes, around rocks and
+  through everybody, with a shadow and no ring. It wears the colours of its side for as long as it can be seen. Where a
+  pack has pictures of a rider and none of the mount alone, the two fall together.
 - Every squad has a small banner above it in the colour of its side. Each culture cuts the cloth in its own way, and
   whoever belongs to nobody has a torn one. A crown stands on that of a lord, and a star on that of every other champion.
   The banner of a selected squad has a white edge, and a click on a banner means its squad. Below it is one bar if the

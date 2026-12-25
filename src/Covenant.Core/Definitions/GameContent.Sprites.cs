@@ -71,4 +71,20 @@ public sealed partial record GameContent
 
         static int Part(long now, long before) => (int)(now * FixedMath.Whole / before);
     }
+
+    /// <summary>
+    /// The pictures of a mount that goes on without its rider, and those of the body that falls from it. Those of the owner's culture
+    /// come first. Both are as wide and as high as the two were together.
+    /// </summary>
+    /// <param name="rider">What shows both of them until then.</param>
+    /// <param name="owner">Whom they serve, or null for nobody.</param>
+    /// <returns>Null if a pack has none for them.</returns>
+    public (UnitPictures Mount, UnitPictures Body)? RiderlessOf(UnitPictures rider, FactionDef? owner)
+    {
+        return rider.Sprites.Riderless is { } parted && Find(parted.Mount) is { } mount && Find(parted.Rider) is { } body
+            ? (rider with { Sprites = mount }, rider with { Sprites = body })
+            : null;
+
+        SpriteDef? Find(string id) => Sprites.GetValueOrDefault(new SpriteKey(id, owner?.Culture)) ?? Sprites.GetValueOrDefault(new SpriteKey(id));
+    }
 }
