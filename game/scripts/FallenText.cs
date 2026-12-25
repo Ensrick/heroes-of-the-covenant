@@ -11,6 +11,9 @@ internal static class FallenText
     /// <summary>The short line about a building that does it.</summary>
     public const string Returns = "Brings back fallen champions";
 
+    /// <summary>The same about a place that does it without any building, whoever owns it.</summary>
+    public const string OfPlace = "Its owner can bring back fallen champions here, as at a temple in a town.";
+
     /// <summary>A word for the card of a squad that lies on the field and lives if its side wins, or that has come away from there.</summary>
     public const string Injured = "Injured";
 
@@ -130,7 +133,8 @@ internal static class FallenText
         }
 
         IReadOnlyList<BuildingDef> steps = session.Content.NeededFor(way.Building, way.Site.Buildings);
-        return $"A temple can bring them back {price}, but you have none of their faith. Build {EffectText.Listed([.. steps.Select(step => step.Name)])} at {way.Site.Name}: {ConstructionText.CostOf(steps.Sum(step => step.Price), steps.Sum(step => step.Turns))}.";
+        string temples = session.HumanPlaces.Any(view.HasTemple) ? $"A temple of {FaithOf(view, session.HumanPlayer, hero)}" : "A temple";
+        return $"{temples} can bring them back {price}, but you have none. Build {EffectText.Listed([.. steps.Select(step => step.Name)])} at {way.Site.Name}: {ConstructionText.CostOf(steps.Sum(step => step.Price), steps.Sum(step => step.Turns))}.";
     }
 
     /// <summary>The place of the player that can bring somebody back now and is closest to their lord, or to their first army or place without one. Null for none.</summary>

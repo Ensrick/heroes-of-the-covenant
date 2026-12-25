@@ -12,8 +12,9 @@ internal sealed partial class SmokeTest
 {
     /// <summary>
     /// A lord and two squads go ahead of a strong army. All three go down, and the field, the cards and the line at the top say what has
-    /// become of each: two are dead, and one lives if the player wins. The player wins, and reads in the window after it that their
-    /// lord is dead all the same, what brings them back and what it costs. A temple does it, in two clicks.
+    /// become of each: two are dead, and one lives if the player wins. The other lord goes down as well, and would only live if the
+    /// others won. The player wins, and reads in the window after it that their own lord is dead all the same, what brings them back
+    /// and what it costs. A temple does it, in two clicks.
     /// </summary>
     /// <param name="pictures">What the names of the pictures begin with.</param>
     private async Task LoseAHeroInAVictory(string pictures)
@@ -27,6 +28,7 @@ internal sealed partial class SmokeTest
         Player player = state.Players[session.HumanPlayer];
         Site capital = session.HumanPlaces.Single();
         (Army army, Army rival) = (session.HumanArmies.Single(), RivalOf(session));
+        Player loser = state.Players[rival.Owner];
         GridPoint field = (await OpenTilesNear(session.Truth, capital.Position)).First();
         Arrange(session, () => (army.Position, player.Gold) = (field, 300));
         Meet(session, strong: rival, weak: army);
@@ -38,7 +40,10 @@ internal sealed partial class SmokeTest
             army.Squads.AddRange([lord, Fallible("base:light-infantry", level: 2, isInjured: true), Fallible("base:archer", level: 1, isInjured: false)]);
             army.Squads.AddRange(Enumerable.Range(0, 5).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:heavy-cavalry", Level)));
             player.Lord = lord.Id;
-            rival.Squads.RemoveRange(1, rival.Squads.Count - 1);
+            Squad other = Fallible("base:captain", level: 1, isInjured: true);
+            loser.Lord = other.Id;
+            rival.Squads.Clear();
+            rival.Squads.Add(other);
             rival.Squads.AddRange(Enumerable.Range(0, 3).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:ogre", level: 1)));
         });
         await Press(Key.Tab);
@@ -78,13 +83,25 @@ internal sealed partial class SmokeTest
         Check(cards.Any(text => text.Contains(": injured, lives if you win", StringComparison.Ordinal)) && cards.Any(text => text.Contains(", your lord: dead", StringComparison.Ordinal)) && cards.Any(text => text.Contains(": lost", StringComparison.Ordinal)),
             $"the cards say what has become of everybody: \"{string.Join(" | ", cards.Select(text => string.Join(' ', text.Split('\n').Take(4))))}\"");
         await Photograph(pictures + "fallen-battle");
+
+        // Of the others one learns just as much.
+        BattleSquad theirs = battle.Squads.Single(squad => squad.SquadId == loser.Lord);
+        foreach (BattleSquad squad in ours.Where(squad => squad.IsActive))
+        {
+            battle.Give(new BattleCommand(view.Side, squad.Index, SquadOrder.AttackSquad(theirs.Index)));
+        }
+
+        await RunUntil(view, () => battle.IsOver || theirs.IsDown);
+        Check(!battle.IsOver && view.Notice == "Their lord is injured, and lives if they win." && view.Effects.Tellings.Any(telling => telling.Squad == theirs && telling.Text == "Injured: lives if they win"),
+            $"the field says of the lord of the others what would save them: \"{view.Notice}\"");
+        await Photograph(pictures + "fallen-theirs");
         await Choose("Automatic");
         await RunUntil(view, () => battle.IsOver);
         Check(!battle.HasLost(view.Side) && battle.Outcome != BattleOutcome.Stalemate, "the others win");
         await WaitUntil(() => main.CurrentBattle is null && main.Dialog.Visible);
 
         // The window after a victory begins with the dead.
-        string help = $"A temple can bring them back for 700 gold, but you have none of their faith. Build Town temple at {capital.Name}: 75 gold, 5 turns.";
+        string help = $"A temple can bring them back for 700 gold, but you have none. Build Town temple at {capital.Name}: 75 gold, 5 turns.";
         Check(WordsInDialog().First() == "Victory, but your lord is dead" && SaidInDialog($"Your lord is dead: the Captain, level {Level}. {help}")
             && SaidInDialog("Went down and was only injured: Light Infantry. What is left of them is hardly alive.") && WordsInDialog().Any(words => words.Contains("You have no lord now, and without one your army needs more goods. ", StringComparison.Ordinal)),
             $"the window says who is dead, who was only injured and what helps, not \"{string.Join(" | ", WordsInDialog())}\"");
@@ -92,6 +109,7 @@ internal sealed partial class SmokeTest
         await Choose("Continue");
         Check(player.Fallen is [{ Hero: { Level: >= Level } fallen }] && fallen.Id == hero.SquadId && player.Lord is null && army.Squads.Exists(squad => squad.Id == injured.SquadId && squad.FigureHealth is [1]) && !army.Squads.Exists(squad => squad.Id == dead.SquadId),
             "the game remembers the lord, the injured are back with the army, and the dead are not");
+        Check(loser.Lord is null && loser.Fallen.Exists(lost => lost.Hero.Id == theirs.SquadId), "whoever was only injured and has lost is dead");
         await LookAt(capital);
         Check(main.TurnList.Rows.SingleOrDefault(row => row.Text == ToBring) is { Kind: TurnRowKind.Goal, Detail: "Build: Town temple" } first
             && first.Hint.Contains($"The Captain, level {Level}, comes back for 700 gold.\nWhat it takes: 75 gold, at least 5 turns\nTown temple: 75 gold, 5 turns", StringComparison.Ordinal),

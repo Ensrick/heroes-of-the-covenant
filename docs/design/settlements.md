@@ -476,7 +476,8 @@ to what level.
   stands there, or are a new one. Healers can do nothing more for them that day.
 - A button with the others of a place opens the window of the temple while anybody is dead, on the map and in the town.
   There is a card for each of them, whoever fell last first, with the price. Whoever needs a temple of another faith comes
-  last, and the card says of which.
+  last, and the card says of which. What the first temple of a town and a Great Temple are good for stands in their
+  explanations.
 - After a battle that cost a hero the window names the closest temple that can bring them back and the price, or else
   what to build, where, for how much and how long it takes. The list at the left leads there, too. If the gold is missing,
   it says how much, unless the player has a goal of their own. A right-click takes somebody out of the list whom the

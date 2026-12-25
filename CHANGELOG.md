@@ -321,14 +321,16 @@ and maps carry their own format versions.
   with the heroes who are dead and says what brings them back.
 - Temples bring back champions who are dead, and healers only heal. The first temple of a town and the Great Temple do it
   for everybody who shares the faith of its people, for the same price as before. Nobody has to carry them there. Their
-  artifacts are not lost and come back with them, if your side held the field.
+  artifacts are not lost and come back with them, if your side held the field. The explanation of a Great Temple says it.
 - A champion who is hurt badly goes back behind the others of their side when captains lead them, as long as those win
   alone as well. Whoever leads by hand decides that alone.
 
 ### Added
 
-- The game remembers every hero whom you lose, with their level and skills, so that healers can bring them back. That
-  works for games that you play now, too, for everybody who falls from this build on.
+- The game remembers every hero whom you lose, with their level and skills, so that a temple can bring them back for the
+  price of a new one and 100 gold for each level above the first. A lord comes back as a hero, whom you can promote if you
+  have no lord. Whoever comes back stays there until your next turn, and the list at the left says what is still missing
+  for it. That works for games that you play now, too, for everybody who falls from this build on.
 - Hamlets: fields with a mill, pastures, fishing huts, vineyards and mines around every start, under weak guards. Their
   flour, grapes and ore go to the closest settlement of whoever holds them, where a town counts for three times as much as
   a village. There they become food, drink, gold, armaments and crystal once the building for it stands. The panel of a
@@ -624,11 +626,8 @@ and maps carry their own format versions.
   know of it. A right-click on the line or another click on the card puts it away.
 - The news of a finished building say who can join now and what can be built from now on.
 - Healers, a building of the mages' guild that needs only the tower: 75 gold, 4 turns and 2 crystal per turn. Once a turn
-  they give an army at their place 30% of its health at once, for a tenth of what the wounds are worth. They also bring
-  back every hero whom you have lost, with their level and skills, for the price of a new one and 100 gold for each level
-  above the first. A lord comes back as a hero, whom you can promote if you have no lord. Whoever is healed or comes back
-  stays there until your next turn. After a battle the window says where to go with those who fell, the list at the left
-  says what is still missing to bring them back, and rivals use healers too.
+  they give an army at their place 30% of its health at once, for a tenth of what the wounds are worth. Whoever is
+  healed stays there until your next turn, and rivals use healers too.
 - For packs: a race can carry the elements of its faith in it, as `gift`. Its blows, throws and shots do a small share of
   extra damage of each of them, like consecrated weapons, and the strength on the map counts it. A race can also learn
   more slowly than others, as `learning`: its squads keep a smaller share of their experience, and what they miss goes
@@ -661,3 +660,4 @@ and maps carry their own format versions.
   who lives how often. A pack with healers and without such a building is refused, and `healersAfter` is called
   `templeAfter` now.
 - The report `fallen` counts who is dead and who only injured after battles, and which levels everybody reaches.
+- A saved game also opens when a champion who has fallen in it is of a race that has joined another one since then.

@@ -2054,6 +2054,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             temple.Guards.Clear();
         });
         await LookAt(temple);
+        Check(main.PlacePanel.Explanation.Split('\n').Contains(FallenText.OfPlace), $"a Great Temple says that it brings back the dead, not \"{main.PlacePanel.Explanation}\"");
         await Choose("Recruit");
         Check(ButtonNamed(session.Truth.RecruitsAt(temple)[0].Name) is ChoiceButton { State: ChoiceState.Locked } && !ButtonsNamed(leaders).Any() && !ButtonsNamed(others).Any(), "only creatures come to a temple, and they have no race to choose");
         await Choose("Back");
