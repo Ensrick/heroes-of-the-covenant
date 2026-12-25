@@ -14,7 +14,7 @@ internal sealed partial class SmokeTest
     /// <summary>
     /// Ogres whom a pack has pictures for throw pots of hot water into a crowd before they fight hand to hand. The pot leaves their
     /// hand and bursts like a spell. One of them has better armour, and the pictures for that show no throw. After that others throw
-    /// smaller ones, and the game draws them and what they throw.
+    /// smaller ones on dark ground, and the game draws them and what they throw.
     /// </summary>
     private async Task ThrowPots()
     {
@@ -25,6 +25,7 @@ internal sealed partial class SmokeTest
         GameSession.ContentFolder = folder;
         double before = Settings.BattleSpeed;
         await ThrowInPictures();
+        DarkenTheLand(folder);
         await ThrowWithoutPictures();
         Settings.BattleSpeed = before;
         GameSession.ContentFolder = own;
@@ -104,6 +105,8 @@ internal sealed partial class SmokeTest
     private async Task ThrowWithoutPictures()
     {
         BattleView view = await LetThemThrow("small-pots-world", Pots, number: 1);
+        Color ground = view.LandAround(0, 0).Color;
+        Check(ground.Luminance < new Color(BlackSand).Luminance + 0.05f, $"they fight on dark ground, not on {ground.ToHtml(includeAlpha: false)}");
         await Choose("Automatic");
         BattleEffects.Shot[] thrown = [];
         await RunUntil(view, () => view.Battle.IsOver || thrown.Length >= 5 || (thrown = [.. view.Effects.Shots]).Length >= 5);
@@ -115,6 +118,17 @@ internal sealed partial class SmokeTest
         await Photograph("small-pots-burst");
         Check(!view.Battle.IsOver && view.Effects.ShotsInTheGround == 0, $"a pot that has burst does not stick in the ground, but {view.Effects.ShotsInTheGround} do");
         await LetThemFinish(view);
+    }
+
+    /// <summary>From now on the home of the next game lies on black sand, as a pack can have it. What flies and bursts has to be seen there, too.</summary>
+    /// <param name="folder">Has a copy of the open set.</param>
+    private static void DarkenTheLand(string folder)
+    {
+        const string Culture = "\"id\": \"base:medieval-european\",";
+        string file = Path.Combine(folder, "base", "cultures.json");
+        string cultures = File.ReadAllText(file);
+        Check(cultures.Contains(Culture, StringComparison.Ordinal), "the copy of the open set has the culture whose land gets darker");
+        File.WriteAllText(file, cultures.Replace(Culture, $"{Culture} \"land\": {{ \"base:grass\": \"{BlackSand}\" }},", StringComparison.Ordinal));
     }
 
     /// <summary>Somebody who throws, and their lord, against three squads on foot. The battle has not begun yet.</summary>
