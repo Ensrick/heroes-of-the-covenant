@@ -49,11 +49,13 @@ internal sealed partial class SmokeTest
             $"without an army the merchant sells no sets, and says why: \"{string.Join(" | ", sets.Select(set => set.Text))}\"");
         await Press(Key.Escape);
 
-        // Whoever comes to a merchant sees at once what there is for whom, and that there is a workshop as well.
+        // Whoever comes to a merchant sees at once what there is for whom, and that there is a workshop as well. Infantry who have shields
+        // would have to change for great swords, so those are for the riders. They never fight with spears either, so the window names what
+        // they would really get.
         await SendTo(capital.Position);
         await WaitUntil(() => main.Dialog.Visible);
         sets = Sets();
-        Check(Array.TrueForAll(sets, set => !set.Disabled) && EndsWith(sets[0], "For your Heavy Cavalry, or great swords for infantry") && EndsWith(sets[1], "Consecrated +2, for your Heavy Cavalry, or spears and shields for infantry")
+        Check(Array.TrueForAll(sets, set => !set.Disabled) && EndsWith(sets[0], "For your Heavy Cavalry, or great swords for infantry") && EndsWith(sets[1], "Consecrated +2, swords and shields, for your Heavy Infantry")
             && WordsInDialog().Any(words => words.Contains("better weapons and better trade.", StringComparison.Ordinal) && words.Contains(" The Weaponsmith can equip your army, up to +1.", StringComparison.Ordinal)),
             $"the window says who would take a set, and that riders keep their lances, not \"{string.Join(" | ", sets.Select(set => set.Text).Concat(WordsInDialog()))}\"");
         await ScrollTo(sets[0]);
@@ -67,14 +69,13 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "ware-bought");
         Check(main.World.Plates.All(plate => main.World.FreeArea().Encloses(plate)), "the line at the top has grown, and the plate over the town has made room for it");
 
-        // The next one is for somebody else, who does not have to change how they fight, and it is too dear by now. They never fight
-        // with spears, so the window names what they would really get.
+        // The other one is still for the infantry, who do not have to change how they fight, and it is too dear by now.
         player.Gold = 49;
         session.RenewView();
         await LookAt(capital);
         await Choose("Travellers");
         Button left = Sets().Single();
-        Check(left.Disabled && EndsWith(left, "Consecrated +2, swords and shields, for your Heavy Infantry"), $"the other set is for the next squad, not \"{left.Text}\"");
+        Check(left.Disabled && EndsWith(left, "Consecrated +2, swords and shields, for your Heavy Infantry"), $"the other set is for the same squad as before, not \"{left.Text}\"");
         await Photograph(pictures + "ware-too-dear");
         await Press(Key.Escape);
 

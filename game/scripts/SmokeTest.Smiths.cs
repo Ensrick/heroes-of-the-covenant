@@ -29,8 +29,8 @@ internal sealed partial class SmokeTest
         const string ToBuild = "Better weapons and armour";
         const string Hall = "Warriors' guildhall II";
 
-        // Without a workshop there is no button for it, and the list knows what to build. Most of the army fights hand to hand, so
-        // better weapons help it the most, and they need a larger hall first.
+        // Without a workshop there is no button for it, and the list knows what to build. A third of the army are
+        // archers, so better armour helps it the most, and that needs a larger hall first.
         Arrange(session, () => (player.Gold, army.Position) = (5000, StepsFrom(session.Truth, capital.Position).First()));
         await LookAt(capital);
         Check(!ButtonsNamed("Equip").Any() && !SmithRows().Any() && main.TurnList.Rows[^1].Text == ToBuild && main.TurnList.Rows[^1].Detail == $"Build: {Hall}",
@@ -44,10 +44,10 @@ internal sealed partial class SmokeTest
         Check(main.TurnList.Rows.Single(row => row.Text == ToBuild).Detail == $"{Hall}: 6 turns left", $"the list knows that it is under way, not only \"{main.TurnList.Rows[^1].Detail}\"");
         LetItStand(session, capital);
         await LookAt(capital);
-        Check(main.TurnList.Rows.Single(row => row.Text == ToBuild).Detail == "Build: Weaponsmith", $"after the hall comes the workshop, not \"{main.TurnList.Rows[^1].Detail}\"");
+        Check(main.TurnList.Rows.Single(row => row.Text == ToBuild).Detail == "Build: Armourer", $"after the hall comes the workshop, not \"{main.TurnList.Rows[^1].Detail}\"");
         main.TurnList.Rows.Single(row => row.Text == ToBuild).Pressed!();
         await NextFrames();
-        await Choose("Weaponsmith");
+        await Choose("Armourer");
         await Press(Key.Escape);
         LetItStand(session, capital);
         await Choose("Enter town");
@@ -59,7 +59,7 @@ internal sealed partial class SmokeTest
         // An army comes home and hears of it on the plate over the town. By now there is a workshop for everything.
         Arrange(session, () =>
         {
-            capital.Buildings.AddRange(["base:armourer", "base:thieves-hall-2", "base:bowyer", "base:fletcher"]);
+            capital.Buildings.AddRange(["base:weaponsmith", "base:thieves-hall-2", "base:bowyer", "base:fletcher"]);
             army.Squads.RemoveRange(1, army.Squads.Count - 1);
             army.Squads.AddRange(ManySquads.Select((unit, number) => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1 + (number % 3))));
         });
