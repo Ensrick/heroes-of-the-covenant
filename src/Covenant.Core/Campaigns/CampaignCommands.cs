@@ -165,11 +165,20 @@ public sealed record ConsecrateKit(string Site, int Squad) : CampaignCommand;
 public sealed record HealArmy(string Site) : CampaignCommand;
 
 /// <summary>
-/// Pays the healers at a place of one's own to bring back a champion who has fallen, with all that they have learned, but hardly
-/// alive. They join the army there, or form a new one, and stay for the rest of the turn. See <see cref="CampaignView.PriceOfReturn"/>.
+/// Pays the temple at a place of one's own to bring back a champion who has fallen, with all that they have learned, but hardly
+/// alive. They join the army there, or form a new one, and stay for the rest of the turn. See <see cref="CampaignView.BringsBack"/> for
+/// who can come back where, and <see cref="CampaignView.PriceOfReturn"/>.
 /// </summary>
 /// <param name="Hero">Id of the squad, one of <see cref="Player.Fallen"/>.</param>
 public sealed record BringBackHero(string Site, int Hero) : CampaignCommand;
+
+/// <summary>
+/// Sends a champion to steal from a place of others or to damage it, from an army that stands close enough. The rest of their march
+/// is gone afterwards. See <see cref="CampaignView.DeedAt"/>.
+/// </summary>
+/// <param name="Squad">Id of the champion.</param>
+/// <param name="Ability">Id of the <see cref="AbilityDef"/>, which is a <see cref="AbilityKind.Deed"/>.</param>
+public sealed record DoDeed(int Army, int Squad, string Ability, string Site) : CampaignCommand;
 
 public sealed record EndTurn : CampaignCommand;
 
@@ -218,7 +227,8 @@ public sealed record BattleResolved(
 /// <summary>What there is of a squad at one moment.</summary>
 /// <param name="Figures">How many of them are alive, or 0 when the squad is lost.</param>
 /// <param name="Health">All of theirs together.</param>
-public sealed record SquadLeft(int Squad, int Level, int Figures, int Health, int Mana)
+/// <param name="IsInjured">Whether all of it went down in a battle that its side has won, and it lives all the same.</param>
+public sealed record SquadLeft(int Squad, int Level, int Figures, int Health, int Mana, bool IsInjured = false)
 {
     public static SquadLeft Of(Squad squad) => new(squad.Id, squad.Level, squad.FigureHealth.Count, squad.FigureHealth.Sum(), squad.Mana);
 }
@@ -323,7 +333,7 @@ public sealed record KitConsecrated(int Player, string Site, int Squad, Kit Kit)
 /// <param name="Squads">How many of its squads they have worked for.</param>
 public sealed record ArmyHealed(int Player, string Site, int Army, int Squads) : CampaignEvent;
 
-/// <summary>Healers have brought back a champion who had fallen.</summary>
+/// <summary>A champion who had fallen has come back in a temple.</summary>
 /// <param name="Army">The army they belong to now, which may be new.</param>
 public sealed record HeroReturned(int Player, string Site, int Army, GridPoint Position, int Squad, string Unit, int Level) : CampaignEvent;
 
@@ -340,6 +350,19 @@ public sealed record SetBought(int Player, string? Site, int Squad, Kit Set) : C
 /// <param name="Site">The place where the merchant stayed, or null on the road.</param>
 /// <param name="Turns">For how many turns it lasts.</param>
 public sealed record TradeImproved(int Player, string? Site, int Turns) : CampaignEvent;
+
+/// <summary>
+/// Somebody has tried to steal from a place or to damage it. Only the two sides hear of it, and the victim learns who it was only if
+/// they were caught.
+/// </summary>
+/// <param name="Squad">Id of the champion who did it.</param>
+/// <param name="Unit">Who that is, because the victim does not see everybody.</param>
+/// <param name="Ability">See <see cref="DoDeed.Ability"/>.</param>
+/// <param name="Victim">The owner of the place, or <see cref="Player.Nobody"/> for a lair.</param>
+/// <param name="IsCaught">Whether it went wrong, so that nothing has happened to the place.</param>
+/// <param name="Gold">What the champion brings home.</param>
+/// <param name="Lost">What the owner has lost of it, who may not have had as much.</param>
+public sealed record DeedDone(int Player, int Squad, string Unit, string Ability, string Site, int Victim, bool IsCaught, int Gold, int Lost) : CampaignEvent;
 
 /// <summary>A lair has sent out creatures that roam the world.</summary>
 public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<string> Units) : CampaignEvent;
@@ -359,6 +382,10 @@ public sealed record TurnBegan(int Turn, int Player, bool IsPaid) : CampaignEven
 
 /// <summary>A faction has lost its lord. That is not the end of it.</summary>
 public sealed record LordFell(int Player) : CampaignEvent;
+
+/// <summary>A champion of a player is dead. They stay in <see cref="Player.Fallen"/> until a temple brings them back.</summary>
+/// <param name="IsLord">Whether they led their side. Then a <see cref="LordFell"/> follows.</param>
+public sealed record HeroFell(int Player, int Squad, string Unit, int Level, bool IsLord) : CampaignEvent;
 
 public sealed record LordPromoted(int Player, int Squad) : CampaignEvent;
 

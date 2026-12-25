@@ -49,6 +49,8 @@ public sealed record GameRules
 
     public HealerRules Healers { get; init; } = new();
 
+    public InjuryRules Injuries { get; init; } = new();
+
     /// <summary>Whom everyone starts with whose faith has no army of its own. The first champion is the lord.</summary>
     public required IReadOnlyList<SquadSpec> StartingArmy { get; init; }
 
@@ -85,6 +87,9 @@ public sealed record GameRules
 
     /// <summary>In a pack that says nothing about it, everybody fights as the unit files say.</summary>
     public EquipmentRules Equipment { get; init; } = new();
+
+    /// <summary>In a pack that says nothing about it, nobody steals or sabotages, and no ability may be for that.</summary>
+    public DeedRules? Deeds { get; init; }
 
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
@@ -193,7 +198,8 @@ public sealed record PoiseRules(
 /// </param>
 /// <param name="Swept">How many of those whom a wide swing can hit beside its victim are there to be hit, on average, in basis points.</param>
 /// <param name="Crashes">How many enemies a large creature runs down while it fights, in basis points.</param>
-public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0, int Skills = 0, int Swept = 0, int Crashes = 0);
+/// <param name="Abilities">The share of what the abilities of champions are worth that counts for the strength of their army, in basis points.</param>
+public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0, int Skills = 0, int Swept = 0, int Crashes = 0, int Abilities = 0);
 
 /// <summary>How hard a computer player is to beat. On every level it follows the same rules and knows no more than it should.</summary>
 /// <param name="Income">What its places pay, as a share of what they pay a human.</param>
@@ -247,7 +253,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// </param>
 /// <param name="LatePayback">The same as <paramref name="Payback"/> once its leading army has <paramref name="SquadsFirst"/> squads, because then few more squads make it stronger.</param>
 /// <param name="HealAt">An army stays with healers for a turn once it has lost this share of its worth to wounds, in basis points.</param>
-/// <param name="HealersAfter">It builds healers once a champion of this level has fallen. Before that only with gold to spare.</param>
+/// <param name="TempleAfter">It builds a temple that brings champions back once one of this level has fallen. Before that only if it pays.</param>
 /// <param name="HeroPremium">What it pays at most to bring back a champion, as a share of what squads of the same strength would cost, in basis points.</param>
 /// <param name="WorkshopsAfter">Once the leading army has this many squads, it can want a workshop for them. Until then another squad is worth more.</param>
 /// <param name="WorkshopTurns">So many turns it expects to have something of a workshop, and to pay the goods for it.</param>
@@ -259,7 +265,7 @@ public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
-    int HealAt = 3333, int HealersAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
+    int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
     int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>

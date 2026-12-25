@@ -539,7 +539,7 @@ public abstract partial class TileView : Node2D
     /// <param name="isRemembered">Nobody sees it at the moment, so it is pale.</param>
     /// <param name="isLit">Whether the mouse points at it.</param>
     private protected void DrawPlace(
-        Vector2 centre, PlaceShape shape, HouseShape houses, string name, Color? owner, Danger danger, int kind, bool isRemembered = false, bool isLit = false)
+        Vector2 centre, PlaceShape shape, BuildStyle houses, string name, Color? owner, Danger danger, int kind, bool isRemembered = false, bool isLit = false)
     {
         (_scenery.Fog, _scenery.Haze) = isRemembered ? (Land.RememberedFog, Land.RememberedHaze) : (0, 0);
         _scenery.Fog -= isLit ? Light : 0;

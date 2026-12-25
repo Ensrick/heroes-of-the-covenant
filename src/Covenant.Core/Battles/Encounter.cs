@@ -71,6 +71,7 @@ public sealed class Encounter(
                 hash.Add(squad.CanFlee ? 1 : 0);
                 AddAll(squad.FigureHealth, health => hash.Add(health));
                 AddAll(squad.Spells ?? [], spell => hash.Add(spell.Id));
+                AddAll(squad.Abilities ?? [], ability => hash.Add(ability.Id));
                 AddAll(squad.Changes ?? [], change => AddAll(PartsOf(change), number => hash.Add(number)));
                 AddElements(squad.Resistance);
                 AddElements(squad.Magic);
@@ -126,6 +127,6 @@ public sealed class Encounter(
         int StrengthOf(SquadSetup squad) => Combat.StrengthOf(rules, squad.Unit, squad.Level, squad.FigureHealth.Sum());
 
         // Whoever has left the field and has nowhere to go is lost together with the battle.
-        bool IsLeft(BattleSquad squad) => squad.Figures.Any(figure => figure.IsAlive) ? !hasLost || squad.CanFlee : battle.IsCarried(squad);
+        bool IsLeft(BattleSquad squad) => squad.Figures.Any(figure => figure.IsAlive) ? !hasLost || squad.CanFlee : battle.Recovers(squad);
     }
 }

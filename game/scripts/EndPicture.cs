@@ -14,7 +14,7 @@ internal sealed partial class EndPicture : Control
     private readonly EndPainter.Lord? _first;
     private readonly IReadOnlyList<LookDef> _people;
     private readonly IReadOnlyList<EndPainter.Lord> _others;
-    private readonly HouseShape _houses;
+    private readonly BuildStyle _houses;
     private double _time;
 
     /// <param name="first">Number of the player who stands in the middle, or null if nobody is left.</param>
@@ -28,7 +28,7 @@ internal sealed partial class EndPicture : Control
             .Where(unit => unit.Role != UnitRole.Champion)
             .Select(unit => content.LookOf(unit, players[first.Value].Faction))];
         _others = [.. players.Index().Where(other => other.Index != first).Select(other => LordOf(other.Item))];
-        _houses = first is null ? HouseShape.Gabled : content.Cultures[players[first.Value].Faction.Culture].Houses;
+        _houses = first is null ? HouseShape.Gabled : content.StyleOf(players[first.Value].Faction).Building;
         CustomMinimumSize = new Vector2(600, 240);
         ClipContents = true;
         MouseFilter = MouseFilterEnum.Ignore;
@@ -77,7 +77,7 @@ internal sealed class EndPainter(Brush brush)
     /// <param name="first">Who rules now. Null if nobody is left.</param>
     /// <param name="people">Their troops. Each of them comes again until there are enough.</param>
     /// <param name="time">In seconds. Whoever cheers moves their arms.</param>
-    public void Paint(Vector2 size, bool isBright, Lord? first, IReadOnlyList<LookDef> people, IReadOnlyList<Lord> others, HouseShape houses, float time)
+    public void Paint(Vector2 size, bool isBright, Lord? first, IReadOnlyList<LookDef> people, IReadOnlyList<Lord> others, BuildStyle houses, float time)
     {
         float scale = size.Y / UsualHeight;
         Vector2 middle = new(size.X / 2, Sky * scale);

@@ -21,7 +21,8 @@ public partial class CampaignView
 {
     /// <summary>
     /// How well things of one kind are made at a place: the steps above plain ones, from every building there that makes them. Those of
-    /// other places do not count. 0 where nobody makes them.
+    /// other places do not count. 0 where nobody makes them. While somebody has damaged the place, nobody there works for anybody, see
+    /// <see cref="Site.IsResting"/>.
     /// </summary>
     public int CraftAt(Site site, GearKind kind) => Math.Min(Content.Rules.Equipment.Best, site.Buildings.Sum(building => Content.Buildings[building].Crafts?.Of(kind) ?? 0));
 
@@ -74,6 +75,7 @@ public partial class CampaignView
         bool changesGrip = open.Contains(GearKind.Weapon) && ChangesGrip(squad, site.Owner, grip);
         (GearKind Kind, int Steps)[] better = [.. open.Select(kind => (kind, StepsFor(squad, site, kind, changesGrip ? grip : null)))];
         string? refusal = made.Length == 0 ? "refusal.no-smith"
+            : site.IsResting ? "refusal.damaged"
             : unit.Arms is not null && used.Length == 0 ? "refusal.not-for-them"
             : RefusalFor(squad, unit, Math.Max(better.Sum(kind => kind.Steps), changesGrip ? 1 : 0), hasNewSet: open.Length == 0);
         if (refusal is not null)

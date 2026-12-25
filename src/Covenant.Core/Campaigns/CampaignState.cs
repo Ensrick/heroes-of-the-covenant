@@ -106,6 +106,7 @@ public sealed class CampaignState
                 hash.Add(goal.Building);
             }
 
+            hash.Add(player.WatchUntil);
             foreach (NewSet set in player.NewSets)
             {
                 hash.Add(set.Squad);
@@ -234,6 +235,10 @@ public sealed class CampaignState
         }
 
         hash.Add(site.EmptyUntil ?? -1);
+        hash.Add(site.WatchUntil);
+        hash.Add(site.IsRobbed ? 1 : 0);
+        hash.Add(site.Rests);
+        hash.Add(site.IsResting ? 1 : 0);
         site.Buildings.ForEach(hash.Add);
         hash.Add(site.UnderWay.Count);
         foreach (Construction work in site.UnderWay)
@@ -326,10 +331,16 @@ public sealed class Player
     /// <summary>For how many more turns the player trades at the better prices of a merchant. Nobody else knows.</summary>
     public int TradeDeal { get; set; }
 
+    /// <summary>
+    /// Until this turn begins everybody in the realm is on watch, because somebody has done a deed there, see
+    /// <see cref="DeedRules.Watch"/>. Everybody knows.
+    /// </summary>
+    public int WatchUntil { get; set; }
+
     /// <summary>Weapons and armour that the player has found in this turn, and who puts them on when it ends. Nobody else knows.</summary>
     public List<NewSet> NewSets { get; init; } = [];
 
-    /// <summary>The champions whom the player has lost in battle, the oldest first, whom healers can bring back. Nobody else knows.</summary>
+    /// <summary>The champions whom the player has lost in battle, the oldest first, whom a temple can bring back. Nobody else knows.</summary>
     public List<FallenHero> Fallen { get; init; } = [];
 
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
@@ -547,6 +558,12 @@ public sealed class Site
     /// <summary>How they built it. That stays, too. No rule reads this.</summary>
     public HouseShape Houses { get; init; }
 
+    /// <summary>
+    /// Who they were, because a culture can build in other ways under another faith. Null in a save that does not say it, until the
+    /// game has found it out. No rule reads this either, and it is no part of <see cref="CampaignState.Hash"/>.
+    /// </summary>
+    public Builders? BuiltBy { get; set; }
+
     public int Owner { get; set; } = Player.Nobody;
 
     /// <summary>Gold found by whoever first takes the site.</summary>
@@ -584,6 +601,18 @@ public sealed class Site
 
     /// <summary>What is being built here, in the order in which it began. Whoever takes the place gets it, and it goes on. Nobody else knows of it.</summary>
     public List<Construction> UnderWay { get; init; } = [];
+
+    /// <summary>The same as <see cref="Player.WatchUntil"/>, for a lair.</summary>
+    public int WatchUntil { get; set; }
+
+    /// <summary>Whether somebody has stolen from this lair, which works only once until others live there.</summary>
+    public bool IsRobbed { get; set; }
+
+    /// <summary>How often the place still pays nothing but food, because somebody has damaged it.</summary>
+    public int Rests { get; set; }
+
+    /// <summary>Whether nobody joins and nothing is built here in this turn of its owner, because it is damaged. Others only see that it is.</summary>
+    public bool IsResting { get; set; }
 
     public required List<Squad> Guards { get; init; }
 
@@ -623,13 +652,25 @@ public sealed class Site
         Position = Position,
         People = People,
         Houses = Houses,
+        BuiltBy = BuiltBy,
         Owner = Owner,
         EmptyUntil = EmptyUntil is null ? null : int.MaxValue,
         Buildings = [.. Buildings],
+        WatchUntil = WatchUntil,
+        IsRobbed = IsRobbed,
+        Rests = Rests,
         Guards = [.. Guards.Select(squad => squad.Copy())],
         Home = [.. Home.Select(squad => squad.Copy())],
         Folk = Folk,
     };
+}
+
+/// <summary>Those who have built a place. They may be long gone.</summary>
+/// <param name="Culture">Id of a <see cref="CultureDef"/>. A save can name one that no loaded pack provides.</param>
+/// <param name="Faith">Id of a <see cref="FaithDef"/>, in the same way.</param>
+public sealed record Builders(string Culture, string Faith)
+{
+    public static Builders Of(FactionDef people) => new(people.Culture, people.Faith);
 }
 
 /// <summary>How many followers work in a district, as its owner has decided. Fewer do if there are not enough.</summary>
@@ -641,7 +682,7 @@ public sealed class Artifact
     /// <summary>Which <see cref="ArtifactDef"/> it is. Every world has each of them at most once.</summary>
     public required string Id { get; init; }
 
-    /// <summary>The squad that carries it, always a champion.</summary>
+    /// <summary>The squad that carries it, always a champion. One who has fallen on a field that their side held still has it.</summary>
     public int? Bearer { get; set; }
 
     /// <summary>The site where it lies.</summary>

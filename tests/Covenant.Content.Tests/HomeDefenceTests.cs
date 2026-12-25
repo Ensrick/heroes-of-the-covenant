@@ -35,6 +35,8 @@ public class HomeDefenceTests
         }).ToFrozenDictionary(place => place.Id),
         Rules = Base.Rules with
         {
+            // Here somebody counts who is missing, so nobody is only injured.
+            Injuries = new InjuryRules { Champions = new(0, 0, 0), Squads = new(0, 0, 0) },
             Garrisons = Base.Rules.Garrisons with { HomeTurns = Turns, HomeNewOwner = NewOwner, HomeLevelTurns = LevelTurns },
         },
     };

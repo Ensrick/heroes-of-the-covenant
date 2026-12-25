@@ -134,6 +134,17 @@ internal sealed partial class SmokeTest
         Check(!main.Dialog.Visible && main.Message.StartsWith("Heavy Infantry: ", StringComparison.Ordinal) && main.Message.EndsWith(", weapons +2, armour +1.", StringComparison.Ordinal), $"the message says what they have got, not \"{main.Message}\"");
         await Photograph(pictures + "smiths-one-done");
 
+        // Where a rogue has damaged something, nobody works for the army today.
+        Arrange(session, () =>
+        {
+            Rest(army);
+            capital.IsResting = true;
+        });
+        await LookAt(capital);
+        Check(ButtonNamed("Equip") is { Disabled: true } closed && closed.TooltipText.StartsWith("This place is damaged. Nobody can be equipped here today.\nWeaponsmith: ", StringComparison.Ordinal) && !SmithRows().Any(),
+            $"nobody is equipped at a damaged place, and the button says why, not \"{ButtonNamed("Equip").TooltipText}\"");
+        Arrange(session, () => capital.IsResting = false);
+
         // Whoever has marched too far has to wait for the next turn.
         Arrange(session, () => army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday) = (0, false)));
         await LookAt(capital);

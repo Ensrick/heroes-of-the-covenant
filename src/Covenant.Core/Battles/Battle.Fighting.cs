@@ -9,16 +9,18 @@ public sealed partial class Battle
 {
     /// <summary>
     /// Attacks when someone is in reach. In melee a figure defends itself against anyone near;
-    /// a squad ordered to shoot one target closes in on it rather than shooting at others.
+    /// a squad ordered to shoot one target closes in on it rather than shooting at others. Whoever hides strikes at nobody but the
+    /// quarry, and is seen from then on.
     /// </summary>
     private bool TryFight(BattleSquad squad, BattleFigure figure, int quarry, BattlePoint[] before)
     {
         UnitDef unit = squad.Unit;
-        figure.Victim = ClosestVictim(squad, figure, quarry, unit.Melee.Reach, quarryOnly: false, before);
+        figure.Victim = squad.IsHidden && quarry < 0 ? -1 : ClosestVictim(squad, figure, quarry, unit.Melee.Reach, quarryOnly: squad.IsHidden, before);
         if (figure.Victim >= 0)
         {
             if (figure.Cooldown <= 0)
             {
+                StrikeFromHiding(squad);
                 figure.Cooldown += squad.MeleeInterval;
                 figure.Interruptions = 0;
                 _hits.Add(new PendingHit(figure.Id, figure.Victim, squad.MeleeAttack, HitKind.Blow));
@@ -88,7 +90,7 @@ public sealed partial class Battle
                 long limit = reach + _squadOfFigure[id].Unit.Radius;
 
                 // Of two who are equally close, the first one in the list.
-                if (distance <= limit * limit && (distance < closest || (distance == closest && id < found)))
+                if (!_squadOfFigure[id].IsHidden && distance <= limit * limit && (distance < closest || (distance == closest && id < found)))
                 {
                     (found, closest) = (id, distance);
                 }
@@ -139,12 +141,12 @@ public sealed partial class Battle
     private long DamageOfOne(BattleSquad squad, BattleSquad others, bool shoots)
     {
         return shoots && squad.Unit.Ranged is not null
-            ? DamageOf(squad.RangedAttack, HitKind.Shot) * 1000 * squad.Accuracy / FixedMath.Whole / squad.RangedInterval
+            ? DamageOf(squad.RangedAttack, HitKind.Shot) * 1000 * squad.Accuracy / FixedMath.Whole / squad.RangedInterval * (FixedMath.Whole - others.Spared) / FixedMath.Whole
             : DamageOf(squad.MeleeAttack, HitKind.Blow) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.MeleeInterval;
 
         long DamageOf(int attack, HitKind kind) =>
             (long)Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, others.Unit, others.Armour, MagicOf(squad, kind, others))
-                * squad.AverageRoll / FixedMath.Whole * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
+                * (kind == HitKind.Blow ? squad.AverageRollOfBlows : squad.AverageRoll) / FixedMath.Whole * Combat.Landing(_rules, others.Unit) / FixedMath.Whole;
     }
 
     /// <summary>How much defence a hit goes through. Riders charge, and spearmen meet them, with the weapon of their blows.</summary>
@@ -211,13 +213,23 @@ public sealed partial class Battle
             int expected = hit.Kind == HitKind.Spell
                 ? Math.Max(1, hit.Attack)
                 : Combat.ExpectedDamage(_rules, hit.Attack, OffenceOf(attacker, hit.Kind), attacker, target.Unit, target.Armour, MagicOf(_squadOfFigure[hit.By], hit.Kind, target));
-            int criticalChance = hit.Kind is HitKind.Blow or HitKind.Shot ? _squadOfFigure[hit.By].CriticalChance : 0;
+            int criticalChance = hit.Kind switch
+            {
+                HitKind.Blow => _squadOfFigure[hit.By].CriticalChanceOfBlows,
+                HitKind.Shot => _squadOfFigure[hit.By].CriticalChance,
+                _ => 0,
+            };
             (int damage, bool isCritical) = Combat.RollDamage(_rules, expected, criticalChance, _rng);
+            if (hit.Kind is HitKind.Shot or HitKind.Spell && target.Spared is > 0 and int spared)
+            {
+                damage = Math.Max(1, FixedMath.ApplyBasisPoints(damage, FixedMath.Whole - spared));
+            }
 
             // Damage beyond a kill carries over to the squad. Without this, overkill would make
             // single strong figures much weaker than their price against swarms. Riders hit everyone
-            // in their way separately, and so do large creatures with a swing, so theirs does not.
-            bool isForOne = hit.Kind == HitKind.Impact || StrikesEverybody(attacker);
+            // in their way separately, and so do large creatures with a swing, so theirs does not. Neither
+            // does what a champion does to those beside his victim.
+            bool isForOne = hit.Kind == HitKind.Impact || hit.IsBeside || StrikesEverybody(attacker);
             BattleFigure? victim = _figures[hit.At].IsAlive ? _figures[hit.At] : isForOne ? null : target.FigureList.Find(figure => figure.IsAlive);
             BattleFigure? struck = victim;
             while (victim is not null && damage > 0)
@@ -226,11 +238,18 @@ public sealed partial class Battle
                 victim.Health -= dealt;
                 damage -= dealt;
                 _lastDamageTick = Tick;
+                target.UnhurtMs = 0;
+                Uncover(target);
                 _events.Add(new FigureHit(victim.Id, hit.By, dealt, hit.Kind, isCritical && victim == struck));
                 if (!victim.IsAlive)
                 {
                     target.ForgetCentre();
                     _events.Add(new FigureDied(victim.Id, target.Index));
+                    if (!target.FigureList.Exists(figure => figure.IsAlive))
+                    {
+                        Fall(target);
+                    }
+
                     victim = isForOne ? null : target.FigureList.Find(figure => figure.IsAlive);
                 }
             }
@@ -252,5 +271,6 @@ public sealed partial class Battle
     private readonly record struct Projectile(int By, int At, int Attack, int LandsAt, bool WillHit);
 
     /// <param name="Share">Share of its full force behind it. It is less for riders without full momentum, and for those whom a wide swing hits beside its victim.</param>
-    private readonly record struct PendingHit(int By, int At, int Attack, HitKind Kind, int Share = FixedMath.Whole);
+    /// <param name="IsBeside">Whether a wide swing hits them beside its victim.</param>
+    private readonly record struct PendingHit(int By, int At, int Attack, HitKind Kind, int Share = FixedMath.Whole, bool IsBeside = false);
 }

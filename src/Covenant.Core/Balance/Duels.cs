@@ -21,8 +21,10 @@ public static class Duels
 
     /// <summary>The same for squads that differ in more than what they are.</summary>
     /// <param name="gap">See <see cref="Arena.Gap"/>.</param>
+    /// <param name="watch">Is told everything that happens, with the tick in which it does.</param>
     public static DuelResult Play(
-        GameRules rules, IReadOnlyList<SquadSetup> ours, IReadOnlyList<SquadSetup> theirs, int battles, ulong seed, FieldLayout? layout = null, int gap = Formation.UsualGap)
+        GameRules rules, IReadOnlyList<SquadSetup> ours, IReadOnlyList<SquadSetup> theirs, int battles, ulong seed, FieldLayout? layout = null, int gap = Formation.UsualGap,
+        Action<int, BattleEvent>? watch = null)
     {
         int wins = 0;
         int losses = 0;
@@ -45,6 +47,8 @@ public static class Duels
                 {
                     casts[cast.Spell.Id] = casts.GetValueOrDefault(cast.Spell.Id) + 1;
                 }
+
+                watch?.Invoke(battle.Tick, happened);
             });
             int kept = HealthShare(battle, side);
             int lost = HealthShare(battle, 1 - side);

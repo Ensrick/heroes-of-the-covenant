@@ -42,7 +42,7 @@ internal sealed class OrdersReport(GameContent content, IReadOnlyList<UnitDef> t
     ];
 
     /// <summary>The one of the starting army, like in the report on spells.</summary>
-    private readonly UnitDef _champion = content.Rules.StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
+    private readonly UnitDef _champion = Casters.Of(content);
 
     /// <summary>The realms of both have the first building that teaches spells.</summary>
     private readonly BuildingDef _library = content.Spells.Values.Select(spell => spell.Building).OfType<string>().Select(id => content.Buildings[id])
@@ -195,7 +195,7 @@ internal sealed class OrdersReport(GameContent content, IReadOnlyList<UnitDef> t
         };
     }
 
-    private static IEnumerable<BattleSquad> Enemies(Battle battle, int side) => battle.Squads.Where(squad => squad.Side != side && squad.IsActive);
+    private static IEnumerable<BattleSquad> Enemies(Battle battle, int side) => battle.Squads.Where(squad => squad.Side != side && squad.IsActive && Battle.CanSee(side, squad));
 
     private static BattlePoint MiddleOf(IReadOnlyCollection<BattleSquad> squads) => new((int)squads.Average(squad => squad.Centre.X), (int)squads.Average(squad => squad.Centre.Y));
 }

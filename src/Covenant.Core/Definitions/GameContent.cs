@@ -60,7 +60,7 @@ public sealed partial record GameContent
     public string VersionFor(FactionDef faction, string unit) => VersionOf(faction.LeadingRace, unit, faction).Id;
 
     /// <summary>
-    /// What somebody looks like who serves a faction, with the weapons that it has chosen and shields as its culture makes them.
+    /// What somebody looks like who serves a faction, with the weapons that it has chosen, and the clothes and shields of its culture.
     /// Its captains are of its leading race, like its first army and its garrisons, and carry what its infantry carries. That
     /// can only be seen: they are as strong in every race, and with everything.
     /// </summary>
@@ -72,9 +72,11 @@ public sealed partial record GameContent
         bool isCaptain = IsCaptainOf(owner, unit);
         faith ??= owner?.Faith;
         LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit, KindOf(Races[owner.LeadingRace], faith))
-            : unit.Race is { } race ? Races[race].Colored(unit.Look ?? LookDef.Of(unit.Role), KindOf(Races[race], faith))
+            : unit.Race is { } race ? Races[race].Colored(unit, unit.Look ?? LookDef.Of(unit.Role), KindOf(Races[race], faith))
             : unit.Look ?? LookDef.Of(unit.Role);
         look = kit is null ? look : look with { Weapon = kit.Weapon ?? look.Weapon, Craft = BestOf(unit, kit), Blessing = kit.Blessing, Glow = GlowOf(owner, kit) };
+        CultureStyle style = owner is null ? default : StyleOf(owner.Culture, faith);
+        look = style.Dress is { } dress && (unit.Conventional || isCaptain) ? look with { Dress = dress } : look;
         Grip? grip = unit.GripFor(owner, kit) ?? (isCaptain && HasChoice(unit) ? owner!.Grip : null);
         if (grip == Grip.BothHands)
         {
@@ -88,7 +90,7 @@ public sealed partial record GameContent
 
         // Whoever fights behind a shield has one to see, whatever the unit file says about its look.
         ShieldShape usual = look.Shield == ShieldShape.None ? ShieldShape.Round : look.Shield;
-        return look with { Shield = owner is null ? usual : Cultures[owner.Culture].Shield ?? usual, Great = false };
+        return look with { Shield = style.Shield ?? usual, Great = false };
     }
 
     private static bool IsCaptainOf(FactionDef? owner, UnitDef unit) => owner is not null && unit is { Role: UnitRole.Champion, Race: null };

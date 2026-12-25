@@ -27,7 +27,12 @@ const string Usage = """
                                                  with its role, figures, health, armour, whether it shoots, its speed without
                                                  and with the customs, and its march. Tabs stand between the columns.
     covenant spells [battles] [ids]              Print only what spells are worth, from more battles. The ids are those of
-                                                 spells, elements and faiths. Without any it is all of them.
+                                                 spells, elements and faiths. Without any it is all of them. Numbers like
+                                                 healing=2400,change.armour=20 are tried beside those that the spells have.
+    covenant abilities [battles] [ids]           Print what the abilities of champions are worth in a battle, alone and all of
+                                                 a champion together, and how often captains use them. The ids are those of
+                                                 abilities and units. Numbers like durationMs=9000,sweep.share=8000 are
+                                                 tried beside those that the abilities have.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [players] [land]   Generate many maps, and report how it went and how
                                                  far the first two players are from each other.
@@ -51,7 +56,7 @@ const string Usage = """
     covenant beginner [games] [changes] ...      Let somebody who plays by simple rules play against a computer player on every
                                                  level, or against ones like income=7000,rivalOdds=14000. With from=1000 it
                                                  is in other worlds, and with wild=62 they attack guards up to 62% as strong
-                                                 as their army.
+                                                 as their army. With deeds=off nobody steals or damages anything.
     covenant strength [games] [changes] ...      Report how well the strength of two armies tells who wins, as it is and with
                                                  changes like mana=9000.
     covenant wilderness [games] [change] ...     Report how many places of nobody are a match for the armies of players as
@@ -85,6 +90,10 @@ const string Usage = """
                                                  start 16 tiles apart. "slots=4" looks at places instead where 4 squads of
                                                  each side fight at once: whether strength still tells who wins there, and which
                                                  order of an army is best.
+    covenant deeds [games] [parts] ...           Report what champions steal and damage in whole games ("count"), how often a side wins
+                                                 that alone does it ("deeds"), or that alone is healed by its mages ("tending"), and
+                                                 what a champion brings whom somebody leads by hand only to steal ("led").
+                                                 Without any part it is all of them. Changes are like watch=5,stolenTurns=3.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
     covenant fights [battles] [packs]            Report what the places around a start cost the army that everybody begins
                                                  with, how much one battle differs from the next, and how good shooters
@@ -94,6 +103,11 @@ const string Usage = """
                                                  and in random worlds, and how their first turns go.
     covenant home [worlds] [battles] [turns] ... Report who holds the places of random worlds, and how often captains take villages, towns
                                                  and capitals from those who defend them, on the first turn or on others.
+    covenant fallen [games] [changes] ...        Report how often champions and whole squads go down in battle, how many of them are dead and
+                                                 how many only injured, how long players do without a champion, who is
+                                                 brought back, and which levels everybody reaches. A change is like
+                                                 injuries=0 or injuries=200, in percent of the usual chance to live, or
+                                                 championsMost=0 or squadsFirst=5000.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
     covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
                                                  how often each unit stands close to a start of a random world. Fails when a
@@ -131,6 +145,7 @@ try
         ["prices", .. string[] rest] => PriceReport.Print(rest) is { } problem ? Fail(problem) : 0,
         ["offers", .. string[] packs] => ListOffers(OrAll(packs)),
         ["spells", .. string[] rest] => Spells(rest),
+        ["abilities", .. string[] rest] => Abilities(rest),
         ["mapgen", string seed, .. string[] rest] => Generate(ulong.Parse(seed), rest),
         ["mapcheck", .. string[] rest] => CheckMaps(rest),
         ["play", string map, .. string[] rest] => Play(map, rest),
@@ -147,6 +162,7 @@ try
         ["skills", .. string[] rest] => PlayWithSkills(rest),
         ["captains", .. string[] rest] => TestCaptains(rest),
         ["travellers", .. string[] rest] => FollowTravellers(rest),
+        ["deeds", .. string[] rest] => CountDeeds(rest),
         ["scale", .. string[] rest] => Scale(rest),
         ["learning", .. string[] rest] => Learn(rest),
         ["crowds", .. string[] rest] => Crowds(rest),
@@ -154,6 +170,7 @@ try
         ["fights", .. string[] rest] => Fights(rest),
         ["starts", .. string[] rest] => Starts(rest),
         ["home", .. string[] rest] => Home(rest),
+        ["fallen", .. string[] rest] => CountTheFallen(rest),
         ["giants", .. string[] rest] => TestGiants(rest),
         ["armies", .. string[] rest] => TimeArmies(rest),
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
@@ -283,7 +300,7 @@ static int Balance(IReadOnlyList<string> packs)
     KitReport.Print(content, troops, edge, problems);
     KitReport.PrintCraft(content, troops, edge, problems);
     KitReport.PrintBlessing(content, troops, edge, problems);
-    new SpellReport(content, troops, edge).Print(SpellBattles, FaithBattles, [], problems);
+    new SpellReport(content, troops, edge).Print(SpellBattles, FaithBattles, [], [], problems);
     Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
@@ -292,7 +309,8 @@ static int Spells(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     int battles = options.Length > 0 ? int.Parse(options[0]) : 800;
-    string[] ids = [.. options.Skip(1)];
+    string[] others = [.. options.Skip(1).Where(option => option.Contains('='))];
+    string[] ids = [.. options.Skip(1).Except(others)];
     string[] unknown = [.. ids.Where(id => !content.Spells.ContainsKey(id) && !content.Elements.ContainsKey(id) && !content.Faiths.ContainsKey(id))];
     if (unknown.Length > 0)
     {
@@ -301,7 +319,25 @@ static int Spells(string[] options)
 
     List<UnitDef> troops = [.. StandardTroops(content)];
     List<string> problems = [];
-    new SpellReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, battles, ids, problems);
+    new SpellReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, battles, ids, others, problems);
+    return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
+}
+
+static int Abilities(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    int battles = options.Length > 0 ? int.Parse(options[0]) : 400;
+    string[] others = [.. options.Skip(1).Where(option => option.Contains('='))];
+    string[] ids = [.. options.Skip(1).Except(others)];
+    string[] unknown = [.. ids.Where(id => !content.Abilities.ContainsKey(id) && !content.Units.ContainsKey(id))];
+    if (unknown.Length > 0)
+    {
+        return Fail($"No ability or unit is called {string.Join(" or ", unknown)}.");
+    }
+
+    List<UnitDef> troops = [.. StandardTroops(content)];
+    List<string> problems = [];
+    new AbilityReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, ids, others, problems);
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
 
@@ -567,9 +603,21 @@ static int Learn(string[] options)
     return 0;
 }
 
+static int CountTheFallen(string[] options)
+{
+    new FallenReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
+    return 0;
+}
+
 static int FollowTravellers(string[] options)
 {
     new TravellerReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
+    return 0;
+}
+
+static int CountDeeds(string[] options)
+{
+    new DeedReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
     return 0;
 }
 

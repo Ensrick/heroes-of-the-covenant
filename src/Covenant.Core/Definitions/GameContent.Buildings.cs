@@ -143,7 +143,7 @@ public sealed partial record GameContent
     /// and some fame, and everybody else needs it. A workshop is for those who can use what it makes.
     /// </summary>
     public bool DoesSomething(BuildingDef building, IReadOnlyCollection<UnitDef> troops, IReadOnlyCollection<SpellDef> spells) =>
-        building.Pays || building.Room > 0 || building.Blessing > 0 || building.Healing > 0 || (building.Mana > 0 && spells.Count > 0)
+        building.Pays || building.Room > 0 || building.Blessing > 0 || building.Healing > 0 || building.BringsBack || (building.Mana > 0 && spells.Count > 0)
             || (building.Crafts is { } crafts && Kit.Kinds.Any(kind => crafts.Of(kind) > 0 && troops.Any(unit => Uses(unit, kind))))
             || spells.Any(spell => spell.Building == building.Id)
             || troops.Any(unit => unit.Building is { } own && (own == building.Id || (building.Training > 0 && Buildings.TryGetValue(own, out BuildingDef? home) && home.District == building.District)));

@@ -31,16 +31,20 @@ internal sealed record EquipWorker(string Name, EquipBy Does, int Steps);
 /// <summary>Says in words what workshops and temple can do for the army that stands at their place.</summary>
 internal static class SmithText
 {
-    /// <summary>The button that opens their window: only where a workshop or a temple is, and locked while nobody is there whom they could equip.</summary>
+    /// <summary>
+    /// The button that opens their window: only where a workshop or a temple is, and locked while nobody is there whom they could equip, or
+    /// the place is damaged.
+    /// </summary>
     /// <param name="isOurs">Whether the place belongs to the player.</param>
     public static void Dress(Button button, PlayerView campaign, Site site, bool isOurs)
     {
         EquipWorker[] workers = isOurs ? WorkersAt(campaign, site) : [];
         button.Visible = workers.Length > 0;
-        button.Disabled = campaign.ArmyFor(site) is null;
+        button.Disabled = site.IsResting || campaign.ArmyFor(site) is null;
         string[] about =
         [
-            button.Disabled ? "Bring an army here to equip it." : "For the army that stands here.",
+            site.IsResting ? "This place is damaged. Nobody can be equipped here today."
+                : button.Disabled ? "Bring an army here to equip it." : "For the army that stands here.",
             .. workers.Select(worker => worker.Does.Blesses ? $"The temple consecrates them, up to +{worker.Steps}." : $"{worker.Name}: better {NamesOf(worker.Does.Kinds)}, up to +{worker.Steps}."),
         ];
         button.TooltipText = string.Join('\n', about);
@@ -90,6 +94,7 @@ internal static class SmithText
             "refusal.nothing-better" => has.Length > 0 ? $"{string.Join(", ", has)}, the best here" : $"nothing better for them{here}",
             "refusal.not-for-them" => $"nothing for them{here}",
             "refusal.has-new-set" => "gets a new set today",
+            "refusal.damaged" => "not at a damaged place",
             _ => "tired until next turn",
         };
         string way = offer.IsDrawn && unit.GripFor(campaign.State.Players[place.Owner].Faction, squad.Kit) is { } usual

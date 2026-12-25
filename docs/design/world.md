@@ -150,8 +150,13 @@
 - If squads march off to attack and do not win, the survivors return to those they left.
 - An army takes every undefended place that it crosses.
 - Squads heal 15% of their full health per turn, the guards of sites too. Living figures recover first, then fallen ones
-  return. A squad that loses its last figure is gone. [Healers](settlements.md#healers) heal an army at their place on
-  top of that, for gold.
+  return. A squad that loses its last figure is gone, unless it was only [injured](battles.md#the-fallen).
+  [Healers](settlements.md#healers) heal an army at their place on top of that, for gold.
+- A mage tends the wounded with the mana that is left when the next turn of their side begins: each point heals 25
+  health, and more at higher levels, like spells that heal. It comes on top of the usual healing, and not when the army
+  goes hungry or unpaid. Whoever has the smallest part of their health left gets all of it back before the next one gets
+  any, so whoever was only injured mostly comes first. Nobody who is dead comes back by it. So a spell of 60 mana today
+  costs 1,500 health tomorrow.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
 - What one side loses in a battle is experience for the other, whoever won. [Everybody who was on the
@@ -191,6 +196,8 @@
   armies, but villages and temples still notice larger ones from farther away.
 - Rangers do not count for that. So a lord with a guard of rangers is as hard to see as a lord alone, and an army of
   nobody but rangers is only seen from two tiles away.
+- Rogues do not count for that either, and an army with a rogue is seen from half as far, but always from two tiles away.
+  So one of four squads and a rogue is seen from six tiles instead of 12. A second rogue changes nothing.
 - You can send an army into unknown land. It looks for a way around whatever it discovers, as far as it can still walk
   that turn.
 - Nobody can tell from outside how much loot a lair holds, whether somebody is held captive there or better weapons lie
@@ -247,6 +254,7 @@ ground costs 50 of them, and a diagonal one 71.
     others,
   - villages and hamlets that they took or lost, but each only the first time, and all those of one turn in one line,
   - lords who fell, who followed your own, and rivals who are out of the game,
+  - their own champions who fell, and whom a temple brought back,
   - the first champion that they recruited, creatures of a kind that never joined before, everybody whom they freed from
     a lair, better weapons that they found in one, and villages that became towns,
   - the five largest battles of the player, how strong both sides came and what they lost.
@@ -280,13 +288,15 @@ ground costs 50 of them, and a diagonal one 71.
 - Whoever is lord learns faster, needs nothing for themselves, and their troops need 15% less. All of that comes with the
   position, so it goes to the next lord too.
 - There are no specializations only for lords.
-- [Healers](settlements.md#healers) bring fallen heroes back, as heroes and not as lords.
+- Whoever falls in battle [is dead](battles.md#the-fallen), whoever wins, unless they are lucky after a victory. Any
+  temple of a hero's own religion [brings them back](settlements.md#temples-bring-back-the-dead), as a hero and not as a
+  lord. Nobody has to carry a body there.
 
 **Built**
 
 - The game remembers every hero whom a player loses, with their level, skills and equipment, and the turn. That goes for
   those who fall on the field and for those whose beaten army had nowhere to go. Rivals do not learn of it, and whoever is
-  out of the game is forgotten. Healers can bring every one of them back.
+  out of the game is forgotten. A temple can bring every one of them back.
 - Whoever comes back is a hero like any other, also if they were the lord. If there is none, the player can promote them
   again.
 
@@ -296,9 +306,9 @@ ground costs 50 of them, and a diagonal one 71.
 - The first champion of the army that a faction starts with is its lord. Without a champion it has none.
 - You can promote a champion whenever it is your turn, for nothing, but only while there is no lord.
 - Without a lord the list at the left begins with what leads to one: to choose a champion, or to recruit one first.
-  After a defeat that has cost the last champion, the window says so too.
-- A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
-  a lord is only lost together with a battle.
+  After a battle that has cost the lord, won or lost, the window says so too.
+- An army whose champion is dead goes on without one, or with another champion of the army.
+- The [chronicle](#what-is-left-of-a-game) tells which champions of the player fell and which came back.
 
 **Open**
 
@@ -319,6 +329,8 @@ The numbers are in `lord` of `content/base/rules.json`.
   faster marches, better scouting, or archery.
 - Endurance decides how far someone can march in a turn. That is not built yet. What is built is something else: in a
   pack the troops of a race can [march farther](factions.md#race) than others.
+- What a hero can do in battle beside fighting belongs to their class: mages cast spells, and warriors and rogues have
+  [abilities](battles.md#abilities).
 
 **Provisional**: which skills there are, and how a hero learns them
 
@@ -357,7 +369,62 @@ much each is worth is told under [Balance](balance.md#skills).
 - How the endurance of heroes goes together with the rule that the slowest squad sets the pace, and with Logistics. For
   a race that marches farther nothing about both is different.
 - If you should see the specialization of a champion before you hire them.
-- If all six skills stay, what they are called, and if there should be more, like one for mana.
+- If all six skills stay, what they are called, and if there should be more, like one for mana, or for the abilities of a
+  class.
+
+### Deeds of rogues
+
+**Decided**: rogues are above all good at hiding, stealing and sabotage.
+
+**Provisional**: everything else here. The numbers are in `deeds` of `content/base/rules.json`.
+
+- A rogue steals from a town, a village or a temple of a rival, or damages it. From a lair they can only steal. They have
+  to stand within two tiles of the place, alone or with their army. Nobody does that at hamlets, at places that belong
+  to nobody, or at their own.
+- It takes six tiles of their march, and then all that is left of it. They also need more than half of their health. So
+  somebody alone can walk eleven tiles over open ground, do it, and then stands two tiles from the place until their next
+  turn, where its owner sees them. That is the danger in it.
+- It works in 9 of 10 cases, 3 of 4, half of them, or 1 of 4. They begin with the best odds, and each of these makes it a
+  step harder:
+  - The place is a town, or a lair of the third tier or above.
+  - Somebody who is hard to notice guards it: rangers, ghosts, or another rogue. People who
+    [defend their homes](settlements.md#home-defence) count like guards, but none of them walks that quietly.
+  - Somebody is with them in their army whom others notice.
+- It gets a step easier at level 3, and one more at level 5. It never gets better than the best odds or worse than the
+  worst. How many guard the place makes no difference, and neither does how many defend their homes there. A rogue who
+  goes alone should be of use where an army cannot win yet.
+- Whoever steals from a rival takes what the place itself makes in two turns, with goods at one gold each: 130 gold from
+  the town where somebody began, 60 from any other, 50 from a village and 40 from a temple. The owner loses as much of
+  that as they have. The thief gets all of it, even if the owner has less.
+- From a lair they take a third of the gold in it, but never more than 60 gold, and only once until creatures move in
+  again. Nobody can tell from outside how much that is. The rest stays for whoever fights for it. A strong lair can hold
+  2,000 gold, and nobody should be able to [live from emptying lairs](balance.md#abilities-on-the-map) without an army.
+- A place that they damage makes nothing but food for the next two turns of its owner, whoever works there. Nobody joins
+  there and nothing begins to be built. Healers and temples there help nobody, and nobody is equipped or gets anything
+  consecrated there. What is under way there stands still, so it is done two turns later, and the town says so at once.
+  What its workers would make out of the goods of hamlets is lost, too. People who have fallen for their homes come back
+  all the same. Whoever takes the place begins anew, and goes on building at once.
+- Whoever is caught loses half of their full health, and nothing happens to the place. Nobody ever dies of it, and nobody
+  learns anything from a deed.
+- Afterwards everybody in that realm is on watch for three turns, whether it worked or not: until then nobody can do
+  anything of the kind anywhere in it, no rival at all. Everybody sees that. At a lair only those who live there are on
+  watch.
+- The owner hears of it when their next turn begins, but learns who it was only if they caught somebody.
+- The dice belong to the turn, the place and the rogue, so nobody gets others by loading a game.
+- When a rogue is close enough, the panel of the place has a button that sends them. A window tells how likely it is and
+  why, and what they can do there. A line in the list at the left says so too, while it works in at least half of the
+  cases.
+- A lord can do it if you want that. The computer never sends its own.
+- What can be stolen where hangs on a single function, `StealableAt`. Once every town has gold and goods of its own, only
+  that has to change.
+
+**Open**
+
+- What the abilities and the deeds are called, and what they look like on the map.
+- If somebody who is caught could be held captive, or die.
+- If a thief should get no more than what the owner has.
+- If riders can do any of this, once a rogue can ride.
+- If the owner should have other ways to protect a place, like a building that makes it harder.
 
 ## Towns, temples, villages and gold
 
@@ -547,8 +614,11 @@ All of this is **provisional**, and the names are working titles.
 - A merchant sells theirs for its price. On the road, a champion in the army that buys it takes it at once. At a place,
   it waits where it was bought until a champion of the buyer comes there, or joins an army there. It goes with the
   place: whoever takes the place before that with a champion carries it off, like the artifact of a bearer who falls.
-- When its bearer falls, a champion of the victor takes it. If they have none it is lost, until the next merchant who
-  has nothing to sell takes it along, or it turns up in the next dangerous lair that fills again.
+- When its bearer falls and the enemy holds the field, a champion of the victor takes it. If they have none it is lost,
+  until the next merchant who has nothing to sell takes it along, or it turns up in the next dangerous lair that fills
+  again.
+- When the side of its bearer holds the field, nothing is lost. The artifact belongs to the dead champion, helps nobody
+  until then, and comes back with them.
 - One champion can carry all of them. With many more artifacts there should be a limit.
 
 | Artifact | What it does | Price at a merchant |
@@ -634,10 +704,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   next of them is there within two turns, it buys nothing else until then. Luck has no say in it.
 - It has [healers](settlements.md#healers) heal an army that stands with them and has lost a third of what it is worth to
   wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
-  same turn. It brings back the fallen hero who adds the most strength to its leading army for the gold, if that strength
-  is worth the price. It builds healers, and the tower that they need, when it has none and a hero of level 3 or more has
-  fallen. Otherwise it only adds them where a tower stands already, with gold to spare: once its largest army has enough
+  same turn. It only builds healers where a tower stands already, with gold to spare: once its largest army has enough
   squads, and there is enough for the dearest recruit as well.
+- In a [temple](settlements.md#temples-bring-back-the-dead) it brings back the fallen hero who adds the most strength to
+  its leading army for the gold, if they cost no more than 1.6 times what that strength is worth
+  (`opponent.heroPremium`). That comes before a mage for hire. When a hero of level 3 or more has fallen and none of its
+  places can bring them back, it builds a temple where that is cheapest. Until then its strongest champion is the lord.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within ten turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their
@@ -651,6 +723,14 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - Its champions choose a [skill](#heroes) as soon as they can. It draws lots, and a skill has as many of them as its next
   rank is worth to the army of that champion in gold, more or less: Archery more the more squads there can shoot, Scouting
   more in the first twenty turns, and nothing at all what another champion in that army knows as well already.
+- Its rogues [steal and damage](#deeds-of-rogues) what is within their reach when it works in at least 3 of 4 cases.
+  Somebody alone does it at once, unless an enemy could attack them there, and an army only when it does not march any
+  more. It steals, unless an army of its own could take the place within two turns. Then it damages it, so that nobody
+  joins the guards. It never sends its lord. It never robs a place that nobody guards, because it takes that instead, or a
+  lair that an army of its own can clear within two turns, because then all the gold there is its own.
+- Such a rogue also goes ahead alone to a place where they can still do it on the same day, and to a place of a rival
+  also when they get there on the next one. They stay with an army that goes to a fight, and go nowhere where an enemy
+  could attack them. Then they come back.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.
@@ -703,7 +783,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   that, the southern start won 9 of 10 games between computer players, whoever it belonged to.
 - **Provisional.** Every player gets a capital, a temple, a smaller town, a village of each kind and seven lairs, with
   the same guards and loot, at travel costs that differ by at most 25%. Danger and loot grow with distance. The closest
-  village is held by two thirds of the group that holds the others of its kind, so that everybody can take one early.
+  village is held by three fifths of the group that holds the others of its kind, so that everybody can take one early.
   The temple can be freed on the first turn, but its guards are worth about half of the first army. One lair of the
   third tier lies close to every start, about a day's march away: dangerous, and worth it, and nobody has to go there
   first.

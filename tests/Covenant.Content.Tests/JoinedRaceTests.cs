@@ -363,6 +363,51 @@ public sealed class JoinedRaceTests : IDisposable
         Assert.Equal([575, 575, 575, 575, 575, 575], Load(map, campaign, after).State.Armies[1].Squads[^1].FigureHealth);
     }
 
+    /// <summary>
+    /// A pack can also make its troops weaker, and then nobody has joined anybody. Whoever has more health than a rested one of today loses
+    /// what is too much, wherever they are. It heals nobody else, and everybody who has less stays as they are.
+    /// </summary>
+    [Fact]
+    public void Nobody_keeps_more_health_than_a_rested_one_has()
+    {
+        GameContent before = Before();
+        (MapFile map, Campaign begun) = Crowded(before);
+        List<int> hurt = begun.State.Armies[0].Squads.Single(squad => squad.Unit == $"{Reed}-archer").FigureHealth;
+        (hurt[1], hurt[3]) = (40, 700);
+        Assert.Equal(begun.State.Hash(), Load(map, begun, before).State.Hash());
+
+        GameContent weaker = MarshPack.Load(
+            Folder("weaker"),
+            $"{Weaker(MarshPack.Reedlings, 9000, 7000)}, {Weaker(Weaker(MarshPack.Mudlings, 27000, 20000), 10000, 8000)}, {MarshPack.Stilters}, {Weaker(MarshPack.Bellfounders, 9500, 9000)}",
+            cultures: MarshPack.Cultures);
+        Campaign loaded = Load(map, begun, weaker);
+        (Squad Old, Squad Now, int Most)[] all =
+        [
+            .. Everybody(begun.State).Zip(Everybody(loaded.State), (old, now) => (old.Squad, now.Squad, Squad.Fresh(weaker, 0, now.Squad.Unit, now.Squad.Level).FigureHealth[0])),
+        ];
+        Assert.All(all, one => Assert.Equal((one.Old.Id, one.Old.Unit), (one.Now.Id, one.Now.Unit)));
+        Assert.All(all, one => Assert.Equal(one.Old.FigureHealth.Select(health => Math.Min(health, one.Most)).OrderDescending(), one.Now.FigureHealth.OrderDescending()));
+        Assert.Contains(all, one => one.Now.FigureHealth.Contains(40) && one.Now.FigureHealth.Contains(700) && one.Now.FigureHealth.Contains(one.Most));
+
+        // In armies and bands, on guard, at home, with travellers and in what a player remembers of all of them.
+        CampaignState state = loaded.State;
+        Knowledge known = state.Players[0].Knowledge;
+        IEnumerable<Squad>[] places =
+        [
+            state.Armies.Where(army => army.Owner >= 0).SelectMany(army => army.Squads), state.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads),
+            state.Sites.SelectMany(site => site.Guards), state.Sites.SelectMany(site => site.Home), state.Travellers.SelectMany(traveller => traveller.Squads),
+            known.Armies.SelectMany(army => army.Squads), known.Sites.SelectMany(seen => seen.Site.Guards), known.Sites.SelectMany(seen => seen.Site.Home),
+        ];
+        Assert.All(places, squads => Assert.Contains(squads, squad => all.Any(one => ReferenceEquals(one.Now, squad) && one.Old.FigureHealth.Max() > one.Most)));
+        Assert.Equal(state.Hash(), Load(map, loaded, weaker).State.Hash());
+
+        static string Weaker(string race, int health, int now)
+        {
+            Assert.Contains($"\"health\": {health},", race, StringComparison.Ordinal);
+            return race.Replace($"\"health\": {health},", $"\"health\": {now},", StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>Both picks keep their places, and from then on they are the same one twice. Nobody asks them to choose again.</summary>
     [Fact]
     public void Two_races_can_become_one()

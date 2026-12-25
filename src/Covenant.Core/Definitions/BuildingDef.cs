@@ -86,7 +86,11 @@ public sealed record PathDef(string From, string To);
 /// <param name="Paths">What champions can learn there from other guilds. Null if they cannot. No rule asks for it yet.</param>
 /// <param name="Healing">
 /// The share of their full health that its healers give back once in a turn to those who stand at this very place, in basis points.
-/// With any at all they also bring back champions who have fallen. See <see cref="HealerRules"/> for what they ask for.
+/// They bring nobody back who is dead. See <see cref="HealerRules"/> for what they ask for.
+/// </param>
+/// <param name="BringsBack">
+/// Whether champions who have fallen come back here, as in a temple. The faith of the place decides who does, see
+/// <see cref="Campaigns.CampaignView.BringsBack(Campaigns.Site, Campaigns.Squad)"/>.
 /// </param>
 /// <param name="Crafts">What it makes better for squads that stand there, see <see cref="EquipmentRules.Steps"/>. Null if it makes nothing for them.</param>
 /// <param name="Fame">What it adds to the fame of its owner, once however many towns have one. See <see cref="PlaceDef.Fame"/>.</param>
@@ -113,6 +117,7 @@ public sealed record BuildingDef(
     IReadOnlyList<AskDef>? Asks = null,
     IReadOnlyList<PathDef>? Paths = null,
     int Healing = 0,
+    bool BringsBack = false,
     CraftDef? Crafts = null,
     int Fame = 0,
     IReadOnlyList<string>? Becomes = null,

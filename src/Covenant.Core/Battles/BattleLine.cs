@@ -56,7 +56,7 @@ internal sealed class BattleLine
     public BattleLine(Battle battle, int side, BattleSquad[] line, Predicate<BattleSquad> teases, int aside, bool goesToMeet)
     {
         _line = line;
-        BattleSquad[] enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive)];
+        BattleSquad[] enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive && Battle.CanSee(side, squad))];
         _teasers = Array.FindAll(enemies, teases);
         _enemies = _teasers.Length == enemies.Length ? enemies : [.. enemies.Except(_teasers)];
         IsOpen = _enemies.Length == 0 || line.Length == 0 || Array.Exists(line, squad => WayToEnemy(squad) < Battle.NearRadius);
@@ -125,7 +125,7 @@ internal sealed class BattleLine
         (int theirRange, long theirDamage) = ShotsOf(1 - side);
         return theirRange > range || theirDamage > damage;
 
-        (int Range, long Damage) ShotsOf(int side) => battle.Squads.Where(squad => squad.Side == side && squad.IsActive && Shoots(squad))
+        (int Range, long Damage) ShotsOf(int shooters) => battle.Squads.Where(squad => squad.Side == shooters && squad.IsActive && Battle.CanSee(side, squad) && Shoots(squad))
             .Aggregate((Range: 0, Damage: 0L), (sum, squad) => (Math.Max(sum.Range, squad.Range), sum.Damage + DamageOf(squad)));
 
         // In a second.
