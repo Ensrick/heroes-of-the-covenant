@@ -148,7 +148,7 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
     private void PrintSame(int battles, BattlePlan?[] plans)
     {
         int[] sizes = [3, 8, 12];
-        Console.WriteLine($"The same against captains with the same army, from {battles} battles for each number. In percent, and a battle without a winner counts half. Behind it, how many of 100 champions of the side went down.");
+        Console.WriteLine($"The same against captains with the same army, from {battles} battles for each number. In percent, and a battle without a winner counts half. Behind it, how many of 100 champions of the side went down in battles that it won, and in the others.");
         Console.WriteLine($"{string.Empty,-38}" + string.Concat(sizes.Select(size => $" |{$"{size} squads",16}{"no spells",16}")));
         foreach (BattlePlan? plan in plans)
         {
@@ -173,7 +173,9 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
             results[number] = battle.HasLost(1 - side) ? 2 : battle.HasLost(side) ? 0 : 1;
             down[number] = battle.Squads.Count(squad => squad.Side == side && squad.Unit.Role == UnitRole.Champion && squad.IsDown);
         });
-        return $"{results.Average() * 50:F1}%, {down.Average() * 100:F0}";
+        return $"{results.Average() * 50:F1}%, {DownIf(isWon: true):F0} {DownIf(isWon: false):F0}";
+
+        double DownIf(bool isWon) => 100 * down.Where((_, number) => results[number] == 2 == isWon).DefaultIfEmpty().Average();
     }
 
     /// <summary>One squad of riders is led by hand, or like all others. Both sides have the same kind of captains.</summary>
