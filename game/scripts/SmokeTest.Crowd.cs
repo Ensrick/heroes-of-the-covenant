@@ -105,10 +105,20 @@ internal sealed partial class SmokeTest
         {
             IReadOnlyList<Rect2> rooms = view.Written;
             Check(rooms.Index().All(one => !rooms.Skip(one.Index + 1).Any(other => other.Intersects(one.Item))), $"in tick {view.Battle.Tick} no words above squads cover others, at {string.Join(", ", rooms)}");
+            Check(!view.Numbers.Any(number => rooms.Any(room => room.Intersects(number))), $"in tick {view.Battle.Tick} no words cover the damage of a critical hit");
             return view.Battle.IsOver || view.Battle.Tick > tick + (4 * Battle.TicksPerSecond);
         });
         await NextFrames();
         await Photograph($"{pictures}crowd-later");
+
+        // Words have come to where a number stands.
+        BattleActor victim = view.SeenAs(leader.Figures[0]);
+        BattleEffects.Spike above = new(BattleEffects.HeadOf(victim), 1234, Vector2.Zero, 0);
+        Rect2 plate = view.Written.MaxBy(room => room.Size.X);
+        view.Effects.Tell(victim, above.Damage, plate.GetCenter() - view.LettersOf(above).GetCenter());
+        await NextFrames();
+        Check(!view.Effects.Spikes.Any(spike => spike.Damage == above.Damage) && !view.Numbers.Any(number => view.Written.Any(room => room.Intersects(number))),
+            $"a number goes when words get to it, and none is cut: numbers at {string.Join(", ", view.Numbers)}, words at {string.Join(", ", view.Written)}");
         foreach ((BattleSquad squad, string text) in view.Sayings.Where(saying => !saying.Squad.IsActive))
         {
             Check(view.ReadAt(squad, text) is not null, $"\"{text}\" can be read where the {squad.Unit.Name} went down");

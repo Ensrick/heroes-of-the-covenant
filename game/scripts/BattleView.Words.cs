@@ -31,6 +31,9 @@ public partial class BattleView
     /// <summary>For the test: where one can read that something was just done, in the last picture.</summary>
     internal IReadOnlyList<Rect2> WordsOfDeeds { get; private set; } = [];
 
+    /// <summary>For the test: where the damage of critical hits stood in the last picture.</summary>
+    internal IReadOnlyList<Rect2> Numbers { get; private set; } = [];
+
     /// <summary>For the test: where one can read a word about a squad, above it or above another one beside it. Null if there was no room.</summary>
     internal Rect2? ReadAt(BattleSquad squad, string word) => _captions.ReadAt(squad.Index, word);
 
@@ -40,8 +43,8 @@ public partial class BattleView
     private BattleSquad[] Shown => Battle.IsOver ? [] : [.. Battle.Squads.Where(squad => squad.IsActive && IsInSight(squad))];
 
     /// <summary>
-    /// Writes all words above squads, and the damage of critical hits below them. What was just done stands there longer than that damage,
-    /// so every number that it would cover goes.
+    /// Writes all words above squads, and the damage of critical hits. What was just done stands there longer than that damage, so every
+    /// number goes that it would cover on its way up. All other words move with their squads, so a number goes when they get to it.
     /// </summary>
     private void DrawWords(BattleSquad[] shown)
     {
@@ -64,7 +67,8 @@ public partial class BattleView
         }
 
         WordsOfDeeds = told;
-        _effects.Forget(spike => told.Exists(room => room.Intersects(RoomOf(spike))));
+        _effects.Forget(spike => told.Exists(room => room.Intersects(RoomOf(spike))) || _captions.Rooms.Any(room => room.Intersects(LettersOf(spike))));
+        Numbers = Battle.IsOver ? [] : [.. _effects.Spikes.Select(LettersOf)];
         if (!Battle.IsOver)
         {
             foreach (BattleEffects.Spike spike in _effects.Spikes)

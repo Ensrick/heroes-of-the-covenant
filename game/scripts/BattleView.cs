@@ -1187,24 +1187,26 @@ public partial class BattleView : Node2D
     private void DrawSpike(BattleEffects.Spike spike)
     {
         Font font = ThemeDB.FallbackFont;
-        (float rise, float strength) = BattleEffects.ShapeOf(spike);
-        Vector2 at = RoomOf(spike).Position + new Vector2(0, TellingSize + (Rise * (1 - rise)));
+        (_, float strength) = BattleEffects.ShapeOf(spike);
+        Vector2 at = LettersOf(spike).Position + new Vector2(0, TellingSize);
         _marks.DrawStringOutline(font, at, TextOf(spike.Damage), fontSize: TellingSize, size: 6, modulate: new Color(0, 0, 0, strength));
         _marks.DrawString(font, at, TextOf(spike.Damage), fontSize: TellingSize, modulate: new Color(Colors.Gold, strength));
     }
 
-    /// <summary>The damage of a critical hit stands where no other does. If there is no room at all, the older ones above the victim go.</summary>
+    /// <summary>The damage of a critical hit stands where nothing else does. If there is no room at all, the older ones above the victim go.</summary>
     internal void ShowCritical(int figure, int damage)
     {
         Vector3 head = BattleEffects.HeadOf(_actors[figure]);
-        Vector2? aside = FreePlaceFor(head, damage);
+        Vector2? aside = FreePlaceFor(head, damage, [.. _effects.Spikes.Select(RoomOf), .. _captions.Rooms]);
         if (aside is null)
         {
-            Rect2 room = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0));
+            // Words do not go, so it looks for a place beside them first.
+            aside = FreePlaceFor(head, damage, _captions.Rooms) ?? Vector2.Zero;
+            Rect2 room = RoomOf(new BattleEffects.Spike(head, damage, aside.Value, 0));
             _effects.Forget(spike => RoomOf(spike).Intersects(room));
         }
 
-        _effects.Tell(_actors[figure], damage, aside ?? Vector2.Zero);
+        _effects.Tell(_actors[figure], damage, aside.Value);
     }
 
     private static string TextOf(int damage) => $"{damage}!";
@@ -1217,11 +1219,17 @@ public partial class BattleView : Node2D
         return new Rect2(at - new Vector2(wide / 2, TellingSize + Rise + 2), new Vector2(wide, TellingSize + Rise));
     }
 
+    /// <summary>The part of that room where the number is now, while it rises.</summary>
+    internal Rect2 LettersOf(BattleEffects.Spike spike)
+    {
+        Rect2 room = RoomOf(spike);
+        return new Rect2(room.Position + new Vector2(0, Rise * (1 - BattleEffects.ShapeOf(spike).Rise)), new Vector2(room.Size.X, TellingSize));
+    }
+
     /// <summary>In a close fight several critical hits land next to each other. Each new number stands beside or above those that are still there.</summary>
     /// <returns>How far from the head of the victim, or null if everything close to it is taken.</returns>
-    private Vector2? FreePlaceFor(Vector3 head, int damage)
+    private Vector2? FreePlaceFor(Vector3 head, int damage, IReadOnlyList<Rect2> taken)
     {
-        Rect2[] taken = [.. _effects.Spikes.Select(RoomOf), .. _captions.Rooms];
         Vector2 step = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0)).Size + new Vector2(8, 0);
         for (int row = 0; row < 3; row++)
         {
@@ -1460,6 +1468,9 @@ public partial class BattleView : Node2D
     internal bool HasBodies => _sprites is { HasBodies: true };
 
     /// <summary>For the test: everybody who has fallen for good.</summary>
+    /// <summary>For the test: how a figure is shown.</summary>
+    internal BattleActor SeenAs(BattleFigure figure) => _actors[figure.Id];
+
     internal IEnumerable<BattleActor> Dead => _actors.Where(actor => actor.IsDead);
 
     /// <summary>For the test: what shows somebody in the last picture, or null if they are too far away from it.</summary>
