@@ -2778,10 +2778,10 @@ public partial class Main : Node
         RefreshPeople(site);
         RefreshDeeds(site);
 
-        // What a rogue can do or has done there needs a button or a line more. In a window lower than this the panel would reach into
-        // the line at the top.
+        // What a rogue can do or has done there needs a button or a line more, and the list above the panel has news of it. In a window
+        // lower than this there would be no room for both.
         const int HighEnoughForDeeds = 600;
-        bool hasDeeds = _deeds.Visible || DeedText.AboutPlace(campaign, site, isOld: false).Any();
+        bool hasDeeds = _deeds.Visible || campaign.IsOnWatch(site) || DeedText.AboutPlace(campaign, site, isOld: false).Any();
         _placePanel.Show(
             campaign,
             site,

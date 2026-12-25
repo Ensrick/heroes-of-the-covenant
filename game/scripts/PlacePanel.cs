@@ -63,7 +63,7 @@ internal sealed partial class PlacePanel : VBoxContainer
     /// <param name="expected">What the captains expect of that attack.</param>
     /// <param name="stateOf">What the card of a guard shows.</param>
     /// <param name="recruits">Whether anybody could be recruited here if there were followers for it.</param>
-    /// <param name="hasDeeds">Whether a rogue can steal or damage something there, or has done it. It has a button below the panel, or a line of its own.</param>
+    /// <param name="hasDeeds">Whether a rogue can steal or damage something there, or has done it in that realm. It takes a button below the panel, or a line.</param>
     /// <param name="isCrowded">Whether the text is so large that a longer panel would leave no room for what is above it.</param>
     public void Show(PlayerView campaign, Site site, string owner, int? attack, string expected, Func<Squad, SquadState> stateOf, bool recruits, bool hasDeeds, bool isCrowded)
     {

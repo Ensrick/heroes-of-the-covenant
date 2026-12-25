@@ -197,9 +197,15 @@ internal sealed partial class SmokeTest
                 await Choose(folded);
             }
 
+            // In a small window there is only room for an army in sight and for how to win, until the player asks for the rest.
+            if (RowOf(news) is null && Find<Button>(main.TurnList).FirstOrDefault(button => button.IsVisibleInTree() && IsForTheRest(button.Text)) is { } more)
+            {
+                await Choose(more.Text);
+            }
+
             await Photograph($"{pictures}{picture}");
-            Button? row = Find<Button>(main.TurnList).SingleOrDefault(button => button.IsVisibleInTree() && button.Text == news);
-            Check(row is not null, $"the list has room for \"{news}\" beside the place, not only for {string.Join(" | ", Find<Button>(main.TurnList).Where(button => button.IsVisibleInTree()).Select(button => $"{button.Text} at {button.GetGlobalRect()}"))}, with the panel at {main.PlacePanel.GetGlobalRect()} saying \"{main.PlacePanel.Words}\" below \"{main.Message}\" and all of {string.Join(" | ", main.TurnList.Rows.Select(known => $"{known.Text}: {known.Detail}"))}");
+            Button? row = RowOf(news);
+            Check(row is not null, $"the list has room for \"{news}\" beside the place, not only for {string.Join(" | ", Find<Button>(main.TurnList).Where(button => button.IsVisibleInTree()).Select(button => $"{button.Text} at {button.GetGlobalRect()}"))}, {main.TurnList.GetCombinedMinimumSize()} in {main.TurnList.FreeArea()}, with the panel at {main.PlacePanel.GetGlobalRect()} saying \"{main.PlacePanel.Words}\" below \"{main.Message}\" and all of {string.Join(" | ", main.TurnList.Rows.Select(known => $"{known.Text}: {known.Detail}"))}");
             await RestMouseOn(row!);
             CheckAllOfItIsSeen(news);
             await Photograph($"{pictures}{picture}-explained");
@@ -209,6 +215,10 @@ internal sealed partial class SmokeTest
                 await Choose(folded);
             }
         }
+
+        Button? RowOf(string news) => Find<Button>(main.TurnList).SingleOrDefault(button => button.IsVisibleInTree() && button.Text == news);
+
+        static bool IsForTheRest(string text) => text.StartsWith("and ", StringComparison.Ordinal) && text.EndsWith(" more", StringComparison.Ordinal);
     }
 
     /// <summary>What champions do for their army by themselves: others see it later, and the wounded are better on the next morning.</summary>
