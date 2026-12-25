@@ -550,6 +550,12 @@ public sealed class Site
     /// <summary>How they built it. That stays, too. No rule reads this.</summary>
     public HouseShape Houses { get; init; }
 
+    /// <summary>
+    /// Who they were, because a culture can build in other ways under another faith. Null in a save that does not say it, until the
+    /// game has found it out. No rule reads this either, and it is no part of <see cref="CampaignState.Hash"/>.
+    /// </summary>
+    public Builders? BuiltBy { get; set; }
+
     public int Owner { get; set; } = Player.Nobody;
 
     /// <summary>Gold found by whoever first takes the site.</summary>
@@ -638,6 +644,7 @@ public sealed class Site
         Position = Position,
         People = People,
         Houses = Houses,
+        BuiltBy = BuiltBy,
         Owner = Owner,
         EmptyUntil = EmptyUntil is null ? null : int.MaxValue,
         Buildings = [.. Buildings],
@@ -648,6 +655,14 @@ public sealed class Site
         Home = [.. Home.Select(squad => squad.Copy())],
         Folk = Folk,
     };
+}
+
+/// <summary>Those who have built a place. They may be long gone.</summary>
+/// <param name="Culture">Id of a <see cref="CultureDef"/>. A save can name one that no loaded pack provides.</param>
+/// <param name="Faith">Id of a <see cref="FaithDef"/>, in the same way.</param>
+public sealed record Builders(string Culture, string Faith)
+{
+    public static Builders Of(FactionDef people) => new(people.Culture, people.Faith);
 }
 
 /// <summary>How many followers work in a district, as its owner has decided. Fewer do if there are not enough.</summary>

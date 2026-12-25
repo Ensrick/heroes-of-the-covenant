@@ -36,6 +36,9 @@ picks of races.
 - It is more than looks: it changes many little things. One of them is the mythology from which the special creatures of a
   faction come.
 - Two factions can share a faith and differ in culture, as rivals or as allies.
+- Whoever sees a village or a soldier can tell the culture: by the shape of roofs, by headgear, clothes and shields, and
+  by a few strong colours. A pack can also give a culture sides, so that its people look different under some faiths. No
+  rule ever asks for any of it.
 - History guides the flavour. It is never meant literally.
 
 **Provisional**

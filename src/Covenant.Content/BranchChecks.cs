@@ -50,7 +50,7 @@ internal static class BranchChecks
             [
                 ("traits", race.Traits is not null), ("deeper", race.Deeper is not null), ("weapons", race.Weapons is not null), ("branch", race.Branch is not null),
                 ("types", race.Types is not null), ("kinds", race.Kinds is not null), ("resistance", race.Resistance is not null), ("gift", race.Gift is not null),
-                ("learning", race.Learning != FixedMath.Whole),
+                ("learning", race.Learning != FixedMath.Whole), ("pictures", race.Pictures != PictureUse.Any),
             ];
             string[] given = [.. fields.Where(field => field.IsGiven).Select(field => field.Name)];
             if (given.Length > 0)

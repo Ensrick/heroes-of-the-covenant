@@ -68,12 +68,17 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 - On the map, beside a battlefield and in the picture of a town, every culture builds its villages and towns in its own
   way. Celts live in round houses under thatch, behind a round wall of rubble, and a capital has a tall tower that grows
   narrower toward its top. The Norse live in longhouses of wood and turf behind stakes, and a capital has a hall.
-  Medieval Europeans have gabled houses, stone walls and a keep.
-- A place keeps the houses of the faction that started closest to it, whoever rules it later. So the villages around you
-  show what kind of people your neighbours are.
+  Medieval Europeans have gabled houses with dark beams, stone walls and a keep.
+- Their temples are different, too: the Celts have a large tree in a ring of stones, the Norse a wooden hall with three
+  steep roofs above each other, and the medieval Europeans a house in front of a tower with a pointed roof. A flag shows
+  the colour of the owner.
+- A pack puts houses, keeps, temples and fences together from a few parts, in colours of its own. A culture can also build
+  in another way under some faiths. See [Make a content
+  pack](../procedures/make-a-pack.md#what-land-places-and-districts-look-like).
+- A place keeps the houses of the faction that started closest to it, as it built under its faith then, whoever rules it
+  later. So the villages around you show what kind of people your neighbours are.
 
-**Not built yet**: pictures that differ with faith and land. Workshops, towers and markets have the same shapes
-everywhere.
+**Not built yet**: pictures that differ with the land. Workshops, towers and markets have the same shapes everywhere.
 
 A strip below the picture shows one of these parts at a time, Recruit at first. Its buttons say in a few words how each
 of them stands, like "Recruit: 1 left" or "Work: 3 of 6", and explain the rules while the mouse rests on them. The strip

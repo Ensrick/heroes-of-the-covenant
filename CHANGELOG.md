@@ -313,6 +313,9 @@ and maps carry their own format versions.
 - The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
   should take it once your captains are sure to win there.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
+- The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
+  three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
+  Ghosts hang above the ground without legs, demons have wings and a tail, and boars have a snout.
 - The normal level is softer: places pay your rivals 60% of what they pay you, and eight tenths of the usual defenders
   stand up there. Whoever wants rivals who have the same as they do takes the new level "Even".
 - Whoever falls in battle is dead, heroes too, also when you win. After a victory, everybody who went down has a chance to
@@ -325,8 +328,8 @@ and maps carry their own format versions.
   While a rogue's damage at its place is not repaired, a temple helps nobody.
 - A champion who is hurt badly goes back behind the others of their side when captains lead them, as long as those win
   alone as well. They still use the abilities that help others. Whoever leads by hand decides that alone.
-- Sky Bolt, Flame and Fire Burst cost 55 mana instead of 60, and Storm 105 instead of 110, because one of them was worth
-  less than that.
+- Sky Bolt, Flame and Fire Burst cost 55 mana instead of 60, and Storm 105 instead of 110, because what they did was not
+  worth that much.
 - Where a race has forms, one reads before a game which of its troops come in which form, like "Low Stilter: light
   infantry and archers. All others are plain Stilter troops." Before, it only named the forms. And what the text about a
   faction says about marching and natural armour now names only the troops of whom it is true.
@@ -676,6 +679,10 @@ and maps carry their own format versions.
   who lives how often. A pack with healers and without such a building is refused, and `healersAfter` is called
   `templeAfter` now.
 - The report `fallen` counts who is dead and who only injured after battles, and which levels everybody reaches.
+- Packs can say how a culture builds and dresses, put together from a few parts: roofs, walls, posts, fences, keeps and
+  temples, caps, helmets, clothes and shields, each with colours of its own. A culture can look different under some
+  faiths. Races and creatures can have wings, snouts, tails, hooves and more, and there are birds, dragons and serpents.
+  A culture or a race can ask to be drawn rather than to show the pictures of others.
 - Champions have abilities for battles. Captains, warlords and warriors let the squads around them stand together
   against charges and heavy blows, strike harder and at several enemies at once, and lead from the front: whoever fights
   beside them does more damage. Rogues hide, and strike hard at whom they choose. Mages ward the squads around them

@@ -1743,7 +1743,7 @@ public partial class Main : Node
             IsEnemyAtTheRight = FieldTurn.IsAtTheRight(WayToEnemy()),
             LandAround = LandAround,
             Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
-            Houses = view.SiteAt(place)?.Houses ?? default,
+            Houses = view.SiteAt(place) is { } attacked ? _session.Content.StyleOf(attacked).Building : default,
             Known = SquadsAt(view.State.Pending!),
         };
         _battleView.Begin(_session.CreatePendingBattle(), side);

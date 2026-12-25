@@ -66,6 +66,11 @@ only moves them. A patch is painted again when something in it looks different, 
 `TileView` draws places, armies and names on top of it. `Scenery` knows what trees, mountains and buildings look like,
 also those that `TownPainter` puts into the picture of a town.
 
+How a culture builds is a `BuildStyle`: the kind of its houses, and the parts in `BuildDef` if it says more. A single
+painter in `Scenery.Landmarks.cs` puts keeps and temples together, and `Scenery.Roofs.cs` has the houses. `StyleOf` in
+the content finds the side of a culture for a faith, for houses, clothes and shields. A place remembers in `BuiltBy` who
+has built it. Nothing of that is ever asked by the rules, and it is no part of what players compare.
+
 `BattleGround` paints the land around a battle from the same tiles of the map, seen from closer by. It leaves out whatever
 would hide a part of the field, and the rules know nothing about it.
 
@@ -91,6 +96,8 @@ What a player has explored is a part of the state. `Knowledge` also lists it in 
 `Ground` holds the angle of the view. `FigureModel` puts a figure together from balls, turns it to where it looks and
 draws the skin around them, so every direction and movement works without a picture. `LookDef` in the content says what
 it carries, and `BattleActor` turns what happens in the battle into movement. None of it is ever asked by the rules.
+What a culture wears comes to a look in `LookOf`, and `FigureModel.Dress.cs` draws it. `FigureModel.Bodies.cs` has all
+bodies that are neither those of people nor of horses, hounds and cats, and wings, snouts and tails.
 `Brush` draws all of them at once. In a large battle `FigurePainters` paints on several threads, each with a brush and a
 model of its own, so whatever paints a figure may change nothing else.
 
