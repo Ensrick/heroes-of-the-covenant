@@ -740,6 +740,24 @@ public static class CampaignAi
         ILookup<bool, Target> targets = Targets(campaign, army.Owner)
             .Where(target => IsEnough(campaign, strength, army.Squads.Count, target)).ToLookup(IsFirstChoice);
         IEnumerable<Goal> others = Closest(targets[false]);
+        // A small main army goes to meet all who are on their way to it. Until then it only attacks what it can reach today.
+        if (rules.Opponent.Rally > army.Squads.Count && army == lead)
+        {
+            Army[] followers = [.. campaign.State.Armies.Where(other => other.Owner == army.Owner && LeaderOf(campaign, other) == army && costs.IsWithin(other.Position, 3 * campaign.FullMovement(army.Squads)))];
+            if (followers.Sum(other => other.Squads.Count) >= rules.Opponent.Reserve)
+            {
+                foreach (Goal goal in Closest(targets[true].Where(target => costs.IsWithin(target.Position, CampaignView.MovementLeft(army.Squads)))))
+                {
+                    yield return goal;
+                }
+
+                foreach ((Army other, int _) in costs.Closest(followers, other => other.Position))
+                {
+                    yield return new Goal(other.Position, Aim.Meet);
+                }
+            }
+        }
+
         foreach (Goal goal in isHunting ? Closest(targets[true].Where(target => (threats.IsAlarming(target.Position) || KeepsAlive(campaign, target)) && CanCatch(target))) : [])
         {
             yield return goal;
@@ -845,6 +863,9 @@ public static class CampaignAi
 
         /// <summary>To the leading army.</summary>
         Join,
+
+        /// <summary>To those who are on their way to the leading army.</summary>
+        Meet,
 
         /// <summary>A place that nobody defends, for squads that wait for others.</summary>
         Empty,
