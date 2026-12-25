@@ -105,6 +105,12 @@ public partial class CampaignView
         return FixedMath.ApplyBasisPoints(Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level) * unit.Figures, Content.Rules.Deeds?.Harm ?? 0);
     }
 
+    /// <summary>
+    /// Whether a player could ever do any deed at such a place, now or once nobody there is on watch any more. There is none at a place
+    /// of their own, at a hamlet, or at a lair where nobody lives.
+    /// </summary>
+    public bool IsForDeeds(Site site, int player) => Array.Exists(Enum.GetValues<DeedKind>(), deed => IsFor(deed, site, player));
+
     /// <summary>Whether a player could ever do this at such a place: at larger places of rivals, and stealing also where creatures live.</summary>
     private bool IsFor(DeedKind deed, Site site, int player) => PlaceOf(site).Kind switch
     {

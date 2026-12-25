@@ -455,6 +455,27 @@ public sealed class DeedTests : IDisposable
         Assert.NotEqual(campaign.State.Seed, view.State.Seed);
     }
 
+    /// <summary>A whole realm is on watch, but nobody has to read that at a place where they could not do a deed anyway.</summary>
+    [Theory]
+    [InlineData("base:village", 1, true)]
+    [InlineData("base:temple", 1, true)]
+    [InlineData("base:capital", 1, true)]
+    [InlineData("base:village", 0, false)]
+    [InlineData("base:village", Player.Nobody, false)]
+    [InlineData("base:fields", 1, false)]
+    [InlineData("base:bandit-camp", Player.Nobody, true)]
+    [InlineData("base:bandit-camp", 1, false)]
+    public void There_are_deeds_only_where_somebody_else_has_something_to_lose(string place, int owner, bool isForDeeds)
+    {
+        Campaign campaign = Start(Content, new MapSite("place", place, "Place", 6, 4, 0, [new SquadSpec("base:bandit")]));
+        Site site = SiteOf(campaign, "place");
+        site.Owner = owner;
+        bool isEmptyLair = owner != Player.Nobody && Content.Places[place].Kind == PlaceKind.Lair;
+        site.EmptyUntil = isEmptyLair ? 9 : null;
+        Assert.Equal(isForDeeds, campaign.IsForDeeds(site, 0));
+        Assert.Equal(isForDeeds, campaign.DeedsAt(site, 0).Count > 0);
+    }
+
     [Fact]
     public void Without_rules_nobody_does_any_deed()
     {
