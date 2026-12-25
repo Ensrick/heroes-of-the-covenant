@@ -63,7 +63,7 @@ internal static class StyleChecks
             .. elements.Concat(faiths).GroupBy(name => name).Where(same => same.Count() > 1).Select(same => $"{id}: names '{same.Key}' twice."),
             .. IsSame(culture, side) ? (string[])[$"{id}: changes nothing. A side needs other 'houses', another 'build', 'dress' or 'shield' than its culture."] : [],
             .. unknown.Length == 0 && elements.Count + faiths.Count > 0 && fitting.All(faith => culture.Sides.Take(number).Any(before => before.Fits(faith)))
-                ? (string[])[$"{id}: no faith ever comes to it, because the first side that fits counts and those before it take all of its faiths."] : [],
+                ? (string[])[$"{id}: no faith ever comes to it, because {(fitting.Length == 0 ? "none has its elements" : "the first side that fits counts and those before it take all of its faiths")}."] : [],
         ];
     }
 

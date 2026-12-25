@@ -188,6 +188,7 @@ public sealed class StyleTests : IDisposable
 
     [Theory]
     [InlineData("""[]""", "'sides' needs an entry")]
+    [InlineData("""[null]""", "must not be null")]
     [InlineData("""[{ "shield": "small" }]""", "sides, entry 1: needs 'elements' or 'faiths'")]
     [InlineData("""[{ "elements": ["base:sand"], "shield": "small" }]""", "unknown element 'base:sand'")]
     [InlineData("""[{ "faiths": ["base:fire", "base:sand"], "shield": "small" }]""", "unknown faith 'base:sand'")]
@@ -202,6 +203,18 @@ public sealed class StyleTests : IDisposable
         Refuse(Culture($$"""
             "shield": "tall", "build": { "roof": "hipped" }, "dress": { "cut": "skirt" }, "sides": {{sides}}
             """), expected);
+
+    /// <summary>A pack can have an element that no faith has. That is no reason to say that another side took its faiths.</summary>
+    [Fact]
+    public void A_side_for_an_element_of_no_faith_says_so()
+    {
+        File.WriteAllText(Path.Combine(_folder, "elements.json"), """
+            [{ "id": "mod:sun", "name": "Sun", "opposes": "mod:moon", "color": "ffffff" }, { "id": "mod:moon", "name": "Moon", "opposes": "mod:sun", "color": "333333" }]
+            """);
+        Refuse(Culture("""
+            "sides": [{ "elements": ["mod:sun"], "shield": "small" }]
+            """), "sides, entry 1: no faith ever comes to it, because none has its elements");
+    }
 
     /// <summary>What is wrong with a culture is not said again for each of its sides.</summary>
     [Fact]
