@@ -345,14 +345,41 @@ internal sealed partial class SmokeTest
         }
     }
 
-    private async Task BreakPart1()
+    /// <summary>The same place after scrolling once around the world and after loading.</summary>
+    private async Task BreakTheMap()
     {
-        await BreakTheList();
-        if (DisplayServer.GetName() != "headless")
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.HaveCaptainsAnswered);
+        await LookAt(session.HumanPlaces.Single());
+        await Photograph("break-map-first");
+        GridPoint home = session.HumanPlaces.Single().Position;
+        for (int step = 1; step <= 8; step++)
         {
-            await MeasureTheUnrest();
+            await LookAt(new GridPoint((home.X + (step * 12)) % 96, (home.Y + (step * 12)) % 96));
         }
 
+        await LookAt(main.Session!.HumanPlaces.Single());
+        await Photograph("break-map-back");
+        await Press(Key.F5);
+        await Press(Key.F9);
+        await WaitUntil(() => main.HaveCaptainsAnswered);
+        await LookAt(main.Session!.HumanPlaces.Single());
+        await Photograph("break-map-loaded");
+    }
+
+    private async Task BreakPart1()
+    {
+        Window window = main.GetTree().Root;
+        Vector2I usual = window.Size;
+        foreach (Vector2I size in DisplayServer.GetName() == "headless" ? (Vector2I[])[new(1024, 576), new(1280, 720)] : [usual])
+        {
+            window.Size = size;
+            await WithTheLargestText(() => BreakLargeBattle($"{size.X}-large-", 14));
+        }
+
+        window.Size = usual;
+        await BreakTheMap();
         SayTheEnd();
     }
 

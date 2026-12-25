@@ -2896,6 +2896,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Vector2 covered = view.Effects.Spikes.Single().Aside;
         await NextFrames();
         Check(view.Effects.Spikes.SingleOrDefault() is { Damage: 200 } moved && moved.Aside != covered && !view.Written.Any(room => room.Intersects(view.RoomOf(moved))), "where words get to the damage of a critical hit, it stands beside them");
+        Check(view.RoomOf(hit with { At = new Vector3(0, 0, 1000) }).Position.Y >= view.Stage().Position.Y, "above somebody at the upper edge of the field, that damage does not rise behind the line at the top");
         Settings.BattleSpeed = before;
 
         float RoomAround(Vector2 at)

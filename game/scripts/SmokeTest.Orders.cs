@@ -108,6 +108,13 @@ internal sealed partial class SmokeTest
     /// <summary>The sign beside the mouse says before the click what it will mean, and Ctrl changes that.</summary>
     private async Task ChooseTheWay(BattleView view, BattleSquad[] ours)
     {
+        // The line that says that the battle is paused lies over the field, and a right-click beside it is an order like any other.
+        Vector2 top = view.FreeArea().Position + new Vector2(12, 6);
+        await MoveMouse(top, Vector2.One, 0);
+        OrderKind? shown = view.Offer;
+        await Click(top, MouseButton.Right);
+        Check(shown is not null && Array.TrueForAll(ours, squad => squad.Order.Kind == shown), $"at the upper edge of the field the sign says what a right-click means too, not \"{shown}\" for {ours[0].Order.Kind}");
+
         (Vector2 ahead, Vector2 back) = (SpotFor(isTowards: true), SpotFor(isTowards: false));
         await MoveMouse(back, Vector2.One, 0);
         Check(view.Offer == OrderKind.Move, $"away from everybody the sign beside the mouse says that they walk, not {view.Offer}");
