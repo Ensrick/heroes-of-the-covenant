@@ -87,8 +87,9 @@ public sealed partial class Campaign
     private IEnumerable<Site> Remembered() => State.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site);
 
     /// <summary>
-    /// Every squad that lives, and every one that a player remembers, with its side and for a guard its place. Whoever adds something where
-    /// squads can be adds it here, so that they are not forgotten when a saved game is opened with other content.
+    /// Every squad that lives, every champion who has fallen, and every squad that a player remembers, with its side and for a guard its
+    /// place. Whoever adds something where squads can be adds it here, so that they are not forgotten when a saved game is opened with
+    /// other content.
     /// </summary>
     private IEnumerable<(Squad Squad, int Owner, Site? Site)> AllSquads()
     {
@@ -98,6 +99,7 @@ public sealed partial class Campaign
         [
             .. armies.SelectMany(army => army.Squads, (army, squad) => (squad, army.Owner, (Site?)null)),
             .. sites.SelectMany(site => site.Defenders(), (site, squad) => (squad, site.Owner, site)),
+            .. State.Players.Index().SelectMany(player => player.Item.Fallen, (player, fallen) => (fallen.Hero, player.Index, (Site?)null)),
             .. State.Travellers.SelectMany(traveller => traveller.Squads, (_, squad) => (squad, Player.Nobody, (Site?)null)),
         ];
     }
