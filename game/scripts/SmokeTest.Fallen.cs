@@ -40,8 +40,10 @@ internal sealed partial class SmokeTest
             army.Squads.AddRange([lord, Fallible("base:light-infantry", level: 2, isInjured: true), Fallible("base:archer", level: 1, isInjured: false)]);
             army.Squads.AddRange(Enumerable.Range(0, 5).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:heavy-cavalry", Level)));
             player.Lord = lord.Id;
+
+            // Their lord has nowhere to go, so they stay until they go down.
             Squad other = Fallible("base:captain", level: 1, isInjured: true);
-            loser.Lord = other.Id;
+            (loser.Lord, rival.HasFled) = (other.Id, true);
             rival.Squads.Clear();
             rival.Squads.Add(other);
             rival.Squads.AddRange(Enumerable.Range(0, 3).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:ogre", level: 1)));
@@ -93,7 +95,8 @@ internal sealed partial class SmokeTest
 
         const string Theirs = "Their lord is injured, and lives if they win.";
         await RunUntil(view, () => battle.IsOver || theirs.IsDown);
-        Check(!battle.IsOver && view.Effects.Tellings.Any(telling => telling.Squad == theirs && telling.Text == "Injured: lives if they win"), "the field says of the lord of the others what would save them");
+        Check(!battle.IsOver && view.Effects.Tellings.Any(telling => telling.Squad == theirs && telling.Text == "Injured: lives if they win"),
+            $"the field says of the lord of the others what would save them, not \"{string.Join(" | ", view.Effects.Tellings.Select(telling => telling.Text))}\"{(battle.IsOver ? ", but the battle is over" : string.Empty)}");
 
         // At the top one is told of one champion after the other, each for as long as it takes to read it. The battle must not be over by then.
         double speed = Settings.BattleSpeed;

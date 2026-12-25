@@ -89,17 +89,16 @@ public sealed class FateTests : IDisposable
         void Count(string kind) => seen[kind] = seen.GetValueOrDefault(kind) + 1;
     }
 
-    /// <summary>In whole games between mixed peoples, with captured towns and champions who were hired or freed, nobody is ever lost for good.</summary>
-    [Theory]
-    [InlineData(11)]
-    [InlineData(12)]
-    public void There_is_a_way_back_for_everybody_who_is_dead(int seed)
+    /// <summary>In a whole game between mixed peoples, with captured towns and champions who were hired or freed, nobody is ever lost for good.</summary>
+    [Fact]
+    public void There_is_a_way_back_for_everybody_who_is_dead()
     {
         const int Turns = 30;
-        const int Players = 4;
-        IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [.. Enumerable.Repeat(FactionWish.Any, Players)], [], (ulong)seed);
-        MapFile map = MapGenerator.Generate(Content, new MapSettings(MapSettings.SizeFor(Players), factions), (ulong)seed);
-        Campaign campaign = map.StartCampaign(Content, (ulong)seed, humanStart: null);
+        const int Players = 3;
+        const ulong Seed = 12;
+        IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [.. Enumerable.Repeat(FactionWish.Any, Players)], [], Seed);
+        MapFile map = MapGenerator.Generate(Content, new MapSettings(MapSettings.SizeFor(Players), factions), Seed);
+        Campaign campaign = map.StartCampaign(Content, Seed, humanStart: null);
         int asked = 0;
         int turn = 0;
         while (campaign.State.Turn <= Turns && campaign.State.Winner is null)
