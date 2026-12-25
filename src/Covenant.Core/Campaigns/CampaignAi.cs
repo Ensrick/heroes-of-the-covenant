@@ -342,6 +342,11 @@ public static class CampaignAi
             }
 
             UnitDef unit = troops[dice.Next(troops.Count)];
+            if (rules.Pick > 0 && troops[dice.Next(troops.Count)] is var other && other.Price > unit.Price)
+            {
+                unit = other;
+            }
+
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);
@@ -830,12 +835,18 @@ public static class CampaignAi
     /// beaten in any case. All who defend a place count, also those who have to wait until there is room for them.
     /// </summary>
     private static Target TargetAt(CampaignView campaign, int owner, GridPoint position, int other, List<Squad> defenders, int odds) =>
-        new(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? odds : campaign.State.Players[owner].RivalOdds ?? RivalOddsAt(campaign, position)));
+        new(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? odds : campaign.State.Players[owner].RivalOdds ?? RivalOddsAt(campaign, owner, position)));
 
-    private static int RivalOddsAt(CampaignView campaign, GridPoint position)
+    private static int RivalOddsAt(CampaignView campaign, int owner, GridPoint position)
     {
         OpponentRules rules = campaign.Content.Rules.Opponent;
         int odds = campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).IsSettled ? rules.SiegeOdds : rules.FieldOdds;
+        if (rules.Tired > 0 && owner != Player.Nobody && odds > rules.RivalOdds && campaign.State.Turn - PatienceOf(campaign, owner) is > 0 and var turns)
+        {
+            // Whoever has waited for long enough risks more, because a rival who only stays at home gets no weaker by itself.
+            odds = Math.Max(rules.RivalOdds, odds - (rules.Tired * turns));
+        }
+
         return odds > 0 ? odds : rules.RivalOdds;
     }
 
