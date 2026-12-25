@@ -19,7 +19,10 @@ internal sealed class Captions
     /// <summary>So much more room there has to be before something moves back again. Otherwise it would jump with every step of a squad.</summary>
     private const float Spare = 8;
 
-    /// <summary>So many lines above and below, and so many times its own width to both sides, a text looks for a place that has to be read whatever happens.</summary>
+    /// <summary>
+    /// So many lines above and below, and as far to both sides, a text looks for a place that has to be read whatever happens. A long
+    /// one looks at least so many times its own width to both sides.
+    /// </summary>
     private const int FarLines = 12;
     private const int FarColumns = 2;
 
@@ -100,7 +103,7 @@ internal sealed class Captions
         if ((best is { } number ? PlaceOf(number) : AnywhereAround(wanted, stage)) is not { } room)
         {
             // So many have to be read that all around is full of them. One more on top would only make two unreadable.
-            if (side is { } own && SaidWithin(own, FarColumns, FarLines) is { } nearby)
+            if (side is { } own && SaidWithin(own, ColumnsFor(wanted), FarLines) is { } nearby)
             {
                 _read[(squad, text)] = nearby;
             }
@@ -156,10 +159,12 @@ internal sealed class Captions
 
     /// <summary>The closest place on the field that nothing else has taken, or null.</summary>
     private Rect2? AnywhereAround(Rect2 wanted, Rect2 stage) => Enumerable.Range(-FarLines, (2 * FarLines) + 1)
-        .SelectMany(line => Enumerable.Range(-FarColumns, (2 * FarColumns) + 1).Select(column => new Vector2(column * (wanted.Size.X + 2), line * LineHeight)))
+        .SelectMany(line => Enumerable.Range(-ColumnsFor(wanted), (2 * ColumnsFor(wanted)) + 1).Select(column => new Vector2(column * (wanted.Size.X + 2), line * LineHeight)))
         .OrderBy(away => away.LengthSquared())
         .Select(away => new Rect2(wanted.Position + away, wanted.Size))
         .Where(room => stage.Encloses(room) && !_rooms.Exists(other => other.Intersects(room)))
         .Select(room => (Rect2?)room)
         .FirstOrDefault();
+
+    private static int ColumnsFor(Rect2 wanted) => Math.Max(FarColumns, (int)(FarLines * LineHeight / (wanted.Size.X + 2)));
 }

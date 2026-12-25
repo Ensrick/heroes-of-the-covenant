@@ -21,6 +21,7 @@ M = {
  "full": ([("Captions.cs", "PlaceOf(number) : AnywhereAround(wanted, stage)) is not { } room)", "PlaceOf(number) : AnywhereAround(wanted, stage) ?? (Rect2?)wanted) is not { } room)")], C),
  "edge": ([("BattleView.cs", "is null && SeenArea().HasPoint(_mouse);", "is null && Stage().HasPoint(_mouse);")], '        await LeadByHand();\n'),
  "rise": ([("BattleView.cs", "Math.Max(at.Y - (TellingSize + Rise + 2), Stage().Position.Y)", "at.Y - (TellingSize + Rise + 2)")], '        await AttackAndWin();\n'),
+ "short": ([("BattleView.Words.cs", "if (place is null && said.Shorter is { } shorter", "if (place is { X: > 1e9f } && said.Shorter is { } shorter")], '        await FightInACrowd(string.Empty);\n'),
  "open": ([("TurnList.cs", "if (_showsAll || IsUnfolded || ", "if (_showsAll || ")], L),
  "room": ([("TurnList.cs", "IsUnfolded && RoomMade() is var made && _rows.Sum(HeightOf) > RoomWithin(_area.Size.Y - made) - (made > 0 ? 2 : 0);", "IsUnfolded && _rows.Count > 0;")], L),
  "town": ([("SmokeTest.cs", "            StandUpAgain(session, army);\n", "            if (session.HumanPlayer < 0)\n            {\n                StandUpAgain(session, army);\n            }\n")], open(os.path.dirname(os.path.abspath(__file__)) + "/town.txt").read()),
