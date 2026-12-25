@@ -19,6 +19,13 @@ internal sealed partial class Scenery
     /// <summary>Inside the walls of a capital on the map there is so much room for the keep, among the houses.</summary>
     private const float RoomOfKeep = 0.46f;
 
+    /// <summary>From this steepness on a dome runs to a point.</summary>
+    private const float HighDome = 1.2f;
+
+    /// <summary>The wall below a low dome, and how high that one rises above it if it is as steep as usual.</summary>
+    private const float LowDrum = 0.05f;
+    private const float LowRise = 0.3f;
+
     /// <param name="style">How its people build otherwise.</param>
     /// <param name="reach">From its middle to its farthest wall there is so much room.</param>
     /// <param name="height">And so much from the ground to its top. The flag may stand higher.</param>
@@ -93,7 +100,7 @@ internal sealed partial class Scenery
     private static (Vector2 Half, float High) RoomOf(LandmarkTop top, BuildStyle style, float steep, bool isStepped) => top switch
     {
         LandmarkTop.Teeth => isStepped ? (new Vector2(0.3f, 0.3f), 0.27f) : (new Vector2(0.4f, 0.4f), 0.72f),
-        LandmarkTop.Dome => (new Vector2(0.3f, 0.3f), 0.3f + (0.34f * steep)),
+        LandmarkTop.Dome => (new Vector2(0.3f, 0.3f), 0.3f + (steep >= HighDome ? 0.34f * steep : LowDrum + (LowRise * steep))),
         LandmarkTop.Tiers => (new Vector2(0.38f, 0.32f), 0.72f + (0.22f * steep)),
         LandmarkTop.Tower => (new Vector2(0.3f, 0.3f), 0.98f),
         LandmarkTop.Spire => (new Vector2(0.52f, 0.38f), 0.52f + (0.38f * steep)),
@@ -146,7 +153,7 @@ internal sealed partial class Scenery
     private void Dome(Vector2 at, float size, float low, float steep, Color wall, Color roof)
     {
         float top = low + (0.3f * size);
-        bool isHigh = steep >= 1.2f;
+        bool isHigh = steep >= HighDome;
         if (isHigh)
         {
             // Behind the block, where nothing hides more than its foot.
@@ -162,10 +169,25 @@ internal sealed partial class Scenery
         }
         else
         {
-            Hull(roof, 18, Up(at, top + (0.03f * size), 0.27f * size), Up(at, top + (0.11f * steep * size), 0.23f * size));
+            // On a low drum, and flatter than half a ball. A whole one would look as if it only lay there.
+            const int Sides = 10;
+            Hull(wall.Lightened(0.08f), 14, Disc(at, 0.255f * size, top, top + (LowDrum * size)));
+            Span<Ball> shell = stackalloc Ball[(3 * Sides) + 1];
+            for (int side = 0; side < Sides; side++)
+            {
+                Vector2 way = Vector2.FromAngle(side * Mathf.Tau / Sides) * 0.27f * size;
+                for (int ring = 0; ring < 3; ring++)
+                {
+                    (float sin, float cos) = MathF.SinCos(ring * Mathf.Pi / 6);
+                    shell[(3 * side) + ring] = Up(at + (cos * way), top + ((LowDrum + (LowRise * steep * sin)) * size), 0);
+                }
+            }
+
+            shell[^1] = Up(at, top + ((LowDrum + (LowRise * steep)) * size), 0);
+            Hull(roof, 18, shell);
         }
 
-        Hull(Gold, 8, Up(at, low + ((0.3f + (0.36f * steep) + (isHigh ? 0.06f * steep : 0)) * size), 0.03f * size));
+        Hull(Gold, 8, Up(at, low + ((isHigh ? 0.3f + (0.42f * steep) : 0.32f + LowDrum + (LowRise * steep)) * size), 0.03f * size));
     }
 
     /// <summary>Three storeys, each smaller than the one below and each with a roof of its own.</summary>
