@@ -111,6 +111,23 @@ town the guards are single frames, and the people are figures.
 the interface knows about sound: `SoundPlayer` plays what an order of the player or a moment of a battle calls for, from
 where it happens on the screen. A pack without sounds makes a silent game, not a broken one.
 
+## What the engine is given
+
+An exported game lets go of an object as soon as it has passed it on. If garbage is collected in that moment, the object
+is gone while the engine still takes it over, and Godot 4.7 cannot deal with that
+([godot#125198](https://github.com/godotengine/godot/issues/125198)). It logs "Handle is not initialized" once or twice,
+much later and somewhere else.
+
+So whatever is new and kept by nobody else goes through `HandOver`: style boxes, icons, and the clicks of the self-test.
+`game/BannedSymbols.txt` forbids the direct calls. Anything else that is not a node, like a font, a material or a
+texture, belongs into a field, or `GC.KeepAlive` follows the call.
+
+`verify.ps1` cannot show this, because code for debugging keeps everything until a method ends. That is why the
+self-test makes many controls while garbage is collected, and why CI looks for errors in what an exported game logs.
+
 ## Known limits
 
 - Saving during a battle is not possible. A battle that is waiting to be fought is saved.
+- On Linux an exported game logs errors about `tree_exited` and `focus_entered` when a list or an explanation goes away.
+  Godot does that by itself ([godot#89657](https://github.com/godotengine/godot/issues/89657)), and it harms nothing. CI
+  lets exactly these pass until the game moves to Godot 4.8.

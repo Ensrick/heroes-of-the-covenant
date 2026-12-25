@@ -832,7 +832,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(Lit() == "Mages' tower", $"the click opens the district with the button of the plot lit up, not '{Lit()}'");
         CheckPlateOf(picture);
         Check(picture.Plate.StartsWith("Mages' tower\n", StringComparison.Ordinal) && picture.Plate.EndsWith(" gold, 4 turns\nClick again to build", StringComparison.Ordinal), $"a click on a plot says what it costs to build there, not \"{picture.Plate}\"");
-        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = tower, GlobalPosition = tower }, inLocalCoords: true);
+        main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = tower, GlobalPosition = tower }, inLocalCoords: true);
         await Photograph("town-plot");
         Check(player.Gold == gold && capital.UnderWay.Count == 0, "a double click builds nothing, because nobody can have read the price");
         await Click(tower);
@@ -3269,7 +3269,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         foreach (char letter in text)
         {
-            main.GetTree().Root.PushInput(new InputEventKey { Unicode = letter, Pressed = true });
+            main.GetTree().Root.Push(new InputEventKey { Unicode = letter, Pressed = true });
         }
 
         await NextFrames();
@@ -3277,7 +3277,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
     private async Task MoveMouse(Vector2 to, Vector2 by, MouseButtonMask held)
     {
-        main.GetTree().Root.PushInput(new InputEventMouseMotion { Position = to, GlobalPosition = to, Relative = by, ButtonMask = held }, inLocalCoords: true);
+        main.GetTree().Root.Push(new InputEventMouseMotion { Position = to, GlobalPosition = to, Relative = by, ButtonMask = held }, inLocalCoords: true);
         await NextFrames();
     }
 
@@ -3314,7 +3314,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         foreach (bool isDown in release ? (bool[])[true, false] : [true])
         {
-            main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = with, Pressed = isDown, CtrlPressed = withCtrl, Position = at, GlobalPosition = at }, inLocalCoords: true);
+            main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = with, Pressed = isDown, CtrlPressed = withCtrl, Position = at, GlobalPosition = at }, inLocalCoords: true);
         }
 
         await NextFrames();
@@ -3335,8 +3335,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// <summary>The second of two quick clicks says that it is one.</summary>
     private async Task ClickAgain(Vector2 at)
     {
-        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = at, GlobalPosition = at }, inLocalCoords: true);
-        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at }, inLocalCoords: true);
+        main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = at, GlobalPosition = at }, inLocalCoords: true);
+        main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at }, inLocalCoords: true);
         await NextFrames();
     }
 
@@ -3351,7 +3351,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         foreach (bool isDown in (bool[])[true, false])
         {
-            main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, AltPressed = withAlt, CtrlPressed = withCtrl, Pressed = isDown });
+            main.GetTree().Root.Push(new InputEventKey { Keycode = key, PhysicalKeycode = key, AltPressed = withAlt, CtrlPressed = withCtrl, Pressed = isDown });
         }
     }
 
@@ -3413,7 +3413,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         }
 
         await main.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-        Error error = main.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(pictures, name + ".png"));
+        using Image picture = main.GetViewport().GetTexture().GetImage();
+        Error error = picture.SavePng(Path.Combine(pictures, name + ".png"));
         Check(error == Error.Ok, $"picture '{name}' could be saved");
         GD.Print($"{Time.GetTicksMsec() / 1000} s: {name}");
     }
