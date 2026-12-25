@@ -13,7 +13,6 @@ namespace Covenant.Content.Tests;
 public sealed class FateTests : IDisposable
 {
     private const int Battles = 160;
-    private const string Banner = "base:war-banner";
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly string[] Champions = [.. Content.Units.Values.Where(unit => unit.Role == UnitRole.Champion).Select(unit => unit.Id).Order(StringComparer.Ordinal)];
     private static readonly string[] Troops = ["base:light-infantry", "base:ogre", "base:archer", "base:heavy-cavalry", "base:goblin"];
@@ -152,7 +151,9 @@ public sealed class FateTests : IDisposable
         state.Artifacts.Clear();
         if (state.Players[0].Lord is { } lord)
         {
-            state.Artifacts.Add(new Artifact { Id = Banner, Bearer = lord });
+            // A merchant can have one with them already.
+            string[] sold = [.. state.Travellers.Select(traveller => traveller.Artifact).OfType<string>()];
+            state.Artifacts.Add(new Artifact { Id = Content.Artifacts.Keys.Except(sold).Order(StringComparer.Ordinal).First(), Bearer = lord });
         }
 
         Site[] places = [.. state.Sites];

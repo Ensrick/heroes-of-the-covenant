@@ -91,9 +91,16 @@ internal sealed partial class SmokeTest
             battle.Give(new BattleCommand(view.Side, squad.Index, SquadOrder.AttackSquad(theirs.Index)));
         }
 
+        const string Theirs = "Their lord is injured, and lives if they win.";
         await RunUntil(view, () => battle.IsOver || theirs.IsDown);
-        Check(!battle.IsOver && view.Notice == "Their lord is injured, and lives if they win." && view.Effects.Tellings.Any(telling => telling.Squad == theirs && telling.Text == "Injured: lives if they win"),
-            $"the field says of the lord of the others what would save them: \"{view.Notice}\"");
+        Check(!battle.IsOver && view.Effects.Tellings.Any(telling => telling.Squad == theirs && telling.Text == "Injured: lives if they win"), "the field says of the lord of the others what would save them");
+
+        // At the top one is told of one champion after the other, each for as long as it takes to read it. The battle must not be over by then.
+        double speed = Settings.BattleSpeed;
+        Settings.BattleSpeed = 1;
+        await RunUntil(view, () => battle.IsOver || view.Notice == Theirs);
+        Settings.BattleSpeed = speed;
+        Check(!battle.IsOver, "so does the line at the top, while the others still fight");
         await Photograph(pictures + "fallen-theirs");
         await Choose("Automatic");
         await RunUntil(view, () => battle.IsOver);
