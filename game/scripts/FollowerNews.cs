@@ -16,11 +16,13 @@ internal static class FollowerNews
         {
             string? sentence = news switch
             {
-                FollowersFled { To: { } refuge } fled => $"Fled from {NameOf(fled.From)}: {Count(fled.Followers)}, who reach {NameOf(refuge)} on turn {fled.Arrives}.",
+                FollowersFled { To: { } refuge } fled => $"Fled from {NameOf(fled.From)}: {Count(fled.Followers)}, who {(fled.Followers == 1 ? "reaches" : "reach")} {NameOf(refuge)} on turn {fled.Arrives}.",
                 FollowersFled fled => $"Fled from {NameOf(fled.From)}: {Count(fled.Followers)}, with no town or village of yours left to go to.",
-                FollowersWentOn wentOn => $"{NameOf(wentOn.Lost)} is no longer yours, so {Count(wentOn.Followers)} on the way there go on to {NameOf(wentOn.To)}, "
+                FollowersWentOn wentOn => $"{NameOf(wentOn.Lost)} is no longer yours, so {Count(wentOn.Followers)} on the way there {(wentOn.Followers == 1 ? "goes" : "go")} on to {NameOf(wentOn.To)}, "
                     + $"which they reach on turn {wentOn.Arrives}.",
-                FollowersLost lost => $"Lost on the way to {NameOf(lost.To)}: {Count(lost.Followers)}, with no place of yours left to go to.",
+
+                // They only go on to a town, so villages can be left.
+                FollowersLost lost => $"Lost on the way to {NameOf(lost.To)}: {Count(lost.Followers)}, with no town of yours left to go to.",
                 HungerStruck hungry => $"Hunger: there was no gold for {hungry.Hunger.Missing} of the {hungry.Hunger.Needed} food that your people need. {WhatHungerDid(hungry)}",
                 _ => null,
             };
