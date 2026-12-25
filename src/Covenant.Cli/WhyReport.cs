@@ -103,7 +103,7 @@ internal sealed class WhyReport(GameContent usual, int games)
     private Outcome Play(int game, string[] words, GameContent world, GameContent own)
     {
         // With "any" two peoples meet who are drawn by lot, and not always Order and Chaos.
-        IReadOnlyList<FactionDef> factions = words.Contains("any") ? Factions.ForGame(usual, 2, (ulong)(game / 4)) : usual.ReadyMadeFactions();
+        IReadOnlyList<FactionDef> factions = words.Contains("any") ? Factions.ForGame(usual, [FactionWish.Any, FactionWish.Any], usual.ReadyMadeFactions(), (ulong)(game / 4)) : usual.ReadyMadeFactions();
         MapFile map = MapGenerator.Generate(usual, new MapSettings(MapSettings.SizeFor(players: 2), game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
         int ours = game / 2 % 2;
         Campaign campaign = map.StartCampaign(world, (ulong)game, humanStart: null);

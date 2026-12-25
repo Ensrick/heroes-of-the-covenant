@@ -892,7 +892,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             army.HasFled = false;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.March);
-            army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday, squad.HealedToday, squad.Mana) = (Content.Units[squad.Unit].March + gained, false, false, FullMana(owner, squad)));
+            army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday, squad.HealedToday, squad.Mana) = (Content.Units[squad.Unit].March + gained, false, false,
+                State.Turn > 1 && Content.Rules.Trials.ManaPerTurn > 0 ? Math.Min(FullMana(owner, squad), squad.Mana + Content.Rules.Trials.ManaPerTurn) : FullMana(owner, squad)));
         }
     }
 
