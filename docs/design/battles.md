@@ -651,7 +651,7 @@ nobody is immune.
 [tend the wounded](world.md) with the mana that they have left.
 
 - A captain and a warlord are warriors.
-- What a champion does when told to is there once in every battle. It has a square button in the row of actions above the
+- What a champion does when told to is there once in every battle. It has a button in the row of actions above the
   orders, and the keys 1 to 9 count through the abilities and then through the spells. It costs nothing, works at once,
   and changes no order. Other abilities work by themselves.
 
