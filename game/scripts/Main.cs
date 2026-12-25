@@ -2777,6 +2777,11 @@ public partial class Main : Node
         ]).Where(part => part.Length > 0));
         RefreshPeople(site);
         RefreshDeeds(site);
+
+        // What a rogue can do or has done there needs a button or a line more. In a window lower than this the panel would reach into
+        // the line at the top.
+        const int HighEnoughForDeeds = 600;
+        bool hasDeeds = _deeds.Visible || DeedText.AboutPlace(campaign, site, isOld: false).Any();
         _placePanel.Show(
             campaign,
             site,
@@ -2785,7 +2790,8 @@ public partial class Main : Node
             ForecastText.Describe(_world.ForecastAt(site.Position)),
             guard => StateOf(guard, site.Owner),
             recruits: _recruit.Visible && campaign.RecruitsAt(site).Any(unit => unit.TakesFollower),
-            _dialog.IsCrowded);
+            hasDeeds,
+            isCrowded: _dialog.IsCrowded || (hasDeeds && GetViewport().GetVisibleRect().Size.Y < HighEnoughForDeeds));
     }
 
     /// <summary>In few words, to go on after the name of a place.</summary>

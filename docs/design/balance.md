@@ -829,29 +829,28 @@ dotnet run --project src/Covenant.Cli -c Release -- strength 400 skills=10000 ab
 ```
 
 lets the computer play random worlds. Whoever fights a rival there, and every third turn both leading armies, fight each
-other eight times more. In 400 games that made 4,079 pairs in which nobody was more than 2.2 times as strong. The
+other eight times more. In 400 games that made 5,718 pairs in which nobody was more than 2.2 times as strong. The
 columns show how often the side with more mana, abilities, artifacts and skills won when it was so strong, in percent of
 the other side. Close pairs are those in which nobody is more than 1.3 times as strong:
 
 | What counts | 70 to 85% | 85 to 100% | 100 to 115% | 115 to 135% | the stronger wins | in close pairs |
 |---|---|---|---|---|---|---|
-| only level and wounds | 10% | 46% | 84% | 98% | 87.0% | 80.0% |
-| mana, abilities and artifacts too | 4% | 33% | 75% | 97% | 88.2% | 81.1% |
-| **skills by half and abilities by three quarters, as it is** | 2% | 26% | 72% | 97% | 89.2% | 81.8% |
-| skills in full | 2% | 22% | 68% | 95% | 89.2% | 81.1% |
-| abilities by half | 2% | 28% | 73% | 97% | 89.4% | 82.3% |
-| abilities in full | 2% | 25% | 70% | 96% | 88.9% | 81.3% |
-| only level and wounds, if nobody had any of the four | 1% | 19% | 58% | 91% | 84.7% | 76.3% |
+| only level and wounds | 21% | 52% | 84% | 98% | 86.7% | 77.2% |
+| mana, abilities and artifacts too | 7% | 33% | 70% | 95% | 88.7% | 78.1% |
+| **skills by half and abilities by three quarters, as it is** | 4% | 25% | 64% | 92% | 88.8% | 77.4% |
+| skills in full | 4% | 23% | 60% | 88% | 87.7% | 74.4% |
+| abilities by half | 4% | 27% | 66% | 94% | 89.3% | 78.5% |
+| abilities in full | 4% | 25% | 61% | 92% | 88.2% | 76.0% |
+| only level and wounds, if nobody had any of the four | 1% | 15% | 55% | 86% | 86.3% | 76.6% |
 
 When all champions still cast spells, the report said 87.3%, 88.5%, 88.8% and 85.0% for the first three rows and the last
-one, and 81.5%, 80.1%, 80.3% and 78.1% in close pairs. So abilities are weighed at least as well as the mana was that they
-replace.
+one, and 81.5%, 80.1%, 80.3% and 78.1% in close pairs. So abilities are weighed as well as the mana was that they replace.
 
 If only level and wounds counted, whoever has more magic would win nearly half of the battles in which they look up to
 15% weaker, and the player would be wrong about them. Mana, abilities and artifacts put that right.
-Skills add a little to that, although the champions of both sides know about as many. In full they would tell no more. How
-much of the worth of abilities counts makes a difference of half a percent, which is less than such a run can tell. So it
-is three quarters, because that is what [three of them together](#champions-with-abilities) are worth.
+Skills add nothing to that, because the champions of both sides know about as many, and in full they would tell less.
+Abilities by half would tell half a percent more. They count three quarters all the same, because that is what
+[three of them together](#champions-with-abilities) are worth, and a player who hires a champion should see it.
 
 Since armies meet on [closer fields](battles.md#battlefields) and only so many fight at once at places, 300 games made
 3,100 pairs, and whoever is stronger won 88.9% of all battles and 81.0% of the close ones. So the strength says as much

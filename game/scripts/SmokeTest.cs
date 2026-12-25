@@ -642,7 +642,18 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
     private async Task AttackAndWin()
     {
-        GameSession session = await WalkIntoBattle("world", LetAMageJoin);
+        // Those who defend the temple have learned enough to last until the player has seen and tried everything below.
+        GameSession session = await WalkIntoBattle("world", begun =>
+        {
+            LetAMageJoin(begun);
+            Site temple = TempleOf(begun);
+            Squad[] seasoned = [.. temple.Guards.Select(guard => Squad.Fresh(begun.Content, guard.Id, guard.Unit, level: 4))];
+            Arrange(begun, () =>
+            {
+                temple.Guards.Clear();
+                temple.Guards.AddRange(seasoned);
+            });
+        });
         CampaignState state = session.Truth.State;
         await Photograph("offer");
         CheckTheWindowBefore(state.Pending!);
