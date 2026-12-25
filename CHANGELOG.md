@@ -325,8 +325,8 @@ and maps carry their own format versions.
 - For packs: `crafts` in a building says how much better things of each kind are made there, instead of `craft`, and
   every kind has its own `price` under `steps` in `rules.json`, instead of one `stepPrice`. A pack with the older words
   is refused.
-- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since battles
-  have reserves, that player got them all the same.
+- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since
+  battles have reserves, that player got them all the same.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 - The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
   three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
@@ -360,6 +360,10 @@ and maps carry their own format versions.
   healing the same squads again helped less than what others cast.
 - While the game put together a list, a card or a window, the engine could lose a part that it had just been given. That
   left errors in the log, and in a test that forces it the game crashed. It keeps every part now.
+- Your rivals finish what they begin. A small army of theirs finds out early where others live. They come to a town, a
+  village or a temple with more than stands there, attack an army only when they are at least as strong, and no longer
+  follow one that they cannot catch. The longer they have waited, the less it takes for them to come. Between two
+  computers 7 of 100 games are still open on turn 60 instead of 16. How hard each level is has not changed.
 
 ### Added
 
