@@ -17,11 +17,13 @@ internal sealed partial class SmokeTest
     private async Task LetMountsGo()
     {
         await FollowAMount(await RideAgainst("on-foot", "base:heavy-infantry", 8));
-        foreach ((string picture, string foes, int squads) in ((string, string, int)[])[("arrows", "base:archer", 24), ("charge", "base:heavy-cavalry", 8)])
+
+        // Arrows kill one after the other, so there are never many mounts at once.
+        foreach ((string picture, string foes, int squads, int enough) in ((string, string, int, int)[])[("arrows", "base:archer", 24, EnoughMounts / 2), ("charge", "base:heavy-cavalry", 8, EnoughMounts)])
         {
             BattleView view = await RideAgainst(picture, foes, squads);
-            await RunUntil(view, () => view.Battle.IsOver || view.Mounts.Count(mount => mount.Age > 1) >= EnoughMounts);
-            Check(view.Mounts.Count > 0, $"mounts go off alone in a fight against {foes}, but {RidersDown(view)} riders have died and left none");
+            await RunUntil(view, () => view.Battle.IsOver || view.Mounts.Count(mount => mount.Age > 1) >= enough);
+            Check(view.MountsAlive > 0, $"mounts go off alone in a fight against {foes}, but {RidersDown(view)} riders have died and left none");
             await Photograph($"loose-mounts-{picture}");
         }
 
