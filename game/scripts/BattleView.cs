@@ -1066,7 +1066,7 @@ public partial class BattleView : Node2D
 
         if (Offer is { } offer && OnCard is null)
         {
-            Rect2 area = Stage().Grow(-14);
+            Rect2 area = (Stage().HasPoint(_mouse) ? Stage() : SeenArea()).Grow(-14);
             OrderSign.Draw(_marks, offer, (_mouse + new Vector2(22, 20)).Clamp(area.Position, area.End), 1.25f);
         }
 
@@ -1100,7 +1100,7 @@ public partial class BattleView : Node2D
             _lit[Pointed!] = BattleOrders.ColorOf(OrderKind.Attack);
         }
 
-        bool isOnGround = AimedSpell is null && !canAttack && !Battle.IsOver && _dragStart is null && OnCard is null && GetViewport().GuiGetHoveredControl() is null && Stage().HasPoint(_mouse);
+        bool isOnGround = AimedSpell is null && !canAttack && !Battle.IsOver && _dragStart is null && OnCard is null && GetViewport().GuiGetHoveredControl() is null && SeenArea().HasPoint(_mouse);
         Offer = IsAutomatic || Selected is not { Length: > 0 } selected ? null
             : canAttack ? OrderKind.Attack
             : isOnGround ? OrderOnGround(selected, PointAt(_mouse), _isCtrlDown)
