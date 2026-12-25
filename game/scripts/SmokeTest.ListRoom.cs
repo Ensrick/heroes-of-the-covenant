@@ -48,6 +48,9 @@ internal sealed partial class SmokeTest
             Arrange(session, () => army.Squads.AddRange(Enumerable.Range(0, 20).Select(_ => Squad.Fresh(session.Content, session.Truth.State.TakeId(), "base:archer", level: 1))));
             await ClickOnArmy(outside);
             await CheckTheOpenList($"{where}, with a large army selected", $"{pictures}list-beside-many");
+
+            // The list remembers that somebody wanted to see all of it, until there is nothing in it. The next scene begins as a player does.
+            main.TurnList.Show([]);
         }
     }
 
