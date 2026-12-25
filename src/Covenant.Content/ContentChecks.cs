@@ -282,6 +282,7 @@ internal static class ContentChecks
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
             ? (string[])["rules: every difficulty needs its own id, and one of them has to be fair."]
             : [],
+        .. rules.Difficulties.Count(level => level.Usual) > 1 ? (string[])["rules: only one difficulty can be the usual one."] : [],
         .. InRange("rules", "wild.refillTurns", rules.Wild.RefillTurns, 1, 1000),
         .. InRange("rules", "wild.bandOdds", rules.Wild.BandOdds, 0, FixedMath.Whole),
         .. InRange("rules", "wild.bandsPerStart", rules.Wild.BandsPerStart, 0, 20),

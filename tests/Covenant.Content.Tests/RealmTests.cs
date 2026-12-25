@@ -41,6 +41,21 @@ public class RealmTests
         }
     }
 
+    /// <summary>Whoever has never chosen gets rivals who have less than they do. After that comes a level on which everybody has the same.</summary>
+    [Fact]
+    public void Levels_get_harder_one_after_the_other_and_the_usual_one_helps_the_human()
+    {
+        IReadOnlyList<DifficultyDef> levels = Content.Rules.Difficulties;
+        Assert.All(levels.Zip(levels.Skip(1)), pair =>
+        {
+            Assert.True(pair.First.Income < pair.Second.Income);
+            Assert.True((pair.First.Home ?? FixedMath.Whole) <= (pair.Second.Home ?? FixedMath.Whole));
+        });
+        DifficultyDef usual = levels.Single(level => level.Usual);
+        DifficultyDef fair = levels.Single(level => level.IsFair);
+        Assert.Equal(levels.Index().Single(level => level.Item == usual).Index + 1, levels.Index().Single(level => level.Item == fair).Index);
+    }
+
     /// <summary>Whoever moves second has a first turn that begins, the first player does not.</summary>
     [Fact]
     public void Nobody_pays_in_the_first_turn()

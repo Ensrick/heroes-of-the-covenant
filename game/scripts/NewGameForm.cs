@@ -95,9 +95,9 @@ internal sealed partial class NewGameForm : VBoxContainer
     /// <summary>As the list says. It is gone when somebody tries again to start a game that could not begin.</summary>
     private DifficultyDef Difficulty { get; set; } = null!;
 
-    /// <summary>The level that the player chose last, or the fair one.</summary>
+    /// <summary>The level that the player chose last, or the usual one.</summary>
     public static DifficultyDef UsualDifficulty(GameContent content) =>
-        content.Rules.Difficulties.OrderByDescending(level => level.Id == Settings.Difficulty).ThenByDescending(level => level.IsFair).First();
+        content.Rules.Difficulties.OrderByDescending(level => level.Id == Settings.Difficulty).ThenByDescending(level => level.Usual).ThenByDescending(level => level.IsFair).First();
 
     /// <summary>What most of the random world looks like. Null when luck shall decide. It outlives the list like the difficulty.</summary>
     private LandscapeDef? Landscape { get; set; }
