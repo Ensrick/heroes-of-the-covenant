@@ -1982,6 +1982,9 @@ last one does that with the most defenders:
 - Both together win 215 games now and lose 386. More of them never end by turn 60, 199 instead of 77 before home
   defence.
 - Whoever stays at home for the whole game never wins, and loses 281 of 400 instead of 362 on "Even".
+- [Workshops](#workshops) changed nothing for beginners. In the same worlds the careful one wins 277, 10 and 0 of 400
+  games on Easy, Even and Hard with them, and 280, 12 and 1 before. The bold one wins 300, 63 and 15 instead of 311, 64
+  and 18.
 
 Those numbers of defenders and of squads in the armies of rivals were chosen among these, before there were healers, again
 in 400 games on the normal level for each row:
