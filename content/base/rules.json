@@ -20,6 +20,7 @@
   "mostAvoidance": 6000,
   "heroTraining": 1,
   "refund": 5000,
+  "mountsLive": 5000,
   "lord": { "experience": 2500, "relief": 1500 },
   "skills": { "ranks": 2, "ownRanks": 3 },
   "healers": { "price": 1000, "perLevel": 100 },
