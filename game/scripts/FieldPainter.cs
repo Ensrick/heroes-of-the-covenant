@@ -446,7 +446,14 @@ internal sealed partial class FieldPainter(Brush brush, Rect2 whole, Func<Vector
             LandShape.Water => [new("9cc0c4"), new("5f93ad"), new("b7c4a4"), new("5d8ea6")],
             _ => [new("94a551"), new("5b8a45"), new("a8a55a"), new("6b9a55")],
         };
-        Scatter(4.6f, 1, (at, chance) => Soft(at, 2.6f + (2.6f * Part(chance, 1)), new Color(here.Fit(tints[chance % 4], here.Shape), 0.2f + (0.22f * Part(chance, 2))), chance), room: -1);
+        Scatter(4.6f, 1, (at, chance) => Soft(at, 2.6f + (2.6f * Part(chance, 1)), new Color(Spot(tints[chance % 4]), 0.2f + (0.22f * Part(chance, 2))), chance), room: -1);
+
+        // On land with a colour of its own they would be too gaudy, because what was a little red on green would be all red on brown.
+        Color Spot(Color usual)
+        {
+            Color own = here.Fit(usual, here.Shape);
+            return own == usual ? usual : own.Lerp(here.Color, 0.45f);
+        }
     }
 
     /// <summary>What the map shows at a point, or the ground of the field where that is a road.</summary>
