@@ -97,6 +97,13 @@ public static partial class ContentLoader
             throw new ContentException(problems);
         }
 
+        // Whoever has joined another race is only there for saves, maps and choices from before. No unit is made for them, and nobody counts them.
+        Dictionary<string, RaceDef> joined = races.Values.Where(race => race.Joined is not null).ToDictionary(race => race.Id);
+        foreach (string race in joined.Keys)
+        {
+            races.Remove(race);
+        }
+
         foreach (UnitDef type in units.Values.Where(unit => unit.Conventional).ToArray())
         {
             // Every race has its usual version, and every form that it names comes on top of that.
@@ -130,6 +137,7 @@ public static partial class ContentLoader
             Faiths = faiths.ToFrozenDictionary(),
             Cultures = cultures.ToFrozenDictionary(),
             Races = races.ToFrozenDictionary(),
+            JoinedRaces = joined.ToFrozenDictionary(),
             Factions = factions.ToFrozenDictionary(),
             Terrains = terrains.ToFrozenDictionary(),
             Landscapes = landscapes.ToFrozenDictionary(),
@@ -145,6 +153,9 @@ public static partial class ContentLoader
             Sounds = sounds.ToFrozenDictionary(),
             Sprites = sprites.ToFrozenDictionary(),
         };
+
+        // A ready-made faction is a choice like one that somebody remembers, and can come from a pack that is older than this.
+        content = content with { Factions = content.Factions.Values.Select(content.ChoiceNow).ToFrozenDictionary(faction => faction.Id) };
         problems.AddRange(ContentChecks.Run(content));
         return problems.Count == 0 ? content : throw new ContentException(problems);
     }

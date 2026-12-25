@@ -103,11 +103,11 @@ internal sealed class Likeness
 
     /// <summary>
     /// What a new record has to say itself, or it goes without: who can recruit a unit and what is told about it, and for whom a
-    /// race stands in. So nobody can recruit a copy by accident. In reports everybody needs a sign of their own.
+    /// race stands in or which one it has joined. So nobody can recruit a copy by accident. In reports everybody needs a sign of their own.
     /// </summary>
     private static string[] NeverKept(Type kind) =>
         kind == typeof(UnitDef) ? ["glyph", "follows", "building", "district", "mercenary", "conventional", "about", "forms"]
-        : kind == typeof(RaceDef) ? ["branch", "kinds"]
+        : kind == typeof(RaceDef) ? ["branch", "kinds", "joined"]
         : [];
 
     /// <summary>

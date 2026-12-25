@@ -41,10 +41,10 @@ public sealed record MapFile(
     /// <summary>What the maker of the map has planned.</summary>
     public IReadOnlyList<MapEvent> Events { get; init; } = [];
 
-    public static MapFile Load(string file, GameContent content) => Load(file, map => map.Check(content));
+    public static MapFile Load(string file, GameContent content) => Load(file, content, map => map.Check(content));
 
     /// <summary>Reads a map that may be unfinished, to go on with it. It only has to be made of things that exist.</summary>
-    public static MapFile LoadDraft(string file, GameContent content) => Load(file, map => map.CheckDraft(content));
+    public static MapFile LoadDraft(string file, GameContent content) => Load(file, content, map => map.CheckDraft(content));
 
     /// <summary>All maps of some content packs, in the order of their file names. A later pack can replace a map of an earlier one by its id.</summary>
     public static IReadOnlyList<MapFile> LoadAll(GameContent content, params IReadOnlyList<string> packFolders)
@@ -54,7 +54,7 @@ public sealed record MapFile(
             .SelectMany(folder => Directory.GetFiles(folder, "*.map.json").Order(StringComparer.Ordinal)))
         {
             // Players can write the names of their own maps as they like, but a pack is checked before others get it.
-            MapFile map = Load(file, read => [.. read.Check(content), .. ContentChecks.CheckNames(ContentNames.Of(read))]);
+            MapFile map = Load(file, content, read => [.. read.Check(content), .. ContentChecks.CheckNames(ContentNames.Of(read))]);
             maps[map.Id] = map;
         }
 
@@ -99,6 +99,21 @@ public sealed record MapFile(
     {
         MapStart[] starts = [.. Starts.Select(start => start with { Faction = content.AsPlayed(start.Faction) })];
         return starts.SequenceEqual(Starts) ? this : this with { Starts = starts };
+    }
+
+    /// <summary>
+    /// The same map with everybody of the race that they belong to now, see <see cref="GameContent.JoinedRaces"/>. A map does not say whose
+    /// people live at a place, so its guards are the usual ones. Where nobody can begin with the new race, whoever has its place does. The map
+    /// can be unfinished or broken, because nobody has checked it yet.
+    /// </summary>
+    /// <returns>The very same map if nobody on it has joined anybody.</returns>
+    public MapFile JoinRaces(GameContent content)
+    {
+        FactionDef[] people = [.. Starts.Select(start => start.Faction)];
+        MapStart[] starts = [.. Starts.Select(start => start with { Faction = content.ChoiceNow(start.Faction), Squads = content.SquadsNow(start.Squads, [start.Faction, .. people])! })];
+        MapSite[] sites = [.. Sites.Select(site => site with { Guards = content.SquadsNow(site.Guards, [])! })];
+        MapEvent[] events = [.. Events.Select(planned => content.EventNow(planned, people))];
+        return starts.SequenceEqual(Starts) && sites.SequenceEqual(Sites) && events.SequenceEqual(Events) ? this : this with { Starts = starts, Sites = sites, Events = events };
     }
 
     /// <summary>The same map, but with another faction in one of its starts. Another people brings its own army.</summary>
@@ -279,7 +294,7 @@ public sealed record MapFile(
         return slug.Length > 0 ? slug : "map";
     }
 
-    private static MapFile Load(string file, Func<MapFile, IReadOnlyList<string>> check)
+    private static MapFile Load(string file, GameContent content, Func<MapFile, IReadOnlyList<string>> check)
     {
         List<string> problems = [];
         if (ContentLoader.Read<MapFile>(file, problems, CurrentVersion) is not { } map)
@@ -287,6 +302,7 @@ public sealed record MapFile(
             throw new ContentException(problems);
         }
 
+        map = map.JoinRaces(content);
         problems.AddRange(check(map).Select(problem => $"{Path.GetFileName(file)}: {problem}"));
         return problems.Count == 0 ? map : throw new ContentException(problems);
     }

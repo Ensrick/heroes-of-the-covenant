@@ -312,6 +312,7 @@ and maps carry their own format versions.
   and on the easy level fewer people defend theirs.
 - The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
   should take it once your captains are sure to win there.
+- Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 - The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
   three roofs above each other, and a house beside a tall tower. The houses of medieval Europeans show their beams.
   Ghosts hang above the ground without legs, demons have wings and a tail, and boars have a snout.
@@ -640,6 +641,10 @@ and maps carry their own format versions.
   with time all of them gain levels. The panel of a place says how many defend it, who they are and when the next ones
   come, and warns you when a place that you have not seen for a while is probably stronger now. Games that you play now
   get them, too.
+- A pack can say that a race has joined another one. Saved games, maps and remembered choices with the old race go on
+  with the new one, and every squad gets the form that its faith and culture have.
+- A form of a race can resist elements, carry its faith and learn at a pace of its own. The texts say which troops of the
+  race that is about.
 - Packs can say how a culture builds and dresses, put together from a few parts: roofs, walls, posts, fences, keeps and
   temples, caps, helmets, clothes and shields, each with colours of its own. A culture can look different under some
   faiths. Races and creatures can have wings, snouts, tails, hooves and more, and there are birds, dragons and serpents.

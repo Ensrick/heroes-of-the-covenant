@@ -46,7 +46,7 @@ internal static class LearningText
             int? each = troops.Length == 1 || (troops.Length > 1 && Array.Exists(troops[0].Units, IsUsual)) ? troops[0].Learned : null;
             foreach ((int learned, UnitDef[] units) in troops)
             {
-                yield return learned != each ? $"{learned} for {EffectText.Listed([.. units.Select(unit => view.Content.Races[unit.Race!].Adjective).Distinct()])} troops"
+                yield return learned != each ? $"{learned} for {EffectText.Listed(RaceText.NamesOf(view.Content, units, troops.Where(other => other.Learned != learned).SelectMany(other => other.Units)))} troops"
                     : present.Length == 1 ? $"{learned} for your {units[0].Name}" : $"{learned} each";
             }
 
@@ -63,7 +63,7 @@ internal static class LearningText
 
         UnitDef UnitOf(Squad squad) => view.Content.Units[squad.Unit];
 
-        bool IsUsual(UnitDef unit) => view.Content.LearningOf(unit) == FixedMath.Whole;
+        bool IsUsual(UnitDef unit) => unit.Learning == FixedMath.Whole;
     }
 
     /// <summary>The same for one squad, below everything else that its card says. Empty for those of others, and for the fallen.</summary>

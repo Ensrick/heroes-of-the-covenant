@@ -93,6 +93,9 @@ public sealed record GiftDef(int Attack, int Worth)
 {
     public const int MostAttack = FixedMath.Whole / 5;
     public const int MostWorth = FixedMath.Whole / 2;
+
+    /// <summary>What it comes to if somebody has none.</summary>
+    internal static GiftDef None { get; } = new(0, 0);
 }
 
 /// <param name="Traits">What sets its troops apart from those in the unit files. Null for the one race that has exactly those.</param>
@@ -113,11 +116,15 @@ public sealed record GiftDef(int Attack, int Worth)
 /// How much of the experience that others would keep its squads keep, in basis points. What they miss goes to nobody. Lords and
 /// other champions learn at their own pace, whoever leads them.
 /// </param>
+/// <param name="Joined">
+/// The race that this one has joined. Then it is no longer there, and this record only says whom everybody belongs to now who has it in a
+/// saved game, on a map or in a choice from before. See <see cref="GameContent.JoinedRaces"/>. Null for every race that there is.
+/// </param>
 /// <param name="Pictures">Whether its versions of a type borrow pictures when they have none, see <see cref="GameContent.PicturesOf"/>.</param>
 public sealed record RaceDef(
     string Id, string Name, RaceTraits? Traits = null, IReadOnlyList<SquadChange>? Deeper = null, RaceWeapons? Weapons = null, BranchDef? Branch = null,
     IReadOnlyList<RaceTypeDef>? Types = null, IReadOnlyList<KindDef>? Kinds = null, IReadOnlyDictionary<string, int>? Resistance = null,
-    GiftDef? Gift = null, int Learning = FixedMath.Whole, PictureUse Pictures = PictureUse.Any)
+    GiftDef? Gift = null, int Learning = FixedMath.Whole, string? Joined = null, PictureUse Pictures = PictureUse.Any)
 {
     /// <summary>More than this nobody resists of a single element by nature.</summary>
     public const int MostResistance = FixedMath.Whole / 2;
@@ -131,7 +138,7 @@ public sealed record RaceDef(
     public UnitDef VersionOf(UnitDef type) => VersionOf(type, form: null);
 
     /// <param name="form">One of <see cref="FormsOf"/>, or null for the usual version.</param>
-    public UnitDef VersionOf(UnitDef type, RaceTypeDef? form) => TraitsFor(type, form) is not { } traits ? type with { Race = Id, Type = type.Id, Look = LookOf(type), Resistance = Resistance, Gift = Gift } : type with
+    public UnitDef VersionOf(UnitDef type, RaceTypeDef? form) => (TraitsFor(type, form) is not { } traits ? type with { Race = Id, Type = type.Id, Look = LookOf(type) } : type with
     {
         Id = VersionOf(type.Id, form?.Form),
         Name = $"{traits.Adjective} {type.Name}",
@@ -161,8 +168,11 @@ public sealed record RaceDef(
         March = FixedMath.ApplyBasisPoints(type.March, traits.March),
         Charge = type.Charge is not { } charge ? null : charge with { Impact = FixedMath.ApplyBasisPoints(charge.Impact, traits.Impact) },
         Look = LookOf(type, traits, kind: null),
-        Resistance = Resistance,
-        Gift = Gift,
+    }) with
+    {
+        Resistance = form?.Resistance ?? OwnOf(type)?.Resistance ?? Resistance,
+        Gift = form?.Gift ?? OwnOf(type)?.Gift ?? Gift,
+        Learning = form?.Learning ?? OwnOf(type)?.Learning ?? Learning,
     };
 
     /// <summary>
