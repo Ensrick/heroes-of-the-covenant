@@ -75,8 +75,8 @@
   mouse, who is dead or injured, the selected squads, the champions, and what was just done to somebody. Squads of one
   side that stand right beside each other share a word that says the same about them. Whatever finds no place after that
   is not written until there is room or the mouse rests on that squad. That somebody is dead or injured is always
-  written, if need be a little farther away. Only where the field is full of such words do some of them share one or
-  wait. The damage of a critical hit stands beside all words, and moves aside when they get there.
+  written, if need be in one small word and a little farther away. Only where the field is full of such words do some of
+  them share one or wait. The damage of a critical hit stands beside all words, and moves aside when they get there.
 - People who fight each other are drawn a little farther apart than they stand, mostly sideways, so that one does not
   hide the other. Nobody is drawn more than half a tile from where they are. That only shifts while they walk, so whoever
   stands still never slides, and no rule knows about it.

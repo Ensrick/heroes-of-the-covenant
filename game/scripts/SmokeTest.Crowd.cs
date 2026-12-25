@@ -42,6 +42,8 @@ internal sealed partial class SmokeTest
         await MeanOneOfTheCrowd(view, leader, pictures);
 
         await Choose("Automatic");
+        Settings.BattleSpeed = 4;
+        await ReadOfTheFallen(view);
         Settings.BattleSpeed = Settings.FastestSpeed;
         await RunUntil(view, () => view.Battle.IsOver);
         await WaitUntil(() => main.CurrentBattle is null);
@@ -128,6 +130,38 @@ internal sealed partial class SmokeTest
         {
             Check(view.ReadAt(squad, text) is not null, $"\"{text}\" can be read where the {squad.Unit.Name} went down");
         }
+    }
+
+    /// <summary>Where there is no room for all that there is to say of somebody who goes down, one small word says it.</summary>
+    private async Task ReadOfTheFallen(BattleView view)
+    {
+        await RunUntil(view, () => view.Battle.IsOver || Fallen().Any());
+        (BattleSquad squad, string text) = Fallen().First();
+        await NextFrames();
+        Check(view.ReadAt(squad, text) is not null, $"\"{text}\" can be read when the {squad.Unit.Name} go down");
+        Rect2 usual = view.ReadAt(squad, text)!.Value;
+
+        // Only two strips of the field stay free, both of them too low for that and high enough for a small word.
+        const float High = 37.5f;
+        const float Next = 50;
+        Rect2 stage = view.Stage();
+        float top = Math.Min(usual.Position.Y, stage.End.Y - Next - High);
+        view.Taken =
+        [
+            Between(stage.Position.Y, top),
+            Between(top + High, top + Next),
+            Between(top + Next + High, stage.End.Y),
+        ];
+        await NextFrames();
+        Rect2? small = view.ReadAt(squad, text);
+        Check(small is { } room && room.Size.Y < usual.Size.Y && !view.Taken.Any(taken => taken.Intersects(room)), $"where \"{text}\" has no room, a small word says it, not at {small} instead of {usual}");
+        view.Taken = [];
+        await NextFrames();
+        Check(view.ReadAt(squad, text)?.Size == small?.Size, "and that word stays, so that it does not change with every picture");
+
+        IEnumerable<(BattleSquad Squad, string Text)> Fallen() => view.Sayings.Where(saying => !saying.Squad.IsActive && view.Effects.Tellings.Any(telling => telling.Squad == saying.Squad));
+
+        Rect2 Between(float from, float to) => new(stage.Position.X, from, stage.Size.X, to - from);
     }
 
     /// <summary>

@@ -80,7 +80,8 @@ internal sealed partial class SmokeTest
     /// <summary>While the battle is paused nothing may move or come and go.</summary>
     private async Task Still(BattleView view, string where)
     {
-        for (int time = 0; time < 40; time++)
+        ulong start = Time.GetTicksMsec();
+        while (Time.GetTicksMsec() < start + 4000)
         {
             await NextFrames();
         }
