@@ -26,7 +26,10 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     /// <summary>Slower than this, in tiles per second, somebody is only pushed around and does not walk.</summary>
     public const float SlowestWalk = 0.35f;
 
-    private readonly bool _isFourLegged = look is { Mount: not null } or { Body: not BodyShape.Person };
+    /// <summary>How far an animal gets with one round of its legs, in tiles, and how fast it is when they reach out as far as they can.</summary>
+    public const float StrideOfAnimals = 1.9f;
+    public const float PaceOfAnimals = 2.6f;
+
     private FigurePose _pose = new() { Facing = facing, Breath = figure.Id * 1.7f, Stride = figure.Id * 2.1f, Shoots = true };
     private float _sinceStrike = float.MaxValue;
     private float _sinceShot = float.MaxValue;
@@ -44,14 +47,17 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
     public BattleSquad Squad => squad;
 
-    public LookDef Look => look;
+    public LookDef Look { get; private set; } = look;
 
     /// <summary>Where it is drawn, in tiles. That is not always exactly where it stands: see <see cref="Crowd"/>.</summary>
     public Vector2 At { get; private set; } = at;
 
     public FigurePose Pose => _pose;
 
-    public SpritePlayer? Sprite { get; } = pictures is { } shown ? new SpritePlayer(shown, figure, squad, facing) : null;
+    public SpritePlayer? Sprite { get; private set; } = pictures is { } shown ? new SpritePlayer(shown, figure, squad, facing) : null;
+
+    /// <summary>What a pack shows once the mount goes on without its rider. Null if it has nothing for that, or shows neither.</summary>
+    public (UnitPictures Mount, UnitPictures Body)? Parted { get; init; }
 
     public bool IsDead => !figure.IsAlive;
 
@@ -62,6 +68,16 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     public bool LiesDead => IsDead && (Sprite?.HasFallen ?? _pose.Fall >= 1);
 
     public bool IsShown => IsDead || !squad.HasEscaped;
+
+    private bool IsFourLegged => Look is { Mount: not null } or { Body: not BodyShape.Person };
+
+    /// <summary>The mount goes on alone from now on, and the rider falls out of the saddle like somebody on foot.</summary>
+    public void Dismount()
+    {
+        _pose.Saddle = FigureModel.SaddleOf(Look);
+        Look = Look with { Mount = null };
+        Sprite = Parted is { } parted ? new SpritePlayer(parted.Body, figure, squad, _pose.Facing) : null;
+    }
 
     public void Strike()
     {
@@ -129,9 +145,9 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
             _pose.Facing = Mathf.RotateToward(_pose.Facing, ahead.Angle(), seconds * 9);
         }
 
-        _pose.Stride = Mathf.PosMod(_pose.Stride + (step.Length() * Mathf.Tau / (_isFourLegged ? 1.9f : 1.15f)), Mathf.Tau);
+        _pose.Stride = Mathf.PosMod(_pose.Stride + (step.Length() * Mathf.Tau / (IsFourLegged ? StrideOfAnimals : 1.15f)), Mathf.Tau);
         _pose.Breath += seconds * 2.2f;
-        Approach(ref _pose.Pace, figure.IsInterrupted || speed < SlowestWalk ? 0 : Math.Min(1, speed / (_isFourLegged ? 2.6f : 1.8f)), 7);
+        Approach(ref _pose.Pace, figure.IsInterrupted || speed < SlowestWalk ? 0 : Math.Min(1, speed / (IsFourLegged ? PaceOfAnimals : 1.8f)), 7);
 
         _sinceStrike += seconds;
         _sinceShot += seconds;

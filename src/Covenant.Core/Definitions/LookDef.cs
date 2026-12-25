@@ -108,7 +108,8 @@ public enum ShieldShape
 }
 
 /// <summary>
-/// How the placeholder figure of a unit is drawn until it has art. No rule ever asks for it. Colours are RRGGBB.
+/// How the placeholder figure of a unit is drawn until it has art. No rule ever asks for it, except for whether a rider's mount can be
+/// seen to go on alone, which changes no number. Colours are RRGGBB.
 /// </summary>
 /// <param name="Weapon">What it fights with hand to hand.</param>
 /// <param name="Shot">What it holds instead for as long as it shoots.</param>
@@ -130,6 +131,11 @@ public enum ShieldShape
 /// <param name="Tail">Of a person. Animals have one in any case.</param>
 /// <param name="Legs">Of a person on foot.</param>
 /// <param name="Joined">Whether a rider grows from the shoulders of the horse, which has no head of its own.</param>
+/// <param name="MountFalls">
+/// Whether the mount always falls together with its rider. It is not the same as <paramref name="Joined"/>, which is about how somebody
+/// is drawn: pictures can show a rider who is one with a mount that this record does not draw like that, and some mounts live only
+/// for as long as their rider does.
+/// </param>
 public sealed record LookDef(
     BodyShape Body = BodyShape.Person,
     WeaponShape Weapon = WeaponShape.None,
@@ -154,7 +160,8 @@ public sealed record LookDef(
     SnoutShape Snout = SnoutShape.None,
     bool Tail = false,
     LegShape Legs = LegShape.None,
-    bool Joined = false)
+    bool Joined = false,
+    bool MountFalls = false)
 {
     public const string UsualSkin = "d8a47f";
     public const string UsualHair = "4a3526";
@@ -174,6 +181,10 @@ public sealed record LookDef(
     /// <summary>What it wears because of its culture, see <see cref="CultureDef.Dress"/>. Null for the clothes that everybody has.</summary>
     [JsonIgnore]
     public DressDef? Dress { get; init; }
+
+    /// <summary>Whether it rides on somebody who can go on without it. Nothing is left of a rider who grows from the mount.</summary>
+    [JsonIgnore]
+    public bool LeavesMount => Mount is not null && !MountFalls && !Joined;
 
     /// <summary>What it wears on its head, or null for its hair or the usual helmet.</summary>
     [JsonIgnore]

@@ -742,3 +742,7 @@ and maps carry their own format versions.
   Afterwards that realm is on watch for three turns. Your rivals do it as well.
 - Content packs can give the land around the homes of a culture, or of one of its sides, colours of its own, so that
   everybody sees whose land it is. The land of two homes that are close to each other goes over into each other.
+- When a rider falls to somebody of about normal size, the mount often lives and wanders off the field. It is in nobody's
+  way.
+- A race can have riders who are one with their mount, so that it never goes on alone.
+- A pack can bring pictures of a mount without its rider.

@@ -78,9 +78,8 @@ public sealed partial class Battle
     /// </summary>
     private void Hurl(PendingHit hit, BattleFigure victim)
     {
-        BattleSquad squad = _squadOfFigure[victim.Id];
-        long share = ShareOf(ForceOf(hit), FixedMath.Whole, squad.Poise);
-        if ((Stagger)Math.Min((int)StaggerAt(share), (int)squad.WorstStagger) >= Stagger.ThrownBack)
+        (Stagger stagger, long share) = AverageOf(hit, _squadOfFigure[victim.Id]);
+        if (stagger >= Stagger.ThrownBack)
         {
             Throw(victim, OriginOf(hit, victim), share);
             _hurled.Add(victim);

@@ -36,6 +36,7 @@ public partial class BattleView
             _sprites?.Prepare(sprite);
         }
 
+        PrepareToPart(actors);
         _sinceArrival = 0;
         _effects.Tell(squad, _turn.TileOf(squad.Centre), "Reinforcements", Colors.White);
         if (squad.Side == Side)
@@ -62,8 +63,13 @@ public partial class BattleView
     {
         BattleSquad squad = Battle.SquadOf(figure.Id);
         Squad? known = Known.GetValueOrDefault(squad.SquadId);
-        LookDef look = Session.Content.LookOf(squad.Unit, Session.FactionOf(OwnerOf(squad.Side)), known?.Kit, known?.Faith);
-        return new BattleActor(figure, squad, _turn.TileOf(figure.Position), _turn.FacingOf(squad.Side), look, PicturesOf(squad.Unit, squad.Side, squad.SquadId));
+        FactionDef? faction = Session.FactionOf(OwnerOf(squad.Side));
+        LookDef look = Session.Content.LookOf(squad.Unit, faction, known?.Kit, known?.Faith);
+        UnitPictures? pictures = PicturesOf(squad.Unit, squad.Side, squad.SquadId);
+        return new BattleActor(figure, squad, _turn.TileOf(figure.Position), _turn.FacingOf(squad.Side), look, pictures)
+        {
+            Parted = pictures is { } rider && look.LeavesMount ? Session.Content.RiderlessOf(rider, faction) : null,
+        };
     }
 
     private UnitPictures? PicturesOf(UnitDef unit, int side, int squad) => Session.Content.PicturesOf(unit, Session.FactionOf(OwnerOf(side)), Known.GetValueOrDefault(squad)?.Kit);
