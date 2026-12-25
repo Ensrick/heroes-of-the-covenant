@@ -181,7 +181,8 @@ public class AbilityTests
     [Fact]
     public void Better_weapons_count_once_in_heavy_blows()
     {
-        SquadSetup champion = Setups([(Champion, Swing)])[0] with { Changes = [new SquadChange(Blows: 4500), new SquadChange(Attack: 1000), new SquadChange(Shots: 4500, Aim: 1000, Supply: 5000)] };
+        AbilityDef twice = Swing with { Change = new SquadChange(Attack: 10_000) };
+        SquadSetup champion = Setups([(Champion, twice)])[0] with { Changes = [new SquadChange(Blows: 4500), new SquadChange(Attack: 1000), new SquadChange(Shots: 4500, Aim: 1000, Supply: 5000)] };
         Battle battle = new(Rules, BattleTests.Open(), [champion], BattleTests.Setups([Crowd with { Figures = 6, Melee = new MeleeDef(5, 1000, 700) }]), new Rng(1));
         LeadByHandTests.Send(battle, (0, At(14, 13)), (1, At(17, 13)));
         LeadByHandTests.Give(battle, 0, SquadOrder.Hold);
@@ -192,7 +193,7 @@ public class AbilityTests
         Assert.True(battle.Give(new AbilityCall(Battle.Attacker, 0, 0)));
         List<int[]> swings = Blows(battle, 15_000);
         Assert.Equal(3, swings.Max(hits => hits.Length));
-        Assert.All(swings, hits => Assert.Equal(hits.Select((_, place) => place == 0 ? 1550 : 930), hits));
+        Assert.All(swings, hits => Assert.Equal(hits.Select((_, place) => place == 0 ? 2550 : 1530), hits));
     }
 
     /// <summary>What the first of them gets beyond a kill goes on to the next one of the squad, as with every blow. That of the others is lost.</summary>
