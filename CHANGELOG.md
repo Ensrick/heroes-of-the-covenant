@@ -313,6 +313,8 @@ and maps carry their own format versions.
 - The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
   should take it once your captains are sure to win there.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
+- The normal level is softer: places pay your rivals 60% of what they pay you, and eight tenths of the usual defenders
+  stand up there. Whoever wants rivals who have the same as they do takes the new level "Even".
 - Only mages cast spells now. Captains, warlords, warriors and rogues have no mana any more, in games that you play now
   too, and a window says so once when you load one. They have abilities instead. The first army has no caster, so a mage
   from the mages' guild is worth more, and that guild says when nobody of yours casts yet. The strength of an army counts

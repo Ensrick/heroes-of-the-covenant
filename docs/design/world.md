@@ -631,10 +631,18 @@ one champion, or only on the march, costs about one squad.
 All of this is **provisional**. The numbers are in `content/base/rules.json`.
 
 - It follows the same rules as a human player, and knows only what its armies and places have seen.
-- Before a game you choose how hard it is to beat. The level changes what the same places pay it: 30% of what they pay
-  you when it is easy, as much on the normal level, and twice as much when it is hard. When it is easy, rivals also only
-  attack who is clearly weaker, with 1.4 times their strength instead of nine tenths, and only three tenths of the people
-  who [defend their homes](settlements.md#home-defence) elsewhere do so at their places. The choice says so.
+- Before a game you choose how hard it is to beat. The level changes what the same places pay it, and how many of the
+  people who [defend their homes](settlements.md#home-defence) elsewhere do so at its places. The choice says so:
+
+  | Level | its places pay | defend their homes |
+  |---|---|---|
+  | Easy | 30% of what they pay you | three tenths |
+  | Normal, for whoever has never chosen | 60% | eight tenths |
+  | Even | as much | all |
+  | Hard | twice as much | all |
+
+  When it is easy, rivals also only attack who is clearly weaker, with 1.4 times their strength instead of nine tenths.
+  "Even" is a working title. On it everybody has the same, so it is the measure for everything else.
 - First it builds what earns its price within ten turns, in any town: counting houses, markets, breweries, smithies,
   temples and what extends them, the best bargain before the others. The turns until it stands count, so of these ten a
   counting house has seven to pay for itself. It leaves out those that would take longer, and those for which its gold
