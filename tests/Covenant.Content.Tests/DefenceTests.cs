@@ -179,6 +179,28 @@ public class DefenceTests
         Assert.Equal("town", CampaignAi.PlayTurn(campaign).OfType<SiteTaken>().First().Site);
     }
 
+    /// <summary>The lord of the rival is much closer than their town, but could march away as fast as anybody follows. The town cannot.</summary>
+    [Theory]
+    [InlineData(12, true)]
+    [InlineData(17, false)]
+    public void Who_hunts_only_goes_for_armies_that_it_can_reach_today(int distance, bool isWithinReach)
+    {
+        (GridPoint start, GridPoint town) = (new(8, 8), new(8, 40));
+        GridPoint enemy = start with { X = start.X + distance };
+        Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), start, Weak, enemy, new MapSite("temple", "base:temple", "Temple", 40, 24, 0, []),
+            new MapSite("town", "base:town", "Town", town.X, town.Y, 0, []));
+        campaign.State.Sites[1].Owner = 1;
+        (Army army, Knowledge known) = (campaign.State.Armies[0], campaign.State.Players[0].Knowledge);
+        known.Sites.Clear();
+        known.Sites.Add(new SeenSite(1, campaign.State.Sites[1]));
+        known.Armies.Add(campaign.State.Armies[1]);
+        PlayerView view = campaign.ViewOf(0);
+        Assert.Contains(view.State.Armies, other => other.Position == enemy);
+        Assert.Contains(view.State.Sites, site => site.Position == town && site.Owner == 1);
+        Assert.Equal(isWithinReach, campaign.TravelCosts(army).IsWithin(enemy, CampaignView.MovementLeft(army.Squads)));
+        Assert.Equal(isWithinReach ? enemy : town, CampaignAi.Explain(view, army).Next?.Place);
+    }
+
     /// <summary>Their lord wants them, but stands on an island. The lair is easy prey for them, and still they leave it alone.</summary>
     [Theory]
     [InlineData(1, false)]

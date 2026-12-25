@@ -664,7 +664,7 @@ public static class CampaignAi
         ILookup<bool, Target> targets = Targets(campaign, army.Owner)
             .Where(target => IsEnough(campaign, strength, army.Squads.Count, target)).ToLookup(IsFirstChoice);
         IEnumerable<Goal> others = Closest(targets[false]);
-        foreach (Goal goal in isHunting ? Closest(targets[true].Where(target => threats.IsAlarming(target.Position) || KeepsAlive(campaign, target))) : [])
+        foreach (Goal goal in isHunting ? Closest(targets[true].Where(target => (threats.IsAlarming(target.Position) || KeepsAlive(campaign, target)) && CanCatch(target))) : [])
         {
             yield return goal;
         }
@@ -686,6 +686,9 @@ public static class CampaignAi
 
         IEnumerable<Goal> Closest(IEnumerable<Target> all) => costs.Closest(all, target => target.Position)
             .Select(target => new Goal(target.Item.Position, threats.IsAlarming(target.Item.Position) ? Aim.Alarm : target.Item.Owner == Player.Nobody ? Aim.Nobody : Aim.Rival));
+
+        // An army marches as far as whoever hunts it, so one out of reach would run ahead of them for ever. Places cannot run.
+        bool CanCatch(Target target) => campaign.SiteAt(target.Position) is not null || costs.IsWithin(target.Position, CampaignView.MovementLeft(army.Squads));
 
         // Those who follow the leading army would never reach it if it only looked around all the time.
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
