@@ -296,7 +296,7 @@ and maps carry their own format versions.
 - A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
   if Humans did.
 - With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above
-  the edge.
+  the edge. One that is only too high for the room above the mouse has shorter ones, and opens beside it.
 - A pack can make the squads of a type smaller. In a game from before, such a squad keeps its healthiest figures, and what
   the others had heals them. Before, it kept all of them, and its card could say 6 of 5.
 - With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops
