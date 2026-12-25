@@ -35,7 +35,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    # It took 37 to 41 minutes on Windows as long as the parts of the self-test played one after another.
+    # On Windows it takes about 25 minutes. With the parts of the self-test one after another it was 41.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
