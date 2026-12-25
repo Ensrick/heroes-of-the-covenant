@@ -5,7 +5,7 @@ namespace Covenant.Game;
 /// <summary>The building blocks that all parts of the interface share.</summary>
 internal static class Widgets
 {
-    private const string HeadingType = "Heading";
+    private static readonly StringName HeadingType = "Heading";
 
     /// <summary>The kind of button that the Enter key presses. It has a thicker frame.</summary>
     public const string UsualButton = "UsualButton";
@@ -70,7 +70,8 @@ internal static class Widgets
 
         foreach (string kind in KindsOfButtons)
         {
-            theme.SetTypeVariation(kind, nameof(Godot.Button));
+            using StringName name = kind;
+            theme.SetTypeVariation(name, nameof(Godot.Button));
             FrameButtons(theme, kind, usual, Vector2.Zero);
         }
 

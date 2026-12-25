@@ -128,7 +128,8 @@ initialized" once or twice, much later and somewhere else.
 So whatever is new and kept by nobody else goes through `HandOver`: style boxes, icons, and the clicks of the self-test.
 `game/BannedSymbols.txt` forbids the direct calls. Anything else that is not a node, like a font, a material or a
 texture, belongs into a field, or `GC.KeepAlive` follows the call. The same goes for a name, a path or a list that is
-only made for one call. Names that the engine knows by then, like "panel" or "font_size", are safe.
+only made for one call: a field or a `using` keeps it. Names that the engine knows by then, like "panel" or "font_size",
+are safe.
 
 `verify.ps1` cannot show any of this, because code for debugging keeps everything until a method ends. That is why the
 self-test gives the engine many things while garbage is collected, and why CI looks for errors in what an exported game
