@@ -356,6 +356,7 @@ public static class CampaignAi
                 1 => troops.SelectMany(one => Enumerable.Repeat(one, one.Price / 10)).ElementAt(dice.Next(troops.Sum(one => one.Price / 10))),
                 2 => troops.Where(one => campaign.PriceAt(place, one) <= state.Players[player].Gold).MaxBy(one => one.Price) ?? troops.MinBy(one => one.Price)!,
                 3 when troops.Any(one => !one.Mercenary) => DrawnByBuilding(troops),
+                4 or 5 when troops.Any(one => !one.Mercenary) => DrawnInStead(troops, ofHeroes: rules.TrialDraw == 5),
                 _ => troops[dice.Next(troops.Count)],
             };
             price = campaign.PriceAt(place, unit);
@@ -384,6 +385,22 @@ public static class CampaignAi
             UnitDef drawn = usual[dice.Next(usual.Length)];
             UnitDef[] same = [drawn, .. troops.Where(one => one.Mercenary && one.Building == drawn.Building)];
             return same[dice.Next(same.Length)];
+        }
+
+        // Whom an outsider comes instead of: always of a hero, or never.
+        UnitDef DrawnInStead(IReadOnlyList<UnitDef> troops, bool ofHeroes)
+        {
+            UnitDef[] usual = [.. troops.Where(one => !one.Mercenary)];
+            UnitDef[] outsiders = [.. troops.Where(one => one.Mercenary)];
+            UnitDef drawn = usual[dice.Next(usual.Length)];
+            if (outsiders.Length == 0 || drawn.Role == UnitRole.Champion != ofHeroes)
+            {
+                return drawn;
+            }
+
+            int same = usual.Count(one => one.Role == UnitRole.Champion == ofHeroes);
+            int lot = dice.Next(same + outsiders.Length);
+            return lot < same ? drawn : outsiders[lot - same];
         }
 
         bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && branch.Contains(last)

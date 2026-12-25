@@ -273,6 +273,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="TrialDraw">
 /// Only a trial. With 1 the chance to be drawn grows with the price, with 2 the dearest whom the gold is enough for comes, and with 3
 /// outsiders only take the place of the troops who come out of the same building, so that everybody else is drawn as often as without them.
+/// With 4 only heroes are drawn as often as without them, and with 5 only everybody else but heroes loses nothing.
 /// </param>
 /// <param name="TrialHeroes">Only a trial. How many lots a hero has in the draw, where everybody else has one. With 0 no hero comes as long as somebody else can.</param>
 /// <param name="TrialTurn">Only a trial. With 1 outsiders do not count for how many squads a place recruits in a turn.</param>
