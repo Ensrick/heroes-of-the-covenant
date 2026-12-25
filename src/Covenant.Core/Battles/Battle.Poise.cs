@@ -13,11 +13,13 @@ public sealed partial class Battle
     /// <summary>Force of a hit, in kilograms times basis points like poise. Spells have none.</summary>
     private long ForceOf(PendingHit hit)
     {
-        UnitDef unit = _squadOfFigure[hit.By].Unit;
+        BattleSquad squad = _squadOfFigure[hit.By];
+        UnitDef unit = squad.Unit;
         PoiseRules rules = _rules.Poise;
         int share = hit.Kind switch
         {
-            HitKind.Blow or HitKind.Spear => FixedMath.ApplyBasisPoints(unit.Melee.Force ?? rules.Blow, hit.Share),
+            HitKind.Blow => FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(unit.Melee.Force ?? rules.Blow, hit.Share), squad.ForceShare),
+            HitKind.Spear => FixedMath.ApplyBasisPoints(unit.Melee.Force ?? rules.Blow, hit.Share),
             HitKind.Shot => unit.Ranged?.Force ?? rules.Shot,
             HitKind.Impact => FixedMath.ApplyBasisPoints(rules.Charge, hit.Share),
             _ => 0,
@@ -30,7 +32,7 @@ public sealed partial class Battle
     {
         BattleSquad squad = _squadOfFigure[victim.Id];
         (Stagger stagger, long share) = Weigh(ForceOf(hit), squad.Poise);
-        stagger = (Stagger)Math.Min((int)stagger, (int)squad.Unit.WorstStagger);
+        stagger = (Stagger)Math.Min((int)stagger, (int)squad.WorstStagger);
         if (stagger == Stagger.None)
         {
             return;
@@ -135,7 +137,7 @@ public sealed partial class Battle
     {
         BattleFigure defender = _figures[hit.At];
         BattleSquad squad = _squadOfFigure[hit.At];
-        if (!defender.IsAlive || squad.Unit.WorstStagger < Stagger.Heavy || !CanBeInterrupted(defender)
+        if (!defender.IsAlive || squad.WorstStagger < Stagger.Heavy || !CanBeInterrupted(defender)
             || StaggerAt(ShareOf(ForceOf(hit), FixedMath.Whole, squad.Poise)) < Stagger.Heavy)
         {
             return false;

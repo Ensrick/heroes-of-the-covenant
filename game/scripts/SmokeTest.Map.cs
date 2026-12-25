@@ -12,10 +12,17 @@ internal sealed partial class SmokeTest
     private async Task ReadTheBanners()
     {
         GameSession session = NewGame("Order");
-        main.StartSession(session);
         CampaignState state = session.Truth.State;
         Site capital = session.HumanPlaces.Single();
         Site temple = TempleOf(session);
+
+        // A people that a pack brings can pay more for it than ours do, and then one guard less makes up for that.
+        if (state.Players[session.HumanPlayer].Faction.LeadingRace != "base:human")
+        {
+            Arrange(session, () => temple.Guards.RemoveAt(temple.Guards.Count - 1));
+        }
+
+        main.StartSession(session);
         await NextFrames();
         await WaitUntil(() => main.HaveCaptainsAnswered);
         Check(main.World.DangerAt(capital.Position) == Danger.None && main.World.DangerAt(temple.Position) == Danger.Weaker, "places of the player are not dangerous, and the army takes the temple at little cost");

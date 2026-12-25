@@ -62,7 +62,7 @@ public readonly record struct BattleCommand(int Side, int Squad, SquadOrder Orde
 /// <param name="HandToHand">True to close in and fight with blows, keeping the shots. False to shoot again.</param>
 public readonly record struct WeaponChoice(int Side, int Squad, bool HandToHand);
 
-/// <summary>Tells a champion whether it may choose spells by itself. That stands as well, whoever leads its side.</summary>
+/// <summary>Tells a champion whether it may choose spells and abilities by itself. That stands as well, whoever leads its side.</summary>
 public readonly record struct SpellChoice(int Side, int Squad, bool CastsAlone);
 
 /// <param name="SquadId">Id in the campaign, so that the result can be written back.</param>
@@ -73,12 +73,13 @@ public readonly record struct SpellChoice(int Side, int Squad, bool CastsAlone);
 /// <param name="Resistance">Element by element, see <see cref="GameContent.ResistanceOf(FactionDef?, UnitDef, Kit?)"/>. Null for nobody who resists anything.</param>
 /// <param name="CanFlee">Whether it gets away when it leaves the field and its side loses. Captains only order a retreat for those who do.</param>
 /// <param name="Magic">What its blows, shots and throws do of each element on top, see <see cref="GameContent.MagicOf(FactionDef?, UnitDef, Kit?)"/>. Null for nothing.</param>
+/// <param name="Abilities">What the champion can do, or null for nothing.</param>
 public sealed record SquadSetup(
     int SquadId, UnitDef Unit, int Level, IReadOnlyList<int> FigureHealth, int Mana = 0, IReadOnlyList<SpellDef>? Spells = null,
     IReadOnlyList<SquadChange>? Changes = null, IReadOnlyDictionary<string, int>? Resistance = null, bool CanFlee = false,
-    IReadOnlyDictionary<string, int>? Magic = null);
+    IReadOnlyDictionary<string, int>? Magic = null, IReadOnlyList<AbilityDef>? Abilities = null);
 
-public sealed class BattleSquad
+public sealed partial class BattleSquad
 {
     /// <summary>However many changes work together, this much of every number is left.</summary>
     private const int LeastShare = 2000;
@@ -104,6 +105,8 @@ public sealed class BattleSquad
         Level = setup.Level;
         Mana = setup.Mana;
         Spells = setup.Spells ?? [];
+        Abilities = [.. (setup.Abilities ?? []).Where(ability => ability.Kind == AbilityKind.Order)];
+        Standing = [.. (setup.Abilities ?? []).Where(ability => ability.Kind == AbilityKind.Battle)];
         _lasting = SquadChange.Sum(setup.Changes ?? []);
         _resistance = setup.Resistance ?? new Dictionary<string, int>();
         _magic = [.. setup.Magic ?? new Dictionary<string, int>()];
@@ -114,6 +117,7 @@ public sealed class BattleSquad
         Poise = Combat.Poise(rules, Unit, MaximumHealth);
         CriticalChance = Combat.CriticalChanceOf(rules, Unit);
         AverageRoll = Combat.AverageRoll(rules, CriticalChance);
+        _hardRoll = Combat.AverageRoll(rules, FixedMath.Whole);
         _meleeAttack = AtLevel(Unit.Melee.Attack);
         _rangedAttack = AtLevel(Unit.Ranged?.Attack ?? 0);
         _impact = AtLevel(Unit.Charge?.Impact ?? Unit.Crash?.Impact ?? 0);
@@ -209,7 +213,7 @@ public sealed class BattleSquad
     /// <summary>Whether it has chosen the present spell itself. See <see cref="BattleCommand"/>.</summary>
     public bool IsOwnChoice { get; internal set; }
 
-    /// <summary>Whether it may choose spells by itself. See <see cref="SpellChoice"/>.</summary>
+    /// <summary>Whether it may choose spells and abilities by itself. See <see cref="SpellChoice"/>.</summary>
     public bool CastsAlone { get; internal set; } = true;
 
     /// <summary>See <see cref="BattleCommand"/>.</summary>
@@ -219,7 +223,7 @@ public sealed class BattleSquad
     public int Quarry { get; internal set; } = -1;
 
     /// <summary>Whether it was told to fight hand to hand, and keeps its shots for later. See <see cref="WeaponChoice"/>.</summary>
-    public bool FightsHandToHand { get; internal set; }
+    public bool ChoosesBlows { get; internal set; }
 
     /// <summary>Whether any of its living figures can still shoot. A squad without shots fights hand to hand anyway.</summary>
     public bool HasShotsLeft => FigureList.Exists(figure => figure.IsAlive && figure.ShotsLeft > 0);
@@ -314,7 +318,7 @@ public sealed class BattleSquad
             sum += part(spell.Change!);
         }
 
-        return sum;
+        return VoiceList.Count + AuraList.Count == 0 ? sum : sum + SumOfAbilities(part);
     }
 }
 

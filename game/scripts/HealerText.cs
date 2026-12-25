@@ -9,7 +9,7 @@ internal static class HealerText
 {
     public const string Returns = "Brings back fallen champions";
 
-    /// <summary>The button that opens their window: only where healers work, and locked while there is nobody whom they could help.</summary>
+    /// <summary>The button that opens their window: only where healers work, and locked while there is nobody whom they could help, or the place is damaged.</summary>
     /// <param name="isOurs">Whether the place belongs to the player.</param>
     public static void Dress(Button button, PlayerView campaign, Site site, bool isOurs)
     {
@@ -21,8 +21,8 @@ internal static class HealerText
 
         int fallen = campaign.State.Players[site.Owner].Fallen.Count;
         HealingOffer offer = campaign.HealingOfferAt(site);
-        button.Disabled = offer.Refusal is not null && fallen == 0;
-        button.TooltipText = $"{(offer.Refusal is { } reason ? WhyNot(reason) : $"They can heal {EffectText.Rooms(offer.Squads.Count)} here for {EffectText.Gold(offer.Price)} gold.")}\n"
+        button.Disabled = site.IsResting || (offer.Refusal is not null && fallen == 0);
+        button.TooltipText = site.IsResting ? WhyNot(offer.Refusal!) : $"{(offer.Refusal is { } reason ? WhyNot(reason) : $"They can heal {EffectText.Rooms(offer.Squads.Count)} here for {EffectText.Gold(offer.Price)} gold.")}\n"
             + (fallen == 0 ? "None of your champions has fallen." : $"They can bring back {(fallen == 1 ? "1 champion" : $"{fallen} champions")} of yours.");
     }
 
@@ -82,6 +82,7 @@ internal static class HealerText
     /// <summary>Why healers can do nothing for the army at their place, for the middle of a text.</summary>
     private static string WhyNot(string reason) => reason switch
     {
+        "refusal.damaged" => "This place is damaged. Healers can help nobody here today.",
         "refusal.no-army-here" => "No army of yours stands here.",
         "refusal.nobody-wounded" => "Nobody here is wounded.",
         "refusal.healed-today" => "They have healed everybody here today.",

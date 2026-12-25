@@ -168,8 +168,9 @@ internal sealed partial class TurnList : PanelContainer
         _title.Text = $"To do: {_rows.Count}";
         _title.SetPressedNoSignal(_isOpen);
 
-        // Around the rows are the frame, and the title above them if there is one.
-        float room = _area.Size.Y - GetThemeStylebox("panel").GetMinimumSize().Y - (isFolded ? _title.GetCombinedMinimumSize().Y : 0);
+        // Around the rows are the frame, and the title above them if there is one. With large text the area ends between two points, and rows
+        // that filled it to the last bit could come out a trace too high for it.
+        float room = MathF.Floor(_area.Size.Y - GetThemeStylebox("panel").GetMinimumSize().Y - (isFolded ? _title.GetCombinedMinimumSize().Y : 0));
         bool isClosed = isFolded && !_isOpen;
 
         // An army in sight and how to win can need more room than there is. Then their second lines go first.

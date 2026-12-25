@@ -54,7 +54,7 @@ public class DefenceTests
         SquadSpec infantry = new("base:light-infantry");
         GridPoint den = new(20, 8);
         Campaign campaign = Start(
-            [.. Weak, infantry, infantry, infantry, new SquadSpec("base:archer")], new GridPoint(8, 8),
+            [.. Weak, infantry, infantry, new SquadSpec("base:skirmisher")], new GridPoint(8, 8),
             [.. Weak, infantry, .. Enumerable.Repeat(new SquadSpec(unit), squads)], new GridPoint(26, 12), Temple(8, 8), Den(den));
         campaign.State.Armies.ForEach(army => army.Squads.ForEach(squad => squad.Mana = 0));
         Assert.True(campaign.StrengthOf(campaign.State.Armies[1].Squads) < campaign.StrengthOf(campaign.State.Armies[0].Squads));

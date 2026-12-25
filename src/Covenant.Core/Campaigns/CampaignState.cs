@@ -106,6 +106,7 @@ public sealed class CampaignState
                 hash.Add(goal.Building);
             }
 
+            hash.Add(player.WatchUntil);
             foreach (NewSet set in player.NewSets)
             {
                 hash.Add(set.Squad);
@@ -226,6 +227,10 @@ public sealed class CampaignState
         }
 
         hash.Add(site.EmptyUntil ?? -1);
+        hash.Add(site.WatchUntil);
+        hash.Add(site.IsRobbed ? 1 : 0);
+        hash.Add(site.Rests);
+        hash.Add(site.IsResting ? 1 : 0);
         site.Buildings.ForEach(hash.Add);
         hash.Add(site.UnderWay.Count);
         foreach (Construction work in site.UnderWay)
@@ -317,6 +322,12 @@ public sealed class Player
 
     /// <summary>For how many more turns the player trades at the better prices of a merchant. Nobody else knows.</summary>
     public int TradeDeal { get; set; }
+
+    /// <summary>
+    /// Until this turn begins everybody in the realm is on watch, because somebody has done a deed there, see
+    /// <see cref="DeedRules.Watch"/>. Everybody knows.
+    /// </summary>
+    public int WatchUntil { get; set; }
 
     /// <summary>Weapons and armour that the player has found in this turn, and who puts them on when it ends. Nobody else knows.</summary>
     public List<NewSet> NewSets { get; init; } = [];
@@ -577,6 +588,18 @@ public sealed class Site
     /// <summary>What is being built here, in the order in which it began. Whoever takes the place gets it, and it goes on. Nobody else knows of it.</summary>
     public List<Construction> UnderWay { get; init; } = [];
 
+    /// <summary>The same as <see cref="Player.WatchUntil"/>, for a lair.</summary>
+    public int WatchUntil { get; set; }
+
+    /// <summary>Whether somebody has stolen from this lair, which works only once until others live there.</summary>
+    public bool IsRobbed { get; set; }
+
+    /// <summary>How often the place still pays nothing but food, because somebody has damaged it.</summary>
+    public int Rests { get; set; }
+
+    /// <summary>Whether nobody joins and nothing is built here in this turn of its owner, because it is damaged. Others only see that it is.</summary>
+    public bool IsResting { get; set; }
+
     public required List<Squad> Guards { get; init; }
 
     /// <summary>People of the place who defend it for nothing, see <see cref="PlaceDef.Home"/>. They are no followers and take no room.</summary>
@@ -618,6 +641,9 @@ public sealed class Site
         Owner = Owner,
         EmptyUntil = EmptyUntil is null ? null : int.MaxValue,
         Buildings = [.. Buildings],
+        WatchUntil = WatchUntil,
+        IsRobbed = IsRobbed,
+        Rests = Rests,
         Guards = [.. Guards.Select(squad => squad.Copy())],
         Home = [.. Home.Select(squad => squad.Copy())],
         Folk = Folk,

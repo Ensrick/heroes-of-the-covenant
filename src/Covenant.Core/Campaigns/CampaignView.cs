@@ -46,13 +46,13 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public int IncomeOf(int player) => RealmOf(player).Income;
 
     /// <summary>Gold that a place pays every turn, unless the difficulty changes it for its owner. What a settlement makes out of raw goods counts for the hamlet.</summary>
-    public int IncomeOf(Site site) => PlaceOf(site).Income + WorkAt(site).Sum(industry => industry.Workers * industry.Income) + WorkedUp(site, MarketOf(site)).Income;
+    public int IncomeOf(Site site) => MadeBy(site).Income + WorkAt(site).Sum(industry => industry.Workers * industry.Income) + WorkedUp(site, MarketOf(site)).Income;
 
     /// <summary>Goods that the places of a player make every turn, with what the followers who work there make.</summary>
     public Goods YieldsOf(int player) => RealmOf(player).Yields;
 
     /// <summary>Goods that a place makes every turn, unless the difficulty changes it for its owner. What a settlement makes out of raw goods counts for the hamlet.</summary>
-    public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(WorkAt(site).Select(industry => industry.Yields.Each(amount => industry.Workers * amount)))
+    public Goods YieldsOf(Site site) => MadeBy(site).Yields + Goods.Sum(WorkAt(site).Select(industry => industry.Yields.Each(amount => industry.Workers * amount)))
         + WorkedUp(site, MarketOf(site)).Yields;
 
     /// <summary>
@@ -343,7 +343,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         [.. State.Artifacts.Where(artifact => artifact.Bearer is { } bearer && squads.Any(squad => squad.Id == bearer)).Select(artifact => Content.Artifacts[artifact.Id])];
 
     /// <summary>Squads that can still be recruited at a site this turn.</summary>
-    public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits - site.Recruited);
+    public int RecruitsLeftAt(Site site) => site.IsResting ? 0 : Math.Max(0, PlaceOf(site).Recruits - site.Recruited);
 
     /// <summary>Everything that stands at a site, the oldest first.</summary>
     public IEnumerable<BuildingDef> BuildingsAt(Site site) => site.Buildings.Select(building => Content.Buildings[building]);
@@ -472,9 +472,12 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Whether a player could see an army if it stood on this tile.</summary>
     public bool Sees(int player, Army army, GridPoint at) => army.Owner == player || new Lookout(this, player).Sees(army, at);
 
-    /// <summary>From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from close by.</summary>
-    public int VisibilityOf(IEnumerable<Squad> squads) => squads.Count(squad => !Content.Units[squad.Unit].Stealthy) is > 0 and int noticed
-        ? Content.Rules.Sight.Smallest + (noticed * Content.Rules.Sight.PerSquad)
+    /// <summary>
+    /// From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from close by.
+    /// Whoever leads it quietly makes that less, but never less than for those.
+    /// </summary>
+    public int VisibilityOf(IReadOnlyCollection<Squad> squads) => squads.Count(squad => !Content.Units[squad.Unit].Stealthy) is > 0 and int noticed
+        ? Math.Max(SmallestVisibility, FixedMath.ApplyBasisPoints(Content.Rules.Sight.Smallest + (noticed * Content.Rules.Sight.PerSquad), QuietestOf(squads)?.Quiet ?? FixedMath.Whole))
         : SmallestVisibility;
 
     /// <summary>Price of a healthy squad of this level.</summary>
@@ -486,8 +489,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>
     /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what better
-    /// weapons and armour, the faith that they carry in them, the mana that they have left, and the artifacts and skills of their
-    /// champions add to that. Prices are measured in battles, so this tells who should win.
+    /// weapons and armour, the faith that they carry in them, the mana that they have left, and the artifacts, skills and abilities of
+    /// their champions add to that. Prices are measured in battles, so this tells who should win.
     /// </summary>
     public int StrengthOf(IReadOnlyCollection<Squad> squads) => StrengthWith(squads, squad => squad.Mana);
 
@@ -507,7 +510,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             UnitDef unit = Content.Units[squad.Unit];
             int worth = WorthLeftOf([squad]);
             return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad) + StrengthOfGift(unit, worth)
-                + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
+                + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0) + StrengthOfAbilities(squad, unit);
         });
 
         int GainOf(Squad squad, UnitDef unit)

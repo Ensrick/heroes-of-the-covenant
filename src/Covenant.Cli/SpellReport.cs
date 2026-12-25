@@ -16,7 +16,7 @@ internal sealed class SpellReport(GameContent content, IReadOnlyList<UnitDef> tr
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
     /// <summary>Every faith is measured with the same champion, so that only its spells count.</summary>
-    private readonly UnitDef _caster = content.Rules.StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
+    private readonly UnitDef _caster = Casters.Of(content);
 
     /// <summary>All that teaches spells, and null for those that need no library.</summary>
     private readonly string?[] _libraries =
@@ -25,11 +25,13 @@ internal sealed class SpellReport(GameContent content, IReadOnlyList<UnitDef> tr
     /// <param name="battles">For one cast of every spell.</param>
     /// <param name="faithBattles">For all that a faith knows with each library.</param>
     /// <param name="ids">Of the only spells, elements and faiths that count. Empty for all of them.</param>
-    public void Print(int battles, int faithBattles, IReadOnlyCollection<string> ids, List<string> problems)
+    /// <param name="others">Other numbers to try for each of those spells, see <see cref="Numbers.With"/>.</param>
+    public void Print(int battles, int faithBattles, IReadOnlyCollection<string> ids, IReadOnlyList<string> others, List<string> problems)
     {
         Stopwatch watch = Stopwatch.StartNew();
         ManaWorth[][] books = PrintFaiths(faithBattles, ids, problems, out SpellDef[][][] known);
         PrintSpells(battles, ids, [.. books.SelectMany((row, faith) => row.Select((worth, library) => (known[faith][library], worth)))], faithBattles, problems);
+        PrintOthers(battles, ids, others);
         Console.WriteLine($"Spells measured in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
@@ -58,6 +60,18 @@ internal sealed class SpellReport(GameContent content, IReadOnlyList<UnitDef> tr
         }
 
         static int Share(ManaWorth worth, SpellDef spell, int battles) => worth.Casts.GetValueOrDefault(spell.Id) * 100 / battles;
+    }
+
+    private void PrintOthers(int battles, IReadOnlyCollection<string> ids, IReadOnlyList<string> others)
+    {
+        (SpellDef Spell, string Name)[] rows = [.. content.Spells.Values.Where(spell => others.Count > 0 && ids.Contains(spell.Id)).OrderBy(spell => spell.Id, StringComparer.Ordinal)
+            .SelectMany(spell => others.Select(other => (Numbers.With(spell, other), $"{spell.Name}, {other}")).Prepend((spell, spell.Name)))];
+        (ManaWorth Once, ManaWorth All)[] worth = new (ManaWorth, ManaWorth)[rows.Length];
+        Parallel.For(0, rows.Length, Threads, row => worth[row] = (Measure(rows[row].Spell.Mana, [rows[row].Spell], battles), Measure(_caster.Mana, [rows[row].Spell], battles)));
+        for (int row = 0; row < rows.Length; row++)
+        {
+            Console.WriteLine($"{rows[row].Name,-70}{worth[row].Once.Gold,5} +-{worth[row].Once.Error}, for all {_caster.Mana} mana{worth[row].All.Gold,5} +-{worth[row].All.Error}");
+        }
     }
 
     private ManaWorth[][] PrintFaiths(int battles, IReadOnlyCollection<string> ids, List<string> problems, out SpellDef[][][] known)

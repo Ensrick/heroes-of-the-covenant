@@ -119,12 +119,12 @@ public partial class Main
 
     /// <summary>
     /// The line for somebody whom healers of the player can bring back: the best of those for whom there is the gold, or how much is
-    /// missing for the best of all. Null without healers, or if nobody has fallen whom the player wants to hear of.
+    /// missing for the best of all. Null without healers who can work today, or if nobody has fallen whom the player wants to hear of.
     /// </summary>
     private TurnRow? HeroToBringBack()
     {
         PlayerView view = _session.View;
-        if (view.HealersOf(_session.HumanPlayer) is not [{ } place, ..] || Missed() is not [{ } best, ..] missed)
+        if (view.HealersOf(_session.HumanPlayer) is not [{ IsResting: false } place, ..] || Missed() is not [{ } best, ..] missed)
         {
             return null;
         }
