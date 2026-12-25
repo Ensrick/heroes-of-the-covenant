@@ -99,14 +99,7 @@ public class DefenceTests
         (GridPoint home, GridPoint den) = (new(8, 8), new(24, 8));
         Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(home), Den(den));
         campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);
-        Army others = new()
-        {
-            Id = campaign.State.TakeId(),
-            Owner = 0,
-            Position = new GridPoint(18, 8),
-            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1))],
-        };
-        campaign.State.Armies.Add(others);
+        Army others = Follow(campaign, new GridPoint(18, 8), squads);
         IReadOnlyList<CampaignEvent> happened = CampaignAi.PlayTurn(campaign);
         Assert.True(isEnough == happened.OfType<BattleResolved>().Any(battle => battle.Target == den), string.Join("\n", happened));
         if (!isEnough)
@@ -123,13 +116,7 @@ public class DefenceTests
         Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(new GridPoint(8, 8)),
             new MapSite("village", "base:village", "Village", village.X, village.Y, 0, []));
         campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);
-        campaign.State.Armies.Add(new Army
-        {
-            Id = campaign.State.TakeId(),
-            Owner = 0,
-            Position = new GridPoint(18, 8),
-            Squads = [Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1)],
-        });
+        Follow(campaign, new GridPoint(18, 8), 1);
         Assert.Contains(CampaignAi.PlayTurn(campaign).OfType<SiteTaken>(), taken => taken is { Site: "village", To: 0 });
     }
 
@@ -217,7 +204,7 @@ public class DefenceTests
     /// <summary>The lord of the rival is much closer than their town. But whoever cannot reach them today would only follow them for ever.</summary>
     [Theory]
     [InlineData(1600, true)]
-    [InlineData(200, false)]
+    [InlineData(100, false)]
     public void Who_hunts_only_goes_for_armies_that_they_can_reach_today(int march, bool isWithinReach)
     {
         (GridPoint start, GridPoint enemy, GridPoint town) = (new(8, 8), new(11, 8), new(8, 40));
@@ -230,6 +217,30 @@ public class DefenceTests
         Assert.Contains(view.State.Armies, other => other.Position == enemy);
         Assert.Equal(isWithinReach, campaign.TravelCosts(army).IsWithin(enemy, CampaignView.MovementLeft(army.Squads)));
         Assert.Equal(isWithinReach ? enemy : town, CampaignAi.Explain(view, army).Next?.Place);
+    }
+
+    /// <summary>
+    /// Once the leading army has some squads, the smallest one no longer joins it, but finds out where a rival lives. The town belonged to nobody when somebody
+    /// last looked, and that was long ago. Whoever knows a town of a rival looks for no other.
+    /// </summary>
+    [Theory]
+    [InlineData(-1, 10, false, CampaignAi.Aim.Join)]
+    [InlineData(0, 10, false, CampaignAi.Aim.Seek)]
+    [InlineData(0, 3, false, CampaignAi.Aim.Join)]
+    [InlineData(0, 10, true, CampaignAi.Aim.Join)]
+    public void The_smallest_army_looks_for_the_towns_of_rivals(int more, int turn, bool isKnown, CampaignAi.Aim aim)
+    {
+        GridPoint town = new(30, 8);
+        Campaign campaign = Start(Full(Content.Rules.Opponent.ScoutAfter + more), new GridPoint(4, 20), Weak, new GridPoint(40, 40), Capital(new GridPoint(8, 8)),
+            new MapSite("town", "base:town", "Town", town.X, town.Y, 0, []));
+        (campaign.State.Turn, campaign.State.Sites[1].Owner) = (turn, isKnown ? 1 : Player.Nobody);
+        See(campaign, campaign.State.Sites[1]);
+        (Army large, Army small) = (Follow(campaign, new GridPoint(16, 10), 2), Follow(campaign, new GridPoint(16, 8), 1));
+        PlayerView view = campaign.ViewOf(0);
+        Assert.Equal(CampaignAi.Aim.Join, CampaignAi.Explain(view, large).Next?.Aim);
+        CampaignAi.Goal? next = CampaignAi.Explain(view, small).Next;
+        Assert.Equal(aim, next?.Aim);
+        Assert.Equal(aim == CampaignAi.Aim.Seek, campaign.Map.Grid.Distance(next!.Value.Place, town) <= Content.Rules.Sight.Army);
     }
 
     /// <summary>Their lord wants them, but stands on an island. The lair is easy prey for them, and still they leave it alone.</summary>
@@ -249,14 +260,7 @@ public class DefenceTests
             Starts = [new MapStart(map.Starts[0].Faction, island.X, island.Y, Weak), map.Starts[1] with { X = 40, Y = 40 }],
         };
         Campaign campaign = Begin(map);
-        Army others = new()
-        {
-            Id = campaign.State.TakeId(),
-            Owner = 0,
-            Position = new GridPoint(18, 8),
-            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1))],
-        };
-        campaign.State.Armies.Add(others);
+        Army others = Follow(campaign, new GridPoint(18, 8), squads);
         Assert.Equal(Pathfinder.Unreachable, campaign.TravelCosts(others).CostOf(campaign.State.Armies[0].Position));
         IReadOnlyList<CampaignEvent> happened = CampaignAi.PlayTurn(campaign);
         Assert.True(isEnough == happened.OfType<BattleResolved>().Any(battle => battle.Target == den), string.Join("\n", happened));
@@ -295,6 +299,20 @@ public class DefenceTests
         Campaign campaign = Begin(map);
         campaign.State.Armies[0].Position = position;
         return campaign;
+    }
+
+    /// <summary>Another army of the first player.</summary>
+    private static Army Follow(Campaign campaign, GridPoint position, int squads)
+    {
+        Army army = new()
+        {
+            Id = campaign.State.TakeId(),
+            Owner = 0,
+            Position = position,
+            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1))],
+        };
+        campaign.State.Armies.Add(army);
+        return army;
     }
 
     /// <summary>The first player hears how a place is now, whether anybody of theirs is close to it or not.</summary>

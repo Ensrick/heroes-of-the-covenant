@@ -557,6 +557,20 @@ public static class CampaignAi
     private static Army? LeaderOf(CampaignView campaign, Army army) => LeadingArmyOf(campaign, army.Owner) is { } lead && lead != army
         && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.FullArmy ? lead : null;
 
+    /// <summary>Whether an army goes for its rivals before anything else. A full one has nothing left to wait for, and in the end everybody does.</summary>
+    private static bool IsHunting(CampaignView campaign, Army army) =>
+        army.Squads.Count >= campaign.Content.Rules.Opponent.FullArmy || campaign.State.Turn > PatienceOf(campaign, army.Owner);
+
+    /// <summary>
+    /// Who looks for the towns of rivals while the player knows none, so that the leading army knows where to go once it hunts: the smallest army besides that one, as
+    /// soon as it has some squads.
+    /// </summary>
+    /// <returns>Null for nobody.</returns>
+    private static Army? ScoutOf(CampaignView campaign, int player) => LeadingArmyOf(campaign, player) is { } lead
+        && (IsHunting(campaign, lead) || lead.Squads.Count >= campaign.Content.Rules.Opponent.ScoutAfter)
+        && !campaign.State.Sites.Exists(site => site.Owner != player && site.Owner != Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town)
+            ? campaign.State.Armies.Where(army => army.Owner == player && army != lead).OrderBy(army => army.Squads.Count).ThenBy(army => army.Id).FirstOrDefault() : null;
+
     /// <summary>
     /// For somebody who has lost the town where they began, and every other whose people would join them: all towns that they
     /// could live in again, and after those whatever keeps their rivals in the game. Nobody grows any more without a town, so
@@ -635,6 +649,11 @@ public static class CampaignAi
             yield return new Goal(healers.Position, Aim.Healers);
         }
 
+        if (army == ScoutOf(campaign, army.Owner) && Scout.FindTowns(campaign, army.Owner, costs) is { } hidden)
+        {
+            yield return new Goal(hidden, Aim.Seek);
+        }
+
         if (LeaderOf(campaign, army) is { } leader)
         {
             yield return new Goal(leader.Position, Aim.Join);
@@ -656,11 +675,10 @@ public static class CampaignAi
         int strength = campaign.StrengthOf(army.Squads);
         int perTurn = campaign.NetIncomeOf(army.Owner);
 
-        // Whoever runs out of gold looks for places that pay first. A full army has nothing left to wait for, so it
-        // goes for its rivals, wherever they are, and so does everybody in the end. Until then they take what they know of
-        // before they look around.
+        // Whoever runs out of gold looks for places that pay first. Whoever does not hunt yet takes what they know of before
+        // they look around.
         bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
-        bool isHunting = army.Squads.Count >= rules.Opponent.FullArmy || campaign.State.Turn > PatienceOf(campaign, army.Owner);
+        bool isHunting = IsHunting(campaign, army);
         ILookup<bool, Target> targets = Targets(campaign, army.Owner)
             .Where(target => IsEnough(campaign, strength, army.Squads.Count, target)).ToLookup(IsFirstChoice);
         IEnumerable<Goal> others = Closest(targets[false]);
@@ -783,6 +801,9 @@ public static class CampaignAi
 
         /// <summary>To see what is there.</summary>
         Look,
+
+        /// <summary>To find a town of a rival.</summary>
+        Seek,
 
         /// <summary>A place of its own, away from somebody stronger.</summary>
         Refuge,

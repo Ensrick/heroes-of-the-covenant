@@ -123,7 +123,8 @@
     "workshopTurns": 15,
     "workshopWorth": 25000,
     "siegeOdds": 12000,
-    "siegeHaste": 200
+    "siegeHaste": 200,
+    "scoutAfter": 6
   },
   "difficulties": [
     {
