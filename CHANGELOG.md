@@ -729,3 +729,5 @@ and maps carry their own format versions.
   turns, nobody joins there, and whatever is being built there stands two turns later. A button on the panel of a place
   within two tiles sends them, and a window says how likely it works. Whoever is caught loses half of their health.
   Afterwards that realm is on watch for three turns. Your rivals do it as well.
+- Content packs can give the land around the homes of a culture, or of one of its sides, colours of its own, so that
+  everybody sees whose land it is. The land of two homes that are close to each other goes over into each other.
