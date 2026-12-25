@@ -289,10 +289,11 @@ public class SkillTests
     [Fact]
     public void The_computer_wants_what_helps_the_army_that_the_champion_is_in()
     {
-        string[] shooters = [.. Enumerable.Repeat("base:armoured-archer", 6)];
-        string[] infantry = [.. Enumerable.Repeat("base:light-infantry", 6)];
-        Assert.True(ChosenBy(shooters, Archery) > 2 * ChosenBy(infantry, Archery));
-        Assert.True(ChosenBy(infantry, Protection) > 2 * ChosenBy(shooters, Protection));
+        // Even an army of infantry wants Protection only one time in six, so it takes many games to tell more from less.
+        string[] forShooters = ChosenBy("base:armoured-archer");
+        string[] forInfantry = ChosenBy("base:light-infantry");
+        Assert.InRange(TimesOf(Archery, forShooters), (2 * TimesOf(Archery, forInfantry)) + 1, forShooters.Length);
+        Assert.InRange(TimesOf(Protection, forInfantry), (2 * TimesOf(Protection, forShooters)) + 1, forInfantry.Length);
 
         // The other captain knows both ranks of everything but fighting.
         Campaign campaign = Start([new SquadSpec(Captain, 2), new SquadSpec(Captain)]);
@@ -305,11 +306,13 @@ public class SkillTests
         Assert.Equal(new LearnSkill(squads[0].Id, Logistics), CampaignAi.Decide(campaign.ViewOf(0), learns: skill => skill.Id == Logistics));
         Assert.IsNotType<LearnSkill>(CampaignAi.Decide(campaign.ViewOf(0), learns: _ => false));
 
-        static int ChosenBy(string[] troops, string skill) => Enumerable.Range(1, 60).Count(seed =>
+        static string[] ChosenBy(string troops) => [.. Enumerable.Range(1, 200).Select(seed =>
         {
-            Campaign campaign = Start([new SquadSpec(Captain, 2), .. troops.Select(unit => new SquadSpec(unit))], seed: (ulong)seed);
-            return CampaignAi.Decide(campaign.ViewOf(0)) is LearnSkill lesson && lesson.Skill == skill;
-        });
+            Campaign campaign = Start([new SquadSpec(Captain, 2), .. Enumerable.Repeat(new SquadSpec(troops), 6)], seed: (ulong)seed);
+            return CampaignAi.Decide(campaign.ViewOf(0)) is LearnSkill lesson ? lesson.Skill : string.Empty;
+        })];
+
+        static int TimesOf(string skill, string[] chosen) => chosen.Count(other => other == skill);
     }
 
     [Fact]

@@ -705,6 +705,10 @@ because they stay with their army most of the time.
 - After 14 of 1,683 deeds the rogue fell before their next turn began. Computers send nobody where an enemy could get
   them.
 - Half of all games ended by turn 31, and by turn 30 without deeds.
+- Since people [defend their homes](#villages-and-towns) it is turn 36 and 35, and nothing else has changed: a realm
+  suffers 0.7 deeds in 20 turns, a rogue brings 2.8 gold in a turn, and the side that alone does deeds wins 50 of 100
+  decided games. A rogue who is led by hand brings 18 gold in a turn and 460 in a game, and that side wins 38 of 100. The
+  side that alone heals its army with mana wins 52.
 
 A player can send a rogue out only to steal. With `led` both sides begin with one rogue more, and one side does that:
 they always go to the lair or the place of a rival that brings the most gold for each day, as far as the player knows
@@ -1454,7 +1458,23 @@ same 400 games on each world, right before that and since:
 | Order wins, Chaos wins | 200, 183 | 220, 161 | 218, 170 | 207, 175 |
 | still open on turn 60 | 17 | 19 | 12 | 18 |
 
-So games last a turn or two longer. A turn of the computer takes as long as before: 0.03 to 0.05 seconds in worlds of two
+So games lasted a turn or two longer. With home defence they last longer still. The same 400 games right before
+[abilities](#champions-with-abilities) came to it, with the captains who cast, and now:
+
+| | First Steps, before | now | random, before | now |
+|---|---|---|---|---|
+| battles in a game | 46.7 | 51.5 | 43.0 | 47.6 |
+| squads recruited | 28.6 | 33.9 | 27.9 | 32.8 |
+| half of the games end by turn | 35 | 43 | 32 | 36 |
+| Order wins, Chaos wins | 186, 172 | 186, 150 | 201, 180 | 213, 156 |
+| still open on turn 60 | 42 | 64 | 19 | 31 |
+
+That is 4 of 100 games more that nobody wins by turn 60, and 6 more than before anybody defended their home. It is not
+because of deeds, and other numbers for the computer hardly change it: 66 and 31 games stay open when it fills its army
+up to 17 squads instead of 14, 70 and 33 with 20, 61 and 21 when it only attacks rivals who are no stronger than itself,
+and 66 and 36 when they have to be a tenth weaker.
+
+A turn of the computer takes as long as before: 0.03 to 0.05 seconds in worlds of two
 to eight players, and 0.08 instead of 0.11 with sixteen (`scale 30 2 4 8 16`, on one thread of a computer of GitHub).
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
@@ -2064,6 +2084,24 @@ were more than 3, computers on the easy level should not do it to people.
 While the captain of the first army still cast, the careful one won 272, 44 and 17 games and lost 46, 337 and 379. The
 bold one won 288, 62 and 24, and lost 47, 309 and 371. So since only mages cast, it is a little harder everywhere, by 1 to
 5 of 100 games.
+
+That stayed so with home defence. 400 games for each row on the same worlds, right before abilities came to it, with the
+abilities as they were at first, and now that a warrior's are [worth more](#champions-with-abilities) and one more squad
+holds [most villages](#villages-and-towns):
+
+| Level | careful, before | at first | now | bold, before | at first | now | at home, before | now |
+|---|---|---|---|---|---|---|---|---|
+| Easy | 280, 32, 88 | 271, 27, 102 | 274, 30, 96 | 311, 21, 68 | 310, 22, 68 | 297, 26, 77 | 42, 38, 320 | 27, 64, 309 |
+| Normal | 12, 315, 73 | 1, 340, 59 | 3, 335, 62 | 64, 269, 67 | 45, 293, 62 | 48, 282, 70 | 0, 362, 38 | 0, 366, 34 |
+| Hard | 1, 390, 9 | 0, 397, 3 | 1, 392, 7 | 18, 375, 7 | 3, 388, 9 | 8, 383, 9 | 0, 373, 27 | 0, 363, 37 |
+
+- The careful and the bold one won 686 of these 2,400 games together, then 630, and win 631 now. That is 2 of 100 fewer,
+  give or take 1. Stronger abilities did not bring them back, because rivals have the same ones.
+- It is not what rogues steal and damage either. With `deeds=off` the two win 613.
+- What is left is probably that these beginners never hire anybody who casts, but rivals hire mages. Before, their own
+  captain cast as well. Whoever hires a mage should not feel it, but nobody has measured that.
+- Their armies are as strong as before on turn 20: 2,718, 2,475 and 2,296 for the careful one on the three levels,
+  instead of 2,763, 2,522 and 2,283.
 
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
