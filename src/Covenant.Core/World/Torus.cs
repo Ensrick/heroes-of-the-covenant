@@ -85,6 +85,58 @@ public sealed class Torus
         return (diagonal * DiagonalStep) + ((Math.Max(x, y) - diagonal) * StraightStep);
     }
 
+    /// <summary>
+    /// For every tile, by its index, the <see cref="Distance"/> to the closest of these points, or <see cref="int.MaxValue"/> when there are none. It takes as long for
+    /// many points as for one.
+    /// </summary>
+    public int[] DistancesTo(IEnumerable<GridPoint> points) => DistancesTo(points.Select(IndexOf), _neighbours, StraightStep, DiagonalStep);
+
+    /// <summary>How far it is from every tile of a grid to the closest goal, step by step. <see cref="int.MaxValue"/> where no way leads to any.</summary>
+    /// <param name="ways">For every tile the index of its neighbour in each of the <see cref="Directions"/>, or -1 when there is no way.</param>
+    /// <param name="straightStep">The length of a step in one of the first <see cref="StraightDirections"/>.</param>
+    /// <param name="diagonalStep">The length of a step in any other direction.</param>
+    internal static int[] DistancesTo(IEnumerable<int> goals, int[] ways, int straightStep, int diagonalStep)
+    {
+        int[] distance = new int[ways.Length / Directions.Length];
+        Array.Fill(distance, int.MaxValue);
+
+        // Steps of the same kind are all equally long, so the tiles that they reach come up in the right order by themselves.
+        Queue<(int Index, int Distance)> straight = new();
+        Queue<(int Index, int Distance)> diagonal = new();
+        foreach (int goal in goals)
+        {
+            if (distance[goal] != 0)
+            {
+                distance[goal] = 0;
+                straight.Enqueue((goal, 0));
+            }
+        }
+
+        while (straight.Count + diagonal.Count > 0)
+        {
+            bool isStraightCloser = diagonal.Count == 0 || (straight.Count > 0 && straight.Peek().Distance <= diagonal.Peek().Distance);
+            (int index, int walked) = (isStraightCloser ? straight : diagonal).Dequeue();
+            if (walked > distance[index])
+            {
+                continue;
+            }
+
+            for (int direction = 0; direction < Directions.Length; direction++)
+            {
+                bool isStraight = direction < StraightDirections;
+                int next = ways[(index * Directions.Length) + direction];
+                int total = walked + (isStraight ? straightStep : diagonalStep);
+                if (next >= 0 && total < distance[next])
+                {
+                    distance[next] = total;
+                    (isStraight ? straight : diagonal).Enqueue((next, total));
+                }
+            }
+        }
+
+        return distance;
+    }
+
     /// <summary>Which of these points is the closest one, by its number. The first of several, or -1 if there are none. This is how the game finds out who has built a place, and whose land a tile is.</summary>
     public int ClosestTo(GridPoint point, IEnumerable<GridPoint> others)
     {

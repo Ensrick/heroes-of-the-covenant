@@ -19,10 +19,7 @@ internal static class Scout
     /// Added to every distance in a search for towns: to that from all that is known of a rival, and to the way there. Otherwise a tile next to one of
     /// them would be worth more than everything else.
     /// </summary>
-    private const int SearchWay = 3 * Torus.StraightStep;
-
-    /// <summary>All land counts as if it was this far away from a rival of whom nothing is known.</summary>
-    private const int Somewhere = 15 * Torus.StraightStep;
+    private const int SearchWay = 150;
 
     /// <summary>
     /// The tile from which an army would learn the most for its way. All land in sight of it counts for as long as nobody
@@ -53,9 +50,9 @@ internal static class Scout
     public static GridPoint? FindTowns(CampaignView campaign, int player, TravelField costs)
     {
         Torus grid = campaign.Map.Grid;
-        GridPoint[] known = [
-            .. campaign.State.Sites.Where(site => IsOfRival(site.Owner)).Select(site => site.Position),
-            .. campaign.State.Armies.Where(other => IsOfRival(other.Owner)).Select(other => other.Position)];
+        IEnumerable<GridPoint> known = campaign.State.Sites.Where(site => IsOfRival(site.Owner)).Select(site => site.Position)
+            .Concat(campaign.State.Armies.Where(other => IsOfRival(other.Owner)).Select(other => other.Position));
+        int[] distances = grid.DistancesTo(known);
         HashSet<int> towns = [.. campaign.State.Sites
             .Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town && campaign.State.Turn - campaign.SeenOn(site.Position) > TownAge)
             .Select(site => grid.IndexOf(site.Position))];
@@ -63,17 +60,10 @@ internal static class Scout
         for (int tile = 0; tile < worths.Length; tile++)
         {
             int news = towns.Contains(tile) ? TownWorth : campaign.SeenOn(tile) == 0 ? 1 : 0;
-            if (news > 0)
-            {
-                GridPoint point = grid.PointAt(tile);
-                int away = known.Length == 0 ? Somewhere : int.MaxValue;
-                foreach (GridPoint place in known)
-                {
-                    away = Math.Min(away, grid.Distance(place, point));
-                }
 
-                worths[tile] = news * (1_000_000 / (SearchWay + away));
-            }
+            // When nothing is known of any rival, all land is worth the same.
+            int away = distances[tile] == int.MaxValue ? 0 : distances[tile];
+            worths[tile] = news * (1_000_000 / (SearchWay + away));
         }
 
         return FindBest(campaign, costs, worths, SearchWay);

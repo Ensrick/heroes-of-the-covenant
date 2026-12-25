@@ -29,6 +29,15 @@ public class WorldTests
             .SetEquals(Enumerable.Range(0, Grid.Count).Select(Grid.PointAt).Where(tile => Grid.Distance(centre, tile) <= 3 * distance));
     }
 
+    [Property(MaxTest = 60)]
+    public bool The_distances_to_many_places_are_those_to_the_closest_of_them(ulong seed, byte count)
+    {
+        Rng rng = new(seed);
+        GridPoint[] places = [.. Enumerable.Range(0, count % 8).Select(_ => Grid.PointAt(rng.Next(Grid.Count)))];
+        return Grid.DistancesTo(places).SequenceEqual(Enumerable.Range(0, Grid.Count).Select(Grid.PointAt)
+            .Select(tile => places.Select(place => Grid.Distance(place, tile)).DefaultIfEmpty(int.MaxValue).Min()));
+    }
+
     [Property]
     public bool Delta_leads_to_the_target(short ax, short ay, short bx, short by)
     {

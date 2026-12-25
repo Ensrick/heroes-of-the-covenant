@@ -126,47 +126,7 @@ public sealed class Arena
     /// Walking distance from every cell to the nearest goal. Figures walk downhill on it, so a route
     /// is found whenever one exists and no figure can be trapped behind its own squad.
     /// </summary>
-    public int[] DistancesTo(IEnumerable<GridPoint> goals)
-    {
-        int[] distance = new int[_blocked.Length];
-        Array.Fill(distance, int.MaxValue);
-
-        // Steps of the same kind are all equally long, so the cells that they reach come up in the right order by themselves.
-        Queue<(int Index, int Distance)> straight = new();
-        Queue<(int Index, int Distance)> diagonal = new();
-        foreach (GridPoint goal in goals)
-        {
-            if (IsOpen(goal) && distance[IndexOf(goal)] != 0)
-            {
-                distance[IndexOf(goal)] = 0;
-                straight.Enqueue((IndexOf(goal), 0));
-            }
-        }
-
-        while (straight.Count + diagonal.Count > 0)
-        {
-            bool isStraightCloser = diagonal.Count == 0 || (straight.Count > 0 && straight.Peek().Distance <= diagonal.Peek().Distance);
-            (int index, int walked) = (isStraightCloser ? straight : diagonal).Dequeue();
-            if (walked > distance[index])
-            {
-                continue;
-            }
-
-            for (int direction = 0; direction < Torus.Directions.Length; direction++)
-            {
-                bool isStraight = direction < Torus.StraightDirections;
-                int next = _ways[(index * Torus.Directions.Length) + direction];
-                int total = walked + (isStraight ? StraightStep : DiagonalStep);
-                if (next >= 0 && total < distance[next])
-                {
-                    distance[next] = total;
-                    (isStraight ? straight : diagonal).Enqueue((next, total));
-                }
-            }
-        }
-
-        return distance;
-    }
+    public int[] DistancesTo(IEnumerable<GridPoint> goals) => Torus.DistancesTo(goals.Where(IsOpen).Select(IndexOf), _ways, StraightStep, DiagonalStep);
 
     /// <summary>The neighbouring cell closest to the goal, or null when the goal is reached or unreachable.</summary>
     public GridPoint? Downhill(int[] distances, GridPoint from)
