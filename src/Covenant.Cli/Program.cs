@@ -522,8 +522,10 @@ static int PlayMany(string[] options, Action<CampaignReport> print)
 
 static int PlayOpponents(int games, string[] changes)
 {
+    const string Only = "only=";
     string? change = ForEverybody(ref changes);
-    new CampaignReport(OrAll(), games, [], change).PrintOpponents(changes);
+    string[] words = [.. changes.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
+    new CampaignReport(OrAll(), games, words, change).PrintOpponents([.. changes.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))]);
     return 0;
 }
 
@@ -654,8 +656,11 @@ static int LookIntoLairs(string[] options)
 static int PlayMatch(int games, string one, string other, string[] options)
 {
     const string From = "from=";
+    string? change = ForEverybody(ref options);
     ulong first = options.FirstOrDefault(option => option.StartsWith(From, StringComparison.Ordinal)) is { } from ? ulong.Parse(from[From.Length..]) : 0;
-    MatchReport.Print(ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(From, StringComparison.Ordinal))])), games, one, other, first);
+    GameContent content = ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(From, StringComparison.Ordinal))]));
+    Console.WriteLine($"Other numbers for both: {change ?? "none"}");
+    MatchReport.Print(change is null ? content : Changes.Apply(content, change), games, one, other, first);
     return 0;
 }
 

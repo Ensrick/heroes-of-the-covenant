@@ -452,7 +452,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         player.Gold -= price;
-        site.Recruited++;
+        site.Recruited += unit.Mercenary && Content.Rules.Opponent.TrialTurn > 0 ? 0 : 1;
         TakeFollowers(site, unit.TakesFollower ? 1 : 0);
         FactionDef people = PeopleOf(site);
         Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == player.Faction.Faith ? null : people.Faith);

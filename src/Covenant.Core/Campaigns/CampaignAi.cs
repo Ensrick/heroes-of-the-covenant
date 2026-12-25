@@ -293,7 +293,7 @@ public static class CampaignAi
         }
 
         // Without a lord it wants a hero, who can become one.
-        IReadOnlyList<UnitDef> ready = place is null ? [] : campaign.TroopsReadyAt(place);
+        IReadOnlyList<UnitDef> ready = place is null ? [] : [.. campaign.TroopsReadyAt(place).Where(unit => !unit.Mercenary || rules.TrialNever == 0)];
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
         UnitDef[] creatures = wantsCreatures ? [.. ready.Where(IsCreature)] : [];
 
@@ -341,7 +341,17 @@ public static class CampaignAi
                 troops = [.. troops.Where(IsOwn)];
             }
 
-            UnitDef unit = troops[dice.Next(troops.Count)];
+            if (rules.TrialLeast > 0 && troops.Any(unit => unit.Price >= rules.TrialLeast))
+            {
+                troops = [.. troops.Where(unit => unit.Price >= rules.TrialLeast)];
+            }
+
+            UnitDef unit = rules.TrialDraw switch
+            {
+                1 => troops.SelectMany(one => Enumerable.Repeat(one, one.Price / 10)).ElementAt(dice.Next(troops.Sum(one => one.Price / 10))),
+                2 => troops.Where(one => campaign.PriceAt(place, one) <= state.Players[player].Gold).MaxBy(one => one.Price) ?? troops.MinBy(one => one.Price)!,
+                _ => troops[dice.Next(troops.Count)],
+            };
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);
@@ -365,7 +375,7 @@ public static class CampaignAi
         bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && branch.Contains(last)
             && !content.Places.Values.Any(start => start.Buildings?.Contains(last) == true);
 
-        static bool IsCreature(UnitDef unit) => !unit.Conventional && unit.Role != UnitRole.Champion;
+        bool IsCreature(UnitDef unit) => !unit.Conventional && unit.Role != UnitRole.Champion && !(unit.Mercenary && (rules.TrialMagic > 0 || rules.TrialNever > 0));
 
         bool LeadsToCreatures(Project project) => creatureWays.Contain(project);
 

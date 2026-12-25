@@ -267,12 +267,19 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// What better squads are worth to it for every gold that they are worth more, in basis points. They need no more followers and no
 /// more goods than others, so they are worth more than new squads for the same gold.
 /// </param>
+/// <param name="TrialMagic">Only a trial. With 1 only those count as creatures who come by magic, no outsiders like goblins.</param>
+/// <param name="TrialNever">Only a trial. With 1 no computer ever recruits an outsider.</param>
+/// <param name="TrialLeast">Only a trial. Nobody draws a squad cheaper than this as long as somebody dearer is ready.</param>
+/// <param name="TrialDraw">Only a trial. With 1 the chance to be drawn grows with the price, with 2 the dearest whom the gold is enough for comes.</param>
+/// <param name="TrialTurn">Only a trial. With 1 outsiders do not count for how many squads a place recruits in a turn.</param>
+/// <param name="TrialFaiths">Only a trial. With 1 the report "peoples" goes through all faiths.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
-    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000);
+    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000,
+    int TrialMagic = 0, int TrialNever = 0, int TrialLeast = 0, int TrialDraw = 0, int TrialTurn = 0, int TrialFaiths = 0);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

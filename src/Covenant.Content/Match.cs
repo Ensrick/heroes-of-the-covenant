@@ -34,7 +34,7 @@ public sealed class Match
 
     /// <param name="IsWon">Whether the first of the two has won, or null if nobody has.</param>
     /// <param name="End">The turn on which somebody won, or the one after the last.</param>
-    public sealed record Game(ulong World, bool IsSwapped, bool? IsWon, int End)
+    public sealed record Game(ulong World, bool IsSwapped, bool? IsWon, int End, Tally? Tally = null)
     {
         /// <summary>Whether the one who won is whoever moves first.</summary>
         public bool IsWonByFirst => IsWon == !IsSwapped;
@@ -108,12 +108,14 @@ public sealed class Match
     {
         Campaign campaign = WorldOf(world, isSwapped).StartCampaign(_content, world, humanStart: null);
         CampaignState state = campaign.State;
+        Tally tally = new(state.Players.Count);
         while (state.Winner is null && state.Turn <= LastTurn)
         {
-            CampaignAi.Step(campaign);
+            tally.Watch(campaign);
+            tally.Count(state.Turn, CampaignAi.Step(campaign));
         }
 
-        return new Game(world, isSwapped, state.Winner is { } winner and not Player.Nobody ? winner == (isSwapped ? 1 : 0) : null, state.Turn);
+        return new Game(world, isSwapped, state.Winner is { } winner and not Player.Nobody ? winner == (isSwapped ? 1 : 0) : null, state.Turn, tally);
     }
 
     /// <summary>All games that somebody won, by how long they lasted.</summary>

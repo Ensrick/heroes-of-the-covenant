@@ -187,7 +187,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public IReadOnlyList<UnitDef> RecruitsAt(Site site)
     {
         IReadOnlyList<UnitDef> people = AttitudeAt(site, site.Owner) == Attitude.Hostile ? [] : Content.RecruitsOf(PeopleOf(site));
-        return PlaceOf(site).Kind == PlaceKind.Temple ? [.. people.Where(unit => !unit.TakesFollower)] : people;
+        return PlaceOf(site).Kind == PlaceKind.Temple ? [.. people.Where(unit => !unit.TakesFollower && !unit.Mercenary)] : people;
     }
 
     /// <summary>Those among them for whom the right building stands already. Heroes come with any building of their guild.</summary>

@@ -85,7 +85,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Healers">Whose champions have fallen, and what healers have done.</param>
     private readonly record struct Result(
         int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless, int[] Freed, int Strong, int[] Sets, int[] EarlySets,
-        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers);
+        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers, Tally Tally);
 
     public void Print()
     {
@@ -186,6 +186,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             bool areSwapped = game / 2 % 2 == 1;
             int world = areSwapped ? game - 2 : game;
             FactionDef people = factions[world % factions.Count];
+            people = _content.Rules.Opponent.TrialFaiths == 0 ? people : people with { Faith = _content.Faiths.Keys.Order(StringComparer.Ordinal).ElementAt(game / 4 % _content.Faiths.Count) };
             FactionDef[] both = [one(people), other(people)];
             return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), areSwapped ? [.. both.Reverse()] : both), (ulong)world);
         };
@@ -284,6 +285,8 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         (WarRecord.Defeat Defeat, bool IsOurs)[] defeats = [.. results.Index().SelectMany(result => result.Item.Defeats.Select(defeat => (defeat, defeat.Player == result.Index / 2 % 2)))];
         Console.WriteLine($"{"",-46}{clashes:F1} battles between them, {uneven:F1} with a side of one squad, {alone:F1} with an army of one squad, attacks of single squads {AttacksAlone(isOurs: true)} and {AttacksAlone(isOurs: false)}, "
             + $"came back after a great defeat {Returned(isOurs: true)} and {Returned(isOurs: false)}");
+        Tally.Print(_content, "ours", [.. results.Index().Select(result => (result.Item.Tally, result.Index / 2 % 2))]);
+        Tally.Print(_content, "theirs", [.. results.Index().Select(result => (result.Item.Tally, 1 - (result.Index / 2 % 2)))]);
 
         double Forged(bool isOurs) => results.Index().Average(result => result.Item.Gear.Forged[isOurs ? result.Index / 2 % 2 : 1 - (result.Index / 2 % 2)]);
 
@@ -399,6 +402,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         GearRecord gear = new(_content, state.Players.Count);
         BuildRecord buildings = new(_content, campaign);
         HealerRecord healers = new(_content, state.Players.Count);
+        Tally tally = new(state.Players.Count);
         while (state.Winner is null && state.Turn <= LastTurn)
         {
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
@@ -424,6 +428,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             while (state.Winner is null && state.ActivePlayer == mover)
             {
                 war.Watch(campaign);
+                tally.Watch(campaign);
                 events.AddRange(mover != handicapped ? CampaignAi.Step(campaign) : state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(fought));
             }
 
@@ -445,6 +450,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
                     && !_content.Places.Values.Any(start => start.Buildings?.Contains(building) == true));
             }
 
+            tally.Count(turn, events);
             gear.Watch(state, turn, mover, events);
             buildings.Watch(turn, mover, events);
             healers.Watch(state, events);
@@ -477,7 +483,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         }
 
         string? faction = state.Winner is { } winner and not Player.Nobody ? state.Players[winner].Faction.Name : null;
-        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn, Clashes = war.Clashes, Defeats = [.. war.Defeats()], Gear = gear, Buildings = buildings, Healers = healers };
+        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn, Clashes = war.Clashes, Defeats = [.. war.Defeats()], Gear = gear, Buildings = buildings, Healers = healers, Tally = tally };
     }
 
     /// <summary>

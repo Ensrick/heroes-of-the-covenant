@@ -40,6 +40,8 @@ internal static class MatchReport
         Console.WriteLine($"{(middle > Match.LastTurn ? "More than half of all games are open." : $"Half of all games end by turn {middle}.")} Whoever moves first wins {played.Count(game => game.IsWonByFirst)} and loses {played.Count(game => game.IsWon is not null && !game.IsWonByFirst)}.");
         Console.WriteLine("The share is that of the games that somebody won. In 19 of 20 cases the true one is no farther from it than the number behind it says.");
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
+        Tally.Print(content, "A", [.. played.Select(game => (game.Tally!, game.IsSwapped ? 1 : 0))]);
+        Tally.Print(content, "B", [.. played.Select(game => (game.Tally!, game.IsSwapped ? 0 : 1))]);
 
         static void Print(string title, Match.Row row) =>
             Console.WriteLine($"{title,-14}{row.Won + row.Lost,7}{row.Won,8}{row.Lost,8}   {(row.Share is { } share ? $"{share:F1}% +- {row.Margin:F1}" : "-")}");
