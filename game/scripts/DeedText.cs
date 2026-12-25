@@ -94,12 +94,12 @@ internal static class DeedText
             yield return "Damaged: nobody joins or builds here until next turn.";
         }
 
-        // The player hears of deeds at their own places, and nobody ever does one at a hamlet.
+        // Who holds a place is on watch everywhere, but that is news only where the player could do a deed.
         if (site.IsRobbed)
         {
             yield return "Somebody has already stolen from here.";
         }
-        else if (site.Owner != view.Viewer && view.PlaceOf(site).Kind != PlaceKind.Hamlet && view.IsOnWatch(site))
+        else if (view.IsForDeeds(site, view.Viewer) && view.IsOnWatch(site))
         {
             yield return $"On watch until turn {view.WatchedUntil(site) - 1}. No deed can be done here.";
         }
