@@ -30,7 +30,7 @@ internal static class FallenText
     /// room for a single line of it. Empty if nobody ever is.
     /// </summary>
     public static string ChanceOf(GameRules rules, UnitDef unit, int level) => rules.Injuries.ChanceOf(unit, level) is > 0 and var chance
-        ? $"{(unit.Figures == 1 ? "Falls" : "All fall")} in a victory: {chance / 100}% at level {level} to live" : string.Empty;
+        ? $"{(unit.Figures == 1 ? "Survives a fall" : "Lives if all fall")} in a victory: {chance / 100}% at level {level}" : string.Empty;
 
     /// <summary>The button that opens the window of a temple: only while somebody is dead whom it could bring back, or a temple of another faith.</summary>
     /// <param name="isOurs">Whether the place belongs to the player.</param>

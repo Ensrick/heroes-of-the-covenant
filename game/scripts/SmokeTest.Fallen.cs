@@ -45,7 +45,7 @@ internal sealed partial class SmokeTest
         Check(!main.TurnList.Rows.Any(row => row.Text == ToBring) && !ButtonsNamed("Bring back").Any(), "nobody speaks of the dead before somebody is");
 
         // The card of the army says it before any battle.
-        string chance = $"Falls in a victory: 29% at level {Level} to live";
+        string chance = $"Survives a fall in a victory: 29% at level {Level}";
         Check(Find<SquadCard>(main).Any(card => card.TooltipText.Contains(chance, StringComparison.Ordinal)), $"the card of a champion says \"{chance}\"");
         await RestMouseOn(Find<SquadCard>(main).First(card => card.TooltipText.Contains(chance, StringComparison.Ordinal)));
         await Photograph(pictures + "fallen-chance");

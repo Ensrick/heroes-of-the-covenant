@@ -27,7 +27,7 @@ internal sealed partial class SmokeTest
         Arrange(session, () => capital.Buildings.AddRange(["base:mages-tower", "base:smithy"]));
         await LookAt(capital);
         await Choose("Enter town");
-        await Choose("Mages' Guild");
+        await Choose("Mages' guild");
         IReadOnlyList<string> lines = BuildingText.Of(session.View, capital, session.Content.Buildings["base:healers"]);
         Check(main.TownScreen.Town == capital && lines.Contains("Heals armies here, 30% in a turn") && !lines.Contains(FallenText.Returns) && ButtonNamed("Healers").TooltipText.Contains("for 10% of what the wounds are worth.\nThey do nothing for the dead.", StringComparison.Ordinal),
             $"the card in the town says what healers do, not \"{string.Join(" | ", lines)}\"");
