@@ -65,6 +65,12 @@ public sealed record TrialRules
     /// <summary>The same for soldiers.</summary>
     public int SpellsOnSoldiers { get; init; } = 10000;
 
+    /// <summary>What captains count the damage of a spell for that hurts a champion, in basis points. It only changes whom they choose.</summary>
+    public int SpellsAtHeroes { get; init; } = 10000;
+
+    /// <summary>The mana that comes back every turn, or 0 for all of it.</summary>
+    public int ManaPerTurn { get; init; }
+
     /// <summary>0: nobody resists anything, and nobody is hurt more than others by the element that is the opposite of their own.</summary>
     public int Resistances { get; init; } = 1;
 

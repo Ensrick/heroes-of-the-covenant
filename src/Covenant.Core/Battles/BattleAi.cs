@@ -342,6 +342,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
     {
         long left = squad.Figures.Sum(figure => Math.Max(0, figure.Health));
         long damage = Math.Min(left, FixedMath.ApplyBasisPoints(battle.HurtBy(caster, spell, squad), FixedMath.Whole - squad.Spared));
+        damage = squad.Unit.Role == UnitRole.Champion ? damage * battle.SpellsAtHeroes / FixedMath.Whole : damage;
         long healing = Math.Min(battle.StrengthOf(caster, spell.Healing), squad.Figures.Sum(figure => figure.IsAlive ? squad.MaximumHealth - figure.Health : 0));
         long worth = (damage + healing) * squad.Unit.Price / FullHealth(squad);
         if (spell.Change is { } change && squad.Changes.All(entry => entry.Spell.Id != spell.Id))

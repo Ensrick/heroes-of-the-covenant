@@ -42,6 +42,9 @@ public sealed partial class Battle
         _ => _rules.Trials.SpellsOnSoldiers,
     });
 
+    /// <summary>Trial: see <see cref="TrialRules.SpellsAtHeroes"/>.</summary>
+    public int SpellsAtHeroes => _rules.Trials.SpellsAtHeroes;
+
     /// <summary>For how long a spell changes a squad. What weakens it ends the sooner, the more it resists.</summary>
     public static int DurationOf(SpellDef spell, BattleSquad squad) => spell.Target == SpellTarget.Foe ? Resisted(spell.DurationMs, spell, squad) : spell.DurationMs;
 
