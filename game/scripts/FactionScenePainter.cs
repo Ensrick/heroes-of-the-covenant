@@ -1,4 +1,5 @@
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -44,11 +45,12 @@ internal sealed class FactionScenePainter(Brush brush)
         }
     }
 
-    public void Paint(Vector2 size, Color cloth, BuildStyle houses)
+    /// <param name="tint">How the land around their home differs, or null.</param>
+    public void Paint(Vector2 size, Color cloth, BuildStyle houses, LandTint? tint)
     {
         // Open land in front of the castle, and the wilds where the creatures are.
         float border = size.X * ArmyShare;
-        (Color far, Color near) = (new Color("7f9c56"), new Color("41602e"));
+        (Color far, Color near) = (LandColors.Fit(new Color("7f9c56"), tint, LandShape.Meadow), LandColors.Fit(new Color("41602e"), tint, LandShape.Meadow));
         (Color farWild, Color nearWild) = (new Color("4c5a4a"), new Color("222c25"));
         brush.Move(Vector2.Zero, 1);
         brush.Quad(Vector2.Zero, new Vector2(border, 0), new Vector2(border - 40, size.Y), new Vector2(0, size.Y), far, near);

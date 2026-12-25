@@ -1,4 +1,5 @@
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -68,6 +69,7 @@ internal sealed class TownPainter
     private float _scale = 1;
     private bool _isVillage;
     private BuildStyle _houses;
+    private LandTint? _tint;
 
     public TownPainter()
     {
@@ -102,13 +104,14 @@ internal sealed class TownPainter
     /// <param name="scale">Points of the screen for one of the view.</param>
     /// <param name="view">What the picture shows, in points of the view.</param>
     /// <param name="houses">How its people build.</param>
+    /// <param name="tint">How the land around it differs, or null.</param>
     /// <param name="owner">Colour of whoever owns the town.</param>
     /// <param name="shape">Capitals have a keep. Villages have no walls.</param>
     /// <param name="followers">The more people live here, the more houses there are.</param>
     /// <param name="people">Those who stand around, one figure for each.</param>
     /// <param name="guards">Those who stand at the keep and at the walls.</param>
     public void Paint(
-        Vector2 origin, float scale, Rect2 view, TownPlan plan, IReadOnlyList<(DistrictShape Shape, IReadOnlyList<Plot> Plots)> lots, BuildStyle houses, Color owner,
+        Vector2 origin, float scale, Rect2 view, TownPlan plan, IReadOnlyList<(DistrictShape Shape, IReadOnlyList<Plot> Plots)> lots, BuildStyle houses, LandTint? tint, Color owner,
         PlaceShape shape, int followers, IReadOnlyList<LookDef> people, IReadOnlyList<Person> guards)
     {
         bool hasKeep = shape == PlaceShape.Castle;
@@ -119,7 +122,7 @@ internal sealed class TownPainter
         _squares.Clear();
         _buildings.Clear();
         _stills.Clear();
-        (_origin, _scale, _houses, _scenery.Houses) = (origin, scale, houses, houses);
+        (_origin, _scale, _houses, _scenery.Houses, _tint) = (origin, scale, houses, houses, tint);
         _ground.Move(origin, scale);
         _things.Move(origin, scale);
         Land(view, plan);
@@ -173,14 +176,18 @@ internal sealed class TownPainter
         return null;
     }
 
+    /// <summary>The grass between the houses.</summary>
+    private Color OfLawn => LandColors.Fit(Lawn, _tint, LandShape.Meadow);
+
     private static float ShadeOf(int number) => 0.02f * (((number * 7) % 5) - 2);
 
     /// <summary>The land behind the town, and its bare earth.</summary>
     private void Land(Rect2 view, TownPlan plan)
     {
         (float left, float right, float foot) = (view.Position.X, view.End.X, plan.WallFoot);
-        _ground.Quad(view.Position, new Vector2(right, view.Position.Y), new Vector2(right, foot), new Vector2(left, foot), Meadow.Darkened(0.42f), Meadow.Darkened(0.05f));
-        Color earth = _isVillage ? Lawn.Lerp(Earth, 0.25f) : Earth;
+        (Color meadow, Color lawn) = (LandColors.Fit(Meadow, _tint, LandShape.Meadow), OfLawn);
+        _ground.Quad(view.Position, new Vector2(right, view.Position.Y), new Vector2(right, foot), new Vector2(left, foot), meadow.Darkened(0.42f), meadow.Darkened(0.05f));
+        Color earth = _isVillage ? lawn.Lerp(Earth, 0.25f) : Earth;
         _ground.Quad(new Vector2(left, foot), new Vector2(right, foot), view.End, new Vector2(left, view.End.Y), earth.Darkened(_isVillage ? 0.08f : 0.2f), earth);
 
         // Grass grows wherever nobody walks, and there are stones everywhere.
@@ -189,7 +196,7 @@ internal sealed class TownPainter
         {
             uint hash = LandPainter.HashOf(patch, 11);
             Vector2 at = new(left + (hash % 4093 / 4093f * size.X), foot + 10 + (hash / 4093 % 1021 / 1021f * size.Y));
-            _ground.Disc(Ground.FromView(at), 0.3f + (hash % 7 * 0.07f), new Color(Lawn.Darkened(0.12f), 0.5f), new Color(Lawn.Darkened(0.12f), 0), corners: 10);
+            _ground.Disc(Ground.FromView(at), 0.3f + (hash % 7 * 0.07f), new Color(lawn.Darkened(0.12f), 0.5f), new Color(lawn.Darkened(0.12f), 0), corners: 10);
         }
 
         for (int stone = 0; stone < (int)(size.X * size.Y / (_isVillage ? 4000 : 1000)); stone++)
@@ -248,7 +255,7 @@ internal sealed class TownPainter
                 Vector2 at = new((tree + (hash % 97 / 97f)) * 52, foot - 8 - ((row + (hash / 97 % 5 * 0.2f)) * Row));
                 if (hash % 4 != 0)
                 {
-                    _scenery.Tree(Ground.FromView(at), 0.62f + (hash % 5 * 0.05f), new Color("3a6437"), (int)(hash % 12));
+                    _scenery.Tree(Ground.FromView(at), 0.62f + (hash % 5 * 0.05f), LandColors.Fit(new Color("3a6437"), _tint, LandShape.Trees), (int)(hash % 12));
                 }
             }
         }
@@ -390,7 +397,7 @@ internal sealed class TownPainter
         Vector2 centre = plan.CentreOf(lot);
         Vector2[] corners = plan.CornersOf(lot);
         bool isAlive = plots.Any(plot => plot.State == PlotState.Built);
-        Color floor = (isAlive ? Paving.Lerp(Lawn, 0.4f) : Lawn).Lightened(0.03f + ShadeOf(lot));
+        Color floor = (isAlive ? Paving.Lerp(OfLawn, 0.4f) : OfLawn).Lightened(0.03f + ShadeOf(lot));
 
         // A kerb with light on its far sides, and the ground of the lot inside of it.
         Grown(3, Line, Line);
@@ -474,7 +481,7 @@ internal sealed class TownPainter
                 if (!plan.IsOnLot(foot + Ground.ToView(0, 0, Crown * size)))
                 {
                     Vector2 grows = Ground.FromView(foot);
-                    things.Add((grows.X + grows.Y, () => Quietly(() => _scenery.Tree(grows, size, new Color("4d7a3c"), (int)(hash % 4 * 4)))));
+                    things.Add((grows.X + grows.Y, () => Quietly(() => _scenery.Tree(grows, size, LandColors.Fit(new Color("4d7a3c"), _tint, LandShape.Trees), (int)(hash % 4 * 4)))));
                 }
             }
         }

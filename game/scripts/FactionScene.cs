@@ -1,4 +1,5 @@
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -17,6 +18,7 @@ internal sealed partial class FactionScene : Control
     private readonly Label _creatures = Caption();
     private Color _cloth;
     private BuildStyle _houses;
+    private LandTint? _tint;
     private int _squads;
     private int _others;
 
@@ -48,7 +50,7 @@ internal sealed partial class FactionScene : Control
         }
 
         _figures.Clear();
-        (_cloth, _houses) = (new Color(faction.Color), _content.StyleOf(faction).Building);
+        (_cloth, _houses, _tint) = (new Color(faction.Color), _content.StyleOf(faction).Building, _content.LandAround(faction));
 
         // The lord comes first, wherever the army lists them.
         UnitDef[] squads = [.. army.Select(squad => _content.Units[_content.VersionFor(faction, squad.Unit)]).OrderByDescending(unit => unit.Role == UnitRole.Champion)];
@@ -71,7 +73,7 @@ internal sealed partial class FactionScene : Control
     public override void _Draw()
     {
         Brush brush = new();
-        new FactionScenePainter(brush).Paint(Size, _cloth, _houses);
+        new FactionScenePainter(brush).Paint(Size, _cloth, _houses, _tint);
         brush.DrawOn(this);
     }
 

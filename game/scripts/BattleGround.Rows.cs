@@ -68,7 +68,7 @@ internal sealed partial class BattleGround
                         float size = 1.1f + (0.7f * Part(chance, bush));
                         Vector2 at = from.Lerp(to, 0.25f + (0.5f * bush));
                         int kind = (int)(chance % 97) + bush;
-                        Add(things, at, 0.6f * size, 0.3f, spot => _scenery.Bush(spot, size, Leaves.Lerp(_here.Color, 0.3f).Lightened(0.05f * (kind % 3)), kind));
+                        Add(things, at, 0.6f * size, 0.3f, spot => _scenery.Bush(spot, size, _here.Fit(Leaves, LandShape.Trees).Lerp(_here.Color, 0.3f).Lightened(0.05f * (kind % 3)), kind));
                     }
 
                     break;
@@ -111,7 +111,7 @@ internal sealed partial class BattleGround
                 break;
             case LandShape.Meadow or LandShape.Plain when _place is null ? chance % (row == 0 ? 4 : 3) == 0 : row == 3 && chance % 3 == 0:
                 float high = 2.2f + (1.2f * Part(chance, 3));
-                Add(things, at, high, 0.4f, spot => _scenery.Tree(spot, high, Leaves.Lerp(new Color("6b7f3a"), Part(chance, 4)), kind));
+                Add(things, at, high, 0.4f, spot => _scenery.Tree(spot, high, land.Fit(Leaves.Lerp(new Color("6b7f3a"), Part(chance, 4)), LandShape.Trees), kind));
                 break;
             default:
                 break;
@@ -158,7 +158,7 @@ internal sealed partial class BattleGround
                 break;
             case PlaceShape.Fishery:
                 Row(2.2f, 5.2f, 1, 0.8f, (at, chance) => _scenery.Boat(at, 2.4f, (int)(chance % 97)));
-                Row(1.4f, 2.2f, 0.4f, 0.8f, (at, chance) => _scenery.Reeds(at, 1.4f + Part(chance, 5), new Color("7c8b54")));
+                Row(1.4f, 2.2f, 0.4f, 0.8f, (at, chance) => _scenery.Reeds(at, 1.4f + Part(chance, 5), _here.Fit(new Color("7c8b54"), LandShape.Reeds)));
                 Row(5, 8, 1.4f, 2.4f, House(3.8f));
                 break;
             case PlaceShape.Mine:
@@ -169,7 +169,7 @@ internal sealed partial class BattleGround
             case PlaceShape.Temple:
                 Row(1.5f, 3, 0.6f, 3, (at, chance) => _scenery.Pillar(at, 2.6f, chance % 3 == 0 ? 1 : 0.8f * Part(chance, 5)), isEven: true);
                 Row(1.9f, 9, 1.5f, 0.6f, (at, chance) => _scenery.FallenPillar(at, 2.4f, chance % 2 == 0 ? new Vector2(1, 0) : new Vector2(0.4f, -0.9f)));
-                Row(3.9f, 2.1f, 0.6f, 3.6f, (at, chance) => _scenery.Cypress(at, 3 + (0.8f * Part(chance, 5)), new Color("3d6236")), isEven: true);
+                Row(3.9f, 2.1f, 0.6f, 3.6f, (at, chance) => _scenery.Cypress(at, 3 + (0.8f * Part(chance, 5)), _here.Fit(new Color("3d6236"), LandShape.Trees)), isEven: true);
                 break;
             case PlaceShape.Camp:
                 Color[] cloths = [new("a58d66"), new("8f7a5a"), new("b39a70"), new("7f7460")];
@@ -178,7 +178,7 @@ internal sealed partial class BattleGround
                 break;
             case PlaceShape.Mound:
                 Row(1.7f, 2.7f, 0.6f, 1.6f, (at, chance) => _scenery.OldStone(at, 1.9f + (0.5f * Part(chance, 5)), (int)(chance % 97)));
-                Row(5, 6.4f, 2, 1.4f, (at, chance) => _scenery.Hill(at, 4.4f + Part(chance, 5), new Color("6d7a4a")));
+                Row(5, 6.4f, 2, 1.4f, (at, chance) => _scenery.Hill(at, 4.4f + Part(chance, 5), _here.Fit(new Color("6d7a4a"), LandShape.Meadow)));
                 Row(3.4f, 6, 0.5f, 2.6f, (at, chance) => _scenery.DeadTree(at, 2.6f, (int)(chance % 97)));
                 break;
             case PlaceShape.Fort:

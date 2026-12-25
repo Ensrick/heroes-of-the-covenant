@@ -35,6 +35,7 @@ public sealed class GameSession
         Content = content;
         Map = map;
         Truth = campaign;
+        Land = new LandColors(map.HomelandsOf(content), campaign.Map.Grid);
         HumanPlayer = campaign.State.Players.FindIndex(player => player.IsHuman);
         HumanStart = campaign.State.Starts.ElementAtOrDefault(HumanPlayer);
         View = campaign.ViewOf(HumanPlayer);
@@ -55,6 +56,9 @@ public sealed class GameSession
     public GameContent Content { get; }
 
     public MapFile Map { get; }
+
+    /// <summary>What the land looks like. It is only the look of what the <see cref="View"/> shows, so it never says what is there.</summary>
+    internal LandColors Land { get; }
 
     public int HumanPlayer { get; }
 
