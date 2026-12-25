@@ -541,7 +541,76 @@ health and damage are higher by just what the strength counts:
 A lead is measured against that of an army that is 10% better, and grows ever more slowly, because a small edge wins most
 battles already. So only the last two columns can be compared. CI fails when they are more than 2% apart.
 
-@@CAMPAIGNS@@
+### Workshops
+
+A computer builds a [workshop](equipment.md#workshops) once its leading army has eight squads and the workshop is worth
+its price for them. `buildings 400` says when that is, in 400 games between equals on each world:
+
+| | First Steps | random worlds |
+|---|---|---|
+| players who ever have a workshop | 52 of 100 | 52 of 100 |
+| the first one stands by turn, in the middle | 25 | 22 |
+| games of those that last 40 turns in which somebody has a Weaponsmith | 68 of 100 | 68 of 100 |
+| an Armourer | 75 | 80 |
+| a Bowyer | 54 | 53 |
+| a Fletcher | 49 | 51 |
+| squads that workshops equip for one player | 4.8 | 3.5 |
+| of all their steps, weapons, armour, bows and arrows | 27%, 45%, 14%, 11% | 21%, 45%, 17%, 15% |
+| squads that wear something better on turn 40, of all who could | 53% | 48% |
+
+Nobody has to have any. In 800 games computers who never build one won 373 and lost 372 against the usual ones
+(`opponents 400 workshopsAfter=99`). It is much worse to build them too soon. Whoever wants a workshop before anything
+else won 301 and lost 440 (`opponents 400 workshopsAfter=1,workshopWorth=90000`).
+
+It does not decide much either what somebody does without. For each row one of two equal computers has that handicap, in
+the same 400 games in random worlds:
+
+| The one with the handicap | won | lost |
+|---|---|---|
+| has nothing different | 192 | 186 |
+| never builds a workshop | 190 | 198 |
+| never builds a Weaponsmith | 192 | 186 |
+| never builds an Armourer | 196 | 186 |
+| never builds a Bowyer | 189 | 188 |
+| never builds a Fletcher | 189 | 187 |
+| never finds a set | 174 | 201 |
+| builds nothing in the guild of the warriors | 206 | 185 |
+| builds nothing in the guild of the thieves | 185 | 193 |
+| builds nothing new at all | 201 | 184 |
+
+So no kind of them is a must. 400 games only show differences of more than about seven games in a hundred, and found sets
+come the closest to it.
+
+Whole campaigns go as they did with smiths. In 1,600 games on First Steps Order wins 840 and Chaos 609, and with smiths it
+was 802 and 642. In random worlds it is 897 and 629 instead of 863 and 678. As many stay open, 151 and 74 instead of 156
+and 59. Workshops equip 5.0 and 3.3 squads for each player there, and smiths equipped 4.4 and 2.1.
+
+How much a computer thinks of better squads is `workshopWorth`. They need no more followers and goods than others, so it
+counts what they gain two and a half times. Chosen among these, before people
+[defended their homes](#villages-and-towns), from 400 games on each world for every row:
+
+| What they gain counts | players with a workshop, First Steps and random | those with workshops won and lost against those without |
+|---|---|---|
+| 1.75 times | 4, 3 of 100 | 376 and 392 |
+| 2.25 times | 19, 16 | 380 and 385 |
+| **2.5 times** | 31, 30 | 380 and 388 |
+| 3 times | 56, 51 | 381 and 380 |
+
+- So it does not matter for who wins. With 1.75 times hardly any rival had a workshop, and only 2 of 71 long games in
+  random worlds saw an Armourer. With 2.5 times computers equipped 2.2 and 1.5 squads in a game, about as many as with
+  smiths then.
+- Since people defend their homes, everybody hires half as many squads again, and workshops are worth it for more of
+  them. With twice what they gain, 22 and 19 of 100 players have a workshop now, and those with workshops win 385 and
+  lose 361, which chance allows.
+- Steps that are half as good again, with 1.75 times, gave 34 of 100 players a workshop and changed nothing about who
+  wins either: 395 and 380. So the steps stay as they are.
+- The third step of a workshop is for very large armies and very long games. A handful of 1,600 computer players ever had
+  one.
+- What a workshop does for an army grows with the army, and its price does not. The first Weaponsmith and the hall that
+  it needs cost 175 gold, and 2 armaments every turn, and make an army of all types 3% stronger, and one of infantry 7%.
+  So it is for a dozen squads who can use it, and not for six.
+
+### Before the workshops
 
 What follows was measured before there were workshops. One step of anything gave 5% more damage and 5 more armour then,
 so a set counted for a third of what it does now, and smiths of the smithing district made everything at once.
@@ -598,8 +667,9 @@ random worlds. On turn 40, 35% and 31% of all squads that could wear something b
 were temples. The games end on the same turns as before, 27 and 29 in the middle, and Order and Chaos won 214 and 167 of
 them on First Steps, and 217 and 174 in random worlds.
 
-In whole games nobody wins more or less because of smiths or temples, as far as 1600 random worlds can tell. The handicaps
-report lets one of two equal computers go without them, and in one row nothing is different at all:
+In whole games nobody won more or less because of smiths or temples before there were [workshops](#workshops), as far as
+1600 random worlds can tell. The handicaps report lets one of two equal computers go without them, and in one row
+nothing is different at all:
 
 | The one with the handicap | Won | Lost |
 |---|---|---|
@@ -1892,6 +1962,8 @@ before, with [guildhalls](#guildhalls), [battlefields that fit the armies](battl
   who plan better than these rules, nobody has measured.
 - On the easy level the places of rivals have only three tenths of their home defence. It is the only level with fewer
   defenders, because then the level is no longer fair, and one of them has to be.
+- [Workshops](#workshops) changed nothing for beginners. With them the careful one wins 277, 10 and 0 of the same games
+  on the three levels, and the bold one 300, 63 and 15.
 
 Those numbers of defenders and of squads in the armies of rivals were chosen among these, before there were healers, again
 in 400 games on the normal level for each row:
