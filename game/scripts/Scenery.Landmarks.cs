@@ -74,8 +74,8 @@ internal sealed partial class Scenery
             case LandmarkTop.Spire:
                 // The tower rises behind the middle of the house, so whoever points at the top of the place finds something there.
                 Vector2 nave = at + (new Vector2(0.06f, 0.08f) * size);
-                SquareTower(at + (new Vector2(-0.18f, -0.18f) * size), 0.13f * size, low, 0.62f * size, 0.5f * steep * size, wall, roof);
-                Covered(new BuildDef(Finish: build.Finish), nave, new Vector2(0.34f, 0.2f) * size, low, 0.3f * size, 0.24f * size, 0.17f * size, roof, wall);
+                SquareTower(at + (new Vector2(-0.2f, -0.2f) * size), 0.125f * size, low, 0.52f * size, 0.38f * steep * size, wall, roof);
+                Covered(new BuildDef(Finish: build.Finish), nave, new Vector2(0.42f, 0.25f) * size, low, 0.28f * size, 0.25f * size, 0.18f * size, roof, wall);
                 break;
             case LandmarkTop.Tree:
                 HolyTree(at, size, low, wall, roof);
@@ -85,7 +85,7 @@ internal sealed partial class Scenery
                 break;
         }
 
-        (Vector2 mast, float from) = top == LandmarkTop.Tree ? (at + (new Vector2(0.36f, 0.36f) * size), low) : (at - (top == LandmarkTop.Spire ? new Vector2(0.18f, 0.18f) * size : Vector2.Zero), low + (0.93f * high * size));
+        (Vector2 mast, float from) = top == LandmarkTop.Tree ? (at + (new Vector2(0.36f, 0.36f) * size), low) : (at - (top == LandmarkTop.Spire ? new Vector2(0.2f, 0.2f) * size : Vector2.Zero), low + (0.93f * high * size));
         Flag(mast, from, (top == LandmarkTop.Tree ? 0.5f : 0.36f) * Math.Max(size, 0.55f), owner);
     }
 
@@ -96,7 +96,7 @@ internal sealed partial class Scenery
         LandmarkTop.Dome => (new Vector2(0.3f, 0.3f), 0.3f + (0.34f * steep)),
         LandmarkTop.Tiers => (new Vector2(0.38f, 0.32f), 0.72f + (0.22f * steep)),
         LandmarkTop.Tower => (new Vector2(0.3f, 0.3f), 0.98f),
-        LandmarkTop.Spire => (new Vector2(0.44f, 0.33f), 0.62f + (0.5f * steep)),
+        LandmarkTop.Spire => (new Vector2(0.52f, 0.38f), 0.52f + (0.38f * steep)),
         LandmarkTop.Tree => (new Vector2(0.45f, 0.45f), 0.95f),
         _ => (new Vector2(0.44f, 0.32f), 0.4f + (style.Houses == HouseShape.Gabled ? 0.33f * steep : 0.3f)),
     };

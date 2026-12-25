@@ -868,8 +868,13 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ClickOnArmy(army.Position);
         Check(main.World.Selected == army && main.World.Plan is null && second.Squads.Count == 2, "a left click only selects, even at the end of the path on show");
         await LookAt(second.Position);
-        await Click(main.World.ToScreen(second.Position, above: 14, aside: -38));
-        Check(main.World.Selected == second, "a click on the columns of the temple, beside the army before it, means the temple and not the ground behind it");
+
+        // Every culture builds temples in its own way, so the picture itself says how far this one reaches at that height.
+        Brush drawn = new();
+        new Scenery(drawn).Place(PlaceShape.Temple, Vector2.Zero, Colors.White, 0, session.Content.StyleOf(temple).Building);
+        int edge = Enumerable.Range(-60, 60).First(aside => drawn.Covers(new Vector2(aside, -14), (0, drawn.Mark)));
+        await Click(main.World.ToScreen(second.Position, above: 14, aside: edge + 2));
+        Check(main.World.Selected == second, "a click on the edge of the temple, beside the army before it, means the temple and not the ground behind it");
         await ClickOnArmy(army.Position, MouseButton.Right);
         await Photograph("join");
         await ClickOnArmy(army.Position, MouseButton.Right);
