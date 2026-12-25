@@ -310,7 +310,7 @@
     "mass": 240,
     "march": 800,
     "strongAgainst": ["infantry"],
-    "look": { "body": "hound", "size": 11000, "girth": 27000, "skin": "54382a", "mane": true },
+    "look": { "body": "hound", "size": 11000, "girth": 27000, "skin": "54382a", "mane": true, "snout": "muzzle" },
     "glyph": "Bo",
     "follows": [
       { "culture": "base:celtic" }
@@ -390,7 +390,7 @@
     "worstStagger": "light",
     "march": 750,
     "strongAgainst": [],
-    "look": { "weapon": "axe", "size": 14500, "girth": 12500, "skin": "b3261e", "cloth": "2c1c1c", "hair": "1c1010", "horn": true },
+    "look": { "weapon": "axe", "size": 14500, "girth": 12500, "skin": "b3261e", "cloth": "2c1c1c", "hair": "1c1010", "horn": true, "wings": "skin", "tail": true },
     "glyph": "De",
     "follows": [
       { "faith": "base:chaos-fire" },
@@ -424,7 +424,7 @@
     "march": 700,
     "strongAgainst": [],
     "stealthy": true,
-    "look": { "girth": 8500, "skin": "e3edf5", "cloth": "c7d5e6", "hair": "f2f7fb", "cape": true },
+    "look": { "girth": 8500, "skin": "e3edf5", "cloth": "c7d5e6", "hair": "f2f7fb", "cape": true, "legs": "smoke" },
     "glyph": "Gh",
     "follows": [
       { "faith": "base:death" },
