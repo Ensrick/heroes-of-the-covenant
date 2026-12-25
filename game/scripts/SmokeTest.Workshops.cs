@@ -58,6 +58,9 @@ internal sealed partial class SmokeTest
         Check(picture.Plate == $"{larger.Name}\n{ConstructionText.Left(larger.Turns)}\nClick again to call off", $"the plate speaks of what is being built, not \"{picture.Plate}\"");
         await Click(plot);
         Check(main.Dialog.Visible, "the game asks before it calls anything off");
+
+        // Older saved games have workshops under way for which nobody has paid, and so has whoever wins a town.
+        Check(ConstructionText.Refund(session.View, capital.UnderWay[0] with { Paid = 0 }) == "Nothing comes back, because you have paid nothing for it since this place became yours.", "nobody reads of another owner who never was there");
         await Choose("Go on building");
         await Press(Key.Escape);
 
@@ -89,6 +92,9 @@ internal sealed partial class SmokeTest
             await Click(at);
             await Click(at);
             Check(picture.Plate == $"{best.Name}\nbuilt" && player.Gold == gold && capital.UnderWay.Count == 0, $"nothing is left to build there: \"{picture.Plate}\"");
+            string once = BuildingText.Of(session.View, capital, first)[^1];
+            Check(once.StartsWith("Costs ", StringComparison.Ordinal) && BuildingText.Of(session.View, capital, best)[^1] == once.Replace(" per turn", " more per turn", StringComparison.Ordinal),
+                $"the card of a later step says that it costs this on top of \"{once}\"");
             CheckPlateOf(picture);
             town.PointAt(best);
             await IsLedTo(capital, best);

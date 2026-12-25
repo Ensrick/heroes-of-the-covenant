@@ -41,7 +41,9 @@ internal static class BuildingText
             (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
             (building.Fame > 0 && isNews, $"{building.Fame} more fame"),
             (!isNews, $"You {(campaign.StandsElsewhere(town, building) ? "have" : "get")} its {known} already"),
-            (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)} per turn"),
+
+            // What it stands on costs as much as before, so a later step costs this on top.
+            (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)}{(building.Rebuilds ? " more" : string.Empty)} per turn"),
         ];
         string[] lines = [.. effects.Where(effect => effect.IsPresent).Select(effect => effect.Text)];
         if (Array.Exists(effects[1..], effect => effect.IsPresent) && building.Fame == 0)
