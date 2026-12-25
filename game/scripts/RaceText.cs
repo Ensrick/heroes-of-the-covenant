@@ -156,8 +156,8 @@ internal static class RaceText
 
     /// <summary>
     /// What to call some troops in a sentence. A race has its own name as long as all of it are among them, like "Stilter troops". Otherwise
-    /// its forms are named, "Low Stilter troops", and whoever has none are its plain troops. If it is not true of all who are called like
-    /// that either, one reads of which types it is: "Mud light infantry".
+    /// its forms are named, "Low Stilter troops", and whoever has none are its plain troops. If those are few, or if it is not true of all
+    /// who are called like that, one reads of which types it is: "Stilter riders".
     /// </summary>
     /// <param name="some">Nobody twice.</param>
     /// <param name="all">Every version of all nine types of these races.</param>
@@ -176,15 +176,20 @@ internal static class RaceText
 
             foreach (IGrouping<string, Troop> form in own.GroupBy(troop => troop.Name))
             {
-                Troop[] others = [.. people.Where(troop => troop.Name == form.Key).Except(form)];
-                string name = Array.TrueForAll(people, troop => troop.Name == form.Key) ? form.Key : PlainIfUsual(form.Key, own.Key);
-                if (others.Length == 0)
+                Troop[] called = [.. people.Where(troop => troop.Name == form.Key)];
+                string name = called.Length == people.Length ? form.Key : PlainIfUsual(form.Key, own.Key);
+                Troop[] others = [.. called.Except(form)];
+                if (others.Length >= form.Count() || (name != form.Key && 2 * called.Length < people.Length))
                 {
-                    whole.Add(name);
+                    parts.Add($"{form.Key} {TypesOf(form, people)}");
+                }
+                else if (others.Length > 0)
+                {
+                    parts.Add($"all {name} troops except {TypesOf(others, people)}");
                 }
                 else
                 {
-                    parts.Add(others.Length < form.Count() ? $"all {name} troops except {TypesOf(others, people)}" : $"{form.Key} {TypesOf(form, people)}");
+                    whole.Add(name);
                 }
             }
         }

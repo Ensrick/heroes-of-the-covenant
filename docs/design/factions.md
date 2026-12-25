@@ -223,7 +223,7 @@ their place under every faith with Water but one:
   races say the same, as soon as faith and culture are chosen.
 - It also names the distance, the natural armour, the resistance and the elements of its races, and how much experience
   they keep, like "Bellfounder troops do 4% more damage of Air and 4% of Earth by nature." Each of these sentences names
-  only those of whom it is true: all of a race, those of one form, its plain troops, or single types, as in "Mud light
+  only those of whom it is true: all of a race, those of one form, all plain ones, or single types, as in "Mud light
   infantry have 12 armour by nature, on top of what they wear."
 - Its people can have another word before their name and other colours under each faith. That shows in the explanation of
   a squad, and no rule asks for it.

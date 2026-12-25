@@ -154,6 +154,10 @@ internal sealed partial class SmokeTest
             faction, WithForms(content, faction.LeadingRace, old with { Types = ["base:archer"] }, old with { Types = ["base:light-infantry"], March = 11000, NaturalArmour = 20 }, new RaceTypeDef(Types: all, March: 9000)),
             $"Old Shore troops march 10% to 20% farther on the map and plain Shore troops 10% less far. {Slowest}", "Old Shore troops have 12 to 20 armour by nature, on top of what they wear.");
 
+        CheckNature(
+            faction, WithForms(content, faction.LeadingRace, old with { Types = [.. all.Except(riders)], March = 10000, NaturalArmour = null }, new RaceTypeDef(Types: all, March: 12000)),
+            $"Shore riders march 20% farther on the map. {Slowest}");
+
         // However many races have something of it, there is one sentence about it.
         const string Stilts = "marsh:stiltfolk";
         FactionDef mixed = faction with { Races = [faction.LeadingRace, Stilts, "base:human"] };
