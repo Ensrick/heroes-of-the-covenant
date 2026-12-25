@@ -728,7 +728,18 @@ public static class CampaignAi
     /// beaten in any case. All who defend a place count, also those who have to wait until there is room for them.
     /// </summary>
     private static Target TargetAt(CampaignView campaign, int owner, GridPoint position, int other, List<Squad> defenders, int odds) =>
-        new(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? odds : campaign.State.Players[owner].RivalOdds ?? campaign.Content.Rules.Opponent.RivalOdds));
+        new(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? odds : campaign.State.Players[owner].RivalOdds ?? RivalOddsAt(campaign, owner, position)));
+
+    /// <summary>
+    /// Whoever attacks a town and loses gives the war away, so an army comes with enough for that. But a rival who only stays at home
+    /// gets no weaker by itself, so whoever has waited for long enough risks a little more in every turn.
+    /// </summary>
+    private static int RivalOddsAt(CampaignView campaign, int owner, GridPoint position)
+    {
+        OpponentRules rules = campaign.Content.Rules.Opponent;
+        return campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).IsSettled
+            ? Math.Max(rules.RivalOdds, rules.SiegeOdds - (rules.SiegeHaste * Math.Max(0, campaign.State.Turn - PatienceOf(campaign, owner)))) : rules.RivalOdds;
+    }
 
     /// <summary>For a place that nobody owns.</summary>
     private static int OddsAt(CampaignView campaign, Site site) =>

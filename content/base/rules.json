@@ -120,7 +120,9 @@
     "heroPremium": 16000,
     "workshopsAfter": 8,
     "workshopTurns": 15,
-    "workshopWorth": 25000
+    "workshopWorth": 25000,
+    "siegeOdds": 12000,
+    "siegeHaste": 200
   },
   "difficulties": [
     {

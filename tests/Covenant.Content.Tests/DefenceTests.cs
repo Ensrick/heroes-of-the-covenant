@@ -179,6 +179,41 @@ public class DefenceTests
         Assert.Equal("town", CampaignAi.PlayTurn(campaign).OfType<SiteTaken>().First().Site);
     }
 
+    /// <summary>
+    /// A small army and the guards of a village are as strong as each other. An army in the open is worth that risk at once, but a village only
+    /// after somebody has waited for it for long. On an easy level nobody ever takes the risk.
+    /// </summary>
+    [Fact]
+    public void Who_attacks_the_places_of_a_rival_comes_with_more_until_they_have_waited_for_long()
+    {
+        OpponentRules rules = Content.Rules.Opponent;
+        Assert.True(rules.SiegeOdds > FixedMath.Whole && FixedMath.Whole >= rules.RivalOdds);
+        int waits = rules.LatestPatience + ((rules.SiegeOdds - FixedMath.Whole) / rules.SiegeHaste);
+        Assert.False(Dares(turn: 1, squads: 4));
+        Assert.True(Dares(turn: 1, squads: 6));
+        Assert.True(Dares(turn: waits, squads: 4));
+        Assert.False(Dares(turn: waits, squads: 4, DifficultyOdds()));
+
+        // Nobody is so impatient that they attack somebody who is clearly stronger.
+        Assert.False(Dares(turn: 10 * waits, squads: 2));
+
+        static int DifficultyOdds() => Content.Rules.Difficulties.Max(level => level.RivalOdds ?? 0);
+
+        static bool Dares(int turn, int squads, int? rivalOdds = null)
+        {
+            SquadSpec infantry = new("base:heavy-infantry");
+            Campaign campaign = Start([.. Enumerable.Repeat(infantry, squads)], new GridPoint(8, 8), Weak, new GridPoint(40, 40), Temple(8, 8),
+                new MapSite("village", "base:village", "Village", 13, 8, 0, []));
+            Site village = campaign.State.Sites[1];
+            village.Owner = 1;
+            village.Guards.AddRange(Enumerable.Range(0, 4).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), infantry.Unit, 1)));
+            campaign.State.Turn = turn;
+            campaign.State.Players[0].RivalOdds = rivalOdds;
+            See(campaign, village);
+            return CampaignAi.Dares(campaign.ViewOf(0), campaign.State.Armies[0], village);
+        }
+    }
+
     /// <summary>The lord of the rival is much closer than their town, but could march away as fast as anybody follows. The town cannot.</summary>
     [Theory]
     [InlineData(12, true)]
@@ -190,10 +225,9 @@ public class DefenceTests
         Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), start, Weak, enemy, new MapSite("temple", "base:temple", "Temple", 40, 24, 0, []),
             new MapSite("town", "base:town", "Town", town.X, town.Y, 0, []));
         campaign.State.Sites[1].Owner = 1;
-        (Army army, Knowledge known) = (campaign.State.Armies[0], campaign.State.Players[0].Knowledge);
-        known.Sites.Clear();
-        known.Sites.Add(new SeenSite(1, campaign.State.Sites[1]));
-        known.Armies.Add(campaign.State.Armies[1]);
+        See(campaign, campaign.State.Sites[1]);
+        campaign.State.Players[0].Knowledge.Armies.Add(campaign.State.Armies[1]);
+        Army army = campaign.State.Armies[0];
         PlayerView view = campaign.ViewOf(0);
         Assert.Contains(view.State.Armies, other => other.Position == enemy);
         Assert.Contains(view.State.Sites, site => site.Position == town && site.Owner == 1);
@@ -264,6 +298,14 @@ public class DefenceTests
         Campaign campaign = Begin(map);
         campaign.State.Armies[0].Position = position;
         return campaign;
+    }
+
+    /// <summary>The first player hears how a place is now, whether anybody of theirs is close to it or not.</summary>
+    private static void See(Campaign campaign, Site site)
+    {
+        List<SeenSite> known = campaign.State.Players[0].Knowledge.Sites;
+        known.RemoveAll(seen => seen.Site.Id == site.Id);
+        known.Add(new SeenSite(campaign.State.Turn, site));
     }
 
     /// <summary>The first player has the first site, but no gold. Nobody has anything left to explore.</summary>

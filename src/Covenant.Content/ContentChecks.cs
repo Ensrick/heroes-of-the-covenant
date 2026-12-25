@@ -284,6 +284,8 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.workshopsAfter", rules.Opponent.WorkshopsAfter, 0, 1000),
         .. InRange("rules", "opponent.workshopTurns", rules.Opponent.WorkshopTurns, 0, 1000),
         .. InRange("rules", "opponent.workshopWorth", rules.Opponent.WorkshopWorth, 0, 100 * FixedMath.Whole),
+        .. InRange("rules", "opponent.siegeOdds", rules.Opponent.SiegeOdds, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "opponent.siegeHaste", rules.Opponent.SiegeHaste, 0, FixedMath.Whole),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the home of the difficulty '{level.Id}'", level.Home ?? 0, 0, FixedMath.Whole)),
