@@ -718,7 +718,7 @@ public partial class BattleView : Node2D
     private Vector2 ToTile(Vector2 screen) => Ground.FromView(((screen - Stage().GetCenter()) / _zoom) + _camera);
 
     /// <summary>Where the battle is seen. The line at the top belongs to the <see cref="Notice"/>, so that it hides nobody.</summary>
-    private Rect2 Stage()
+    internal Rect2 Stage()
     {
         Rect2 area = FreeArea();
         float line = LineOf(NoticeSize(area));
@@ -1228,7 +1228,9 @@ public partial class BattleView : Node2D
     {
         float wide = ThemeDB.FallbackFont.GetStringSize(TextOf(spike.Damage), fontSize: TellingSize).X;
         Vector2 at = KeepInside(ToScreen(spike.At) + spike.Aside, wide / 2);
-        return new Rect2(at - new Vector2(wide / 2, TellingSize + Rise + 2), new Vector2(wide, TellingSize + Rise));
+
+        // At the end of its way up too, the line at the top of the field may not hide it.
+        return new Rect2(at.X - (wide / 2), Math.Max(at.Y - (TellingSize + Rise + 2), Stage().Position.Y), wide, TellingSize + Rise);
     }
 
     /// <summary>The part of that room where the number is now, while it rises.</summary>
