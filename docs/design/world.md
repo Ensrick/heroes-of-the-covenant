@@ -93,8 +93,9 @@
   for its next step it is the first thing that is left to do, and without it right below how the game is won. A click on
   a line shows what it is about. In a small window it is folded into one button. Below it stand only an army of a rival,
   a skill to choose or else the first thing that is left to do, and how to win. A click on the button opens the whole
-  list. It takes all the height that there is, and what does not fit scrolls. As long as it is open there, the card of
-  the place below it leaves out the pictures of the defenders and only says how many there are.
+  list. It takes all the height that there is, and what does not fit scrolls. As long as it is open there and needs more
+  room, the card of the place below it leaves out the pictures of the defenders and only says how many or how strong
+  they are.
 - The first goal in that list is always how the game is won, and it stays in sight when the list is folded, or too long
   before all of it is opened:
   - as long as the player knows no place of a rival, to find them. A click shows the way to where an army would see the

@@ -39,6 +39,9 @@ internal sealed partial class SmokeTest
             Check(main.Place == capital && main.PlacePanel.Cards.Count() == capital.Defenders().Count, "the card of a town shows everybody who defends it");
             await CheckTheOpenList($"{where}, beside the card of a town", $"{pictures}list-beside-a-town");
             Check(main.PlacePanel.Cards.Count() == capital.Defenders().Count, "whoever has made room for the list is back when it is folded away");
+            main.TurnList.Show([new TurnRow(TurnRowKind.Order, "The only one", string.Empty, null)]);
+            await CheckTheOpenList($"{where}, beside the card of a town, with a single row", string.Empty, () =>
+                Check(main.PlacePanel.Cards.Count() == capital.Defenders().Count, $"{where}: nobody makes room for a list that fits without it"));
 
             GridPoint outside = (await OpenTilesNear(session.Truth, capital.Position)).First();
             Arrange(session, () => army.Position = outside);
@@ -80,7 +83,8 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>Opens the whole list, reads it, and folds it away again if it was.</summary>
-    private async Task CheckTheOpenList(string where, string picture)
+    /// <param name="whileOpen">What else is true as long as it is open.</param>
+    private async Task CheckTheOpenList(string where, string picture, Action? whileOpen = null)
     {
         await SettleTheList();
         Button? title = ButtonIn("To do: ");
@@ -90,7 +94,12 @@ internal sealed partial class SmokeTest
             await SettleTheList();
         }
 
-        await Photograph(picture);
+        if (picture.Length > 0)
+        {
+            await Photograph(picture);
+        }
+
+        whileOpen?.Invoke();
         ScrollContainer scroll = Find<ScrollContainer>(main.TurnList).Single();
         (Rect2 list, Rect2 free, Rect2 seen) = (main.TurnList.GetGlobalRect(), main.TurnList.FreeArea(), scroll.GetGlobalRect());
         Button[] rows = [.. Find<Button>(scroll)];
