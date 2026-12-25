@@ -346,10 +346,16 @@ public static class CampaignAi
                 troops = [.. troops.Where(unit => unit.Price >= rules.TrialLeast)];
             }
 
+            if (rules.TrialHeroes != 1 && heroes.Length == 0 && troops.Any(one => one.Role != UnitRole.Champion))
+            {
+                troops = [.. troops.SelectMany(one => Enumerable.Repeat(one, one.Role == UnitRole.Champion ? rules.TrialHeroes : 1))];
+            }
+
             UnitDef unit = rules.TrialDraw switch
             {
                 1 => troops.SelectMany(one => Enumerable.Repeat(one, one.Price / 10)).ElementAt(dice.Next(troops.Sum(one => one.Price / 10))),
                 2 => troops.Where(one => campaign.PriceAt(place, one) <= state.Players[player].Gold).MaxBy(one => one.Price) ?? troops.MinBy(one => one.Price)!,
+                3 when troops.Any(one => !one.Mercenary) => DrawnByBuilding(troops),
                 _ => troops[dice.Next(troops.Count)],
             };
             price = campaign.PriceAt(place, unit);
@@ -370,6 +376,14 @@ public static class CampaignAi
             string[] picks = [.. people.Races.Where(race => troops.Any(unit => unit.Race == race))];
             string? drawn = picks.Length == 0 ? null : picks[Rng.ForPurpose(state.Seed, $"race-{player}", owned).Next(picks.Length)];
             return [.. troops.Where(unit => unit.Race is null || unit.Race == drawn)];
+        }
+
+        UnitDef DrawnByBuilding(IReadOnlyList<UnitDef> troops)
+        {
+            UnitDef[] usual = [.. troops.Where(one => !one.Mercenary)];
+            UnitDef drawn = usual[dice.Next(usual.Length)];
+            UnitDef[] same = [drawn, .. troops.Where(one => one.Mercenary && one.Building == drawn.Building)];
+            return same[dice.Next(same.Length)];
         }
 
         bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && branch.Contains(last)
