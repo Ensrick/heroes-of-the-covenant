@@ -35,7 +35,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    # It took 22 to 30 minutes on Windows, depending on the runner. Most of that is the game playing itself.
+    # It took 37 to 41 minutes on Windows as long as the parts of the self-test played one after another.
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,7 +53,7 @@ jobs:
         run: |
           # On Windows the action's "godot" has no file extension, so PowerShell cannot run it.
           if ($IsWindows) { $env:GODOT = (Get-ChildItem ~/godot -Recurse -Filter '*_console.exe').FullName }
-          ./verify.ps1
+          ./verify.ps1 -AtOnce 3
 
   # What the reports find out about the balance is for people to judge. They only fail on what the design rules out.
   reports:
@@ -246,13 +246,15 @@ jobs:
         with:
           name: heroes-of-the-covenant-windows
           path: game
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: source
+          sparse-checkout: selftest.ps1
+          sparse-checkout-cone-mode: false
       - name: Play without a window
         shell: pwsh
-        run: |
-          $output = & ./game/HeroesOfTheCovenant.exe --headless '--' --smoke-test 2>&1 | Out-String
-          Write-Host $output
-          if ($LASTEXITCODE -ne 0) { throw "The Windows build failed with exit code $LASTEXITCODE." }
-          if ($output -cmatch 'ERROR:') { throw 'The game was played to the end, but it logged errors.' }
+        run: ./source/selftest.ps1 ./game/HeroesOfTheCovenant.exe -AtOnce 3
       - name: Let another program move its window
         shell: pwsh
         timeout-minutes: 5
