@@ -151,6 +151,7 @@ try
         ["play", string map, .. string[] rest] => Play(map, rest),
         ["campaigns", .. string[] rest] => PlayMany(rest, report => report.Print()),
         ["handicaps", .. string[] rest] => PlayMany(rest, report => report.PrintHandicaps()),
+        ["why", string games, .. string[] rows] => Ask(int.Parse(games), rows),
         ["peoples", .. string[] rest] => PlayMany(rest, report => report.PrintPeoples()),
         ["buildings", .. string[] rest] => PlayMany(rest, report => report.PrintBuildings()),
         ["opponents", string games, .. string[] changes] when changes.Length > 0 => PlayOpponents(int.Parse(games), changes),
@@ -517,6 +518,12 @@ static int PlayMany(string[] options, Action<CampaignReport> print)
     string? change = ForEverybody(ref options);
     string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))];
     print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words, change));
+    return 0;
+}
+
+static int Ask(int games, string[] rows)
+{
+    new WhyReport(ContentLoader.Load(OrAll()), games).Print(rows);
     return 0;
 }
 

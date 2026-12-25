@@ -440,8 +440,8 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             };
             if (mover != Player.Nobody)
             {
-                result.Called[mover] += events.OfType<SquadRecruited>().Count(recruited => !_content.Units[recruited.Unit].TakesFollower);
-                result.Own[mover] += events.OfType<SquadRecruited>().Count(recruited => _content.Units[recruited.Unit] is { TakesFollower: true, Building: { } building }
+                result.Called[mover] += events.OfType<SquadRecruited>().Count(recruited => _content.Units[recruited.Unit].Role == UnitRole.Creature);
+                result.Own[mover] += events.OfType<SquadRecruited>().Count(recruited => _content.Units[recruited.Unit] is { Role: not UnitRole.Creature, Building: { } building }
                     && !_content.Places.Values.Any(start => start.Buildings?.Contains(building) == true));
             }
 

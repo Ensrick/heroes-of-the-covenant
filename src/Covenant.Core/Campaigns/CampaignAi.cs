@@ -341,6 +341,12 @@ public static class CampaignAi
                 troops = [.. troops.Where(IsOwn)];
             }
 
+            if (content.Rules.Trials.HeroLots >= 0 && troops.Any(IsHero) && !troops.All(IsHero))
+            {
+                bool wantsHero = Rng.ForPurpose(state.Seed, $"hero-{player}", owned).Chance(content.Rules.Trials.HeroLots);
+                troops = [.. troops.Where(unit => IsHero(unit) == wantsHero)];
+            }
+
             UnitDef unit = troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
@@ -364,6 +370,8 @@ public static class CampaignAi
 
         bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && branch.Contains(last)
             && !content.Places.Values.Any(start => start.Buildings?.Contains(last) == true);
+
+        static bool IsHero(UnitDef unit) => unit.Role == UnitRole.Champion;
 
         static bool IsCreature(UnitDef unit) => !unit.Conventional && unit.Role != UnitRole.Champion;
 
