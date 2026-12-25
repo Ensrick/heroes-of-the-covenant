@@ -1667,7 +1667,7 @@ public partial class BattleView : Node2D
                     break;
                 case FigureHit hit:
                     _actors[hit.Figure].Suffer();
-                    if (hit.Kind != HitKind.Spell)
+                    if (hit.Kind is not (HitKind.Spell or HitKind.Breath))
                     {
                         _effects.Hurt(_actors[hit.Figure], PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At);
                         if (hit.IsCritical)
@@ -1679,7 +1679,7 @@ public partial class BattleView : Node2D
                         Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);
                     }
 
-                    if (hit.Kind is not (HitKind.Shot or HitKind.Burst or HitKind.Spell))
+                    if (hit.Kind is not (HitKind.Shot or HitKind.Burst or HitKind.Spell or HitKind.Breath))
                     {
                         _actors[hit.ByFigure].Strike();
                     }

@@ -118,10 +118,10 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         Vector2 step = crowd.StepOf(figure.Id);
         At = crowd.PlaceOf(figure.Id);
         BattleFigure? victim = figure.IsAlive && figure.Victim >= 0 && !battle.IsOver ? battle.Figures[figure.Victim] : null;
-        bool gathersItself = figure is { IsAlive: true, Crash.IsLeaning: true } && !battle.IsOver;
+        bool gathersItself = (figure is { IsAlive: true, Crash.IsLeaning: true } || Battle.IsBreathing(figure)) && !battle.IsOver;
 
         // Shooters fight hand to hand with whoever has come close. Whoever falls keeps in hand what was there. A large creature draws
-        // back for a crash through a crowd as for a blow, so it needs no movement of its own for that.
+        // back for a crash through a crowd or for its breath as for a blow, so it needs no movement of its own for that.
         bool isClose = gathersItself || (victim is not null && IsInReach(victim, battle.SquadOf(victim.Id)));
         if (figure.IsAlive && !figure.IsInterrupted)
         {

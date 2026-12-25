@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -14,6 +15,7 @@ internal sealed partial class SmokeTest
     private async Task SurroundAGiant()
     {
         GameSession session = await WalkIntoBattle("giant-world");
+        ReadAboutABreath(session.Content);
         CampaignState state = session.Truth.State;
         List<Squad> army = session.HumanArmies.Single().Squads;
         List<Squad> guards = session.Truth.SiteAt(state.Pending!.Target)!.Guards;
@@ -70,5 +72,26 @@ internal sealed partial class SmokeTest
         }
 
         int Hurt() => battle.Figures.Count(figure => battle.SquadOf(figure.Id).Side == view.Side && (figure.IsInterrupted || !figure.IsAlive) && figure.Health < health[figure.Id]);
+    }
+
+    /// <summary>Nobody in the open set breathes on others or has more than one blow, so here a giant does.</summary>
+    private static void ReadAboutABreath(GameContent content)
+    {
+        UnitDef giant = content.Units["base:giant"];
+        UnitDef steaming = giant with
+        {
+            WorstStagger = Stagger.Heavy,
+            Melee = giant.Melee with { Blows = [new BlowDef("right-foot"), new BlowDef("bite", Sweeps: false)] },
+            Breath = new BreathDef("Hot steam", "base:fire", Damage: 800, Range: 4500, Width: 1500, WindUpMs: 600, LastsMs: 1200, PauseMs: 20_000, Enemies: 3),
+        };
+        string[] usual = EffectText.Describe(content, giant, level: 1, default).Split('\n');
+        string[] more = [.. EffectText.Describe(content, steaming, level: 1, default).Split('\n').Except(usual)];
+        string[] expected =
+        [
+            "Strike in turn: right foot, bite",
+            "Hot steam, at most every 20 s: 800 damage to everyone in front, friends too, up to 4.5 tiles away and 1.5 wide. Armour does not help. Resistance to Fire and a ward do, as against spells",
+            "Nothing throws them back or down",
+        ];
+        Check(more.SequenceEqual(expected), $"a card tells about a breath and about blows in turn, not \"{string.Join('\n', more)}\"");
     }
 }

@@ -47,10 +47,13 @@ internal static class EffectText
             (unit.Ranged is not null, unit.Ranged is { } ranged ? Shots(ranged) : string.Empty),
             (unit.Charge is not null, $"Charge: {AtLevel(unit.Charge?.Impact ?? 0)} damage{each} to everyone in the way"),
             (unit.Crash is not null, $"Break out when much lighter enemies hem them in: {AtLevel(unit.Crash?.Impact ?? 0)} damage{each} to everyone in the way"),
+            (unit.Melee.Blows is not null, $"Strike in turn: {string.Join(", ", (unit.Melee.Blows ?? []).Select(blow => blow.Name.Replace('-', ' ')))}"),
+            (unit.Breath is not null, unit.Breath is { } breath ? Breathes(breath) : string.Empty),
             (unit.Braces, "Stop a charge if they stand still"),
             (true, $"{Combat.CriticalChanceOf(rules, unit) / 100}% of {(isOne ? "the" : "their")} hits are critical, for {Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage"),
             (unit.Avoidance > 0, $"Avoid {unit.Avoidance / 100}% of the blows and shots that would hit"),
             (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
+            (unit.WorstStagger == Stagger.Heavy, "Nothing throws them back or down"),
             (nature.Length > 0, $"By nature: {nature}"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}{(unit.Ranged?.Element is null ? string.Empty : ", but not with their shots")}"),
             (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells"),
@@ -65,6 +68,10 @@ internal static class EffectText
         return string.Join('\n', lines.Where(line => line.IsPresent && line.Text.Length > 0).Select(line => line.Text));
 
         int AtLevel(int value) => Combat.AtLevel(rules, unit, value, level);
+
+        string Breathes(BreathDef breath) =>
+            $"{breath.Name}, at most every {Tenths(breath.PauseMs)} s: {AtLevel(breath.Damage)} damage to everyone in front{(isOne ? string.Empty : " of each")}, friends too, up to {Tenths(breath.Range)} tiles away and "
+            + $"{Tenths(breath.Width)} wide. Armour does not help. Resistance to {content.Elements[breath.Element].Name} and a ward do, as against spells";
 
         // Whoever throws an element or hits a whole crowd says so. Of all others there is nothing more to say than how many shots they have.
         string Shots(RangedDef ranged)

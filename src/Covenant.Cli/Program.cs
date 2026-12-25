@@ -70,8 +70,9 @@ const string Usage = """
     covenant giants [battles] [parts] [packs]    Report how many squads a large creature is a match for ("squads"), what it does to
                                                  those who surround it ("crowd"), what it is worth ("worth"), how whole armies with it do
                                                  ("armies"), what captains get out of minding it ("captains"), how the first army
-                                                 does against its lairs ("lairs"), and how long a tick with it takes ("time").
-                                                 Without any part it is all of them.
+                                                 does against its lairs ("lairs"), what a breath would change ("breath", and
+                                                 "damage=700,pauseMs=25000" or "price=330" tries other numbers), and how long a tick
+                                                 with it takes ("time"). Without any part it is all of them.
     covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
                                                  how often computer players choose them. The parts are duels, levels, none,
                                                  only, never, own, pace and rush. Without any it is all, which takes hours.
