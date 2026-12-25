@@ -273,7 +273,7 @@ internal sealed partial class SmokeTest
         await Press(Key.Space);
         Settings.BattleSpeed = before;
         _isMeasuring = false;
-        GD.Print($"A picture of {view.Battle.Squads.Count} squads and {view.Dead.Count()} dead takes {(last - start) / 1000.0 / Math.Max(1, frames):F1} ms, and {longest / 1000.0:F1} ms at most.");
+        GD.Print($"A picture of {view.Battle.Squads.Count} squads, {view.Dead.Count()} dead and {view.Mounts.Count} mounts without riders takes {(last - start) / 1000.0 / Math.Max(1, frames):F1} ms, and {longest / 1000.0:F1} ms at most.");
     }
 
     /// <summary>The middle of a card in the panel of the army.</summary>

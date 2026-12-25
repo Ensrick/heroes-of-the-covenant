@@ -304,9 +304,11 @@ public partial class BattleView : Node2D
 
         _rocks = [.. Enumerable.Range(0, battle.Arena.Width * battle.Arena.Height).Select(battle.Arena.CellAt).Where(cell => !battle.Arena.IsOpen(cell)).Select(cell => (Vector2I)_turn.TileOf(BattlePoint.CentreOf(cell)))];
         _places = [.. battle.Figures.Select(figure => _turn.TileOf(figure.Position))];
+        Vector2[] rocks = [.. _rocks.Select(rock => new Vector2(rock.X + 0.5f, rock.Y + 0.5f))];
         _crowd = new Crowd(
             [.. _actors.Select(actor => actor.Squad.Side)], [.. _actors.Select(actor => (float)actor.Squad.Unit.Radius / BattlePoint.Tile)],
-            _places, [.. _rocks.Select(rock => new Vector2(rock.X + 0.5f, rock.Y + 0.5f))], _turn.Size);
+            _places, rocks, _turn.Size);
+        _mounts = new LooseMounts(_turn.Size, rocks);
         _land = new BattleGround(_turn.Size, LandAround, Place, Houses, _turn.EndOf(Battle.Defender));
         _effects.Dust = _land.Color.Lightened(0.5f);
         _waitsSinceBefore = !Settings.ChampionsActAlone;
@@ -613,6 +615,7 @@ public partial class BattleView : Node2D
             }
         }
 
+        _mounts.Move((float)passed);
         _effects.Age(passed, delta);
         AgeFates((float)delta);
 
@@ -821,6 +824,11 @@ public partial class BattleView : Node2D
             DrawUnder(actor);
         }
 
+        foreach (LooseMount mount in Mounts.Where(mount => IsClose(mount.At)))
+        {
+            DrawUnder(mount);
+        }
+
         _effects.DrawBelow();
 
         // The fallen lie flat, so everybody who stands covers them.
@@ -830,6 +838,14 @@ public partial class BattleView : Node2D
         for (int rock = 0; rock < _rocks.Length; rock++)
         {
             _order.Add((_rocks[rock].X + _rocks[rock].Y + 1, -1 - rock));
+        }
+
+        for (int mount = 0; mount < Mounts.Count; mount++)
+        {
+            if (IsClose(Mounts[mount].At))
+            {
+                _order.Add((Mounts[mount].At.X + Mounts[mount].At.Y, _actors.Length + mount));
+            }
         }
 
         _order.Sort();
@@ -844,7 +860,9 @@ public partial class BattleView : Node2D
 
         _brush.DrawOn(_field);
 
-        bool IsSeen(BattleActor actor) => IsInSight(actor.Squad) && seen.HasPoint(Ground.ToView(actor.At.X, actor.At.Y));
+        bool IsSeen(BattleActor actor) => IsInSight(actor.Squad) && IsClose(actor.At);
+
+        bool IsClose(Vector2 at) => seen.HasPoint(Ground.ToView(at.X, at.Y));
 
         void InOrder(Predicate<int> isWanted)
         {
@@ -861,7 +879,7 @@ public partial class BattleView : Node2D
         }
     }
 
-    /// <summary>Everybody in the order in which they cover each other, and the rocks among them.</summary>
+    /// <summary>Everybody in the order in which they cover each other, and the rocks and the mounts without riders among them.</summary>
     private void DrawAll()
     {
         if (_sprites is null)
@@ -883,6 +901,11 @@ public partial class BattleView : Node2D
             if (number < 0)
             {
                 DrawRock(brush, _rocks[-1 - number]);
+            }
+            else if (number >= _actors.Length)
+            {
+                LooseMount mount = Mounts[number - _actors.Length];
+                model.DrawMount(mount.Look, mount.Pose, mount.At, ColorOf(mount.Side));
             }
             else
             {
@@ -1692,6 +1715,7 @@ public partial class BattleView : Node2D
                     break;
                 case FigureDied died:
                     Sound(DeathOf(_actors[died.Figure].Look), died.Figure);
+                    PartFromMount(died);
                     break;
                 case SquadArrived arrived:
                     Welcome(Battle.Squads[arrived.Squad]);

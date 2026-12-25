@@ -146,6 +146,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightForACapital(string.Empty);
         await StandAloneAgainstMany();
         await SurroundAGiant();
+        await LetMountsGo();
         await LeadByHand();
         await UseAbilities(string.Empty);
         await OpenAGameFromBefore();
