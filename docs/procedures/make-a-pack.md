@@ -296,9 +296,9 @@ place that has no room for what it needs. Two more things are refused:
 - A building without workers in a district whose `main` has none either, which is a guild, if it needs a building in which
   followers work. That also counts if something else would be enough, or if only something that it needs asks for it.
 - A building that does nothing, unless something that does something needs it. A building does something with
-  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `blessing` or `healing`, with `crafts` if it makes anything that
-  somebody there could use, if a unit or a spell names it in `building`, or with `training` if the building of any unit is
-  in its district. `paths` alone are not enough as long as nobody can learn that way.
+  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `blessing`, `healing` or `bringsBack`, with `crafts` if it makes
+  anything that somebody there could use, if a unit or a spell names it in `building`, or with `training` if the building
+  of any unit is in its district. `paths` alone are not enough as long as nobody can learn that way.
 
 The guilds of the open set have a `main` since December 2026: `base:warriors-hall`, `base:thieves-hall` and
 `base:mages-tower`. Your pack does not have to change for that. A building that it adds to one of these guilds waits for
@@ -578,7 +578,7 @@ three picks change instead. So it always has two entries. One that is empty, `{}
 | `range` | how far they shoot |
 | `blows`, `shots` | the damage of blows alone and of shots alone, on top of `attack` |
 | `aim` | how often shots hit: with 800 there are 8 more hits in 100 shots |
-| `supply` | how many shots everybody has at the start of a battle. A spell cannot change it |
+| `supply` | how many shots everybody has at the start of a battle. No spell and no ability can change it |
 
 All but armour count in hundredths of a percent, so 500 is 5%. Artifacts and spells use the same numbers. Without
 `customs` and `deeper` nothing changes. `balance` shows what your cultures and races are worth.

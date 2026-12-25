@@ -35,6 +35,7 @@ public sealed class AbilityContentTests : IDisposable
         $$"""{ {{Units}}, "kind": "battle", "worth": 10, "radius": 4000, "change": { "armour": 900 }, "whileFightingMs": 20000, "durationMs": 1000, "worst": "none", "force": 20000 }""",
         "mod:cry: change.armour is 900, outside", "mod:cry: whileFightingMs is 20000, outside", "mod:cry: 'durationMs' is not for what works by itself.",
         "mod:cry: 'worst' is not for what works by itself.", "mod:cry: 'force' is not for what works by itself.")]
+    [InlineData($$"""{ {{Units}}, "kind": "battle", "worth": 10, "radius": 1000, "change": { "supply": 2500 } }""", "mod:cry: change.supply is how many shots somebody brings")]
     [InlineData($$"""{ {{Units}}, "kind": "battle", "worth": 10, "radius": 1000, "spared": 100, "quiet": 5000 }""", "mod:cry: 'quiet' is not for battles.")]
     [InlineData($$"""{ {{Units}}, "kind": "march" }""", "mod:cry: does nothing.")]
     [InlineData(

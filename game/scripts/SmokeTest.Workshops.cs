@@ -175,6 +175,8 @@ internal sealed partial class SmokeTest
         Check(ButtonNamed("Archer, level 2").Text.Contains("\nweapons +3, armour +1,\nshots +2, consecrated +1", StringComparison.Ordinal), $"a card has a number for every kind, not \"{ButtonNamed("Archer, level 2").Text}\"");
         await ScrollTo(ButtonNamed("Archer, level 2"));
         await RestMouseOn(ButtonNamed("Archer, level 2"));
+        Check(ButtonNamed("Light Infantry, level 1").TooltipText.Contains("is drawn by lot, from ", StringComparison.Ordinal) && !ButtonNamed("Archer, level 2").TooltipText.Contains("by lot", StringComparison.Ordinal),
+            $"only infantry draws its weapons by lot, and archers get better ones of the same kind: \"{ButtonNamed("Archer, level 2").TooltipText}\"");
         await Photograph($"{pictures}workshops-mixed");
         await MoveMouse(new Vector2(60, 60), by: Vector2.One, held: 0);
 

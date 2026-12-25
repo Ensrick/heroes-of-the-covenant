@@ -189,8 +189,8 @@ public sealed class WorkshopTests
                         Assert.Equal(offer.Price, gold - campaign.State.Players[0].Gold);
                         Assert.Equal(offer.Refusal is null ? offer.Then : before, offer.IsDrawn ? squad.Kit! with { Weapon = null } : squad.Kit);
 
-                        // Weapons are only drawn for whoever gets new ones.
-                        Assert.Equal(offer.IsDrawn && Content.Units[squad.Unit].Arms!.Hands, squad.Kit?.Weapon is not null);
+                        // Weapons are only drawn for whoever gets new ones and has a choice.
+                        Assert.Equal(offer.IsDrawn, squad.Kit?.Weapon is not null);
                         Assert.True(!offer.IsDrawn || kinds.Include(GearKind.Weapon), $"{squad.Unit} gets other weapons, but only {kinds} are made.");
                         Assert.Null(SetProblem(squad));
                         done += offer.Refusal is null ? 1 : 0;
