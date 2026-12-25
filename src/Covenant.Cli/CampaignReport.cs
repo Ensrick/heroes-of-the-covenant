@@ -53,11 +53,23 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Specialization">The skill that is the first lord's own, or null for any.</param>
     /// <param name="World">The content of the whole game, or null for the usual one.</param>
     /// <param name="Home">The share of the home defence that the player's places have, or null for all of it.</param>
+    /// <param name="Present">Only a trial, see <see cref="Gift"/>.</param>
     /// <param name="Battles">The content of the battles in the player's own turns, or null for the usual one: they are the same for both, whatever one of them thinks about them.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
-        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null);
+        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null, Gift? Present = null);
+
+    /// <summary>Only a trial: squads, or gold, that the player gets for nothing at the beginning of a turn. They join the leading army.</summary>
+    private sealed record Gift(string What, int Many, int Turn)
+    {
+        /// <param name="line">Like "base:goblin*4@5" or "gold*600@5".</param>
+        public static Gift Read(string line)
+        {
+            string[] parts = line.Split('*', '@');
+            return new Gift(parts[0], int.Parse(parts[1]), int.Parse(parts[2]));
+        }
+    }
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -155,7 +167,8 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Console.WriteLine($"{games} games for every row, in which one of two computer players decides by other numbers. They take turns in that.");
         foreach (string change in changes)
         {
-            Handicap other = new(Content: Changes.Apply(_content, change));
+            const string Present = "gift=";
+            Handicap other = change.StartsWith(Present, StringComparison.Ordinal) ? new(Present: Gift.Read(change[Present.Length..])) : new(Content: Changes.Apply(_content, change));
             foreach (MapFile map in MapFile.LoadAll(_content, packs))
             {
                 PrintDuels($"{change}, {map.Name}", Mirrored(map), other);
@@ -403,8 +416,23 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         BuildRecord buildings = new(_content, campaign);
         HealerRecord healers = new(_content, state.Players.Count);
         Tally tally = new(state.Players.Count);
+        bool hasPresent = false;
         while (state.Winner is null && state.Turn <= LastTurn)
         {
+            if (!hasPresent && handicap.Present is { } gift && state.ActivePlayer == handicapped && state.Turn >= gift.Turn)
+            {
+                hasPresent = true;
+                Army? leading = campaign.ArmyOfLord(handicapped) ?? state.Armies.Where(army => army.Owner == handicapped).MaxBy(army => campaign.StrengthOf(army.Squads));
+                if (gift.What == "gold")
+                {
+                    state.Players[handicapped].Gold += gift.Many;
+                }
+                else
+                {
+                    leading?.Squads.AddRange(Enumerable.Range(0, gift.Many).Select(_ => Squad.Fresh(_content, state.TakeId(), gift.What, level: 1)));
+                }
+            }
+
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
             {
                 campaign.Execute(new EndTurn());
