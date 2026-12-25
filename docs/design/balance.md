@@ -1738,8 +1738,10 @@ and 47. None of these differences is larger than luck alone makes them.
 
 ### Healers
 
-[Healers](settlements.md#healers) stand in the mages' guild and ask for its tower. The report above from the same 400
-games in each world, before healers and with them:
+[Healers](settlements.md#healers) stand in the mages' guild and ask for its tower. Everything here was measured when they
+also brought back heroes who had fallen. [Temples](settlements.md#temples-bring-back-the-dead) do that now, and
+[the fallen](#the-fallen) have numbers of their own. The report above from the same 400 games in each world, before
+healers and with them:
 
 | | First Steps, before | with healers | random worlds, before | with healers |
 |---|---|---|---|---|
@@ -1758,8 +1760,8 @@ of level 1 to 3, and 15 of 100 players bring at least one of them back. The comp
 times in a game. If only one of the two has built healers, that one wins 162 of 311 games.
 
 - At first the computer built them, and the tower, as soon as it had gold to spare. Then only 47 of 100 players on First
-  Steps ever had a new kind of troops instead of 62, because many of them began with the same tower. Now it only builds
-  a tower for healers once a hero of level 3 or more has fallen.
+  Steps ever had a new kind of troops instead of 62, because many of them began with the same tower. So it only built a
+  tower for healers once a hero of level 3 or more had fallen, and never does since temples bring those back.
 - Nobody has to have them. In 1,600 random worlds a computer that never builds healers wins 782 games and loses 743
   against one that does. When both build them, it is 780 and 752 in the same worlds.
 - A computer that pays half as much more for a hero, or no more than 60% of what they are worth, that has an army healed

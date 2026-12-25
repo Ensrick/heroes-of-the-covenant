@@ -127,6 +127,9 @@ public class SharedExperienceTests
         {
             Rules = Content.Rules with { Injuries = new InjuryRules { Champions = new(FixedMath.Whole, 0, FixedMath.Whole), Squads = new(0, 0, 0) } },
         };
+
+        // Captains would keep the champion out of the fight.
+        BattlePlan careless = new("careless", Care: 0);
         for (int seed = 0; seed < 50; seed++)
         {
             Campaign campaign = Before(["base:ogre", "base:ogre", "base:ogre", Captain, Infantry], ["base:ogre", "base:ogre"], content);
@@ -137,7 +140,13 @@ public class SharedExperienceTests
             infantry.FigureHealth.Add(1);
             int worth = campaign.WorthLeftOf(campaign.State.Armies[1].Squads);
             Battle battle = campaign.EncounterAt(campaign.State.Armies[1].Position, army.Squads, army.Owner).Begin((ulong)seed, number: 0);
-            BattleAi.PlayOut(battle);
+            BattleAi[] captains = [new(Battle.Attacker, plan: careless), new(Battle.Defender)];
+            while (!battle.IsOver)
+            {
+                Array.ForEach(captains, captain => captain.Act(battle));
+                battle.Step();
+            }
+
             BattleSquad[] fallen = [.. battle.Squads.Where(squad => squad.Side == Battle.Attacker && squad.Figures.All(figure => !figure.IsAlive))];
             if (battle.Outcome != BattleOutcome.AttackerWins || !fallen.Select(squad => squad.SquadId).SequenceEqual([champion.Id, infantry.Id]))
             {
