@@ -275,6 +275,10 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="Rally">Trial: the leading army goes to meet those who follow it while it has fewer squads than this.</param>
 /// <param name="Tired">Trial: for every turn after its patience it needs so much less than SiegeOdds, down to RivalOdds.</param>
 /// <param name="Pick">Trial: 1 when it draws two kinds of recruits and takes the dearer one, so that its army is worth more when no more squads fit into it.</param>
+/// <param name="Finish">Trial: whoever has lost their last town still takes one of a rival first that is no more than so many days away and weak enough.</param>
+/// <param name="Near">Trial: 1 when the leading army only fetches an artifact on the same day once it hunts.</param>
+/// <param name="SeekAfter">Trial: somebody already looks for the towns of rivals when the leading army has so many squads. 0 for when it hunts.</param>
+/// <param name="Front">Trial: whoever waits for others waits in a town that fewer than so many of its people defend, and stays there as long.</param>
 /// <param name="Escort">Trial: fewer squads than this only follow the leading army from close by, and otherwise wait at home for others.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
@@ -282,7 +286,8 @@ public sealed record OpponentRules(
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
     int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000,
-    int SiegeOdds = 0, int FieldOdds = 0, int AlarmOdds = 0, int Seek = 0, int Hold = 0, int Second = 0, int Regroup = 0, int Escort = 0, int Room = 0, int Chase = 0, int Stay = 0, int Gear = 0, int Rally = 0, int Tired = 0, int Pick = 0)
+    int SiegeOdds = 0, int FieldOdds = 0, int AlarmOdds = 0, int Seek = 0, int Hold = 0, int Second = 0, int Regroup = 0, int Escort = 0, int Room = 0, int Chase = 0, int Stay = 0, int Gear = 0, int Rally = 0, int Tired = 0, int Pick = 0,
+    int Finish = 0, int Near = 0, int SeekAfter = 0, int Front = 0)
 {
     /// <summary>An army never takes in others beyond so many squads.</summary>
     public int MostTogether => Math.Max(FullArmy, Room);

@@ -342,9 +342,9 @@ public static class CampaignAi
             }
 
             UnitDef unit = troops[dice.Next(troops.Count)];
-            if (rules.Pick > 0 && troops[dice.Next(troops.Count)] is var other && other.Price > unit.Price)
+            for (int draw = 0; draw < rules.Pick; draw++)
             {
-                unit = other;
+                unit = troops[dice.Next(troops.Count)] is var other && other.Price > unit.Price ? other : unit;
             }
 
             price = campaign.PriceAt(place, unit);
@@ -623,7 +623,12 @@ public static class CampaignAi
             .Where(town => town.Owner != Player.Nobody || campaign.StrengthAt(town.Position, army.Squads) >= campaign.StrengthAt(town.Position, campaign.DefendersAt(town.Position)))
             .Select(town => town.Position);
         IEnumerable<GridPoint> rivals = Targets(campaign, player).Where(target => KeepsAlive(campaign, target)).Select(target => target.Position);
-        return Closest(homes).Concat(Closest(rivals)).Distinct();
+        int finish = campaign.Content.Rules.Opponent.Finish;
+        IEnumerable<GridPoint> close = finish == 0 ? [] : Targets(campaign, player)
+            .Where(target => target.Owner != Player.Nobody && campaign.SiteAt(target.Position) is { } site && campaign.PlaceOf(site).Kind == PlaceKind.Town && !CouldLiveIn(site)
+                && costs.IsWithin(target.Position, finish * campaign.FullMovement(army.Squads)) && IsEnough(campaign, campaign.StrengthOf(army.Squads), army.Squads.Count, target))
+            .Select(target => target.Position);
+        return Closest(close).Concat(Closest(homes)).Concat(Closest(rivals)).Distinct();
 
         IEnumerable<GridPoint> Closest(IEnumerable<GridPoint> places) => costs.Closest(places, place => place).Select(place => place.Item);
     }
@@ -665,7 +670,8 @@ public static class CampaignAi
             : [];
         if (waiting.Length > 0)
         {
-            foreach ((Site place, int _) in costs.Closest(waiting, site => site.Position))
+            bool isBusy = rules.Opponent.Near > 0 && army == LeadingArmyOf(campaign, army.Owner) && (army.Squads.Count >= rules.Opponent.FullArmy || campaign.State.Turn > PatienceOf(campaign, army.Owner));
+            foreach ((Site place, int _) in costs.Closest(waiting.Where(site => !isBusy || costs.IsWithin(site.Position, CampaignView.MovementLeft(army.Squads))), site => site.Position))
             {
                 yield return new Goal(place.Position, Aim.Artifact);
             }
@@ -715,7 +721,13 @@ public static class CampaignAi
         }
 
         // The smallest army looks for a town of a rival, so that the leading one can go on with what it does and knows where to go then.
-        if (rules.Opponent.Seek > 1 && army != lead && (campaign.State.Turn > PatienceOf(campaign, army.Owner) || lead?.Squads.Count >= rules.Opponent.FullArmy) && !KnowsTown()
+        if (rules.Opponent.Seek > 2 && army != lead && lead is not null && IsScout(lead) && !KnowsTown()
+            && Scout.FindTowns(campaign, army, costs, [.. campaign.State.Armies.Where(other => other.Owner == army.Owner && other != army && other != lead && IsScout(lead, other)).Select(other => other.Position)]) is { } found)
+        {
+            yield return new Goal(found, Aim.Seek);
+        }
+
+        if (rules.Opponent.Seek == 2 && army != lead && (campaign.State.Turn > PatienceOf(campaign, army.Owner) || lead?.Squads.Count >= rules.Opponent.FullArmy) && !KnowsTown()
             && campaign.State.Armies.Where(other => other.Owner == army.Owner && other != lead).OrderBy(other => other.Squads.Count).ThenBy(other => other.Id).First() == army
             && Scout.FindRivals(campaign, army.Owner, costs) is { } unseen)
         {
@@ -738,7 +750,21 @@ public static class CampaignAi
                 yield return new Goal(free.Position, Aim.Empty);
             }
 
+            Site? open = rules.Opponent.Front == 0 ? null : costs.Closest(campaign.State.Sites.Where(site => site.Owner == army.Owner && campaign.PlaceOf(site).Kind == PlaceKind.Town
+                && site.Home.Count < rules.Opponent.Front), site => site.Position).Select(place => place.Item).FirstOrDefault();
+            if (open is not null)
+            {
+                yield return new Goal(open.Position, Aim.Hold);
+            }
+
             yield return new Goal(home.Position, Aim.Gather);
+            yield break;
+        }
+
+        if (rules.Opponent.Front > 0 && army != lead && campaign.SiteAt(army.Position) is { } held && held.Owner == army.Owner && campaign.PlaceOf(held).Kind == PlaceKind.Town
+            && held.Home.Count < rules.Opponent.Front)
+        {
+            yield return new Goal(army.Position, Aim.Hold);
             yield break;
         }
 
@@ -781,7 +807,7 @@ public static class CampaignAi
             yield return new Goal(search, Aim.Seek);
         }
 
-        foreach (Goal goal in Closest(targets[true]).Concat(isHunting ? [] : others))
+        foreach (Goal goal in Closest(targets[true].Where(target => rules.Opponent.Chase < 2 || !isHunting || CanCatch(target))).Concat(isHunting ? [] : others))
         {
             yield return goal;
         }
@@ -791,13 +817,27 @@ public static class CampaignAi
             yield return new Goal(lookout, Aim.Look);
         }
 
-        foreach (Goal goal in isHunting ? others : [])
+        foreach (Goal goal in isHunting ? others.Concat(rules.Opponent.Chase < 2 ? [] : Closest(targets[true])) : [])
         {
             yield return goal;
         }
 
         IEnumerable<Goal> Closest(IEnumerable<Target> all) => costs.Closest(all, target => target.Position)
             .Select(target => new Goal(target.Item.Position, threats.IsAlarming(target.Item.Position) ? Aim.Alarm : target.Item.Owner == Player.Nobody ? Aim.Nobody : Aim.Rival));
+
+        // Whether an army looks for the towns of rivals: the smallest one, and once the player hunts all who find no room in the leading army.
+        bool IsScout(Army leading, Army? who = null)
+        {
+            who ??= army;
+            bool isAtWar = leading.Squads.Count >= rules.Opponent.FullArmy || campaign.State.Turn > PatienceOf(campaign, army.Owner);
+            if (!isAtWar && (rules.Opponent.SeekAfter == 0 || leading.Squads.Count < rules.Opponent.SeekAfter))
+            {
+                return false;
+            }
+
+            return (isAtWar && rules.Opponent.Seek > 3 && LeaderOf(campaign, who) is null)
+                || campaign.State.Armies.Where(other => other.Owner == army.Owner && other != leading).OrderBy(other => other.Squads.Count).ThenBy(other => other.Id).First() == who;
+        }
 
         // An army that is as fast would run away from it for ever. Places do not.
         bool CanCatch(Target target) => rules.Opponent.Chase == 0 || campaign.SiteAt(target.Position) is not null

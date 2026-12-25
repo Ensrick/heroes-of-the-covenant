@@ -1,3 +1,4 @@
+using Covenant.Core.Definitions;
 using Covenant.Core.World;
 
 namespace Covenant.Core.Campaigns;
@@ -91,6 +92,57 @@ internal static class Scout
         }
 
         return best.Worth > 0 ? grid.PointAt(best.Tile) : null;
+    }
+
+    /// <summary>
+    /// The tile from which an army would learn the most about where a rival has a town, for its way there: from which it sees towns that belonged to nobody when somebody
+    /// last looked, or the most land that nobody has seen yet, both rather close to what it knows of its rivals. Whoever is not alone only looks where no other of them is closer.
+    /// </summary>
+    /// <param name="others">Where all others are who look for the same.</param>
+    public static GridPoint? FindTowns(CampaignView campaign, Army army, TravelField costs, IReadOnlyList<GridPoint> others)
+    {
+        const int Old = 5;
+        const int WorthOfTown = 100;
+        const int Somewhere = 1500;
+        Torus grid = campaign.Map.Grid;
+        List<GridPoint> known = [
+            .. campaign.State.Sites.Where(site => site.Owner != army.Owner && site.Owner != Player.Nobody).Select(site => site.Position),
+            .. campaign.State.Armies.Where(other => other.Owner != army.Owner && other.Owner != Player.Nobody).Select(other => other.Position)];
+        HashSet<int> towns = [.. campaign.State.Sites.Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town
+            && campaign.State.Turn - campaign.SeenOn(site.Position) > Old).Select(site => grid.IndexOf(site.Position))];
+        int[] worths = new int[grid.Count];
+        for (int tile = 0; tile < worths.Length; tile++)
+        {
+            int share = towns.Contains(tile) ? WorthOfTown : campaign.SeenOn(tile) > 0 ? 0 : 1;
+            GridPoint point = grid.PointAt(tile);
+            worths[tile] = share == 0 ? 0 : share * (1_000_000 / (300 + (known.Count == 0 ? Somewhere : known.Min(place => grid.Distance(place, point)))));
+        }
+
+        int reach = campaign.Content.Rules.Sight.Army / Torus.DiagonalStep;
+        int[] news = SumAlong(SumAlong(worths, grid.Width, 1, reach), grid.Height, grid.Width, reach);
+        long most = news.Max();
+        (int Tile, long Worth) best = (0, 0);
+        foreach ((int tile, int cost) in costs.Outwards().Where(tile => tile.Cost > 0))
+        {
+            if (most * 1_000L / (300 + cost) < best.Worth)
+            {
+                break;
+            }
+
+            long worth = news[tile] * 1_000L / (300 + cost);
+            if ((worth > best.Worth || (worth == best.Worth && tile < best.Tile)) && IsClosest(grid.PointAt(tile)))
+            {
+                best = (tile, worth);
+            }
+        }
+
+        return best.Worth > 0 ? grid.PointAt(best.Tile) : null;
+
+        bool IsClosest(GridPoint point)
+        {
+            int ours = grid.Distance(army.Position, point);
+            return !others.Any(other => grid.Distance(other, point) < ours);
+        }
     }
 
     /// <summary>For every tile the sum of all values on its line that are no further away than this many tiles.</summary>
