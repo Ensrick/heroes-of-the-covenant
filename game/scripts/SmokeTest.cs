@@ -2523,6 +2523,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => view.HasSprites);
         await WaitUntil(() => players.All(player => player.Shown is not null));
         await Photograph("pictures");
+        SpriteDef[] worn = [.. players.Select(player => player.Sprites)];
         await LeadByCards(view);
         HashSet<SpriteAction> seen = [];
         IEnumerable<SpriteAction> onTheScreen = players.Where(player => player.Shown?.Sheet == player.Motion.Views[player.View]).Select(player => player.Motion.Action);
@@ -2535,6 +2536,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await SeeSpell("Rally", view.Battle.Squads.Where(squad => squad.Side == view.Side && squad != caster).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-helps");
         await SeeSpell("Bind", view.Battle.Squads.Where(squad => squad.Side != view.Side).MinBy(squad => squad.Centre.SquaredDistanceTo(caster.Centre))!, "spell-weakens");
         await SeeEveryElement(view);
+        await StandTogetherInPictures(view);
+        Check(players.Select(player => player.Sprites).SequenceEqual(worn) && view.SpritePlayers.SequenceEqual(players), "armour that somebody has for a moment changes no pictures");
         Settings.BattleSpeed = Settings.FastestSpeed;
         await Choose("Automatic");
         await Watch(() => view.Effects.Bursts >= 2);

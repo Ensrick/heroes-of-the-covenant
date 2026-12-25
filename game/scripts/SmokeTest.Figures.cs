@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
@@ -160,5 +161,21 @@ internal sealed partial class SmokeTest
         Button TheSet() => ButtonsNamed($"Weapons and armour, +{merchant.Sets.Single().Craft}").Single();
 
         static Portrait PortraitOn(Button button) => button.GetChildren().OfType<Portrait>().Single();
+    }
+
+    /// <summary>A champion who has everybody stand together raises their armour for a moment. Nobody puts anything on for that.</summary>
+    private async Task StandTogetherInPictures(BattleView view)
+    {
+        BattleSquad leader = view.Battle.Squads.First(squad => squad.Side == view.Side && squad.Abilities.Any(ability => ability.Name == StandTogether));
+        int number = leader.Abilities.Index().First(ability => ability.Item.Name == StandTogether).Index;
+
+        // Champions may do so by themselves, and it is there only once.
+        if (view.Battle.HurdleFor(leader, number) != AbilityHurdle.Used)
+        {
+            int armour = leader.Armour;
+            await SelectByCard(view, leader);
+            await UseWithAClick(view, leader, [leader]);
+            Check(leader.Armour > armour, "standing together raises their armour");
+        }
     }
 }
