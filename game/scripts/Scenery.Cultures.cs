@@ -179,7 +179,7 @@ internal sealed partial class Scenery
         Home(style, at + (new Vector2(-0.06f, -0.4f) * size), 0.78f * size, 0);
         if (isCapital && style.Build?.Keep is { Top: not null } keep)
         {
-            Landmark(keep, style, at, 0.36f * size, 0.9f * size, owner);
+            Landmark(keep, style, at, RoomOfKeep * size, 0.9f * size, owner);
         }
         else if (isCapital)
         {
@@ -291,7 +291,7 @@ internal sealed partial class Scenery
                 Vector2 middle = at + (new Vector2(-0.02f, -0.02f) * size);
                 if (style.Build?.Keep is { Top: not null } keep)
                 {
-                    Landmark(keep, style, middle, 0.36f * size, 0.9f * size, owner);
+                    Landmark(keep, style, middle, RoomOfKeep * size, 0.9f * size, owner);
                 }
                 else
                 {

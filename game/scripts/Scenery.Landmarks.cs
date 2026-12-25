@@ -16,6 +16,9 @@ internal sealed partial class Scenery
     /// <summary>What stands on many steps is this much smaller.</summary>
     private const float OnTiers = 0.75f;
 
+    /// <summary>Inside the walls of a capital on the map there is so much room for the keep, among the houses.</summary>
+    private const float RoomOfKeep = 0.46f;
+
     /// <param name="style">How its people build otherwise.</param>
     /// <param name="reach">From its middle to its farthest wall there is so much room.</param>
     /// <param name="height">And so much from the ground to its top. The flag may stand higher.</param>

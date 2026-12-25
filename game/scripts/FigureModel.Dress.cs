@@ -16,10 +16,11 @@ internal sealed partial class FigureModel
     private static float CrestOf(LookDef look) => look.Headgear is not { } own ? 0 : own.Top switch
     {
         HeadTop.Point or HeadTop.Flat => RiseOf(own),
-        HeadTop.Fan => 0.6f * RiseOf(own),
-        HeadTop.Horns => 0.12f,
-        HeadTop.Knot => 0.1f,
-        HeadTop.Comb => 0.07f,
+        HeadTop.Fan => 0.08f + RiseOf(own),
+        HeadTop.Horns => 0.18f,
+        HeadTop.Knot => 0.15f,
+        HeadTop.Comb => 0.12f,
+        HeadTop.Beast => 0.1f,
         _ => 0,
     };
 

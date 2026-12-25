@@ -649,21 +649,6 @@ because that brings the Reedlings. The two entries with a `form` are [explained 
 }
 ```
 
-`features` in the traits of a race says what sets its bodies apart, for all of its troops at once. In an entry of `types`
-it says that of one type or of one form, which comes first. All of it can be left out:
-
-```json
-"features": {
-  "horn": true, "snout": "muzzle", "tail": true, "legs": "hooves", "wings": "none", "joined": false,
-  "beard": true, "ears": true, "longHair": false, "skin": "8a6a4a", "hair": "3a2a1c"
-}
-```
-
-They are the same words as in the [`look` of a unit](#what-a-unit-looks-like), and `beard` is its `mane`. `wings`, `snout`
-and `legs` can be `none`, so that a form goes without what its race has. `joined` only shows on types with a horse, and
-`legs` and `tail` only on those on foot, so one record is right for all nine types. A colour that a unit has itself comes
-first, then that of its faith in `kinds`, that of the form and that of the race.
-
 `offers` lists the result: a line for each unit that a faith and a culture can recruit, with tabs between the columns.
 The first line names them.
 
@@ -687,6 +672,23 @@ its [customs](#what-cultures-and-races-change) do. Neither needs any text from y
   `hair` are colours for all who have none of their own. No kind changes a number. The faith is that of the town where a
   squad comes from.
 
+### What sets the bodies of a race apart
+
+`features` in the traits of a race says what sets its bodies apart, for all of its troops at once. In an entry of `types`
+it says that of one type or of one form, which comes first. All of it can be left out:
+
+```json
+"features": {
+  "horn": true, "snout": "muzzle", "tail": true, "legs": "hooves", "wings": "none", "joined": false,
+  "beard": true, "ears": true, "longHair": false, "skin": "8a6a4a", "hair": "3a2a1c"
+}
+```
+
+They are the same words as in the [`look` of a unit](#what-a-unit-looks-like), and `beard` is its `mane`. `wings`, `snout`
+and `legs` can be `none`, so that a form goes without what its race has. `joined` only shows on types with a horse, and
+`legs` and `tail` only on those on foot, so one record is right for all nine types. A colour that a unit has itself comes
+first, then that of its faith in `kinds`, that of the form and that of the race.
+
 ### A form for some factions
 
 A race can have other troops for some faiths and cultures than for all others: other people, or a squad with other
@@ -704,7 +706,7 @@ describes the usual version, which every race has of each type:
   is refused.
 - What a form leaves out is that of the usual version of its type. Without any number it is the same squad under another
   name, at the same strength. A new `size` or `girth` counts, but it has no weapons of its own.
-- A form can have other `features`, see [above](#a-race-that-stands-in-for-another).
+- A form can have other `features`, see [above](#what-sets-the-bodies-of-a-race-apart).
 - Give each form an `adjective`. Without one its troops have the same name as the usual ones, and the text about a
   faction does not speak of them.
 - `types` instead of `type` names several types at once, also in an entry without a `form`.

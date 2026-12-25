@@ -51,6 +51,9 @@ internal struct FigurePose
 
     /// <summary>Slow movement of whoever stands around, as an angle.</summary>
     public float Breath;
+
+    /// <summary>How far wings are laid against the body, for a picture with little room.</summary>
+    public float Folded;
 }
 
 /// <summary>A part of a body where it is drawn: everything as close as this to a line.</summary>

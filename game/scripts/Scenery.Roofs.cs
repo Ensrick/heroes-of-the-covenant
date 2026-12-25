@@ -196,10 +196,11 @@ internal sealed partial class Scenery
 
     /// <summary>The outline of something, and behind its faces the colour of those that look away from the light.</summary>
     /// <param name="color">As it is seen.</param>
-    private void Skin(Color color, ReadOnlySpan<Ball> corners)
+    /// <param name="around">How many corners the skin has. More of them follow the shape more closely.</param>
+    private void Skin(Color color, ReadOnlySpan<Ball> corners, int around = 16)
     {
-        brush.Hull(corners, Seen(Line), Outline, 16, isFlat: true);
-        brush.Hull(corners, color, 0, 16, isFlat: true);
+        brush.Hull(corners, Seen(Line), Outline, around, isFlat: true);
+        brush.Hull(corners, color, 0, around, isFlat: true);
     }
 
     /// <summary>Four slopes under a ridge that is shorter than the house.</summary>
@@ -230,7 +231,7 @@ internal sealed partial class Scenery
         // The lower part first: it is wide and flat, so all of it is seen, also behind the upper one.
         Skin(roof.Lightened(0.12f), [Up(at + new Vector2(-corner.X, corner.Y), low + tip, 0), Up(at + corner, low + tip, 0), Up(at + new Vector2(corner.X, -corner.Y), low + tip, 0), Up(at - corner, low + tip, 0),
             Up(at + new Vector2(-0.5f * half.X, half.Y), low, 0), Up(at + new Vector2(0.5f * half.X, half.Y), low, 0), Up(at + new Vector2(half.X, 0.5f * half.Y), low, 0), Up(at + new Vector2(half.X, -0.5f * half.Y), low, 0),
-            Up(at + new Vector2(-inner.X, inner.Y), bend, 0), Up(at + inner, bend, 0), Up(at + new Vector2(inner.X, -inner.Y), bend, 0), Up(at - inner, bend, 0)]);
+            Up(at + new Vector2(-inner.X, inner.Y), bend, 0), Up(at + inner, bend, 0), Up(at + new Vector2(inner.X, -inner.Y), bend, 0), Up(at - inner, bend, 0)], 14);
         (Vector2 left, Vector2 front, Vector2 right) = (View(at + new Vector2(-inner.X, inner.Y), bend), View(at + inner, bend), View(at + new Vector2(inner.X, -inner.Y), bend));
         (Color lit, Color edge) = (roof.Lightened(0.14f), roof.Darkened(0.06f));
         brush.Fan(View(at + new Vector2(0, 0.76f * half.Y), low + (0.12f * rise)), roof.Lightened(0.04f),
@@ -240,7 +241,7 @@ internal sealed partial class Scenery
             [(front, lit), (right, lit), (View(at + new Vector2(corner.X, -corner.Y), low + tip), lit), (View(at + new Vector2(half.X, -0.5f * half.Y), low), edge), (View(at + new Vector2(half.X, 0.5f * half.Y), low), edge), (View(at + corner, low + tip), lit)]);
 
         (Vector2 one, Vector2 other) = (View(at - new Vector2(ridge, 0), top), View(at + new Vector2(ridge, 0), top));
-        Skin(roof, [Up(at + new Vector2(-inner.X, inner.Y), bend, 0), Up(at + inner, bend, 0), Up(at + new Vector2(inner.X, -inner.Y), bend, 0), Up(at - new Vector2(ridge, 0), top, 0), Up(at + new Vector2(ridge, 0), top, 0)]);
+        Skin(roof, [Up(at + new Vector2(-inner.X, inner.Y), bend, 0), Up(at + inner, bend, 0), Up(at + new Vector2(inner.X, -inner.Y), bend, 0), Up(at - new Vector2(ridge, 0), top, 0), Up(at + new Vector2(ridge, 0), top, 0)], 12);
         brush.Quad(one, other, front, left, roof.Lightened(0.02f), roof.Darkened(0.18f));
         brush.Quad(other, other, right, front, roof.Darkened(0.34f), roof.Darkened(0.46f));
     }
@@ -301,7 +302,7 @@ internal sealed partial class Scenery
     private void Yurt(Vector2 at, float radius, float low, float high, float rise, float door, Color roof, Color wall)
     {
         float top = low + high;
-        Hull(wall, 16, Disc(at, radius, low, top));
+        Hull(wall, 12, Disc(at, radius, low, top));
         Vector2 foot = at + new Vector2(0.1f * radius, 0.99f * radius);
         Vector2 wide = new(0.28f * door, 0);
         Color cloth = Seen(Brick);
@@ -314,7 +315,7 @@ internal sealed partial class Scenery
             (rings[3 * side], rings[(3 * side) + 1], rings[(3 * side) + 2]) = (Up(at + (1.14f * way), top - (0.05f * radius), 0), Up(at + (0.8f * way), top + (0.42f * rise), 0), Up(at + (0.26f * way), top + rise, 0));
         }
 
-        Hull(roof, 16, rings);
-        Hull(roof.Darkened(0.35f), 8, Up(at, top + (0.96f * rise), 0.16f * radius));
+        Hull(roof, 14, rings);
+        Hull(roof.Darkened(0.35f), 6, Up(at, top + (0.96f * rise), 0.16f * radius));
     }
 }

@@ -90,6 +90,14 @@ internal sealed partial class FigureModel
             Vector3 tip = from + (new Vector3(-0.42f, side * (0.62f + (0.3f * (1 - beat))), -0.12f + (0.95f * beat)) * span);
             Vector3 low = from + (new Vector3(-0.42f, side * 0.14f, -0.2f + (0.12f * beat)) * span);
             Vector3 middle = from + (new Vector3(-0.52f, side * (0.38f + (0.14f * (1 - beat))), -0.16f + (0.4f * beat)) * span);
+            if (_pose.Folded > 0)
+            {
+                bend = bend.Lerp(from + (new Vector3(-0.1f, side * 0.2f, 0.3f) * span), _pose.Folded);
+                tip = tip.Lerp(from + (new Vector3(-0.3f, side * 0.3f, -0.66f) * span), _pose.Folded);
+                low = low.Lerp(from + (new Vector3(-0.24f, side * 0.08f, -0.4f) * span), _pose.Folded);
+                middle = middle.Lerp(from + (new Vector3(-0.32f, side * 0.34f, -0.24f) * span), _pose.Folded);
+            }
+
             Part(bend + new Vector3(-0.1f * span, 0, 0), () =>
             {
                 if (shape == WingShape.Feathers)

@@ -99,7 +99,7 @@ public sealed class DressTests : IDisposable
                 { "type": "base:heavy-infantry", "features": { "wings": "none", "skin": "222222" } },
                 { "type": "base:light-infantry", "form": "small", "follows": [{ "faith": "base:air" }], "features": { "legs": "smoke", "beard": false, "ears": false, "longHair": true, "hair": "333333" } }
               ],
-              "kinds": [{ "elements": ["base:fire"], "skin": "444444", "hair": "555555" }]
+              "kinds": [{ "elements": ["base:fire", "base:fire"], "skin": "444444", "hair": "555555" }]
             }]
             """);
         LookDef light = LookOf("mod:hornfolk-light-infantry", "base:order");
