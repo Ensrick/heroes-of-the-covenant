@@ -108,7 +108,7 @@ Nobody in the open set has one. This toad is like a giant, only heavier and with
 
 ```json
 [{
-  "id": "marsh:steam-toad", "like": "base:giant", "name": "Steam Toad", "glyph": "St", "price": 295,
+  "id": "marsh:steam-toad", "like": "base:giant", "name": "Steam Toad", "glyph": "St", "price": 300,
   "mass": 1500, "worstStagger": "heavy",
   "melee": {
     "force": 1700, "sweep": { "arc": 100, "targets": 4 },

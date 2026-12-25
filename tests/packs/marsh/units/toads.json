@@ -4,7 +4,7 @@
     "like": "base:giant",
     "name": "Steam Toad",
     "glyph": "St",
-    "price": 295,
+    "price": 300,
     "mass": 1500,
     "worstStagger": "heavy",
     "melee": {

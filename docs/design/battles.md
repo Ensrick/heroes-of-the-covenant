@@ -584,8 +584,7 @@ can, like a toad of a marsh that breathes hot steam.
   a [ward](#abilities) do, as against a spell. The usual roll stays, and it grows with the level of the creature. What is
   left of it after a kill hurts nobody else, and consecrated weapons add nothing to it.
 - It comes out over a long strip in front of the creature, and it takes longer than a blow. It pushes nobody and
-  interrupts nobody. Whoever hides in the strip is hurt and seen, but the creature did not count
-  them.
+  interrupts nobody. Whoever hides in the strip is hurt and seen, but the creature did not count them.
 - Whoever goes down from it is dead or [injured](#the-fallen) in that moment, like from everything else. A mount falls
   together with a rider whom it kills.
 - A heavy stagger or worse ends it. After every breath, also one that was stopped, comes the pause.
