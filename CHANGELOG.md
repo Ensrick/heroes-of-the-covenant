@@ -312,6 +312,7 @@ and maps carry their own format versions.
   and on the easy level fewer people defend theirs.
 - The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
   should take it once your captains are sure to win there.
+- Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 - Only mages cast spells now. Captains, warlords, warriors and rogues have no mana any more, in games that you play now
   too, and a window says so once when you load one. They have abilities instead. The first army has no caster, so a mage
   from the mages' guild is worth more, and that guild says when nobody of yours casts yet. The strength of an army counts
@@ -645,6 +646,10 @@ and maps carry their own format versions.
   with time all of them gain levels. The panel of a place says how many defend it, who they are and when the next ones
   come, and warns you when a place that you have not seen for a while is probably stronger now. Games that you play now
   get them, too.
+- A pack can say that a race has joined another one. Saved games, maps and remembered choices with the old race go on
+  with the new one, and every squad gets the form that its faith and culture have.
+- A form of a race can resist elements, carry its faith and learn at a pace of its own. The texts say which troops of the
+  race that is about.
 - Champions have abilities for battles. Captains, warlords and warriors let the squads around them stand together
   against charges and heavy blows, strike harder and at several enemies at once, and lead from the front: whoever fights
   beside them does more damage. Rogues hide, and strike hard at whom they choose. Mages ward the squads around them

@@ -282,7 +282,8 @@ public sealed class Player
     /// <summary>Owner number of things that belong to nobody, and of the creatures that roam the world. They move last in each round.</summary>
     public const int Nobody = -1;
 
-    public required FactionDef Faction { get; init; }
+    /// <summary>Who they are. That never changes, but for the names of their races: only <see cref="Campaign.JoinRaces"/> sets it.</summary>
+    public required FactionDef Faction { get; set; }
 
     public required bool IsHuman { get; init; }
 
@@ -431,7 +432,8 @@ public sealed class Squad
 {
     public required int Id { get; init; }
 
-    public required string Unit { get; init; }
+    /// <summary>Id of the <see cref="UnitDef"/>. Nobody ever becomes another one: only <see cref="Campaign.JoinRaces"/> sets it.</summary>
+    public required string Unit { get; set; }
 
     /// <summary>The faith of the town that they come from. Null when it is that of their ruler.</summary>
     public string? Faith { get; init; }
@@ -684,9 +686,9 @@ public sealed class Journey
 
     /// <summary>
     /// The unit as which a single follower stands guard where they arrive, one that the guilds of that place train or else those
-    /// of the town that they come from. Null for followers who only come to live there.
+    /// of the town that they come from. Null for followers who only come to live there. Only <see cref="Campaign.JoinRaces"/> changes it.
     /// </summary>
-    public string? Guard { get; init; }
+    public string? Guard { get; set; }
 
     /// <summary>Whether their owner has sent them. Those who live where they arrive then stay there, see <see cref="Site.Settled"/>.</summary>
     public bool Settles { get; init; }

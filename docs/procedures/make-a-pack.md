@@ -723,6 +723,11 @@ describes the usual version, which every race has of each type:
 - Give each form an `adjective`. Without one its troops have the same name as the usual ones, and the text about a
   faction does not speak of them.
 - `types` instead of `type` names several types at once, also in an entry without a `form`.
+- An entry can have its own `resistance`, `gift` and `learning`, as they [stand beside the `traits` of a
+  race](#what-cultures-and-races-change). Each of the three takes the place of what the form would have without it: the
+  usual version has that of the race unless its entry says something else, and a form has that of the usual version. So
+  `"resistance": {}`, a `gift` with twice 0 or `"learning": 10000` takes away what the race has. Two entries of the same
+  `form` for different types can differ.
 
 Whoever leads such a faction has the form everywhere: in the first army, on guard, among the recruits, and in a town
 that somebody else captures. A map gives it to whoever is named by the type, and leaves alone whoever is named by the id
@@ -730,10 +735,61 @@ of a race or a form.
 
 A saved game knows its squads by their id. It opens when a form comes or changes, and old squads stay who they are. If
 you want a form no longer, leave it there with `"follows": []`, which is for nobody. Without the entry nobody can open a
-game in which such a squad lives.
+game in which such a squad lives. Only when a whole race goes, there is [another way](#a-race-that-joins-another).
 
 `prices marsh:stiltfolk` measures forms like all others. Where one has the numbers of its usual version, both are
 measured once, and a line says so. `balance` does the same, and leaves out the forms that are for nobody.
+
+### A race that joins another
+
+A race that has been in a pack cannot just go, because saved games have it. It can join another one instead. Say you want
+one race with two forms where you had two races until now. The new one has the forms, and of the old ones only a short
+record is left:
+
+```json
+[
+  {
+    "id": "marsh:shorefolk", "name": "Shoreling",
+    "branch": { "of": "base:elf", "cultures": ["marsh:delta", "marsh:belltowers", "base:norse"] },
+    "traits": {
+      "adjective": "Shore", "health": 9200, "blow": 9800, "interval": 9000, "shot": 10000, "range": 10300,
+      "accuracy": 10300
+    },
+    "types": [
+      {
+        "types": [
+          "base:light-infantry", "base:skirmisher", "base:heavy-infantry", "base:light-cavalry", "base:mounted-archer",
+          "base:heavy-cavalry", "base:archer", "base:armoured-archer", "base:ranger"
+        ],
+        "form": "bell", "follows": [{ "culture": "marsh:belltowers" }],
+        "people": "Bellfounder, one of the Shorelings", "adjective": "Bellfounder",
+        "gift": { "attack": 400, "worth": 300 }, "learning": 9000
+      },
+      {
+        "types": ["base:light-infantry", "base:skirmisher", "base:archer", "base:ranger"],
+        "form": "reed", "follows": [{ "culture": "marsh:delta" }],
+        "people": "Reedling, one of the Shorelings", "adjective": "Reed", "resistance": { "base:water": 1500 }
+      }
+    ]
+  },
+  { "id": "marsh:reedfolk", "name": "Reedling", "joined": "marsh:shorefolk" },
+  { "id": "marsh:bellfolk", "name": "Bellfounder", "joined": "marsh:shorefolk" }
+]
+```
+
+- `joined` is the id of a race that is still there, in this pack or in one that it builds on. The record has nothing else
+  but its `id` and its `name`. Several races can join the same one, and none can join a race that has joined another.
+- Nobody can pick the old race, no unit is made for it, and no report counts it.
+- Saved games go on: factions, squads and guards belong to the new race, and so does what players remember of them. Each
+  squad gets the version of its type for the faith and the culture of its people. It keeps the health of the whole squad
+  as far as the new one has room for it. [Factions](../design/factions.md#race) has the rules.
+- Maps and the choice that the game remembers go on, too, and so does a ready-made faction that names the old race. In
+  a map this also holds for squads that are named by the id of the old race. Where nobody can pick the new race, a new
+  game begins with whoever has its place, and only a game that runs already has the new race there.
+- Everything else in your pack has to name the new race: the `races` of a culture, the `of` of a branch, lines in
+  `recruits.json` and pictures. A pack that still names an old one there is refused, and the message says where.
+- Never take the short record away again. Without it nobody can open the games from before.
+- A later pack can bring the race back with a full record of the same id.
 
 ### Does everybody work
 
@@ -955,7 +1011,8 @@ same capitals and with `/` after a folder. `volume` goes from 1 to 100, and is 1
 What a pack leaves out sounds as before.
 
 To share a pack, send its folder. Others put it into the folder `content` beside the program. Maps and saves open only
-where the packs are that they were made with. If a squad has more figures in a saved game than your pack gives it now, the
+where the packs are that they were made with. When a later version has no longer all of its races, the old ones
+[join others](#a-race-that-joins-another). If a squad has more figures in a saved game than your pack gives it now, the
 healthiest stay, and what the others had heals them.
 
 Your pack is yours, under any licence you like. What you copied from the open set stays under MIT. See

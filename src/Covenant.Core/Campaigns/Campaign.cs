@@ -985,14 +985,12 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     /// <summary>
     /// Makes squads as large as their types are now. A pack can have made some smaller since a game was saved. The healthiest
-    /// figures stay, and what the others had heals them, so nobody is hurt by it.
+    /// figures stay, and what the others had heals them, so nobody is hurt by it. Those whose race has joined another one can be larger
+    /// or smaller now. They keep the health of the whole squad, as far as the new one has room for it.
     /// </summary>
     public void FitSquads()
     {
-        IEnumerable<Army> armies = State.Armies.Concat(State.Players.SelectMany(player => player.Knowledge.Armies));
-        IEnumerable<Site> sites = State.Sites.Concat(State.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site));
-        IEnumerable<Squad> squads = armies.SelectMany(army => army.Squads).Concat(sites.SelectMany(site => site.Defenders())).Concat(State.Travellers.SelectMany(traveller => traveller.Squads));
-        foreach (Squad squad in squads.Where(squad => squad.FigureHealth.Count > Content.Units[squad.Unit].Figures))
+        foreach (Squad squad in AllSquads().Select(all => all.Squad).Where(squad => squad.FigureHealth.Count > Content.Units[squad.Unit].Figures || _joined.Contains(squad)))
         {
             UnitDef unit = Content.Units[squad.Unit];
             int[] health = [.. squad.FigureHealth.OrderDescending()];

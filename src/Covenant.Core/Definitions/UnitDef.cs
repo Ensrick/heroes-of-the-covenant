@@ -1,3 +1,5 @@
+using Covenant.Core.Numerics;
+
 namespace Covenant.Core.Definitions;
 
 public enum UnitRole
@@ -161,6 +163,12 @@ public sealed record UnitDef(
     /// </summary>
     public GiftDef? Gift { get; internal init; }
 
+    /// <summary>
+    /// How much of the experience that others would keep a squad keeps because of its race, in basis points, see <see cref="RaceDef.Learning"/>.
+    /// Everybody without a race keeps all of it.
+    /// </summary>
+    public int Learning { get; internal init; } = FixedMath.Whole;
+
     /// <summary>How a squad of it holds its weapons: as its faction has chosen, or behind shields if it fights for nobody.</summary>
     /// <param name="owner">Null for nobody.</param>
     /// <param name="kit">What the squad carries instead of the usual things, or null.</param>
@@ -170,6 +178,27 @@ public sealed record UnitDef(
     /// <summary>Whether it follows a faction. The troops of a race follow nobody: <see cref="GameContent.RecruitsOf"/> knows who has them.</summary>
     public bool IsFor(FactionDef faction) => Follows?.Any(allegiance => allegiance.Fits(faction)) == true;
 
-    /// <summary>Whether all numbers are the same, so that only names and looks tell the two apart.</summary>
-    public bool FightsLike(UnitDef other) => this with { Id = other.Id, Name = other.Name, Type = other.Type, Form = other.Form, People = other.People, Look = other.Look } == other;
+    /// <summary>
+    /// Whether they are the same in every fight, so that only names, looks and how fast they learn tell the two apart. Two entries of a
+    /// pack can each write the same resistance, and nothing written down is the same as nothing at all.
+    /// </summary>
+    public bool FightsLike(UnitDef other)
+    {
+        UnitDef same = this with
+        {
+            Id = other.Id,
+            Name = other.Name,
+            Type = other.Type,
+            Form = other.Form,
+            People = other.People,
+            Look = other.Look,
+            Learning = other.Learning,
+            Resistance = other.Resistance,
+            Gift = other.Gift,
+        };
+        return same == other && (Gift ?? GiftDef.None) == (other.Gift ?? GiftDef.None)
+            && (Resistance?.Keys ?? []).Union(other.Resistance?.Keys ?? []).All(element => ResistanceTo(element) == other.ResistanceTo(element));
+    }
+
+    private int ResistanceTo(string element) => Resistance?.GetValueOrDefault(element) ?? 0;
 }

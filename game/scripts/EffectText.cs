@@ -87,7 +87,7 @@ internal static class EffectText
         [
             .. faith.Text.Length > 0 ? [$"{faith.Name}: {faith.Text}"] : Array.Empty<string>(),
             .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt {whose} troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
-            .. faction.Races.Distinct().Select(race => RaceText.Resists(content, content.Races[race])).Where(line => line.Length > 0),
+            .. faction.Races.Distinct().Select(race => RaceText.Resists(content, content.Races[race], faction)).Where(line => line.Length > 0),
             .. faction.Races.Distinct().Select(race => RaceText.Strikes(content, content.Races[race], faction)).Where(line => line.Length > 0),
             $"{(isYours ? "You" : "They")} recruit {Listed(races)} troops, {RaceText.LearningOf(content, faction)}.",
             .. faction.Races.Distinct().Select(race => RaceText.Forms(content, content.Races[race], faction)).Where(line => line.Length > 0),

@@ -210,6 +210,7 @@ internal sealed partial class SmokeTest
         await RecruitForms(size);
         await LearnAtTheirOwnPace(size);
         await CarryTheirFaith(size);
+        await MeetWhoHasJoined(size);
         await PlayWithLettersOfAnyLanguage(size);
         GameSession.ContentFolder = own;
         Directory.Delete(folder, recursive: true);
