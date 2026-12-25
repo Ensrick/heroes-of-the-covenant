@@ -13,7 +13,7 @@ namespace Covenant.Cli;
 /// a handicap, writes down what both have, want and do on every turn, and tells it like somebody who watches. It can watch the games
 /// of <see cref="BeginnerReport"/> on the normal level, too.
 /// </summary>
-internal sealed partial class WarsReport(GameContent content, IReadOnlyList<string> packs, int games)
+internal sealed class WarsReport(GameContent content, IReadOnlyList<string> packs, int games)
 {
     private const int LastTurn = 60;
 
@@ -306,7 +306,7 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
         int all = leading is null ? 1 : leading.Squads.Sum(campaign.WorthOf);
         return new Day(state.Turn, player)
         {
-            Rest = string.Join(", ", others.OrderByDescending(army => army.Squads.Count).Select(army => $"{army.Squads.Count} at {(campaign.SiteAt(army.Position)?.Id ?? "-")} {CampaignAi.Explain(view, view.FindArmy(army.Id)!).Next?.Aim.ToString() ?? "stay"}")),
+            Rest = string.Join(", ", others.OrderByDescending(army => army.Squads.Count).Select(army => $"{army.Squads.Count} at {(campaign.SiteAt(army.Position)?.Id ?? $"{army.Position.X},{army.Position.Y}")} {CampaignAi.Explain(view, view.FindArmy(army.Id)!).Next?.Aim.ToString() ?? "stay"}")),
             Towns = Count(PlaceKind.Town),
             Villages = Count(PlaceKind.Village),
             Temples = Count(PlaceKind.Temple),

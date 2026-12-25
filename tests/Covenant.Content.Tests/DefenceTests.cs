@@ -166,6 +166,18 @@ public class DefenceTests
         Assert.Equal("town", CampaignAi.PlayTurn(campaign).OfType<SiteTaken>().First().Site);
     }
 
+    /// <summary>They would need luck to win with nine tenths of the strength of the others, and an army more or less decides a war.</summary>
+    [Theory]
+    [InlineData(10, false)]
+    [InlineData(11, true)]
+    public void Nobody_attacks_an_army_that_is_a_little_stronger(int squads, bool dares)
+    {
+        GridPoint enemy = new(14, 8);
+        Campaign campaign = Start(Full(squads), new GridPoint(8, 8), Full(11), enemy, Temple(8, 8));
+        Assert.InRange(campaign.StrengthOf(campaign.State.Armies[0].Squads) * 100 / campaign.StrengthOf(campaign.State.Armies[1].Squads), 90, 100);
+        Assert.Equal(dares, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == enemy));
+    }
+
     /// <summary>
     /// A small army and the guards of a village are as strong as each other. An army in the open is worth that risk at once, but a village only
     /// after somebody has waited for it for long. On an easy level nobody ever takes the risk.
