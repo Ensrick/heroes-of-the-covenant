@@ -453,7 +453,7 @@ to what level.
 
 **Decided**
 
-- Heroes who [fall in battle](battles.md#the-fallen) are dead for good, until a temple brings them back. The designer:
+- Heroes who [fall in battle](battles.md#the-fallen) are dead, and stay so until a temple brings them back. The designer:
 
   > They should be dead permanently, and able to be brought back at the temple (no need to lug around a corpse, any
   > temple matching their religion should be able to bring them back)

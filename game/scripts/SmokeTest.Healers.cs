@@ -24,7 +24,11 @@ internal sealed partial class SmokeTest
         Check(!ButtonsNamed("Healers").Any(), "nobody speaks of healers before there are any");
 
         // Healers need the tower. Their card says what they are good for.
-        Arrange(session, () => capital.Buildings.AddRange(["base:mages-tower", "base:smithy"]));
+        Arrange(session, () =>
+        {
+            capital.Buildings.AddRange(["base:mages-tower", "base:smithy"]);
+            player.Gold = 300;
+        });
         await LookAt(capital);
         await Choose("Enter town");
         await Choose("Mages' guild");
@@ -33,8 +37,10 @@ internal sealed partial class SmokeTest
             $"the card in the town says what healers do, not \"{string.Join(" | ", lines)}\"");
         await RestMouseOn(ButtonNamed("Healers"));
         await Photograph(pictures + "healers-to-build");
+        await Choose("Healers");
         await Press(Key.Escape);
-        Arrange(session, () => capital.Buildings.Add("base:healers"));
+        Check(main.TownScreen.Town is null && capital.UnderWay.Exists(work => work.Building == "base:healers"), "healers are being built, and the player is back on the map");
+        LetItStand(session, capital);
 
         // An army with half of its health comes home, and hears of the healers on the plate over the town.
         Arrange(session, () =>
@@ -49,7 +55,6 @@ internal sealed partial class SmokeTest
             }
         });
         await LookAt(capital.Position);
-        await ClickOnArmy(army.Position);
         await SendTo(capital.Position);
         await WaitUntil(() => !main.World.IsMarching);
         int price = session.View.HealingOfferAt(capital).Price;
