@@ -179,7 +179,7 @@ A little later the designer added:
 | | Larger circle | 3 | 125 | 6 | a large step: the creature of the faith |
 | | Great circle | 5 | 200 | 10 | the other of the two largest, for the strongest creature |
 | | Tamers | 3 | 75 | 2 | a small house beside the circle, for one level |
-| | Healers | 2 | 75 | 4 | as long as the tower. Whoever loses a hero and has neither can have them back after eight turns |
+| | Healers | 2 | 75 | 4 | as long as the tower |
 | | Master tamers | 4 | 150 | 8 | the last of its branch |
 | Treasury | Counting house | 1 | 75 | 3 | the first of the district. It pays back what it cost, so nobody should wait long |
 | | Vaults | 2 | 150 | 6 | a large step: half as much again from every worker |
@@ -193,7 +193,7 @@ A little later the designer added:
 | Smithing | Smithy | 1 | 75 | 3 | the first of the district, and the first smiths |
 | | Weaponsmiths | 2 | 100 | 6 | a large step: twice as much from every worker, and better smiths |
 | | Armourers | 4 | 150 | 8 | the last of the district, with the best smiths |
-| Temple | Town temple | 1 | 75 | 5 | the first of the district, and the example that the designer gave. The largest of all first buildings |
+| Temple | Town temple | 1 | 75 | 5 | the first of the district, and the example that the designer gave. The largest of all first buildings, and it [brings back the dead](#temples-bring-back-the-dead) |
 | | Shrines | 2 | 100 | 6 | a large step, like the bakers |
 | | Magic workshops | 4 | 150 | 8 | the last of the district |
 | Garrison | Guardhouse | 1 | 50 | 3 | the first of the district, and the cheapest building |
