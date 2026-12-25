@@ -32,7 +32,7 @@ internal static class SwingSense
             int others = 0;
             foreach (BattleSquad close in battle.Squads)
             {
-                if (close.Side == enemy.Side && close.IsActive && Battle.IsMuchHeavier(squad, close))
+                if (close.Side == enemy.Side && close.IsActive && Battle.CanSee(squad.Side, close) && Battle.IsMuchHeavier(squad, close))
                 {
                     others += close.FigureList.Count(figure => figure.IsAlive && figure.Position.SquaredDistanceTo(enemy.Centre) <= (long)Together * Together);
                 }

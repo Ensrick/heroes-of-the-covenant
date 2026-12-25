@@ -28,9 +28,9 @@ internal sealed class FightReport(GameContent content, MapFile map)
 
     private static readonly Way[] Ways =
     [
-        new("captains", HasSpells: true, side => new BattleAi(side).Act),
-        new("careless", HasSpells: false, side => battle => Careless.Act(battle, side)),
-        new("careful", HasSpells: true, side => Spare(new BattleAi(side), side)),
+        new("captains", HasMagic: true, side => new BattleAi(side).Act),
+        new("careless", HasMagic: false, side => battle => Careless.Act(battle, side)),
+        new("careful", HasMagic: true, side => Spare(new BattleAi(side), side)),
     ];
 
     /// <summary>Guards for the second part, from an easy place to one where the army may lose.</summary>
@@ -56,8 +56,9 @@ internal sealed class FightReport(GameContent content, MapFile map)
         ("light infantry and mounted archers", [.. Times(4, "light-infantry"), .. Times(6, "mounted-archer")]),
     ];
 
+    /// <param name="HasMagic">Whether champions cast and use their abilities.</param>
     /// <param name="Begin">Starts to lead one side of a battle, and gives back what is done before each of its ticks.</param>
-    private sealed record Way(string Name, bool HasSpells, Func<int, Action<Battle>> Begin);
+    private sealed record Way(string Name, bool HasMagic, Func<int, Action<Battle>> Begin);
 
     /// <param name="Lost">Of the strength of the army, in percent.</param>
     /// <param name="Fallen">Figures.</param>
@@ -195,7 +196,8 @@ internal sealed class FightReport(GameContent content, MapFile map)
             Encounter encounter = Against(people, guards);
             SquadSetup[] ours = [.. encounter.Attackers.Select(squad => squad with
             {
-                Spells = way.HasSpells ? squad.Spells : null,
+                Spells = way.HasMagic ? squad.Spells : null,
+                Abilities = way.HasMagic ? squad.Abilities : null,
                 FigureHealth = [.. squad.FigureHealth.Select(full => full * health / 100)],
             })];
             return Enumerable.Range(0, each).Select(number => Play(

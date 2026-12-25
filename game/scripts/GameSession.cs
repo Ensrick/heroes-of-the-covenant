@@ -139,6 +139,7 @@ public sealed class GameSession
         (MapFile map, Campaign campaign) = SaveFile.Load(file, content);
         GameSession session = new(content, map, campaign) { _savesItself = file == AutoSave, LastSaved = (campaign.State.Turn, false) };
         session._told = session.Journal.Count;
+        session.StoppedCasting = campaign.StoppedCasting;
         return session;
     }
 
@@ -151,6 +152,9 @@ public sealed class GameSession
         (string File, SaveSummary? About)[] saves = [.. ((string[])[AutoSave, QuickSave]).Where(File.Exists).Select(file => (file, SaveFile.Describe(file)))];
         return saves.Length == 0 ? null : saves.OrderByDescending(save => save.About is not null).ThenByDescending(save => File.GetLastWriteTimeUtc(save.File)).First();
     }
+
+    /// <summary>Whose champions cast spells when this game was saved and do not any more. Empty once the player has been told.</summary>
+    public IReadOnlyList<UnitDef> StoppedCasting { get; set; } = [];
 
     /// <summary>The player gave an order. It may have been refused.</summary>
     public event Action<CampaignCommand, CommandResult>? Executed;

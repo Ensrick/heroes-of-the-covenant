@@ -352,7 +352,7 @@ internal sealed partial class SmokeTest
             lines.SequenceEqual(
                 [
                     "Stilter troops march 20% farther on the map. An army goes only as far as its slowest squad.",
-                    "Mud troops have up to 12 armour by nature, on top of what they wear.",
+                    "Mud light infantry have 12 armour by nature, on top of what they wear.",
                 ]),
             $"one reads what they have by nature, not \"{string.Join(" / ", lines)}\"");
         Check(

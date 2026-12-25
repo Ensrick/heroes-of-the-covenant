@@ -26,12 +26,13 @@ public sealed partial class Campaign
     private static string RefusalFor(Lack lack) => lack.Kind switch
     {
         LackKind.Stands or LackKind.UnderWay => "refusal.stands-already",
+        LackKind.Damaged => Damaged,
         LackKind.NoRoom => "refusal.no-room-to-build",
         LackKind.Building => "refusal.needs-building",
         _ => "refusal.nothing-to-build",
     };
 
-    /// <summary>Nobody aims at what can never stand there. Other buildings and gold can come, so they do not matter.</summary>
+    /// <summary>Nobody aims at what can never stand there. Other buildings and gold can come, and no damage lasts, so they do not matter.</summary>
     private string? Aim(SetGoal order)
     {
         if (State.ActivePlayer == Player.Nobody)
@@ -51,7 +52,7 @@ public sealed partial class Campaign
                 return "refusal.nothing-to-build";
             }
 
-            if (WhyNot(site, building).FirstOrDefault(lack => lack.Kind != LackKind.Building) is { } lack)
+            if (WhyNot(site, building).FirstOrDefault(lack => lack.Kind is not (LackKind.Building or LackKind.Damaged)) is { } lack)
             {
                 return RefusalFor(lack);
             }
@@ -75,6 +76,11 @@ public sealed partial class Campaign
         if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer || site.Owner == Player.Nobody)
         {
             return "refusal.not-your-place";
+        }
+
+        if (site.IsResting)
+        {
+            return Damaged;
         }
 
         if (GrowthOf(site) is not { } growth || GrowingAt(site) is not null)

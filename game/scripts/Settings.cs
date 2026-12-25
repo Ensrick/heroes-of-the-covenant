@@ -64,6 +64,16 @@ public static class Settings
         set => Set("game", "ask_before_end_turn", value);
     }
 
+    /// <summary>
+    /// Whether champions choose spells and abilities by themselves at the beginning of a battle that the player leads. Abilities are
+    /// there once in every battle, so whoever wants to choose does not have to say so each time before they are gone.
+    /// </summary>
+    public static bool ChampionsActAlone
+    {
+        get => File.GetValue("game", "champions_act_alone", true).AsBool();
+        set => Set("game", "champions_act_alone", value);
+    }
+
     /// <summary>Whether maps may explain the game to the player.</summary>
     public static bool Explains
     {

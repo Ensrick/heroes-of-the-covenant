@@ -116,6 +116,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 ConsecrateKit order => Consecrate(order),
                 HealArmy order => Heal(order),
                 BringBackHero order => BringBack(order),
+                DoDeed order => Do(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -398,6 +399,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         EndGoal(site);
         site.Owner = owner;
         site.Recruited = 0;
+        ForgetDeeds(site);
         site.Settled = 0;
         site.KeepsEveryone = false;
         site.Work.Clear();
@@ -410,6 +412,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer)
         {
             return "refusal.not-your-place";
+        }
+
+        if (site.IsResting)
+        {
+            return Damaged;
         }
 
         if (AttitudeAt(site, site.Owner) == Attitude.Hostile)
@@ -899,11 +906,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (Site site in State.Sites.Where(site => site.Owner == active))
         {
             site.Recruited = 0;
+            site.IsResting = site.Rests > 0;
         }
 
         Player player = State.Players[active];
         Hunger hunger = HungerOf(active);
         int gold = player.Gold + NetIncomeOf(active);
+        Repair(active);
         player.Gold = Math.Max(0, gold);
         player.TradeDeal = Math.Max(0, player.TradeDeal - 1);
         if (hunger.Missing > 0)
@@ -921,6 +930,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             int shelter = SiteAt(army.Position) is { } site && site.Owner == active ? PlaceOf(site).Healing : 0;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.Healing);
             army.Squads.ForEach(squad => Heal(squad, Content.Rules.HealingPerTurn + shelter + gained));
+
+            // Their mana comes back after this, so what they have now is what they did not need.
+            Tend(army, army.Squads.Sum(TendingOf));
         }
 
         return true;
@@ -972,17 +984,25 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     }
 
     /// <summary>
-    /// Makes squads as large as their types are now. A pack can have made some smaller since a game was saved. The healthiest
-    /// figures stay, and what the others had heals them, so nobody is hurt by it. Those whose race has joined another one can be larger
-    /// or smaller now. They keep the health of the whole squad, as far as the new one has room for it.
+    /// Makes squads what their types are now, because a pack can have changed some since a game was saved. Nobody keeps more health than a
+    /// rested one has today. Where a type has fewer figures now, the healthiest stay, and what the others had heals them, so nobody is hurt
+    /// by it. Those whose race has joined another one can be larger or smaller now. They keep the health of the whole squad, as far as the
+    /// new one has room for it.
     /// </summary>
     public void FitSquads()
     {
-        foreach (Squad squad in AllSquads().Select(all => all.Squad).Where(squad => squad.FigureHealth.Count > Content.Units[squad.Unit].Figures || _joined.Contains(squad)))
+        foreach (Squad squad in AllSquads().Select(all => all.Squad))
         {
             UnitDef unit = Content.Units[squad.Unit];
-            int[] health = [.. squad.FigureHealth.OrderDescending()];
-            List<int> fitting = HealthWith(health.Take(unit.Figures), unit, Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level), health.Skip(unit.Figures).Sum());
+            int full = Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level);
+            bool hasJoined = _joined.Contains(squad);
+            if (!hasJoined && squad.FigureHealth.Count <= unit.Figures && squad.FigureHealth.TrueForAll(health => health <= full))
+            {
+                continue;
+            }
+
+            int[] health = [.. squad.FigureHealth.Select(figure => hasJoined ? figure : Math.Min(figure, full)).OrderDescending()];
+            List<int> fitting = HealthWith(health.Take(unit.Figures), unit, full, health.Skip(unit.Figures).Sum());
             squad.FigureHealth.Clear();
             squad.FigureHealth.AddRange(fitting);
         }

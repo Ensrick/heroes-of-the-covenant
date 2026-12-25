@@ -33,7 +33,7 @@ public partial class BattleView : Node2D
     /// <summary>How long the field stays after the last blow, and how long rings, bars and lines take to fade there.</summary>
     private const float EndSeconds = 2.5f;
 
-    /// <summary>How long a line over the field says that captains have given up the battle.</summary>
+    /// <summary>How long a line over the field says that captains have given up the battle, or that somebody has hidden.</summary>
     private const float GivenUpSeconds = 4;
 
     /// <summary>Somebody who only waits reads so long before the end that the battle will end undecided.</summary>
@@ -85,6 +85,10 @@ public partial class BattleView : Node2D
     /// <summary>What to say about the side whose captains have given up the battle, once they have, and since when.</summary>
     private string? _givenUp;
     private float _sinceGivenUp;
+
+    /// <summary>That an enemy has hidden, whom nobody sees since then, and since when.</summary>
+    private string? _hasHidden;
+    private float _sinceHidden;
     private BattlePoint[] _previous = [];
     private BattleActor[] _actors = [];
     private Vector2[] _places = [];
@@ -123,6 +127,10 @@ public partial class BattleView : Node2D
     /// <summary>Seconds of the player since the last blow. Zero until then.</summary>
     private float _sinceEnd;
     private bool _hasFinished;
+    private bool _isAutomatic;
+
+    /// <summary>Whether the champions only wait for the player because of what the player chose in an earlier battle.</summary>
+    private bool _waitsSinceBefore;
 
     /// <summary>The health of everybody before the last tick, to tell whom a spell has healed.</summary>
     private int[] _healthBefore = [];
@@ -149,20 +157,35 @@ public partial class BattleView : Node2D
 
     public bool IsPaused { get; private set; } = true;
 
-    /// <summary>Lets the computer command the player's side as well.</summary>
-    public bool IsAutomatic { get; set; }
+    /// <summary>
+    /// Lets the computer command the player's side as well. The captains use everything that champions can do, because that is what
+    /// they counted on before the battle. Only whoever was told in this battle to wait goes on waiting.
+    /// </summary>
+    public bool IsAutomatic
+    {
+        get => _isAutomatic;
+        set
+        {
+            _isAutomatic = value;
+            if (_waitsSinceBefore)
+            {
+                LetChampionsChoose(value);
+            }
+        }
+    }
 
     public IReadOnlyCollection<int> SelectedSquads => _selected;
 
     /// <summary>The selected squads that still have shots. Only they can be told to shoot or to fight hand to hand.</summary>
     public IEnumerable<BattleSquad> SelectedShooters => _selected.Select(index => Battle.Squads[index]).Where(squad => squad.IsActive && squad.HasShotsLeft);
 
-    /// <summary>The selected squads that know a spell. They can be told whether to choose spells by themselves.</summary>
-    public IEnumerable<BattleSquad> SelectedCasters => _selected.Select(index => Battle.Squads[index]).Where(squad => squad.IsActive && squad.Spells.Count > 0);
+    /// <summary>The selected squads that know a spell or have an ability to use. They can be told whether to choose by themselves.</summary>
+    public IEnumerable<BattleSquad> SelectedChampions => _selected.Select(index => Battle.Squads[index]).Where(squad => squad.IsActive && IsChampion(squad));
 
-    /// <summary>Who casts the player's spells: the first selected squad that can. Null when none of the selected squads can.</summary>
-    public BattleSquad? Caster =>
-        Battle.Squads.FirstOrDefault(squad => squad.Side == Side && squad.IsActive && squad.Spells.Count > 0 && _selected.Contains(squad.Index));
+    /// <summary>Whose abilities and spells the player can choose: the first selected squad that has any. Null when none of them has.</summary>
+    public BattleSquad? Champion => Battle.Squads.FirstOrDefault(squad => squad.Side == Side && squad.IsActive && IsChampion(squad) && _selected.Contains(squad.Index));
+
+    private static bool IsChampion(BattleSquad squad) => squad.Spells.Count + squad.Abilities.Count > 0;
 
     /// <summary>Number of the spell whose target the player is choosing.</summary>
     public int? AimedSpell { get; private set; }
@@ -212,6 +235,7 @@ public partial class BattleView : Node2D
         : _hasStoppedByItself ? "The first blow has fallen. Paused."
         : IsPaused ? "Paused. Give orders, then press Space."
         : _givenUp is not null && _sinceGivenUp < GivenUpSeconds ? _givenUp
+        : _hasHidden is not null && _sinceHidden < GivenUpSeconds ? _hasHidden
         : Battle.QuietTicks < Battle.StalemateTicks - WarningTicks ? null
         : Side == Battle.Attacker ? "Nobody fights. Attack, or you withdraw soon."
         : "Nobody fights. The enemy withdraws soon.";
@@ -229,7 +253,7 @@ public partial class BattleView : Node2D
     internal BattleEffects Effects => _effects;
 
     /// <summary>Whether the caster has to walk before the spell reaches the squad under the mouse.</summary>
-    internal bool IsTooFar => AimedSpell is { } spell && Pointed is { } target && Caster is { } caster && !Battle.IsInReach(caster, caster.Spells[spell], target);
+    internal bool IsTooFar => AimedSpell is { } spell && Pointed is { } target && Champion is { } caster && !Battle.IsInReach(caster, caster.Spells[spell], target);
 
     /// <summary>What a right-click would tell the selected squads now. Null where it would not tell them anything.</summary>
     internal OrderKind? Offer { get; private set; }
@@ -281,6 +305,12 @@ public partial class BattleView : Node2D
             _places, [.. _rocks.Select(rock => new Vector2(rock.X + 0.5f, rock.Y + 0.5f))], _turn.Size);
         _land = new BattleGround(_turn.Size, LandAround, Place, Houses, _turn.EndOf(Battle.Defender));
         _effects.Dust = _land.Color.Lightened(0.5f);
+        _waitsSinceBefore = !Settings.ChampionsActAlone;
+        if (_waitsSinceBefore)
+        {
+            LetChampionsChoose(false);
+        }
+
         SelectAll();
         ShowEveryone();
     }
@@ -370,6 +400,15 @@ public partial class BattleView : Node2D
     /// <summary>The squad whose card is under the mouse. It counts as if the mouse were on the squad itself.</summary>
     public BattleSquad? OnCard { get; set; }
 
+    /// <summary>The ability of the <see cref="Champion"/> whose button is under the mouse. The field shows whom it would help.</summary>
+    public int? OnAbility { get; set; }
+
+    /// <summary>
+    /// Whether the player sees a squad. Nobody sees an enemy who hides: not where they are, not their banner, not how they are.
+    /// Everything that shows a squad or lets the player find it asks this.
+    /// </summary>
+    public bool IsInSight(BattleSquad squad) => Battle.IsOver || Battle.CanSee(Side, squad);
+
     /// <summary>The colour in which a squad lights up now, because somebody goes for it or is about to. Null if nobody does.</summary>
     public Color? LightOn(BattleSquad squad) => _lit.TryGetValue(squad, out Color light) ? light : null;
 
@@ -388,7 +427,7 @@ public partial class BattleView : Node2D
     /// <summary>Moves the view to a squad.</summary>
     public void LookAt(BattleSquad squad)
     {
-        if (squad.IsActive)
+        if (squad.IsActive && IsInSight(squad))
         {
             _shown = null;
             Vector2 at = _turn.TileOf(squad.Centre);
@@ -414,7 +453,7 @@ public partial class BattleView : Node2D
             return;
         }
 
-        if (Battle.Give(new BattleCommand(Side, Caster!.Index, SquadOrder.Cast(spell, target.Index))))
+        if (Battle.Give(new BattleCommand(Side, Champion!.Index, SquadOrder.Cast(spell, target.Index))))
         {
             _orders.Answer(default, target, OrderKind.Cast);
             Sound(SoundCue.March, target);
@@ -423,14 +462,32 @@ public partial class BattleView : Node2D
         Aim(null);
     }
 
-    private bool IsFor(int spell, BattleSquad target) => target.IsActive && (Caster!.Spells[spell].Target == SpellTarget.Friend) == (target.Side == Side);
+    private bool IsFor(int spell, BattleSquad target) => target.IsActive && IsInSight(target) && (Champion!.Spells[spell].Target == SpellTarget.Friend) == (target.Side == Side);
+
+    /// <summary>The player has chosen something that only the <see cref="Champion"/> can do, with its button or with a digit.</summary>
+    /// <param name="number">First come the abilities, which the champion uses at once, and then the spells, which need a target.</param>
+    /// <returns>The spell whose target the player has to choose now. Null for everything else.</returns>
+    public SpellDef? Choose(int number)
+    {
+        if (Champion is not { } champion || number >= champion.Abilities.Count)
+        {
+            return Aim(number - (Champion?.Abilities.Count ?? 0));
+        }
+
+        if (!Battle.IsOver)
+        {
+            Battle.Give(new AbilityCall(Side, champion.Index, number));
+        }
+
+        return null;
+    }
 
     /// <summary>The next click on a squad casts this spell on it. Null stops that.</summary>
     /// <returns>The spell, if the caster can cast it now.</returns>
     public SpellDef? Aim(int? spell)
     {
-        AimedSpell = !Battle.IsOver && spell is { } number && Caster is { } caster && number < caster.Spells.Count && caster.Mana >= caster.Spells[number].Mana ? number : null;
-        return AimedSpell is { } aimed ? Caster!.Spells[aimed] : null;
+        AimedSpell = !Battle.IsOver && spell is { } number && Champion is { } caster && number < caster.Spells.Count && caster.Mana >= caster.Spells[number].Mana ? number : null;
+        return AimedSpell is { } aimed ? Champion!.Spells[aimed] : null;
     }
 
     public void Order(SquadOrder order)
@@ -471,14 +528,31 @@ public partial class BattleView : Node2D
 
     private BattleSquad[] Selected => [.. _selected.Order().Select(index => Battle.Squads[index]).Where(squad => squad.IsActive)];
 
-    /// <summary>Lets the selected champions choose spells by themselves, or stops that if all of them do already.</summary>
+    /// <summary>
+    /// Lets the selected champions choose spells and abilities by themselves, or stops that if all of them do already. The next battle
+    /// begins that way too.
+    /// </summary>
     public void SwitchCasting()
     {
-        List<BattleSquad> casters = [.. SelectedCasters];
-        bool castsAlone = !casters.TrueForAll(squad => squad.CastsAlone);
-        foreach (BattleSquad squad in casters)
+        List<BattleSquad> champions = [.. SelectedChampions];
+        bool actAlone = !champions.TrueForAll(squad => squad.CastsAlone);
+        foreach (BattleSquad squad in champions)
         {
-            Battle.Give(new SpellChoice(Side, squad.Index, castsAlone));
+            Battle.Give(new SpellChoice(Side, squad.Index, actAlone));
+        }
+
+        if (champions.Count > 0)
+        {
+            Settings.ChampionsActAlone = actAlone;
+            _waitsSinceBefore = false;
+        }
+    }
+
+    private void LetChampionsChoose(bool actAlone)
+    {
+        foreach (BattleSquad champion in Battle.Squads.Where(squad => squad.Side == Side && IsChampion(squad)))
+        {
+            Battle.Give(new SpellChoice(Side, champion.Index, actAlone));
         }
     }
 
@@ -486,7 +560,7 @@ public partial class BattleView : Node2D
     public void SwitchHandToHand()
     {
         List<BattleSquad> shooters = [.. SelectedShooters];
-        bool handToHand = !shooters.TrueForAll(squad => squad.FightsHandToHand);
+        bool handToHand = !shooters.TrueForAll(squad => squad.ChoosesBlows);
         foreach (BattleSquad squad in shooters)
         {
             Battle.Give(new WeaponChoice(Side, squad.Index, handToHand));
@@ -509,6 +583,7 @@ public partial class BattleView : Node2D
         {
             passed = delta * Settings.BattleSpeed;
             _sinceGivenUp += (float)delta;
+            _sinceHidden += (float)delta;
             _pendingTicks = Math.Min(_pendingTicks + (passed * Battle.TicksPerSecond), MostTicksPerFrame);
             while (_pendingTicks >= 1 && !Battle.IsOver && !IsPaused)
             {
@@ -644,7 +719,7 @@ public partial class BattleView : Node2D
     private Rect2? BoxOfAll()
     {
         Rect2? all = null;
-        foreach (BattleActor actor in _actors.Where(IsInTheBattle))
+        foreach (BattleActor actor in _actors.Where(actor => IsInTheBattle(actor) && IsInSight(actor.Squad)))
         {
             all = all?.Merge(BoxOf(actor)) ?? BoxOf(actor);
         }
@@ -764,7 +839,7 @@ public partial class BattleView : Node2D
 
         _brush.DrawOn(_field);
 
-        bool IsSeen(BattleActor actor) => seen.HasPoint(Ground.ToView(actor.At.X, actor.At.Y));
+        bool IsSeen(BattleActor actor) => IsInSight(actor.Squad) && seen.HasPoint(Ground.ToView(actor.At.X, actor.At.Y));
 
         void InOrder(Predicate<int> isWanted)
         {
@@ -931,7 +1006,8 @@ public partial class BattleView : Node2D
             return;
         }
 
-        foreach (BattleSquad squad in Battle.Squads.Where(squad => squad.IsActive))
+        BattleSquad[] shown = [.. Battle.Squads.Where(squad => squad.IsActive && IsInSight(squad))];
+        foreach (BattleSquad squad in shown)
         {
             DrawHealth(squad);
         }
@@ -951,7 +1027,7 @@ public partial class BattleView : Node2D
             DrawName(pointed);
         }
 
-        foreach (BattleSquad squad in Battle.Squads.Where(squad => squad.IsActive))
+        foreach (BattleSquad squad in shown)
         {
             List<(string Text, Color Color)> notes = NotesOf(squad);
             foreach ((int line, (string text, Color color)) in notes.Index())
@@ -996,7 +1072,7 @@ public partial class BattleView : Node2D
     {
         _lit.Clear();
         Pointed = Battle.IsOver || _dragStart is not null ? null
-            : OnCard is { IsActive: true } card && (AimedSpell is not { } wanted || IsFor(wanted, card)) ? card
+            : OnCard is { IsActive: true } card && IsInSight(card) && (AimedSpell is not { } wanted || IsFor(wanted, card)) ? card
             : GetViewport().GuiGetHoveredControl() is not null ? null
             : AimedSpell is { } spell ? TargetAt(_mouse, spell)
             : SquadAt(_mouse, isOurs: null) is { } index ? Battle.Squads[index]
@@ -1023,10 +1099,18 @@ public partial class BattleView : Node2D
         if (AimedSpell is { } aimed && Pointed is { } goal)
         {
             // Exactly those whom it would reach if it worked now.
-            SpellDef cast = Caster!.Spells[aimed];
-            foreach (BattleSquad affected in Battle.AffectedBy(cast, goal))
+            SpellDef cast = Champion!.Spells[aimed];
+            foreach (BattleSquad affected in Battle.AffectedBy(cast, goal).Where(IsInSight))
             {
                 _lit[affected] = BattleEffects.ColorOf(cast);
+            }
+        }
+
+        if (HoveredAbility is { } help)
+        {
+            foreach (BattleSquad helped in Battle.ReachedBy(Champion!, help))
+            {
+                _lit[helped] = Colors.Gold;
             }
         }
 
@@ -1068,7 +1152,12 @@ public partial class BattleView : Node2D
             }
         }
 
-        if (AimedSpell is { } spell && Caster is { } caster)
+        if (HoveredAbility is { } ability)
+        {
+            _orders.Reach(_turn.TileOf(Champion!.Centre), (float)ability.Radius / BattlePoint.Tile, Colors.Gold);
+        }
+
+        if (AimedSpell is { } spell && Champion is { } caster)
         {
             Color color = BattleEffects.ColorOf(caster.Spells[spell]);
             Vector2 from = _turn.TileOf(caster.Centre);
@@ -1080,7 +1169,11 @@ public partial class BattleView : Node2D
         }
     }
 
-    /// <summary>What a spell has done, above the squad that it was cast on. It rises a little.</summary>
+    /// <summary>The ability under the mouse, if it helps those around the champion and can still be used.</summary>
+    private AbilityDef? HoveredAbility => OnAbility is { } number && Champion is { } champion && number < champion.Abilities.Count && !Battle.IsOver && !champion.IsUsed(number)
+        && AbilityText.ReachesOthers(champion.Abilities[number]) ? champion.Abilities[number] : null;
+
+    /// <summary>What a spell or an ability has done, above the squad that it was for. It rises a little.</summary>
     /// <returns>All of the screen that it covers until it is gone.</returns>
     private Rect2 DrawTelling(BattleEffects.Telling telling)
     {
@@ -1173,7 +1266,7 @@ public partial class BattleView : Node2D
     private Vector2 PlaceOf(BattleEffects.Telling telling)
     {
         float half = WidthOf(telling.Text, TellingSize) / 2;
-        Vector2 middle = telling.Squad.IsActive
+        Vector2 middle = telling.Squad.IsActive && IsInSight(telling.Squad)
             ? PlaceAbove(telling.Squad, Shields(telling.Squad) + NotesOf(telling.Squad).Count + (telling.Squad == Pointed ? 1 : 0), half)
             : KeepInside(ToScreen(telling.At, FigureModel.Height) - new Vector2(0, 14), half);
         return middle - new Vector2(half, 4);
@@ -1252,7 +1345,7 @@ public partial class BattleView : Node2D
 
     /// <summary>Who that is, for whoever the mouse rests on.</summary>
     private void DrawName(BattleSquad squad) =>
-        DrawAbove(squad, NotesOf(squad).Count, WordsAbout(squad, AimedSpell is { } aimed ? Caster!.Spells[aimed] : null), 15, Colors.White);
+        DrawAbove(squad, NotesOf(squad).Count, WordsAbout(squad, AimedSpell is { } aimed ? Champion!.Spells[aimed] : null), 15, Colors.White);
 
     /// <summary>Who a squad is, and how it is.</summary>
     /// <param name="spell">The one that would be cast on it, if there is one.</param>
@@ -1267,16 +1360,24 @@ public partial class BattleView : Node2D
             ? $"{text}, suffers {Math.Abs(resistance) / 100}% {(resistance > 0 ? "less" : "more")} from {Session.Content.Elements[spell.Element].Name}" : text;
     }
 
-    /// <summary>What everybody can see about a squad: the spells that change it, and the order to fight hand to hand while it could shoot.</summary>
+    /// <summary>
+    /// What everybody can see about a squad: the spells and abilities that change it, and the order to fight hand to hand while it could
+    /// shoot. That one of the player hides is only a word above them, which stands in until somebody designs how it looks.
+    /// </summary>
     private static List<(string Text, Color Color)> NotesOf(BattleSquad squad)
     {
         List<(string Text, Color Color)> notes = [];
-        if (squad.Changes.Count > 0)
+        if (squad.Changes.Count + squad.Voices.Count > 0)
         {
-            notes.Add((string.Join(", ", squad.Changes.Select(change => change.Spell.Name)), Colors.Gold));
+            notes.Add((string.Join(", ", [.. squad.Changes.Select(change => change.Spell.Name), .. squad.Voices.Select(voice => voice.Ability.Name)]), Colors.Gold));
         }
 
-        if (squad.FightsHandToHand && squad.HasShotsLeft)
+        if (squad.IsHidden)
+        {
+            notes.Add(($"Hidden, {(squad.HiddenMs + 999) / 1000} s", Colors.White));
+        }
+
+        if (squad.ChoosesBlows && squad.HasShotsLeft)
         {
             notes.Add(("Hand to hand", Colors.White));
         }
@@ -1364,7 +1465,7 @@ public partial class BattleView : Node2D
     private void PlaceBanners(float seconds)
     {
         List<(int Figure, Vector2 Head)>[] heads = [.. Battle.Squads.Select(_ => new List<(int, Vector2)>())];
-        foreach (BattleActor actor in _actors.Where(IsInTheBattle))
+        foreach (BattleActor actor in _actors.Where(actor => IsInTheBattle(actor) && IsInSight(actor.Squad)))
         {
             heads[actor.Squad.Index].Add((actor.Figure.Id, ToScreen(actor.At, FigureModel.HeightOf(actor.Look))));
         }
@@ -1455,7 +1556,7 @@ public partial class BattleView : Node2D
     }
 
     private BattleSquad? TargetAt(Vector2 screen, int spell) =>
-        SquadAt(screen, isOurs: Caster!.Spells[spell].Target == SpellTarget.Friend) is { } index ? Battle.Squads[index] : null;
+        SquadAt(screen, isOurs: Champion!.Spells[spell].Target == SpellTarget.Friend) is { } index ? Battle.Squads[index] : null;
 
     private void CastAt(Vector2 screen)
     {
@@ -1509,6 +1610,22 @@ public partial class BattleView : Node2D
                     }
 
                     ShowSpell(cast, events, centres);
+                    break;
+                case AbilityUsed used:
+                    if (IsInSight(Battle.Squads[used.Squad]))
+                    {
+                        BattleSquad by = Battle.Squads[used.Squad];
+                        _effects.Tell(by, _turn.TileOf(by.Centre), AbilityText.Done(used.Ability, used.Reached), Colors.Gold);
+                        Sound(SoundCue.March, by);
+                    }
+
+                    break;
+                case SquadHidden hidden:
+                    if (Battle.Squads[hidden.Squad] is var gone && !IsInSight(gone))
+                    {
+                        (_hasHidden, _sinceHidden) = ($"{EffectText.One(gone.Unit)} of the enemy has hidden.", 0);
+                    }
+
                     break;
                 case FigureHit hit:
                     _actors[hit.Figure].Suffer();
@@ -1687,7 +1804,7 @@ public partial class BattleView : Node2D
 
         return (closest > 0 ? _banners.At(screen, index => IsWanted(Battle.Squads[index]), near: 3) : null) ?? found?.Squad.Index;
 
-        bool IsWanted(BattleSquad squad) => squad.IsActive && (isOurs is null || (squad.Side == Side) == isOurs);
+        bool IsWanted(BattleSquad squad) => squad.IsActive && IsInSight(squad) && (isOurs is null || (squad.Side == Side) == isOurs);
     }
 
     /// <summary>Whoever has more of it is drawn in front.</summary>

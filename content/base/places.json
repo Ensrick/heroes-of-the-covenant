@@ -150,16 +150,17 @@
     "guards": [
       { "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 },
       { "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 },
-      { "unit": "base:bandit", "level": 1 }
+      { "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }
     ],
     "otherGuards": [
       [
         { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 },
-        { "unit": "base:outlaw-archer", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 }
+        { "unit": "base:outlaw-archer", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 },
+        { "unit": "base:goblin", "level": 1 }
       ],
       [
         { "unit": "base:wolf-rider", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:wolf-rider", "level": 1 },
-        { "unit": "base:goblin", "level": 1 }, { "unit": "base:wolf-rider", "level": 1 }
+        { "unit": "base:goblin", "level": 1 }, { "unit": "base:wolf-rider", "level": 1 }, { "unit": "base:goblin", "level": 1 }
       ]
     ],
     "home": [
@@ -199,16 +200,17 @@
     "guards": [
       { "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 },
       { "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }, { "unit": "base:outlaw-archer", "level": 1 },
-      { "unit": "base:bandit", "level": 1 }
+      { "unit": "base:bandit", "level": 1 }, { "unit": "base:bandit", "level": 1 }
     ],
     "otherGuards": [
       [
         { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 },
-        { "unit": "base:outlaw-archer", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 }
+        { "unit": "base:outlaw-archer", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:goblin", "level": 1 },
+        { "unit": "base:goblin", "level": 1 }
       ],
       [
         { "unit": "base:wolf-rider", "level": 1 }, { "unit": "base:goblin", "level": 1 }, { "unit": "base:wolf-rider", "level": 1 },
-        { "unit": "base:goblin", "level": 1 }, { "unit": "base:wolf-rider", "level": 1 }
+        { "unit": "base:goblin", "level": 1 }, { "unit": "base:wolf-rider", "level": 1 }, { "unit": "base:goblin", "level": 1 }
       ]
     ],
     "home": [
@@ -247,17 +249,18 @@
     "lootMaximum": 0,
     "guards": [
       { "unit": "base:skeleton", "level": 1 }, { "unit": "base:skeleton", "level": 1 }, { "unit": "base:restless-dead", "level": 1 },
-      { "unit": "base:skeleton", "level": 1 }, { "unit": "base:skeleton", "level": 1 }
+      { "unit": "base:skeleton", "level": 1 }, { "unit": "base:skeleton", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }
     ],
     "otherGuards": [
       [
         { "unit": "base:ghost", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 },
-        { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:ghost", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }
+        { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:ghost", "level": 1 }, { "unit": "base:restless-dead", "level": 1 },
+        { "unit": "base:restless-dead", "level": 1 }
       ],
       [
         { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 },
         { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 },
-        { "unit": "base:restless-dead", "level": 1 }
+        { "unit": "base:restless-dead", "level": 1 }, { "unit": "base:restless-dead", "level": 1 }
       ]
     ],
     "home": [

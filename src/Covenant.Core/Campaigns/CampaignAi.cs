@@ -96,6 +96,15 @@ public static class CampaignAi
             // The leading army goes first, so that the others know where to follow.
             leading = LeadingArmyOf(campaign, player)?.Id;
             threats = new Threats(campaign, player);
+            if (DeedLots.Choose(campaign, player, threats, haveMarched: false) is { } deed)
+            {
+                return deed;
+            }
+
+            if (DeedLots.GoThere(campaign, player, threats, army => WillFight(campaign, army, threats)) is { } way)
+            {
+                return way;
+            }
         }
 
         // Every step costs movement, so a turn always comes to its end.
@@ -103,7 +112,9 @@ public static class CampaignAi
             .Where(army => army.Owner == player && CampaignView.MovementLeft(army.Squads) > 0)
             .OrderByDescending(army => army.Id == leading)
             .Select(army => ChooseStep(campaign, army, threats))
-            .FirstOrDefault(step => step is not null) ?? (player == Player.Nobody ? null : ChooseGuard(campaign, player)) ?? (CampaignCommand)new EndTurn();
+            .FirstOrDefault(step => step is not null)
+            ?? (threats is null ? null : DeedLots.Choose(campaign, player, threats, haveMarched: true) ?? (CampaignCommand?)ChooseGuard(campaign, player))
+            ?? new EndTurn();
     }
 
     /// <summary>
@@ -137,7 +148,7 @@ public static class CampaignAi
     /// Everything else is drawn by lot: a squad, or now and then a building. A draw stays until it has been paid, so expensive
     /// things get their turn too. Whoever has no army left only wants a new one, and whoever can recruit nobody needs a building
     /// for that, unless mercenaries are there. Squads only come where a follower is left to join, unless they come by magic or
-    /// are mercenaries, who come first unless it wants creatures.
+    /// are mercenaries, who come first unless it wants creatures. What is only for those who cast waits for one, see <see cref="CasterLots"/>.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
@@ -165,6 +176,8 @@ public static class CampaignAi
         // Everybody has a few troops from the start. Those of its own branch make its armies different from others.
         bool wantsOwn = focus is not null && Rng.ForPurpose(state.Seed, $"own-{player}", owned).Chance(rules.OwnOdds);
 
+        bool hasCaster = campaign.HasCaster(player);
+
         // Where the people of a town join nobody, its buildings only bring those who come to villages and temples.
         Lazy<UnitDef[]> elsewhere = new(() => [.. places.Where(site => !campaign.PlaceOf(site).HasGuilds).SelectMany(campaign.RecruitsAt).Distinct()]);
 
@@ -175,8 +188,9 @@ public static class CampaignAi
         Ways branchWays = new(content, town => branch.Where(building => campaign.PlaceOf(town).HasRoomFor(content.Buildings[building])));
         Project[] underWay = [.. towns.SelectMany(campaign.UnderWayAt, (town, building) => new Project(town, building))];
         Project[] offers = [.. towns.SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
-            .Where(project => project.Building.Healing == 0 && builds?.Invoke(project.Building) != false && (project.Building.Mana > 0 || LeadsToTroops(project)
-                || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
+            .Where(project => project.Building.Healing == 0 && builds?.Invoke(project.Building) != false && (hasCaster || !CasterLots.IsForCasters(content, project.Building))
+                && (project.Building.Mana > 0 || LeadsToTroops(project)
+                    || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
         Project[] projects = [.. offers.Where(project => IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project))
             || (!BringsTroops(project) && content.DoesSomething(project.Building, content.Units.Values, content.Spells.Values)))];
         Project[] guilds = [];
@@ -249,9 +263,15 @@ public static class CampaignAi
             return gear;
         }
 
+        // Whoever comes back knows more than somebody new, so this comes before a mage for hire.
         if (HealerLots.ChooseReturn(campaign, player, leading) is { } hero)
         {
             return hero;
+        }
+
+        if (leading is not null && CasterLots.Hire(campaign, player, places.Where(site => !KeepsRoom(site))) is { } caster)
+        {
+            return caster;
         }
 
         // Without a lord it wants a hero, who can become one.
@@ -427,11 +447,12 @@ public static class CampaignAi
         }
 
         int perTurn = campaign.NetIncomeOf(player);
+        bool hasCaster = campaign.HasCaster(player);
         return places.SelectMany(
                 site => campaign.MerchantsAt(site).Select(merchant => merchant.Artifact).OfType<string>(),
                 (site, artifact) => (Order: (CampaignCommand)new BuyArtifact(site.Id, artifact), Artifact: campaign.Content.Artifacts[artifact]))
             .Concat(RoadLots.Artifacts(campaign, player))
-            .Where(offer => CanAfford(campaign, player, offer.Artifact.Price, perTurn))
+            .Where(offer => (hasCaster || !CasterLots.IsForCasters(offer.Artifact)) && CanAfford(campaign, player, offer.Artifact.Price, perTurn))
             .OrderByDescending(offer => offer.Artifact.Price).ThenBy(offer => offer.Artifact.Id, StringComparer.Ordinal)
             .Select(offer => offer.Order)
             .FirstOrDefault();
@@ -462,6 +483,10 @@ public static class CampaignAi
         GridPoint to = stop < 0 ? way[^1] : way[stop];
         return CanEnter(campaign, army, to) ? new MoveArmy(army.Id, to) : null;
     }
+
+    /// <summary>Whether an army goes to where it can attack somebody in this turn, and so needs everybody.</summary>
+    private static bool WillFight(CampaignView campaign, Army army, Threats threats) => army.Squads.Count > 1
+        && ChoosePlan(campaign, army, threats, campaign.TravelCosts(army)) is { EndsInBattle: true } plan && plan.ReachableSteps == plan.Path.Steps.Count;
 
     /// <summary>Whether an army may end a move on this tile: nobody is there, somebody else, or a friend who wants all of it.</summary>
     private static bool CanEnter(CampaignView campaign, Army army, GridPoint tile) =>
@@ -600,7 +625,7 @@ public static class CampaignAi
         bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
         bool isHunting = army.Squads.Count >= rules.Opponent.FullArmy || campaign.State.Turn > PatienceOf(campaign, army.Owner);
         ILookup<bool, Target> targets = Targets(campaign, army.Owner)
-            .Where(target => Combat.StrengthWithSlots(strength, army.Squads.Count, campaign.SlotsAt(target.Position)) * (long)FixedMath.Whole >= target.Needed).ToLookup(IsFirstChoice);
+            .Where(target => IsEnough(campaign, strength, army.Squads.Count, target)).ToLookup(IsFirstChoice);
         IEnumerable<GridPoint> others = Closest(targets[false]);
         foreach (GridPoint goal in isHunting ? Closest(targets[true].Where(target => threats.IsAlarming(target.Position) || KeepsAlive(campaign, target))) : [])
         {
@@ -636,24 +661,37 @@ public static class CampaignAi
     /// <summary>Everything that could be attacked.</summary>
     private static IEnumerable<Target> Targets(CampaignView campaign, int owner)
     {
-        OpponentRules rules = campaign.Content.Rules.Opponent;
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner))
         {
-            yield return TargetAt(army.Position, army.Owner, campaign.DefendersAt(army.Position), rules.SiteOdds);
+            yield return TargetAt(campaign, owner, army.Position, army.Owner, campaign.DefendersAt(army.Position), campaign.Content.Rules.Opponent.SiteOdds);
         }
 
         // A lair that was emptied by someone else is not worth the way.
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
-            yield return TargetAt(site.Position, site.Owner, site.Defenders(), campaign.PlaceOf(site).Home is null ? rules.SiteOdds : rules.PlaceOdds);
+            yield return TargetAt(campaign, owner, site.Position, site.Owner, site.Defenders(), OddsAt(campaign, site));
         }
-
-        // Fights with creatures bring gold, so they must not cost more than that. Villages and towns are worth more, and a rival has
-        // to be beaten in any case. All who defend a place count, also those who have to wait until there is room for them.
-        Target TargetAt(GridPoint position, int other, List<Squad> defenders, int odds) =>
-            new(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? odds : campaign.State.Players[owner].RivalOdds ?? rules.RivalOdds));
     }
+
+    /// <summary>Whether an army is as strong as a computer player wants to be before it attacks a place.</summary>
+    public static bool Dares(CampaignView campaign, Army army, Site site) => IsEnough(
+        campaign, campaign.StrengthOf(army.Squads), army.Squads.Count,
+        TargetAt(campaign, army.Owner, site.Position, site.Owner, campaign.DefendersAt(site.Position), OddsAt(campaign, site)));
+
+    private static bool IsEnough(CampaignView campaign, int strength, int squads, Target target) =>
+        Combat.StrengthWithSlots(strength, squads, campaign.SlotsAt(target.Position)) * (long)FixedMath.Whole >= target.Needed;
+
+    /// <summary>
+    /// Fights with creatures bring gold, so they must not cost more than that. Villages and towns are worth more, and a rival has to be
+    /// beaten in any case. All who defend a place count, also those who have to wait until there is room for them.
+    /// </summary>
+    private static Target TargetAt(CampaignView campaign, int owner, GridPoint position, int other, List<Squad> defenders, int odds) =>
+        new(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? odds : campaign.State.Players[owner].RivalOdds ?? campaign.Content.Rules.Opponent.RivalOdds));
+
+    /// <summary>For a place that nobody owns.</summary>
+    private static int OddsAt(CampaignView campaign, Site site) =>
+        campaign.PlaceOf(site).Home is null ? campaign.Content.Rules.Opponent.SiteOdds : campaign.Content.Rules.Opponent.PlaceOdds;
 
     /// <summary>After so many turns this player goes for its rivals first. Some do so much earlier than others.</summary>
     private static int PatienceOf(CampaignView campaign, int player)

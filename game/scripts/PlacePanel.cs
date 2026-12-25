@@ -63,8 +63,9 @@ internal sealed partial class PlacePanel : VBoxContainer
     /// <param name="expected">What the captains expect of that attack.</param>
     /// <param name="stateOf">What the card of a guard shows.</param>
     /// <param name="recruits">Whether anybody could be recruited here if there were followers for it.</param>
-    /// <param name="isCrowded">Whether the text is as large as it gets. Then a longer panel would leave no room for the list above it.</param>
-    public void Show(PlayerView campaign, Site site, string owner, int? attack, string expected, Func<Squad, SquadState> stateOf, bool recruits, bool isCrowded)
+    /// <param name="hasDeeds">Whether a rogue can steal or damage something there, or has done it in that realm. It takes a button below the panel, or a line.</param>
+    /// <param name="isCrowded">Whether the text is so large that a longer panel would leave no room for what is above it.</param>
+    public void Show(PlayerView campaign, Site site, string owner, int? attack, string expected, Func<Squad, SquadState> stateOf, bool recruits, bool hasDeeds, bool isCrowded)
     {
         PlaceDef place = campaign.PlaceOf(site);
         bool isOurs = site.Owner == campaign.Viewer;
@@ -95,8 +96,10 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add(DescribeHamlet(campaign, site, isOurs));
         }
 
-        AddNews(campaign, site, isOurs, lines);
-        if (!isOurs)
+        AddNews(campaign, site, isOurs, isCrowded, lines);
+
+        // The explanation of the strength says it as well.
+        if (!isOurs && !(isCrowded && hasDeeds))
         {
             lines.Add(SlotText.About(place.Slots));
         }
@@ -162,6 +165,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _strength.Visible = there.Count > 0 || !isLair;
         _strength.Text = HomeText.Short(campaign, site, isCrowded);
         _strength.TooltipText = HomeText.Explain(campaign, site) + HowTheyGrow(campaign, site) + $" {SlotText.About(campaign.PlaceOf(site).Slots)}"
+            + (isCrowded && site.Owner == campaign.Viewer && FollowerText.NewGuards(campaign, site) is { Length: > 0 } newGuards ? $"\n{newGuards}" : string.Empty)
             + (attack is not { } ours || campaign.DefendersAt(site.Position) is not { Count: > 0 } defenders ? string.Empty
                 : $"\nYour strength {ours}, theirs {campaign.StrengthOf(defenders)}" + (defenders.Count > there.Count ? ", with the army there." : ".") + $"\n{expected.Replace("\n", ".\n", StringComparison.Ordinal)}.");
         while (_guards.GetChildCount() < there.Count)
@@ -216,7 +220,7 @@ internal sealed partial class PlacePanel : VBoxContainer
     }
 
     /// <summary>What is not always so. In few words, because large text leaves little room.</summary>
-    private static void AddNews(PlayerView campaign, Site site, bool isOurs, List<string> lines)
+    private static void AddNews(PlayerView campaign, Site site, bool isOurs, bool isCrowded, List<string> lines)
     {
         GameContent content = campaign.Content;
         if (site.Guards.Count == 0 && campaign.PlaceOf(site).Kind == PlaceKind.Lair)
@@ -231,6 +235,8 @@ internal sealed partial class PlacePanel : VBoxContainer
         {
             lines.Add("Its guards grow stronger with time.");
         }
+
+        lines.AddRange(DeedText.AboutPlace(campaign, site, isOld));
 
         if (!isOurs && GuardText.Warning(campaign, site.Defenders()) is { Length: > 0 } warning)
         {
@@ -256,7 +262,8 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add($"Being built: {ConstructionText.Listed(campaign, site)}.");
         }
 
-        if (isOurs && FollowerText.NewGuards(campaign, site) is { Length: > 0 } newGuards)
+        // With large text the explanation of the guards says it.
+        if (isOurs && !isCrowded && FollowerText.NewGuards(campaign, site) is { Length: > 0 } newGuards)
         {
             lines.Add(newGuards);
         }

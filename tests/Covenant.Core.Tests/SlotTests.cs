@@ -306,6 +306,63 @@ public class SlotTests
         Assert.True(wasInDanger);
     }
 
+    /// <summary>What a champion does by himself helps as well when he comes in later, and nobody else on the field does such a thing.</summary>
+    [Fact]
+    public void A_champion_who_comes_in_later_helps_those_around()
+    {
+        AbilityDef ward = new("test:ward", "Ward", [], AbilityKind.Battle, Radius: 100 * BattlePoint.Tile, Spared: 3000);
+        SquadSetup[] army = Army(3);
+        army[2] = army[2] with { Abilities = [ward] };
+        Battle battle = new Encounter(BattleTests.Rules, army, Army(1), slots: 2).Begin(1, 0);
+        RetreatWith(battle, 1);
+        while (battle.Squads.Count < 4)
+        {
+            Assert.Equal(0, battle.Squads[0].Spared);
+            battle.Step();
+        }
+
+        battle.Step();
+        Assert.Equal([3000, 3000], ((BattleSquad[])[battle.Squads[0], battle.Squads[^1]]).Select(squad => squad.Spared));
+    }
+
+    /// <summary>Whoever comes in keeps away from enemies whom they see. Where they come in must not tell anybody that somebody hides there.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Nobody_who_comes_in_knows_of_an_enemy_who_hides_there(bool hides)
+    {
+        AbilityDef hide = new("test:hide", "Hide", [], AbilityKind.Order, DurationMs: 600_000, Hide: new HideDef(0, 0, 0));
+        UnitDef thief = BattleTests.Unit("thief", 1, 1_000_000, 0, 1, 1000) with { Role = UnitRole.Champion };
+        BattlePoint alone = PlaceOfTheNew(null);
+        Assert.Equal(hides, PlaceOfTheNew(alone) == alone);
+
+        BattlePoint PlaceOfTheNew(BattlePoint? goal)
+        {
+            SquadSetup[] theirs = [.. BattleTests.Setups([thief]).Select(squad => squad with { Abilities = [hide] })];
+            Battle battle = new Encounter(BattleTests.Rules, Army(3), theirs, slots: 2).Begin(1, 0);
+            Assert.All(battle.Squads, squad => Assert.True(battle.Give(new BattleCommand(squad.Side, squad.Index, SquadOrder.Hold))));
+            BattleSquad enemy = battle.Squads.Single(squad => squad.Side == Battle.Defender);
+            Assert.Equal(hides, hides && battle.Give(new AbilityCall(Battle.Defender, enemy.Index, 0)));
+            if (goal is { } place)
+            {
+                Assert.True(battle.Give(new BattleCommand(Battle.Defender, enemy.Index, SquadOrder.MoveTo(place))));
+            }
+
+            for (int tick = 0; tick < 30 * Battle.TicksPerSecond; tick++)
+            {
+                battle.Step();
+            }
+
+            RetreatWith(battle, 1);
+            while (battle.Squads.Count < 4)
+            {
+                battle.Step();
+            }
+
+            return battle.Squads[^1].Centre;
+        }
+    }
+
     private static void RetreatWith(Battle battle, params int[] squads) =>
         Assert.All(squads, squad => Assert.True(battle.Give(new BattleCommand(Battle.Attacker, squad, SquadOrder.Retreat))));
 

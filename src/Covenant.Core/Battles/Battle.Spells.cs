@@ -12,11 +12,12 @@ public sealed partial class Battle
 {
     private readonly List<(BattleSquad Caster, SpellDef Spell, BattleSquad Target)> _casts = [];
 
-    /// <summary>Whether a squad knows a spell, has the mana for it, and can cast it on another one, however far away that is.</summary>
+    /// <summary>Whether a squad knows a spell, has the mana for it, and can cast it on another one, however far away that is. Nobody casts out of hiding.</summary>
     public bool CanCast(BattleSquad caster, int spell, int target) =>
         spell >= 0 && spell < caster.Spells.Count
             && caster.Mana >= caster.Spells[spell].Mana
-            && IsActive(target)
+            && !caster.IsHidden
+            && CanFind(caster, target)
             && (_squads[target].Side == caster.Side) == (caster.Spells[spell].Target == SpellTarget.Friend);
 
     /// <summary>Everyone whom a spell reaches when it is cast on this squad.</summary>

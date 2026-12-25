@@ -3,8 +3,8 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>
-/// A square button for something that the selected squads can do in battle. Its picture is drawn here until there is art
-/// for it. While the mouse rests on it, it explains itself, starting with its key in yellow.
+/// A button for something that the selected squads can do in battle, square unless its name needs more room. Its picture is
+/// drawn here until there is art for it. While the mouse rests on it, it explains itself, starting with its key in yellow.
 /// </summary>
 internal sealed partial class ActionButton : Button
 {
@@ -12,7 +12,7 @@ internal sealed partial class ActionButton : Button
     public const float Side = 48;
 
     /// <summary>The frame of the button stays in sight around the picture, so that hovering and pressing show.</summary>
-    private const float Inset = 4;
+    internal const float Inset = 4;
     private const int KeySize = 12;
 
     /// <summary>Explanations break their lines after about this many letters, so that they never grow wider than the screen.</summary>
