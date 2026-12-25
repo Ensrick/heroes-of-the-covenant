@@ -1872,6 +1872,8 @@ From 2,000 battles against captains of before with the same army:
 
 - Luck moves these numbers by about ten games, so the careful one does as before. The bold one loses 6 of 100 games more,
   but not when nobody lives at all. So that is hardly the work of champions who die.
+- On the normal level, which most people play, the careful one wins 64 games and loses 180, and the bold one wins 144 and
+  loses 166. It was 66 and 217, and 149 and 169. So whoever begins has it no harder than before.
 - On the easy level they win 286 and 316 games and lose 29 and 19. It was 280 and 311, and 32 and 21. On the hard level
   they win 0 and 16 instead of 1 and 18.
 - They bring back their best champion whenever they have the gold, and build a temple for it. That happens in one of five
@@ -1973,7 +1975,7 @@ last one does that with the most defenders:
 - Both together win 215 games now and lose 386. More of them never end by turn 60, 199 instead of 77 before home
   defence.
 - Whoever stays at home for the whole game never wins, and loses 281 of 400 instead of 362 on "Even".
-- Since then champions who go down [can be dead](#the-fallen) after a victory as well.
+- Since then champions who go down [can be dead](#the-fallen) after a victory as well. That changed hardly anything here.
 
 Those numbers of defenders and of squads in the armies of rivals were chosen among these, before there were healers, again
 in 400 games on the normal level for each row:
