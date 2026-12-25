@@ -21,7 +21,7 @@ public abstract partial class TileView : Node2D
     private const float FollowSpeed = 7;
 
     /// <summary>The distance between two tiles, in the tiles of <see cref="Ground"/>, which places and figures are measured in.</summary>
-    protected const float Step = TileWidth / Ground.TileWidth;
+    internal const float Step = TileWidth / Ground.TileWidth;
 
     /// <summary>Figures on the map are smaller than in battle, but much larger than the land.</summary>
     private const float FigureSize = 0.62f;

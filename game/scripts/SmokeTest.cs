@@ -138,6 +138,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LookAtEveryField();
         await LookAtEveryWeapon();
         await LookAtEveryCulture();
+        await LookAtTheLandOfEveryHome();
         await FightShieldsWithBothHands();
         await FightWithEverybody(string.Empty);
         await LeadLargeArmies(string.Empty);
