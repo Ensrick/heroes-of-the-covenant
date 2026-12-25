@@ -124,7 +124,7 @@ public partial class Main
             hero,
             TurnRowKind.Goal,
             ConstructionText.LeftOf(view, town, next) is { } left ? $"{next.Name}: {left}" : $"Build: {next.Name}",
-            $"A temple brings back champions who are dead. {FallenText.PriceOf(view, hero.Hero)}\n{WayText.Explain(view, town, building)}\nA click opens the {_session.Content.Districts[next.District].Name} of {town.Name}.",
+            $"A temple brings back champions who are dead. {FallenText.PriceOf(view, hero.Hero)}\n{WayText.Explain(view, town, building)}\n{(town.IsResting ? $"{DeedText.Damaged}\n" : string.Empty)}A click opens the {_session.Content.Districts[next.District].Name} of {town.Name}.",
             () =>
             {
                 OpenPlace(town);

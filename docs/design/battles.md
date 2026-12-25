@@ -865,8 +865,8 @@ one of the player. Captains give this order too, in automatic battles and agains
 - A champion with less than a third of their health goes back 6 tiles behind the others, because everybody goes for
   champions, and whoever falls [is dead](#the-fallen). There they still cast, shoot, and strike at whoever comes. They
   only do it while the others are worth at least a tenth more than the enemy: whoever is needed to win stays in front.
-  Before that and from there they still use every ability that helps others, but none that is only for their own blows,
-  and a rogue does not hide any more.
-  For the squads of a player it only counts under "Automatic". Whoever leads their champion by hand decides alone.
+  On the way back and there they still use every ability that helps others, but none that is only for their own blows, and
+  a rogue does not hide any more. For the squads of a player all of this only counts under "Automatic". Whoever leads
+  their champion by hand decides alone.
 - It [gives up](#when-captains-give-up) a battle that is as good as lost.
 - It does not tell shooters to [fight hand to hand](#shooting-or-hand-to-hand) yet.
