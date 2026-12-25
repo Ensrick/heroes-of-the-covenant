@@ -23,6 +23,9 @@ public sealed class Homelands
     private readonly GridPoint[] _homes;
     private readonly LandTint?[] _tints;
 
+    /// <summary>What a home still gives beyond <see cref="Near"/>, by the home and then by the distance. A ring of tiles has the same.</summary>
+    private readonly LandTint?[] _fading;
+
     /// <param name="homes">Where each people began, and how the land differs there. There may be none.</param>
     public Homelands(Torus grid, IReadOnlyList<(GridPoint At, LandTint? Tint)> homes)
     {
@@ -30,6 +33,7 @@ public sealed class Homelands
         _homes = [.. homes.Select(home => home.At)];
         _tints = [.. homes.Select(home => home.Tint)];
         AreAsUsual = Array.TrueForAll(_tints, tint => tint is null);
+        _fading = new LandTint?[AreAsUsual ? 0 : homes.Count * (Far - Near)];
     }
 
     /// <summary>Whether nobody names any colours, so that no tile is worth a question.</summary>
@@ -37,8 +41,8 @@ public sealed class Homelands
 
     /// <summary>
     /// How the land differs on a tile, whoever has built there: it is like the closest home, as <see cref="Torus.ClosestTo"/> finds it,
-    /// and near the border between two of them something of each. The same object wherever only one home counts. Finding it out takes a
-    /// while, so whoever draws a world remembers it.
+    /// and near the border between two of them something of each. The same object wherever only one home counts. Whoever draws a world
+    /// remembers the answers.
     /// </summary>
     /// <returns>Null where the land is as usual.</returns>
     public LandTint? At(GridPoint tile)
@@ -48,33 +52,43 @@ public sealed class Homelands
             return null;
         }
 
-        int nearest = _grid.Distance(_homes[_grid.ClosestTo(tile, _homes)], tile);
+        int closest = _grid.ClosestTo(tile, _homes);
+        int nearest = _grid.Distance(_homes[closest], tile);
         if (nearest >= Far)
         {
             return null;
         }
 
-        int[] distances = [.. _homes.Select(home => _grid.Distance(home, tile))];
-        List<(LandTint Tint, long Share)> parts = [];
+        Span<int> distances = stackalloc int[_homes.Length];
+        bool isAlone = true;
+        for (int home = 0; home < distances.Length; home++)
+        {
+            distances[home] = _grid.Distance(_homes[home], tile);
+            isAlone &= home == closest || distances[home] - nearest >= Border;
+        }
+
+        if (isAlone)
+        {
+            return nearest <= Near ? _tints[closest] : _fading[(closest * (Far - Near)) + nearest - Near] ??= LandTint.Mix([_tints[closest]], [Far - nearest], Far - Near);
+        }
+
+        Span<long> shares = stackalloc long[_homes.Length];
         long whole = 0;
         for (int home = 0; home < distances.Length; home++)
         {
             long weight = WeightOf(home, distances);
             whole += weight * (Far - Near);
-            if (weight > 0 && _tints[home] is { } tint && distances[home] < Far)
-            {
-                parts.Add((tint, weight * Math.Min(Far - Near, Far - distances[home])));
-            }
+            shares[home] = weight * Math.Clamp(Far - distances[home], 0, Far - Near);
         }
 
-        return parts.Count == 0 ? null : parts is [(LandTint only, long share)] && share == whole ? only : LandTint.Mix(parts, whole);
+        return LandTint.Mix(_tints, shares, whole);
     }
 
     /// <summary>
     /// How much a home counts. Between two of them it goes from nothing to all of it in even steps, and where three or more meet
     /// each comparison counts.
     /// </summary>
-    private static long WeightOf(int home, int[] distances)
+    private static long WeightOf(int home, ReadOnlySpan<int> distances)
     {
         const int All = 1 << 16;
         long weight = All;

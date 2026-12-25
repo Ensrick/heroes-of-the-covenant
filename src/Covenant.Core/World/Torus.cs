@@ -85,8 +85,19 @@ public sealed class Torus
         return (diagonal * DiagonalStep) + ((Math.Max(x, y) - diagonal) * StraightStep);
     }
 
-    /// <summary>Which of these points is the closest one, by its number. The first of several. This is how the game finds out who has built a place, and whose land a tile is.</summary>
-    public int ClosestTo(GridPoint point, IEnumerable<GridPoint> others) => others.Index().MinBy(other => Distance(other.Item, point)).Index;
+    /// <summary>Which of these points is the closest one, by its number. The first of several, or -1 if there are none. This is how the game finds out who has built a place, and whose land a tile is.</summary>
+    public int ClosestTo(GridPoint point, IEnumerable<GridPoint> others)
+    {
+        (int closest, int least, int number) = (-1, int.MaxValue, 0);
+        foreach (GridPoint other in others)
+        {
+            int distance = Distance(other, point);
+            (closest, least) = distance < least ? (number, distance) : (closest, least);
+            number++;
+        }
+
+        return closest;
+    }
 
     public bool AreAdjacent(GridPoint a, GridPoint b) => StepsBetween(a, b) == 1;
 
