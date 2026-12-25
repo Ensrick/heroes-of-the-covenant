@@ -718,8 +718,8 @@ rivals and in towns of nobody alike.
 - When a place changes hands, nobody of its home defence is left. For a new owner the first squad stands up after 5 turns,
   and for the one whom they defended last after 2. Until then only guards and armies hold it. That is so in a
   [captured town](#captured-towns), too, even if nobody there would join an army.
-- It is the same for the player and for rivals. On the easy level the places of computers have three tenths of it, the
-  first ones of each list.
+- It is the same for the player and for rivals. Only on the easy level the places of computers have three tenths of it,
+  and on the normal one eight tenths, the first ones of each list.
 - Creatures and bandits who hold a place are no home defence, and while they are there nobody else stands up. Villages of
   nobody are held by as many of them as are about as hard to beat as a home defence. In a random world the closest village
   of each start has two thirds of such a group.

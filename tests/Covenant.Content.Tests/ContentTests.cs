@@ -761,6 +761,15 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("one of them has to be fair", error.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Only_one_level_of_difficulty_is_the_usual_one()
+    {
+        WritePack();
+        Write("rules.json", File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json")).Replace("\"id\": \"hard\",", "\"id\": \"hard\", \"usual\": true,", StringComparison.Ordinal));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Contains("rules: only one difficulty can be the usual one.", error.Message, StringComparison.Ordinal);
+    }
+
     /// <summary>Everyone can recruit all nine, so there is one of each kind for every way to fight.</summary>
     [Fact]
     public void There_are_three_conventional_types_each_of_infantry_cavalry_and_archers()

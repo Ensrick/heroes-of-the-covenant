@@ -316,6 +316,8 @@ and maps carry their own format versions.
 - The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
   three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
   Ghosts hang above the ground without legs, demons have wings and a tail, and boars have a snout.
+- The normal level is softer: places pay your rivals 60% of what they pay you, and eight tenths of the usual defenders
+  stand up there. Whoever wants rivals who have the same as they do takes the new level "Even".
 
 ### Added
 
