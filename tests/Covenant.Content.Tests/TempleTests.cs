@@ -240,7 +240,7 @@ public sealed class TempleTests : IDisposable
 
         Assert.True(campaign.FinishPendingBattle(battle).IsDone);
         Assert.True(campaign.Execute(new BringBackHero("home", warrior.Id)).IsDone);
-        IReadOnlyList<ChronicleEntry> entries = campaign.State.Players[0].Chronicle.Entries;
+        List<ChronicleEntry> entries = campaign.State.Players[0].Chronicle.Entries;
         Assert.Equal([ChronicleKind.Battle, ChronicleKind.HeroFell, ChronicleKind.LordFell, ChronicleKind.HeroReturned], entries.Select(entry => entry.Kind));
         Assert.Equal((1, "Warrior"), (entries[1].Who, Assert.Single(entries[1].Units!)));
         Assert.Equal(("Home", "Warrior"), (Assert.Single(entries[3].Places!).Name, Assert.Single(entries[3].Units!)));
