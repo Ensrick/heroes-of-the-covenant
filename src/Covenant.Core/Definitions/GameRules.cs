@@ -261,12 +261,21 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// What better squads are worth to it for every gold that they are worth more, in basis points. They need no more followers and no
 /// more goods than others, so they are worth more than new squads for the same gold.
 /// </param>
+/// <param name="SiegeOdds">Trial: how strong it wants to be at a settlement of a rival, in basis points. 0 for as strong as against any rival.</param>
+/// <param name="FieldOdds">Trial: the same for everything else that belongs to a rival.</param>
+/// <param name="AlarmOdds">Trial: an enemy only alarms who has this share of the strength of those who hold a place in its reach. 0 for everybody.</param>
+/// <param name="Seek">Trial: 1 when the leading army looks for the town of a rival as soon as it hunts and knows none.</param>
+/// <param name="Hold">Trial: so many squads hold a town of ours until as many of its people defend it.</param>
+/// <param name="Second">Trial: 1 when whoever finds no room in the leading army joins the next largest one.</param>
+/// <param name="Regroup">Trial: after its patience the leading army goes home while it has fewer squads than this.</param>
+/// <param name="Escort">Trial: fewer squads than this only follow the leading army from close by, and otherwise wait at home for others.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
-    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000);
+    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000,
+    int SiegeOdds = 0, int FieldOdds = 0, int AlarmOdds = 0, int Seek = 0, int Hold = 0, int Second = 0, int Regroup = 0, int Escort = 0);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

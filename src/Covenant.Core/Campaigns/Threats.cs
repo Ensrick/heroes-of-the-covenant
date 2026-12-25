@@ -41,7 +41,15 @@ internal sealed class Threats
     }
 
     /// <summary>Whether the enemy on this tile could be at a place of the player next.</summary>
-    public bool IsAlarming(GridPoint tile) => _enemies.Exists(enemy => enemy.Position == tile && Places.Any(enemy.CanReach));
+    public bool IsAlarming(GridPoint tile) => _enemies.Exists(enemy => enemy.Position == tile && Places.Any(place => CouldTake(enemy, place) && enemy.CanReach(place)));
+
+    /// <summary>Whether an enemy is strong enough to be feared by all who are at a place.</summary>
+    private bool CouldTake(Enemy enemy, GridPoint place)
+    {
+        int odds = _campaign.Content.Rules.Opponent.AlarmOdds;
+        return odds == 0 || enemy.StrengthWith(_campaign.SlotsAt(place)) * (long)FixedMath.Whole
+            >= _campaign.StrengthAt(place, _campaign.DefendersAt(place)) * (long)odds;
+    }
 
     private sealed class Enemy(CampaignView campaign, Army army)
     {

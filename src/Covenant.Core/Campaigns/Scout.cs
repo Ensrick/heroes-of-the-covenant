@@ -49,6 +49,50 @@ internal static class Scout
         return best.Worth > 0 ? grid.PointAt(best.Tile) : null;
     }
 
+    /// <summary>
+    /// The tile from which an army would see the most land that nobody has seen yet and that is close to what it knows of its rivals,
+    /// for its way there. Where a rival has a hamlet, a town cannot be far. Null when nothing is known of anybody.
+    /// </summary>
+    public static GridPoint? FindRivals(CampaignView campaign, int player, TravelField costs)
+    {
+        Torus grid = campaign.Map.Grid;
+        List<GridPoint> known = [
+            .. campaign.State.Sites.Where(site => site.Owner != player && site.Owner != Player.Nobody).Select(site => site.Position),
+            .. campaign.State.Armies.Where(army => army.Owner != player && army.Owner != Player.Nobody).Select(army => army.Position)];
+        if (known.Count == 0)
+        {
+            return null;
+        }
+
+        int[] worths = new int[grid.Count];
+        for (int tile = 0; tile < worths.Length; tile++)
+        {
+            GridPoint point = grid.PointAt(tile);
+            worths[tile] = campaign.SeenOn(tile) > 0 ? 0 : 1_000_000 / (300 + known.Min(place => grid.Distance(place, point)));
+        }
+
+        int reach = campaign.Content.Rules.Sight.Army / Torus.DiagonalStep;
+        int[] news = SumAlong(SumAlong(worths, grid.Width, 1, reach), grid.Height, grid.Width, reach);
+        long most = news.Max();
+        (int Tile, long Worth) best = (0, 0);
+        foreach ((int tile, int cost) in costs.Outwards().Where(tile => tile.Cost > 0))
+        {
+            // Whoever has to march for a day anyway can look a little further.
+            if (most * 1_000L / (300 + cost) < best.Worth)
+            {
+                break;
+            }
+
+            long worth = news[tile] * 1_000L / (300 + cost);
+            if (worth > best.Worth || (worth == best.Worth && tile < best.Tile))
+            {
+                best = (tile, worth);
+            }
+        }
+
+        return best.Worth > 0 ? grid.PointAt(best.Tile) : null;
+    }
+
     /// <summary>For every tile the sum of all values on its line that are no further away than this many tiles.</summary>
     /// <param name="length">How many tiles a line has before it comes back to its beginning.</param>
     /// <param name="step">From one tile of a line to the next: 1 along the rows of the world, and its width along the columns.</param>

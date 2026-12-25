@@ -503,8 +503,31 @@ public static class CampaignAi
         List<GridPoint> way = [.. plan.Path.Steps.Take(plan.ReachableSteps).Select(step => step.Point)];
         int stop = way.FindIndex(Math.Min(TilesAtATime, way.Count) - 1, tile => campaign.ArmyAt(tile) is null);
         GridPoint to = stop < 0 ? way[^1] : way[stop];
-        return CanEnter(campaign, army, to) ? new MoveArmy(army.Id, to) : null;
+        return CanEnter(campaign, army, to) ? new MoveArmy(army.Id, to, WhoGoes(campaign, army)) : null;
     }
+
+    /// <summary>
+    /// Whoever leaves a town whose people do not defend it yet lets the weakest squads that could hold it stay there, unless somebody
+    /// else is on the way.
+    /// </summary>
+    /// <returns>Null when everybody goes.</returns>
+    private static IReadOnlyList<int>? WhoGoes(CampaignView campaign, Army army)
+    {
+        int hold = campaign.Content.Rules.Opponent.Hold;
+        if (hold == 0 || army.Owner == Player.Nobody || army != LeadingArmyOf(campaign, army.Owner) || army.Squads.Count < 3 * hold
+            || campaign.SiteAt(army.Position) is not { } site || !HasToBeHeld(campaign, site, army.Owner))
+        {
+            return null;
+        }
+
+        HashSet<int> stay = [.. army.Squads.Where(squad => campaign.Content.Units[squad.Unit].Role != UnitRole.Champion)
+            .OrderBy(squad => campaign.StrengthOf([squad])).ThenBy(squad => squad.Id).Take(hold).Select(squad => squad.Id)];
+        return stay.Count == 0 ? null : [.. army.Squads.Select(squad => squad.Id).Where(id => !stay.Contains(id))];
+    }
+
+    /// <summary>A town that was just taken: too few of its people defend it, so any rival could take it back.</summary>
+    private static bool HasToBeHeld(CampaignView campaign, Site site, int player) => site.Owner == player
+        && campaign.PlaceOf(site).Kind == PlaceKind.Town && site.Home.Count < campaign.Content.Rules.Opponent.Hold;
 
     /// <summary>Whether an army goes to where it can attack somebody in this turn, and so needs everybody.</summary>
     private static bool WillFight(CampaignView campaign, Army army, Threats threats) => army.Squads.Count > 1
@@ -554,8 +577,24 @@ public static class CampaignAi
         ?? campaign.State.Armies.Where(army => army.Owner == player).MaxBy(army => campaign.StrengthOf(army.Squads));
 
     /// <summary>The leading army, if this is another one that could still join it.</summary>
-    private static Army? LeaderOf(CampaignView campaign, Army army) => LeadingArmyOf(campaign, army.Owner) is { } lead && lead != army
-        && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.FullArmy ? lead : null;
+    private static Army? LeaderOf(CampaignView campaign, Army army)
+    {
+        OpponentRules rules = campaign.Content.Rules.Opponent;
+        if (LeadingArmyOf(campaign, army.Owner) is not { } lead || lead == army)
+        {
+            return null;
+        }
+
+        if (lead.Squads.Count + army.Squads.Count <= rules.FullArmy)
+        {
+            return lead;
+        }
+
+        return rules.Second == 0 ? null : campaign.State.Armies
+            .Where(other => other.Owner == army.Owner && other != lead && other != army && other.Squads.Count + army.Squads.Count <= rules.FullArmy
+                && (other.Squads.Count, -other.Id).CompareTo((army.Squads.Count, -army.Id)) > 0)
+            .OrderByDescending(other => other.Squads.Count).ThenBy(other => other.Id).FirstOrDefault();
+    }
 
     /// <summary>
     /// For somebody who has lost the town where they began, and every other whose people would join them: all towns that they
@@ -635,12 +674,32 @@ public static class CampaignAi
             yield return new Goal(healers.Position, Aim.Healers);
         }
 
-        if (LeaderOf(campaign, army) is { } leader)
+        Army? lead = LeadingArmyOf(campaign, army.Owner);
+        if (rules.Opponent.Hold > 0 && army != lead)
+        {
+            if (campaign.SiteAt(army.Position) is { } here && HasToBeHeld(campaign, here, army.Owner))
+            {
+                yield return new Goal(army.Position, Aim.Hold);
+                yield break;
+            }
+
+            if (lead is null || lead.Squads.Count + army.Squads.Count > rules.Opponent.FullArmy || army.Squads.Count < rules.Opponent.Hold)
+            {
+                foreach ((Site town, int _) in costs.Closest(campaign.State.Sites.Where(site => HasToBeHeld(campaign, site, army.Owner) && (campaign.ArmyAt(site.Position) is not { } there || there == lead)), site => site.Position))
+                {
+                    yield return new Goal(town.Position, Aim.Hold);
+                }
+            }
+        }
+
+        if (LeaderOf(campaign, army) is { } leader
+            && (rules.Opponent.Escort <= army.Squads.Count || costs.IsWithin(leader.Position, campaign.FullMovement(army.Squads))))
         {
             yield return new Goal(leader.Position, Aim.Join);
         }
 
-        if (army.Squads.Count < rules.Opponent.Reserve && army != LeadingArmyOf(campaign, army.Owner)
+        if ((army == lead ? campaign.State.Turn > PatienceOf(campaign, army.Owner) && army.Squads.Count < rules.Opponent.Regroup
+                : army.Squads.Count < Math.Max(rules.Opponent.Reserve, rules.Opponent.Escort))
             && campaign.State.Sites.Where(site => site.Owner == army.Owner && campaign.PlaceOf(site).HasGuilds).MaxBy(site => campaign.PlaceOf(site).Fame) is { } home)
         {
             // Alone they would only die one by one, so they wait for others at home. Until then they take what nobody defends.
@@ -669,6 +728,11 @@ public static class CampaignAi
             yield return goal;
         }
 
+        if (isHunting && rules.Opponent.Seek > 0 && army == lead && !KnowsTown() && Scout.FindRivals(campaign, army.Owner, costs) is { } search)
+        {
+            yield return new Goal(search, Aim.Seek);
+        }
+
         foreach (Goal goal in Closest(targets[true]).Concat(isHunting ? [] : others))
         {
             yield return goal;
@@ -686,6 +750,8 @@ public static class CampaignAi
 
         IEnumerable<Goal> Closest(IEnumerable<Target> all) => costs.Closest(all, target => target.Position)
             .Select(target => new Goal(target.Item.Position, threats.IsAlarming(target.Item.Position) ? Aim.Alarm : target.Item.Owner == Player.Nobody ? Aim.Nobody : Aim.Rival));
+
+        bool KnowsTown() => campaign.State.Sites.Exists(site => site.Owner != army.Owner && site.Owner != Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town);
 
         // Those who follow the leading army would never reach it if it only looked around all the time.
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
@@ -725,7 +791,14 @@ public static class CampaignAi
     /// beaten in any case. All who defend a place count, also those who have to wait until there is room for them.
     /// </summary>
     private static Target TargetAt(CampaignView campaign, int owner, GridPoint position, int other, List<Squad> defenders, int odds) =>
-        new(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? odds : campaign.State.Players[owner].RivalOdds ?? campaign.Content.Rules.Opponent.RivalOdds));
+        new(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? odds : campaign.State.Players[owner].RivalOdds ?? RivalOddsAt(campaign, position)));
+
+    private static int RivalOddsAt(CampaignView campaign, GridPoint position)
+    {
+        OpponentRules rules = campaign.Content.Rules.Opponent;
+        int odds = campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).IsSettled ? rules.SiegeOdds : rules.FieldOdds;
+        return odds > 0 ? odds : rules.RivalOdds;
+    }
 
     /// <summary>For a place that nobody owns.</summary>
     private static int OddsAt(CampaignView campaign, Site site) =>
@@ -769,6 +842,12 @@ public static class CampaignAi
 
         /// <summary>To see what is there.</summary>
         Look,
+
+        /// <summary>Where the town of a rival should be.</summary>
+        Seek,
+
+        /// <summary>A town of its own that nobody defends yet.</summary>
+        Hold,
 
         /// <summary>A place of its own, away from somebody stronger.</summary>
         Refuge,
