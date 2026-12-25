@@ -923,6 +923,7 @@ of a unit says how:
 | `tail` | `true` or `false`, for a person on foot. Animals have one anyway |
 | `legs` | `none` for the usual ones, `hooves`, or `smoke` for somebody without legs who hangs a little above the ground. For a person on foot |
 | `joined` | `true` for somebody whose upper body grows from the shoulders of the horse that is their `mount` |
+| `mountFalls` | `true` for a `mount` that never goes on alone. All others can [outlive their riders](../design/battles.md), except those of riders who are `joined` to them |
 
 Without a `look` the game picks something that fits the role of the unit. Inside of one it picks nothing: what you leave
 out is as usual, which is a grown person on foot with empty hands. The `traits` of a race can have a `size`, a `girth`,

@@ -694,3 +694,4 @@ and maps carry their own format versions.
   turns, nobody joins there, and whatever is being built there stands two turns later. A button on the panel of a place
   within two tiles sends them, and a window says how likely it works. Whoever is caught loses half of their health.
   Afterwards that realm is on watch for three turns. Your rivals do it as well.
+- Battles know when a mount outlives its rider. It is not shown yet.

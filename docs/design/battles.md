@@ -58,6 +58,10 @@
   rings of creatures and bandits that belong to nobody are broken. Rest the mouse on somebody to read who it is.
 - The dead are a fifth darker than the living and have no ring, so one can tell them apart and still see who they were.
   They lie flat, so whoever stands or walks there covers them for that long.
+- A mount can outlive its rider whether a blow, a shot or a spell has killed them, as long as it did not come from a
+  large creature. A rider counts as thrown if they lay on the ground or were in the air, or if the force of that hit
+  would have thrown them. `mountsLive` in the rules is the chance. A pack can say with `mountFalls` that a mount never
+  goes on alone.
 - Every squad has a small banner above it in the colour of its side. Each culture cuts the cloth in its own way, and
   whoever belongs to nobody has a torn one. A crown stands on that of a lord, and a star on that of every other champion.
   The banner of a selected squad has a white edge, and a click on a banner means its squad. Below it is one bar if the

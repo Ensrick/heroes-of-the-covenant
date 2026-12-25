@@ -37,7 +37,8 @@ public sealed record FigureStaggered(int Figure, int ByFigure, Stagger Stagger) 
 /// <summary>A large creature gathers itself, and will crash through those around it in a moment.</summary>
 public sealed record CrashBegun(int Figure) : BattleEvent;
 
-public sealed record FigureDied(int Figure, int Squad) : BattleEvent;
+/// <param name="MountLives">Whether the mount of a rider goes on alone. It is only there to be seen: no rule ever asks for it.</param>
+public sealed record FigureDied(int Figure, int Squad, bool MountLives = false) : BattleEvent;
 
 /// <summary>The last figure of a squad has fallen.</summary>
 /// <param name="IsInjured">See <see cref="BattleSquad.IsInjured"/>.</param>
