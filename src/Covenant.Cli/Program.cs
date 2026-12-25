@@ -175,6 +175,7 @@ try
         ["armies", .. string[] rest] => TimeArmies(rest),
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
         ["fields", .. string[] rest] => LookAtFields(rest),
+        ["wars", .. string[] rest] => WatchWars(rest),
         ["match", "every", .. string[] rest] => PlayEverybody(rest),
         ["match", string games, string one, string other, .. string[] rest] => PlayMatch(int.Parse(games), one, other, rest),
         _ => Fail(Usage),
@@ -192,6 +193,27 @@ static int Fail(string message)
 }
 
 static IReadOnlyList<string> OrAll(params string[] packs) => packs.Length > 0 ? packs : ContentLoader.PacksIn("content");
+
+static int WatchWars(string[] options)
+{
+    const string From = "from=";
+    const string Only = "only=";
+    const string With = "with:";
+    const string Games = "tell=";
+    const string Folder = "folder=";
+    IReadOnlyList<string> packs = OrAll();
+    GameContent content = ContentLoader.Load(packs);
+    foreach (string change in options.Where(option => option.StartsWith(With, StringComparison.Ordinal)))
+    {
+        content = Changes.Apply(content, change[With.Length..]);
+    }
+
+    new WarsReport(content, packs, options.Length > 0 ? int.Parse(options[0]) : 100).Print(
+        Find(From) is { } from ? ulong.Parse(from) : 0, Find(Only), Find(Games) is { } told ? [.. told.Split(',').Select(ulong.Parse)] : null, Find(Folder));
+    return 0;
+
+    string? Find(string name) => options.FirstOrDefault(option => option.StartsWith(name, StringComparison.Ordinal))?[name.Length..];
+}
 
 static int Validate(IReadOnlyList<string> packs)
 {

@@ -524,7 +524,7 @@ public static class CampaignAi
     private static TravelPlan? ChoosePlan(CampaignView campaign, Army army, Threats threats, TravelField costs)
     {
         // Whoever follows others waits until the way is safe, and does not look for something else meanwhile.
-        IEnumerable<TravelPlan> plans = PlansFor(campaign, army, GoalsOf(campaign, army, threats, costs), costs);
+        IEnumerable<TravelPlan> plans = PlansFor(campaign, army, GoalsOf(campaign, army, threats, costs).Select(goal => goal.Place), costs);
         bool risksEverything = LastGoals(campaign, army, costs).Any();
         TravelPlan? best = plans.Take(LeaderOf(campaign, army) is null ? MostPlans : 1).FirstOrDefault(plan =>
             risksEverything || !threats.IsDangerous(plan.ReachableSteps > 0 ? plan.Path.Steps[plan.ReachableSteps - 1].Point : army.Position, army));
@@ -586,15 +586,30 @@ public static class CampaignAi
     private static bool KeepsAlive(CampaignView campaign, Target target) => target.Owner != Player.Nobody
         && ((campaign.SiteAt(target.Position) is { } place && campaign.PlaceOf(place).Kind == PlaceKind.Town) || LeadingArmyOf(campaign, target.Owner)?.Position == target.Position);
 
+    /// <summary>
+    /// What an army of a computer player would do next, and why. It decides nothing: reports ask, to say what a player does all the time.
+    /// </summary>
+    /// <returns>Where it goes, and everything that it would like better but does not dare to go for. Null for whoever stays where they are.</returns>
+    public static (Goal? Next, IReadOnlyList<Goal> Feared) Explain(CampaignView campaign, Army army)
+    {
+        Threats threats = new(campaign, army.Owner);
+        TravelField costs = campaign.TravelCosts(army);
+        TravelPlan? plan = ChoosePlan(campaign, army, threats, costs);
+        GridPoint? last = plan is { Path.Steps: [.., var step] } ? step.Point : null;
+        Goal[] goals = [.. GoalsOf(campaign, army, threats, costs).Take(MostPlans)];
+        int next = Array.FindIndex(goals, goal => goal.Place == last);
+        return (last is not { } place ? null : next < 0 ? new Goal(place, Aim.Refuge) : goals[next], next < 0 ? goals : goals[..next]);
+    }
+
     /// <summary>Where an army would like to go, the best first. It heals on the way, so it never waits for that.</summary>
-    private static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army army, Threats threats, TravelField costs)
+    private static IEnumerable<Goal> GoalsOf(CampaignView campaign, Army army, Threats threats, TravelField costs)
     {
         GameRules rules = campaign.Content.Rules;
         if (LeaderOf(campaign, army) is null)
         {
             foreach (GridPoint goal in LastGoals(campaign, army, costs))
             {
-                yield return goal;
+                yield return new Goal(goal, Aim.LastStand);
             }
         }
 
@@ -606,23 +621,23 @@ public static class CampaignAi
         {
             foreach ((Site place, int _) in costs.Closest(waiting, site => site.Position))
             {
-                yield return place.Position;
+                yield return new Goal(place.Position, Aim.Artifact);
             }
         }
 
         if (army == LeadingArmyOf(campaign, army.Owner) && KitLots.FindSmiths(campaign, army, costs) is { } smiths)
         {
-            yield return smiths.Position;
+            yield return new Goal(smiths.Position, Aim.Smiths);
         }
 
         if (HealerLots.FindHealers(campaign, army, costs) is { } healers)
         {
-            yield return healers.Position;
+            yield return new Goal(healers.Position, Aim.Healers);
         }
 
         if (LeaderOf(campaign, army) is { } leader)
         {
-            yield return leader.Position;
+            yield return new Goal(leader.Position, Aim.Join);
         }
 
         if (army.Squads.Count < rules.Opponent.Reserve && army != LeadingArmyOf(campaign, army.Owner)
@@ -631,10 +646,10 @@ public static class CampaignAi
             // Alone they would only die one by one, so they wait for others at home. Until then they take what nobody defends.
             foreach ((Target free, int _) in costs.Closest(Targets(campaign, army.Owner).Where(target => target.Needed == 0), target => target.Position))
             {
-                yield return free.Position;
+                yield return new Goal(free.Position, Aim.Empty);
             }
 
-            yield return home.Position;
+            yield return new Goal(home.Position, Aim.Gather);
             yield break;
         }
 
@@ -648,28 +663,29 @@ public static class CampaignAi
         bool isHunting = army.Squads.Count >= rules.Opponent.FullArmy || campaign.State.Turn > PatienceOf(campaign, army.Owner);
         ILookup<bool, Target> targets = Targets(campaign, army.Owner)
             .Where(target => IsEnough(campaign, strength, army.Squads.Count, target)).ToLookup(IsFirstChoice);
-        IEnumerable<GridPoint> others = Closest(targets[false]);
-        foreach (GridPoint goal in isHunting ? Closest(targets[true].Where(target => threats.IsAlarming(target.Position) || KeepsAlive(campaign, target))) : [])
+        IEnumerable<Goal> others = Closest(targets[false]);
+        foreach (Goal goal in isHunting ? Closest(targets[true].Where(target => threats.IsAlarming(target.Position) || KeepsAlive(campaign, target))) : [])
         {
             yield return goal;
         }
 
-        foreach (GridPoint goal in Closest(targets[true]).Concat(isHunting ? [] : others))
+        foreach (Goal goal in Closest(targets[true]).Concat(isHunting ? [] : others))
         {
             yield return goal;
         }
 
         if (!campaign.State.Armies.Exists(IsCatchingUp) && Scout.FindLookout(campaign, costs) is { } lookout)
         {
-            yield return lookout;
+            yield return new Goal(lookout, Aim.Look);
         }
 
-        foreach (GridPoint goal in isHunting ? others : [])
+        foreach (Goal goal in isHunting ? others : [])
         {
             yield return goal;
         }
 
-        IEnumerable<GridPoint> Closest(IEnumerable<Target> all) => costs.Closest(all, target => target.Position).Select(target => target.Item.Position);
+        IEnumerable<Goal> Closest(IEnumerable<Target> all) => costs.Closest(all, target => target.Position)
+            .Select(target => new Goal(target.Item.Position, threats.IsAlarming(target.Item.Position) ? Aim.Alarm : target.Item.Owner == Player.Nobody ? Aim.Nobody : Aim.Rival));
 
         // Those who follow the leading army would never reach it if it only looked around all the time.
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
@@ -721,6 +737,45 @@ public static class CampaignAi
         OpponentRules rules = campaign.Content.Rules.Opponent;
         return Rng.ForPurpose(campaign.State.Seed, $"patience-{player}", 0).Between(rules.Patience, Math.Max(rules.Patience, rules.LatestPatience));
     }
+
+    /// <summary>Why a computer player sends an army somewhere.</summary>
+    public enum Aim
+    {
+        /// <summary>It has lost all of its towns and risks everything.</summary>
+        LastStand,
+
+        /// <summary>An artifact waits at a place of its own.</summary>
+        Artifact,
+        Smiths,
+        Healers,
+
+        /// <summary>To the leading army.</summary>
+        Join,
+
+        /// <summary>A place that nobody defends, for squads that wait for others.</summary>
+        Empty,
+
+        /// <summary>Home, to wait for others there.</summary>
+        Gather,
+
+        /// <summary>An enemy who could be at one of its places next.</summary>
+        Alarm,
+
+        /// <summary>A place or an army of a rival.</summary>
+        Rival,
+
+        /// <summary>Creatures, or a place that belongs to nobody.</summary>
+        Nobody,
+
+        /// <summary>To see what is there.</summary>
+        Look,
+
+        /// <summary>A place of its own, away from somebody stronger.</summary>
+        Refuge,
+    }
+
+    /// <summary>Where an army of a computer player would like to go, and why.</summary>
+    public readonly record struct Goal(GridPoint Place, Aim Aim);
 
     private readonly record struct Project(Site Town, BuildingDef Building);
 
