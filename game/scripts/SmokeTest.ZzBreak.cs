@@ -380,6 +380,12 @@ internal sealed partial class SmokeTest
         }
 
         window.Size = usual;
+        if (DisplayServer.GetName() != "headless")
+        {
+            await BreakLargeBattle(string.Empty, 100);
+            await WithTheLargestText(() => BreakLargeBattle("large-", 100));
+        }
+
         await BreakTheMap();
         SayTheEnd();
     }
