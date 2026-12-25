@@ -327,6 +327,7 @@ and maps carry their own format versions.
   is refused.
 - In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since battles
   have reserves, that player got them all the same.
+- Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 
 ### Added
 
@@ -670,3 +671,7 @@ and maps carry their own format versions.
   of them.
 - `covenant prices` tells what a unit gains by better weapons, armour, bows or arrows, like `bow=2`, and the reports about
   campaigns can play with other numbers of the equipment, like `with:steps.bow.price=200`.
+- A pack can say that a race has joined another one. Saved games, maps and remembered choices with the old race go on
+  with the new one, and every squad gets the form that its faith and culture have.
+- A form of a race can resist elements, carry its faith and learn at a pace of its own. The texts say which troops of the
+  race that is about.

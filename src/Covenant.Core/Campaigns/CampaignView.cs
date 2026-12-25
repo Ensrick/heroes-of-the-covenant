@@ -542,11 +542,11 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public int ExperienceShareOf(int owner, Squad squad) =>
         owner != Player.Nobody && squad.Id == State.Players[owner].Lord ? FixedMath.Whole + Content.Rules.Lord.Experience
             : Content.Units[squad.Unit].Role == UnitRole.Champion ? FixedMath.Whole
-            : FixedMath.ApplyBasisPoints(ExperienceShareOf(owner), Content.LearningOf(Content.Units[squad.Unit]));
+            : FixedMath.ApplyBasisPoints(ExperienceShareOf(owner), Content.Units[squad.Unit].Learning);
 
     /// <summary>
     /// Share of their experience that a player's ordinary squads keep. The more races a faction mixes, the slower they learn. A race can
-    /// learn more slowly than that, see <see cref="GameContent.LearningOf"/>.
+    /// learn more slowly than that, see <see cref="UnitDef.Learning"/>.
     /// </summary>
     public int ExperienceShareOf(int owner) =>
         owner == Player.Nobody ? FixedMath.Whole : Content.Rules.ExperienceByRaces[State.Players[owner].Faction.RaceCount - 1];
