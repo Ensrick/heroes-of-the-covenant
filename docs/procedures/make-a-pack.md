@@ -943,8 +943,9 @@ A cap or a helmet has a `top`, a `rim` or both. A `height` from 0 to 12000 is fo
 | `beast` | the head of an animal | | |
 
 Upper bodies, upper arms and shields always show the colour of the side, whatever a culture says, because that is how
-one tells friend from foe. On the screen somebody is as high as four lines of this text. So choose what makes another
-outline from afar, and one strong colour rather than three.
+one tells friend from foe. Whoever has long `ears` or `longHair` shows them under these caps and helmets as well: the
+ears are longer there, and two strands fall over the chest. On the screen somebody is as high as four lines of this
+text. So choose what makes another outline from afar, and one strong colour rather than three.
 
 ### Pictures for a unit
 

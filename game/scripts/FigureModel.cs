@@ -395,6 +395,7 @@ internal sealed partial class FigureModel(Brush brush)
     {
         Color hair = new(look.Hair);
         Vector3 head = new(0.02f, 0, chest + 0.28f);
+        bool isCovered = look.Headgear is not null;
         Part(head, () =>
         {
             Add(skin, 8, Body(head - new Vector3(0.01f, 0, 0.14f), 0.055f), Body(head, 0.055f));
@@ -411,14 +412,25 @@ internal sealed partial class FigureModel(Brush brush)
             Vector3 nape = head + new Vector3(-0.07f, 0, -0.02f);
             Part(nape - new Vector3(0.03f, 0, 0), () => Add(
                 hair, 12, Still(nape, 0.115f), Still(nape + new Vector3(-0.06f, -0.09f, -0.27f), 0.045f), Still(nape + new Vector3(-0.06f, 0.09f, -0.27f), 0.045f)));
+            if (isCovered)
+            {
+                // Two strands before the shoulders, because caps and helmets of a culture reach down over the rest of it.
+                for (int strand = -1; strand <= 1; strand += 2)
+                {
+                    Vector3 root = head + new Vector3(0.05f, 0.115f * strand, -0.07f);
+                    Part(root + new Vector3(0.06f, 0, 0), () => Add(hair, 8, Still(root, 0.04f), Still(root + new Vector3(0.05f, 0.015f * strand, -0.27f), 0.03f)));
+                }
+            }
         }
 
         if (look.Ears)
         {
+            // Under a cap or a helmet of a culture they are longer, or nobody would see them.
+            float far = isCovered ? 1.7f : 1;
             for (int ear = -1; ear <= 1; ear += 2)
             {
                 Vector3 root = head + new Vector3(0, 0.1f * ear, 0);
-                Part(root, () => Add(skin, 6, Still(root, 0.036f), Still(root + new Vector3(-0.05f, 0.09f * ear, 0.08f), 0.008f)));
+                Part(root, () => Add(skin, 6, Still(root, 0.036f), Still(root + (new Vector3(-0.05f, 0.09f * ear, 0.08f) * far), 0.008f)));
             }
         }
 
