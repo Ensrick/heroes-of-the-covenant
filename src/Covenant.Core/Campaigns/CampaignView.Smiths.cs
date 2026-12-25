@@ -9,7 +9,7 @@ namespace Covenant.Core.Campaigns;
 /// <param name="Refusal">Why they can do nothing, as the key of a text. Null if they can.</param>
 /// <param name="ForTemple">How much of the price is for the temple. 0 if it does nothing.</param>
 /// <param name="Then">What the squad carries afterwards. Null if they can do nothing.</param>
-/// <param name="IsDrawn">Whether it gets other weapons, which are drawn by lot. Until then <paramref name="Then"/> does not say which.</param>
+/// <param name="IsDrawn">Whether it gets other weapons, which are drawn by lot. Until then <paramref name="Then"/> does not say which. Whoever has only one kind of weapons never does.</param>
 public sealed record KitOffer(Squad Squad, int Price, string? Refusal, int ForTemple = 0, Kit? Then = null, bool IsDrawn = false)
 {
     /// <summary>The rest of it. 0 if the workshops do nothing.</summary>
@@ -83,10 +83,10 @@ public partial class CampaignView
             return new KitOffer(squad, 0, refusal);
         }
 
-        // Every step of weapons makes new ones, and so does another way to fight.
-        bool isDrawn = changesGrip || better.Any(kind => kind is { Kind: GearKind.Weapon, Steps: > 0 });
+        // Every step of weapons makes new ones, and so does another way to fight. Whoever has no choice gets the same kind again.
+        bool isDrawn = changesGrip || (unit.Arms!.Hands && better.Any(kind => kind is { Kind: GearKind.Weapon, Steps: > 0 }));
         Kit then = better.Aggregate(squad.Kit ?? new Kit(0), (kit, kind) => kit.With(kind.Kind, kit.StepsOf(kind.Kind) + kind.Steps));
-        then = !isDrawn ? then : then with { Weapon = null, Grip = unit.Arms!.Hands ? grip ?? unit.GripFor(State.Players[site.Owner].Faction, squad.Kit) : null };
+        then = !isDrawn ? then : then with { Weapon = null, Grip = grip ?? unit.GripFor(State.Players[site.Owner].Faction, squad.Kit) };
         int price = better.Sum(kind => Math.Max(kind.Steps, changesGrip && kind.Kind == GearKind.Weapon ? 1 : 0) * StepPriceOf(squad, kind.Kind));
         return new KitOffer(squad, price, Refusal: null, Then: GameContent.WornBy(unit, then), IsDrawn: isDrawn);
     }

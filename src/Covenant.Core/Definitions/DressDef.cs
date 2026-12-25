@@ -92,7 +92,7 @@ public sealed record DressDef(HeadDef? Cap = null, HeadDef? Helmet = null, CutSh
 /// <param name="Faiths">Ids of <see cref="FaithDef"/>. It fits these as well.</param>
 public sealed record SideDef(
     IReadOnlyList<string>? Elements = null, IReadOnlyList<string>? Faiths = null, HouseShape Houses = HouseShape.Gabled, BuildDef? Build = null, DressDef? Dress = null,
-    ShieldShape? Shield = null)
+    ShieldShape? Shield = null, IReadOnlyDictionary<string, string>? Land = null)
 {
     public bool Fits(FaithDef faith) => Faiths?.Contains(faith.Id) == true || Elements?.Any(faith.Elements.Contains) == true;
 }

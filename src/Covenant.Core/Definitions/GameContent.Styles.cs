@@ -1,11 +1,13 @@
 using Covenant.Core.Campaigns;
+using Covenant.Core.World;
 
 namespace Covenant.Core.Definitions;
 
-/// <summary>What the people of a culture look like under one faith, and how they build.</summary>
+/// <summary>What the people of a culture look like under one faith, how they build, and what the land around their homes is like.</summary>
 /// <param name="Dress">Null for a culture that says nothing about it.</param>
 /// <param name="Shield">Null for those that the units have.</param>
-public readonly record struct CultureStyle(BuildStyle Building, DressDef? Dress = null, ShieldShape? Shield = null);
+/// <param name="Land">Colours by the ids of terrains. Null for land that looks as usual.</param>
+public readonly record struct CultureStyle(BuildStyle Building, DressDef? Dress = null, ShieldShape? Shield = null, IReadOnlyDictionary<string, string>? Land = null);
 
 /// <content>What cultures look like.</content>
 public sealed partial record GameContent
@@ -29,16 +31,19 @@ public sealed partial record GameContent
             {
                 if (side.Fits(known))
                 {
-                    return new CultureStyle(new BuildStyle(side.Houses, side.Build), side.Dress, side.Shield);
+                    return new CultureStyle(new BuildStyle(side.Houses, side.Build), side.Dress, side.Shield, side.Land);
                 }
             }
         }
 
-        return new CultureStyle(new BuildStyle(own.Houses, own.Build), own.Dress, own.Shield);
+        return new CultureStyle(new BuildStyle(own.Houses, own.Build), own.Dress, own.Shield, own.Land);
     }
 
     /// <summary>What the people of a faction look like, and how they build.</summary>
     public CultureStyle StyleOf(FactionDef faction) => StyleOf(faction.Culture, faction.Faith);
+
+    /// <summary>How the land around the home of a faction differs from the usual one. Null if it does not.</summary>
+    public LandTint? LandAround(FactionDef faction) => LandTint.Of(Terrains.Values, StyleOf(faction).Land);
 
     /// <summary>What a place and its people look like: like those who have built it, whoever rules there now.</summary>
     public CultureStyle StyleOf(Site site) => site.BuiltBy is { } builders && Cultures.ContainsKey(builders.Culture) ? StyleOf(builders.Culture, builders.Faith) : new CultureStyle(site.Houses);

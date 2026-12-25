@@ -214,6 +214,10 @@ public sealed record MapFile(
     /// <summary>How the people of a place build: like those of the closest start.</summary>
     public BuildStyle HousesOf(GameContent content, MapSite site) => Starts.Count == 0 ? default : content.StyleOf(ClosestTo(site)).Building;
 
+    /// <summary>What the land looks like around those who begin here.</summary>
+    public Homelands HomelandsOf(GameContent content) =>
+        new(new Torus(Rows[0].Length, Rows.Count), [.. Starts.Select(start => (new GridPoint(start.X, start.Y), content.LandAround(start.Faction)))]);
+
     private FactionDef ClosestTo(MapSite site) =>
         Starts[new Torus(Rows[0].Length, Rows.Count).ClosestTo(new GridPoint(site.X, site.Y), Starts.Select(start => new GridPoint(start.X, start.Y)))].Faction;
 

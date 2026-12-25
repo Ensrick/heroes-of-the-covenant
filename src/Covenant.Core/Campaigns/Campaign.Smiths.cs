@@ -56,19 +56,12 @@ public sealed partial class Campaign
 
     /// <summary>
     /// The kit of a squad with its new weapons. The smiths draw one of the families that its race and its type can use, all with the same
-    /// chance, and then one of the weapons in it. The draw is another one in every turn, and no player knows its dice. Whoever only has
-    /// one kind of weapon gets a better one of the same.
+    /// chance, and then one of the weapons in it. The draw is another one in every turn, and no player knows its dice.
     /// </summary>
     private Kit Drawn(Squad squad, Kit kit)
     {
-        UnitDef unit = Content.Units[squad.Unit];
-        if (unit.Arms is not { Hands: true })
-        {
-            return kit;
-        }
-
         Rng dice = Rng.ForPurpose(State.Seed, $"forge-{squad.Id}", State.Turn);
-        IReadOnlyList<IReadOnlyList<WeaponShape>> families = Content.FamiliesOf(unit);
+        IReadOnlyList<IReadOnlyList<WeaponShape>> families = Content.FamiliesOf(Content.Units[squad.Unit]);
         IReadOnlyList<WeaponShape>? family = families.Count == 0 ? null : families[dice.Next(families.Count)];
         return kit with { Weapon = family?[dice.Next(family.Count)] };
     }
