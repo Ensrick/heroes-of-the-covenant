@@ -25,6 +25,10 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
     private const int Flight = 7 * BattlePoint.Tile;
     private const int AtEase = 6 * BattlePoint.Tile;
 
+    /// <summary>How far behind the middle of the others a champion goes who is hurt badly, and how close to that place is close enough.</summary>
+    private const int Behind = 6 * BattlePoint.Tile;
+    private const int Sheltered = 2 * BattlePoint.Tile;
+
     /// <summary>How far a caster walks for a spell.</summary>
     private const int Detour = 3 * BattlePoint.Tile;
 
@@ -84,7 +88,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
                 continue;
             }
 
-            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share, isLast: staying == 1 && battle.HasReserve(side)) ? SquadOrder.Retreat : Decide(battle, squad, line, targets);
+            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share, isLast: staying == 1 && battle.HasReserve(side)) ? SquadOrder.Retreat : Decide(battle, squad, line, targets, choice is null ? own.Care : 0);
             staying -= order.Kind == OrderKind.Retreat ? 1 : 0;
             int pace = order.Kind == OrderKind.Advance ? line.PaceOf(squad) : 0;
             if (squad.Order != order || squad.Pace != pace)
@@ -175,16 +179,24 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
 
     private static bool IsFighting(BattleSquad squad) => squad.IsActive && squad.Order.Kind != OrderKind.Retreat;
 
-    private SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line, BattleTargets? targets)
+    private SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line, BattleTargets? targets, int care)
     {
         if (squad.CastingMs > 0)
         {
             return squad.Order;
         }
 
-        if (BestSpell(battle, squad, mayWalk: true) is { } spell)
+        BattlePoint? shelter = ShelterOf(battle, squad, care);
+        if (BestSpell(battle, squad, mayWalk: shelter is null) is { } spell)
         {
             return spell;
+        }
+
+        if (shelter is { } place)
+        {
+            bool isThere = squad.Centre.SquaredDistanceTo(place) <= (long)Sheltered * Sheltered;
+            bool isOnTheWay = squad.Order.Kind == OrderKind.Move && squad.Order.Destination.SquaredDistanceTo(place) <= (long)Sheltered * Sheltered;
+            return isThere ? SquadOrder.Hold : isOnTheWay ? squad.Order : SquadOrder.MoveTo(place);
         }
 
         // Spears can only stop a charge while their squad waits for it.
@@ -215,6 +227,30 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
 
         int target = choice!(battle, squad);
         return target < 0 ? SquadOrder.Guard : SquadOrder.AttackSquad(target);
+    }
+
+    /// <summary>
+    /// Where a champion goes who is hurt badly: behind the others of their side who fight, seen from the enemy. There they still cast
+    /// and shoot, and strike at whoever comes. Null for everybody else, and once nobody else is there to stand before them.
+    /// </summary>
+    /// <param name="care">See <see cref="BattlePlan"/>.</param>
+    private BattlePoint? ShelterOf(Battle battle, BattleSquad squad, int care)
+    {
+        if (squad.Unit.Role != UnitRole.Champion || squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * FixedMath.Whole >= FullHealth(squad) * care
+            || MiddleOf(other => other.Side == side && other.Unit.Role != UnitRole.Champion) is not { } ours || MiddleOf(other => other.Side != side) is not { } theirs)
+        {
+            return null;
+        }
+
+        long between = FixedMath.Sqrt(ours.SquaredDistanceTo(theirs));
+        return battle.Arena.Clamp(between < BattlePoint.Tile ? battle.Arena.Beside(ours, side, -Behind, aside: 0)
+            : new BattlePoint(ours.X + (int)((ours.X - theirs.X) * (long)Behind / between), ours.Y + (int)((ours.Y - theirs.Y) * (long)Behind / between)));
+
+        BattlePoint? MiddleOf(Predicate<BattleSquad> isWanted)
+        {
+            BattlePoint[] centres = [.. battle.Squads.Where(other => IsFighting(other) && isWanted(other)).Select(other => other.Centre)];
+            return centres.Length == 0 ? null : new BattlePoint((int)(centres.Sum(centre => (long)centre.X) / centres.Length), (int)(centres.Sum(centre => (long)centre.Y) / centres.Length));
+        }
     }
 
     /// <summary>The spell that does most for its mana. Null when nothing is worth it, or while the battle is still far away.</summary>
