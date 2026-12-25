@@ -13,6 +13,7 @@ internal sealed partial class SmokeTest
     /// </summary>
     private async Task ReadTheListBesideTheCards()
     {
+        await OpenALongList();
         Window window = main.GetTree().Root;
         Vector2I before = window.Size;
 
@@ -48,6 +49,31 @@ internal sealed partial class SmokeTest
             await ClickOnArmy(outside);
             await CheckTheOpenList($"{where}, with a large army selected", $"{pictures}list-beside-many");
         }
+    }
+
+    /// <summary>
+    /// A list of its own with more rows than usually show at once. Where it was folded away, one click opens all of it, and no row is lost
+    /// to a line that asks for a second click. Where there is much room, it still ends with that line.
+    /// </summary>
+    private async Task OpenALongList()
+    {
+        const int Rows = 12;
+        foreach (bool isFolded in (bool[])[true, false])
+        {
+            TurnList list = new() { FreeArea = () => new Rect2(8, 60, 600, isFolded ? 130 : 400), RoomMade = () => 0 };
+            main.TurnList.GetParent().AddChild(list);
+            list.Show([.. Enumerable.Range(1, Rows).Select(number => new TurnRow(TurnRowKind.Order, $"Row {number}", string.Empty, null))]);
+            await NextFrames();
+            Button? title = Find<Button>(list).SingleOrDefault(button => button.Text == $"To do: {Rows}");
+            Check(title is not null == isFolded && RowsOf(list) < Rows, $"at first only a few of {Rows} rows show, not {RowsOf(list)}");
+            title?.EmitSignal(BaseButton.SignalName.Pressed);
+            await NextFrames();
+            bool hasMore = Find<Button>(list).Any(button => button.Text.StartsWith("and ", StringComparison.Ordinal));
+            Check(isFolded ? RowsOf(list) == Rows && !hasMore : RowsOf(list) < Rows && hasMore, $"{(isFolded ? "where the list was folded away, one click shows all" : "beside much room, a line says how many more there are than")} {RowsOf(list)} of {Rows} rows");
+            list.QueueFree();
+        }
+
+        static int RowsOf(TurnList list) => Find<Button>(list).Count(button => button.Text.StartsWith("Row ", StringComparison.Ordinal));
     }
 
     /// <summary>Opens the whole list, reads it, and folds it away again if it was.</summary>
