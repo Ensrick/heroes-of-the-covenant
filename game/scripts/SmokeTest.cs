@@ -647,7 +647,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         {
             LetAMageJoin(begun);
             Site temple = TempleOf(begun);
-            Squad[] seasoned = [.. temple.Guards.Select(guard => Squad.Fresh(begun.Content, guard.Id, guard.Unit, level: 4))];
+            Squad[] seasoned = [.. temple.Guards.Select(guard => Squad.Fresh(begun.Content, guard.Id, guard.Unit, level: 6))];
             Arrange(begun, () =>
             {
                 temple.Guards.Clear();

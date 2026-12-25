@@ -585,7 +585,7 @@ the champion of one side has the mana for one spell. The margin says what that i
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
 goes on like that. So all the mana of a mage is worth less than the spells that it pays for: about 135 gold without
 any library, and 155, 172 and 189 gold with the library, the larger and the great one. The faith that gets the least is
-17 to 20% below the one that gets the most.
+15 to 20% below the one that gets the most.
 
 Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a mage has 180 mana, and 60 more
 from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the others.
@@ -594,7 +594,7 @@ Until December 2026 every champion cast, and all but the mage had 120 mana. Sinc
 measures all of this with their mana. What a single spell is worth is the same to the gold. But without a library a realm
 knows one spell, and now it is cast three times instead of twice. To heal the same squads again helps less than another
 bolt, so Life got 118 gold out of its mana there and Air 150, which is too little. Now Soothe heals by 2,500 instead of
-2,200. That is worth 63 gold for one cast instead of 61, and 126 for three.
+2,200. That was worth 63 gold for one cast instead of 61, and 126 for three. In the last run it was 71 and 129.
 
 Order and Chaos kept their spells, but three of Chaos cost something else now. Since the computer hurries its squads
 before they meet the enemy, and slows those who come, Rush and Panic are worth more: 75 mana instead of 65 and 70. Rust
