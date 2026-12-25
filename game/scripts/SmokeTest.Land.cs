@@ -91,8 +91,8 @@ internal sealed partial class SmokeTest
         bool EndsClearly(LandTint? tint)
         {
             Color seen = LandColors.Fit(new Color(open.Color), tint, LandShape.Meadow);
-            (float fog, float haze) = Land.Remembered(tint);
-            Color later = Land.Dim(seen, fog, haze);
+            (float fog, float haze) = Game.Land.Remembered(tint);
+            Color later = Game.Land.Dim(seen, fog, haze);
             return new Vector3(seen.R, seen.G, seen.B).DistanceTo(new Vector3(later.R, later.G, later.B)) >= 1 / 12f;
         }
     }
