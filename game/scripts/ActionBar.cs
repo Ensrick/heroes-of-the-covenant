@@ -57,7 +57,7 @@ internal sealed partial class ActionBar : PanelContainer
         _choose = choose;
         _swap = new ActionButton(swapWeapons) { Color = Weapons };
         _alone = new ActionButton(switchCasting) { Color = Alone };
-        AddThemeStyleboxOverride("panel", new PanelFrame(Margin));
+        this.SetBox("panel", new PanelFrame(Margin));
 
         // A click between the buttons would otherwise reach the battlefield and select nobody.
         MouseFilter = MouseFilterEnum.Stop;

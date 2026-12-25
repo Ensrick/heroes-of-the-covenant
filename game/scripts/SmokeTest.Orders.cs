@@ -171,7 +171,7 @@ internal sealed partial class SmokeTest
 
     private async Task Hold(Key key, bool isDown)
     {
-        main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, CtrlPressed = isDown && key == Key.Ctrl, Pressed = isDown });
+        main.GetTree().Root.Push(new InputEventKey { Keycode = key, PhysicalKeycode = key, CtrlPressed = isDown && key == Key.Ctrl, Pressed = isDown });
         await NextFrames();
     }
 }

@@ -403,7 +403,7 @@ internal sealed partial class EditorScreen : Node
         {
             Image spot = Image.CreateEmpty(14, 14, useMipmaps: false, Image.Format.Rgba8);
             spot.Fill(new Color(color));
-            button.Icon = ImageTexture.CreateFromImage(spot);
+            button.SetIcon(spot);
         }
 
         tool = new Tool(button, isBrush, use);
