@@ -17,18 +17,18 @@ internal sealed partial class SmokeTest
     private async Task LetMountsGo()
     {
         await FollowAMount(await RideAgainst("on-foot", "base:heavy-infantry", 8));
-        foreach ((string picture, string foes, int squads) in ((string, string, int)[])[("arrows", "base:archer", 14), ("charge", "base:heavy-cavalry", 8)])
+        foreach ((string picture, string foes, int squads) in ((string, string, int)[])[("arrows", "base:archer", 24), ("charge", "base:heavy-cavalry", 8)])
         {
             BattleView view = await RideAgainst(picture, foes, squads);
             await RunUntil(view, () => view.Battle.IsOver || view.Mounts.Count(mount => mount.Age > 1) >= EnoughMounts);
-            Check(view.Mounts.Count > 0, $"mounts go off alone in a fight against {foes}, but {view.Dead.Count(actor => actor.Squad.Side == view.Side)} riders have died and left none");
+            Check(view.Mounts.Count > 0, $"mounts go off alone in a fight against {foes}, but {RidersDown(view)} riders have died and left none");
             await Photograph($"loose-mounts-{picture}");
         }
 
-        BattleView crushed = await RideAgainst("giant", "base:giant", 2);
+        BattleView crushed = await RideAgainst("giant", "base:giant", 5);
         bool hasOne = false;
-        await RunUntil(crushed, () => (hasOne |= crushed.Mounts.Count > 0) || crushed.Battle.IsOver || crushed.Dead.Count(actor => actor.LiesDead) >= 6);
-        Check(!hasOne && crushed.Dead.Any(), $"no mount outlives a rider whom a giant has killed, and {crushed.Dead.Count()} have died");
+        await RunUntil(crushed, () => (hasOne |= crushed.Mounts.Count > 0) || crushed.Battle.IsOver || RidersDown(crushed) >= 8);
+        Check(!hasOne && RidersDown(crushed) >= EnoughMounts, $"no mount outlives a rider whom a giant has killed, and {RidersDown(crushed)} have died");
         await Photograph("mounts-under-a-giant");
     }
 
@@ -62,6 +62,9 @@ internal sealed partial class SmokeTest
         }
     }
 
+    /// <summary>How many of the riders lie there by now.</summary>
+    private static int RidersDown(BattleView view) => view.Dead.Count(actor => actor.Squad.Side == view.Side && actor.Squad.Unit.Role == UnitRole.Cavalry && actor.LiesDead);
+
     /// <summary>Eight squads of riders against so many others, who have fought before and win. Both fight by themselves.</summary>
     private async Task<BattleView> RideAgainst(string picture, string foes, int squads, string riders = Riders)
     {
@@ -87,7 +90,7 @@ internal sealed partial class SmokeTest
     {
         HashSet<LooseMount> seen = [];
         await RunUntil(view, () => view.Battle.IsOver || Look().Count(mount => mount.Age > 1) >= EnoughMounts);
-        Check(!view.Battle.IsOver, $"mounts go off alone while the others still fight, but of {view.Dead.Count(actor => actor.Squad.Side == view.Side)} dead riders only {seen.Count} left one");
+        Check(!view.Battle.IsOver, $"mounts go off alone while the others still fight, but of {RidersDown(view)} dead riders only {seen.Count} left one");
         await Photograph("loose-mounts");
 
         LooseMount first = view.Mounts[0];
