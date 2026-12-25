@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Runtime.CompilerServices;
 
@@ -14,6 +15,14 @@ public sealed partial record GameContent
     /// they are worked out once. A changed copy of a content is another one, and gets answers of its own.
     /// </summary>
     private static readonly ConditionalWeakTable<GameContent, FrozenDictionary<string, BuildingDef>> Branches = [];
+
+    /// <summary>
+    /// With which building each one that somebody has asked about begins, and for what each of them waits where nothing stands yet.
+    /// Every step of a workshop asks for steps of its guildhall, so without this the computer would look through all buildings again
+    /// and again. One at a time, because the checks ask as well, and they have to find content that leads nowhere.
+    /// </summary>
+    private static readonly ConditionalWeakTable<GameContent, ConcurrentDictionary<string, string>> Beginnings = [];
+    private static readonly ConditionalWeakTable<GameContent, ConcurrentDictionary<string, BuildingDef[]>> Needs = [];
 
     /// <summary>
     /// A building and those that it extends, the first one first. All that begin with the same one are a branch. Other things can have
@@ -82,7 +91,10 @@ public sealed partial record GameContent
 
     /// <summary>How many steps of a branch stand. Each of its buildings is one.</summary>
     /// <param name="branch">Id of the building with which it begins.</param>
-    public int StepsOf(string branch, IEnumerable<string> standing) => standing.Count(id => WayTo(Buildings[id])[0].Id == branch);
+    public int StepsOf(string branch, IEnumerable<string> standing) => standing.Count(id => BeginningOf(id) == branch);
+
+    /// <summary>Id of the first building on the <see cref="WayTo"/> another one.</summary>
+    private string BeginningOf(string building) => Beginnings.GetValue(this, _ => new(StringComparer.Ordinal)).GetOrAdd(building, id => WayTo(Buildings[id])[0].Id);
 
     /// <summary>
     /// The building with which somebody begins who has decided for a branch, as the computer does. That can be the main building of the
@@ -111,11 +123,12 @@ public sealed partial record GameContent
     {
         Queue<BuildingDef> found = new(Buildings.Values.Where(building => DoesSomething(building, troops, spells)));
         HashSet<string> useful = [];
+        ConcurrentDictionary<string, BuildingDef[]> needs = Needs.GetValue(this, _ => new(StringComparer.Ordinal));
         while (found.TryDequeue(out BuildingDef? building))
         {
             if (useful.Add(building.Id))
             {
-                foreach (BuildingDef needed in LacksOf(building, []).SelectMany(options => options))
+                foreach (BuildingDef needed in needs.GetOrAdd(building.Id, id => [.. LacksOf(Buildings[id], []).SelectMany(options => options)]))
                 {
                     found.Enqueue(needed);
                 }
@@ -167,7 +180,7 @@ public sealed partial record GameContent
     private IEnumerable<BuildingDef> StepsThatLead(string branch, int steps, IReadOnlyCollection<string> standing)
     {
         int there = StepsOf(branch, standing);
-        BuildingDef[] missing = [.. Buildings.Values.Where(building => !standing.Contains(building.Id) && WayTo(building)[0].Id == branch)
+        BuildingDef[] missing = [.. Buildings.Values.Where(building => !standing.Contains(building.Id) && BeginningOf(building.Id) == branch)
             .OrderBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal)];
         int[] reached = [.. missing.Select(building => there + WayTo(building).Count(step => !standing.Contains(step.Id)))];
         int fewest = reached.Where(count => count >= steps).DefaultIfEmpty().Min();
