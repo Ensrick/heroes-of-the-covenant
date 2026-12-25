@@ -1485,7 +1485,7 @@ dotnet run --project src/Covenant.Cli -c Release -- handicaps 200
 
 The first lets the computer play whole campaigns on every world and sums up how often the players meet, when, at what
 odds, and who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly
-every game, but not in the first turns. It does in 95 to 100 of 100, around turn 32.
+every game, but not in the first turns. It does in 92 to 97 of 100, around turn 30.
 
 Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
 times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
@@ -1873,6 +1873,12 @@ row has all of those above it. 400 games on each world, always the same ones:
   normal level instead of 328, because nobody ever came for them.
 - In most games that are still open the leading armies take the towns of each other in turns, while hardly anybody is at
   home. In 46 of the last 53 that happened four times or more after turn 30.
+- They come a little less often for somebody who only ends the turn: in 95 of 100 games and not in 99, on turn 27 to 33 in
+  the middle instead of 24 to 29, and with 4.5 to 5 times the strength there instead of 3.5 to 5 times.
+- What makes one of two computers stronger decides more, because more games end. In 100 random worlds for each row of
+  `handicaps 100` a computer on the easy level wins 1 and loses 98, it was 3 and 94. On the normal level it is 16 and 81
+  instead of 22 and 67, and on the hard one 82 and 15 instead of 69 and 25. In all 28 rows 158 of 2,800 games stay open
+  instead of 324.
 - In worlds of sixteen players a turn of the computer takes 0.19 seconds and not 0.15, because scouts look at the whole
   world. With up to eight it is 0.02 to 0.11, and was 0.02 to 0.09.
 
