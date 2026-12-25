@@ -90,6 +90,11 @@ const string Usage = """
                                                  and in random worlds, and how their first turns go.
     covenant home [worlds] [battles] [turns] ... Report who holds the places of random worlds, and how often captains take villages, towns
                                                  and capitals from those who defend them, on the first turn or on others.
+    covenant fallen [games] [changes] ...        Report how often champions and whole squads go down in battle, how many of them are dead and
+                                                 how many only injured, how long players do without a champion, who is
+                                                 brought back, and which levels everybody reaches. A change is like
+                                                 injuries=0 or injuries=200, in percent of the usual chance to live, or
+                                                 championsMost=0 or squadsFirst=5000.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
     covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
                                                  how often each unit stands close to a start of a random world. Fails when a
@@ -150,6 +155,7 @@ try
         ["fights", .. string[] rest] => Fights(rest),
         ["starts", .. string[] rest] => Starts(rest),
         ["home", .. string[] rest] => Home(rest),
+        ["fallen", .. string[] rest] => CountTheFallen(rest),
         ["giants", .. string[] rest] => TestGiants(rest),
         ["armies", .. string[] rest] => TimeArmies(rest),
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
@@ -551,6 +557,12 @@ static int TestCaptains(string[] options)
 static int Learn(string[] options)
 {
     new LearningReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
+    return 0;
+}
+
+static int CountTheFallen(string[] options)
+{
+    new FallenReport(ContentLoader.Load(OrAll()), options.Length > 0 ? int.Parse(options[0]) : 100).Print([.. options.Skip(1)]);
     return 0;
 }
 

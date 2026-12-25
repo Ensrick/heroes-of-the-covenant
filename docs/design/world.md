@@ -150,8 +150,8 @@
 - If squads march off to attack and do not win, the survivors return to those they left.
 - An army takes every undefended place that it crosses.
 - Squads heal 15% of their full health per turn, the guards of sites too. Living figures recover first, then fallen ones
-  return. A squad that loses its last figure is gone. [Healers](settlements.md#healers) heal an army at their place on
-  top of that, for gold.
+  return. A squad that loses its last figure is gone, unless it was only [injured](battles.md#the-fallen).
+  [Healers](settlements.md#healers) heal an army at their place on top of that, for gold.
 - When a computer player attacks you, you lead the defence yourself or leave it to the computer, as with your own
   attacks.
 - What one side loses in a battle is experience for the other, whoever won. [Everybody who was on the
@@ -247,6 +247,7 @@ ground costs 50 of them, and a diagonal one 71.
     others,
   - villages and hamlets that they took or lost, but each only the first time, and all those of one turn in one line,
   - lords who fell, who followed your own, and rivals who are out of the game,
+  - their own champions who fell, and whom a temple brought back,
   - the first champion that they recruited, creatures of a kind that never joined before, everybody whom they freed from
     a lair, better weapons that they found in one, and villages that became towns,
   - the five largest battles of the player, how strong both sides came and what they lost.
@@ -280,13 +281,15 @@ ground costs 50 of them, and a diagonal one 71.
 - Whoever is lord learns faster, needs nothing for themselves, and their troops need 15% less. All of that comes with the
   position, so it goes to the next lord too.
 - There are no specializations only for lords.
-- [Healers](settlements.md#healers) bring fallen heroes back, as heroes and not as lords.
+- Whoever falls in battle [is dead](battles.md#the-fallen), whoever wins, unless they are lucky after a victory. Any
+  temple of a hero's own religion [brings them back](settlements.md#temples-bring-back-the-dead), as a hero and not as a
+  lord. Nobody has to carry a body there.
 
 **Built**
 
 - The game remembers every hero whom a player loses, with their level, skills and equipment, and the turn. That goes for
   those who fall on the field and for those whose beaten army had nowhere to go. Rivals do not learn of it, and whoever is
-  out of the game is forgotten. Healers can bring every one of them back.
+  out of the game is forgotten. A temple can bring every one of them back.
 - Whoever comes back is a hero like any other, also if they were the lord. If there is none, the player can promote them
   again.
 
@@ -296,9 +299,9 @@ ground costs 50 of them, and a diagonal one 71.
 - The first champion of the army that a faction starts with is its lord. Without a champion it has none.
 - You can promote a champion whenever it is your turn, for nothing, but only while there is no lord.
 - Without a lord the list at the left begins with what leads to one: to choose a champion, or to recruit one first.
-  After a defeat that has cost the last champion, the window says so too.
-- A champion who falls is carried off the field, barely alive, unless their side loses the battle or nobody is left. So
-  a lord is only lost together with a battle.
+  After a battle that has cost the lord, won or lost, the window says so too.
+- An army whose champion is dead goes on without one, or with another champion of the army.
+- The [chronicle](#what-is-left-of-a-game) tells which champions of the player fell and which came back.
 
 **Open**
 
@@ -547,8 +550,11 @@ All of this is **provisional**, and the names are working titles.
 - A merchant sells theirs for its price. On the road, a champion in the army that buys it takes it at once. At a place,
   it waits where it was bought until a champion of the buyer comes there, or joins an army there. It goes with the
   place: whoever takes the place before that with a champion carries it off, like the artifact of a bearer who falls.
-- When its bearer falls, a champion of the victor takes it. If they have none it is lost, until the next merchant who
-  has nothing to sell takes it along, or it turns up in the next dangerous lair that fills again.
+- When its bearer falls and the enemy holds the field, a champion of the victor takes it. If they have none it is lost,
+  until the next merchant who has nothing to sell takes it along, or it turns up in the next dangerous lair that fills
+  again.
+- When the side of its bearer holds the field, nothing is lost. The artifact belongs to the dead champion, helps nobody
+  until then, and comes back with them.
 - One champion can carry all of them. With many more artifacts there should be a limit.
 
 | Artifact | What it does | Price at a merchant |
@@ -616,10 +622,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   work. The army never comes back only for the temple.
 - It has [healers](settlements.md#healers) heal an army that stands with them and has lost a third of what it is worth to
   wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
-  same turn. It brings back the fallen hero who adds the most strength to its leading army for the gold, if that strength
-  is worth the price. It builds healers, and the tower that they need, when it has none and a hero of level 3 or more has
-  fallen. Otherwise it only adds them where a tower stands already, with gold to spare: once its largest army has enough
+  same turn. It only builds healers where a tower stands already, with gold to spare: once its largest army has enough
   squads, and there is enough for the dearest recruit as well.
+- In a [temple](settlements.md#temples-bring-back-the-dead) it brings back the fallen hero who adds the most strength to
+  its leading army for the gold, if that strength is worth the price. When a hero of level 3 or more has fallen and none
+  of its places can bring them back, it builds a temple where that is cheapest. Until then its strongest champion is the
+  lord.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within ten turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their

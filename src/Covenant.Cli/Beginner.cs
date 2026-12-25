@@ -187,6 +187,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     private void Buy()
     {
         Player buyer = State.Players[player];
+        BringBack(buyer);
         foreach (Site site in Settlements.ToArray())
         {
             foreach (Squad squad in campaign.MercenariesAt(site).ToArray())
@@ -262,6 +263,28 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             && cheapest.Price <= buyer.Gold)
         {
             Do(new ConstructBuilding(home.Id, cheapest.Id));
+        }
+    }
+
+    /// <summary>
+    /// What the list of what is left to do says about champions who are dead: the best one for whom there is enough gold comes back in
+    /// the closest temple, and without a temple that would take them, the next building on the way to one comes before everything else.
+    /// </summary>
+    private void BringBack(Player buyer)
+    {
+        foreach (Squad hero in buyer.Fallen.Select(fallen => fallen.Hero).OrderByDescending(hero => hero.Level).ThenBy(hero => hero.Id).ToArray())
+        {
+            if (campaign.TemplesFor(player, hero, Capital?.Position ?? default).FirstOrDefault() is { } temple)
+            {
+                if (campaign.PriceOfReturn(hero) <= buyer.Gold)
+                {
+                    Do(new BringBackHero(temple.Id, hero.Id));
+                }
+            }
+            else if (campaign.TemplesToBuild(player, hero).FirstOrDefault() is { Way: [{ } next, ..] } plan && campaign.OffersAt(plan.Site).Contains(next) && next.Price <= buyer.Gold)
+            {
+                Do(new ConstructBuilding(plan.Site.Id, next.Id));
+            }
         }
     }
 

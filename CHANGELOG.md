@@ -313,6 +313,13 @@ and maps carry their own format versions.
 - The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
   should take it once your captains are sure to win there.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
+- Whoever falls in battle is dead, heroes too, also when you win. After a victory, everybody who went down has a chance to
+  be only injured and to live: a champion 25% on level 1 and 1% more with every level, a whole squad 30% and 2% more with
+  every level, never more than 75%. Before, a champion always lived if their side won. The window after a battle begins
+  with the heroes who are dead and says what brings them back.
+- Temples bring back champions who are dead, and healers only heal. The first temple of a town and the Great Temple do it
+  for everybody who shares the faith of its people, for the same price as before. Nobody has to carry them there. Their
+  artifacts are not lost and come back with them, if your side held the field.
 
 ### Added
 
@@ -642,3 +649,11 @@ and maps carry their own format versions.
   with the new one, and every squad gets the form that its faith and culture have.
 - A form of a race can resist elements, carry its faith and learn at a pace of its own. The texts say which troops of the
   race that is about.
+- When a champion or a whole squad goes down in battle, a word over them and their card say what has become of them:
+  "Dead" or "Injured: lives if you win". For champions the line at the top says it as well. The explanation of every squad
+  has its chance to be only injured.
+- The chronicle tells which of your champions fell and which came back.
+- For packs: `bringsBack` says which buildings and places bring back champions who are dead, and `injuries` in the rules
+  who lives how often. A pack with healers and without such a building is refused, and `healersAfter` is called
+  `templeAfter` now.
+- The report `fallen` counts who is dead and who only injured after battles, and which levels everybody reaches.

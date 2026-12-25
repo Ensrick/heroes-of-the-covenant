@@ -72,10 +72,10 @@
   large as there is room, and many squads stand in two rows. Of a side with more than 16 squads as many are in sight,
   those who can still fight first, and the wheel or a bar shows the others. With large text, when there is no room
   beside the orders, they stand above them. A card shows how many are left, their health and mana, and for squads of the
-  player a sign for what they have been told. Whoever has fallen lies under a cross, and whoever has left the field is
-  pale. A click on a card selects, with Shift in addition to the others, a right-click on the card of an enemy attacks,
-  and an aimed spell can be cast there. Two clicks move the view to the squad. The mouse on a card lights up the squad
-  on the field, and the other way round.
+  player a sign for what they have been told. Whoever is dead lies under a cross, whoever is only [injured](#the-fallen)
+  has the word for it across the card, and whoever has left the field is pale. A click on a card selects, with Shift in
+  addition to the others, a right-click on the card of an enemy attacks, and an aimed spell can be cast there. Two
+  clicks move the view to the squad. The mouse on a card lights up the squad on the field, and the other way round.
 - A right-click on the ground towards an enemy tells the selected squads to advance: they go there, fight whoever is
   closest on the way, and choose again all the time. Away from the enemy it tells them to walk, and then they fight
   nobody until they are there. It is towards an enemy if that point is closer to the enemy beside it than the squads are
@@ -205,8 +205,8 @@
 
 - All get the same share, except that a lord, factions of several races, and [races](factions.md#race) of a pack that
   learn more slowly do so at their own pace. What somebody misses because of that goes to nobody.
-- Whoever has fallen for good learns nothing, and their share is lost. A champion who is
-  [carried off the field](world.md#lords) is alive and learns like the others.
+- Whoever is dead learns nothing, and their share is lost. Whoever was only [injured](#the-fallen) lives and learns like
+  the others.
 - Whoever has left the field alive was there, and learns too. They still count, so nobody learns faster by sending others
   away before the end.
 - What the enemy has lost is counted in gold, with levels and wounds. Everybody gets a share as if two more squads had
@@ -223,6 +223,56 @@
   lost. It names everybody who has learned another amount than most: a lord, champions, and the troops of a race that
   learns more slowly. The mouse on a card says how much this squad still needs for its next level.
 - [How fast armies learn](balance.md#how-fast-armies-learn) is measured.
+
+## The fallen
+
+**Decided**
+
+- Heroes who go down are dead, also when their side wins. A [temple](settlements.md#temples-bring-back-the-dead) can bring
+  them back.
+- After a victory there is a chance that whoever went down was only injured and survives. It is there for any unit. The
+  designer:
+
+  > I think it's an interesting idea that maybe there's a chance any unit that dies if you win only gets injured and can
+  > survive. If this happens, there should be an indicator during battle. What stats play into their chance to survive?
+  > I'm thinking mainly level.
+- For heroes the chance begins at 25%, grows by 1% with every level and never gets above 75%.
+- For other units it is a bit higher, because they gain levels more slowly.
+
+**Provisional**
+
+- On level 1 a champion has a chance of 25%, on level 5 of 29% and on level 10 of 34%. It is 75% from level 51 on.
+- An ordinary squad begins at 30% and gains 2% with every level, up to 75% as well. It counts for a whole squad, when the
+  last of its figures falls. Single soldiers of a squad that still stands come back with rest, as always.
+- Nothing but the level counts. The numbers are `injuries` in `content/base/rules.json`. With 0 everywhere, whoever goes
+  down is dead.
+- It is decided in the moment when somebody goes down: they are dead, or they are injured. **Injured** means that they
+  live if their side wins, and die if it does not. When nobody wins, they die too.
+- The dice for it are their own. They come from the battle and the squad, so the same battle always has the same end, and
+  loading a game changes nothing.
+- An injured squad is out of the fight. Nobody attacks it, it is in nobody's way, and no spell brings it up again.
+- Whoever survives has one figure left with one point of health. They stay with the army and heal like everybody else.
+- The rule is the same for everybody: players, computers, guards, those who defend their homes, and the creatures of the
+  wild. A lair that has beaten its attackers gets some of its creatures back like a village does its people. One rule for
+  all is easier to understand than two, and what one sees on the field is always true.
+- Whoever leaves the field alive lives.
+
+**How the player sees it**
+
+- When a squad goes down, a word over it says what has become of it: "Dead", or "Injured: lives if you win". Of an enemy
+  it is "Injured: lives if they win". Over champions and whoever is injured the word stays until the end. Over a dead
+  squad it goes away again, so that the field stays easy to read.
+- The card of the squad says the same with its cross, or with the word "Injured" across it.
+- When a champion goes down, the line at the top of the field says so for five seconds: "Your lord is dead." or "Your
+  Captain is injured, and lives if you win."
+- The explanation of every card says the chance and where it comes from, in battle and outside: "If they go down and their
+  side wins: 29% at level 5 to be only injured".
+- The window after the battle begins with the heroes who are dead, also after a victory. Its title says it as well:
+  "Victory, but your lord is dead". Below stands [what brings them back](settlements.md#temples-bring-back-the-dead), and
+  then who went down and was only injured.
+- Forecasts play whole battles with the same rule. "Your lord could die" means that they would be dead after at least one
+  of them.
+- [How often that happens](balance.md#the-fallen) is measured.
 
 ## Blows and shots
 
@@ -651,8 +701,8 @@ nobody is immune.
   same goes for defeats. Everything between that can go either way.
 - Behind it stands what the end that came most often costs. No battle costs the same as the last one, so of a victory
   they say what can go wrong too: "some losses, with bad luck a whole squad", or "1 to 3 of 5 squads lost". That is the
-  worst of the nine. Of a defeat they say how many get away. If the lord of the player fell in any of the nine, they say
-  that they could fall, and in most of them, that they would.
+  worst of the nine. Of a defeat they say how many get away. If the lord of the player [died](#the-fallen) in any of the
+  nine, they say that they could die, and in most of them, that they would.
 - One sword is a victory that leaves at least 70% of the strength of the army, even in the worst of the nine. Two swords
   are one that can cost more, or nothing certain, three a defeat. Swords and words come from the same nine battles, so
   they always agree.

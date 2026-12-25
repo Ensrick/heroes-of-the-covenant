@@ -156,11 +156,33 @@ that stands there, once in a turn, in basis points. With several such buildings 
 ```
 
 `price` is what they ask for healing, in basis points of what the wounds are worth, and `perLevel` how much gold every
-level above the first adds to the price of a champion whom they bring back. The rest of that price is the one of the
-unit. Without `healers` the game takes the numbers above. Without a building that has `healing` nobody comes back. In
-`opponent`, `healAt` is how much of the worth of an army has to be lost to wounds before the computer has it healed, in
-basis points, `healersAfter` the least level of a fallen champion for whom it builds healers, and `heroPremium` how much
-it pays for one: at 10000 as much gold as their strength is worth, and at 15000 half as much again.
+level above the first adds to the price of a champion whom a temple brings back. The rest of that price is the one of the
+unit. Without `healers` the game takes the numbers above. In `opponent`, `healAt` is how much of the worth of an army has
+to be lost to wounds before the computer has it healed, in basis points.
+
+### Who dies, and what brings champions back
+
+Champions who fall are dead until a temple brings them back. That is any building or place with `"bringsBack": true` in
+its record in `buildings.json` or `places.json`. In the base pack it is the first temple of a town and the Great Temple.
+What is built on such a building keeps it. The temple has the faith of the people of its town, and brings back champions
+of the same faith. A pack that has healers but no such building is refused, because nobody could ever come back: before
+there were temples for that, healers did it. Give `bringsBack` to the building of your pack that shall do it.
+
+`injuries` in `rules.json` is the chance of whoever goes down in a battle that their side wins to be only injured, in
+basis points:
+
+```json
+"injuries": {
+  "champions": { "first": 2500, "perLevel": 100, "most": 7500 },
+  "squads": { "first": 3000, "perLevel": 200, "most": 7500 }
+}
+```
+
+`first` is the chance on level 1, `perLevel` what every further level adds, and `most` where it ends. `squads` counts for
+a whole squad whose last figure falls. With 0 in all of them everybody is dead who goes down. Without `injuries` the game
+takes the numbers above. In `opponent`, `templeAfter` is the least level of a fallen champion for whom the computer builds
+a temple, and `heroPremium` how much it pays for one: at 10000 as much gold as their strength is worth, and at 15000 half
+as much again.
 
 ### How far things are
 
