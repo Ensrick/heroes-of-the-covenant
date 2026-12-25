@@ -67,8 +67,13 @@ public enum Attitude
 /// <param name="Houses">What its villages and towns look like.</param>
 /// <param name="Customs">What it changes in battle, or null. More kinds of things that a culture changes can stand beside them.</param>
 /// <param name="Shield">What the shields of its people look like. Null for those that the units have.</param>
+/// <param name="Build">The parts of its houses. Null for the usual ones of their kind.</param>
+/// <param name="Dress">What its people wear. Null for what everybody wears.</param>
+/// <param name="Sides">What is different under some faiths, see <see cref="GameContent.StyleOf(string, string?)"/>. Null for nothing.</param>
+/// <param name="Pictures">Whether its conventional troops and captains show the pictures that were made for everybody when there are none for this culture.</param>
 public sealed record CultureDef(
-    string Id, string Name, IReadOnlyList<string> Races, HouseShape Houses = HouseShape.Gabled, IReadOnlyList<CustomDef>? Customs = null, ShieldShape? Shield = null);
+    string Id, string Name, IReadOnlyList<string> Races, HouseShape Houses = HouseShape.Gabled, IReadOnlyList<CustomDef>? Customs = null, ShieldShape? Shield = null,
+    BuildDef? Build = null, DressDef? Dress = null, IReadOnlyList<SideDef>? Sides = null, PictureUse Pictures = PictureUse.Any);
 
 /// <summary>Something that a culture changes in battle about its conventional troops. See <see cref="GameContent.ChangesOf"/>.</summary>
 /// <param name="Role">Whom it concerns: infantry, riders or those who shoot on foot. Null for all of them.</param>
@@ -108,10 +113,11 @@ public sealed record GiftDef(int Attack, int Worth)
 /// How much of the experience that others would keep its squads keep, in basis points. What they miss goes to nobody. Lords and
 /// other champions learn at their own pace, whoever leads them.
 /// </param>
+/// <param name="Pictures">Whether its versions of a type borrow pictures when they have none, see <see cref="GameContent.PicturesOf"/>.</param>
 public sealed record RaceDef(
     string Id, string Name, RaceTraits? Traits = null, IReadOnlyList<SquadChange>? Deeper = null, RaceWeapons? Weapons = null, BranchDef? Branch = null,
     IReadOnlyList<RaceTypeDef>? Types = null, IReadOnlyList<KindDef>? Kinds = null, IReadOnlyDictionary<string, int>? Resistance = null,
-    GiftDef? Gift = null, int Learning = FixedMath.Whole)
+    GiftDef? Gift = null, int Learning = FixedMath.Whole, PictureUse Pictures = PictureUse.Any)
 {
     /// <summary>More than this nobody resists of a single element by nature.</summary>
     public const int MostResistance = FixedMath.Whole / 2;
@@ -182,29 +188,51 @@ public sealed record RaceDef(
     {
         LookDef look = unit.Look ?? LookDef.Of(unit.Role);
         look = Weapons?.Arm(look, unit.Arms) ?? look;
-        return Colored(own is not { } traits ? look : look with
+        if (own is not { } traits)
+        {
+            return Colored(own, look, kind);
+        }
+
+        FeaturesDef? features = traits.Features;
+        look = look with
         {
             Size = FixedMath.ApplyBasisPoints(look.Size, traits.Size),
             Girth = FixedMath.ApplyBasisPoints(look.Girth, traits.Girth),
-            Mane = look.Mane || traits.Beard,
-            Skin = look.Skin == LookDef.UsualSkin ? SkinOfAll : look.Skin,
-            Hair = look.Hair == LookDef.UsualHair ? HairOfAll : look.Hair,
-            Ears = look.Ears || traits.Ears,
-            LongHair = look.LongHair || traits.LongHair,
-        }, kind);
+            Mane = look.Mane || (features?.Beard ?? traits.Beard),
+            Skin = look.Skin == LookDef.UsualSkin ? SkinOf(own) : look.Skin,
+            Hair = look.Hair == LookDef.UsualHair ? HairOf(own) : look.Hair,
+            Ears = look.Ears || (features?.Ears ?? traits.Ears),
+            LongHair = look.LongHair || (features?.LongHair ?? traits.LongHair),
+        };
+        return Colored(own, features?.On(look) ?? look, kind);
     }
 
     /// <summary>The same look in the colours of one kind of its people. Whoever has a colour of their own keeps it.</summary>
-    /// <param name="look">What somebody of this race usually looks like.</param>
-    public LookDef Colored(LookDef look, KindDef? kind) => kind is null ? look : look with
+    /// <param name="unit">One of its versions of a type, or somebody else of this race.</param>
+    /// <param name="look">What they usually look like.</param>
+    public LookDef Colored(UnitDef unit, LookDef look, KindDef? kind) => Colored(OwnTraitsOf(unit), look, kind);
+
+    private static LookDef Colored(RaceTraits? own, LookDef look, KindDef? kind) => kind is null ? look : look with
     {
-        Skin = look.Skin == SkinOfAll ? kind.Skin ?? look.Skin : look.Skin,
-        Hair = look.Hair == HairOfAll ? kind.Hair ?? look.Hair : look.Hair,
+        Skin = look.Skin == SkinOf(own) ? kind.Skin ?? look.Skin : look.Skin,
+        Hair = look.Hair == HairOf(own) ? kind.Hair ?? look.Hair : look.Hair,
     };
 
-    private string SkinOfAll => Traits?.Skin ?? LookDef.UsualSkin;
+    private static string SkinOf(RaceTraits? own) => own?.Features?.Skin ?? own?.Skin ?? LookDef.UsualSkin;
 
-    private string HairOfAll => Traits?.Hair ?? LookDef.UsualHair;
+    private static string HairOf(RaceTraits? own) => own?.Features?.Hair ?? own?.Hair ?? LookDef.UsualHair;
+
+    /// <summary>The traits that somebody was made from: those of the usual version of their type or of a form, or the general ones.</summary>
+    private RaceTraits? OwnTraitsOf(UnitDef unit)
+    {
+        if (Types is null || unit.Type is not { } type)
+        {
+            return Traits;
+        }
+
+        RaceTraits? usual = With(Traits, Types.FirstOrDefault(own => own.Form is null && own.IsAbout(type)));
+        return unit.Form is not { } form ? usual : With(usual, Types.FirstOrDefault(own => own.Form == form && own.IsAbout(type)));
+    }
 
     private RaceTypeDef? OwnOf(UnitDef type) => Types?.FirstOrDefault(own => own.Form is null && own.IsAbout(type.Id));
 
@@ -234,6 +262,7 @@ public sealed record RaceDef(
         Armour = own.Armour ?? traits.Armour,
         Impact = own.Impact ?? traits.Impact,
         NaturalArmour = own.NaturalArmour ?? traits.NaturalArmour,
+        Features = own.Features?.Over(traits.Features) ?? traits.Features,
     };
 }
 
@@ -260,10 +289,12 @@ public sealed record RaceDef(
 /// The only number here that is no share: points of armour that everybody has by nature, on top of what they wear. In battle both
 /// are one armour.
 /// </param>
+/// <param name="Features">What sets their bodies apart. It comes before the beard, the hair, the ears and the skin that stand here.</param>
 public sealed record RaceTraits(
     string Adjective, int Health, int Blow, int Interval, int Shot, int Range, int Accuracy, int Size = FixedMath.Whole, int Girth = FixedMath.Whole, bool Beard = false,
     string? Hair = null, bool Ears = false, bool LongHair = false, string? Skin = null, int Mass = FixedMath.Whole, int Speed = FixedMath.Whole, int Radius = FixedMath.Whole,
-    int Reach = FixedMath.Whole, int March = FixedMath.Whole, int Armour = FixedMath.Whole, int Impact = FixedMath.Whole, int NaturalArmour = 0)
+    int Reach = FixedMath.Whole, int March = FixedMath.Whole, int Armour = FixedMath.Whole, int Impact = FixedMath.Whole, int NaturalArmour = 0,
+    FeaturesDef? Features = null)
 {
     /// <summary>More than this nobody has by nature. The rest up to <see cref="Balance.Combat.MostArmour"/> is for what they wear and find.</summary>
     public const int MostNaturalArmour = 50;

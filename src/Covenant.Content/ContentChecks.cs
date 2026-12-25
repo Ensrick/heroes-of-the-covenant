@@ -26,6 +26,7 @@ internal static class ContentChecks
             .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
             .Concat(BranchChecks.Run(content))
             .Concat(KitChecks.Run(content))
+            .Concat(StyleChecks.Run(content))
             .Concat(ThemeChecks.Run(content))
             .Concat(content.Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).SelectMany(faction => CheckFaction(faction, content)));
         foreach (TerrainDef terrain in content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal))
@@ -632,6 +633,7 @@ internal static class ContentChecks
         .. look.Great && look.Shield != ShieldShape.None ? (string[])[$"{unit.Id}: look.great needs both hands, so there is none left for a look.shield."] : [],
         .. unit.Arms?.Never is { } never && never.Contains(look.Weapon) ? (string[])[$"{unit.Id}: look.weapon is one that arms.never forbids."] : [],
         .. look.Shot != WeaponShape.None && unit.Ranged is null ? (string[])[$"{unit.Id}: look.shot belongs to units that shoot."] : [],
+        .. StyleChecks.CheckBody(unit, look),
     ];
 
     private static IEnumerable<string> CheckSpell(SpellDef spell, GameContent content) =>

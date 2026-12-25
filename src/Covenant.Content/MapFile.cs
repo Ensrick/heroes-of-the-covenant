@@ -197,7 +197,7 @@ public sealed record MapFile(
     }
 
     /// <summary>How the people of a place build: like those of the closest start.</summary>
-    public HouseShape HousesOf(GameContent content, MapSite site) => Starts.Count == 0 ? default : content.Cultures[ClosestTo(site).Culture].Houses;
+    public BuildStyle HousesOf(GameContent content, MapSite site) => Starts.Count == 0 ? default : content.StyleOf(ClosestTo(site)).Building;
 
     private FactionDef ClosestTo(MapSite site) =>
         Starts[new Torus(Rows[0].Length, Rows.Count).ClosestTo(new GridPoint(site.X, site.Y), Starts.Select(start => new GridPoint(start.X, start.Y)))].Faction;
@@ -250,7 +250,8 @@ public sealed record MapFile(
                 Name = site.Name,
                 Position = position,
                 People = place.Kind == PlaceKind.Town ? ClosestTo(site) : null,
-                Houses = HousesOf(content, site),
+                Houses = HousesOf(content, site).Houses,
+                BuiltBy = Starts.Count == 0 ? null : Builders.Of(ClosestTo(site)),
                 Owner = owner,
                 Loot = owner == Player.Nobody ? site.Loot : 0,
                 Followers = place.Followers,

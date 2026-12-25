@@ -52,11 +52,13 @@ public sealed record BranchExceptionDef(IReadOnlyList<string>? Elements = null, 
 /// For a form only: the factions that have it. One entry that fits is enough, and the first form of a race that fits wins. Nobody has
 /// one that follows nobody, but whoever is there already stays who they are.
 /// </param>
+/// <param name="Features">What sets their bodies apart, in place of what the general traits say about the same thing.</param>
 public sealed record RaceTypeDef(
     string? Type = null, string? People = null, string? Adjective = null, int? Figures = null, int? Health = null, int? Blow = null, int? Interval = null, int? Shot = null,
     int? Range = null, int? Accuracy = null, int? Mass = null, int? Speed = null, int? Radius = null, int? Reach = null, int? Size = null, int? Girth = null,
     int? March = null, int? Armour = null, int? Impact = null, int? NaturalArmour = null,
-    IReadOnlyList<string>? Types = null, string? Form = null, IReadOnlyList<AllegianceDef>? Follows = null)
+    IReadOnlyList<string>? Types = null, string? Form = null, IReadOnlyList<AllegianceDef>? Follows = null,
+    FeaturesDef? Features = null)
 {
     /// <summary>The ids of all types that it is about.</summary>
     public IEnumerable<string> AllTypes() => Type is null ? Types ?? [] : [Type, .. Types ?? []];

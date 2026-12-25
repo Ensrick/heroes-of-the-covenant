@@ -85,6 +85,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         campaign.NameSpecializations();
         campaign.FillBands();
         campaign.FitSquads();
+        NameBuilders(save.State, campaign.Map.Grid);
         if (save.State.Sites.Exists(site => site.HomeBack is null))
         {
             // The same for those who defend their homes. Such a save does not say how many of them its level leaves to the computer.
@@ -94,6 +95,20 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         }
 
         return (save.Map, campaign);
+    }
+
+    /// <summary>
+    /// Finds out who has built the places of a save that does not say it: the people of a town, and for all others whoever began the
+    /// closest to them. What players remember of a place is like the place itself. It changes nothing but the pictures.
+    /// </summary>
+    private static void NameBuilders(CampaignState state, Torus grid)
+    {
+        foreach (Site site in state.Sites.Concat(state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)).Where(site => site.BuiltBy is null))
+        {
+            site.BuiltBy = site.People is { } people ? Builders.Of(people)
+                : state.Starts.Count > 0 ? Builders.Of(state.Players[grid.ClosestTo(site.Position, state.Starts)].Faction)
+                : null;
+        }
     }
 
     /// <summary>
