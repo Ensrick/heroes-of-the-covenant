@@ -618,6 +618,12 @@ library Fire got a fifth more than Death, Life and Earth. So Fire Burst hurts by
 instead of 1,040 and Wither by 2,600 instead of 2,440. Roots takes 36 armour instead of 30, and Harden gives 115 instead
 of 105.
 
+Since champions who are hurt badly [draw back](#the-fallen), a single cast of nearly every spell is worth 2 to 5 gold
+less, but all the mana of a mage is worth the same to one or two gold. Four spells that hurt were at the lower end
+already: Sky Bolt was worth 45 gold, Flame 47 and Fire Burst 46 for 60 mana, and Storm 87 for 110. That is less than
+four fifths. So the first three cost 55 mana now, and Storm 105. More damage instead would have given Air over a fifth
+more out of all its mana than Life and Earth, which it nearly gets already: 171 and 138 gold with the first library.
+
 To stay within a few minutes, the report leaves out some things:
 
 - Every spell is measured once, not again for each faith, and what a faith knows is measured with fewer battles than a

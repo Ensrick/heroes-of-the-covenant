@@ -325,6 +325,8 @@ and maps carry their own format versions.
   While a rogue's damage at its place is not repaired, a temple helps nobody.
 - A champion who is hurt badly goes back behind the others of their side when captains lead them, as long as those win
   alone as well. They still use the abilities that help others. Whoever leads by hand decides that alone.
+- Sky Bolt, Flame and Fire Burst cost 55 mana instead of 60, and Storm 105 instead of 110, because one of them was worth
+  less than that.
 - Where a race has forms, one reads before a game which of its troops come in which form, like "Low Stilter: light
   infantry and archers. All others are plain Stilter troops." Before, it only named the forms. And what the text about a
   faction says about marching and natural armour now names only the troops of whom it is true.
