@@ -128,6 +128,13 @@
     {
       "id": "normal",
       "name": "Normal",
+      "income": 6000,
+      "home": 8000,
+      "usual": true
+    },
+    {
+      "id": "even",
+      "name": "Even",
       "income": 10000
     },
     {

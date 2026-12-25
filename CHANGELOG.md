@@ -328,6 +328,8 @@ and maps carry their own format versions.
 - In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since battles
   have reserves, that player got them all the same.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
+- The normal level is softer: places pay your rivals 60% of what they pay you, and eight tenths of the usual defenders
+  stand up there. Whoever wants rivals who have the same as they do takes the new level "Even".
 
 ### Added
 

@@ -199,8 +199,10 @@ public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int
 /// <param name="Income">What its places pay, as a share of what they pay a human.</param>
 /// <param name="RivalOdds">How strong it wants to be against others, instead of <see cref="OpponentRules.RivalOdds"/>. Null for the usual.</param>
 /// <param name="Home">The share of the home defence that stands up at its places, in basis points, see <see cref="PlaceDef.Home"/>. Null for all of it.</param>
-public sealed record DifficultyDef(string Id, string Name, int Income, int? RivalOdds = null, int? Home = null)
+/// <param name="Usual">Whoever has never chosen a level plays on this one. If none says so, it is the fair one.</param>
+public sealed record DifficultyDef(string Id, string Name, int Income, int? RivalOdds = null, int? Home = null, bool Usual = false)
 {
+    /// <summary>Computer players have what a human has.</summary>
     public bool IsFair => Income == FixedMath.Whole && RivalOdds is null && Home is null;
 }
 

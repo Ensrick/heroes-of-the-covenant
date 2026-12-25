@@ -1960,10 +1960,28 @@ before, with [guildhalls](#guildhalls), [battlefields that fit the armies](battl
   attacks a place of a rival that is worth up to 60% of its army, and for a capital that takes an army of about 3,300,
   and more with every guard and every level. On turn 20 it has one of 2,500, and the rival one of 3,300. How people do
   who plan better than these rules, nobody has measured.
-- On the easy level the places of rivals have only three tenths of their home defence. It is the only level with fewer
-  defenders, because then the level is no longer fair, and one of them has to be.
-- [Workshops](#workshops) changed nothing for beginners. With them the careful one wins 277, 10 and 0 of the same games
-  on the three levels, and the bold one 300, 63 and 15.
+- On the easy level the places of rivals have only three tenths of their home defence. In that version it was the only
+  level with fewer defenders.
+
+So the normal level is softer now. The places of a rival pay it 60% of what they pay a human, and eight tenths of the
+defenders stand up there. What was the normal level until then is called "Even", and that is what all other numbers on
+this page mean by the normal level. Beginners should do about as well on the normal level as before home defence, when
+they won 191 of the 800 games of both rows and lost 532. Among these, 400 games for each row on the same worlds, the
+last one does that with the most defenders:
+
+| Places pay a rival | defenders | careful | bold |
+|---|---|---|---|
+| 100%, now "Even" | all | 12, 315, 73 | 64, 269, 67 |
+| 100% | six tenths | 39, 309, 52 | 90, 266, 44 |
+| 100% | three tenths | 60, 311, 29 | 106, 256, 38 |
+| 70% | all | 14, 241, 145 | 106, 213, 81 |
+| 70% | six tenths | 80, 241, 79 | 98, 228, 74 |
+| 70% | eight tenths | 55, 239, 106 | 123, 205, 72 |
+| **60%** | **eight tenths** | **66, 217, 117** | **149, 169, 82** |
+
+- Both together win 215 games now and lose 386. More of them never end by turn 60, 199 instead of 77 before home
+  defence.
+- Whoever stays at home for the whole game never wins, and loses 281 of 400 instead of 362 on "Even".
 
 Those numbers of defenders and of squads in the armies of rivals were chosen among these, before there were healers, again
 in 400 games on the normal level for each row:
@@ -1991,10 +2009,10 @@ in 400 games on the normal level for each row:
   luck.
 - With smaller armies of rivals both lose fewer games, but with twelve squads too many of them never end, and
   [between equals](#whole-campaigns), too.
-- Only the places of rivals could have fewer defenders, as on the easy level. In an earlier version with 14 and 17 squads,
+- At that time only the places of rivals could have had fewer defenders. In an earlier version with 14 and 17 squads,
   where the careful and the bold one won none and 10 of 400 games on the normal level, they won 16 and 29 with six tenths
-  of the home defence of rivals, and 18 and 37 with three tenths, and lost hardly fewer. So the careful one would win as
-  seldom as now.
+  of the home defence of rivals, and 18 and 37 with three tenths, and lost hardly fewer. So the careful one would have
+  won as seldom as on "Even". With less income for rivals it is different, see above.
 
 This is what the careful one and the rival have on the normal level, on average, in that earlier version without home
 defence and now:
