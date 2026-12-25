@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Text.Json.Nodes;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
@@ -116,6 +117,8 @@ public sealed class StyleTests : IDisposable
             Assert.Equal((Builders.Of(closest), content.StyleOf(closest)), (site.BuiltBy, content.StyleOf(site)));
             Assert.Equal(site.Houses, content.StyleOf(site).Building.Houses);
         });
+        Assert.All(campaign.State.Players.SelectMany(player => player.Knowledge.Sites), seen =>
+            Assert.Equal(campaign.State.Sites.Single(site => site.Id == seen.Site.Id).BuiltBy, seen.Site.BuiltBy));
 
         Site village = campaign.State.Sites.First(site => content.Places[site.Place].Kind == PlaceKind.Village);
         ulong hash = campaign.State.Hash();
@@ -128,7 +131,6 @@ public sealed class StyleTests : IDisposable
         village.BuiltBy = Builders.Of(map.Starts[1].Faction);
         village.Owner = 0;
         Assert.Equal(content.StyleOf(map.Starts[1].Faction), content.StyleOf(village));
-        Assert.Equal(village.BuiltBy, village.AsSeen().BuiltBy);
         Assert.NotEqual(default, before);
     }
 
@@ -139,7 +141,7 @@ public sealed class StyleTests : IDisposable
         GameContent content = Load(Own);
         (MapFile map, Campaign campaign) = Begin(content);
         string file = Path.Combine(_folder, "old.save");
-        Dictionary<int, Builders?> expected = campaign.State.Sites.ToDictionary(site => site.Id, site => site.BuiltBy);
+        Dictionary<string, Builders?> expected = campaign.State.Sites.ToDictionary(site => site.Id, site => site.BuiltBy);
         foreach (Site site in campaign.State.Sites.Concat(campaign.State.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)))
         {
             site.BuiltBy = null;

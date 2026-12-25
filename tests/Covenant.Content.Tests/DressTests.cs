@@ -54,7 +54,7 @@ public sealed class DressTests : IDisposable
         FactionDef own = Of("base:order");
         DressDef dress = content.Cultures[Delta].Dress!;
         Assert.All(content.Units.Values, unit => Assert.Equal(unit.Conventional || unit.Id == Captain ? dress : null, content.LookOf(unit, own).Dress));
-        Assert.All(content.Units.Values, unit => Assert.Null(content.LookOf(unit).Dress));
+        Assert.All(content.Units.Values, unit => Assert.Null(content.LookOf(unit, null).Dress));
         Assert.All(content.Units.Values, unit => Assert.Null(content.LookOf(unit, own with { Culture = "base:norse" }).Dress));
 
         LookDef capped = content.LookOf(content.Units[Light], own) with { Helmet = false };
