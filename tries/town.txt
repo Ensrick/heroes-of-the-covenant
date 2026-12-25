@@ -1,0 +1,8 @@
+        await AttackAndWin();
+        GD.Print("NUMBERS whole " + string.Join(" ", main.Stores.Select(store => store.Text)) + " with " + main.Session!.HumanArmies.Single().Squads.Count);
+        Arrange(main.Session!, () => main.Session!.HumanArmies.Single().Squads.RemoveAll(squad => squad.Unit == "base:light-cavalry"));
+        await LookAt(main.Session!.HumanPlaces.First());
+        GD.Print("NUMBERS without cavalry " + string.Join(" ", main.Stores.Select(store => store.Text)) + " with " + main.Session!.HumanArmies.Single().Squads.Count);
+        await RecruitAndJoin();
+        GD.Print("NUMBERS at the end " + string.Join(" ", main.Stores.Select(store => store.Text)));
+        GD.Print("RECRUIT OK");
