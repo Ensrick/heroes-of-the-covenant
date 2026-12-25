@@ -75,17 +75,20 @@ public partial class BattleView
             return null;
         }
 
-        string word = squad.IsInjured ? FallenText.Injured : FallenText.Dead;
-        float half = WidthOf(word, FateSize) / 2;
-        Vector2 place = ToScreen(at) + new Vector2(0, 16);
-        if (!Stage().HasPoint(place))
-        {
-            return null;
-        }
+        return Stage().HasPoint(PlaceOfFate(at)) ? ShortFateOf(squad, at) : null;
+    }
 
-        Vector2 left = KeepInside(place, half) - new Vector2(half, 0);
+    private Words ShortFateOf(BattleSquad squad, Vector2 at)
+    {
+        string word = ShortFateOf(squad);
+        float half = WidthOf(word, FateSize) / 2;
+        Vector2 left = KeepInside(PlaceOfFate(at), half) - new Vector2(half, 0);
         return new Words(squad, word, WordRank.Fate, Captions.PlateOf(left, 2 * half, FateSize), away => Write(word, left + away, FateSize, ColorOfFate(squad), 0.9f));
     }
+
+    private static string ShortFateOf(BattleSquad squad) => squad.IsInjured ? FallenText.Injured : FallenText.Dead;
+
+    private Vector2 PlaceOfFate(Vector2 at) => ToScreen(at) + new Vector2(0, 16);
 
     private static Color ColorOfFate(BattleSquad squad) => squad.IsInjured ? InjuredColor : DeadColor;
 }
