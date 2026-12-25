@@ -183,7 +183,7 @@ public class AbilityTests
     {
         AbilityDef twice = Swing with { Change = new SquadChange(Attack: 10_000) };
         SquadSetup champion = Setups([(Champion, twice)])[0] with { Changes = [new SquadChange(Blows: 4500), new SquadChange(Attack: 1000), new SquadChange(Shots: 4500, Aim: 1000, Supply: 5000)] };
-        Battle battle = new(Rules, BattleTests.Open(), [champion], BattleTests.Setups([Crowd with { Figures = 6, Melee = new MeleeDef(5, 1000, 700) }]), new Rng(1));
+        Battle battle = new(Rules, BattleTests.Open(), [champion], BattleTests.Setups([Crowd with { Figures = 6, Health = 100_000, Melee = new MeleeDef(5, 1000, 700) }]), new Rng(1));
         LeadByHandTests.Send(battle, (0, At(14, 13)), (1, At(17, 13)));
         LeadByHandTests.Give(battle, 0, SquadOrder.Hold);
         LeadByHandTests.Give(battle, 1, SquadOrder.AttackSquad(0));
