@@ -70,7 +70,7 @@ internal sealed class BattleLine
         BattlePoint goal = battle.Arena.Beside(met.Centre, side, ahead: 0, aside);
         _way = (goal.X - first.Centre.X, goal.Y - first.Centre.Y);
         _letsThemCome = side == Battle.Defender && !goesToMeet && WayToEnemy(first) > Welcome && !IsOutshot(battle, side);
-        _slowest = line.Where(squad => !Shoots(squad)).OrderBy(squad => squad.Speed).ThenByDescending(WayToEnemy).FirstOrDefault();
+        _slowest = line.Where(squad => !Battle.KeepsItsDistance(squad)).OrderBy(squad => squad.Speed).ThenByDescending(WayToEnemy).FirstOrDefault();
         _wayOfSlowest = _slowest is null ? 0 : WayToEnemy(_slowest);
         _isApart = IsFarAhead(first);
     }
@@ -87,7 +87,7 @@ internal sealed class BattleLine
         }
 
         bool waits = _letsThemCome || IsFarAhead(squad);
-        if (!Shoots(squad) && Array.Find(_teasers, rider => IsNear(squad, rider)) is { } teaser)
+        if (!Battle.KeepsItsDistance(squad) && Array.Find(_teasers, rider => IsNear(squad, rider)) is { } teaser)
         {
             // Riders of the side drive them away from those on foot. Everybody else goes on with what they were about.
             bool drives = (long)squad.Speed * 5 / 4 >= teaser.Speed && Array.Exists(_line, foot => foot.Unit.Role != UnitRole.Cavalry && IsNear(foot, teaser));
@@ -118,7 +118,7 @@ internal sealed class BattleLine
 
     private long WayToEnemy(BattleSquad squad) => FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(ClosestTo(squad).Centre));
 
-    /// <summary>Whether the enemy shoots farther or more, so that nobody can wait for them.</summary>
+    /// <summary>Whether the enemy shoots farther or more, so that nobody can wait for them. Shots that burst hit several of those who wait.</summary>
     private static bool IsOutshot(Battle battle, int side)
     {
         (int range, long damage) = ShotsOf(side);
@@ -129,8 +129,9 @@ internal sealed class BattleLine
             .Aggregate((Range: 0, Damage: 0L), (sum, squad) => (Math.Max(sum.Range, squad.Range), sum.Damage + DamageOf(squad)));
 
         // In a second.
-        static long DamageOf(BattleSquad squad) =>
-            squad.Figures.Count(figure => figure.IsAlive && figure.ShotsLeft > 0) * (long)squad.RangedAttack * 1000 / squad.RangedInterval * squad.Accuracy / FixedMath.Whole * squad.AverageRoll / FixedMath.Whole;
+        long DamageOf(BattleSquad squad) =>
+            squad.Figures.Count(figure => figure.IsAlive && figure.ShotsLeft > 0) * (long)squad.RangedAttack * 1000 / squad.RangedInterval * squad.Accuracy / FixedMath.Whole * squad.AverageRoll / FixedMath.Whole
+                * battle.WhomABurstHits(squad.Unit) / FixedMath.Whole;
     }
 
     private static bool Shoots(BattleSquad squad) => squad.HasShotsLeft && !squad.FightsHandToHand;

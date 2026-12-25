@@ -36,7 +36,7 @@ public static class PointValue
         long shots = 0;
         if (unit.Ranged is { } ranged)
         {
-            long shot = Average(ranged.Attack, ranged.Accuracy);
+            long shot = (long)Average(ranged.Attack, ranged.Accuracy) * WhomABurstHits(rules, unit) / FixedMath.Whole;
             long supply = (long)ranged.Shots * ranged.IntervalMs;
             long early = TimeToShoot(rules, unit);
             bool prefersShots = shootsFirst || shot * unit.Melee.IntervalMs > blow * ranged.IntervalMs;
@@ -61,4 +61,11 @@ public static class PointValue
     /// <summary>How many whole blows one swing does in the typical battle, in basis points. It is one for everybody who hits only their victim.</summary>
     public static int WhomASwingHits(GameRules rules, UnitDef unit) => unit.Melee.Sweep is not { } sweep ? FixedMath.Whole
         : FixedMath.Whole + ((sweep.Targets - 1) * FixedMath.ApplyBasisPoints(sweep.Share, rules.Pricing.Swept));
+
+    /// <summary>
+    /// How many whole hits one shot does in the typical battle, in basis points. It is one for everybody whose shots do not burst. A
+    /// circle that is twice as wide reaches twice as many and not four times, because troops stand in ranks.
+    /// </summary>
+    public static int WhomABurstHits(GameRules rules, UnitDef unit) => unit.Ranged?.Burst is not { } burst ? FixedMath.Whole
+        : FixedMath.Whole + FixedMath.MulDiv(burst.Share, (long)rules.Pricing.Burst * burst.Radius, FixedMath.Whole * 1000L);
 }

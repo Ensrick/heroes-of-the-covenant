@@ -59,13 +59,13 @@ public static class GroupOrder
     }
 
     /// <summary>
-    /// The speed of the slowest who fights hand to hand. Without any it is the slowest of all. 0 for a squad that goes alone, which
+    /// The speed of the slowest who fights hand to hand, large creatures with a few shots among them. Without any it is the slowest of all. 0 for a squad that goes alone, which
     /// waits for nobody. The usual speeds count, or everybody would go on crawling after a spell that slowed one of them has ended.
     /// </summary>
     private static int PaceOf(IReadOnlyCollection<BattleSquad> squads)
     {
         BattleSquad[] going = [.. squads.Where(squad => squad.IsActive)];
-        int[] speeds = [.. going.Where(squad => !squad.HasShotsLeft || squad.FightsHandToHand).Select(squad => squad.UsualSpeed)];
+        int[] speeds = [.. going.Where(squad => !Battle.KeepsItsDistance(squad)).Select(squad => squad.UsualSpeed)];
         return going.Length < 2 ? 0 : speeds.Length > 0 ? speeds.Min() : going.Min(squad => squad.UsualSpeed);
     }
 

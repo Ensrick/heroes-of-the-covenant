@@ -103,7 +103,10 @@ internal sealed partial class SquadCard : Button
     public Rect2 Clear => new Rect2(Vector2.Zero, Size).Grow(-Inset).GrowIndividual(-_covered.Left, 0, -_covered.Right, 0);
 
     /// <summary>Whether it has a picture that a content pack brought.</summary>
-    public bool HasStill => _squad.Person.Still is not null;
+    public bool HasStill => Still is not null;
+
+    /// <summary>That picture, or null if the game draws the figure.</summary>
+    internal Still? Still => _squad.Person.Still;
 
     public void Show(SquadState squad)
     {
