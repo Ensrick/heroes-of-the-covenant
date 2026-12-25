@@ -53,6 +53,11 @@ internal sealed partial class SmokeTest
             Check(hands.Any(hand => thrown.At(0).DistanceTo(feet + hand) < 1), $"with armour +{armour} it leaves from the hand of the pictures, not {thrown.At(0) - feet} from the feet");
         }
 
+        // Better armour with twice as many pixels to a point changes nothing about what comes from the usual pictures.
+        SpriteMotion[] rest = [.. usual.Motions.Where(motion => motion.Action is not (SpriteAction.Shoot or SpriteAction.Shot))];
+        SpritePlayer sharp = new(new UnitPictures(usual with { Scale = 2, Motions = rest }, Shot: usual, Hand: usual), view.Battle.Figures[0], view.Battle.Squads[0], facing: 0);
+        Check(sharp.Hand == hands[0] && sharp.Missile?.Sprites.Scale == usual.Scale, $"what others lend stays as large as with them, and leaves from {hands[0]} and not from {sharp.Hand}");
+
         BattleEffects.Shot shot = halfway[0];
         Vector2 end = Ground.ToView(shot.To.X, shot.To.Y);
         Check(Math.Abs(shot.At(1).X - end.X) < 1 && shot.At(1).Y <= end.Y + 1, $"and comes down where it is meant to, at {end} and not at {shot.At(1)}");
