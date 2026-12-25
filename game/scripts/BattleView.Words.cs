@@ -1,0 +1,189 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <content>
+/// The words above squads. In a crowd there is no room for all of them. So all of them are put together first, and then those that matter
+/// most take their places before the others.
+/// </content>
+public partial class BattleView
+{
+    private const int NoteSize = 14;
+
+    /// <summary>What a word is about. The first of them get their places first.</summary>
+    private enum WordRank
+    {
+        /// <summary>Somebody is dead or injured. That is always written.</summary>
+        Fate,
+
+        /// <summary>The squad under the mouse, whose name the player waits for.</summary>
+        Pointed,
+        Selected,
+        Champion,
+
+        /// <summary>What has just been done to somebody. It is gone in a moment.</summary>
+        JustDone,
+        Other,
+    }
+
+    /// <summary>For the test: where one can read that something was just done, in the last picture.</summary>
+    internal IReadOnlyList<Rect2> WordsOfDeeds { get; private set; } = [];
+
+    /// <summary>For the test: where one can read a word about a squad, above it or above another one beside it. Null if there was no room.</summary>
+    internal Rect2? ReadAt(BattleSquad squad, string word) => _captions.ReadAt(squad.Index, word);
+
+    /// <summary>For the test: all that there is to say above squads, whether there is room for it or not.</summary>
+    internal IEnumerable<(BattleSquad Squad, string Text)> Sayings => AllWords(Shown).Select(words => (words.Squad, words.Text));
+
+    private BattleSquad[] Shown => Battle.IsOver ? [] : [.. Battle.Squads.Where(squad => squad.IsActive && IsInSight(squad))];
+
+    /// <summary>
+    /// Writes all words above squads, and the damage of critical hits below them. What was just done stands there longer than that damage,
+    /// so every number that it would cover goes.
+    /// </summary>
+    private void DrawWords(BattleSquad[] shown)
+    {
+        List<(Words Words, Vector2 Away)> written = [];
+        List<Rect2> told = [];
+        foreach (Words words in AllWords(shown).OrderBy(words => words.Rank).ThenBy(words => words.Squad.Index))
+        {
+            // The player asks for whatever is under the mouse, and nobody else has the same fate.
+            bool isNeeded = words.Rank is WordRank.Fate or WordRank.Pointed;
+            if (_captions.Take(words.Plate, words.Squad.Index, words.Text, Stage(), Hidden, isNeeded ? null : words.Squad.Side, isNeeded) is { } away)
+            {
+                written.Add((words, away));
+                if (words.IsTold)
+                {
+                    told.Add(new Rect2(words.Plate.Position + away, words.Plate.Size));
+                }
+            }
+
+            float Hidden(Rect2 room, bool isBelow) => _banners.CoveredBy(room, except: isBelow ? null : words.Squad.Index);
+        }
+
+        WordsOfDeeds = told;
+        _effects.Forget(spike => told.Exists(room => room.Intersects(RoomOf(spike))));
+        if (!Battle.IsOver)
+        {
+            foreach (BattleEffects.Spike spike in _effects.Spikes)
+            {
+                DrawSpike(spike);
+            }
+        }
+
+        foreach ((Words words, Vector2 away) in written)
+        {
+            words.Draw(away);
+        }
+    }
+
+    private IEnumerable<Words> AllWords(BattleSquad[] shown)
+    {
+        foreach (BattleEffects.Telling telling in _effects.Tellings)
+        {
+            yield return WordsOf(telling);
+        }
+
+        if (Battle.IsOver)
+        {
+            yield break;
+        }
+
+        foreach ((BattleSquad squad, Vector2 at) in _down)
+        {
+            if (FateOf(squad, at) is { } fate)
+            {
+                yield return fate;
+            }
+        }
+
+        foreach (BattleSquad squad in shown)
+        {
+            List<(string Text, Color Color)> notes = NotesOf(squad);
+            if (squad == Pointed && _dragStart is null)
+            {
+                yield return LineAbove(squad, notes.Count, WordsAbout(squad, AimedSpell is { } aimed ? Champion!.Spells[aimed] : null), 15, Colors.White);
+            }
+
+            foreach ((int line, (string text, Color color)) in notes.Index())
+            {
+                yield return LineAbove(squad, line, text, NoteSize, color);
+            }
+        }
+    }
+
+    private WordRank RankOfWords(BattleSquad squad, bool isTold) =>
+        _down.Exists(down => down.Squad == squad) ? WordRank.Fate
+        : squad == Pointed && _dragStart is null ? WordRank.Pointed
+        : _selected.Contains(squad.Index) ? WordRank.Selected
+        : squad.Unit.Role == UnitRole.Champion ? WordRank.Champion
+        : isTold ? WordRank.JustDone
+        : WordRank.Other;
+
+    /// <summary>A line of text right above or beside the banner of a squad, so that nobody takes it for that of another one. It never leaves the free area.</summary>
+    /// <param name="line">How many other lines of words are below it.</param>
+    private Words LineAbove(BattleSquad squad, int line, string text, int size, Color color)
+    {
+        float wide = WidthOf(text, size);
+        Vector2 at = PlaceAbove(squad, Shields(squad) + line, wide / 2) - new Vector2(wide / 2, 0);
+        return new Words(squad, text, RankOfWords(squad, isTold: false), Captions.PlateOf(at, wide, size), away => Write(text, at + away, size, color));
+    }
+
+    /// <summary>What a spell or an ability has done, above the squad that it was for. It rises a little.</summary>
+    private Words WordsOf(BattleEffects.Telling telling)
+    {
+        (float rise, float strength) = BattleEffects.ShapeOf(telling);
+        Vector2 at = PlaceOf(telling);
+
+        // All of the way up is taken from the beginning, so that nothing has to give way while it rises.
+        Rect2 plate = Captions.PlateOf(at, WidthOf(telling.Text, TellingSize), TellingSize).GrowSide(Godot.Side.Top, Rise);
+        return new Words(telling.Squad, telling.Text, RankOfWords(telling.Squad, isTold: true), plate, Draw) { IsTold = true };
+
+        void Draw(Vector2 away)
+        {
+            Vector2 now = at + away;
+            now.Y = Math.Max(now.Y - (Rise * rise), Stage().Position.Y + FirstLine);
+            Write(telling.Text, now, TellingSize, telling.Color, strength);
+        }
+    }
+
+    /// <summary>
+    /// What everybody can see about a squad: the spells and abilities that change it, and the order to fight hand to hand while it could
+    /// shoot. That one of the player hides is only a word above them, which stands in until somebody designs how it looks.
+    /// </summary>
+    private List<(string Text, Color Color)> NotesOf(BattleSquad squad)
+    {
+        List<(string Text, Color Color)> notes = [];
+
+        // What has just been done stands above that squad already, like "Stand Together: 5 squads". The same words twice help nobody.
+        string told = _effects.Tellings.FirstOrDefault(telling => telling.Squad == squad).Text ?? string.Empty;
+        string[] names = [.. squad.Changes.Select(change => change.Spell.Name).Concat(squad.Voices.Select(voice => voice.Ability.Name)).Where(name => told != name && !told.StartsWith($"{name}: ", StringComparison.Ordinal))];
+        if (names.Length > 0)
+        {
+            notes.Add((string.Join(", ", names), Colors.Gold));
+        }
+
+        if (squad.IsHidden)
+        {
+            notes.Add(($"Hidden, {(squad.HiddenMs + 999) / 1000} s", Colors.White));
+        }
+
+        if (squad.ChoosesBlows && squad.HasShotsLeft)
+        {
+            notes.Add(("Hand to hand", Colors.White));
+        }
+
+        return notes;
+    }
+
+    /// <summary>A line of words about a squad.</summary>
+    /// <param name="Plate">All the room that it would take where it belongs.</param>
+    /// <param name="Draw">Writes it, so far away from there.</param>
+    private sealed record Words(BattleSquad Squad, string Text, WordRank Rank, Rect2 Plate, Action<Vector2> Draw)
+    {
+        /// <summary>Whether it says what was just done.</summary>
+        public bool IsTold { get; init; }
+    }
+}

@@ -362,6 +362,10 @@ and maps carry their own format versions.
   left errors in the log, and in a test that forces it the game crashed. It keeps every part now.
 - On the map of the world, the same mountain, hill or tree always stands in front of the one beside it. Before, that could
   change with every way on which the view came there.
+- Words above squads never lie on each other any more. In a crowd, squads beside each other share a word that says the
+  same about them, and what is left without a place waits until there is room or the mouse rests on that squad. Who is
+  dead or injured always shows, and after that whatever belongs to the squad under the mouse, to selected squads and to
+  champions.
 
 ### Added
 

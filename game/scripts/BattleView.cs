@@ -1002,16 +1002,12 @@ public partial class BattleView : Node2D
         if (Battle.IsOver)
         {
             // The last blow may have been that of a spell.
-            foreach (BattleEffects.Telling telling in _effects.Tellings)
-            {
-                DrawTelling(telling);
-            }
-
+            DrawWords([]);
             DrawResult();
             return;
         }
 
-        BattleSquad[] shown = [.. Battle.Squads.Where(squad => squad.IsActive && IsInSight(squad))];
+        BattleSquad[] shown = Shown;
         foreach (BattleSquad squad in shown)
         {
             DrawHealth(squad);
@@ -1026,34 +1022,7 @@ public partial class BattleView : Node2D
             DrawShield(place, StrengthOf(squad));
         }
 
-        // The player waits for the name.
-        if (_dragStart is null && Pointed is { } pointed)
-        {
-            DrawName(pointed);
-        }
-
-        foreach (BattleSquad squad in shown)
-        {
-            List<(string Text, Color Color)> notes = NotesOf(squad);
-            foreach ((int line, (string text, Color color)) in notes.Index())
-            {
-                DrawAbove(squad, line, text, 14, color);
-            }
-        }
-
-        // What a spell has done stands there longer than the damage of a critical hit, so every number that it would cover goes.
-        foreach (BattleEffects.Telling telling in _effects.Tellings)
-        {
-            Rect2 room = DrawTelling(telling);
-            _effects.Forget(spike => RoomOf(spike).Intersects(room));
-        }
-
-        foreach (BattleEffects.Spike spike in _effects.Spikes)
-        {
-            DrawSpike(spike);
-        }
-
-        DrawFates();
+        DrawWords(shown);
         if (IsTooFar && OnCard is null)
         {
             DrawBeside(_mouse, "Has to walk closer first");
@@ -1178,26 +1147,6 @@ public partial class BattleView : Node2D
     /// <summary>The ability under the mouse, if it helps those around the champion and can still be used.</summary>
     private AbilityDef? HoveredAbility => OnAbility is { } number && Champion is { } champion && number < champion.Abilities.Count && !Battle.IsOver && !champion.IsUsed(number)
         && AbilityText.ReachesOthers(champion.Abilities[number]) ? champion.Abilities[number] : null;
-
-    /// <summary>What a spell or an ability has done, above the squad that it was for. It rises a little.</summary>
-    /// <returns>All of the screen that it covers until it is gone.</returns>
-    private Rect2 DrawTelling(BattleEffects.Telling telling)
-    {
-        (float rise, float strength) = BattleEffects.ShapeOf(telling);
-        Vector2 at = PlaceOf(telling);
-
-        // All of the way up is taken from the beginning, so that nothing has to give way while it rises.
-        Rect2 wanted = Captions.PlateOf(at, WidthOf(telling.Text, TellingSize), TellingSize).GrowSide(Godot.Side.Top, Rise);
-        Vector2 away = MakeRoom(wanted, telling.Squad, telling.Text);
-        at += away;
-        at.Y = Math.Max(at.Y - (Rise * rise), Stage().Position.Y + FirstLine);
-        Write(telling.Text, at, TellingSize, telling.Color, strength);
-        return new Rect2(wanted.Position + away, wanted.Size);
-    }
-
-    /// <summary>How far a text or a sign has to move so that it lies on nothing else. See <see cref="Captions.Take"/>.</summary>
-    private Vector2 MakeRoom(Rect2 wanted, BattleSquad squad, string text) =>
-        _captions.Take(wanted, squad.Index, text, Stage().Position.Y, (room, isBelow) => _banners.CoveredBy(room, except: isBelow ? null : squad.Index));
 
     /// <summary>A line of text on a dark plate, so that it can be read on any ground.</summary>
     /// <param name="at">The left end of the line on which the letters stand.</param>
@@ -1349,10 +1298,6 @@ public partial class BattleView : Node2D
     /// <summary>From 0 to 1, together with those who have fallen.</summary>
     private static float HealthOf(BattleSquad squad) => squad.Figures.Sum(figure => figure.Health) / ((float)squad.MaximumHealth * squad.Unit.Figures);
 
-    /// <summary>Who that is, for whoever the mouse rests on.</summary>
-    private void DrawName(BattleSquad squad) =>
-        DrawAbove(squad, NotesOf(squad).Count, WordsAbout(squad, AimedSpell is { } aimed ? Champion!.Spells[aimed] : null), 15, Colors.White);
-
     /// <summary>Who a squad is, and how it is.</summary>
     /// <param name="spell">The one that would be cast on it, if there is one.</param>
     internal string WordsAbout(BattleSquad squad, SpellDef? spell)
@@ -1364,31 +1309,6 @@ public partial class BattleView : Node2D
         // Only what harms them is ever resisted.
         return spell is { Target: SpellTarget.Foe } && squad.ResistanceTo(spell.Element) is not 0 and int resistance
             ? $"{text}, suffers {Math.Abs(resistance) / 100}% {(resistance > 0 ? "less" : "more")} from {Session.Content.Elements[spell.Element].Name}" : text;
-    }
-
-    /// <summary>
-    /// What everybody can see about a squad: the spells and abilities that change it, and the order to fight hand to hand while it could
-    /// shoot. That one of the player hides is only a word above them, which stands in until somebody designs how it looks.
-    /// </summary>
-    private static List<(string Text, Color Color)> NotesOf(BattleSquad squad)
-    {
-        List<(string Text, Color Color)> notes = [];
-        if (squad.Changes.Count + squad.Voices.Count > 0)
-        {
-            notes.Add((string.Join(", ", [.. squad.Changes.Select(change => change.Spell.Name), .. squad.Voices.Select(voice => voice.Ability.Name)]), Colors.Gold));
-        }
-
-        if (squad.IsHidden)
-        {
-            notes.Add(($"Hidden, {(squad.HiddenMs + 999) / 1000} s", Colors.White));
-        }
-
-        if (squad.ChoosesBlows && squad.HasShotsLeft)
-        {
-            notes.Add(("Hand to hand", Colors.White));
-        }
-
-        return notes;
     }
 
     /// <summary>How the battle ended, in large letters in the upper third of the field.</summary>
@@ -1426,15 +1346,6 @@ public partial class BattleView : Node2D
                 _marks.DrawPolygon([middle + new Vector2(from, top), middle + new Vector2(to, top), middle + new Vector2(to, bottom), middle + new Vector2(from, bottom)], [first, last, last, first]);
             }
         }
-    }
-
-    /// <summary>A line of text right above or beside the banner of a squad, so that nobody takes it for that of another one. It never leaves the free area.</summary>
-    /// <param name="line">How many other lines of words are below it.</param>
-    private void DrawAbove(BattleSquad squad, int line, string text, int size, Color color)
-    {
-        float wide = WidthOf(text, size);
-        Vector2 at = PlaceAbove(squad, Shields(squad) + line, wide / 2) - new Vector2(wide / 2, 0);
-        Write(text, at + MakeRoom(Captions.PlateOf(at, wide, size), squad, text), size, color);
     }
 
     /// <summary>Where something stands that belongs to a squad: above its banner, or beside it where there is no room above.</summary>

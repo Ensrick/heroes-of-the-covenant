@@ -151,6 +151,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await SurroundAGiant();
         await LeadByHand();
         await UseAbilities(string.Empty);
+        await FightInACrowd(string.Empty);
         await OpenAGameFromBefore();
         await WaitForNobody();
         await AttackThoseWhoDefendTheirHomes(string.Empty);
@@ -213,6 +214,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightForACapital("large-");
         await ChooseWhoIsThere("large-");
         await UseAbilities("large-");
+        await FightInACrowd("large-");
         await DoDeeds("large-");
     }
 
@@ -2829,7 +2831,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         int shown = view.Effects.Spikes.Count();
         view.Effects.Tell(view.Battle.Squads.Single(squad => squad.Figures.Any(figure => figure.Id == victim)), Vector2.Zero, "Bind: slower for 8 s", Colors.White);
         await RunUntil(view, () => view.Effects.Spikes.Count() < shown);
-        Rect2[] words = [.. view.Written.TakeLast(view.Effects.Tellings.Count())];
+        Rect2[] words = [.. view.WordsOfDeeds];
         Check(words.Length > 0 && !view.Effects.Spikes.Any(spike => words.Any(word => word.Intersects(view.RoomOf(spike)))), "what a spell has done covers no damage of a critical hit");
         Settings.BattleSpeed = before;
 

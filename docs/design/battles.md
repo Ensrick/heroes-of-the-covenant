@@ -65,6 +65,11 @@
   where squads stand close together, the poles of those behind are longer, and at the upper edge of the field they lean.
 - Whatever is written above a squad stands on a dark plate, so that it can be read on any ground. Where it would lie on
   other words or on the banner of another squad, it moves up a few lines, or down at the upper edge.
+- No words ever lie on others. In a crowd there is not room for all of them, so these come first: who is dead or injured,
+  the squad under the mouse, the selected squads, the champions, and what was just done to somebody. Squads of one side
+  that stand right beside each other share a word that says the same about them. Whatever finds no place after that is
+  not written until there is room or the mouse rests on that squad. That somebody is dead or injured is always written,
+  if need be a little farther away.
 - People who fight each other are drawn a little farther apart than they stand, mostly sideways, so that one does not
   hide the other. Nobody is drawn more than half a tile from where they are. That only shifts while they walk, so whoever
   stands still never slides, and no rule knows about it.
@@ -747,7 +752,7 @@ What the screen shows:
 - While the mouse rests on the button of an ability that helps others, a ring shows how far it reaches, and those whom it
   would help now light up. The explanation counts them.
 - Above a champion a line says for two seconds what they have done, and above everybody whom it helps stands its name as
-  long as it lasts.
+  long as it lasts. In a crowd, squads beside each other share that name.
 - The card of a squad says what helps it now because somebody is near.
 - All of that, and the name on the button, only stands in for pictures and signs that the designer makes.
 
