@@ -623,6 +623,7 @@ less, but all the mana of a mage is worth the same to one or two gold. Four spel
 already: Sky Bolt was worth 45 gold, Flame 47 and Fire Burst 46 for 60 mana, and Storm 87 for 110. That is less than
 four fifths. So the first three cost 55 mana now, and Storm 105. More damage instead would have given Air over a fifth
 more out of all its mana than Life and Earth, which it nearly gets already: 171 and 138 gold with the first library.
+Whole campaigns, beginners and the fallen were measured right before that.
 
 To stay within a few minutes, the report leaves out some things:
 
