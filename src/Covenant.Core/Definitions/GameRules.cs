@@ -49,6 +49,8 @@ public sealed record GameRules
 
     public HealerRules Healers { get; init; } = new();
 
+    public InjuryRules Injuries { get; init; } = new();
+
     /// <summary>Whom everyone starts with whose faith has no army of its own. The first champion is the lord.</summary>
     public required IReadOnlyList<SquadSpec> StartingArmy { get; init; }
 
@@ -85,6 +87,9 @@ public sealed record GameRules
 
     /// <summary>In a pack that says nothing about it, everybody fights as the unit files say.</summary>
     public EquipmentRules Equipment { get; init; } = new();
+
+    /// <summary>In a pack that says nothing about it, nobody steals or sabotages, and no ability may be for that.</summary>
+    public DeedRules? Deeds { get; init; }
 
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
@@ -193,15 +198,20 @@ public sealed record PoiseRules(
 /// </param>
 /// <param name="Swept">How many of those whom a wide swing can hit beside its victim are there to be hit, on average, in basis points.</param>
 /// <param name="Crashes">How many enemies a large creature runs down while it fights, in basis points.</param>
+/// <param name="Abilities">The share of what the abilities of champions are worth that counts for the strength of their army, in basis points.</param>
 /// <param name="Burst">How many others stand within one tile of somebody who is hit by a shot that bursts, on average, in basis points.</param>
-public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0, int Skills = 0, int Swept = 0, int Crashes = 0, int Burst = 0);
+public sealed record PricingRules(
+    int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0, int Skills = 0, int Swept = 0, int Crashes = 0, int Abilities = 0, int Burst = 0);
 
 /// <summary>How hard a computer player is to beat. On every level it follows the same rules and knows no more than it should.</summary>
 /// <param name="Income">What its places pay, as a share of what they pay a human.</param>
 /// <param name="RivalOdds">How strong it wants to be against others, instead of <see cref="OpponentRules.RivalOdds"/>. Null for the usual.</param>
-public sealed record DifficultyDef(string Id, string Name, int Income, int? RivalOdds = null)
+/// <param name="Home">The share of the home defence that stands up at its places, in basis points, see <see cref="PlaceDef.Home"/>. Null for all of it.</param>
+/// <param name="Usual">Whoever has never chosen a level plays on this one. If none says so, it is the fair one.</param>
+public sealed record DifficultyDef(string Id, string Name, int Income, int? RivalOdds = null, int? Home = null, bool Usual = false)
 {
-    public bool IsFair => Income == FixedMath.Whole && RivalOdds is null;
+    /// <summary>Computer players have what a human has.</summary>
+    public bool IsFair => Income == FixedMath.Whole && RivalOdds is null && Home is null;
 }
 
 /// <summary>How a computer player weighs a fight on the world map.</summary>
@@ -238,13 +248,14 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// Workshops and merchants equip the leading army once it has this many squads. With fewer of them, only if nobody is there to
 /// join it, because another squad is worth more than better weapons for the same gold.
 /// </param>
+/// <param name="PlaceOdds">The same as <paramref name="SiteOdds"/> for villages and towns that nobody owns. They are worth more than what a fight costs.</param>
 /// <param name="FullArmy">
 /// So many squads are enough for one army of a computer player. No other army joins it once it would have more, and the leading
 /// army has nothing left to wait for then. Whoever stands at a place that recruits somebody gets them all the same.
 /// </param>
 /// <param name="LatePayback">The same as <paramref name="Payback"/> once its leading army has <paramref name="SquadsFirst"/> squads, because then few more squads make it stronger.</param>
 /// <param name="HealAt">An army stays with healers for a turn once it has lost this share of its worth to wounds, in basis points.</param>
-/// <param name="HealersAfter">It builds healers once a champion of this level has fallen. Before that only with gold to spare.</param>
+/// <param name="TempleAfter">It builds a temple that brings champions back once one of this level has fallen. Before that only if it pays.</param>
 /// <param name="HeroPremium">What it pays at most to bring back a champion, as a share of what squads of the same strength would cost, in basis points.</param>
 /// <param name="WorkshopsAfter">Once the leading army has this many squads, it can want a workshop for them. Until then another squad is worth more.</param>
 /// <param name="WorkshopTurns">So many turns it expects to have something of a workshop, and to pay the goods for it.</param>
@@ -256,8 +267,8 @@ public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
-    int HealAt = 3333, int HealersAfter = 3, int HeroPremium = FixedMath.Whole,
-    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 17_500);
+    int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
+    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>
@@ -308,7 +319,10 @@ public sealed record FollowerRules(int Fame, int VillageKeeps, int March, int Fl
 /// <summary>What holds for those who defend places: the followers who guard them, and armies that stay there.</summary>
 /// <param name="Needs">The share of what the same squad would need in an army that a squad of guards needs every turn, in basis points.</param>
 /// <param name="ArmyNeeds">The share of what they would need elsewhere that the squads of an army need while it stays at a place of its owner.</param>
-public sealed record GarrisonRules(int Needs, int ArmyNeeds);
+/// <param name="HomeTurns">Turns until one of those who defend their homes stands up again after some have fallen, and then until the next one does.</param>
+/// <param name="HomeNewOwner">Turns until the first of them stands up for somebody who has just taken the place, unless they have defended them before.</param>
+/// <param name="HomeLevelTurns">After each of these, everybody in the world who defends their home gains a level. 0 for never.</param>
+public sealed record GarrisonRules(int Needs, int ArmyNeeds, int HomeTurns = 2, int HomeNewOwner = 5, int HomeLevelTurns = 0);
 
 /// <summary>
 /// Mercenaries and merchants, who walk across the map from the places of one player to those of the next. Whoever sees their

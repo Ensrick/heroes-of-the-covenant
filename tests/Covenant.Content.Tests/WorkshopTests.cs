@@ -85,6 +85,36 @@ public sealed class WorkshopTests
     }
 
     /// <summary>
+    /// Nobody works for an army while the place is damaged, neither in the workshops nor in the temple. They are still there, so nobody
+    /// needs others because of it, and as soon as the damage is repaired everything is as before.
+    /// </summary>
+    [Fact]
+    public void Nobody_is_equipped_at_a_damaged_place()
+    {
+        Campaign campaign = Start([Captain, Heavy]);
+        Site home = campaign.State.Sites[0];
+        home.Buildings.AddRange([.. Workshops.Of(1), "base:town-temple"]);
+        Squad heavy = campaign.State.Armies[0].Squads[1];
+        (home.Rests, home.IsResting) = (1, true);
+        ulong before = campaign.State.Hash();
+        Assert.Equal(["refusal.damaged", "refusal.damaged"], [campaign.SmithOfferFor(heavy, home).Refusal, campaign.TempleOfferFor(heavy, home).Refusal]);
+        Assert.All(campaign.EquipOffersAt(home), offer => Assert.Equal((0, "refusal.damaged"), (offer.Price, offer.Refusal)));
+        Assert.Equal("refusal.damaged", campaign.Execute(new ForgeKit("home", heavy.Id)).Refusal);
+        Assert.Equal("refusal.damaged", campaign.Execute(new ConsecrateKit("home", heavy.Id)).Refusal);
+        Assert.Equal(before, campaign.State.Hash());
+        Assert.Equal((GearKinds.All, 1), (campaign.MadeAt(home), campaign.BlessingAt(home)));
+
+        while (home.IsResting)
+        {
+            Assert.True(campaign.State.Turn < 5);
+            CampaignTests.PlayRound(campaign);
+        }
+
+        Assert.True(campaign.Execute(new ForgeKit("home", heavy.Id)).IsDone);
+        Assert.True(campaign.Execute(new ConsecrateKit("home", heavy.Id)).IsDone);
+    }
+
+    /// <summary>
     /// Armour that adds nothing any more is not offered, whatever it is that fills it up: a shield, a people with better armour, or
     /// the armour of the troops themselves.
     /// </summary>

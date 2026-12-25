@@ -23,11 +23,12 @@ internal static class BuildingText
         string[] heroes = NamesOf(unlocked.Where(unit => unit.District is not null));
         string[] spells = [.. SpellsOf(campaign, town, building).Select(spell => spell.Name)];
         string known = KnownOf(campaign, town, building);
+        string nobody = NobodyCasts(campaign, town, building);
         bool isNews = known.Length == 0;
         (bool IsPresent, string Text)[] effects =
         [
             // The first line of every other card says it already. Whoever plans what comes later needs it as well.
-            (!isBuilt && !isUnderWay && !campaign.OffersAt(town).Contains(building), ConstructionText.CostOf(building.Price, building.Turns)),
+            (!isBuilt && !isUnderWay && !IsNext(campaign, town, building), ConstructionText.CostOf(building.Price, building.Turns)),
             (troops.Length > 0 && (isNews || !isForVillages), Capital($"{fresh}recruits{where}: {Few(troops)}")),
             (heroes.Length > 0, Capital($"{fresh}champion{where}: {Few(heroes)}")),
             (spells.Length > 0 && isNews, Capital($"{fresh}spells: {Few(spells)}")),
@@ -36,12 +37,15 @@ internal static class BuildingText
             (building.Crafts is not null, string.Join('\n', MadeWith(campaign, building).Select(made => $"Better {made.What} here, up to +{made.Steps}"))),
             (building.Blessing > 0, $"Consecrates weapons, up to +{BlessingText.StepsWith(campaign, building)}"),
             (building.Healing > 0, HealerText.Heals(building)),
-            (building.Healing > 0, HealerText.Returns),
+            (building.BringsBack, FallenText.Returns),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
             (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
             (building.Fame > 0 && isNews, $"{building.Fame} more fame"),
+            (nobody.Length > 0 && isNews, nobody),
             (!isNews, $"You {(campaign.StandsElsewhere(town, building) ? "have" : "get")} its {known} already"),
-            (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)} per turn"),
+
+            // What it stands on costs as much as before, so a later step costs this on top.
+            (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)}{(building.Rebuilds ? " more" : string.Empty)} per turn"),
         ];
         string[] lines = [.. effects.Where(effect => effect.IsPresent).Select(effect => effect.Text)];
         if (Array.Exists(effects[1..], effect => effect.IsPresent) && building.Fame == 0)
@@ -62,16 +66,19 @@ internal static class BuildingText
         bool WaitsForIt(BuildingDef other) => campaign.Content.LacksOf(other, []).Any(options => options.Contains(building));
     }
 
+    /// <summary>Whether a building can begin as soon as nothing at its place is damaged any more, so that only gold can be missing.</summary>
+    public static bool IsNext(PlayerView campaign, Site town, BuildingDef building) => campaign.WhyNot(town, building).All(lack => lack.Kind == LackKind.Damaged);
+
     /// <summary>
-    /// What is new since these buildings stand in a town, for the news: who can join, who can come back because these are the first
-    /// healers of the player, what workshops make better now, and what can begin now. One short line each, or nothing.
+    /// What is new since these buildings stand in a town, for the news: who can join, who can come back because no other temple of the
+    /// player takes them, what workshops make better now, and what can begin now. One short line each, or nothing.
     /// </summary>
     public static string OpenedBy(PlayerView campaign, Site town, IReadOnlyCollection<BuildingDef> finished)
     {
         bool isForVillages = campaign.IsForVillages(town);
         string[] joining = NamesOf(finished.Where(building => !isForVillages || !campaign.StandsElsewhere(town, building)).SelectMany(building => campaign.UnlockedBy(town, building)));
-        bool areFirstHealers = finished.Any(building => building.Healing > 0) && campaign.HealersOf(town.Owner).All(place => place == town);
-        string[] returning = NamesOf(areFirstHealers ? campaign.State.Players[town.Owner].Fallen.Select(fallen => campaign.Content.Units[fallen.Hero.Unit]) : []);
+        string[] returning = NamesOf(finished.Any(building => building.BringsBack)
+            ? campaign.State.Players[town.Owner].Fallen.Where(fallen => campaign.TemplesFor(town.Owner, fallen.Hero, town.Position) is [{ } only] && only == town).Select(fallen => campaign.Content.Units[fallen.Hero.Unit]) : []);
         string[] before = [.. town.Buildings.Except(finished.Select(building => building.Id))];
         string[] opened = [.. campaign.OffersAt(town).Where(offer => campaign.Content.LacksOf(offer, before).Count > 0).Select(offer => offer.Name)];
         string[] made = [.. Kit.Kinds.Where(kind => finished.Any(building => building.Crafts?.Of(kind) > 0)).Select(kind => $"Better {WhatOf(kind)} here, up to +{campaign.CraftAt(town, kind)}")];
@@ -98,6 +105,7 @@ internal static class BuildingText
         string[] troops = NamesOf(campaign.UnlockedBy(town, building));
         SpellDef[] spells = SpellsOf(campaign, town, building);
         string known = KnownOf(campaign, town, building);
+        string nobody = NobodyCasts(campaign, town, building);
         (bool IsPresent, string Text)[] effects =
         [
             (troops.Length > 0, $"Recruits{where}: {string.Join(", ", troops)}"),
@@ -108,14 +116,17 @@ internal static class BuildingText
             (building.Crafts is not null, string.Join('\n', Kit.Kinds.Where(kind => StepsWith(campaign, building, kind) > 0).Select(kind => AboutCraft(campaign, building, kind)))),
             (building.Blessing > 0, BlessingText.About(campaign, campaign.State.Players[town.Owner].Faction, building)),
             (building.Healing > 0, HealerText.About(campaign.Content, building)),
-            (building.Room > 0, $"Room for {building.Room} more squads of guards, each of them a follower"),
+            (building.BringsBack, FallenText.About(campaign.Content)),
+            (building.Room > 0, $"Room for {building.Room} more squads of guards beside its home defence, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
             (building.Fame > 0, $"{building.Fame} more fame. Every {campaign.Content.Rules.Followers.Fame} points bring you a new follower each turn"),
+            (nobody.Length > 0, nobody),
             (known.Length > 0, campaign.StandsElsewhere(town, building) ? $"You have its {known} already, because another town of yours has one" : $"You get its {known} already, because another town of yours is building one"),
             (building.Needs != default && !isWaiting, $"-{EffectText.Amounts(0, building.Needs)} per turn"),
             (change != 0, $"If it stood already, you would have {Math.Abs(change)} gold {(change > 0 ? "more" : "less")} per turn"),
             (isOffered, $"It costs {EffectText.Gold(building.Price)} gold now, and stands in {ConstructionText.Turns(building.Turns)}"),
             (isWaiting, isWaiting ? WayText.Explain(campaign, town, building) : string.Empty),
+            (town.IsResting && !town.Buildings.Contains(building.Id) && !town.UnderWay.Exists(work => work.Building == building.Id), DeedText.Damaged),
         ];
         return string.Join('\n', effects.Where(effect => effect.IsPresent).Select(effect => effect.Text));
     }
@@ -168,6 +179,21 @@ internal static class BuildingText
             Drink: Only(all.Drink, these.Drink), Armaments: Only(all.Armaments, these.Armaments), Crystal: Only(all.Crystal, these.Crystal), Food: Only(all.Food, these.Food));
 
         static int Only(int more, int made) => made > 0 ? Math.Max(0, more) : 0;
+    }
+
+    /// <summary>
+    /// That spells and mana are of no use yet to a player none of whose champions casts, and who does. Empty for every other player and
+    /// every other building.
+    /// </summary>
+    private static string NobodyCasts(PlayerView campaign, Site town, BuildingDef building)
+    {
+        if ((building.Mana == 0 && SpellsOf(campaign, town, building).Length == 0) || campaign.HasCaster(town.Owner))
+        {
+            return string.Empty;
+        }
+
+        UnitDef? caster = campaign.State.Sites.Where(site => site.Owner == town.Owner).SelectMany(campaign.RecruitsAt).Where(unit => unit.Mana > 0).MinBy(unit => unit.Price);
+        return "Nobody of yours casts spells yet." + (caster is null ? string.Empty : $" {EffectText.One(caster)} does.");
     }
 
     /// <summary>What another building of the same kind does for the whole realm, or will do once it stands, like "spells and mana". Empty when all of it would be new.</summary>

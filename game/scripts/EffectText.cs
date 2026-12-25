@@ -37,6 +37,7 @@ internal static class EffectText
             (true, introduction),
             (who is not null, who is { Text.Length: > 0 } told ? $"{told.Title}: {told.Text}" : who?.Title ?? string.Empty),
             (true, $"Level {level}{now}{RaceText.LearningOf(content, unit)}"),
+            (now.Length > 0, FallenText.ChanceOf(rules, unit, level)),
             (skills.Length > 0, skills),
             (true, $"{(isOne ? "One figure with" : $"{unit.Figures} figures, each with")} {AtLevel(unit.Health)} health"
                 + (unit.Defence > 0 ? $", {RaceText.ArmourOf(unit)}{(unit.NaturalArmour > 0 ? "," : string.Empty)} and {unit.Defence} defence" : unit.Armour > 0 ? $" and {RaceText.ArmourOf(unit)}" : " and no armour")),
@@ -53,6 +54,7 @@ internal static class EffectText
             (nature.Length > 0, $"By nature: {nature}"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}{(unit.Ranged?.Element is null ? string.Empty : ", but not with their shots")}"),
             (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells"),
+            (content.AbilitiesOf(unit).Count > 0, AbilityText.About(content, unit, Widgets.ScreenHeight)),
             (unit.GripFor(owner) is not null || kit is not null, KitText.Describe(content, unit, owner, kit)),
             (people != new SquadChange(), $"Culture and races: {Describe(people)}"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
@@ -60,7 +62,7 @@ internal static class EffectText
             (unit.Stealthy, $"Hard to see: others do not notice them in an army, and an army of nobody else is only seen from {Away(CampaignView.SmallestVisibility)}"),
             (!unit.TakesFollower, "Come by magic: recruiting them takes no follower"),
         ];
-        return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
+        return string.Join('\n', lines.Where(line => line.IsPresent && line.Text.Length > 0).Select(line => line.Text));
 
         int AtLevel(int value) => Combat.AtLevel(rules, unit, value, level);
 
@@ -96,14 +98,14 @@ internal static class EffectText
         [
             .. faith.Text.Length > 0 ? [$"{faith.Name}: {faith.Text}"] : Array.Empty<string>(),
             .. resistance.Select(entry => $"Spells of {Listed([.. entry])} hurt {whose} troops {Math.Abs(entry.Key) / 100}% {(entry.Key > 0 ? "less" : "more")}."),
-            .. faction.Races.Distinct().Select(race => RaceText.Resists(content, content.Races[race])).Where(line => line.Length > 0),
+            .. faction.Races.Distinct().Select(race => RaceText.Resists(content, content.Races[race], faction)).Where(line => line.Length > 0),
             .. faction.Races.Distinct().Select(race => RaceText.Strikes(content, content.Races[race], faction)).Where(line => line.Length > 0),
             $"{(isYours ? "You" : "They")} recruit {Listed(races)} troops, {RaceText.LearningOf(content, faction)}.",
             .. faction.Races.Distinct().Select(race => RaceText.Forms(content, content.Races[race], faction)).Where(line => line.Length > 0),
             .. races.Length > 1 ? [$"{(isYours ? "Your" : "Their")} primary race leads: {whose} first army and all guards are {races[0]}."] : Array.Empty<string>(),
             .. KitText.Describe(content, faction, isYours) is { Length: > 0 } kit ? [kit] : Array.Empty<string>(),
             .. changes.Where(entry => entry.Change != new SquadChange()).Select(entry => $"{entry.Who} {Does(entry.Change)}."),
-            .. faction.Races.Distinct().SelectMany(race => RaceText.Describe(content, content.Races[race], faction)),
+            .. RaceText.Describe(content, faction),
         ];
         return string.Join('\n', lines);
     }
@@ -128,6 +130,9 @@ internal static class EffectText
         { } more => $"People of {people.Name}. Recruits ask you for {more / 100}% more, now and every turn.",
     };
 
+    /// <summary>Like "A Rogue", for the beginning of a sentence.</summary>
+    public static string One(UnitDef unit) => $"{("AEIOU".Contains(unit.Name[0]) ? "An" : "A")} {unit.Name}";
+
     public static string Rooms(int squads) => squads == 1 ? "1 squad" : $"{squads} squads";
 
     /// <summary>What a place on a new map gives to its owner, and who holds it at first.</summary>
@@ -140,10 +145,12 @@ internal static class EffectText
             (place.Recruits > 0, "Raises new squads"),
             (place.Followers > 0, $"{place.Followers} followers live here"),
             (place.Fame > 0, $"Brings {place.Fame} fame"),
+            (place.BringsBack, FallenText.Returns),
             (place.Workplaces > 0, $"Each of its industries has work for {place.Workplaces} followers"),
             (place.Ceiling > 0, $"Can be built up to tier {place.Ceiling} of {BuildingDef.HighestTier}"),
             (place.UsualLoot > 0, $"Holds {place.UsualLoot} gold"),
-            (true, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),
+            (place.Home is { Count: > 0 }, HomeText.Of(content, place)),
+            (place.Guards.Count > 0 || place.Home is not { Count: > 0 }, place.Guards.Count == 0 ? "No guards" : $"Guards: {Squads(content, place.Guards.Select(squad => squad.Unit))}"),
             (place.OtherGuards is { Count: > 0 }, $"In random worlds they can also be: {string.Join("; ", (place.OtherGuards ?? []).Select(guards => Squads(content, guards.Select(squad => squad.Unit))))}"),
             (place.Most is not null, $"Room for {Rooms(LairChecks.MostIn(content, place))} of creatures{(place.SendsBands ? " at most" : ", so nobody joins them and no bands set out")}"),
             (place.Room > 0, $"Its owner has room for {Rooms(place.Room)} of guards, each of them a follower"),
@@ -165,15 +172,18 @@ internal static class EffectText
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
     }
 
-    /// <summary>Gold and goods, like "5 gold, 15 drink".</summary>
+    /// <summary>Gold and goods, like "5 gold, 15 drink". Only of armaments one can count single ones.</summary>
     public static string Amounts(int gold, Goods goods)
     {
-        (int Amount, string Name)[] all = [(gold, "gold"), (goods.Food, "food"), (goods.Drink, "drink"), (goods.Armaments, "armaments"), (goods.Crystal, "crystal")];
+        (int Amount, string Name)[] all = [(gold, "gold"), (goods.Food, "food"), (goods.Drink, "drink"), (goods.Armaments, goods.Armaments == 1 ? "armament" : "armaments"), (goods.Crystal, "crystal")];
         return string.Join(", ", all.Where(entry => entry.Amount != 0).Select(entry => $"{entry.Amount} {entry.Name}"));
     }
 
     /// <summary>All the gold of a player, like "1,250".</summary>
     public static string Gold(int amount) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{amount:#,0}");
+
+    /// <summary>How much of their health a squad has, in percent. Whoever is still alive never has 0.</summary>
+    public static long PercentOf(long health, long full) => health > 0 ? Math.Max(1, health * 100 / full) : 0;
 
     /// <summary>Squads of the same name together, like "Bandit (2), Outlaw Archer". Several units of a pack can share a name.</summary>
     public static string Squads(GameContent content, IEnumerable<string> units) => string.Join(", ", units.Select(unit => content.Units[unit].Name).GroupBy(name => name)
@@ -253,9 +263,11 @@ internal static class EffectText
         return string.Join(", ", who);
     }
 
-    /// <summary>Like "4 tiles away". Only the smallest distance of all is counted in diagonal steps, see <see cref="CampaignView.SmallestVisibility"/>.</summary>
-    public static string Away(int distance) =>
-        $"{(distance <= CampaignView.SmallestVisibility ? Number(distance / Torus.DiagonalStep) : Tiles(distance))} tiles away";
+    /// <summary>Like "4 tiles away".</summary>
+    public static string Away(int distance) => $"{Distance(distance)} away";
+
+    /// <summary>Like "4 tiles". Only the smallest distance of all is counted in diagonal steps, see <see cref="CampaignView.SmallestVisibility"/>.</summary>
+    public static string Distance(int distance) => $"{(distance <= CampaignView.SmallestVisibility ? Number(distance / Torus.DiagonalStep) : Tiles(distance))} tiles";
 
     public static string Name(UnitRole role) => role switch
     {
@@ -397,7 +409,7 @@ internal static class EffectText
     public static string Listed(string[] texts) => texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
 
     /// <summary>Tiles on the battlefield and seconds are counted in thousandths.</summary>
-    private static string Tenths(int thousandths) => Number(thousandths / 1000f);
+    public static string Tenths(int thousandths) => Number(thousandths / 1000f);
 
     /// <summary>Like "4 tiles farther".</summary>
     /// <param name="isMore">If it comes on top of something, like "another tile farther".</param>

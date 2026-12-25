@@ -123,7 +123,7 @@ public sealed partial class Battle
         int found = 0;
         foreach (BattleSquad others in _squads)
         {
-            if (others.Side == squad.Side || !others.IsActive || !IsMuchHeavier(squad, others))
+            if (others.Side == squad.Side || !others.IsActive || others.IsHidden || !IsMuchHeavier(squad, others))
             {
                 continue;
             }
@@ -187,7 +187,7 @@ public sealed partial class Battle
         (int met, int around) = (0, 0);
         foreach (BattleSquad others in _squads)
         {
-            if (!others.IsActive)
+            if (!others.IsActive || !CanSee(squad.Side, others))
             {
                 continue;
             }

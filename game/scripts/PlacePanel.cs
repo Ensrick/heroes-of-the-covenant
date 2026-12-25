@@ -7,7 +7,7 @@ using Godot;
 namespace Covenant.Game;
 
 /// <summary>
-/// What the player knows about a place: whose it is, what it pays, how many followers it has, who guards it, and in a few
+/// What the player knows about a place: whose it is, what it pays, how many followers it has, who defends it, and in a few
 /// words whatever else matters there now.
 /// </summary>
 internal sealed partial class PlacePanel : VBoxContainer
@@ -45,10 +45,12 @@ internal sealed partial class PlacePanel : VBoxContainer
         }
     }
 
-    /// <summary>What it says about guards.</summary>
+    /// <summary>What it says at once about those who defend the place, and what it explains about them.</summary>
+    public string Defence => _strength.Text;
+
     public string Guards => _strength.TooltipText;
 
-    /// <summary>One for each guard.</summary>
+    /// <summary>One for each squad that defends the place: first the guards, and then its people.</summary>
     public IEnumerable<SquadCard> Cards => _guards.GetChildren().OfType<SquadCard>().Where(card => card.IsVisibleInTree());
 
     /// <summary>What it explains about the place itself.</summary>
@@ -61,18 +63,20 @@ internal sealed partial class PlacePanel : VBoxContainer
     /// <param name="expected">What the captains expect of that attack.</param>
     /// <param name="stateOf">What the card of a guard shows.</param>
     /// <param name="recruits">Whether anybody could be recruited here if there were followers for it.</param>
-    /// <param name="isCrowded">Whether the text is as large as it gets. Then a longer panel would leave no room for the list above it.</param>
-    public void Show(PlayerView campaign, Site site, string owner, int? attack, string expected, Func<Squad, SquadState> stateOf, bool recruits, bool isCrowded)
+    /// <param name="hasDeeds">Whether a rogue can steal or damage something there, or has done it in that realm. It takes a button below the panel, or a line.</param>
+    /// <param name="isCrowded">Whether the text is so large that a longer panel would leave no room for what is above it.</param>
+    public void Show(PlayerView campaign, Site site, string owner, int? attack, string expected, Func<Squad, SquadState> stateOf, bool recruits, bool hasDeeds, bool isCrowded)
     {
         PlaceDef place = campaign.PlaceOf(site);
         bool isOurs = site.Owner == campaign.Viewer;
         bool isLair = place.Kind == PlaceKind.Lair;
         _name.Text = $"{site.Name}, {owner}";
         string folk = ThemeText.At(campaign.Content, site);
-        bool isTight = isCrowded && site.Guards.Count > 0;
+        bool isTight = isCrowded && site.Defenders().Count > 0;
         string[] explanation =
         [
             isLair || place.Healing == 0 ? string.Empty : $"Armies heal faster here and need {(FixedMath.Whole - campaign.Content.Rules.Garrisons.ArmyNeeds) / 100}% less.",
+            place.BringsBack ? FallenText.OfPlace : string.Empty,
             isTight ? folk : string.Empty,
         ];
         _name.TooltipText = string.Join('\n', explanation.Where(part => part.Length > 0));
@@ -85,7 +89,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _fame.Visible = place.Fame > 0 && !isLair;
         _fame.Text = $"{place.Fame}";
         _fame.TooltipText = $"Brings {place.Fame} fame to its owner.";
-        ShowGuards(campaign, site, attack, expected, stateOf);
+        ShowGuards(campaign, site, attack, expected, stateOf, isCrowded);
         List<string> lines = isTight || folk.Length == 0 ? [] : [folk];
         ShowFollowers(campaign, site, isOurs && place.IsSettled, recruits, lines);
         if (place.Kind == PlaceKind.Hamlet)
@@ -93,8 +97,10 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add(DescribeHamlet(campaign, site, isOurs));
         }
 
-        AddNews(campaign, site, isOurs, lines);
-        if (!isOurs)
+        AddNews(campaign, site, isOurs, isCrowded, lines);
+
+        // The explanation of the strength says it as well.
+        if (!isOurs && !(isCrowded && hasDeeds))
         {
             lines.Add(SlotText.About(place.Slots));
         }
@@ -153,18 +159,17 @@ internal sealed partial class PlacePanel : VBoxContainer
         return $"{market.Name} gets its {raw.Name}." + (missing.Length == 0 ? string.Empty : $" Still to build there: {EffectText.Listed(missing)}.");
     }
 
-    private void ShowGuards(PlayerView campaign, Site site, int? attack, string expected, Func<Squad, SquadState> stateOf)
+    private void ShowGuards(PlayerView campaign, Site site, int? attack, string expected, Func<Squad, SquadState> stateOf, bool isCrowded)
     {
         bool isLair = campaign.PlaceOf(site).Kind == PlaceKind.Lair;
-        int strength = campaign.StrengthOf(site.Guards);
-        _strength.Visible = site.Guards.Count > 0 || !isLair;
-        _strength.Text = site.Owner == campaign.Viewer && !isLair ? $"{site.Guards.Count} of {campaign.RoomAt(site)}" : $"strength {strength}";
-        _strength.TooltipText = (site.Guards.Count == 0 ? "No guards" : $"Guards: {EffectText.Squads(campaign.Content, site.Guards.Select(squad => squad.Unit))}. Strength {strength}")
-            + (isLair ? "." : site.Owner == Player.Nobody ? $". Whoever takes it has room for {EffectText.Rooms(campaign.RoomAt(site))} of guards." : $". Room for {EffectText.Rooms(campaign.RoomAt(site))}.")
-            + HowTheyGrow(campaign, site) + $" {SlotText.About(campaign.PlaceOf(site).Slots)}"
+        List<Squad> there = site.Defenders();
+        _strength.Visible = there.Count > 0 || !isLair;
+        _strength.Text = HomeText.Short(campaign, site, isCrowded);
+        _strength.TooltipText = HomeText.Explain(campaign, site) + HowTheyGrow(campaign, site) + $" {SlotText.About(campaign.PlaceOf(site).Slots)}"
+            + (isCrowded && site.Owner == campaign.Viewer && FollowerText.NewGuards(campaign, site) is { Length: > 0 } newGuards ? $"\n{newGuards}" : string.Empty)
             + (attack is not { } ours || campaign.DefendersAt(site.Position) is not { Count: > 0 } defenders ? string.Empty
-                : $"\nYour strength {ours}, theirs {campaign.StrengthOf(defenders)}" + (defenders.Count > site.Guards.Count ? ", with the army there." : ".") + $"\n{expected.Replace("\n", ".\n", StringComparison.Ordinal)}.");
-        while (_guards.GetChildCount() < site.Guards.Count)
+                : $"\nYour strength {ours}, theirs {campaign.StrengthOf(defenders)}" + (defenders.Count > there.Count ? ", with the army there." : ".") + $"\n{expected.Replace("\n", ".\n", StringComparison.Ordinal)}.");
+        while (_guards.GetChildCount() < there.Count)
         {
             _guards.AddChild(new SquadCard(isChoice: false, isLarge: false));
         }
@@ -172,22 +177,23 @@ internal sealed partial class PlacePanel : VBoxContainer
         for (int number = 0; number < _guards.GetChildCount(); number++)
         {
             SquadCard card = _guards.GetChild<SquadCard>(number);
-            card.Visible = number < site.Guards.Count;
+            card.Visible = number < there.Count;
             if (card.Visible)
             {
-                Squad guard = site.Guards[number];
+                Squad guard = there[number];
                 UnitDef unit = campaign.Content.Units[guard.Unit];
                 card.Show(stateOf(guard));
-                card.TooltipText = EffectText.Describe(
+                card.TooltipText = (number < site.Guards.Count ? string.Empty : "Home defence\n") + EffectText.Describe(
                     campaign.Content, unit, guard.Level, default, owner: site.Owner == Player.Nobody ? null : campaign.State.Players[site.Owner].Faction, faith: guard.Faith);
             }
         }
 
-        // Beside the bar of a long list there is room for one card less.
+        // Beside the bar of a long list there is room for one card less. With large text a second row of cards would push what there is to do off the screen.
         const int InARow = 7;
-        _guards.Columns = CardRows.AreLong(site.Guards.Count, InARow) ? InARow - 1 : InARow;
-        CardRows.Fit(_guardList, site.Guards.Count, _guards.Columns, height: 54);
-        _guardList.Visible = site.Guards.Count > 0;
+        int inSight = isCrowded ? 1 : CardRows.InSight;
+        _guards.Columns = CardRows.AreLong(there.Count, InARow, inSight) ? InARow - 1 : InARow;
+        CardRows.Fit(_guardList, there.Count, _guards.Columns, height: 54, inSight);
+        _guardList.Visible = there.Count > 0;
     }
 
     /// <summary>How those who hold a place that belongs to nobody grow stronger. Empty for all others.</summary>
@@ -215,7 +221,7 @@ internal sealed partial class PlacePanel : VBoxContainer
     }
 
     /// <summary>What is not always so. In few words, because large text leaves little room.</summary>
-    private static void AddNews(PlayerView campaign, Site site, bool isOurs, List<string> lines)
+    private static void AddNews(PlayerView campaign, Site site, bool isOurs, bool isCrowded, List<string> lines)
     {
         GameContent content = campaign.Content;
         if (site.Guards.Count == 0 && campaign.PlaceOf(site).Kind == PlaceKind.Lair)
@@ -231,7 +237,9 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add("Its guards grow stronger with time.");
         }
 
-        if (!isOurs && GuardText.Warning(campaign, site.Guards) is { Length: > 0 } warning)
+        lines.AddRange(DeedText.AboutPlace(campaign, site, isOld));
+
+        if (!isOurs && GuardText.Warning(campaign, site.Defenders()) is { Length: > 0 } warning)
         {
             lines.Add(warning);
         }
@@ -255,7 +263,8 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add($"Being built: {ConstructionText.Listed(campaign, site)}.");
         }
 
-        if (isOurs && FollowerText.NewGuards(campaign, site) is { Length: > 0 } newGuards)
+        // With large text the explanation of the guards says it.
+        if (isOurs && !isCrowded && FollowerText.NewGuards(campaign, site) is { Length: > 0 } newGuards)
         {
             lines.Add(newGuards);
         }
@@ -279,7 +288,7 @@ internal sealed partial class PlacePanel : VBoxContainer
 
         if (isOld)
         {
-            lines.Add($"That is how it was on turn {campaign.SeenOn(site)}." + (haveGrown ? " By now its guards are probably stronger." : string.Empty));
+            lines.Add($"That is how it was on turn {campaign.SeenOn(site)}." + (haveGrown ? $" By now its {(site.Guards.Count > 0 ? "guards" : "defenders")} are probably stronger." : string.Empty));
         }
     }
 }

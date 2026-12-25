@@ -15,12 +15,12 @@ internal static class HowToPlay
     [
         ("How to win", "You win when no rival is left. A rival is out of the game without an army and without a town whose people join them. The line with the red flag at the left says what comes next."),
         ("Your turn", "Send your armies, build in your towns and recruit. Every town raises one squad per turn. The list at the left says what is left to do, and Space ends the turn."),
-        ("Take places", "Right-click a place to see the path of your army, and again to go. One sword beside its name means an easy victory, three a defeat. Where nobody rules, guards grow stronger with time."),
+        ("Take places", "Right-click a place to see the path of your army, and again to go. One sword beside its name means an easy victory, three a defeat. Begin with small places: many defend a village."),
         ("Towns", "Double-click a town to enter it. Buildings bring gold, goods, troops, spells, guards, weapons, and creatures for your Great Temples. A click on a dark one makes it your goal."),
         ("Gold and goods", "Armies need food, drink, armaments and crystal. What is missing is bought with your gold, and what is left over is sold. Armies need less while they stay at a place of yours."),
         ("Followers", "More places bring more followers to your villages. They work, guard and become recruits. Mercenaries take none: send an army to them on the map."),
-        ("Champions", "You choose a skill for them with every level. Of each, only the best in an army counts."),
-        ("Battles", "Lead a battle yourself, or let the computer do it. Select squads with the left button, and right-click to send them. They fight whoever is in their way. Space stops the time. Everybody on the field learns: the fewer, the faster, but many learn more together."),
+        ("Champions", "You choose a skill for them at every level. Some lead troops, some cast spells, some steal. Whoever falls is dead, or only injured if you win. A temple of their faith brings back the dead."),
+        ("Battles", "Lead them, or let the computer do it. Left-click squads, and right-click to send them. Space stops the time. The fewer fight, the faster they learn."),
     ];
 
     /// <summary>All of it below each other, which can be scrolled if the screen is too small.</summary>

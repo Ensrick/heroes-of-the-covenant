@@ -179,7 +179,7 @@ internal sealed partial class SmokeTest
         Vector2 corner = new(ours.Average(squad => view.ToScreen(squad.Centre).X), inside.End.Y);
         await Click(inside.Position, release: false);
         await MoveMouse(corner, corner - inside.Position, MouseButtonMask.Left);
-        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = corner, GlobalPosition = corner }, inLocalCoords: true);
+        main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = corner, GlobalPosition = corner }, inLocalCoords: true);
         await NextFrames();
         int[] inTheBox = [.. ours.Where(squad => squad.Figures.Any(figure => view.ToScreen(figure.Position).X < corner.X)).Select(squad => squad.Index)];
         Check(view.SelectedSquads.Order().SequenceEqual(inTheBox) && inTheBox.Length < ours.Length,

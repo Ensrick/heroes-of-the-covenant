@@ -10,12 +10,22 @@ namespace Covenant.Core.Balance;
 public static class GearWorth
 {
     /// <summary>
-    /// Whoever has shots for a whole battle does at least this share of their damage with them, and nobody does more than
-    /// <see cref="MostShots"/>, in basis points. The price of a unit takes the better of both for the whole time, but in a battle
-    /// some enemy always comes close, and some friend always keeps others away.
+    /// Whoever has shots for a whole battle does nearly all of their damage with them, in basis points. The rest are blows at
+    /// enemies who have come close. A charge does not count, because they hardly ever ride one.
     /// </summary>
-    private const int LeastShots = 5000;
-    private const int MostShots = 7500;
+    private const int MostShots = 9500;
+
+    /// <summary>
+    /// Whoever charges or throws first gets only half as much out of a better weapon as their blows would say, in basis points. They
+    /// strike for less of the time than somebody who does nothing else.
+    /// </summary>
+    private const int BlowsOfOthers = 5000;
+
+    /// <summary>
+    /// More range is worth half as much as more damage of the same share, in basis points: whoever shoots farther begins sooner, and
+    /// reaches more enemies from where they stand.
+    /// </summary>
+    private const int WorthOfRange = 5000;
 
     /// <summary>
     /// The share of its worth that a squad gains when it fights with a change, in basis points. The worth is the root of damage and
@@ -24,35 +34,30 @@ public static class GearWorth
     /// </summary>
     public static int GainFrom(GameRules rules, UnitDef unit, SquadChange change)
     {
-        long time = rules.Pricing.Seconds * 1000L;
-        bool lasts = unit.Ranged is { } quiver && (long)quiver.Shots * quiver.IntervalMs >= time;
-        (long charges, long shots, long blows) = SharesOf(rules, unit, lasts);
-        long shooting = change.Attack + change.Shots;
+        bool lasts = unit.Ranged is { } quiver && (long)quiver.Shots * quiver.IntervalMs >= rules.Pricing.Seconds * 1000L;
+        (long shots, long blows) = SharesOf(rules, unit, lasts);
+        long shooting = change.Shots;
         if (unit.Ranged is { } ranged)
         {
-            long early = PointValue.TimeToShoot(rules, unit);
+            // More shots only count for those who would run out of them.
             int accuracy = Math.Max(1, ranged.Accuracy);
-            shooting += (long)Math.Min(change.Aim, FixedMath.Whole - accuracy) * FixedMath.Whole / accuracy;
-
-            // Whoever shoots farther begins sooner. That counts less for somebody who goes on shooting until the end. More shots
-            // only count for those who would run out of them.
-            shooting += early == 0 ? 0 : change.Range * early / (early + (lasts ? time : 0));
-            shooting += lasts ? 0 : change.Supply;
+            shooting += ((long)Math.Min(change.Aim, FixedMath.Whole - accuracy) * FixedMath.Whole / accuracy)
+                + FixedMath.ApplyBasisPoints(change.Range, WorthOfRange) + (lasts ? 0 : change.Supply);
         }
 
-        long damage = (((charges * change.Attack) + (shots * shooting) + (blows * (change.Attack + change.Blows))) / FixedMath.Whole) - change.Interval;
+        long damage = change.Attack + (((shots * shooting) + (blows * change.Blows)) / FixedMath.Whole) - change.Interval;
         long armour = (long)Math.Min(change.Armour, Math.Max(0, Combat.MostArmour - unit.Armour)) * FixedMath.Whole / (100 + unit.Armour);
         return (int)(FixedMath.Sqrt(Math.Max(0, FixedMath.Whole + damage) * Math.Max(0, FixedMath.Whole + armour)) - FixedMath.Whole);
     }
 
-    /// <summary>How much of its damage a squad does with charges, shots and blows, in basis points of all of it.</summary>
+    /// <summary>How much of a squad's damage better shots and better blows make more of, in basis points of all of it.</summary>
     /// <param name="lasts">Whether it has shots for a whole battle.</param>
-    private static (long Charges, long Shots, long Blows) SharesOf(GameRules rules, UnitDef unit, bool lasts)
+    private static (long Shots, long Blows) SharesOf(GameRules rules, UnitDef unit, bool lasts)
     {
-        (long charge, long shots, long blows) = PointValue.DamageInBattle(rules, unit, level: 1);
+        (long charge, long shots, long blows) = PointValue.DamageInBattle(rules, unit, level: 1, shootsFirst: true);
         long all = Math.Max(1, charge + shots + blows);
-        long charges = charge * FixedMath.Whole / all;
-        long shooting = unit.Ranged is null ? 0 : Math.Min(FixedMath.Whole - charges, Math.Clamp(shots * FixedMath.Whole / all, lasts ? LeastShots : 0, MostShots));
-        return (charges, shooting, FixedMath.Whole - shooting - charges);
+        long shooting = lasts ? MostShots : Math.Min(MostShots, shots * FixedMath.Whole / all);
+        long striking = lasts ? FixedMath.Whole - MostShots : blows * FixedMath.Whole / all;
+        return (shooting, unit.Ranged is null && unit.Charge is null ? striking : striking * BlowsOfOthers / FixedMath.Whole);
     }
 }

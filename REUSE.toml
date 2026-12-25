@@ -34,6 +34,7 @@ path = [
     "game/*.svg",
     "game/*.svg.import",
     "game/*.tscn",
+    "game/*.txt",
     "game/scripts/**.cs",
     "game/scripts/**.uid",
     "game/fonts/*.import",

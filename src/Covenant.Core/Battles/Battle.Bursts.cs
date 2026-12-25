@@ -157,7 +157,7 @@ public sealed partial class Battle
             if (!projectile.WillHit || victim != projectile.At)
             {
                 NoticeShot(_squadOfFigure[victim], shooter.Index);
-                _hits.Add(new PendingHit(projectile.By, victim, attack, HitKind.Burst, burst.Share, place));
+                _hits.Add(new PendingHit(projectile.By, victim, attack, HitKind.Burst, burst.Share, From: place));
             }
         }
     }

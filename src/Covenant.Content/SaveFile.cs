@@ -20,6 +20,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     /// <summary>Far longer than better trade ever lasts.</summary>
     private const int LongestDeal = 1000;
 
+    /// <summary>No realm is on watch for more turns than this, and no place is damaged for more than the next one says.</summary>
+    internal const int LongestWatch = 50;
+    internal const int LongestRest = 20;
+
     public static void Write(string file, MapFile map, CampaignState state) =>
         ContentJson.Write(file, JsonSerializer.Serialize(new SaveFile(CurrentVersion, map, state), ContentJson.Options), waitsForDisk: true);
 
@@ -66,14 +70,16 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         }
 
         // Only the land still matters. The armies and guards the map began with may long be gone.
-        List<string> problems = [.. save.Map.CheckLand(content)];
+        MapFile map = save.Map.JoinRaces(content);
+        List<string> problems = [.. map.CheckLand(content)];
         if (problems.Count > 0)
         {
             throw new ContentException(problems);
         }
 
         // What the content has learned since the game began comes first, because the checks only know how it is now.
-        Campaign campaign = new(content, save.Map.BuildWorld(content), save.State);
+        Campaign campaign = new(content, map.BuildWorld(content), save.State);
+        campaign.JoinRaces();
         campaign.CatchUp();
         problems.AddRange(Check(campaign).Select(problem => $"This save cannot be played: {problem}"));
         if (problems.Count > 0)
@@ -85,7 +91,31 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         campaign.NameSpecializations();
         campaign.FillBands();
         campaign.FitSquads();
-        return (save.Map, campaign);
+        NameBuilders(save.State, campaign.Map.Grid);
+        if (save.State.Sites.Exists(site => site.HomeBack is null))
+        {
+            // The same for those who defend their homes. Such a save does not say how many of them its level leaves to the computer.
+            save.State.Players.FindAll(player => !player.IsHuman).ForEach(player =>
+                player.Home ??= content.Rules.Difficulties.FirstOrDefault(level => level.Income == player.Income && level.RivalOdds == player.RivalOdds)?.Home);
+            campaign.CallUpHomes();
+        }
+
+        campaign.ForgetMana();
+        return (map, campaign);
+    }
+
+    /// <summary>
+    /// Finds out who has built the places of a save that does not say it: the people of a town, and for all others whoever began the
+    /// closest to them. What players remember of a place is like the place itself. It changes nothing but the pictures.
+    /// </summary>
+    private static void NameBuilders(CampaignState state, Torus grid)
+    {
+        foreach (Site site in state.Sites.Concat(state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)).Where(site => site.BuiltBy is null))
+        {
+            site.BuiltBy = site.People is { } people ? Builders.Of(people)
+                : state.Starts.Count > 0 ? Builders.Of(state.Players[grid.ClosestTo(site.Position, state.Starts)].Faction)
+                : null;
+        }
     }
 
     /// <summary>
@@ -101,9 +131,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
         bool IsCount(int number, int least) => number >= least && number <= MostFollowers;
         bool IsSite(string id) => state.Sites.Count(site => site.Id == id) == 1;
 
-        // Whatever it is, nobody can have waited for it from before the game began, or has to wait until long after it.
+        // Whatever it is, nobody can have waited for it from before the game began, or has to wait until long after it. While a place
+        // is damaged, all work there takes longer.
         bool IsBuilding(Site site) => site.UnderWay.DistinctBy(work => work.Building).Count() == site.UnderWay.Count
-            && site.UnderWay.TrueForAll(work => work.Begun >= 0 && work.Begun <= state.Turn && work.Stands > work.Begun && work.Stands <= state.Turn + BuildingDef.MostTurns && work.Paid >= 0
+            && site.UnderWay.TrueForAll(work => work.Begun >= 0 && work.Begun <= state.Turn && work.Stands > work.Begun && work.Stands <= state.Turn + BuildingDef.MostTurns + site.Rests && work.Paid >= 0
                 && (work.Building is { } building ? campaign.Content.Buildings.ContainsKey(building) && !site.Buildings.Contains(building)
                     : campaign.Content.Places.TryGetValue(site.Place, out PlaceDef? place) && place.Grows is not null));
 
@@ -277,15 +308,21 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "a traveller is where nobody can be, or on the way to a place that does not exist.";
         }
 
+        if (!state.Players.TrueForAll(player => player.WatchUntil >= 0 && player.WatchUntil <= state.Turn + LongestWatch)
+            || !sites.TrueForAll(site => site.WatchUntil >= 0 && site.WatchUntil <= state.Turn + LongestWatch && site.Rests is >= 0 and <= LongestRest))
+        {
+            yield return "somebody is on watch, or a place is damaged, for an impossible time.";
+        }
+
         if (!state.Players.TrueForAll(player => player.TradeDeal is >= 0 and <= LongestDeal))
         {
             yield return "a player trades with a merchant for an impossible time.";
         }
 
-        List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Guards), .. state.Travellers.SelectMany(traveller => traveller.Squads)];
+        List<Squad> squads = [.. state.Armies.SelectMany(army => army.Squads), .. state.Sites.SelectMany(site => site.Defenders()), .. state.Travellers.SelectMany(traveller => traveller.Squads)];
         FallenHero[] fallen = [.. state.Players.SelectMany(player => player.Fallen)];
         Squad[] dead = [.. fallen.Select(entry => entry.Hero)];
-        foreach (Squad squad in squads.Concat(remembered.SelectMany(site => site.Guards)).Concat(passed.SelectMany(army => army.Squads)).Concat(dead))
+        foreach (Squad squad in squads.Concat(remembered.SelectMany(site => site.Defenders())).Concat(passed.SelectMany(army => army.Squads)).Concat(dead))
         {
             if (!campaign.Content.Units.TryGetValue(squad.Unit, out UnitDef? unit))
             {
@@ -363,9 +400,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             return false;
         }
 
-        // Generous, so that a unit can become weaker in a later version without making old saves unreadable.
-        int most = 10 * Combat.AtLevel(rules, unit, unit.Health, squad.Level);
-        return squad.FigureHealth.TrueForAll(health => health > 0 && health <= most);
+        // Generous, so that a unit can become weaker in a later version without making old saves unreadable. One figure of a race that has
+        // joined another one can have been as much as a whole squad is now. All of them together still have to fit into a number.
+        long most = 10L * Combat.AtLevel(rules, unit, unit.Health, squad.Level) * unit.Figures;
+        return squad.FigureHealth.TrueForAll(health => health > 0 && health <= most) && squad.FigureHealth.Sum(health => (long)health) <= int.MaxValue;
     }
 }
 

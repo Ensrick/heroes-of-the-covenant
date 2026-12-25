@@ -43,6 +43,11 @@ public sealed record BranchExceptionDef(IReadOnlyList<string>? Elements = null, 
 /// and natural armour is in points. Everything else is in basis points of the type, not of the general traits, and whatever is null
 /// stays as those say. With a <paramref name="Form"/> it is a version of its own beside the usual one, and then whatever is null stays
 /// as in the usual one. Only <see cref="GameContent.VersionOf(string, string, FactionDef)"/> decides who has it.
+/// <para>
+/// What it says about <paramref name="Resistance"/>, <paramref name="Gift"/> or <paramref name="Learning"/> takes the place of what its
+/// race says. It is never added to it. What a form leaves out is that of the usual version of its type, and what that leaves out is
+/// that of the race. Each of the three stands for itself and is replaced as a whole, so an empty resistance is none at all.
+/// </para>
 /// </summary>
 /// <param name="Type">Id of the conventional type. Null if it is about several.</param>
 /// <param name="People">What those who fight like that are called. Null for the name of the race.</param>
@@ -52,11 +57,16 @@ public sealed record BranchExceptionDef(IReadOnlyList<string>? Elements = null, 
 /// For a form only: the factions that have it. One entry that fits is enough, and the first form of a race that fits wins. Nobody has
 /// one that follows nobody, but whoever is there already stays who they are.
 /// </param>
+/// <param name="Resistance">See <see cref="RaceDef.Resistance"/>.</param>
+/// <param name="Gift">See <see cref="RaceDef.Gift"/>.</param>
+/// <param name="Learning">See <see cref="RaceDef.Learning"/>.</param>
+/// <param name="Features">What sets their bodies apart, in place of what the general traits say about the same thing.</param>
 public sealed record RaceTypeDef(
     string? Type = null, string? People = null, string? Adjective = null, int? Figures = null, int? Health = null, int? Blow = null, int? Interval = null, int? Shot = null,
     int? Range = null, int? Accuracy = null, int? Mass = null, int? Speed = null, int? Radius = null, int? Reach = null, int? Size = null, int? Girth = null,
     int? March = null, int? Armour = null, int? Impact = null, int? NaturalArmour = null,
-    IReadOnlyList<string>? Types = null, string? Form = null, IReadOnlyList<AllegianceDef>? Follows = null)
+    IReadOnlyList<string>? Types = null, string? Form = null, IReadOnlyList<AllegianceDef>? Follows = null,
+    IReadOnlyDictionary<string, int>? Resistance = null, GiftDef? Gift = null, int? Learning = null, FeaturesDef? Features = null)
 {
     /// <summary>The ids of all types that it is about.</summary>
     public IEnumerable<string> AllTypes() => Type is null ? Types ?? [] : [Type, .. Types ?? []];

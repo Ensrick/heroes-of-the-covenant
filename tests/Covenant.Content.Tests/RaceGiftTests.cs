@@ -64,7 +64,7 @@ public sealed class RaceGiftTests : IDisposable
     {
         GameContent content = Marsh();
         Assert.All(content.Units.Values, unit => Assert.Equal(unit.Race == Bell ? new GiftDef(400, 300) : null, unit.Gift));
-        Assert.All(content.Units.Values, unit => Assert.Equal(unit.Race == Stilt ? 8000 : FixedMath.Whole, content.LearningOf(unit)));
+        Assert.All(content.Units.Values, unit => Assert.Equal(unit.Race == Stilt ? 8000 : FixedMath.Whole, unit.Learning));
         Assert.Equal(Types.Count(), content.Units.Values.Count(unit => unit.Race == Bell));
         Assert.Contains(content.Units.Values, unit => unit is { Race: Stilt, Form: "low" });
         RaceDef plain = content.Races[Bell] with { Traits = null };
@@ -196,6 +196,13 @@ public sealed class RaceGiftTests : IDisposable
             Assert.Equal(campaign.StrengthOf(army.Squads), army.Squads.Sum(squad => campaign.StrengthOf([squad])));
             campaign.State.Armies.Add(new Army { Id = 900, Owner = Player.Nobody, Position = new GridPoint(20, 20), Squads = [Squad.Fresh(content, 901, $"{Bell}-heavy-infantry", level: 1)] });
             Assert.Equal(campaign.WorthLeftOf(campaign.State.Armies[^1].Squads), campaign.StrengthOf(campaign.State.Armies[^1].Squads));
+
+            // So are people who defend their home while it belongs to nobody. Whoever rules there later gives them their faith.
+            Site home = new() { Id = "home", Place = "base:town", Name = "Home", Position = new GridPoint(20, 4), Guards = [], Home = [Squad.Fresh(content, 902, $"{Bell}-light-infantry", level: 1)] };
+            campaign.State.Sites.Add(home);
+            Assert.Equal(campaign.WorthLeftOf(home.Home), campaign.StrengthOf(home.Home));
+            home.Owner = 0;
+            Assert.Equal(attack > 0, campaign.StrengthOf(home.Home) > campaign.WorthLeftOf(home.Home));
             return (campaign.StrengthOf(army.Squads), campaign.WorthLeftOf(army.Squads), campaign.StrengthOf(lair.Guards), campaign.WorthLeftOf(lair.Guards),
                 encounter.Foresee(Battle.Attacker, lord: null, seed: 1, battles: 100).Won, encounter.Hash());
         }
@@ -363,7 +370,7 @@ public sealed class RaceGiftTests : IDisposable
         string model = MarshPack.Bellfounders.Replace(Gift, $"{Gift}, \"learning\": 7000", StringComparison.Ordinal);
         GameContent content = MarshPack.Load(_folder, $$"""{{model}}, { "id": "marsh:lampfolk", "like": "marsh:bellfolk", "name": "Lamplighter"{{own}} }""", cultures: MarshPack.Cultures);
         UnitDef light = content.Units["marsh:lampfolk-light-infantry"];
-        Assert.Equal((attack, worth, learning), (light.Gift?.Attack ?? 0, light.Gift?.Worth ?? 0, content.LearningOf(light)));
+        Assert.Equal((attack, worth, learning), (light.Gift?.Attack ?? 0, light.Gift?.Worth ?? 0, light.Learning));
         Assert.Equal((new GiftDef(400, 300), 7000), (content.Units[$"{Bell}-light-infantry"].Gift, content.Races[Bell].Learning));
     }
 

@@ -507,7 +507,7 @@ public partial class Dialog : Control
         int between = _isWide ? 8 : 4;
         if (_isTitle)
         {
-            _panel.AddThemeStyleboxOverride("panel", TitlePage.Around(Size));
+            _panel.SetBox("panel", TitlePage.Around(Size));
             _line!.Hide();
             _answers!.Hide();
             TitlePage.Write(_heading!, Size, _isWide);
@@ -516,7 +516,7 @@ public partial class Dialog : Control
             return;
         }
 
-        _panel.AddThemeStyleboxOverride("panel", _isWide ? _wide : _narrow);
+        _panel.SetBox("panel", _isWide ? _wide : _narrow);
         _line!.Visible = _isWide;
         _gap!.Visible = _isWide && (_body is not ScrollContainer || _body.GetChild<Control>(0).GetCombinedMinimumSize().Y > 0);
         _content.CustomMinimumSize = new Vector2(_isWide && _aside is null ? WideText : UsualText, 0);

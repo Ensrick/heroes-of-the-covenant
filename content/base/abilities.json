@@ -1,0 +1,80 @@
+[
+  {
+    "id": "base:heavy-blows",
+    "name": "Heavy Blows",
+    "units": ["base:captain", "base:warlord", "base:warrior"],
+    "kind": "order",
+    "worth": 70,
+    "durationMs": 12000,
+    "change": { "attack": 10000 },
+    "sweep": { "arc": 120, "targets": 3, "share": 6000 },
+    "force": 20000
+  },
+  {
+    "id": "base:hide",
+    "name": "Hide",
+    "units": ["base:rogue"],
+    "kind": "order",
+    "worth": 40,
+    "durationMs": 12000,
+    "hide": { "clear": 3000, "unhurtMs": 2000, "strikesHardMs": 5000 }
+  },
+  {
+    "id": "base:leads-from-the-front",
+    "name": "Leads From the Front",
+    "units": ["base:captain", "base:warlord", "base:warrior"],
+    "kind": "battle",
+    "worth": 34,
+    "radius": 4000,
+    "whileFightingMs": 3000,
+    "change": { "attack": 4000 }
+  },
+  {
+    "id": "base:quiet-march",
+    "name": "Quiet March",
+    "units": ["base:rogue"],
+    "kind": "march",
+    "quiet": 5000
+  },
+  {
+    "id": "base:sabotage",
+    "name": "Sabotage",
+    "units": ["base:rogue"],
+    "kind": "deed",
+    "deed": "sabotage"
+  },
+  {
+    "id": "base:stand-together",
+    "name": "Stand Together",
+    "units": ["base:captain", "base:warlord", "base:warrior"],
+    "kind": "order",
+    "worth": 70,
+    "radius": 8000,
+    "durationMs": 15000,
+    "change": { "speed": -5000, "armour": 40 },
+    "worst": "heavy"
+  },
+  {
+    "id": "base:steal",
+    "name": "Steal",
+    "units": ["base:rogue"],
+    "kind": "deed",
+    "deed": "steal"
+  },
+  {
+    "id": "base:tend-the-wounded",
+    "name": "Tend the Wounded",
+    "units": ["base:mage"],
+    "kind": "march",
+    "tends": 25
+  },
+  {
+    "id": "base:ward",
+    "name": "Ward",
+    "units": ["base:mage"],
+    "kind": "battle",
+    "worth": 40,
+    "radius": 5000,
+    "spared": 3000
+  }
+]

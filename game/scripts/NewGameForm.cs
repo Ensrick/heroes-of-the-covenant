@@ -95,9 +95,9 @@ internal sealed partial class NewGameForm : VBoxContainer
     /// <summary>As the list says. It is gone when somebody tries again to start a game that could not begin.</summary>
     private DifficultyDef Difficulty { get; set; } = null!;
 
-    /// <summary>The level that the player chose last, or the fair one.</summary>
+    /// <summary>The level that the player chose last, or the usual one.</summary>
     public static DifficultyDef UsualDifficulty(GameContent content) =>
-        content.Rules.Difficulties.OrderByDescending(level => level.Id == Settings.Difficulty).ThenByDescending(level => level.IsFair).First();
+        content.Rules.Difficulties.OrderByDescending(level => level.Id == Settings.Difficulty).ThenByDescending(level => level.Usual).ThenByDescending(level => level.IsFair).First();
 
     /// <summary>What most of the random world looks like. Null when luck shall decide. It outlives the list like the difficulty.</summary>
     private LandscapeDef? Landscape { get; set; }
@@ -242,7 +242,8 @@ internal sealed partial class NewGameForm : VBoxContainer
         _summary.Show(faction, _map is not null && faction.IsSamePeopleAs(_known[_start]) ? _map.Starts[_start].Squads : _content.StartingArmyOf(faction));
         _surprise.Disabled = !IsOpen(_start);
         _income.Text = (Difficulty.Income == FixedMath.Whole ? "The same places pay your rivals as much as you." : $"The same places pay your rivals {Difficulty.Income / 100}% of what they pay you.")
-            + (Difficulty.RivalOdds > _content.Rules.Opponent.RivalOdds ? " They only attack you when they are clearly stronger." : string.Empty);
+            + (Difficulty.RivalOdds > _content.Rules.Opponent.RivalOdds ? " They only attack you when they are clearly stronger." : string.Empty)
+            + (Difficulty.Home < FixedMath.Whole ? " Fewer people defend their places." : string.Empty);
         _others.Text = all is null ? string.Empty : Meeting(all);
         _problem.Text = problem;
         _problem.Visible = _problem.Text.Length > 0;

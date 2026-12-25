@@ -46,7 +46,7 @@ internal sealed partial class TownPicture : Control
     private IReadOnlyList<LookDef> _people = [];
     private IReadOnlyList<Person> _guards = [];
     private Color _owner;
-    private HouseShape _houses;
+    private BuildStyle _houses;
     private PlaceShape _shape;
     private int _followers;
     private int _chosen = -1;
@@ -111,15 +111,15 @@ internal sealed partial class TownPicture : Control
     }
 
     /// <param name="chosen">Number of the district that the player has chosen, or -1.</param>
-    /// <param name="houses">How its people build.</param>
+    /// <param name="style">How its people build and dress.</param>
     /// <param name="owner">Colour of whoever owns the town.</param>
     /// <param name="shape">Whether it is a village, a town or a capital.</param>
     /// <param name="followers">How many people live here. Some of them stand around.</param>
     /// <param name="guards">What those who stand guard look like.</param>
-    public void Show(IReadOnlyList<TownLot> lots, int chosen, HouseShape houses, Color owner, PlaceShape shape, int followers, IReadOnlyList<Person> guards)
+    public void Show(IReadOnlyList<TownLot> lots, int chosen, CultureStyle style, Color owner, PlaceShape shape, int followers, IReadOnlyList<Person> guards)
     {
-        (_lots, _chosen, _houses, _owner, _shape, _followers, _guards) = (lots, chosen, houses, owner, shape, followers, guards);
-        _people = [.. Enumerable.Range(0, Math.Min(followers, MostPeople)).Select(LookOfTownsman)];
+        (_lots, _chosen, _houses, _owner, _shape, _followers, _guards) = (lots, chosen, style.Building, owner, shape, followers, guards);
+        _people = [.. Enumerable.Range(0, Math.Min(followers, MostPeople)).Select(number => LookOfTownsman(number) with { Dress = style.Dress })];
         foreach (Button name in _names)
         {
             RemoveChild(name);
@@ -485,7 +485,7 @@ internal sealed partial class TownPicture : Control
     private static PanelContainer SignWith(string text)
     {
         PanelContainer sign = new() { MouseFilter = MouseFilterEnum.Ignore };
-        sign.AddThemeStyleboxOverride("panel", Board(4, 1));
+        sign.SetBox("panel", Board(4, 1));
         Label words = new() { Text = text, MouseFilter = MouseFilterEnum.Ignore };
         words.AddThemeFontSizeOverride("font_size", SmallText);
         sign.AddChild(words);
@@ -513,7 +513,7 @@ internal sealed partial class TownPicture : Control
         public PlotPlate()
         {
             MouseFilter = MouseFilterEnum.Ignore;
-            AddThemeStyleboxOverride("panel", Board(12, 5));
+            this.SetBox("panel", Board(12, 5));
             VBoxContainer lines = new() { MouseFilter = MouseFilterEnum.Ignore };
             lines.AddThemeConstantOverride("separation", 0);
             _name.HorizontalAlignment = HorizontalAlignment.Center;

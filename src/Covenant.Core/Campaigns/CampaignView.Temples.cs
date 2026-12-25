@@ -8,11 +8,11 @@ public partial class CampaignView
 {
     /// <summary>Whatever comes first is what a player has to know who gets nothing from workshops and temple, if the two have different reasons.</summary>
     private static readonly string[] Reasons =
-        ["refusal.too-tired", "refusal.has-new-set", "refusal.nothing-better", "refusal.not-for-them", "refusal.takes-no-gear", "refusal.no-smith", "refusal.no-temple"];
+        ["refusal.damaged", "refusal.too-tired", "refusal.has-new-set", "refusal.nothing-better", "refusal.not-for-them", "refusal.takes-no-gear", "refusal.no-smith", "refusal.no-temple"];
 
     /// <summary>
     /// How often weapons and armour can be consecrated at a place, once for every building of the temple there. Those of other places do
-    /// not count. 0 where there is none.
+    /// not count. 0 where there is none. While somebody has damaged the place, it consecrates nothing, see <see cref="Site.IsResting"/>.
     /// </summary>
     public int BlessingAt(Site site) =>
         Content.Rules.Equipment.Blessing is null ? 0 : Math.Min(Content.Rules.Equipment.Best, site.Buildings.Sum(building => Content.Buildings[building].Blessing));
@@ -26,6 +26,7 @@ public partial class CampaignView
         int blessing = BlessingAt(site);
         int steps = blessing - (squad.Kit?.Blessing ?? 0);
         string? refusal = blessing == 0 ? "refusal.no-temple"
+            : site.IsResting ? "refusal.damaged"
             : RefusalFor(squad, Content.Units[squad.Unit], steps, NewSetsOf(site.Owner).Any(set => set.Squad == squad.Id && set.Set.Blessing >= blessing));
         int price = refusal is null ? steps * BlessingPriceOf(squad) : 0;
         return new KitOffer(squad, price, refusal, price, refusal is null ? (squad.Kit ?? new Kit(0)) with { Blessing = blessing } : null);

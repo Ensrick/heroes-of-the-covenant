@@ -42,7 +42,7 @@ internal static class ForecastText
             Outlook.Defeat => $"Your captains expect: a defeat, {Survivors(forecast)}",
             _ => "Your captains cannot tell: it can go either way",
         };
-        return forecast.LordFalls == 0 ? words : $"{words}\nYour lord {(forecast.LordFalls * 2 > forecast.Battles ? "would" : "could")} fall";
+        return forecast.LordFalls == 0 ? words : $"{words}\nYour lord {(forecast.LordFalls * 2 > forecast.Battles ? "would" : "could")} die";
     }
 
     /// <summary>The same words, and a line that is too wide goes on in the next one after a comma, not anywhere.</summary>

@@ -69,6 +69,9 @@ then the game draws them itself.
 - A family changes nothing but the look and the name. Dwarven light infantry stops a charge with its axes too, because
   that belongs to the type, and crossbows shoot as the bows of the same race would.
 - Shields have the shape of the culture: medieval Europeans have pointed ones, Norse round ones, and Celts long ovals.
+  There are six more shapes for packs, and a culture can also have caps, helmets and clothes of its own, see [Make a
+  content pack](../procedures/make-a-pack.md#what-the-people-of-a-culture-wear). The colour of the side stays the largest
+  patch on everybody.
   Later the culture can shape the weapons as well.
 - Lords and heroes with a sword, an axe or a spear carry what their infantry carries: a shield, or a great weapon. That
   can only be seen, and they are as strong as before.
@@ -148,6 +151,8 @@ its people yet.
 | Fletcher | 15% more damage of shots, and 25% more of them | 1.5% |
 
 - A better weapon does nothing for a charge, because the weight of the horses does that.
+- While their place is [damaged](world.md#deeds-of-rogues), workshops equip nobody and the temple consecrates nothing
+  there. The button is locked and says so, and nobody is told to build others because of it.
 - Workshops belong to the guilds of [warriors and thieves](settlements.md#guilds), not to an industry, and use up some
   armaments every turn. Only what stands at the very place counts. So one town with good workshops is worth going back to,
   and it is worth taking.

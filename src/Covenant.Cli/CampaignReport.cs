@@ -25,16 +25,19 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     private readonly GameContent _content = numbers is null ? ContentLoader.Load(packs) : Changes.Apply(ContentLoader.Load(packs), numbers);
 
     /// <summary>Nobody waits in any lair for a player with it.</summary>
-    private Handicap WithoutCaptives => new(Content: _content with { Rules = _content.Rules with { Captives = [] } });
+    private Handicap WithoutCaptives => Finding(_content with { Rules = _content.Rules with { Captives = [] } });
 
     /// <summary>No weapons and armour lie in any lair for a player with it.</summary>
-    private Handicap WithoutSets => new(Content: _content with { Rules = _content.Rules with { Equipment = _content.Rules.Equipment with { Sets = [] } } });
+    private Handicap WithoutSets => Finding(_content with { Rules = _content.Rules with { Equipment = _content.Rules.Equipment with { Sets = [] } } });
 
     /// <summary>No workshop makes anything for a player with it. Without them nobody has any use for the larger halls of the guilds either.</summary>
     private Handicap WithoutWorkshops => new(Content: _content with { Buildings = _content.Buildings.ToFrozenDictionary(building => building.Key, building => building.Value with { Crafts = null, Fame = 0 }) });
 
     /// <summary>No temple consecrates anything for a player with it.</summary>
     private Handicap WithoutTemples => new(Content: _content with { Buildings = _content.Buildings.ToFrozenDictionary(building => building.Key, building => building.Value with { Blessing = 0 }) });
+
+    /// <summary>What lies in lairs is settled at the end of a battle, so the player's battles go by this content as well.</summary>
+    private static Handicap Finding(GameContent content) => new(Content: content, Battles: content);
 
     /// <summary>What is different for one of the players.</summary>
     /// <param name="IsIdle">The player only ends the turn.</param>
@@ -49,10 +52,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Learns">What the player's champions are willing to learn, or null for everything.</param>
     /// <param name="Specialization">The skill that is the first lord's own, or null for any.</param>
     /// <param name="World">The content of the whole game, or null for the usual one.</param>
+    /// <param name="Home">The share of the home defence that the player's places have, or null for all of it.</param>
+    /// <param name="Battles">The content of the battles in the player's own turns, or null for the usual one: they are the same for both, whatever one of them thinks about them.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
-        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null);
+        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -208,7 +213,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Console.WriteLine("The next rows show how much a level of difficulty changes. It should decide most games, but not all.");
         foreach (DifficultyDef level in _content.Rules.Difficulties.Where(level => !level.IsFair))
         {
-            PrintDuels($"level {level.Name}", RandomWorld, new Handicap(Income: level.Income, RivalOdds: level.RivalOdds));
+            PrintDuels($"level {level.Name}", RandomWorld, new Handicap(Income: level.Income, RivalOdds: level.RivalOdds, Home: level.Home));
         }
 
         PrintDuels("all artifacts", RandomWorld, new Handicap(HasArtifacts: true));
@@ -354,6 +359,13 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         {
             state.Players[handicapped].Income = handicap.Income;
             state.Players[handicapped].RivalOdds = handicap.RivalOdds;
+            state.Players[handicapped].Home = handicap.Home;
+            foreach (Site site in state.Sites.Where(site => site.Owner == handicapped))
+            {
+                int all = campaign.HomeOf(site).Count;
+                site.Home.RemoveRange(Math.Min(all, site.Home.Count), Math.Max(0, site.Home.Count - all));
+            }
+
             if (handicap.HasArtifacts)
             {
                 foreach (Traveller merchant in state.Travellers.Where(traveller => traveller.Artifact is not null))
@@ -381,6 +393,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         // Both see to the same state, but they decide by different numbers.
         Campaign changed = handicap.Content is { } content ? new Campaign(content, campaign.Map, state) : campaign;
         campaign = handicapped < 0 ? changed : campaign;
+        Campaign fought = handicapped >= 0 && handicap.Battles is { } battles ? new Campaign(battles, campaign.Map, state) : campaign;
         Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count], Freed = new int[state.Players.Count], Sets = new int[state.Players.Count], EarlySets = new int[state.Players.Count] };
         WarRecord war = new(_content, state.Players.Count);
         GearRecord gear = new(_content, state.Players.Count);
@@ -411,9 +424,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             while (state.Winner is null && state.ActivePlayer == mover)
             {
                 war.Watch(campaign);
-
-                // Battles are the same for both, whatever one of them thinks about them.
-                events.AddRange(mover == handicapped && state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(campaign));
+                events.AddRange(mover != handicapped ? CampaignAi.Step(campaign) : state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(fought));
             }
 
             result = result with
@@ -470,13 +481,13 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     }
 
     /// <summary>
-    /// The strength of the armies of a player. One without any army can only defend with the guards of their places, so then it
+    /// The strength of the armies of a player. One without any army can only defend with those who defend their places, so then it
     /// is theirs.
     /// </summary>
     private static int StrengthOf(Campaign campaign, int owner)
     {
         int armies = campaign.State.Armies.Where(army => army.Owner == owner).Sum(army => campaign.StrengthOf(army.Squads));
-        return armies > 0 ? armies : campaign.State.Sites.Where(site => site.Owner == owner).Sum(site => campaign.StrengthOf(site.Guards));
+        return armies > 0 ? armies : campaign.State.Sites.Where(site => site.Owner == owner).Sum(site => campaign.StrengthOf(site.Defenders()));
     }
 
     /// <summary>The same map without the villages that are as close to this start as to any other, or closer.</summary>

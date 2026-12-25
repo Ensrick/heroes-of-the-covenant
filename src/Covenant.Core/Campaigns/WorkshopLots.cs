@@ -14,7 +14,8 @@ internal static class WorkshopLots
 
     /// <summary>
     /// The next step to the workshop that would help the leading army the most, if it is worth what it costs. One after the other:
-    /// while one of them is being built, or anything that it needs, no other begins.
+    /// while one of them is being built, or anything that it needs, no other begins. In a damaged town nothing begins at all, and nobody
+    /// saves gold for it.
     /// </summary>
     /// <param name="home">The town that gets everything that helps the whole realm only once.</param>
     /// <param name="builds">What the player is willing to build, or null for everything.</param>
@@ -22,13 +23,12 @@ internal static class WorkshopLots
     public static Wish? Choose(CampaignView campaign, int player, Army leading, Site home, Predicate<BuildingDef>? builds)
     {
         OpponentRules rules = campaign.Content.Rules.Opponent;
-        if (leading.Squads.Count < rules.WorkshopsAfter || IsBuildingOne(campaign, home))
+        if (leading.Squads.Count < rules.WorkshopsAfter || home.IsResting || IsBuildingOne(campaign, home))
         {
             return null;
         }
 
-        WorkshopPlan? plan = campaign.WorkshopPlansFor(home, leading.Squads, rules.FullArmy).FirstOrDefault(plan => plan.Way.All(step => builds?.Invoke(step) != false));
-        if (plan is not { Gain: >= 0 })
+        if (campaign.BestWorkshopFor(home, leading.Squads, rules.FullArmy, builds) is not { } plan)
         {
             return null;
         }

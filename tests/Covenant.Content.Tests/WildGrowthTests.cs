@@ -152,13 +152,14 @@ public class WildGrowthTests
     /// <summary>
     /// Somebody who is slow needs places that the army they began with can still take: those who are worth no more than two thirds of
     /// it. The guards of the temple are half as strong as that army from the first turn on, and never become stronger than all of it.
-    /// The check only counts levels, so here they really grow, and come out as strong as it says.
+    /// Villages and towns are for those who grow. The check only counts levels, so here they really grow, and come out as strong as
+    /// it says.
     /// </summary>
     [Fact]
     public void Whoever_never_grows_still_beats_what_is_close_to_their_start()
     {
         Assert.Empty(LairChecks.OfGrowth(Content));
-        PlaceDef[] close = [.. Content.Places.Values.Where(place => place is { Tier: 1, Kind: not PlaceKind.Town })];
+        PlaceDef[] close = [.. Content.Places.Values.Where(place => place is { Tier: 1, Kind: not (PlaceKind.Town or PlaceKind.Village) })];
         Campaign campaign = CampaignTests.Start(CampaignTests.Map([.. close.Select((place, number) => SiteFor(place.Id, number, KinOf(place).MaxBy(WorthOf)!))]));
         PlayUntil(campaign, LairChecks.LastTurn + 1);
         Assert.Equal(close.Select(place => LairChecks.WorthOf(Content, KinOf(place).MaxBy(WorthOf)!, LairChecks.LastTurn / Rules.TurnsPerLevel)), campaign.State.Sites.Select(site => campaign.StrengthOf(site.Guards)));

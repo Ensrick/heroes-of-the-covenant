@@ -115,13 +115,39 @@ public sealed class WorkshopLotsTests
         Assert.Null(KitLots.ChooseAtHome(campaign, 1, leading));
     }
 
-    /// <summary>A better knife is worth less to an archer than it costs, and so is a better aim to somebody with four javelins.</summary>
+    /// <summary>
+    /// At a damaged place the computer equips nobody and orders no workshop, saves for none, and sends nobody there for better things. It
+    /// goes on with its turn, and with its army.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Nothing_happens_at_a_damaged_place(bool isDamaged)
+    {
+        Campaign campaign = Computer(Heavy, 12, gold: 5000, $"{Hall} base:weaponsmith");
+        CampaignState state = campaign.State;
+        (Site home, Army leading) = (state.Sites[1], state.Armies[1]);
+        home.IsResting = isDamaged;
+        Assert.Equal(isDamaged, KitLots.Choose(campaign, 1, leading) is null);
+        Assert.Equal(isDamaged, WorkshopLots.Choose(campaign, 1, leading, home, builds: null) is null);
+        leading.Position = StepFrom(home);
+        Assert.Equal(isDamaged ? null : home, KitLots.FindSmiths(campaign, leading, campaign.TravelCosts(leading)));
+        leading.Position = home.Position;
+        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign);
+        Assert.Equal(isDamaged, !events.Any(happened => happened is KitImproved));
+        Assert.True(!isDamaged || !events.Any(happened => happened is BuildingBegan { Site: "away" }));
+        Assert.NotEqual(1, state.ActivePlayer);
+    }
+
+    /// <summary>
+    /// A better knife is worth less to an archer than it costs, and so is a better sword to heavy cavalry, whose best blow is its charge.
+    /// </summary>
     [Theory]
     [InlineData("base:archer", GearKinds.Armour | GearKinds.Bow | GearKinds.Arrows)]
     [InlineData("base:heavy-infantry", GearKinds.Weapon | GearKinds.Armour)]
-    [InlineData("base:heavy-cavalry", GearKinds.Weapon | GearKinds.Armour)]
+    [InlineData("base:heavy-cavalry", GearKinds.Armour)]
     [InlineData("base:ranger", GearKinds.Armour | GearKinds.Bow | GearKinds.Arrows)]
-    [InlineData("base:skirmisher", GearKinds.Weapon | GearKinds.Armour)]
+    [InlineData("base:skirmisher", GearKinds.Armour | GearKinds.Bow | GearKinds.Arrows)]
     public void Nobody_gets_what_is_worth_less_than_it_costs(string unit, GearKinds expected)
     {
         Campaign campaign = Computer(unit, 9, gold: 1000, string.Join(' ', Workshops.Of(1)));

@@ -21,11 +21,13 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 
 **Provisional**
 
-- Everyone starts in their capital. It is theirs from the beginning, with its whole garrison: followers who stand guard
-  already, see [Garrisons](#garrisons). Whoever loses it can go on, and can take it back.
+- Everyone starts in their capital. It is theirs from the beginning. Its people [defend it](#home-defence), and some
+  followers stand guard already, see [Garrisons](#garrisons). Whoever loses it can go on, and can take it back.
 - A capital has room for buildings of all five tiers, a smaller town for those up to tier 3.
-- In random worlds everyone finds one smaller town about as far away as the others do. Its guards are too strong for the
-  first army.
+- Where a rogue has [damaged](world.md#deeds-of-rogues) something, nobody joins and nothing is built for two turns. That
+  is true for villages and temples as well. Workshops, healers and temples there help nobody until then.
+- In random worlds everyone finds one smaller town about as far away as the others do. Its people defend it, and they are
+  far too strong for the first army.
 - Capital and Great Temple together pay what the temple alone paid when everything was built there: crystal comes from
   the temple, drink and armaments from the capital, and each of them pays half of the gold.
 
@@ -70,12 +72,17 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 - On the map, beside a battlefield and in the picture of a town, every culture builds its villages and towns in its own
   way. Celts live in round houses under thatch, behind a round wall of rubble, and a capital has a tall tower that grows
   narrower toward its top. The Norse live in longhouses of wood and turf behind stakes, and a capital has a hall.
-  Medieval Europeans have gabled houses, stone walls and a keep.
-- A place keeps the houses of the faction that started closest to it, whoever rules it later. So the villages around you
-  show what kind of people your neighbours are.
+  Medieval Europeans have gabled houses with dark beams, stone walls and a keep.
+- Their temples are different, too: the Celts have a large tree in a ring of stones, the Norse a wooden hall with three
+  steep roofs above each other, and the medieval Europeans a house in front of a tower with a pointed roof. A flag shows
+  the colour of the owner.
+- A pack puts houses, keeps, temples and fences together from a few parts, in colours of its own. A culture can also build
+  in another way under some faiths. See [Make a content
+  pack](../procedures/make-a-pack.md#what-land-places-and-districts-look-like).
+- A place keeps the houses of the faction that started closest to it, as it built under its faith then, whoever rules it
+  later. So the villages around you show what kind of people your neighbours are.
 
-**Not built yet**: pictures that differ with faith and land. Workshops, towers and markets have the same shapes
-everywhere.
+**Not built yet**: pictures that differ with the land. Workshops, towers and markets have the same shapes everywhere.
 
 A strip below the picture shows one of these parts at a time, Recruit at first. Its buttons say in a few words how each
 of them stands, like "Recruit: 1 left" or "Work: 3 of 6", and explain the rules while the mouse rests on them. The strip
@@ -193,7 +200,7 @@ A little later the designer added:
 | | Larger circle | 3 | 125 | 6 | a large step: the creature of the faith |
 | | Great circle | 5 | 200 | 10 | the other of the two largest, for the strongest creature |
 | | Tamers | 3 | 75 | 2 | a small house beside the circle, for one level |
-| | Healers | 2 | 75 | 4 | as long as the tower. Whoever loses a hero and has neither can have them back after eight turns |
+| | Healers | 2 | 75 | 4 | as long as the tower |
 | | Master tamers | 4 | 150 | 8 | the last of its branch |
 | Treasury | Counting house | 1 | 75 | 3 | the first of the district. It pays back what it cost, so nobody should wait long |
 | | Vaults | 2 | 150 | 6 | a large step: half as much again from every worker |
@@ -207,7 +214,7 @@ A little later the designer added:
 | Smithing | Smithy | 1 | 75 | 3 | the first of the district |
 | | Forges | 2 | 100 | 6 | a large step: twice as much from every worker |
 | | Great forge | 4 | 150 | 8 | the last of the district |
-| Temple | Town temple | 1 | 75 | 5 | the first of the district, and the example that the designer gave. The largest of all first buildings |
+| Temple | Town temple | 1 | 75 | 5 | the first of the district, and the example that the designer gave. The largest of all first buildings, and it [brings back the dead](#temples-bring-back-the-dead) |
 | | Shrines | 2 | 100 | 6 | a large step, like the bakers |
 | | Magic workshops | 4 | 150 | 8 | the last of the district |
 | Garrison | Guardhouse | 1 | 50 | 3 | the first of the district, and the cheapest building |
@@ -395,7 +402,7 @@ end. How sieges work, with walls to fight on.
   | | Great circle | 5 | 200 | larger circle | the strongest creature of the culture |
   | | Tamers | 3 | 75 | summoning circle | one level |
   | | Master tamers | 4 | 150 | tamers | one more level |
-  | | Healers | 2 | 75 | mages' tower | they heal armies and [bring heroes back](#healers), for 2 crystal per turn |
+  | | Healers | 2 | 75 | mages' tower | they [heal armies](#healers), for 2 crystal per turn |
 
 - Every guild begins with a main building, and everything else there waits for it: the guildhalls of the warriors and the
   thieves, and the tower of the mages. A guildhall costs 50 gold and takes 3 turns. It brings the hero of the guild and
@@ -408,10 +415,12 @@ end. How sieges work, with walls to fight on.
   up armaments. A town without troops for whom a workshop could make anything is not offered it, and no higher hall
   either.
 - The main building of a guild lets its hero join: the warrior, the rogue and the mage, as working titles. All factions
-  have the same three until the designer gives each its own. Like every champion they cast the spells of their faith.
-  The warrior fights best, the rogue shoots and is hard to notice in an army, and the mage has half again as much mana.
-  The warrior costs 300 gold like the champions who begin a campaign, the rogue 250 and the mage 225, because they fight
-  less well. See [How far levels reach](balance.md#how-far-levels-reach).
+  have the same three until the designer gives each its own. Only the mage casts the spells of their faith, and all three
+  have [abilities](battles.md#abilities) for battles. The warrior fights best and helps the troops around, and the rogue
+  shoots, is hard to notice in an army and can hide in battle. The warrior costs 300 gold like the champions who begin a
+  campaign, the rogue 250 and the mage 225, because they fight less well. See
+  [How far levels reach](balance.md#how-far-levels-reach).
+- What a guild says about buildings for casters, like a library, says as well when nobody of the player casts yet.
 - A hero who stays in a town, in an army that stands there, gives the recruits of their guild one more level. The number
   is `heroTraining` in `content/base/rules.json`.
 
@@ -464,36 +473,66 @@ to what level.
 
 **Provisional**. The numbers are in `healers` of `content/base/rules.json`, and in the building itself.
 
-- Healers are a building of the mages' guild that needs only the tower: 75 gold, 4 turns, and 2 crystal per turn. That is
-  cheap enough for whoever has just lost a hero and had none until then. They work at any place of a player that has the
-  building, for whoever owns it, whatever people live there.
+- Healers are a building of the mages' guild that needs only the tower: 75 gold, 4 turns, and 2 crystal per turn. They
+  work at any place of a player that has the building, for whoever owns it, whatever people live there.
 - **They heal an army** that stands at their place: 30% of its full health at once, on top of the rest that it gets there
   when the next turn begins. It costs a tenth of what the wounds are worth that they heal, so nobody pays for health
   that a squad already has. Every squad can be healed once in a turn.
 - Whoever is healed stays there for the rest of the turn, like a squad with a workshop, and still defends the place.
   Squads without a wound can march on. Whoever has marched all day comes too late and has to wait for the next turn.
   Workshops and healers can work for the same army in the same turn.
-- **They bring back a hero** who has [fallen](world.md#lords), with their level, skills and specialization, whenever it
-  was and wherever the hero fell. It costs as much as a new hero of the same kind and 100 gold for every level above the
-  first: 300 gold for a warrior, 500 at level 3, 700 at level 5 and 1,200 at level 10. No follower has to join for it,
-  and it takes no recruit of that turn.
-- Whoever comes back has one point of health and no mana, and stays for the rest of the turn. The healers can do nothing
-  more for them that day. Artifacts belong to whoever has taken them. What the hero wears is their own, so it comes back.
+- They do nothing for the dead. Only [temples](#temples-bring-back-the-dead) do.
 - Guards heal by themselves and not with the healers.
+- While their place is [damaged](world.md#deeds-of-rogues), healers can help nobody there.
 - A button beside the one for workshops opens the window of the healers, on the map and in the town. One answer heals
-  the army for a price, and there is a card for everyone who has fallen, whoever fell last first. After a battle in
-  which a hero has fallen the window says which place can bring them back, or what to build for it. The list at the left
-  leads there as well, while they could heal an army that has lost a fifth of its health, or bring somebody back. If the
-  gold is missing, it says how much, unless the player has a goal of their own. Whoever has lost a hero and has no
-  healers reads there what to build, and in its explanation what all of it takes and what the healers will ask. A
-  right-click takes somebody out of the list whom the player does not want back. When the first healers stand, the news
-  name everybody who can come back.
+  the army for a price. The list at the left leads there as well, while they could heal an army that has lost a fifth of
+  its health.
 - The computer uses them too, see [The computer player](world.md#the-computer-player), and
   [Balance](balance.md#healers) has what they change.
 
 **Not built yet**: healers who can do more than the first ones.
 
-**Open**: if heroes come back weaker, or if somebody can fall too often to be brought back.
+## Temples bring back the dead
+
+**Decided**
+
+- Heroes who [fall in battle](battles.md#the-fallen) are dead, and stay so until a temple brings them back. The designer:
+
+  > They should be dead permanently, and able to be brought back at the temple (no need to lug around a corpse, any
+  > temple matching their religion should be able to bring them back)
+
+**Provisional**
+
+- The first temple of a town does it, and so every stage that is built on it. A Great Temple does as well. Which building
+  or place it is stands in `content`, so a pack can say it of its own.
+- The temple has to belong to the player. Its religion is the faith of the people who live there: in towns of the player's
+  own people, and at a Great Temple of theirs, it is that of the faction. In a captured town it is the faith of the
+  people there, so its temple brings back nobody of the player's own faith, but it does bring back heroes who share it.
+- **Nobody is lost for good because of their faith.** As long as a player has no place where a temple of the hero's own
+  faith stands or could be built, every temple of theirs takes the hero in. That goes for heroes who were hired or freed.
+- It costs as much as a new hero of the same kind and 100 gold for every level above the first: 300 gold for a warrior,
+  500 at level 3, 700 at level 5 and 1,200 at level 10. No follower has to join for it, and it takes no recruit of that
+  turn.
+- They keep their level, skills and specialization, whenever and wherever they fell. What they wear is their own, so it
+  comes back with them. So do their artifacts, if their side held the field. Otherwise the enemy has them.
+- Whoever comes back has one point of health and no mana, and stays for the rest of the turn. They join the army that
+  stands there, or are a new one. Healers can do nothing more for them that day.
+- While its place is [damaged](world.md#deeds-of-rogues), a temple brings nobody back. Another temple of the player does,
+  and nobody is told to build one for that.
+- A button with the others of a place opens the window of the temple while anybody is dead, on the map and in the town.
+  There is a card for each of them, whoever fell last first, with the price. Whoever needs a temple of another faith comes
+  last, and the card says of which. What the first temple of a town and a Great Temple are good for stands in their
+  explanations.
+- After a battle that cost a hero the window names the closest temple that can bring them back and the price, or else
+  what to build, where, for how much and how long it takes. The list at the left leads there, too. If the gold is missing,
+  it says how much, unless the player has a goal of their own. A right-click takes somebody out of the list whom the
+  player does not want back. For whoever has no lord that line comes right after the one about finding a new lord, because
+  the dead can lead again. When the first temple stands, the news name everybody who can come back.
+- The computer uses them too, see [The computer player](world.md#the-computer-player), and
+  [Balance](balance.md#the-fallen) has what all of that changes.
+
+**Open**: if heroes come back weaker, if somebody can fall too often to be brought back, and if a player can give the
+artifacts of a dead hero to another one.
 
 ## Captured towns
 
@@ -584,10 +623,10 @@ there.
 
 **Provisional**
 
-- Followers when the game begins: 6 in a capital, 3 in a smaller town, 3 in a village, 2 at a Great Temple and none in a
-  lair. They are `followers` in `content/base/places.json`. A capital, its temple and a smaller town begin with 11, nearly
-  as many squads as the computer recruits in a game. Games between equals hardly changed with twice as many in the towns,
-  but with these numbers anyone who recruits more needs villages sooner.
+- Followers when the game begins: 14 in a capital, 3 in a smaller town, 3 in a village, 2 at a Great Temple and none in a
+  lair. They are `followers` in `content/base/places.json`. A capital began with 6 until villages had so many
+  [defenders](#home-defence). It has more now, because the villages that bring new ones and pay for them are taken later.
+  With 12 a careful beginner earned a seventh less on turn 10 than before.
 - Fame is what the places of a player add up to: 4 for a capital, 2 for a smaller town or a Great Temple, 1 for a
   village. They are `fame` in `places.json`. The second and the third rank of a [guildhall](#guilds) bring 1 each, once
   for the whole realm, however many towns have them. That is `fame` in `buildings.json`. The top line shows it and
@@ -720,6 +759,53 @@ Villages have work too, for 10 in each industry, as soon as one is built there.
 - If workers in the temple district heal armies, see [Districts](#districts).
 - What unrest, hunger or a siege does to work.
 
+## Home defence
+
+**Decided**
+
+- Population centers have many defenders. A good number of them is there even in a town where nothing has been built yet.
+- It is difficult to take a population center.
+
+**Built**: people who defend the place where they live, in villages, smaller towns and capitals, for the player, for
+rivals and in towns of nobody alike.
+
+**Provisional**
+
+- Villages, smaller towns, cities and capitals are population centers. In each of them people of the place defend it. They
+  are its home defence. Hamlets, mines, Great Temples and lairs have none.
+- Home defence is there from the first turn on, without any building, guild or follower. It needs neither goods nor room,
+  never leaves its place, and nobody can recruit from it.
+- A village has 9 squads of it, a smaller town 10 and a capital 12. When a village becomes a town, the others come one by
+  one. They are `home` in `content/base/places.json`, in the order in which they stand up.
+- They are the light infantry and archers of the people who live there, in towns also a squad of heavy infantry, and in
+  capitals one of armoured archers, too. Their level is that of guards at the same place, so guilds make them better,
+  too. After every 24 turns all home defence of the world gains a level on top, on the same day, whoever holds the
+  place.
+- [Guards](#garrisons), the buildings that make room for more of them, and an army come on top.
+- Whoever falls is gone. One squad comes back every 2 turns, at the beginning of the turn of the owner. Those who live
+  heal like guards, also when their ruler has no food.
+- When a place changes hands, nobody of its home defence is left. For a new owner the first squad stands up after 5 turns,
+  and for the one whom they defended last after 2. Until then only guards and armies hold it. That is so in a
+  [captured town](#captured-towns), too, even if nobody there would join an army.
+- It is the same for the player and for rivals. Only on the easy level the places of computers have three tenths of it,
+  and on the normal one eight tenths, the first ones of each list.
+- Creatures and bandits who hold a place are no home defence, and while they are there nobody else stands up. Villages of
+  nobody are held by as many of them as are about as hard to beat as a home defence. In a random world the closest village
+  of each start has three fifths of such a group.
+- The panel of a place says how many defend it and how strong they are, and its explanation who they are: home defence,
+  guards or an army. Beside the largest text there is only room for one of the two numbers: how many they are at a place
+  of the player, and how strong at all others. For its owner it also says on which turn the next squad comes back. Of
+  others the player only knows who stands there. If the player has not seen a place for a while, the panel and the note
+  at the mouse say that its defenders are probably stronger now: all of them have gained a level since then, or some
+  were missing and have had the time to come back.
+- The numbers are `homeTurns`, `homeNewOwner` and `homeLevelTurns` in `garrisons` in `content/base/rules.json`. How hard
+  places are to take with them is told under [Balance](balance.md#villages-and-towns).
+
+**Open**
+
+- How many defend a city, once there are cities.
+- If home defence should be weaker where people hate the faith of their ruler.
+
 ## Garrisons
 
 **Decided**
@@ -760,7 +846,7 @@ so. The view of the ways of followers shows those who are on the way to stand gu
   for free. The numbers are `room` in `content/base/places.json` and `content/base/buildings.json`.
 - Where someone starts, the guards of the `garrison` in `places.json` stand there from the beginning: two squads of
   light infantry and two of archers in a capital. They count as followers on guard already and do not come out of its
-  `followers`, so a capital begins as strong as it did.
+  `followers`.
 - A squad of guards needs a tenth of what it would need in an army: `garrisons.needs` in `content/base/rules.json`, in
   basis points. With half of it the computer recruited a fifth fewer squads, because the gold went to the guards, and
   whole campaigns changed more than chance explains. With a tenth they are as before, except that a player without
@@ -815,7 +901,7 @@ so. The view of the ways of followers shows those who are on the way to stand gu
   sieges.
 - If a few guards should come before ordinary work. Where there is work for everyone, nobody goes on guard unless the
   player says so.
-- If the people who stay in a conquered town would guard it for their new ruler, even where nobody would join an army.
+- If people who hate the faith of their ruler should become guards at all, beside the [home defence](#home-defence).
 
 ## Travellers
 

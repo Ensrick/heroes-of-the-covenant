@@ -56,9 +56,6 @@ internal static class KitReport
     public static void PrintCraft(GameContent content, IReadOnlyList<UnitDef> troops, int edge, List<string> problems)
     {
         const int Tolerance = 200;
-
-        // An army that is much better wins nearly everything, so beyond this its lead says hardly any more how much better it is.
-        const int MostToCompare = 1000;
         GameContent plain = WithoutCustoms(content);
         FactionDef people = PeopleWith(content, Grip.BothHands);
         (string Name, Kit Kit)[] kits =
@@ -86,12 +83,12 @@ internal static class KitReport
                 expected[step] = Appraiser.LeadOfBetter(content.Rules, troops, counted[step], Battles, edge, seed: 1);
             }
         });
-        Console.WriteLine($"Better things for a whole army of all types, from {Battles} battles each. They should lead by as much as an army whose figures are all better by what the strength counts for them. Above {MostToCompare / 100}% a lead hardly grows any more.");
+        Console.WriteLine($"Better things for a whole army of all types, from {Battles} battles each. They should lead by as much as an army whose figures are all better by what the strength counts for them. Above 10% a lead hardly grows any more.");
         Console.WriteLine($"{"everybody has",-15}{"leads by",10}{"counts for",12}{"which leads by",16}");
         for (int step = 0; step < leads.Length; step++)
         {
             Console.WriteLine($"{kits[step].Name,-15}{leads[step] / 100m,9:F1}%{counted[step] / 100m,11:F1}%{expected[step] / 100m,15:F1}%");
-            if (Math.Abs(leads[step] - expected[step]) > Tolerance && Math.Min(leads[step], expected[step]) <= MostToCompare)
+            if (Math.Abs(leads[step] - expected[step]) > Tolerance)
             {
                 problems.Add($"Better things ({kits[step].Name}) count for {counted[step] / 100m:F1}% more strength. An army that much better leads by {expected[step] / 100m:F1}%, but they lead by {leads[step] / 100m:F1}%.");
             }
@@ -117,7 +114,7 @@ internal static class KitReport
 
         // Their own spells would hurt them less anyway, so both sides cast those of a faith that has nothing to do with theirs.
         string faith = content.Faiths.Keys.Order(StringComparer.Ordinal).First(other => content.AttitudeOf(people.Faith, other) == Attitude.Distant);
-        UnitDef caster = content.Rules.StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
+        UnitDef caster = Casters.Of(content);
         int best = content.Rules.Equipment.Best;
         int[][] leads = [new int[best], new int[best], new int[best]];
         Parallel.For(0, 3 * best, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
@@ -131,7 +128,7 @@ internal static class KitReport
                 _ => Appraiser.LeadOfBetter(content.Rules, troops, kit.Blessing * blessing.Worth, Battles, edge, seed: 1),
             };
         });
-        Console.WriteLine($"Consecrated weapons and armour for a whole army of {people.Name}, against others who resist nothing, from {Battles} battles each. In the second column a {caster.Name} on both sides casts the spells of {content.Faiths[faith].Name}.");
+        Console.WriteLine($"Consecrated weapons and armour for a whole army of {people.Name}, against others who resist nothing, from {Battles} battles each. In the second column a champion on both sides casts the spells of {content.Faiths[faith].Name}.");
         Console.WriteLine($"{"everybody has",-15}{"leads by",10}{"with spells",13}{"counts for",12}{"which leads by",16}");
         for (int step = 0; step < best; step++)
         {

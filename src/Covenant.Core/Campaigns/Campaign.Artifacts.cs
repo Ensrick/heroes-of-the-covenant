@@ -33,11 +33,16 @@ public sealed partial class Campaign
         }
     }
 
-    /// <summary>What the fallen carried goes to a champion of the victor. Without one it is lost, until a lair has it again.</summary>
-    private void Inherit(Army? victor)
+    /// <summary>
+    /// What the fallen carried goes to a champion of the victor. Without one it is lost, until a lair has it again. Only where their own
+    /// side holds the field do their things stay with them, and come back when they do.
+    /// </summary>
+    /// <param name="robbed">Everybody who fought on a side that does not hold the field.</param>
+    private void Inherit(Army? victor, IReadOnlyCollection<Squad> robbed)
     {
-        HashSet<int> standing = [.. State.Armies.SelectMany(army => army.Squads).Select(squad => squad.Id)];
-        List<Artifact> left = State.Artifacts.FindAll(artifact => artifact.Bearer is { } bearer && !standing.Contains(bearer));
+        HashSet<int> keepers = [.. State.Armies.SelectMany(army => army.Squads).Concat(State.Players.SelectMany(player => player.Fallen).Select(fallen => fallen.Hero)
+            .Except(robbed)).Select(squad => squad.Id)];
+        List<Artifact> left = State.Artifacts.FindAll(artifact => artifact.Bearer is { } bearer && !keepers.Contains(bearer));
         left.ForEach(artifact => artifact.Bearer = null);
         if (victor is not null)
         {
@@ -45,15 +50,18 @@ public sealed partial class Campaign
         }
     }
 
+    /// <summary>The first champion takes everything, but for what only gives mana. The first one who casts takes that, if there is one.</summary>
     private void Give(IEnumerable<Artifact> artifacts, Army army)
     {
-        if (army.Squads.Find(squad => Content.Units[squad.Unit].Role == UnitRole.Champion) is not { } champion)
+        if (army.Squads.Find(squad => Content.Units[squad.Unit].Role == UnitRole.Champion) is not { } first)
         {
             return;
         }
 
+        Squad? caster = army.Squads.Find(squad => Content.Units[squad.Unit] is { Role: UnitRole.Champion, Mana: > 0 });
         foreach (Artifact artifact in artifacts)
         {
+            Squad champion = caster is not null && CasterLots.IsForCasters(Content.Artifacts[artifact.Id]) ? caster : first;
             artifact.Site = null;
             artifact.Bearer = champion.Id;
             _events.Add(new ArtifactTaken(army.Owner, artifact.Id, champion.Id));

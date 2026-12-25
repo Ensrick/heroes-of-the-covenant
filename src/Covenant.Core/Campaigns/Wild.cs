@@ -42,9 +42,10 @@ internal static class Wild
                 site.Guards.Add(Squad.Fresh(content, state.TakeId(), WhoJoins(campaign, place, state.Turn), site.Guards.Min(squad => squad.Level)));
             }
 
-            // What is new counts, and not what is there by now. Or those whom an army has nearly beaten would bring the most.
+            // What is new counts, and not what is there by now. Or those whom an army has nearly beaten would bring the most. Where
+            // usually nobody but the people themselves defends a place, guards on a map have no loot that could grow.
             int usual = place.Guards.Sum(squad => Combat.WorthOf(content.Rules, content.Units[squad.Unit], squad.Level));
-            site.Loot += FixedMath.MulDiv(site.Guards.Sum(campaign.WorthOf) - before, place.UsualLoot, usual);
+            site.Loot += usual == 0 ? 0 : FixedMath.MulDiv(site.Guards.Sum(campaign.WorthOf) - before, place.UsualLoot, usual);
         }
     }
 
@@ -72,6 +73,7 @@ internal static class Wild
 
             events.Add(new LairFilled(lair.Id, lair.Owner));
             (lair.EmptyUntil, lair.Owner) = (null, Player.Nobody);
+            Campaign.ForgetDeeds(lair);
             Inhabitants creatures = Draw(campaign, lair, areJoined: true);
             lair.Loot = creatures.Loot;
             lair.Guards.AddRange(SquadsOf(campaign, creatures));

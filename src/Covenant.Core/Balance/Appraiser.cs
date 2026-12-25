@@ -9,6 +9,13 @@ namespace Covenant.Core.Balance;
 /// <param name="Casts">How often each spell was cast in all battles together, by its id.</param>
 public sealed record ManaWorth(int Gold, int Error, IReadOnlyDictionary<string, int> Casts);
 
+/// <summary>What the abilities of a champion are worth, in gold.</summary>
+/// <param name="Error">With other dice the gold would be different by about this much, more in one case of three.</param>
+/// <param name="Used">In how many of 100 battles the champion used one of them.</param>
+/// <param name="Reached">How many squads it helped each time, in tenths.</param>
+/// <param name="Second">After how long, on average.</param>
+public sealed record AbilityWorth(int Gold, int Error, int Used, int Reached, int Second);
+
 /// <summary>
 /// Measures what a unit is worth in mixed armies. Two armies of the same price fight each other. Two thirds of
 /// their squads are the same. The rest is the unit in question on one side, and any others on the other side.
@@ -33,7 +40,8 @@ public static class Appraiser
 
     /// <summary>The price at which a unit would be neither too cheap nor too expensive.</summary>
     /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
-    public static int WorthOf(GameRules rules, UnitDef unit, IReadOnlyList<UnitDef> troops, int battles, int edge, ulong seed)
+    /// <param name="changes">What is different about it, but not about the others, like better weapons. It costs nothing here.</param>
+    public static int WorthOf(GameRules rules, UnitDef unit, IReadOnlyList<UnitDef> troops, int battles, int edge, ulong seed, IReadOnlyList<SquadChange>? changes = null)
     {
         List<UnitDef> others = [.. troops.Where(other => other.Id != unit.Id)];
         int squads = Math.Max(1, (Stake + (unit.Price / 2)) / unit.Price);
@@ -44,7 +52,8 @@ public static class Appraiser
             Rng rng = Rng.ForPurpose(seed, unit.Id, number);
             List<UnitDef> common = Draw(others, 2 * stake, rng);
             List<UnitDef> replaced = Draw(others, stake, rng);
-            margin += Duels.Play(rules, [.. common, .. Enumerable.Repeat(unit, squads)], [.. common, .. replaced], 2, seed + (ulong)number).Margin;
+            List<SquadSetup> ours = Duels.Setups([.. common, .. Enumerable.Repeat(unit, squads)], changesOf: changes is null ? null : other => other == unit ? changes : []);
+            margin += Duels.Play(rules, ours, Duels.Setups([.. common, .. replaced]), 2, seed + (ulong)number).Margin;
         }
 
         // A third of the army makes the whole difference, so the unit is off by three times as much.
@@ -81,6 +90,43 @@ public static class Appraiser
         return new ManaWorth(InGold(margin), InGold(error), casts);
 
         int InGold(long basisPoints) => (int)(((2 * Stake) + caster.Price) * basisPoints / (10L * Math.Max(1, edge)));
+    }
+
+    /// <summary>
+    /// Gold that abilities are worth to a champion in a battle. Two equal armies fight each other, both led by captains, and only one
+    /// of the two champions can do anything but fight. Nobody casts.
+    /// </summary>
+    /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
+    public static AbilityWorth WorthOfAbilities(
+        GameRules rules, UnitDef champion, IReadOnlyList<AbilityDef> abilities, IReadOnlyList<UnitDef> troops, int battles, int edge, ulong seed)
+    {
+        int pairs = battles / 2;
+        long margin = 0;
+        long squares = 0;
+        long uses = 0;
+        long reached = 0;
+        long ticks = 0;
+        for (int number = 0; number < pairs; number++)
+        {
+            List<SquadSetup> theirs = Duels.Setups([champion with { Mana = 0 }, .. Draw(troops, 2 * Stake, Rng.ForPurpose(seed, "ability", number))]);
+            List<SquadSetup> ours = [theirs[0] with { Abilities = abilities }, .. theirs.Skip(1)];
+            DuelResult result = Duels.Play(rules, ours, theirs, 2, seed + (ulong)number, watch: (tick, happened) =>
+            {
+                if (happened is AbilityUsed used)
+                {
+                    (uses, reached, ticks) = (uses + 1, reached + used.Reached, ticks + tick);
+                }
+            });
+            margin += result.Margin;
+            squares += (long)result.Margin * result.Margin;
+        }
+
+        margin /= pairs;
+        long error = FixedMath.Sqrt(Math.Max(0, (squares / pairs) - (margin * margin)) / pairs);
+        return new AbilityWorth(
+            InGold(margin), InGold(error), (int)(uses * 100 / (2 * pairs)), (int)(reached * 10 / Math.Max(1, uses)), (int)(ticks / Math.Max(1, uses) / Battle.TicksPerSecond));
+
+        int InGold(long basisPoints) => (int)(((2 * Stake) + champion.Price) * basisPoints / (10L * Math.Max(1, edge)));
     }
 
     /// <summary>

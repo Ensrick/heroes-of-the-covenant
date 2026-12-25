@@ -66,6 +66,11 @@ only moves them. A patch is painted again when something in it looks different, 
 `TileView` draws places, armies and names on top of it. `Scenery` knows what trees, mountains and buildings look like,
 also those that `TownPainter` puts into the picture of a town.
 
+How a culture builds is a `BuildStyle`: the kind of its houses, and the parts in `BuildDef` if it says more. A single
+painter in `Scenery.Landmarks.cs` puts keeps and temples together, and `Scenery.Roofs.cs` has the houses. `StyleOf` in
+the content finds the side of a culture for a faith, for houses, clothes and shields. A place remembers in `BuiltBy` who
+has built it. Nothing of that is ever asked by the rules, and it is no part of what players compare.
+
 `BattleGround` paints the land around a battle from the same tiles of the map, seen from closer by. It leaves out whatever
 would hide a part of the field, and the rules know nothing about it.
 
@@ -91,6 +96,8 @@ What a player has explored is a part of the state. `Knowledge` also lists it in 
 `Ground` holds the angle of the view. `FigureModel` puts a figure together from balls, turns it to where it looks and
 draws the skin around them, so every direction and movement works without a picture. `LookDef` in the content says what
 it carries, and `BattleActor` turns what happens in the battle into movement. None of it is ever asked by the rules.
+What a culture wears comes to a look in `LookOf`, and `FigureModel.Dress.cs` draws it. `FigureModel.Bodies.cs` has all
+bodies that are neither those of people nor of horses, hounds and cats, and wings, snouts and tails.
 `Brush` draws all of them at once. In a large battle `FigurePainters` paints on several threads, each with a brush and a
 model of its own, so whatever paints a figure may change nothing else.
 
@@ -99,11 +106,12 @@ show it without asking. `SpritePlayer` picks the frame: the battle says when a b
 the ground, and the frames before and after fit in between. `SpriteStore` reads the sheets in the background and drops
 those that nobody has needed for a while, because all sheets of a unit can take more than a gigabyte. `SheetPress` makes
 them a quarter as large, in a format that graphics cards read as it is. Until a sheet is there, the last frame stays, or
-the figure of `FigureModel`. `BattleSprites` draws them and gives clear blue the colour of the side. `Stills` cuts a
-single frame out of the sheets for cards and buttons. On the world map `MapFigures` shows the leaders of armies with the
-same sheets, on a layer between the map and its signs. In a town the guards are single frames, and the people are
-figures. What somebody throws can have sheets too, and starts from the hand that the sheets of a throw name.
-`BattleEffects` moves it and asks `BattleSprites` to draw it.
+the figure of `FigureModel`. The dead must not depend on that. So `BodyPictures` cuts the last frame of every death out
+of its sheet when a battle begins, and these small pictures stay in memory until it ends. `BattleSprites` draws them and
+gives clear blue the colour of the side. `Stills` cuts a single frame out of the sheets for cards and buttons. On the
+world map `MapFigures` shows the leaders of armies with the same sheets, on a layer between the map and its signs. In a
+town the guards are single frames, and the people are figures. What somebody throws can have sheets too, and starts from
+the hand that the sheets of a throw name. `BattleEffects` moves it and asks `BattleSprites` to draw it.
 
 ## How it sounds
 
@@ -111,6 +119,26 @@ figures. What somebody throws can have sheets too, and starts from the hand that
 the interface knows about sound: `SoundPlayer` plays what an order of the player or a moment of a battle calls for, from
 where it happens on the screen. A pack without sounds makes a silent game, not a broken one.
 
+## What the engine is given
+
+An exported game lets go of an object as soon as it has passed it on. If garbage is collected in that moment, the object
+can be gone while the engine still takes it over, and Godot 4.7 cannot deal with that
+([godot#125198](https://github.com/godotengine/godot/issues/125198)). Then the game crashes, or it logs "Handle is not
+initialized" once or twice, much later and somewhere else.
+
+So whatever is new and kept by nobody else goes through `HandOver`: style boxes, icons, and the clicks of the self-test.
+`game/BannedSymbols.txt` forbids the direct calls. Anything else that is not a node, like a font, a material or a
+texture, belongs into a field, or `GC.KeepAlive` follows the call. The same goes for a name, a path or a list that is
+only made for one call: a field or a `using` keeps it. Names that the engine knows by then, like "panel" or "font_size",
+are safe.
+
+`verify.ps1` cannot show any of this, because code for debugging keeps everything until a method ends. That is why the
+self-test gives the engine many things while garbage is collected, and why CI looks for errors in what an exported game
+logs.
+
 ## Known limits
 
 - Saving during a battle is not possible. A battle that is waiting to be fought is saved.
+- On Linux an exported game logs errors about `tree_exited` and `focus_entered` when a list or an explanation goes away.
+  Godot does that by itself ([godot#89657](https://github.com/godotengine/godot/issues/89657)), and it harms nothing. CI
+  lets exactly these pass until the game moves to Godot 4.8.

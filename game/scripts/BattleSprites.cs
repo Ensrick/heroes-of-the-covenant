@@ -36,6 +36,7 @@ internal sealed class BattleSprites : IDisposable
         """;
 
     private readonly SpriteStore _sheets;
+    private readonly BodyPictures _bodies = new();
     private readonly Shader _shader = new() { Code = Dye };
 
     /// <param name="room">See <see cref="SpriteStore"/>.</param>
@@ -48,12 +49,29 @@ internal sealed class BattleSprites : IDisposable
     /// <summary>For whatever the sprites are drawn on.</summary>
     public ShaderMaterial Material { get; }
 
+    /// <summary>Whether a sheet is in memory.</summary>
+    public bool Has(SpriteSheet sheet) => _sheets.Has(sheet.File);
+
     /// <summary>Whether every sheet that somebody asked for is there.</summary>
     public bool IsReady => _sheets.IsIdle;
 
-    /// <summary>Begins to load what somebody needs first: how they stand, go and strike, seen from where they look and close to it.</summary>
+    /// <summary>Whether the pictures of everybody who can die are there, from every side.</summary>
+    public bool HasBodies => _bodies.IsReady;
+
+    /// <summary>
+    /// Begins to load what somebody needs first: how they stand, go and strike, seen from where they look and close to it. How they
+    /// lie when they have died comes from every side, and stays.
+    /// </summary>
     public void Prepare(SpritePlayer player)
     {
+        foreach (SpriteMotion death in player.Sprites.Motions.Where(motion => motion.Action == SpriteAction.Die))
+        {
+            foreach (SpriteSheet sheet in death.Views)
+            {
+                _bodies.Add(sheet, death.Frames - 1);
+            }
+        }
+
         foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run))
         {
             for (int aside = -1; aside <= 1; aside++)
@@ -86,7 +104,11 @@ internal sealed class BattleSprites : IDisposable
         }
     }
 
-    public void Update() => _sheets.Update();
+    public void Update()
+    {
+        _sheets.Update();
+        _bodies.Update();
+    }
 
     /// <param name="feet">Where it stands, in points of the view.</param>
     /// <param name="light">How bright it is. One is as in the picture, and more than two is not possible.</param>
@@ -94,10 +116,15 @@ internal sealed class BattleSprites : IDisposable
     public bool Draw(CanvasItem field, ISpriteState player, Vector2 feet, Color side, float light)
     {
         SpriteSheet wanted = player.Motion.Views[player.View];
-        Texture2D? texture = _sheets.Find(wanted.File);
+        int last = player.Motion.Frames - 1;
+
+        // Whoever has reached the ground lies there as they come to rest, even if the sheet that shows how they get there is missing.
+        bool rests = player is SpritePlayer { HasFallen: true } && (player.Frame == last || !_sheets.Has(wanted.File) || player.Shown == (wanted, last));
+        Texture2D? body = rests ? _bodies.Find(wanted, last) : null;
+        Texture2D? texture = body ?? _sheets.Find(wanted.File);
         if (texture is not null)
         {
-            player.Shown = (wanted, player.Frame);
+            player.Shown = (wanted, body is null ? player.Frame : last);
         }
         else if (player.Shown is { } before)
         {
@@ -109,7 +136,8 @@ internal sealed class BattleSprites : IDisposable
             return false;
         }
 
-        Draw(field, texture, shown, feet, player.Size / player.Sprites.Scale, player.Sprites.Dyed ? side : Colors.Black, light);
+        Rect2 source = body is null ? SheetPress.PlaceOf(shown.Sheet, shown.Frame) : new Rect2(Vector2.Zero, new Vector2(shown.Sheet.Width, shown.Sheet.Height));
+        Draw(field, texture, shown.Sheet, source, feet, player.Size / player.Sprites.Scale, player.Sprites.Dyed ? side : Colors.Black, light);
         return true;
     }
 
@@ -126,22 +154,21 @@ internal sealed class BattleSprites : IDisposable
         }
 
         int frame = (int)(seconds * missile.Sprites.FramesPerSecond) % missile.Motion.Frames;
-        Draw(field, texture, (sheet, frame), at, thrower.Size / missile.Sprites.Scale, Colors.Black, light: 1);
+        Draw(field, texture, sheet, SheetPress.PlaceOf(sheet, frame), at, thrower.Size / missile.Sprites.Scale, Colors.Black, light: 1);
         return true;
     }
 
-    private static void Draw(CanvasItem field, Texture2D texture, (SpriteSheet Sheet, int Frame) shown, Vector2 at, Vector2 scale, Color paint, float light)
+    /// <param name="source">Which part of the texture is the frame: one of many in a sheet, or all of it for a body, which has a texture of its own.</param>
+    private static void Draw(CanvasItem field, Texture2D texture, SpriteSheet sheet, Rect2 source, Vector2 at, Vector2 scale, Color paint, float light)
     {
-        (SpriteSheet sheet, int frame) = shown;
-        Vector2 size = new(sheet.Width, sheet.Height);
-        Rect2 source = new(new Vector2(frame % sheet.Columns, frame / sheet.Columns) * size, size);
-        Rect2 place = new(at - (new Vector2(sheet.X, sheet.Y) * scale), size * scale);
+        Rect2 place = new(at - (new Vector2(sheet.X, sheet.Y) * scale), source.Size * scale);
         RenderingServer.CanvasItemAddTextureRectRegion(field.GetCanvasItem(), place, texture.GetRid(), source, new Color(paint, Math.Clamp(light / 2, 0, 1)), transpose: false, clipUV: true);
     }
 
     public void Dispose()
     {
         _sheets.Dispose();
+        _bodies.Dispose();
         Material.Dispose();
         _shader.Dispose();
     }

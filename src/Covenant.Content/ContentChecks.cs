@@ -26,6 +26,7 @@ internal static class ContentChecks
             .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
             .Concat(BranchChecks.Run(content))
             .Concat(KitChecks.Run(content))
+            .Concat(StyleChecks.Run(content))
             .Concat(ThemeChecks.Run(content))
             .Concat(content.Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).SelectMany(faction => CheckFaction(faction, content)));
         foreach (TerrainDef terrain in content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal))
@@ -55,9 +56,11 @@ internal static class ContentChecks
             .Concat(content.Places.Values.OrderBy(place => place.Id, StringComparer.Ordinal).SelectMany(place => CheckPlace(place, content)))
             .Concat(content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal).SelectMany(building => CheckBuilding(building, content)))
             .Concat(BuildingChecks.Run(content))
+            .Concat(CheckWhoBringsBack(content))
             .Concat(content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal).SelectMany(spell => CheckSpell(spell, content)))
             .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
             .Concat(content.Skills.Values.OrderBy(skill => skill.Id, StringComparer.Ordinal).SelectMany(CheckSkill))
+            .Concat(AbilityChecks.Run(content))
             .Concat(content.Sprites.Keys.Select(key => key.Unit).Where(unit => !content.Units.ContainsKey(unit)).Distinct().Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
             .Concat(content.Sprites.Keys.Select(key => key.Culture).OfType<string>().Where(culture => !content.Cultures.ContainsKey(culture)).Distinct().Order(StringComparer.Ordinal)
                 .Select(culture => $"sprites.json: unknown culture '{culture}'."))
@@ -202,11 +205,12 @@ internal static class ContentChecks
         }
 
         // A race of the culture is fine even where another one stands in for it: a new game sees to that, and an older one goes on with it.
+        // It also goes on with a race that somebody there has joined, whatever the culture has.
         IReadOnlyList<string> there = content.Faiths.TryGetValue(faction.Faith, out FaithDef? faith) ? content.RacesFor(faith, culture) : [];
         foreach (string race in faction.Races.Distinct().Where(race => !culture.Races.Contains(race) && !there.Contains(race)))
         {
             BranchDef? branch = content.Races.GetValueOrDefault(race)?.Branch;
-            if (isPlaying && branch is not null && culture.Races.Contains(branch.Of))
+            if (isPlaying && (content.JoinedRaces.Values.Any(old => old.Joined == race) || (branch is not null && culture.Races.Contains(branch.Of))))
             {
                 continue;
             }
@@ -246,10 +250,13 @@ internal static class ContentChecks
         .. InRange("rules", "skills.ownRanks", rules.Skills.OwnRanks, rules.Skills.Ranks, 10),
         .. InRange("rules", "healers.price", rules.Healers.Price, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "healers.perLevel", rules.Healers.PerLevel, 0, 100_000),
+        .. CheckInjuries("champions", rules.Injuries.Champions),
+        .. CheckInjuries("squads", rules.Injuries.Squads),
         .. InRange("rules", "surcharges.wary", rules.Surcharges.Wary, 0, rules.Surcharges.Distant),
         .. InRange("rules", "surcharges.distant", rules.Surcharges.Distant, rules.Surcharges.Wary, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.rivalOdds", rules.Opponent.RivalOdds, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "opponent.placeOdds", rules.Opponent.PlaceOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.plannedTurns", rules.Opponent.PlannedTurns, 0, 1000),
         .. InRange("rules", "opponent.payback", rules.Opponent.Payback, 0, 1000),
         .. InRange("rules", "opponent.buildingOdds", rules.Opponent.BuildingOdds, 0, FixedMath.Whole),
@@ -272,16 +279,18 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.fullArmy", rules.Opponent.FullArmy, 1, 1000),
         .. InRange("rules", "opponent.latePayback", rules.Opponent.LatePayback, 0, 1000),
         .. InRange("rules", "opponent.healAt", rules.Opponent.HealAt, 0, FixedMath.Whole),
-        .. InRange("rules", "opponent.healersAfter", rules.Opponent.HealersAfter, 1, 1000),
+        .. InRange("rules", "opponent.templeAfter", rules.Opponent.TempleAfter, 1, 1000),
         .. InRange("rules", "opponent.heroPremium", rules.Opponent.HeroPremium, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.workshopsAfter", rules.Opponent.WorkshopsAfter, 0, 1000),
         .. InRange("rules", "opponent.workshopTurns", rules.Opponent.WorkshopTurns, 0, 1000),
         .. InRange("rules", "opponent.workshopWorth", rules.Opponent.WorkshopWorth, 0, 100 * FixedMath.Whole),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
+        .. rules.Difficulties.SelectMany(level => InRange("rules", $"the home of the difficulty '{level.Id}'", level.Home ?? 0, 0, FixedMath.Whole)),
         .. rules.Difficulties.DistinctBy(level => level.Id).Count() < rules.Difficulties.Count || !rules.Difficulties.Any(level => level.IsFair)
             ? (string[])["rules: every difficulty needs its own id, and one of them has to be fair."]
             : [],
+        .. rules.Difficulties.Count(level => level.Usual) > 1 ? (string[])["rules: only one difficulty can be the usual one."] : [],
         .. InRange("rules", "wild.refillTurns", rules.Wild.RefillTurns, 1, 1000),
         .. InRange("rules", "wild.bandOdds", rules.Wild.BandOdds, 0, FixedMath.Whole),
         .. InRange("rules", "wild.bandsPerStart", rules.Wild.BandsPerStart, 0, 20),
@@ -306,6 +315,9 @@ internal static class ContentChecks
         .. InRange("rules", "followers.fleeMost", rules.Followers.FleeMost, rules.Followers.FleeLeast, FixedMath.Whole),
         .. InRange("rules", "garrisons.needs", rules.Garrisons.Needs, 0, rules.Garrisons.ArmyNeeds),
         .. InRange("rules", "garrisons.armyNeeds", rules.Garrisons.ArmyNeeds, rules.Garrisons.Needs, FixedMath.Whole),
+        .. InRange("rules", "garrisons.homeTurns", rules.Garrisons.HomeTurns, 1, 100),
+        .. InRange("rules", "garrisons.homeNewOwner", rules.Garrisons.HomeNewOwner, 1, 100),
+        .. InRange("rules", "garrisons.homeLevelTurns", rules.Garrisons.HomeLevelTurns, 0, 1000),
         .. InRange("rules", "travellers.bands", rules.Travellers.Bands, 0, 10),
         .. InRange("rules", "travellers.merchants", rules.Travellers.Merchants, 0, 10),
         .. InRange("rules", "travellers.first", rules.Travellers.First, 2, 1000),
@@ -351,6 +363,7 @@ internal static class ContentChecks
         .. InRange("rules", "pricing.collisions", rules.Pricing.Collisions, 0, 20),
         .. InRange("rules", "pricing.mana", rules.Pricing.Mana, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "pricing.skills", rules.Pricing.Skills, 0, 2 * FixedMath.Whole),
+        .. InRange("rules", "pricing.abilities", rules.Pricing.Abilities, 0, 2 * FixedMath.Whole),
         .. InRange("rules", "pricing.burst", rules.Pricing.Burst, 0, 10 * FixedMath.Whole),
     ];
 
@@ -477,6 +490,23 @@ internal static class ContentChecks
         }
     }
 
+    private static IEnumerable<string> CheckInjuries(string whose, InjuryChance chance) =>
+    [
+        .. InRange("rules", $"injuries.{whose}.first", chance.First, 0, FixedMath.Whole),
+        .. InRange("rules", $"injuries.{whose}.perLevel", chance.PerLevel, 0, FixedMath.Whole),
+        .. InRange("rules", $"injuries.{whose}.most", chance.Most, 0, FixedMath.Whole),
+    ];
+
+    /// <summary>
+    /// Healers once brought back the fallen as well. A pack from then would leave its players without anybody who does, and they
+    /// would only find out when their hero is dead.
+    /// </summary>
+    private static IEnumerable<string> CheckWhoBringsBack(GameContent content) =>
+        content.Buildings.Values.Where(building => building.Healing > 0).MinBy(building => building.Id, StringComparer.Ordinal) is { } healers
+            && !content.Buildings.Values.Any(building => building.BringsBack)
+            ? [$"{healers.Id}: healers no longer bring fallen heroes back, so some building needs '\"bringsBack\": true', like the first temple of a town."]
+            : [];
+
     private static IEnumerable<string> CheckLevels(IReadOnlyList<LevelRange> ranges) =>
     [
         .. ranges is [{ Distance: 0 }, ..] && ranges.Zip(ranges.Skip(1)).All(pair => pair.First.Distance < pair.Second.Distance)
@@ -490,8 +520,11 @@ internal static class ContentChecks
         .. InRange(place.Id, "tier", place.Tier, 1, PlaceDef.HighestTier),
         .. InRange(place.Id, "slots", place.Slots, PlaceDef.FewestSlots, PlaceDef.MostSlots),
         .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
-        .. InRange(place.Id, "guards", place.Guards.Count, 1, MapFile.MostGuards),
-        .. InRange(place.Id, "room, with all buildings,", LargestRoom(place, content), 0, MapFile.MostGuards),
+        .. InRange(place.Id, "guards", place.Guards.Count, place is { Kind: PlaceKind.Town, Home.Count: > 0 } ? 0 : 1, MapFile.MostGuards),
+        .. InRange(place.Id, "home defence and room, with all buildings,", (place.Home?.Count ?? 0) + LargestRoom(place, content), 0, MapFile.MostGuards),
+        .. (place.Home ?? []).Distinct().Where(unit => !content.Units.TryGetValue(unit, out UnitDef? type) || !type.Conventional)
+            .Select(unit => $"{place.Id}: '{unit}' cannot defend its home, because not every people has it."),
+        .. place.Home is null || place.Kind is PlaceKind.Village or PlaceKind.Town ? (string[])[] : [$"{place.Id}: only in villages and towns do people live who could be its 'home' defence."],
         .. InRange(place.Id, "garrison", place.Garrison.Count, 0, place.Room),
         .. InRange(place.Id, "workplaces", place.Workplaces, 0, 1000),
         .. place.Workplaces > 0 || place.Ceiling == 0 ? (string[])[] : [$"{place.Id}: something can be built here, so followers need 'workplaces'."],
@@ -502,6 +535,7 @@ internal static class ContentChecks
         .. InRange(place.Id, "followers", place.Followers, 0, 10_000),
         .. InRange(place.Id, "fame", place.Fame, 0, 1000),
         .. InRange(place.Id, "healing", place.Healing, 0, FixedMath.Whole),
+        .. place is { BringsBack: true, IsSettled: false } ? (string[])[$"{place.Id}: nobody lives here who could bring anybody back, so it cannot have 'bringsBack'."] : [],
         .. InRange(place.Id, "sight", place.Sight, 0, MostSight),
         .. CheckSquads(place.Id, place.Guards, content),
         .. (place.OtherGuards ?? []).SelectMany(group => InRange(place.Id, "a group in otherGuards", group.Count, 1, MapFile.MostGuards).Concat(CheckSquads(place.Id, group, content))),
@@ -634,6 +668,7 @@ internal static class ContentChecks
         .. look.Great && look.Shield != ShieldShape.None ? (string[])[$"{unit.Id}: look.great needs both hands, so there is none left for a look.shield."] : [],
         .. unit.Arms?.Never is { } never && never.Contains(look.Weapon) ? (string[])[$"{unit.Id}: look.weapon is one that arms.never forbids."] : [],
         .. look.Shot != WeaponShape.None && unit.Ranged is null ? (string[])[$"{unit.Id}: look.shot belongs to units that shoot."] : [],
+        .. StyleChecks.CheckBody(unit, look),
     ];
 
     private static IEnumerable<string> CheckSpell(SpellDef spell, GameContent content) =>
@@ -681,7 +716,7 @@ internal static class ContentChecks
         .. InRange(id, "loot", benefit.Loot, 0, FixedMath.Whole),
     ];
 
-    private static IEnumerable<string> CheckChange(string id, string part, SquadChange? change) => change is null ? [] :
+    internal static IEnumerable<string> CheckChange(string id, string part, SquadChange? change) => change is null ? [] :
     [
         .. InRange(id, $"{part}.speed", change.Speed, -FixedMath.Whole, FixedMath.Whole),
         .. InRange(id, $"{part}.attack", change.Attack, -FixedMath.Whole, FixedMath.Whole),

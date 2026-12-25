@@ -96,6 +96,7 @@ public partial class TownScreen : Control
     private Button _travellers = null!;
     private Button _equip = null!;
     private Button _healers = null!;
+    private Button _returns = null!;
     private Site? _town;
 
     /// <summary>What kind of place it was when the picture was drawn last.</summary>
@@ -163,8 +164,11 @@ public partial class TownScreen : Control
     /// <summary>Has the smiths of the town equip the army that stands there.</summary>
     public Action Equip { get; set; } = null!;
 
-    /// <summary>Has the healers of the town heal the army that stands there, or bring back a champion.</summary>
+    /// <summary>Has the healers of the town heal the army that stands there.</summary>
     public Action Healers { get; set; } = null!;
+
+    /// <summary>Asks whom the temple shall bring back.</summary>
+    public Action BringBack { get; set; } = null!;
 
     public Action NextTown { get; set; } = null!;
 
@@ -270,8 +274,9 @@ public partial class TownScreen : Control
         _travellers = Widgets.Button("Travellers", () => Travellers());
         _equip = Widgets.Button("Equip", () => Equip());
         _healers = Widgets.Button("Healers", () => Healers());
+        _returns = Widgets.Button("Bring back", () => BringBack());
         HBoxContainer visits = new();
-        foreach (Button button in (Button[])[_equip, _healers, _travellers])
+        foreach (Button button in (Button[])[_equip, _healers, _returns, _travellers])
         {
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             visits.AddChild(button);
@@ -367,7 +372,7 @@ public partial class TownScreen : Control
         _picture.Show(
             [.. districts.Select(district => new TownLot(district.District.Name, district.District.Shape, PlotsOf(town, district.Plots, offers, gold)))],
             _chosen,
-            town.Houses,
+            Session.Content.StyleOf(town),
             Session.ColorOf(town.Owner),
             campaign.PlaceOf(town).Appearance,
             town.Followers,
@@ -379,10 +384,11 @@ public partial class TownScreen : Control
         _travellers.Visible = travellers.Count > 0;
         SmithText.Dress(_equip, campaign, town, isOurs: true);
         HealerText.Dress(_healers, campaign, town, isOurs: true);
-        _equip.GetParent<Control>().Visible = _equip.Visible || _healers.Visible || _travellers.Visible;
+        FallenText.Dress(_returns, campaign, town, isOurs: true);
+        _equip.GetParent<Control>().Visible = _equip.Visible || _healers.Visible || _returns.Visible || _travellers.Visible;
         ShowGrowth(town, place, gold);
         _about.Text = (EffectText.Visitors(travellers) is { Length: > 0 } visitors ? $"{visitors} " : string.Empty)
-            + (town.UnderWay.Count == 0 ? "Nothing is being built." : "Being built:");
+            + (town.IsResting ? DeedText.Damaged : town.UnderWay.Count == 0 ? "Nothing is being built." : "Being built:");
         _about.TooltipText = "You can build as much at once as you have the gold for.\nYou pay when it begins, and it stands when one of your turns begins.\n"
             + $"Buildings up to tier {place.Ceiling} of {BuildingDef.HighestTier} fit in here.";
         _about.MouseFilter = MouseFilterEnum.Stop;
@@ -484,7 +490,7 @@ public partial class TownScreen : Control
         _aboutGrowth.Text = $"It can grow into a {into} with {growth.Followers} followers. {place.Followers} live here.";
         _grow.Text = $"Grow: {ConstructionText.CostOf(growth.Price, growth.Turns)}";
         string missing = place.Followers < growth.Followers ? $"\n{growth.Followers - place.Followers} followers are missing."
-            : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
+            : place.IsResting ? $"\n{DeedText.Damaged}" : gold < growth.Price ? "\nThere is not enough gold." : string.Empty;
         _grow.Disabled = missing.Length > 0;
         _grow.TooltipText = $"Room for {next.Workplaces} workers in each industry, not only {now.Workplaces}.\nRoom for buildings up to tier {next.Ceiling}.\n"
             + $"Pays {EffectText.Amounts(next.Income, next.Yields)} per turn by itself, not {EffectText.Amounts(now.Income, now.Yields)}.\n"
@@ -786,7 +792,7 @@ public partial class TownScreen : Control
 
     private string StateOf(Site town, BuildingDef building) => Session.View.WhyNot(town, building) switch
     {
-        [] => ConstructionText.CostOf(building.Price, building.Turns),
+        [] or [{ Kind: LackKind.Damaged }] => ConstructionText.CostOf(building.Price, building.Turns),
         [{ Kind: LackKind.Stands }] => "built",
         [{ Kind: LackKind.UnderWay }] => ConstructionText.LeftOf(Session.View, town, building)!,
         _ => WayText.First(Session.View, town, building),

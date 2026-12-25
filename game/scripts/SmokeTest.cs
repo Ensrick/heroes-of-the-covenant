@@ -85,6 +85,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         GD.Seed(1);
         Settings.BattleSpeed = Settings.FastestSpeed;
+        main.GetTree().ProcessFrame += WatchTheDead;
         Func<Task>[] parts = [PlayTheFirstTurns, PlayBattles, PlayWithPeopleAndHeroes, PlayToTheEnd];
         string? wanted = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(OfAPart, StringComparison.Ordinal))?[OfAPart.Length..];
         int[] numbers = [.. Enumerable.Range(1, parts.Length).Where(number => wanted is null || wanted == $"{number}/{parts.Length}")];
@@ -98,6 +99,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             }
 
             await parts[number - 1]();
+            CheckTheDead();
             GD.Print($"Part {number} of {parts.Length} took {(Time.GetTicksMsec() - start) / 1000} s.");
         }
     }
@@ -126,6 +128,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WatchTheRival();
         await LeaveAtBadMoments();
         await MarchOnByItself();
+        await GiveUnderPressure();
     }
 
     private async Task PlayBattles()
@@ -135,6 +138,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await TeaseAnArmy();
         await LookAtEveryField();
         await LookAtEveryWeapon();
+        await LookAtEveryCulture();
         await FightShieldsWithBothHands();
         await FightWithEverybody(string.Empty);
         await LeadLargeArmies(string.Empty);
@@ -145,7 +149,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await SurroundAGiant();
         await ThrowPots();
         await LeadByHand();
+        await UseAbilities(string.Empty);
+        await OpenAGameFromBefore();
         await WaitForNobody();
+        await AttackThoseWhoDefendTheirHomes(string.Empty);
         await AttackAndWin();
         await RecruitAndJoin();
         await BuildSeveralThings(string.Empty);
@@ -171,12 +178,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FreeCaptives(string.Empty);
         await ChooseSkills(string.Empty);
         await HearOfSkills();
+        await DoDeeds(string.Empty);
         await LookAtBetterWeapons();
         await FindASet(string.Empty);
         await EquipAnArmy(string.Empty);
         await ConsecrateAnArmy(string.Empty);
         await UseWorkshops(string.Empty);
         await HaveHealersHelp(string.Empty);
+        await LoseAHeroInAVictory(string.Empty);
         await BuyASet(string.Empty);
         await SeeALairGrow();
         await SeeALairWithRoomForOne();
@@ -202,6 +211,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightInADen("large-");
         await FightForACapital("large-");
         await ChooseWhoIsThere("large-");
+        await UseAbilities("large-");
+        await DoDeeds("large-");
     }
 
     private async Task ChooseNothingYet()
@@ -636,13 +647,24 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
     private async Task AttackAndWin()
     {
-        GameSession session = await WalkIntoBattle("world");
+        // Those who defend the temple have learned enough to last until the player has seen and tried everything below.
+        GameSession session = await WalkIntoBattle("world", begun =>
+        {
+            LetAMageJoin(begun);
+            Site temple = TempleOf(begun);
+            Squad[] seasoned = [.. temple.Guards.Select(guard => Squad.Fresh(begun.Content, guard.Id, guard.Unit, level: 6))];
+            Arrange(begun, () =>
+            {
+                temple.Guards.Clear();
+                temple.Guards.AddRange(seasoned);
+            });
+        });
         CampaignState state = session.Truth.State;
         await Photograph("offer");
         CheckTheWindowBefore(state.Pending!);
         Site attacked = session.View.SiteAt(state.Pending!.Target)!;
         CheckWhereItIs($"Battle at the {attacked.Name}", attacked);
-        Check(WordsInDialog().Any(text => text.StartsWith($"Guards of the {attacked.Name}: strength ", StringComparison.Ordinal)), $"it says who defends the place, not \"{string.Join(" | ", WordsInDialog())}\"");
+        Check(WordsInDialog().Any(text => text.StartsWith($"Defenders of the {attacked.Name}: strength ", StringComparison.Ordinal)), $"it says who defends the place, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(SaidInDialog("If you retreat, your army stays where it is."), "the window before a battle says what a retreat means");
         CheckIsInSight(state.Pending!.Target, "the place that is attacked");
         int sharing = session.HumanArmies.Single().Squads.Count;
@@ -724,6 +746,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Campaign campaign = session.Truth;
         Player player = campaign.State.Players[session.HumanPlayer];
         Army army = session.HumanArmies.Single();
+
+        // Whoever came along to cast would train the creatures of the temple.
+        Arrange(session, () => army.Squads.RemoveAll(squad => session.Content.Units[squad.Unit].Mana > 0));
         int squads = army.Squads.Count;
         int gold = player.Gold;
         (Site capital, Site temple) = (session.HumanPlaces.Single(site => campaign.BuildingsFor(site).Count > 0), session.HumanPlaces.Single(site => site.Position == army.Position));
@@ -811,7 +836,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(Lit() == "Mages' tower", $"the click opens the district with the button of the plot lit up, not '{Lit()}'");
         CheckPlateOf(picture);
         Check(picture.Plate.StartsWith("Mages' tower\n", StringComparison.Ordinal) && picture.Plate.EndsWith(" gold, 4 turns\nClick again to build", StringComparison.Ordinal), $"a click on a plot says what it costs to build there, not \"{picture.Plate}\"");
-        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = tower, GlobalPosition = tower }, inLocalCoords: true);
+        main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = tower, GlobalPosition = tower }, inLocalCoords: true);
         await Photograph("town-plot");
         Check(player.Gold == gold && capital.UnderWay.Count == 0, "a double click builds nothing, because nobody can have read the price");
         await Click(tower);
@@ -866,8 +891,13 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ClickOnArmy(army.Position);
         Check(main.World.Selected == army && main.World.Plan is null && second.Squads.Count == 2, "a left click only selects, even at the end of the path on show");
         await LookAt(second.Position);
-        await Click(main.World.ToScreen(second.Position, above: 14, aside: -38));
-        Check(main.World.Selected == second, "a click on the columns of the temple, beside the army before it, means the temple and not the ground behind it");
+
+        // Every culture builds temples in its own way, so the picture itself says how far this one reaches at that height.
+        Brush drawn = new();
+        new Scenery(drawn).Place(PlaceShape.Temple, Vector2.Zero, Colors.White, 0, session.Content.StyleOf(temple).Building);
+        int edge = Enumerable.Range(-60, 60).First(aside => drawn.Covers(new Vector2(aside, -14), (0, drawn.Mark)));
+        await Click(main.World.ToScreen(second.Position, above: 14, aside: edge + 2));
+        Check(main.World.Selected == second, "a click on the edge of the temple, beside the army before it, means the temple and not the ground behind it");
         await ClickOnArmy(army.Position, MouseButton.Right);
         await Photograph("join");
         await ClickOnArmy(army.Position, MouseButton.Right);
@@ -1017,10 +1047,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             temple.Owner = session.HumanPlayer;
             temple.Guards.Clear();
             player.Gold += 1000;
-            while (campaign.FreeRoomAt(capital) > 0)
-            {
-                capital.Guards.Add(Squad.Fresh(session.Content, campaign.State.TakeId(), capital.Guards[0].Unit, level: 1));
-            }
+            FillTheRoom(session, capital);
         });
         int followers = capital.Followers;
         UnitDef guard = campaign.GuardsOffered(capital, temple)[0];
@@ -1078,7 +1105,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Player player = campaign.State.Players[session.HumanPlayer];
         Site capital = session.HumanPlaces.Single();
         Army army = session.HumanArmies.Single();
-        Arrange(session, () => player.Gold += 1000);
+        Arrange(session, () =>
+        {
+            player.Gold += 1000;
+            FillTheRoom(session, capital);
+        });
         await LookAt(capital);
         await Choose("Enter town");
         Check(!ButtonsNamed("Recruit").Any() && !ButtonsNamed("Followers").Any(), "the town shows its people itself, without buttons that ask about them");
@@ -1336,7 +1367,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Arrange(session, () =>
         {
             (village.Owner, village.Followers, player.Gold) = (session.HumanPlayer, 14, 5000);
-            village.Guards.Clear();
+            LeaveUndefended(village);
         });
         await DoubleClickOn(village.Position);
         string grow = $"Grow: {ConstructionText.CostOf(growth.Price, growth.Turns)}";
@@ -1527,6 +1558,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         int arrives = session.View.WaysOf(session.HumanPlayer).Single().Arrives;
 
         // A squad of guards of the computer has fallen, and a follower comes to take its place when the others arrive.
+        FillTheRoom(session, theirs);
         Squad fallen = theirs.Guards[^1];
         Journey coming = new() { Owner = rival, Followers = 1, From = theirs.Id, To = theirs.Id, Arrives = arrives, Guard = fallen.Unit, Settles = true };
         Arrange(session, () =>
@@ -1615,8 +1647,16 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         main.StartSession(session);
         CampaignState state = session.Truth.State;
         GridPoint beside = StepsFrom(session.Truth, session.HumanArmies.Single().Position).First();
-        Squad[] trolls = [.. Enumerable.Range(0, 8).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:cave-troll", level: 5))];
-        Arrange(session, () => state.Armies.Add(new Army { Id = state.TakeId(), Owner = Player.Nobody, Position = beside, Squads = [.. trolls] }));
+
+        // Enough of them that they dare to attack a whole town with an army in it.
+        Army trolls = new() { Id = state.TakeId(), Owner = Player.Nobody, Position = beside, Squads = [] };
+        int needed = session.Truth.StrengthOf(session.Truth.DefendersAt(session.HumanArmies.Single().Position)) * 5 / 4;
+        while (session.Truth.StrengthOf(trolls.Squads) < needed)
+        {
+            trolls.Squads.Add(Squad.Fresh(session.Content, state.TakeId(), "base:cave-troll", level: 5));
+        }
+
+        Arrange(session, () => state.Armies.Add(trolls));
         await Photograph("creatures");
         await Press(Key.Enter);
         await WaitUntil(() => main.Dialog.Visible);
@@ -2042,6 +2082,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             temple.Guards.Clear();
         });
         await LookAt(temple);
+        Check(main.PlacePanel.Explanation.Split('\n').Contains(FallenText.OfPlace), $"a Great Temple says that it brings back the dead, not \"{main.PlacePanel.Explanation}\"");
         await Choose("Recruit");
         Check(ButtonNamed(session.Truth.RecruitsAt(temple)[0].Name) is ChoiceButton { State: ChoiceState.Locked } && !ButtonsNamed(leaders).Any() && !ButtonsNamed(others).Any(), "only creatures come to a temple, and they have no race to choose");
         await Choose("Back");
@@ -2222,9 +2263,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ConsecrateAnArmy("large-");
         await UseWorkshops("large-");
         await HaveHealersHelp("large-");
+        await LoseAHeroInAVictory("large-");
         await BuyASet("large-");
         await DealOnTheRoad("large-");
-        await WalkIntoBattle("large-world", LetNobodyBeHitEasily);
+        await WalkIntoBattle("large-world", session =>
+        {
+            LetNobodyBeHitEasily(session);
+            LetAMageJoin(session);
+        });
         await Photograph("large-offer");
         CheckAllOfItShows();
         string ways = WordsInDialog().Single(words => words.StartsWith("Automatic: ", StringComparison.Ordinal)).ReplaceLineEndings(" ");
@@ -2238,11 +2284,13 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Fight");
         await Photograph("large-battle");
         BattleView view = main.CurrentBattle!;
+        await SelectWhoCasts(view);
         await Press(Key.Key1);
         await MoveMouse(SpotOn(view, view.Battle.Squads.First(squad => squad.Side != view.Side)), Vector2.Zero, 0);
         Check(view.IsTooFar, "a spell can be aimed with large text too");
         await Photograph("large-aim");
         await Press(Key.Escape);
+        await Press(Key.A);
         await Press(Key.F);
         ActionButton swap = ActionNamed("Swap Weapons") ?? throw new InvalidOperationException("Expected a button to swap weapons with large text.");
         Check(swap.IsOn, "the shooters among the selected squads fight hand to hand");
@@ -2408,7 +2456,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         (BattleSquad Squad, Rect2 Box, bool IsMarked)[] cards = [.. main.Cards.Ours.Cards, .. main.Cards.Theirs.Cards];
         Check(cards.Length == view.Battle.Squads.Count && main.Cards.Ours.Cards.All(card => card.Squad.Side == view.Side), "every squad of both sides has a card on its side");
-        BattleSquad ours = view.Battle.Squads.First(squad => squad.Side == view.Side && squad != view.Caster);
+        BattleSquad ours = view.Battle.Squads.First(squad => squad.Side == view.Side && squad != view.Champion);
         BattleSquad theirs = view.Battle.Squads.First(squad => squad.Side != view.Side);
         await Click(CardOf(ours).GetCenter());
         Check(view.SelectedSquads.SequenceEqual([ours.Index]), "a click on a card selects that squad alone");
@@ -2437,7 +2485,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         GameContent content = ContentLoader.Load(open);
         GameSession first = NewGame("Order", content, MapFile.LoadAll(content, open)[0]);
         string leader = first.HumanArmies.Single().Squads.First(squad => first.Content.Units[squad.Unit].Role == UnitRole.Champion).Unit;
-        string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Guards).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
+        string[] units = [.. first.Truth.State.Sites.SelectMany(site => site.Defenders()).Select(squad => squad.Unit).Append("base:light-infantry").Append(leader).Distinct()];
         string painted = Path.Combine(folder, "painted");
         TestSheets.Paint(painted, units, free: [.. units.Where(unit => GameContent.HasChoice(first.Content.Units[unit]))], armoured: ["base:light-infantry"], throwers: []);
         GameSession.ContentFolder = folder;
@@ -2455,8 +2503,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         CampaignState state = session.Truth.State;
         Arrange(session, () =>
         {
-            // The leader knows more spells than the first one, and does not run out of mana.
+            // Somebody who casts knows more spells than the first one, and does not run out of mana.
             state.Sites.First(site => site.Owner == session.HumanPlayer).Buildings.AddRange(["base:library", "base:larger-library"]);
+            LetAMageJoin(session);
             session.HumanArmies.First().Squads.Where(squad => squad.Mana > 0).ToList().ForEach(squad => squad.Mana = 400);
 
             // Of two squads of the same kind only this one has better armour.
@@ -2477,7 +2526,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LeadByCards(view);
         HashSet<SpriteAction> seen = [];
         IEnumerable<SpriteAction> onTheScreen = players.Where(player => player.Shown?.Sheet == player.Motion.Views[player.View]).Select(player => player.Motion.Action);
-        BattleSquad caster = view.Caster!;
+        BattleSquad caster = await SelectWhoCasts(view);
 
         // Spells last as long as they do for a player. At full speed a slow computer would fight on for a minute until the last of
         // them has been seen, and nothing would be left to watch.
@@ -2498,6 +2547,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WaitUntil(() => main.CurrentBattle is null);
         Check(!players.Any(player => player.IsDown), "whoever lay on the ground at the last blow has got up again");
         await Choose("Continue");
+        await LookBackAtTheDead(folder);
         Directory.Delete(folder, recursive: true);
 
         Task Watch(Func<bool> isDone, [CallerArgumentExpression(nameof(isDone))] string condition = "") => RunUntil(
@@ -2682,10 +2732,24 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph($"circle-creatures{number}-fight");
     }
 
+    /// <summary>The champion of the first army casts nothing, so somebody has to come who does.</summary>
+    private static void LetAMageJoin(GameSession session) =>
+        Arrange(session, () => session.HumanArmies.First().Squads.Add(Squad.Fresh(session.Content, session.Truth.State.TakeId(), "base:mage", level: 1)));
+
+    /// <summary>The buttons above the orders belong to the first champion who is selected, so somebody else may not be.</summary>
+    private async Task<BattleSquad> SelectWhoCasts(BattleView view)
+    {
+        BattleSquad caster = view.Battle.Squads.First(squad => squad.Side == view.Side && squad.Spells.Count > 0);
+        await Click(main.Cards.Ours.Cards.Single(card => card.Squad == caster).Box.GetCenter());
+        await NextFrames();
+        Check(view.Champion == caster, "a click on the card of somebody who casts shows their spells");
+        return caster;
+    }
+
     /// <summary>A selected caster has a button for each spell above the orders. A digit or a click on it aims the spell.</summary>
     private async Task CastASpell(BattleView view)
     {
-        BattleSquad caster = view.Caster!;
+        BattleSquad caster = await SelectWhoCasts(view);
         BattleSquad target = view.Battle.Squads.First(squad => squad.Side != view.Side);
         (int mana, SquadOrder before, string spell) = (caster.Mana, caster.Order, caster.Spells[0].Name);
         ActionButton button = ActionNamed(spell) ?? throw new InvalidOperationException("Expected a button for the first spell of the caster.");
@@ -3003,7 +3067,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         strong.Squads.Clear();
         strong.Squads.AddRange(rested);
         strong.Position = StepsFrom(session.Truth, weak.Position).First();
-        session.Truth.SiteAt(weak.Position)?.Guards.Clear();
+        if (session.Truth.SiteAt(weak.Position) is { } site)
+        {
+            LeaveUndefended(site);
+        }
     });
 
     /// <summary>Goes through the places of the player until this one is open.</summary>
@@ -3221,7 +3288,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         foreach (char letter in text)
         {
-            main.GetTree().Root.PushInput(new InputEventKey { Unicode = letter, Pressed = true });
+            main.GetTree().Root.Push(new InputEventKey { Unicode = letter, Pressed = true });
         }
 
         await NextFrames();
@@ -3229,7 +3296,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
     private async Task MoveMouse(Vector2 to, Vector2 by, MouseButtonMask held)
     {
-        main.GetTree().Root.PushInput(new InputEventMouseMotion { Position = to, GlobalPosition = to, Relative = by, ButtonMask = held }, inLocalCoords: true);
+        main.GetTree().Root.Push(new InputEventMouseMotion { Position = to, GlobalPosition = to, Relative = by, ButtonMask = held }, inLocalCoords: true);
         await NextFrames();
     }
 
@@ -3266,7 +3333,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         foreach (bool isDown in release ? (bool[])[true, false] : [true])
         {
-            main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = with, Pressed = isDown, CtrlPressed = withCtrl, Position = at, GlobalPosition = at }, inLocalCoords: true);
+            main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = with, Pressed = isDown, CtrlPressed = withCtrl, Position = at, GlobalPosition = at }, inLocalCoords: true);
         }
 
         await NextFrames();
@@ -3287,8 +3354,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// <summary>The second of two quick clicks says that it is one.</summary>
     private async Task ClickAgain(Vector2 at)
     {
-        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = at, GlobalPosition = at }, inLocalCoords: true);
-        main.GetTree().Root.PushInput(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at }, inLocalCoords: true);
+        main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = true, Position = at, GlobalPosition = at }, inLocalCoords: true);
+        main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at }, inLocalCoords: true);
         await NextFrames();
     }
 
@@ -3303,7 +3370,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         foreach (bool isDown in (bool[])[true, false])
         {
-            main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, AltPressed = withAlt, CtrlPressed = withCtrl, Pressed = isDown });
+            main.GetTree().Root.Push(new InputEventKey { Keycode = key, PhysicalKeycode = key, AltPressed = withAlt, CtrlPressed = withCtrl, Pressed = isDown });
         }
     }
 
@@ -3346,7 +3413,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         {
             Check(battle.ShowsEveryone, $"{name}: the view of the battle shows everybody by itself");
             Rect2[] bars = [.. main.Panels.Where(panel => panel != main.Dialog.Panel).Select(panel => panel.GetGlobalRect())];
-            foreach (BattleFigure figure in battle.Battle.Figures.Where(figure => figure.IsAlive && !battle.Battle.SquadOf(figure.Id).HasEscaped))
+            foreach (BattleFigure figure in battle.Battle.Figures.Where(figure => figure.IsAlive && !battle.Battle.SquadOf(figure.Id).HasEscaped && battle.IsInSight(battle.Battle.SquadOf(figure.Id))))
             {
                 Vector2 feet = battle.ToScreen(figure.Position);
                 Check(screen.HasPoint(feet) && !Array.Exists(bars, bar => bar.HasPoint(feet)), $"{name}: the figure at {feet} is on the screen, and no panel covers it");
@@ -3365,7 +3432,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         }
 
         await main.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-        Error error = main.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(pictures, name + ".png"));
+        using Image picture = main.GetViewport().GetTexture().GetImage();
+        Error error = picture.SavePng(Path.Combine(pictures, name + ".png"));
         Check(error == Error.Ok, $"picture '{name}' could be saved");
         GD.Print($"{Time.GetTicksMsec() / 1000} s: {name}");
     }

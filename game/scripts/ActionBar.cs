@@ -6,8 +6,8 @@ namespace Covenant.Game;
 
 /// <summary>
 /// The square buttons right above the orders of a battle, one for everything that the selected squads can do besides
-/// moving and attacking: swap weapons, cast the spells of a selected caster, and let casters choose spells by themselves. What
-/// they cannot do does not show, and the bar hides when that is everything.
+/// moving and attacking: swap weapons, use the abilities and cast the spells of a selected champion, and let champions choose by
+/// themselves. What they cannot do does not show, and the bar hides when that is everything.
 /// </summary>
 internal sealed partial class ActionBar : PanelContainer
 {
@@ -16,13 +16,16 @@ internal sealed partial class ActionBar : PanelContainer
     private const int Margin = 5;
     private const int Separation = 4;
 
-    /// <summary>The digits 1 to 9 aim the first nine spells.</summary>
-    private const int SpellKeys = 9;
+    /// <summary>The digits 1 to 9 are for the first nine abilities and spells.</summary>
+    private const int Digits = 9;
     private const int LargestName = 13;
 
     /// <summary>Names of two words leave less room for the picture above them.</summary>
     private const int LargestLongName = 11;
     private const int SmallestName = 10;
+
+    /// <summary>What a name leaves free beside it, on both sides together.</summary>
+    private const float BesideName = 4;
 
     private static readonly Color Weapons = new("3d4a5c");
     private static readonly Color Wood = new("c8a165");
@@ -35,23 +38,26 @@ internal sealed partial class ActionBar : PanelContainer
 
     private readonly HFlowContainer _row = new() { Alignment = FlowContainer.AlignmentMode.Center };
     private readonly ActionButton _swap;
-    private readonly Label _caster = new() { VerticalAlignment = VerticalAlignment.Center };
+    private readonly Label _champion = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly ActionButton _alone;
-    private readonly List<ActionButton> _spells = [];
-    private readonly Action<int> _aimSpell;
+
+    /// <summary>One for each ability of the champion, and then one for each spell.</summary>
+    private readonly List<ActionButton> _skills = [];
+    private readonly Action<int> _choose;
 
     /// <summary>What the buttons show. They change only when it does.</summary>
-    private (Battle Battle, int Shooters, int HandToHand, BattleSquad? Caster, int Mana, int? Aimed, int Casters, int Alone)? _shown;
+    private (Battle Battle, int Shooters, int HandToHand, BattleSquad? Champion, int Mana, int? Aimed, int Champions, int Alone)? _shown;
+    private AbilityState[] _abilities = [];
 
     /// <param name="swapWeapons">Tells the selected shooters to fight hand to hand, or to shoot again.</param>
-    /// <param name="switchCasting">Lets the selected champions choose spells by themselves, or stops that.</param>
-    /// <param name="aimSpell">Lets the player choose the target of a spell of the caster, by its number.</param>
-    public ActionBar(Action swapWeapons, Action switchCasting, Action<int> aimSpell)
+    /// <param name="switchCasting">Lets the selected champions choose spells and abilities by themselves, or stops that.</param>
+    /// <param name="choose">Uses an ability of the champion, or lets the player choose the target of a spell. See <see cref="BattleView.Choose"/>.</param>
+    public ActionBar(Action swapWeapons, Action switchCasting, Action<int> choose)
     {
-        _aimSpell = aimSpell;
+        _choose = choose;
         _swap = new ActionButton(swapWeapons) { Color = Weapons };
         _alone = new ActionButton(switchCasting) { Color = Alone };
-        AddThemeStyleboxOverride("panel", new PanelFrame(Margin));
+        this.SetBox("panel", new PanelFrame(Margin));
 
         // A click between the buttons would otherwise reach the battlefield and select nobody.
         MouseFilter = MouseFilterEnum.Stop;
@@ -59,15 +65,18 @@ internal sealed partial class ActionBar : PanelContainer
         _row.AddThemeConstantOverride("v_separation", Separation);
 
         // Two lines of it fit beside a button.
-        _caster.AddThemeFontSizeOverride("font_size", 14);
+        _champion.AddThemeFontSizeOverride("font_size", 14);
         _row.AddChild(_swap);
-        _row.AddChild(_caster);
+        _row.AddChild(_champion);
         _row.AddChild(_alone);
         AddChild(_row);
     }
 
     /// <summary>The buttons that show, from left to right.</summary>
-    public IEnumerable<ActionButton> Buttons => ((ActionButton[])[_swap, _alone, .. _spells]).Where(button => button.IsVisibleInTree());
+    public IEnumerable<ActionButton> Buttons => ((ActionButton[])[_swap, _alone, .. _skills]).Where(button => button.IsVisibleInTree());
+
+    /// <summary>The number of the ability whose button is under the mouse. Null for every other button.</summary>
+    public int? HoveredAbility => _skills.FindIndex(button => button.IsVisibleInTree() && button.IsHovered()) is >= 0 and int number && number < _abilities.Length ? number : null;
 
     /// <summary>
     /// The room that the bar takes above the panel below it. It stays the same while the bar hides, so that the
@@ -82,55 +91,81 @@ internal sealed partial class ActionBar : PanelContainer
     public void Refresh(BattleView view)
     {
         List<BattleSquad> shooters = [.. view.SelectedShooters];
-        List<BattleSquad> casters = [.. view.SelectedCasters];
-        BattleSquad? caster = view.Caster;
-        (Battle Battle, int Shooters, int HandToHand, BattleSquad? Caster, int Mana, int? Aimed, int Casters, int Alone) shown =
-            (view.Battle, shooters.Count, shooters.Count(squad => squad.FightsHandToHand), caster, caster?.Mana ?? 0, view.AimedSpell, casters.Count, casters.Count(squad => squad.CastsAlone));
-        if (_shown == shown)
+        List<BattleSquad> champions = [.. view.SelectedChampions];
+        BattleSquad? champion = view.Champion;
+        AbilityState[] abilities = champion is null ? [] : [.. champion.Abilities.Select((_, number) => StateOf(view.Battle, champion, number))];
+        (Battle Battle, int Shooters, int HandToHand, BattleSquad? Champion, int Mana, int? Aimed, int Champions, int Alone) shown =
+            (view.Battle, shooters.Count, shooters.Count(squad => squad.ChoosesBlows), champion, champion?.Mana ?? 0, view.AimedSpell, champions.Count, champions.Count(squad => squad.CastsAlone));
+        if (_shown == shown && _abilities.AsSpan().SequenceEqual(abilities))
         {
             return;
         }
 
-        _shown = shown;
+        (_shown, _abilities) = (shown, abilities);
         ShowWeapons(shown.Shooters, shown.HandToHand);
-        ShowCasting(shown.Casters, shown.Alone);
-        _caster.Visible = caster is not null;
-        _caster.Text = caster is null ? string.Empty : $"{caster.Unit.Name}\n{caster.Mana} mana";
-        while (_spells.Count < (caster?.Spells.Count ?? 0))
+        ShowWhoChooses(shown.Champions, shown.Alone);
+        _champion.Visible = champion is not null;
+        _champion.Text = champion is null ? string.Empty : champion.Spells.Count > 0 ? $"{champion.Unit.Name}\n{champion.Mana} mana" : champion.Unit.Name;
+        int all = SkillsOf(champion);
+        while (_skills.Count < all)
         {
-            int number = _spells.Count;
-            ActionButton button = new(() => _aimSpell(number));
-            _spells.Add(button);
+            int number = _skills.Count;
+            ActionButton button = new(() => _choose(number));
+            _skills.Add(button);
             _row.AddChild(button);
         }
 
-        for (int number = 0; number < _spells.Count; number++)
+        for (int number = 0; number < _skills.Count; number++)
         {
-            _spells[number].Visible = caster is not null && number < caster.Spells.Count;
-            if (caster is not null && number < caster.Spells.Count)
+            _skills[number].Visible = number < all;
+            if (champion is not null && number < all)
             {
-                ShowSpell(_spells[number], view, caster, number);
+                Show(_skills[number], view, champion, number);
             }
         }
 
-        Visible = _swap.Visible || caster is not null;
+        Visible = _swap.Visible || champion is not null;
+    }
+
+    /// <summary>How many buttons somebody has for what only champions can do.</summary>
+    private static int SkillsOf(BattleSquad? squad) => squad is null ? 0 : squad.Abilities.Count + squad.Spells.Count;
+
+    private static AbilityState StateOf(Battle battle, BattleSquad champion, int number)
+    {
+        AbilityDef ability = champion.Abilities[number];
+        bool isWorking = champion.Voices.Any(voice => voice.Ability.Id == ability.Id) || (ability.Hide is not null && (champion.IsHidden || champion.StrikesHardMs > 0));
+        return new AbilityState(battle.HurdleFor(champion, number), isWorking, AbilityText.ReachesOthers(ability) ? battle.ReachedBy(champion, ability).Count() : 1);
     }
 
     /// <summary>How wide the bar becomes at most in a battle, whoever is selected.</summary>
     public float WidestIn(Battle battle, int side)
     {
         BattleSquad[] squads = [.. battle.Squads.Where(squad => squad.Side == side)];
-        int buttons = squads.Max(squad => (int?)squad.Spells.Count) ?? 0;
-        Font font = _caster.GetThemeFont("font");
-        float name = squads.Where(squad => squad.Spells.Count > 0).Max(squad => (float?)font.GetStringSize(squad.Unit.Name, fontSize: 14).X + Separation) ?? 0;
-        return ((buttons + (buttons > 0 ? 2 : 1)) * (ActionButton.Side + Separation)) + name + (2 * Margin);
+        float skills = squads.Max(squad => (float?)squad.Abilities.Sum(ability => WidthFor(ability) + Separation) + (squad.Spells.Count * (ActionButton.Side + Separation))) ?? 0;
+        Font font = _champion.GetThemeFont("font");
+        float name = squads.Where(squad => SkillsOf(squad) > 0).Max(squad => (float?)font.GetStringSize(squad.Unit.Name, fontSize: 14).X + Separation) ?? 0;
+        return skills + ((skills > 0 ? 2 : 1) * (ActionButton.Side + Separation)) + name + (2 * Margin);
     }
+
+    /// <summary>
+    /// An ability has nothing but its name on its button, so the button is as wide as its longest word needs. Only a word that
+    /// would make it more than twice as wide as others is cut.
+    /// </summary>
+    private static float WidthFor(AbilityDef ability) =>
+        Math.Clamp(MathF.Ceiling(WidestWordOf(ability.Name)) + BesideName + (2 * ActionButton.Inset), ActionButton.Side, 2 * ActionButton.Side);
+
+    /// <summary>Whether the button has room for each word of its name, in the smallest letters at least.</summary>
+    internal static bool HasRoomForName(ActionButton button) => WidestWordOf(button.Title) <= button.Size.X - (2 * ActionButton.Inset) - BesideName;
+
+    private static float WidestWordOf(string name) => WordsOf(name).Max(word => (float?)ThemeDB.FallbackFont.GetStringSize(word, fontSize: SmallestName).X) ?? 0;
+
+    private static string[] WordsOf(string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>Puts the bar in the middle, right above the panel below it. With many buttons it wraps rather than cover the cards beside it.</summary>
     /// <param name="aside">What the cards need at each end of the panel.</param>
     public void Place(Control below, float aside)
     {
-        float wanted = ((Control[])[_swap, _caster, _alone, .. _spells]).Where(child => child.Visible).Sum(child => child.GetCombinedMinimumSize().X + Separation) - Separation;
+        float wanted = ((Control[])[_swap, _champion, _alone, .. _skills]).Where(child => child.Visible).Sum(child => child.GetCombinedMinimumSize().X + Separation) - Separation;
         _row.CustomMinimumSize = new Vector2(Math.Clamp(wanted, 0, Math.Max(ActionButton.Side, below.Size.X - (2 * (Gap + Margin + aside)))), 0);
 
         // Shrinks it to what it holds now.
@@ -151,22 +186,23 @@ internal sealed partial class ActionBar : PanelContainer
         _swap.Explain("F", "Swap Weapons", now, then);
     }
 
-    /// <summary>A star that shines while all selected champions choose spells by themselves, with a word below it that says so.</summary>
-    private void ShowCasting(int casters, int alone)
+    /// <summary>A star that shines while all selected champions choose by themselves, with a word below it that says so.</summary>
+    private void ShowWhoChooses(int champions, int alone)
     {
-        _alone.Visible = casters > 0;
-        _alone.IsOn = casters > 0 && alone == casters;
-        (string state, string now, string then) = alone == casters
-            ? ("On", $"{(casters == 1 ? "This champion chooses spells alone" : "The selected champions choose spells alone")}, like your captains do. Your orders come first.", "Turn it off to cast every spell yourself.")
+        _alone.Visible = champions > 0;
+        _alone.IsOn = champions > 0 && alone == champions;
+        (string state, string now, string then) = alone == champions
+            ? ("On", $"{(champions == 1 ? "This champion acts alone" : "The selected champions act alone")}, like your captains do, and {(champions == 1 ? "uses" : "use")} spells and abilities as they see fit. Your orders come first.",
+                "Turn it off to choose every spell and ability yourself. The game remembers it for the next battles.")
             : alone == 0
-            ? ("Off", $"{(casters == 1 ? "This champion only casts" : "The selected champions only cast")} what you tell them to.", "Turn it on to let them choose spells alone.")
-            : ("Some", "Some of the selected champions choose spells alone, the others only cast what you tell them to.", "Turn it on for all of them.");
+            ? ("Off", $"{(champions == 1 ? "This champion only uses" : "The selected champions only use")} spells and abilities when you tell them to.", "Turn it on to let them act alone.")
+            : ("Some", "Some of the selected champions act alone, the others wait for you.", "Turn it on for all of them.");
         _alone.Picture = (canvas, square) => DrawCasting(canvas, square, state, alone > 0);
-        _alone.Explain("C", CastAlone, now, then);
+        _alone.Explain("C", ActAlone, now, then);
     }
 
-    /// <summary>What the switch for champions who choose spells by themselves is called.</summary>
-    internal const string CastAlone = "Cast Alone";
+    /// <summary>What the switch for champions who choose spells and abilities by themselves is called.</summary>
+    internal const string ActAlone = "Act Alone";
 
     private static void DrawCasting(CanvasItem canvas, Rect2 square, string state, bool isShining)
     {
@@ -178,16 +214,45 @@ internal sealed partial class ActionBar : PanelContainer
         canvas.DrawPolyline([.. star, star[0]], new Color(Colors.Black, 0.7f), 1, antialiased: true);
     }
 
+    private void Show(ActionButton button, BattleView view, BattleSquad champion, int number)
+    {
+        if (number < champion.Abilities.Count)
+        {
+            ShowAbility(button, view, champion.Abilities[number], number);
+        }
+        else
+        {
+            ShowSpell(button, view, champion, number - champion.Abilities.Count, KeyOf(number));
+        }
+    }
+
+    private static string? KeyOf(int number) => number < Digits ? $"{number + 1}" : null;
+
+    /// <summary>Shows an ability with its key, and greys it out while something is in the way. There is no target to choose.</summary>
+    private void ShowAbility(ActionButton button, BattleView view, AbilityDef ability, int number)
+    {
+        AbilityState state = _abilities[number];
+        button.Disabled = state.Hurdle != AbilityHurdle.None;
+        button.IsOn = state.IsWorking;
+        button.Color = Weapons;
+        button.CustomMinimumSize = new Vector2(WidthFor(ability), ActionButton.Side);
+
+        // Stand-in: the art of an ability is the designer's. Until then its name says what it is.
+        button.Picture = (canvas, square) => DrawName(canvas, square, ability.Name);
+        button.Explain(KeyOf(number), ability.Name, AbilityText.Describe(ability, view.Session.Content.Rules), AbilityText.StateOf(ability, state.Hurdle, state.Reached));
+    }
+
     /// <summary>Shows a spell of the caster with its key, and greys it out while there is not enough mana for it.</summary>
-    private static void ShowSpell(ActionButton button, BattleView view, BattleSquad caster, int number)
+    private static void ShowSpell(ActionButton button, BattleView view, BattleSquad caster, int number, string? key)
     {
         SpellDef spell = caster.Spells[number];
         bool isTooDear = caster.Mana < spell.Mana;
         button.Disabled = isTooDear;
         button.IsOn = view.AimedSpell == number;
+        button.CustomMinimumSize = new Vector2(ActionButton.Side, ActionButton.Side);
         Picture(button, spell, view.Session.Content.Elements[spell.Element]);
         button.Explain(
-            number < SpellKeys ? $"{number + 1}" : null,
+            key,
             spell.Name,
             EffectText.Describe(spell, value => view.Battle.StrengthOf(caster, value)),
             isTooDear ? $"It costs {spell.Mana} mana, and only {caster.Mana} are left. Mana returns at the start of your turn."
@@ -248,13 +313,13 @@ internal sealed partial class ActionBar : PanelContainer
         Vector2 At(float x, float y) => centre + (new Vector2(x, y) * size / 2);
     }
 
-    /// <summary>The name of a spell at the lower edge of its button, a word on each line, as large as it fits.</summary>
+    /// <summary>The name of a spell or an ability at the lower edge of its button, a word on each line, as large as it fits.</summary>
     /// <returns>How much of the height is free above it.</returns>
     private static float DrawName(CanvasItem canvas, Rect2 square, string name)
     {
         Font font = ThemeDB.FallbackFont;
-        float room = square.Size.X - 4;
-        string[] words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        float room = square.Size.X - BesideName;
+        string[] words = WordsOf(name);
         int size = words.Length > 1 ? LargestLongName : LargestName;
         while (size > SmallestName && Array.Exists(words, word => font.GetStringSize(word, fontSize: size).X > room))
         {
@@ -291,4 +356,9 @@ internal sealed partial class ActionBar : PanelContainer
         while (cut.Length > 1 && font.GetStringSize(cut + ".", fontSize: size).X > room);
         return cut + ".";
     }
+
+    /// <summary>What the button of an ability shows.</summary>
+    /// <param name="IsWorking">Whether the champion still has something of it.</param>
+    /// <param name="Reached">How many squads it would help now.</param>
+    private readonly record struct AbilityState(AbilityHurdle Hurdle, bool IsWorking, int Reached);
 }

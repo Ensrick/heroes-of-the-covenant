@@ -17,12 +17,15 @@ internal sealed partial class SmokeTest
         CampaignState state = session.Truth.State;
         List<Squad> army = session.HumanArmies.Single().Squads;
         List<Squad> guards = session.Truth.SiteAt(state.Pending!.Target)!.Guards;
+
+        // A people that a pack brings can be large themselves. Then a young giant falls before they hem it in.
+        int level = state.Players[session.HumanPlayer].Faction.LeadingRace == "base:human" ? 1 : 4;
         Arrange(session, () =>
         {
             army.RemoveRange(1, army.Count - 1);
             army.AddRange(Enumerable.Range(0, 3).Select(_ => Squad.Fresh(session.Content, state.TakeId(), "base:light-infantry", level: 1)));
             guards.Clear();
-            guards.Add(Squad.Fresh(session.Content, state.TakeId(), "base:giant", level: 1));
+            guards.Add(Squad.Fresh(session.Content, state.TakeId(), "base:giant", level));
         });
         await Choose("Fight");
         await Choose("Automatic");

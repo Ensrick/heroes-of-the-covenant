@@ -160,13 +160,13 @@ internal sealed class StartReport(GameContent content, IReadOnlyList<MapFile> ma
         int march = campaign.FullMovement(army.Squads);
         TravelField ways = campaign.TravelCosts(army);
         List<Close> close = [];
-        foreach (Site site in state.Sites.Where(site => site.Owner == Player.Nobody && site.Guards.Count > 0 && ways.CostOf(site.Position) <= Turns * march))
+        foreach (Site site in state.Sites.Where(site => site.Owner == Player.Nobody && site.Defenders().Count > 0 && ways.CostOf(site.Position) <= Turns * march))
         {
             Encounter encounter = campaign.EncounterAt(site.Position, army.Squads, army.Owner);
             int? lord = state.Players[0].Lord;
-            Encounter unled = new(campaign.Content.Rules, [.. encounter.Attackers.Select(squad => squad with { Spells = null })], encounter.Defenders);
+            Encounter unled = new(campaign.Content.Rules, [.. encounter.Attackers.Select(squad => squad with { Spells = null, Abilities = null })], encounter.Defenders);
             close.Add(new Close(
-                site, campaign.PlaceOf(site).Kind, (double)ways.CostOf(site.Position) / march, campaign.StrengthOf(site.Guards) * 100 / ours, encounter.Foresee(Battle.Attacker, lord, seed: 7, Encounter.UsualForecast),
+                site, campaign.PlaceOf(site).Kind, (double)ways.CostOf(site.Position) / march, campaign.StrengthOf(site.Defenders()) * 100 / ours, encounter.Foresee(Battle.Attacker, lord, seed: 7, Encounter.UsualForecast),
                 [.. Enumerable.Range(0, battles).Select(number => Fight(encounter, lord, number, isCareless: false))], [.. Enumerable.Range(0, battles).Select(number => Fight(unled, lord, number, isCareless: true))]));
         }
 

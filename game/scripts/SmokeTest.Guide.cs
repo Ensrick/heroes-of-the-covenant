@@ -44,13 +44,17 @@ internal sealed partial class SmokeTest
         await LookAt(army.Position);
         await ClickOnArmy(army.Position);
         int ours = session.View.StrengthOf(army.Squads);
-        string theirs = $"Strength {session.View.StrengthOf(capital.Guards)}, your army {ours}";
-        Check(Victory().Text == "Win: take the Capital of Chaos" && Victory().Detail == theirs, $"the capital to take has the strength of its guards, not \"{Victory().Text}: {Victory().Detail}\"");
+        string theirs = $"Strength {session.View.StrengthOf(capital.Defenders())}, your army {ours}";
+        Check(Victory().Text == "Win: take the Capital of Chaos" && Victory().Detail == theirs, $"the capital to take has the strength of its defenders, not \"{Victory().Text}: {Victory().Detail}\"");
         Check(main.TurnList.Rows[0] is { Kind: TurnRowKind.Danger, Text: "Army of Chaos in sight" } danger && danger.Detail == $"Strength {session.View.StrengthOf(rival.Squads)}, your army {ours}", "an army of a rival comes before everything else");
         Check(main.TurnList.Rows[0].Hint.StartsWith("It could attack your ", StringComparison.Ordinal), $"it warns of an attack on an army as well, not \"{main.TurnList.Rows[0].Hint}\"");
         await Photograph("goal-capital");
         Check(!main.TurnList.Rows[0].Hint.Contains("mana", StringComparison.Ordinal), "nobody hears of mana that is still there");
-        Arrange(session, () => rival.Squads.ForEach(squad => squad.Mana = 0));
+        Arrange(session, () =>
+        {
+            rival.Squads.Add(Squad.Fresh(session.Content, state.TakeId(), "base:mage", level: 1));
+            rival.Squads.ForEach(squad => squad.Mana = 0);
+        });
         await ClickOnArmy(army.Position);
         (int now, int then) = (session.View.StrengthOf(rival.Squads), session.View.StrengthWhenRested(rival));
         Check(then > now && main.TurnList.Rows[0].Detail == $"Strength {now}, your army {ours}" && main.TurnList.Rows[0].Hint.EndsWith($" in its next turn. It will have its mana back by then, and a strength of at least {then}.", StringComparison.Ordinal),
@@ -79,7 +83,7 @@ internal sealed partial class SmokeTest
         Arrange(session, () =>
         {
             capital.Owner = session.HumanPlayer;
-            capital.Guards.Clear();
+            LeaveUndefended(capital);
         });
         await ClickOnArmy(home);
         Check(Victory().Text == "Win: beat the army of Chaos" && Victory().Detail.StartsWith($"Strength {session.View.StrengthOf(rival.Squads)}, your army ", StringComparison.Ordinal),

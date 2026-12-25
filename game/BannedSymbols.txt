@@ -1,0 +1,3 @@
+M:Godot.Control.AddThemeStyleboxOverride(Godot.StringName,Godot.StyleBox);Use HandOver.SetBox: the engine can lose a box that nobody keeps.
+M:Godot.Theme.SetStylebox(Godot.StringName,Godot.StringName,Godot.StyleBox);Use HandOver.SetBox: the engine can lose a box that nobody keeps.
+M:Godot.Viewport.PushInput(Godot.InputEvent,System.Boolean);Use HandOver.Push: the engine can lose an input that nobody keeps.

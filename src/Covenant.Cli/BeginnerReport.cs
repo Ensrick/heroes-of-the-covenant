@@ -19,40 +19,46 @@ internal sealed class BeginnerReport(GameContent content, int games)
 
     private const string Wild = "wild=";
 
+    private const string NoDeeds = "deeds=off";
+
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
-    internal static readonly Beginner.Habits[] Kinds = [new("careful", Wild: 50, Places: 60, Armies: 60), Beginner.Bold];
+    internal static readonly Beginner.Habits[] Kinds = [new("careful", Wild: 50, Places: 60, Armies: 60), Beginner.Bold, Beginner.AtHome];
 
     /// <param name="Winner">Null while nobody has won by the last turn.</param>
     /// <param name="FirstAttack">The first turn on which the computer attacked the beginner, or null.</param>
-    private sealed record Result(int? Winner, int End, int? FirstAttack, IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats);
+    private sealed record Result(int? Winner, int End, int? FirstAttack, IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GrowthRecord Growth);
 
     /// <param name="options">
-    /// For every row what differs from the normal level, like "income=7000,rivalOdds=14000" or numbers of the computer. Without any, it
+    /// For every row what differs from the fair level, like "income=7000,home=4000,rivalOdds=14000" or other numbers of the computer. Without any, it
     /// is every level. "from=1000" is no row, but begins with that world, to try a number in worlds in which nobody has chosen it.
     /// "wild=62" is none either: everybody attacks creatures and free places up to that share of their own strength, in percent.
+    /// With "deeds=off" nobody steals or damages anything in any row.
     /// </param>
     public void Print(IReadOnlyList<string> options)
     {
         ulong first = options.FirstOrDefault(IsFrom) is { } from ? ulong.Parse(from[From.Length..]) : 0;
         int? wild = options.FirstOrDefault(IsWild) is { } share ? int.Parse(share[Wild.Length..]) : null;
-        string[] changes = [.. options.Where(option => !IsFrom(option) && !IsWild(option))];
+        string[] changes = [.. options.Where(option => !IsFrom(option) && !IsWild(option) && option != NoDeeds)];
+        bool hasDeeds = !options.Contains(NoDeeds);
         Stopwatch watch = Stopwatch.StartNew();
         Console.WriteLine($"{games} random worlds for every row, from number {first} on, up to turn {LastTurn}. Somebody who plays by simple rules and lets captains lead, against one computer player.");
         Console.WriteLine("Attacks in force are those of armies worth 1000 or more. A great defeat costs a leading army worth 1200 or more at least half of it in one turn, with ten turns left in the game.");
         Console.WriteLine("Single squads are battles between the two in which one squad attacked alone, or was attacked alone outside of any place.");
+        Console.WriteLine($"Below each row is what both have when turns {string.Join(", ", GrowthRecord.Turns)} begin, and the turn of their first village (tenth, middle and nine tenths of the games).");
         (string Name, GameContent Content, DifficultyDef Level)[] rows = changes.Length == 0
             ? [.. content.Rules.Difficulties.Select(level => (level.Name, content, level))]
             : [.. changes.Select(Changed)];
-        foreach (Beginner.Habits habits in Kinds.Select(kind => kind with { Wild = wild ?? kind.Wild }))
+        foreach (Beginner.Habits habits in Kinds.Select(kind => kind.StaysHome ? kind : kind with { Wild = wild ?? kind.Wild }))
         {
             Console.WriteLine();
-            Console.WriteLine($"{habits.Name}: attacks creatures and free places up to {habits.Wild}% as strong as its army, places of rivals up to {habits.Places}%, and armies up to {habits.Armies}%");
+            Console.WriteLine(habits.StaysHome ? $"{habits.Name}: never leaves its capital, and builds what gives that more guards first"
+                : $"{habits.Name}: attacks creatures and free places up to {habits.Wild}% as strong as its army, places of rivals up to {habits.Places}%, and armies up to {habits.Armies}%");
             Console.WriteLine($"{"level",-46}{"won",5}{"lost",6}{"open",6}{"ends on turn",14}{"first attack",14}{"attacks",9}{"in force",10}{"battles",9}{"single squads",15}{"defeats",9}{"came back",11}{"army before, ten turns later",30}");
             foreach ((string name, GameContent rules, DifficultyDef level) in rows)
             {
                 Result[] results = new Result[games];
-                Parallel.For(0, games, Threads, game => results[game] = Play(rules, level, habits, first + (ulong)game));
+                Parallel.For(0, games, Threads, game => results[game] = Play(hasDeeds ? rules : rules with { Rules = rules.Rules with { Deeds = null } }, level, habits, first + (ulong)game));
                 Print(name, results);
             }
         }
@@ -74,6 +80,9 @@ internal sealed class BeginnerReport(GameContent content, int games)
             + $"{results.Sum(result => result.Clashes.Count) / games,9:F1}{results.Sum(result => result.Clashes.Count(clash => clash.IsAlone)) / games,15:F1}"
             + $"{defeats.Length,9}{defeats.Count(defeat => defeat.HasReturned),11}"
             + (defeats.Length == 0 ? string.Empty : $"{$"{defeats.Average(defeat => defeat.Before):F0}, {defeats.Average(defeat => defeat.Later):F0}",30}"));
+        GrowthRecord[] growth = [.. results.Select(result => result.Growth)];
+        Console.WriteLine($"    beginner {GrowthRecord.Sum(growth, player: 0)}");
+        Console.WriteLine($"    computer {GrowthRecord.Sum(growth, player: 1)}");
     }
 
     private static string Middle(IEnumerable<int> values)
@@ -90,10 +99,12 @@ internal sealed class BeginnerReport(GameContent content, int games)
         Campaign campaign = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players: 2), factions), game).StartCampaign(content, game, humanStart: 0, level);
         CampaignState state = campaign.State;
         WarRecord war = new(content, state.Players.Count);
+        GrowthRecord growth = new(campaign);
         Beginner beginner = new(campaign, player: 0, habits, Resolve);
         while (state.Winner is null && state.Turn <= LastTurn)
         {
             war.Watch(campaign);
+            growth.Watch();
             if (campaign.IsHumanAttacked)
             {
                 Resolve();
@@ -109,7 +120,7 @@ internal sealed class BeginnerReport(GameContent content, int games)
         }
 
         return new Result(
-            state.Winner, state.Turn, war.Clashes.FirstOrDefault(clash => clash.Attacker != 0)?.Turn, war.Clashes, [.. war.Defeats()]);
+            state.Winner, state.Turn, war.Clashes.FirstOrDefault(clash => clash.Attacker != 0)?.Turn, war.Clashes, [.. war.Defeats()], growth);
 
         void Resolve()
         {
@@ -122,9 +133,12 @@ internal sealed class BeginnerReport(GameContent content, int games)
     private (string Name, GameContent Content, DifficultyDef Level) Changed(string change)
     {
         const string Income = "income=";
+        const string Home = "home=";
         string[] parts = change.Split(',');
         string? income = Array.Find(parts, part => part.StartsWith(Income, StringComparison.Ordinal));
-        string others = string.Join(',', parts.Where(part => part != income));
-        return (change, others.Length == 0 ? content : Changes.Apply(content, others), new DifficultyDef(change, change, income is null ? FixedMath.Whole : int.Parse(income[Income.Length..])));
+        string? home = Array.Find(parts, part => part.StartsWith(Home, StringComparison.Ordinal));
+        string others = string.Join(',', parts.Where(part => part != income && part != home));
+        return (change, others.Length == 0 ? content : Changes.Apply(content, others), new DifficultyDef(
+            change, change, income is null ? FixedMath.Whole : int.Parse(income[Income.Length..]), Home: home is null ? null : int.Parse(home[Home.Length..])));
     }
 }

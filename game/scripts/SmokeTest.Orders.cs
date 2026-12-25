@@ -19,7 +19,7 @@ internal sealed partial class SmokeTest
         {
             // Nobody on this side shoots, so nobody comes to meet them. Rangers cost enough for a spell to be worth its mana.
             army.RemoveRange(1, army.Count - 1);
-            Add(army, level: 3, "base:captain", "base:light-infantry", "base:light-cavalry", "base:light-infantry", "base:light-infantry");
+            Add(army, level: 3, "base:mage", "base:light-infantry", "base:light-cavalry", "base:light-infantry", "base:light-infantry");
             guards.Clear();
             Add(guards, level: 1, "base:light-infantry", "base:ranger", "base:light-infantry", "base:light-infantry", "base:archer");
         });
@@ -29,7 +29,7 @@ internal sealed partial class SmokeTest
         BattleSquad[] theirs = [.. view.Battle.Squads.Where(squad => squad.Side != view.Side)];
         await Press(Key.A);
         BattleSquad[] casters = [.. ours.Where(squad => squad.Spells.Count > 0)];
-        await SwitchCasting(view, casters);
+        await SwitchCasting(view, [.. ours.Where(squad => squad.Spells.Count + squad.Abilities.Count > 0)]);
         await LetThemCome(view, ours, theirs);
         await ChooseTheWay(view, ours);
 
@@ -74,24 +74,24 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>The switch beside the spells works with its key and with a click, also while the battle is paused, and says what it does.</summary>
-    private async Task SwitchCasting(BattleView view, BattleSquad[] casters)
+    private async Task SwitchCasting(BattleView view, BattleSquad[] champions)
     {
-        ActionButton alone = ActionNamed(ActionBar.CastAlone) ?? throw new InvalidOperationException("Expected a switch for champions who can cast.");
-        Check(casters.Length == 2 && alone.IsOn && Says("The selected champions choose spells alone"), $"champions cast alone from the start, and the switch says so, not \"{alone.TooltipText}\"");
+        ActionButton alone = ActionNamed(ActionBar.ActAlone) ?? throw new InvalidOperationException("Expected a switch for champions.");
+        Check(champions.Length == 2 && alone.IsOn && Says("The selected champions act alone"), $"champions act alone from the start, and the switch says so, not \"{alone.TooltipText}\"");
         await Press(Key.C);
-        Check(!alone.IsOn && Says("The selected champions only cast what you tell them to.") && Array.TrueForAll(casters, squad => !squad.CastsAlone), $"C turns it off for all of them, not \"{alone.TooltipText}\"");
+        Check(!alone.IsOn && Says("The selected champions only use spells and abilities when you tell them to.") && !Settings.ChampionsActAlone && Array.TrueForAll(champions, squad => !squad.CastsAlone), $"C turns it off for all of them, not \"{alone.TooltipText}\"");
         await RestMouseOn(alone);
         await Photograph("cast-alone-off");
-        await Click(SpotOn(view, casters[1]));
+        await Click(SpotOn(view, champions[1]));
         await Click(alone.GetGlobalRect().GetCenter());
-        Check(alone.IsOn && Says("This champion chooses spells alone") && !casters[0].CastsAlone && casters[1].CastsAlone, $"a click turns it on for the one who is selected, not \"{alone.TooltipText}\"");
+        Check(alone.IsOn && Says("This champion acts alone") && !champions[0].CastsAlone && champions[1].CastsAlone, $"a click turns it on for the one who is selected, not \"{alone.TooltipText}\"");
         await Press(Key.A);
-        Check(!alone.IsOn && Says("Some of the selected champions choose spells alone"), $"some do and some do not, not \"{alone.TooltipText}\"");
+        Check(!alone.IsOn && Says("Some of the selected champions act alone"), $"some do and some do not, not \"{alone.TooltipText}\"");
         await Press(Key.C);
-        Check(alone.IsOn && Array.TrueForAll(casters, squad => squad.CastsAlone), "and then the key turns it on for everybody");
+        Check(alone.IsOn && Settings.ChampionsActAlone && Array.TrueForAll(champions, squad => squad.CastsAlone), "and then the key turns it on for everybody");
         await Photograph("cast-alone");
 
-        bool Says(string words) => alone.TooltipText.StartsWith($"(C) {ActionBar.CastAlone}\n{words}", StringComparison.Ordinal);
+        bool Says(string words) => alone.TooltipText.StartsWith($"(C) {ActionBar.ActAlone}\n{words}", StringComparison.Ordinal);
     }
 
     /// <summary>Whoever defends a place and shoots more lets the others come.</summary>
@@ -171,7 +171,7 @@ internal sealed partial class SmokeTest
 
     private async Task Hold(Key key, bool isDown)
     {
-        main.GetTree().Root.PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, CtrlPressed = isDown && key == Key.Ctrl, Pressed = isDown });
+        main.GetTree().Root.Push(new InputEventKey { Keycode = key, PhysicalKeycode = key, CtrlPressed = isDown && key == Key.Ctrl, Pressed = isDown });
         await NextFrames();
     }
 }

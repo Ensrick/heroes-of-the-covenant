@@ -53,6 +53,7 @@ public static partial class ContentLoader
         Dictionary<string, SpellDef> spells = [];
         Dictionary<string, ArtifactDef> artifacts = [];
         Dictionary<string, SkillDef> skills = [];
+        Dictionary<string, AbilityDef> abilities = [];
         Dictionary<string, ThemeDef> themes = [];
         Dictionary<string, RecruitWordsDef> recruits = [];
         Dictionary<SoundCue, SoundDef> sounds = [];
@@ -75,6 +76,7 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "spells.json"), records, spells, spell => spell.Id, [], problems);
             Collect(Path.Combine(folder, "artifacts.json"), records, artifacts, artifact => artifact.Id, [], problems);
             Collect(Path.Combine(folder, "skills.json"), records, skills, skill => skill.Id, [], problems);
+            Collect(Path.Combine(folder, "abilities.json"), records, abilities, ability => ability.Id, [], problems);
             Collect(Path.Combine(folder, "themes.json"), records, themes, theme => theme.Id, [], problems);
             Collect(Path.Combine(folder, "recruits.json"), records, recruits, words => words.Id, [], problems);
             PackFiles files = new(folder);
@@ -95,6 +97,13 @@ public static partial class ContentLoader
         {
             problems.Add("No pack provides a valid rules.json.");
             throw new ContentException(problems);
+        }
+
+        // Whoever has joined another race is only there for saves, maps and choices from before. No unit is made for them, and nobody counts them.
+        Dictionary<string, RaceDef> joined = races.Values.Where(race => race.Joined is not null).ToDictionary(race => race.Id);
+        foreach (string race in joined.Keys)
+        {
+            races.Remove(race);
         }
 
         foreach (UnitDef type in units.Values.Where(unit => unit.Conventional).ToArray())
@@ -130,6 +139,7 @@ public static partial class ContentLoader
             Faiths = faiths.ToFrozenDictionary(),
             Cultures = cultures.ToFrozenDictionary(),
             Races = races.ToFrozenDictionary(),
+            JoinedRaces = joined.ToFrozenDictionary(),
             Factions = factions.ToFrozenDictionary(),
             Terrains = terrains.ToFrozenDictionary(),
             Landscapes = landscapes.ToFrozenDictionary(),
@@ -140,11 +150,15 @@ public static partial class ContentLoader
             Spells = spells.ToFrozenDictionary(),
             Artifacts = artifacts.ToFrozenDictionary(),
             Skills = skills.ToFrozenDictionary(),
+            Abilities = abilities.ToFrozenDictionary(),
             Themes = themes.ToFrozenDictionary(),
             RecruitWords = recruits.ToFrozenDictionary(),
             Sounds = sounds.ToFrozenDictionary(),
             Sprites = sprites.ToFrozenDictionary(),
         };
+
+        // A ready-made faction is a choice like one that somebody remembers, and can come from a pack that is older than this.
+        content = content with { Factions = content.Factions.Values.Select(content.ChoiceNow).ToFrozenDictionary(faction => faction.Id) };
         problems.AddRange(ContentChecks.Run(content));
         return problems.Count == 0 ? content : throw new ContentException(problems);
     }

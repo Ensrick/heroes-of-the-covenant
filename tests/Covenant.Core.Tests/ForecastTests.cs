@@ -121,6 +121,7 @@ public class ForecastTests
             squad with { Resistance = new Dictionary<string, int> { ["test:element"] = 1 } },
             squad with { Magic = new Dictionary<string, int> { ["test:element"] = 1 } },
             squad with { CanFlee = true },
+            squad with { Abilities = [new AbilityDef("test:cheer", "Cheer", [], AbilityKind.Battle)] },
         ];
         SquadSetup[] enemy = Setups(1, 100);
         ulong[] hashes =
@@ -136,7 +137,7 @@ public class ForecastTests
         Assert.Equal(new Encounter(BattleTests.Rules, Setups(2, 0), enemy).Hash(), new Encounter(BattleTests.Rules, Setups(2, 0), Setups(1, 100)).Hash());
 
         // Whoever adds something to a squad has to add it to the number as well.
-        Assert.Equal(10, typeof(SquadSetup).GetProperties().Length);
+        Assert.Equal(11, typeof(SquadSetup).GetProperties().Length);
         Assert.Equal(9, typeof(SquadChange).GetProperties().Length);
     }
 

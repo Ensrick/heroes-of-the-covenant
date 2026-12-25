@@ -31,6 +31,9 @@ internal static class ChronicleText
             ChronicleKind.TownSeenTaken => $"{who} took {Places(entry)}.",
             ChronicleKind.LordFell when entry.Places is null => "Your lord fell.",
             ChronicleKind.LordFell => $"Your lord fell{Where(entry)} against {who}.",
+            ChronicleKind.HeroFell when entry.Places is null => $"Your {units} fell.",
+            ChronicleKind.HeroFell => $"Your {units} fell{Where(entry)} against {who}.",
+            ChronicleKind.HeroReturned => $"Your {units} came back from the dead{Where(entry)}.",
             ChronicleKind.LordFollowed => $"Your {units} became the new lord.",
             ChronicleKind.RivalLordFell => entry.IsOurDeed ? $"You defeated the lord of {who}{Where(entry)}." : $"The lord of {who} fell.",
             ChronicleKind.RivalOut => entry.IsOurDeed ? $"You drove {who} out of the game." : $"{who} is out of the game.",
@@ -56,7 +59,7 @@ internal static class ChronicleText
     /// <summary>Losses stand out, and what happens in every game steps back.</summary>
     public static Color ColorOf(ChronicleEntry entry) => entry.Kind switch
     {
-        ChronicleKind.TownLost or ChronicleKind.LordFell => Bad,
+        ChronicleKind.TownLost or ChronicleKind.LordFell or ChronicleKind.HeroFell => Bad,
         ChronicleKind.Battle when entry.Battle!.IsWon == false => Bad,
         ChronicleKind.PlacesTaken or ChronicleKind.PlacesLost or ChronicleKind.TownSeenTaken => Pale,
         _ => Colors.White,
@@ -64,10 +67,10 @@ internal static class ChronicleText
 
     private static string SumOfBattle(ChronicleEntry entry, ChronicleBattle battle, string who)
     {
-        // Those who hold a place of nobody are its guards. On the march they are creatures.
+        // Those who hold a place of nobody are its defenders. On the march they are creatures.
         ChroniclePlace place = entry.Places![0];
         bool isAtPlace = place is { IsNear: false, Name.Length: > 0 };
-        string them = isAtPlace && battle.IsAttack && entry.Who == Player.Nobody ? $"the guards of {NameOf(place)}" : $"{who}{Where(entry)}";
+        string them = isAtPlace && battle.IsAttack && entry.Who == Player.Nobody ? $"the defenders of {NameOf(place)}" : $"{who}{Where(entry)}";
         return battle switch
         {
             { IsWon: null } => $"You fought {them}, and nobody won.",

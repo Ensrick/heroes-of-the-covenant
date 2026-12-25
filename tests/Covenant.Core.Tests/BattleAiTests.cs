@@ -276,6 +276,31 @@ public class BattleAiTests
         Assert.InRange(first, 3, Battles);
     }
 
+    /// <summary>Everybody goes for champions. One who is hurt badly stays behind the others, but not if those would lose without them.</summary>
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(1, false)]
+    public void A_hurt_champion_draws_back_when_the_others_can_win_alone(int others, bool drawsBack)
+    {
+        UnitDef champion = Heavy with { Id = "champion", Role = UnitRole.Champion, Figures = 1, Price = 50 };
+        SquadSetup[] ours = [.. BattleTests.Setups([champion, .. Enumerable.Repeat(Heavy, others)])];
+        ours[0] = ours[0] with { FigureHealth = [champion.Health / 4] };
+        Battle battle = new(BattleTests.Rules, BattleTests.Open(), ours, BattleTests.Setups([Heavy, Heavy]), new Rng(1));
+        BattleSquad hurt = battle.Squads[0];
+        bool hasDrawnBack = false;
+        bool wasBehind = true;
+        PlayWhile(battle, () =>
+        {
+            hasDrawnBack |= hurt.Order.Kind == OrderKind.Move;
+            BattleSquad[] enemies = [.. battle.Squads.Where(squad => squad.Side == Battle.Defender && squad.IsActive)];
+            bool isFight = battle.Figures.Any(figure => figure.Victim >= 0);
+            wasBehind &= !isFight || enemies.Length < 2 || enemies.Min(enemy => enemy.Centre.SquaredDistanceTo(hurt.Centre)) > battle.Squads.Skip(1).Take(others).Where(squad => squad.IsActive).Select(squad => enemies.Min(enemy => enemy.Centre.SquaredDistanceTo(squad.Centre))).DefaultIfEmpty(long.MaxValue).Min();
+            return true;
+        });
+        Assert.Equal(drawsBack, hasDrawnBack);
+        Assert.Equal((drawsBack, drawsBack), (wasBehind, hurt.IsActive));
+    }
+
     private static BattlePoint At(int x) => new(x * BattlePoint.Tile, 13 * BattlePoint.Tile);
 
     private static SquadSetup[] Fleeing(params UnitDef[] units) => [.. BattleTests.Setups(units).Select(setup => setup with { CanFlee = true })];

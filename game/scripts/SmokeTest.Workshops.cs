@@ -58,6 +58,9 @@ internal sealed partial class SmokeTest
         Check(picture.Plate == $"{larger.Name}\n{ConstructionText.Left(larger.Turns)}\nClick again to call off", $"the plate speaks of what is being built, not \"{picture.Plate}\"");
         await Click(plot);
         Check(main.Dialog.Visible, "the game asks before it calls anything off");
+
+        // Older saved games have workshops under way for which nobody has paid, and so has whoever wins a town.
+        Check(ConstructionText.Refund(session.View, capital.UnderWay[0] with { Paid = 0 }) == "Nothing comes back, because you have paid nothing for it since this place became yours.", "nobody reads of another owner who never was there");
         await Choose("Go on building");
         await Press(Key.Escape);
 
@@ -89,6 +92,9 @@ internal sealed partial class SmokeTest
             await Click(at);
             await Click(at);
             Check(picture.Plate == $"{best.Name}\nbuilt" && player.Gold == gold && capital.UnderWay.Count == 0, $"nothing is left to build there: \"{picture.Plate}\"");
+            string once = BuildingText.Of(session.View, capital, first)[^1];
+            Check(once.StartsWith("Costs ", StringComparison.Ordinal) && BuildingText.Of(session.View, capital, best)[^1] == once.Replace(" per turn", " more per turn", StringComparison.Ordinal),
+                $"the card of a later step says that it costs this on top of \"{once}\"");
             CheckPlateOf(picture);
             town.PointAt(best);
             await IsLedTo(capital, best);
@@ -164,7 +170,7 @@ internal sealed partial class SmokeTest
         // With better workshops the numbers of one squad differ, on its card as well as in the window.
         Arrange(session, () => capital.Buildings.AddRange(["base:weaponsmith-2", "base:warriors-hall-3", "base:weaponsmith-3", "base:fletcher-2"]));
         await LookAt(capital);
-        Check(main.Squads.Any(card => card.Visible && card.TooltipText.Contains(", weapons +1, aim +1, shots +1 (", StringComparison.Ordinal)), "the card of a squad names each kind for itself where they differ");
+        Check(main.Squads.Any(card => card.Visible && card.TooltipText.Contains("Carries: weapons +1, aim +1, shots +1 (", StringComparison.Ordinal)), "the card of a squad names each kind for itself where they differ");
         await Choose("Equip");
         Check(ButtonNamed("Archer, level 2").Text.Contains("\nweapons +3, armour +1,\nshots +2, consecrated +1", StringComparison.Ordinal), $"a card has a number for every kind, not \"{ButtonNamed("Archer, level 2").Text}\"");
         await ScrollTo(ButtonNamed("Archer, level 2"));

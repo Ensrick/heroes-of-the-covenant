@@ -25,7 +25,8 @@ public static class PointValue
     /// What one figure deals in the typical battle: a charge, shots at enemies who are still on their way,
     /// and then whatever hurts more, shooting or blows.
     /// </summary>
-    internal static (long Charge, long Shots, long Blows) DamageInBattle(GameRules rules, UnitDef unit, int level)
+    /// <param name="shootsFirst">Whether nobody strikes before the last shot, whatever hurts more. That is what squads do in a battle.</param>
+    internal static (long Charge, long Shots, long Blows) DamageInBattle(GameRules rules, UnitDef unit, int level, bool shootsFirst = false)
     {
         long time = rules.Pricing.Seconds * 1000L;
         long blow = Average(unit.Melee.Attack, unit.Melee.Accuracy);
@@ -38,7 +39,7 @@ public static class PointValue
             long shot = (long)Average(ranged.Attack, ranged.Accuracy) * WhomABurstHits(rules, unit) / FixedMath.Whole;
             long supply = (long)ranged.Shots * ranged.IntervalMs;
             long early = TimeToShoot(rules, unit);
-            bool prefersShots = shot * unit.Melee.IntervalMs > blow * ranged.IntervalMs;
+            bool prefersShots = shootsFirst || shot * unit.Melee.IntervalMs > blow * ranged.IntervalMs;
             long late = prefersShots ? Math.Min(supply - early, time) : 0;
             shots = shot * (early + late) / ranged.IntervalMs;
             time -= late;

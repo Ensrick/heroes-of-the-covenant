@@ -17,7 +17,7 @@ internal sealed partial class ReserveLine : PanelContainer
     public ReserveLine(bool isOurs)
     {
         _isOurs = isOurs;
-        AddThemeStyleboxOverride("panel", new PanelFrame(6));
+        this.SetBox("panel", new PanelFrame(6));
         AddChild(_words);
         Hide();
     }

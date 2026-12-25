@@ -55,11 +55,12 @@ public sealed partial record GameContent
     public string RaceIn(FaithDef faith, CultureDef culture, string race) => RaceIn(faith.Elements, culture.Id, race);
 
     /// <summary>
-    /// The same for choices that are still open, see <see cref="RacesFor(IReadOnlyList{string}, string)"/>. A race that does not exist
-    /// stays what it is.
+    /// The same for choices that are still open, see <see cref="RacesFor(IReadOnlyList{string}, string)"/>. A race that has joined another
+    /// one means that one, see <see cref="RaceNow"/>. A race that does not exist stays what it is.
     /// </summary>
     public string RaceIn(IReadOnlyList<string> elements, string? culture, string race)
     {
+        race = RaceNow(race);
         if (!Races.TryGetValue(race, out RaceDef? asked))
         {
             return race;

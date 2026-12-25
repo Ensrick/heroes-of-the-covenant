@@ -33,9 +33,9 @@ internal sealed class StrengthReport(GameContent content)
 
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
-    /// <param name="Numbers">What each way to count says about the attackers and the defenders. The first leaves out mana, artifacts and skills.</param>
+    /// <param name="Numbers">What each way to count says about the attackers and the defenders. The first leaves out mana, artifacts, skills and abilities.</param>
     /// <param name="Won">Share of the battles that the attackers win.</param>
-    /// <param name="WonPlain">The same if nobody had any mana, artifacts or skills.</param>
+    /// <param name="WonPlain">The same if nobody had any mana, artifacts, skills or abilities.</param>
     private sealed record Sample((double Attackers, double Defenders)[] Numbers, double Won, double WonPlain);
 
     /// <param name="changes">Other numbers to count with, like "mana=9000".</param>
@@ -47,16 +47,16 @@ internal sealed class StrengthReport(GameContent content)
         List<Sample>[] found = new List<Sample>[games];
         Parallel.For(0, games, Threads, game => found[game] = PlayAlong((ulong)game, ways));
         Sample[] samples = [.. found.SelectMany(samples => samples)];
-        Console.WriteLine($"{samples.Length} pairs of armies from {games} games of two computer players in random worlds, up to turn {LastTurn}. Each pair fought {Battles} times, and {Battles} times without mana, artifacts and skills.");
-        Console.WriteLine("The columns show the side with more mana, artifacts and skills: how often it wins when it is so strong, in percent of the other side.");
+        Console.WriteLine($"{samples.Length} pairs of armies from {games} games of two computer players in random worlds, up to turn {LastTurn}. Each pair fought {Battles} times, and {Battles} times without mana, abilities, artifacts and skills.");
+        Console.WriteLine("The columns show the side with more mana, abilities, artifacts and skills: how often it wins when it is so strong, in percent of the other side.");
         Console.WriteLine($"In close battles nobody is more than {CloseOdds} times as strong. Whoever is stronger should win them more often than not.");
         Console.WriteLine();
         int[] limits = [70, 85, 100, 115, 135];
         Console.WriteLine($"{"strength counts",-44}{string.Concat(limits.Select(limit => $"{$"up to {limit}%",16}"))}{"more",16}{"the stronger wins",19}{"close battles",15}{"the stronger wins",19}");
         PrintRow("wounds and levels, without any magic", samples, 0, limits, sample => sample.WonPlain);
         PrintRow("only wounds and levels", samples, 0, limits, sample => sample.Won);
-        PrintRow("mana and artifacts too", samples, 2, limits, sample => sample.Won);
-        PrintRow("mana, artifacts and skills", samples, 1, limits, sample => sample.Won);
+        PrintRow("mana, abilities and artifacts too", samples, 2, limits, sample => sample.Won);
+        PrintRow("mana, abilities, artifacts and skills", samples, 1, limits, sample => sample.Won);
         for (int change = 0; change < changes.Count; change++)
         {
             PrintRow($"the same with {changes[change]}", samples, change + 3, limits, sample => sample.Won);
@@ -69,7 +69,7 @@ internal sealed class StrengthReport(GameContent content)
     {
         (double Odds, double Won)[] fromMagic = [.. samples.Select(sample =>
         {
-            // The side that gains more when mana, artifacts and skills count is the one that has more of them.
+            // The side that gains more when mana, abilities, artifacts and skills count is the one that has more of them.
             ((double worth, double worthOfOthers), (double strength, double strengthOfOthers)) = (sample.Numbers[0], sample.Numbers[1]);
             (double ours, double theirs) = sample.Numbers[number];
             return strength - worth >= strengthOfOthers - worthOfOthers ? (ours / theirs, wonOf(sample)) : (theirs / ours, 1 - wonOf(sample));
@@ -133,7 +133,7 @@ internal sealed class StrengthReport(GameContent content)
 
         // What their people change about them stays, and what they carry in them of their faith.
         SquadSetup[] WithoutMagic(IReadOnlyList<SquadSetup> squads, int owner) =>
-            [.. squads.Select(squad => squad with { Mana = 0, Spells = [], Magic = content.MagicOf(state.Players[owner].Faction, squad.Unit, kit: null), Changes = [.. content.ChangesOf(state.Players[owner].Faction, squad.Unit), .. content.KitChangesOf(squad.Unit, state.Players[owner].Faction)] })];
+            [.. squads.Select(squad => squad with { Mana = 0, Spells = [], Abilities = null, Magic = content.MagicOf(state.Players[owner].Faction, squad.Unit, kit: null), Changes = [.. content.ChangesOf(state.Players[owner].Faction, squad.Unit), .. content.KitChangesOf(squad.Unit, state.Players[owner].Faction)] })];
 
         double Share(Encounter encounter) => Enumerable.Range(0, Battles).Average(number =>
         {

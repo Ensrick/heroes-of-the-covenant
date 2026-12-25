@@ -39,20 +39,20 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Player who would defend a tile, or <see cref="Player.Nobody"/>.</summary>
     public int OwnerAt(GridPoint point) => ArmyAt(point)?.Owner ?? SiteAt(point)?.Owner ?? Player.Nobody;
 
-    /// <summary>The army on a tile, side by side with the guards of the site there. Empty when nobody would defend it.</summary>
-    public List<Squad> DefendersAt(GridPoint point) => [.. ArmyAt(point)?.Squads ?? [], .. SiteAt(point)?.Guards ?? []];
+    /// <summary>The army on a tile, side by side with the guards of the site there and those who defend their homes. Empty when nobody would defend it.</summary>
+    public List<Squad> DefendersAt(GridPoint point) => [.. ArmyAt(point)?.Squads ?? [], .. SiteAt(point)?.Defenders() ?? []];
 
     /// <summary>Gold that the places of a player pay every turn, with what the followers who work there make.</summary>
     public int IncomeOf(int player) => RealmOf(player).Income;
 
     /// <summary>Gold that a place pays every turn, unless the difficulty changes it for its owner. What a settlement makes out of raw goods counts for the hamlet.</summary>
-    public int IncomeOf(Site site) => PlaceOf(site).Income + WorkAt(site).Sum(industry => industry.Workers * industry.Income) + WorkedUp(site, MarketOf(site)).Income;
+    public int IncomeOf(Site site) => MadeBy(site).Income + WorkAt(site).Sum(industry => industry.Workers * industry.Income) + WorkedUp(site, MarketOf(site)).Income;
 
     /// <summary>Goods that the places of a player make every turn, with what the followers who work there make.</summary>
     public Goods YieldsOf(int player) => RealmOf(player).Yields;
 
     /// <summary>Goods that a place makes every turn, unless the difficulty changes it for its owner. What a settlement makes out of raw goods counts for the hamlet.</summary>
-    public Goods YieldsOf(Site site) => PlaceOf(site).Yields + Goods.Sum(WorkAt(site).Select(industry => industry.Yields.Each(amount => industry.Workers * amount)))
+    public Goods YieldsOf(Site site) => MadeBy(site).Yields + Goods.Sum(WorkAt(site).Select(industry => industry.Yields.Each(amount => industry.Workers * amount)))
         + WorkedUp(site, MarketOf(site)).Yields;
 
     /// <summary>
@@ -347,7 +347,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         [.. State.Artifacts.Where(artifact => artifact.Bearer is { } bearer && squads.Any(squad => squad.Id == bearer)).Select(artifact => Content.Artifacts[artifact.Id])];
 
     /// <summary>Squads that can still be recruited at a site this turn.</summary>
-    public int RecruitsLeftAt(Site site) => Math.Max(0, PlaceOf(site).Recruits - site.Recruited);
+    public int RecruitsLeftAt(Site site) => site.IsResting ? 0 : Math.Max(0, PlaceOf(site).Recruits - site.Recruited);
 
     /// <summary>Everything that stands at a site, the oldest first.</summary>
     public IEnumerable<BuildingDef> BuildingsAt(Site site) => site.Buildings.Select(building => Content.Buildings[building]);
@@ -476,9 +476,12 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Whether a player could see an army if it stood on this tile.</summary>
     public bool Sees(int player, Army army, GridPoint at) => army.Owner == player || new Lookout(this, player).Sees(army, at);
 
-    /// <summary>From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from close by.</summary>
-    public int VisibilityOf(IEnumerable<Squad> squads) => squads.Count(squad => !Content.Units[squad.Unit].Stealthy) is > 0 and int noticed
-        ? Content.Rules.Sight.Smallest + (noticed * Content.Rules.Sight.PerSquad)
+    /// <summary>
+    /// From how far away others can see an army at most. Stealthy squads do not count, and among themselves are only seen from close by.
+    /// Whoever leads it quietly makes that less, but never less than for those.
+    /// </summary>
+    public int VisibilityOf(IReadOnlyCollection<Squad> squads) => squads.Count(squad => !Content.Units[squad.Unit].Stealthy) is > 0 and int noticed
+        ? Math.Max(SmallestVisibility, FixedMath.ApplyBasisPoints(Content.Rules.Sight.Smallest + (noticed * Content.Rules.Sight.PerSquad), QuietestOf(squads)?.Quiet ?? FixedMath.Whole))
         : SmallestVisibility;
 
     /// <summary>Price of a healthy squad of this level.</summary>
@@ -490,8 +493,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>
     /// How strong squads are together, to compare the two sides of a battle: what they are worth with their wounds, and what better
-    /// weapons and armour, the faith that they carry in them, the mana that they have left, and the artifacts and skills of their
-    /// champions add to that. Prices are measured in battles, so this tells who should win.
+    /// weapons and armour, the faith that they carry in them, the mana that they have left, and the artifacts, skills and abilities of
+    /// their champions add to that. Prices are measured in battles, so this tells who should win.
     /// </summary>
     public int StrengthOf(IReadOnlyCollection<Squad> squads) => StrengthWith(squads, squad => squad.Mana);
 
@@ -511,7 +514,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             UnitDef unit = Content.Units[squad.Unit];
             int worth = WorthLeftOf([squad]);
             return worth + FixedMath.ApplyBasisPoints(worth, benefits.Count == 0 ? 0 : GainOf(squad, unit)) + StrengthOfKit(squad) + StrengthOfGift(unit, worth)
-                + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0);
+                + (unit.Mana > 0 ? Combat.MagicOf(Content.Rules, unit, squad.Level, manaOf(squad)) : 0) + StrengthOfAbilities(squad, unit);
         });
 
         int GainOf(Squad squad, UnitDef unit)
@@ -530,9 +533,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
             unit.Gift is { Worth: > 0 } gift && (haveFaith ??= !IsOfNobody(squads.First())) ? FixedMath.ApplyBasisPoints(worth, gift.Worth) : 0;
     }
 
-    /// <summary>Whether a squad is among the guards or in a band that serve nobody.</summary>
+    /// <summary>Whether a squad is among those who defend a place, or in a band, that serve nobody.</summary>
     private bool IsOfNobody(Squad squad) =>
-        State.Sites.Exists(site => site.Owner == Player.Nobody && site.Guards.Exists(guard => guard.Id == squad.Id))
+        State.Sites.Exists(site => site.Owner == Player.Nobody && (site.Guards.Exists(guard => guard.Id == squad.Id) || site.Home.Exists(other => other.Id == squad.Id)))
             || State.Armies.Exists(army => army.Owner == Player.Nobody && army.Squads.Exists(other => other.Id == squad.Id));
 
     /// <summary>
@@ -542,17 +545,17 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public int ExperienceShareOf(int owner, Squad squad) =>
         owner != Player.Nobody && squad.Id == State.Players[owner].Lord ? FixedMath.Whole + Content.Rules.Lord.Experience
             : Content.Units[squad.Unit].Role == UnitRole.Champion ? FixedMath.Whole
-            : FixedMath.ApplyBasisPoints(ExperienceShareOf(owner), Content.LearningOf(Content.Units[squad.Unit]));
+            : FixedMath.ApplyBasisPoints(ExperienceShareOf(owner), Content.Units[squad.Unit].Learning);
 
     /// <summary>
     /// Share of their experience that a player's ordinary squads keep. The more races a faction mixes, the slower they learn. A race can
-    /// learn more slowly than that, see <see cref="GameContent.LearningOf"/>.
+    /// learn more slowly than that, see <see cref="UnitDef.Learning"/>.
     /// </summary>
     public int ExperienceShareOf(int owner) =>
         owner == Player.Nobody ? FixedMath.Whole : Content.Rules.ExperienceByRaces[State.Players[owner].Faction.RaceCount - 1];
 
     public bool IsHostile(int owner, GridPoint point) =>
-        ArmyAt(point) is { } army ? army.Owner != owner : SiteAt(point) is { Guards.Count: > 0 } site && site.Owner != owner;
+        ArmyAt(point) is { } army ? army.Owner != owner : SiteAt(point) is { IsDefended: true } site && site.Owner != owner;
 
     /// <summary>A free tile that an army on this point can step onto, as far from the other point as possible.</summary>
     internal GridPoint? FreeTileBeside(GridPoint point, GridPoint awayFrom)
@@ -580,7 +583,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     private protected HashSet<GridPoint> HostileTo(int owner)
     {
         HashSet<GridPoint> held = [.. State.Armies.Select(army => army.Position)];
-        HashSet<GridPoint> hostile = [.. State.Sites.Where(site => site.Guards.Count > 0 && site.Owner != owner && !held.Contains(site.Position)).Select(site => site.Position)];
+        HashSet<GridPoint> hostile = [.. State.Sites.Where(site => site.IsDefended && site.Owner != owner && !held.Contains(site.Position)).Select(site => site.Position)];
         hostile.UnionWith(State.Armies.Where(army => army.Owner != owner).Select(army => army.Position));
         return hostile;
     }

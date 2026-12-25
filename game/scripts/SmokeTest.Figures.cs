@@ -110,7 +110,7 @@ internal sealed partial class SmokeTest
         Check(card.Contains($"One swing hits up to {unit.Melee.Sweep!.Targets} ", StringComparison.Ordinal) && card.Contains("Break out when ", StringComparison.Ordinal) && card.Contains("Carries: great club for both hands, weapons +1, armour +2", StringComparison.Ordinal),
             $"its card says what it carries, and still how it swings and how it breaks out, not only \"{card}\"");
 
-        // A champion with better armour wears it, too, where the player chooses who leads, and where healers bring somebody back.
+        // A champion with better armour wears it, too, where the player chooses who leads, and where a temple brings somebody back.
         // On the map the crown is over the lord, whatever another captain of the same army wears.
         Squad captain = first.Squads.Single(squad => squad.Id == state.Players[session.HumanPlayer].Lord);
         Squad second = Squad.Fresh(content, state.TakeId(), Captain, level: 1);
@@ -138,11 +138,11 @@ internal sealed partial class SmokeTest
             first.Squads.Remove(captain);
             captain.FigureHealth.Clear();
             state.Players[session.HumanPlayer].Fallen.Add(new FallenHero(1, captain));
-            capital.Buildings.AddRange(["base:mages-tower", "base:healers"]);
+            capital.Buildings.Add("base:town-temple");
         });
         await ClickOnArmy(capital.Position);
-        await Choose("Healers");
-        Check(ButtonNamed(name).TooltipText.Contains("armour +2", StringComparison.Ordinal) && PortraitOn(ButtonNamed(name)).Person.Still?.Texture == offered, "and so does that of the healers");
+        await Choose("Bring back");
+        Check(ButtonNamed(name).TooltipText.Contains("armour +2", StringComparison.Ordinal) && PortraitOn(ButtonNamed(name)).Person.Still?.Texture == offered, "and so does that of a temple, for the dead");
         await Press(Key.Escape);
 
         SquadCard CardOf(Squad squad) => main.Squads.ElementAt(army.Squads.IndexOf(squad));

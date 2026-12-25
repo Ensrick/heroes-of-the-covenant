@@ -86,7 +86,15 @@ internal sealed partial class SmokeTest
             "the journal remembers both");
 
         // One sees it in battle, and it counts there.
-        Arrange(session, () => (lair.Place, lair.Name, lair.Owner, lair.EmptyUntil) = (den.Id, den.Name, Player.Nobody, null));
+        Arrange(session, () =>
+        {
+            (lair.Place, lair.Name, lair.Owner, lair.EmptyUntil) = (den.Id, den.Name, Player.Nobody, null);
+
+            // Not everybody has room in a den, and whoever stands at the end of the army would have to wait.
+            Squad[] line = [.. army.Squads.OrderByDescending(squad => squad.Kit?.Craft ?? 0)];
+            army.Squads.Clear();
+            army.Squads.AddRange(line);
+        });
         await MeetTheGuards(session, lair, hasSet: false);
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;

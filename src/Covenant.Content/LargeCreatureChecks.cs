@@ -12,20 +12,22 @@ internal static class LargeCreatureChecks
 
     public static IEnumerable<string> Of(UnitDef unit) =>
     [
-        .. unit.Melee.Sweep is { } sweep ? CheckSweep(unit, sweep) : [],
+        .. unit.Melee.Sweep is { } sweep ? CheckSweep(unit.Id, "melee.sweep", sweep, unit) : [],
         .. unit.Crash is { } crash ? CheckCrash(unit, crash) : [],
     ];
 
     /// <summary>How many small bodies stand shoulder to shoulder in an arc as far away as a blow reaches, with as many again in a second row.</summary>
     private static int RoomIn(UnitDef unit, int arc) => 2 * (1 + (int)(2L * 355 * (unit.Radius + unit.Melee.Reach) * arc / (113L * 360 * 2 * SmallBody)));
 
-    private static IEnumerable<string> CheckSweep(UnitDef unit, SweepDef sweep) =>
+    /// <param name="id">What has the swing, and <paramref name="field"/> is the name that it has there.</param>
+    /// <param name="unit">Who swings.</param>
+    public static IEnumerable<string> CheckSweep(string id, string field, SweepDef sweep, UnitDef unit) =>
     [
-        .. InRange(unit.Id, "melee.sweep.arc", sweep.Arc, 30, 360),
-        .. InRange(unit.Id, "melee.sweep.targets", sweep.Targets, 2, 12),
-        .. InRange(unit.Id, "melee.sweep.share", sweep.Share, FixedMath.Whole / 10, FixedMath.Whole),
+        .. InRange(id, $"{field}.arc", sweep.Arc, 30, 360),
+        .. InRange(id, $"{field}.targets", sweep.Targets, 2, 12),
+        .. InRange(id, $"{field}.share", sweep.Share, FixedMath.Whole / 10, FixedMath.Whole),
         .. sweep.Arc is >= 30 and <= 360 && sweep.Targets > RoomIn(unit, sweep.Arc)
-            ? (string[])[$"{unit.Id}: melee.sweep.targets is {sweep.Targets}, but only {RoomIn(unit, sweep.Arc)} have room within its reach and its arc."] : [],
+            ? (string[])[$"{id}: {field}.targets is {sweep.Targets}, but only {RoomIn(unit, sweep.Arc)} have room within its reach and its arc."] : [],
     ];
 
     private static IEnumerable<string> CheckCrash(UnitDef unit, CrashDef crash) =>

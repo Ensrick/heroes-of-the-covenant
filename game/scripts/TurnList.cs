@@ -82,7 +82,7 @@ internal sealed partial class TurnList : PanelContainer
 
     public TurnList()
     {
-        AddThemeStyleboxOverride("panel", new PanelFrame());
+        this.SetBox("panel", new PanelFrame());
         _title = Widgets.Toggle(string.Empty, () =>
         {
             _isOpen = !_isOpen;
@@ -168,8 +168,9 @@ internal sealed partial class TurnList : PanelContainer
         _title.Text = $"To do: {_rows.Count}";
         _title.SetPressedNoSignal(_isOpen);
 
-        // Around the rows are the frame, and the title above them if there is one.
-        float room = _area.Size.Y - GetThemeStylebox("panel").GetMinimumSize().Y - (isFolded ? _title.GetCombinedMinimumSize().Y : 0);
+        // Around the rows are the frame, and the title above them if there is one. With large text the area ends between two points, and rows
+        // that filled it to the last bit could come out a trace too high for it.
+        float room = MathF.Floor(_area.Size.Y - GetThemeStylebox("panel").GetMinimumSize().Y - (isFolded ? _title.GetCombinedMinimumSize().Y : 0));
         bool isClosed = isFolded && !_isOpen;
 
         // An army in sight and how to win can need more room than there is. Then their second lines go first.
@@ -266,7 +267,7 @@ internal sealed partial class TurnList : PanelContainer
             {
                 StyleBoxFlat box = new() { BgColor = fill, ContentMarginLeft = RowHeight, ContentMarginRight = 4, ContentMarginBottom = HeightOf(row) - RowHeight };
                 box.SetCornerRadiusAll(3);
-                AddThemeStyleboxOverride(state, box);
+                this.SetBox(state, box);
             }
 
             AddThemeFontSizeOverride("font_size", 15);

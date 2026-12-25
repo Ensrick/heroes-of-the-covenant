@@ -42,6 +42,10 @@ public sealed record CrashBegun(int Figure) : BattleEvent;
 
 public sealed record FigureDied(int Figure, int Squad) : BattleEvent;
 
+/// <summary>The last figure of a squad has fallen.</summary>
+/// <param name="IsInjured">See <see cref="BattleSquad.IsInjured"/>.</param>
+public sealed record SquadFell(int Squad, bool IsInjured) : BattleEvent;
+
 /// <param name="Place">Where a shot comes down that bursts and misses. Null for all others.</param>
 public sealed record ShotFired(int ByFigure, int AtFigure, int FlightTicks, bool WillHit, BattlePoint? Place = null) : BattleEvent;
 
@@ -56,6 +60,16 @@ public sealed record SquadEscaped(int Squad) : BattleEvent;
 public sealed record SquadArrived(int Squad) : BattleEvent;
 
 public sealed record SpellCast(int BySquad, int AtSquad, SpellDef Spell) : BattleEvent;
+
+/// <summary>A champion has used an ability.</summary>
+/// <param name="Reached">How many squads it helps, with the champion.</param>
+public sealed record AbilityUsed(int Squad, AbilityDef Ability, int Reached) : BattleEvent;
+
+/// <summary>No enemy sees a squad any more.</summary>
+public sealed record SquadHidden(int Squad) : BattleEvent;
+
+/// <summary>Everybody sees a squad again: it has struck, somebody has hurt it, or its time was over.</summary>
+public sealed record SquadUncovered(int Squad) : BattleEvent;
 
 public sealed record BattleEnded(BattleOutcome Outcome) : BattleEvent;
 

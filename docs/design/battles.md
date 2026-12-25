@@ -21,6 +21,7 @@
 - Only those who were on the field learn from a battle, see [Who learns from a battle](#who-learns-from-a-battle).
 - The player always stands at the bottom of the field, close to the enemy, and the field is as large as the armies need,
   see [Battlefields](#battlefields).
+- The dead stay where they fell. No body disappears from a battlefield for as long as the field can be seen.
 
 **Decided, not built yet**
 
@@ -54,8 +55,9 @@
   the two far edges, where nobody stands, there are houses, tents, fences, columns or trees, whatever belongs there. Two
   places of the same kind look a little different, and each of them always the same.
 - Everybody has a ring under their feet in the colour of their side, and a second white one while they are selected. The
-  rings of creatures and bandits that belong to nobody are broken. The dead stay where they fell. Rest the mouse on
-  somebody to read who it is.
+  rings of creatures and bandits that belong to nobody are broken. Rest the mouse on somebody to read who it is.
+- The dead are a fifth darker than the living and have no ring, so one can tell them apart and still see who they were.
+  They lie flat, so whoever stands or walks there covers them for that long.
 - Every squad has a small banner above it in the colour of its side. Each culture cuts the cloth in its own way, and
   whoever belongs to nobody has a torn one. A crown stands on that of a lord, and a star on that of every other champion.
   The banner of a selected squad has a white edge, and a click on a banner means its squad. Below it is one bar if the
@@ -70,10 +72,10 @@
   large as there is room, and many squads stand in two rows. Of a side with more than 16 squads as many are in sight,
   those who can still fight first, and the wheel or a bar shows the others. With large text, when there is no room
   beside the orders, they stand above them. A card shows how many are left, their health and mana, and for squads of the
-  player a sign for what they have been told. Whoever has fallen lies under a cross, and whoever has left the field is
-  pale. A click on a card selects, with Shift in addition to the others, a right-click on the card of an enemy attacks,
-  and an aimed spell can be cast there. Two clicks move the view to the squad. The mouse on a card lights up the squad
-  on the field, and the other way round.
+  player a sign for what they have been told. Whoever is dead lies under a cross, whoever is only [injured](#the-fallen)
+  has the word for it across the card, and whoever has left the field is pale. A click on a card selects, with Shift in
+  addition to the others, a right-click on the card of an enemy attacks, and an aimed spell can be cast there. Two
+  clicks move the view to the squad. The mouse on a card lights up the squad on the field, and the other way round.
 - A right-click on the ground towards an enemy tells the selected squads to advance: they go there, fight whoever is
   closest on the way, and choose again all the time. Away from the enemy it tells them to walk, and then they fight
   nobody until they are there. It is towards an enemy if that point is closer to the enemy beside it than the squads are
@@ -148,7 +150,10 @@
   of the field is shut off.
 - At a place, the field is as large as one in the open for as many squads as the place has slots, whoever comes.
 - Both sides have the same number of slots, also those who defend a place. Where an army stands in a place, its squads
-  come before the guards.
+  come first, then the guards, and last the people who [defend their homes](settlements.md#home-defence). Whoever does
+  not fit in comes in as a reinforcement like everybody else, over the edge on the side of the defenders. A capital with
+  its people, some guards and an army inside can have more defenders than slots, and whoever attacks it has to beat all
+  of them.
 - Whoever has left the field alive frees their slot, too, but does not come back in the same battle.
 - The next squad comes in 1.5 seconds after a slot is free. It comes over the own edge, as close to its fighting friends
   as possible, but at least 8 tiles away from every enemy and 3 from other friends. If enemies are everywhere, it comes
@@ -162,8 +167,8 @@
 - Captains count those who wait when they judge whether a battle is lost. A wounded champion does not leave the field as
   the last one while others wait.
 - When a battle is lost, those who never came in go with those who got away: attackers are still with their army, and an
-  army that defended a place leaves with it if it has a way out, and is lost otherwise. Guards of the place are lost
-  with it.
+  army that defended a place leaves with it if it has a way out, and is lost otherwise. Guards of the place and the
+  people who defend their homes there are lost with it.
 - What champions do for their whole army counts from the beginning, even while they wait.
 - In the armies of computer players the strongest squads stand first. Creatures and guards keep the order in which they
   came. How strong an army is at a place, for whoever decides whether to go there, counts those who wait
@@ -200,8 +205,8 @@
 
 - All get the same share, except that a lord, factions of several races, and [races](factions.md#race) of a pack that
   learn more slowly do so at their own pace. What somebody misses because of that goes to nobody.
-- Whoever has fallen for good learns nothing, and their share is lost. A champion who is
-  [carried off the field](world.md#lords) is alive and learns like the others.
+- Whoever is dead learns nothing, and their share is lost. Whoever was only [injured](#the-fallen) lives and learns like
+  the others.
 - Whoever has left the field alive was there, and learns too. They still count, so nobody learns faster by sending others
   away before the end.
 - What the enemy has lost is counted in gold, with levels and wounds. Everybody gets a share as if two more squads had
@@ -218,6 +223,56 @@
   lost. It names everybody who has learned another amount than most: a lord, champions, and the troops of a race that
   learns more slowly. The mouse on a card says how much this squad still needs for its next level.
 - [How fast armies learn](balance.md#how-fast-armies-learn) is measured.
+
+## The fallen
+
+**Decided**
+
+- Heroes who go down are dead, also when their side wins. A [temple](settlements.md#temples-bring-back-the-dead) can bring
+  them back.
+- After a victory there is a chance that whoever went down was only injured and survives. It is there for any unit. The
+  designer:
+
+  > I think it's an interesting idea that maybe there's a chance any unit that dies if you win only gets injured and can
+  > survive. If this happens, there should be an indicator during battle. What stats play into their chance to survive?
+  > I'm thinking mainly level.
+- For heroes the chance begins at 25%, grows by 1% with every level and never gets above 75%.
+- For other units it is a bit higher, because they gain levels more slowly.
+
+**Provisional**
+
+- On level 1 a champion has a chance of 25%, on level 5 of 29% and on level 10 of 34%. It is 75% from level 51 on.
+- An ordinary squad begins at 30% and gains 2% with every level, up to 75% as well. It counts for a whole squad, when the
+  last of its figures falls. Single soldiers of a squad that still stands come back with rest, as always.
+- Nothing but the level counts. The numbers are `injuries` in `content/base/rules.json`. With 0 everywhere, whoever goes
+  down is dead.
+- It is decided in the moment when somebody goes down: they are dead, or they are injured. **Injured** means that they
+  live if their side wins, and die if it does not. When nobody wins, they die too.
+- The dice for it are their own. They come from the battle and the squad, so the same battle always has the same end, and
+  loading a game changes nothing.
+- An injured squad is out of the fight. Nobody attacks it, it is in nobody's way, and no spell brings it up again.
+- Whoever survives has one figure left with one point of health. They stay with the army and heal like everybody else.
+- The rule is the same for everybody: players, computers, guards, those who defend their homes, and the creatures of the
+  wild. A lair that has beaten its attackers gets some of its creatures back like a village does its people. One rule for
+  all is easier to understand than two, and what one sees on the field is always true.
+- Whoever leaves the field alive lives.
+
+**How the player sees it**
+
+- When a squad goes down, a word over it says what has become of it: "Dead", or "Injured: lives if you win". Of an enemy
+  it is "Injured: lives if they win". Over champions and whoever is injured the word stays until the end. Over a dead
+  squad it goes away again, so that the field stays easy to read.
+- The card of the squad says the same with its cross, or with the word "Injured" across it.
+- When a champion goes down, the line at the top of the field says so for five seconds: "Your lord is dead." or "Your
+  Captain is injured, and lives if you win."
+- The explanation of every card says the chance and where it comes from, in battle and outside: "Survives a fall in a
+  victory: 29% at level 5", or for a squad "Lives if all fall in a victory: 32% at level 2".
+- The window after the battle begins with the heroes who are dead, also after a victory. Its title says it as well:
+  "Victory, but your lord is dead". Below stands [what brings them back](settlements.md#temples-bring-back-the-dead), and
+  then who went down and was only injured.
+- Forecasts play whole battles with the same rule. "Your lord could die" means that they would be dead after at least one
+  of them.
+- [How often that happens](balance.md#the-fallen) is measured.
 
 ## Blows and shots
 
@@ -566,15 +621,18 @@ automatic battles, and the prices that they measure, stay as they were.
 
 **Provisional**. The numbers are in `content/base/spells.json`, and [Factions](factions.md#spells) says who knows what.
 
-- Champions cast. They need mana, and their realm has to know the spell.
+- [Mages cast](#abilities). They need mana, and their realm has to know the spell.
 - The player casts with a selected champion. Its spells are square buttons in the row of actions above the orders, and
   the keys 1 to 9 choose them in the same order.
 - Champions also cast alone, and choose [as the captains do](#how-the-computer-leads-squads). What the player tells them
   comes first: while they walk, retreat or cast a spell of the player, they choose none. Without an order, and on an
   advance, they go up to 3 tiles closer for a spell. Whoever holds a place or attacks somebody only casts on those in
   reach. Afterwards they go on with what they were told.
-- The switch Cast Alone beside the spells, and the key C, turn that off and on for the selected champions. It is on at the
-  start, shines while it is on, and says On or Off. Captains respect it too when they take over.
+- The switch Act Alone beside the spells, and the key C, turn that off and on for the selected champions, for their
+  spells and for their [abilities](#abilities). It shines while it is on, and says On or Off. Captains respect it too
+  when they take over, if the player chose it in this battle. The next battle begins with what the player chose last,
+  and the first one with On. Captains who take over then use everything all the same, because that is what they [counted
+  on](#what-captains-expect) before the battle.
 - While a spell is aimed, a ring shows how far it reaches from where the caster stands, and the rings of exactly those
   squads light up that it would reach. If the target is too far away, a line shows the way that the caster has to go
   first.
@@ -598,12 +656,13 @@ automatic battles, and the prices that they measure, stay as they were.
 - Healing helps the living, the worst wounds first. Nobody comes back to life.
 - The same spell again only makes a change last longer. Different ones add up, but a fifth of the speed and the damage is
   always left, and armour stays between -50 and 100.
-- [Artifacts](world.md#artifacts), the [skills](world.md#heroes) of champions, [cultures](factions.md#culture) and
-  [races](factions.md#race) can change the same numbers for a whole battle, and also the time between two attacks and how
-  far a shot goes. All of it adds up with spells.
+- [Artifacts](world.md#artifacts), the [skills](world.md#heroes) of champions, [cultures](factions.md#culture),
+  [races](factions.md#race) and [better weapons and armour](equipment.md#workshops) can change the same numbers for a
+  whole battle, and also the time between two attacks, how far a shot goes, how often it hits and how many somebody
+  brings. All of it adds up with spells and [abilities](#abilities), each of them once: whoever has a weapon that does 45%
+  more damage does 245% of the usual damage with Heavy Blows.
 - Damage, healing and mana grow with the level of the caster like health does. The mages' tower and the two larger
-  libraries each give all casters of the realm 60 mana on top of the 120 that a champion has, about enough for one more
-  spell.
+  libraries each give all casters of the realm 60 mana on top of the 180 that a mage has, about enough for one more spell.
 - Mana returns at the start of every turn. Whoever fights twice before that has to make do with the rest.
 - A spell costs as much mana as one cast of it is worth in gold, see [Balance](balance.md#spells). So none of them is
   better than the others, and the situation decides.
@@ -658,6 +717,76 @@ nobody is immune.
 - Which spells people with two different elements in their faith know. For now three of each element, see
   [Factions](factions.md#spells).
 
+## Abilities
+
+**Decided**
+
+- Warriors and rogues cast no spells. They have abilities instead. Those of a warrior are about their own strength, and
+  about leadership and tactics that help the army. A rogue can offer some of that too, but is above all good at hiding,
+  stealing and sabotage. Mages have magical abilities that can help troops, but help mainly with spells.
+
+**Provisional**: which abilities there are, what they are called, and all numbers. They are in
+`content/base/abilities.json`. This page tells about those for battle. On the map, rogues lead an army
+[quietly](world.md#what-you-know) and [steal and damage](world.md#deeds-of-rogues) at places of others, and mages
+[tend the wounded](world.md) with the mana that they have left.
+
+- A captain and a warlord are warriors.
+- What a champion does when told to is there once in every battle. It has a button in the row of actions above the
+  orders, and the keys 1 to 9 count through the abilities and then through the spells. It costs nothing, works at once,
+  and changes no order. Other abilities work by themselves.
+
+  | Ability | Whose | When | What it does |
+  |---|---|---|---|
+  | Heavy Blows | warriors | once, for 12 s | Every blow does twice the damage, hits up to 3 enemies in front, all but the first for 60% of it, and has twice the force |
+  | Stand Together | warriors | once, for 15 s | The champion and all own squads within 8 tiles have 40 more armour and are half as fast, and nothing throws them back or knocks them down |
+  | Leads From the Front | warriors | by itself | While they fight hand to hand, and 3 s longer, all other own squads within 4 tiles do 40% more damage, with blows and with shots |
+  | Hide | rogues | once, for up to 12 s | No enemy sees them, and the blows out of hiding are critical |
+  | Ward | mages | by itself | They and all own squads within 5 tiles take 30% less damage from shots and spells |
+
+- Two champions with the same ability do not add up. The second one only makes it last longer.
+- Stand Together belongs to those who are there when it is called, wherever they go afterwards. It ends for whoever
+  retreats, because they would be too slow to get away.
+- What the first blow of Heavy Blows does beyond a kill goes on to the next enemy as always. What it does to the others
+  beyond a kill is lost.
+- Whoever has fallen or left the field helps nobody any more. Whoever only retreats still does.
+  [An injured](#the-fallen) champion counts like a dead one. Only what they have called for goes on until its time is up.
+- Nobody uses an ability while they lie on the ground, fly or reel.
+
+Hiding:
+
+- A rogue can hide while no enemy whom they see is within 3 tiles, and once nobody has hurt them for 2 s.
+- Nobody can attack, shoot at or cast on somebody who hides. Whoever was after them does something else. The captains
+  know no more than a player does.
+- On the field, an enemy who hides is gone, with their banner. A line above the field says that somebody has hidden, and
+  their card says so as long as it lasts. The player still sees who of their own side hides, and reads above them for how
+  long.
+- They do not shoot or cast then, and strike only at the squad that they were told to attack. With any other order they
+  walk past everybody without a blow.
+- Their body is still there. Whatever hits them all the same, like a spell on somebody beside them, a shot that bursts
+  there or an arrow that is already on its way, ends it.
+- So does their own first blow. This one and all others in the next 5 s are [critical](#blows-and-shots), and until then
+  they do not shoot.
+- All of these blows together never fell a champion of the same level who was in full health. A test sees to that.
+- Whoever goes down while they hide is seen again, and with them what has become of them.
+- When the last one of a side hides, the battle goes on.
+
+What the screen shows:
+
+- While the mouse rests on the button of an ability that helps others, a ring shows how far it reaches, and those whom it
+  would help now light up. The explanation counts them.
+- Above a champion a line says for two seconds what they have done, and above everybody whom it helps stands its name as
+  long as it lasts.
+- The card of a squad says what helps it now because somebody is near.
+- All of that, and the name on the button, only stands in for pictures and signs that the designer makes.
+
+**Open**
+
+- What an ability looks like, for whoever uses it and for those around.
+- Everybody in a battle is seen by both sides, but for a rogue who hides. If others should be able to hide, or if a side
+  should see only what is close to its own people.
+- If a rogue who hides could do more than walk and strike.
+- Schools of the guilds that teach better abilities.
+
 ## What captains expect
 
 **Provisional**. The swords on the world map, the plates there and the window before a battle say how it should end.
@@ -674,8 +803,8 @@ nobody is immune.
   same goes for defeats. Everything between that can go either way.
 - Behind it stands what the end that came most often costs. No battle costs the same as the last one, so of a victory
   they say what can go wrong too: "some losses, with bad luck a whole squad", or "1 to 3 of 5 squads lost". That is the
-  worst of the nine. Of a defeat they say how many get away. If the lord of the player fell in any of the nine, they say
-  that they could fall, and in most of them, that they would.
+  worst of the nine. Of a defeat they say how many get away. If the lord of the player [died](#the-fallen) in any of the
+  nine, they say that they could die, and in most of them, that they would.
 - One sword is a victory that leaves at least 70% of the strength of the army, even in the worst of the nine. Two swords
   are one that can cost more, or nothing certain, three a defeat. Swords and words come from the same nine battles, so
   they always agree.
@@ -754,11 +883,23 @@ one of the player. Captains give this order too, in automatic battles and agains
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
   a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
   it. It keeps its mana when nothing is worth it.
+- Champions use an [ability](#abilities) once it is worth half as much as it is on average, also counted in gold, and
+  never before anybody fights. For that the captain looks at whom it would help, how hard they fight and are hit at that
+  moment, and how many enemies a heavy blow would reach. That nobody is thrown down any more is not counted. A rogue hides
+  once the lines have met, for the enemy whom the blows out of hiding hurt most among those whom they can reach in time,
+  mostly somebody dear and soft like a champion or an archer. In a battle that a player leads, a rogue only hides without
+  being told to on the way to somebody whom the player has chosen.
 - A change of speed only counts for squads on their way: what they gain or lose in time, as a part of what they are
   worth. So the computer hurries its own before they meet the enemy, slows those who come, and leaves those who stand or
   fight.
 - Mounted archers ride away from slower enemies who come for them and are within 4 tiles, turn once nobody follows them
   and nobody is within 6 tiles, and shoot again. They stop doing that when there is no room, or when riders as fast as
   they are come after them, and they do not ride away from enemies who fight somebody else or leave the field.
+- A champion with less than a third of their health goes back 6 tiles behind the others, because everybody goes for
+  champions, and whoever falls [is dead](#the-fallen). There they still cast, shoot, and strike at whoever comes. They
+  only do it while the others are worth at least a tenth more than the enemy: whoever is needed to win stays in front.
+  On the way back and there they still use every ability that helps others, but none that is only for their own blows, and
+  a rogue does not hide any more. For the squads of a player all of this only counts under "Automatic". Whoever leads
+  their champion by hand decides alone.
 - It [gives up](#when-captains-give-up) a battle that is as good as lost.
 - It does not tell shooters to [fight hand to hand](#shooting-or-hand-to-hand) yet.

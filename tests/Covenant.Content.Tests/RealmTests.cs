@@ -41,6 +41,21 @@ public class RealmTests
         }
     }
 
+    /// <summary>Whoever has never chosen gets rivals who have less than they do. After that comes a level on which everybody has the same.</summary>
+    [Fact]
+    public void Levels_get_harder_one_after_the_other_and_the_usual_one_helps_the_human()
+    {
+        IReadOnlyList<DifficultyDef> levels = Content.Rules.Difficulties;
+        Assert.All(levels.Zip(levels.Skip(1)), pair =>
+        {
+            Assert.True(pair.First.Income < pair.Second.Income);
+            Assert.True((pair.First.Home ?? FixedMath.Whole) <= (pair.Second.Home ?? FixedMath.Whole));
+        });
+        DifficultyDef usual = levels.Single(level => level.Usual);
+        DifficultyDef fair = levels.Single(level => level.IsFair);
+        Assert.Equal(levels.Index().Single(level => level.Item == usual).Index + 1, levels.Index().Single(level => level.Item == fair).Index);
+    }
+
     /// <summary>Whoever moves second has a first turn that begins, the first player does not.</summary>
     [Fact]
     public void Nobody_pays_in_the_first_turn()
@@ -230,14 +245,17 @@ public class RealmTests
         Assert.Equal(outcome == BattleOutcome.DefenderWins, campaign.State.Armies.Contains(lord) && temple.Guards.Count > 0);
     }
 
-    /// <summary>Whoever does not lose the battle has the time for it.</summary>
+    /// <summary>Nobody is carried off any more: whoever goes down is dead, unless they were only injured and their side wins.</summary>
     [Theory]
-    [InlineData(BattleOutcome.AttackerWins)]
-    [InlineData(BattleOutcome.Stalemate)]
-    public void A_champion_who_falls_is_carried_off_the_field_unless_their_side_loses(BattleOutcome outcome)
+    [InlineData(BattleOutcome.AttackerWins, 10_000, true)]
+    [InlineData(BattleOutcome.AttackerWins, 0, false)]
+    [InlineData(BattleOutcome.Stalemate, 10_000, false)]
+    public void A_champion_who_falls_only_lives_if_they_are_injured_and_their_side_wins(BattleOutcome outcome, int chance, bool lives)
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Duel(
-            [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 4)], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 2)], distance: 6));
+        GameContent content = Content with { Rules = Content.Rules with { Injuries = new InjuryRules { Champions = new(chance, 0, chance) } } };
+        Campaign campaign = CampaignTests.Duel(
+            [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 4)], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 2)], distance: 6)
+            .StartCampaign(content, seed: 1, humanStart: 0);
         Army army = campaign.State.Armies[0];
         Squad lord = army.Squads[0];
         lord.FigureHealth[0] = 1;
@@ -274,9 +292,47 @@ public class RealmTests
         Assert.Equal(outcome, battle.Outcome);
         Assert.DoesNotContain(leading.Figures, figure => figure.IsAlive);
         CommandResult result = campaign.FinishPendingBattle(battle);
-        Assert.Same(lord, army.Squads[0]);
-        Assert.Single(lord.FigureHealth);
-        Assert.DoesNotContain(new LordFell(0), result.Events);
+        Assert.Equal(lives, army.Squads.Contains(lord));
+        Assert.Equal(lives ? [1] : [], lord.FigureHealth);
+        Assert.Equal(lives ? [] : [lord.Id], campaign.State.Players[0].Fallen.Select(fallen => fallen.Hero.Id));
+        Assert.Equal(!lives, result.Events.Contains(new LordFell(0)));
+        Assert.Equal(lives, result.Events.OfType<BattleResolved>().Single().Left.Single(left => left.Squad == lord.Id).IsInjured);
+    }
+
+    /// <summary>The same rule holds for whoever holds a place: guards, the people who live there, and the creatures of the wild.</summary>
+    [Theory]
+    [InlineData(10_000)]
+    [InlineData(0)]
+    public void Whoever_holds_a_place_gets_the_injured_back(int chance)
+    {
+        GameContent content = Content with { Rules = Content.Rules with { Injuries = new InjuryRules { Squads = new(chance, 0, chance) } } };
+        Campaign campaign = CampaignTests.Map(new MapSite("camp", "base:bandit-camp", "Camp", 6, 4, 0, [new SquadSpec("base:goblin"), .. Enumerable.Repeat(new SquadSpec("base:ogre", 5), 3)]))
+            .StartCampaign(content, seed: 1, humanStart: 0);
+        (Army army, Site camp) = (campaign.State.Armies[0], campaign.State.Sites[0]);
+        Squad weak = camp.Guards[0];
+        weak.FigureHealth.RemoveRange(1, weak.FigureHealth.Count - 1);
+        weak.FigureHealth[0] = 1;
+        army.Squads.Clear();
+        army.Squads.AddRange(Enumerable.Range(0, 2).Select(_ => Squad.Fresh(content, campaign.State.TakeId(), "base:light-infantry", level: 1)));
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, camp.Position)).IsDone);
+        Battle battle = campaign.CreatePendingBattle();
+        BattleSquad goblin = battle.Squads.Single(squad => squad.SquadId == weak.Id);
+        while (goblin.IsActive && !battle.IsOver)
+        {
+            foreach (BattleSquad squad in battle.Squads)
+            {
+                battle.Give(new BattleCommand(squad.Side, squad.Index, squad == goblin ? SquadOrder.AttackSquad(0) : squad.Side == Battle.Attacker ? SquadOrder.AttackSquad(goblin.Index) : SquadOrder.Hold));
+            }
+
+            battle.Step();
+        }
+
+        BattleAi.PlayOut(battle);
+        Assert.Equal((BattleOutcome.DefenderWins, chance > 0), (battle.Outcome, goblin.IsInjured));
+        CommandResult result = campaign.FinishPendingBattle(battle);
+        Assert.Equal(chance > 0, camp.Guards.Contains(weak));
+        Assert.Equal(chance > 0 ? [1] : [], weak.FigureHealth);
+        Assert.Equal(chance > 0, result.Events.OfType<BattleResolved>().Single().Left.Single(left => left.Squad == weak.Id).IsInjured);
     }
 
     [Fact]
@@ -379,7 +435,7 @@ public class RealmTests
                 new MapSite("village", "base:village", "Village", 28, 16, 0, []),
             ],
         };
-        Campaign campaign = CampaignTests.Start(map);
+        Campaign campaign = map.StartCampaign(TestContent.WithoutHomes, seed: 1, humanStart: 0);
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 11).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 5)));
         campaign.State.Players[0].Gold = 100_000;
         for (int turn = 0; turn < 20; turn++)

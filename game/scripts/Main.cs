@@ -385,7 +385,7 @@ public partial class Main : Node
             }
             else if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: >= Key.Key1 and <= Key.Key9 } digit)
             {
-                AimSpell((int)(digit.PhysicalKeycode - Key.Key1));
+                ChooseSkill((int)(digit.PhysicalKeycode - Key.Key1));
             }
         }
         else if (_townScreen.Town is not null)
@@ -597,7 +597,7 @@ public partial class Main : Node
         }
 
         RefreshWorld();
-        TellNews(LeadOn);
+        TellWhoStoppedCasting(() => TellNews(LeadOn));
     }
 
     private void ShowPicture()
@@ -1062,7 +1062,7 @@ public partial class Main : Node
         }
 
         return new RecruitChoices(
-            left > 0 ? $"Left to recruit this turn: {left}." : "More recruits come next turn.",
+            left > 0 ? $"Left to recruit this turn: {left}." : DeedText.WhyNoRecruits(place),
             "How many squads you can still recruit here this turn.\nEach takes one follower. Magical creatures take none.\n"
                 + "They join the army here if it has room, or form a new one.",
             [.. offered.Where(unit => unit.Role != UnitRole.Champion).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
@@ -1684,7 +1684,7 @@ public partial class Main : Node
         : $"If you retreat, your army moves one tile away.{(HasGuards(side) ? $" {GuardsAreLost}" : string.Empty)}";
 
     /// <summary>Whether somebody fights for the player there who never leaves the place.</summary>
-    private bool HasGuards(int side) => side == Battle.Defender && _session.View.SiteAt(_session.View.State.Pending!.Target) is { Guards.Count: > 0 };
+    private bool HasGuards(int side) => side == Battle.Defender && _session.View.SiteAt(_session.View.State.Pending!.Target) is { } place && place.Defenders().Count > 0;
 
     /// <summary>First the side of the player.</summary>
     private Fighters[] SidesOf(PendingBattle battle)
@@ -1751,7 +1751,7 @@ public partial class Main : Node
             IsEnemyAtTheRight = FieldTurn.IsAtTheRight(WayToEnemy()),
             LandAround = LandAround,
             Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
-            Houses = view.SiteAt(place)?.Houses ?? default,
+            Houses = view.SiteAt(place) is { } attacked ? _session.Content.StyleOf(attacked).Building : default,
             Known = SquadsAt(view.State.Pending!),
         };
         _battleView.Begin(_session.CreatePendingBattle(), side);
@@ -1799,6 +1799,7 @@ public partial class Main : Node
         _ourReserve.Refresh(view);
         _theirReserve.Refresh(view);
         view.OnCard = _ourCards.Hovered ?? _theirCards.Hovered;
+        view.OnAbility = _actions.HoveredAbility;
         Vector2 screen = GetViewport().GetVisibleRect().Size;
         float beside = (screen.X - _orders.GetCombinedMinimumSize().X) / 2 - 24;
         bool isBeside = CardLayout.FitsBeside(beside);
@@ -1882,19 +1883,23 @@ public partial class Main : Node
         BattleResolved battle = result.Events.OfType<BattleResolved>().Single();
         bool wasOurAttack = battle.Attacker == _session.HumanPlayer;
         int side = wasOurAttack ? Battle.Attacker : Battle.Defender;
-        string title = BattleView.ResultOf(battle.Outcome, side);
+        SoundCue? ending = BattleView.CueOf(battle.Outcome, side);
+        string title = FallenText.Title(_session, result.Events, BattleView.ResultOf(battle.Outcome, side), isWon: ending == SoundCue.Victory);
         Dictionary<int, SquadLeft> left = battle.Left.ToDictionary(squad => squad.Squad);
 
-        PlayResult(SetsIn(result).Any() ? SoundCue.Triumph : BattleView.CueOf(battle.Outcome, side));
+        PlayResult(SetsIn(result).Any() ? SoundCue.Triumph : ending);
 
         int risen = _fighters[0].RisenWith(left);
+
+        // The title names a champion who is dead. Only the loss of a place comes before what helps them.
+        IEnumerable<string> fallen = FallenText.AfterBattle(_session, result.Events, _fighters[0]);
+        IEnumerable<string> ended = BattleNews.Describe(_session, result.Events, _fighters[0], _fighters[1], _paid);
         string[] news =
         [
-            .. BattleNews.Describe(_session, result.Events, _fighters[0], _fighters[1], _paid),
+            .. BattleNews.LostIn(_session, result.Events) is null ? fallen.Concat(ended) : ended.Concat(fallen),
             .. DescribeCaptives(result),
             .. DescribeSets(result),
             .. result.Events.Select(Rumour).OfType<string>(),
-            AfterDeath(),
             BattleNews.WhatNow(_session, result.Events, _fighters[0]),
         ];
 
@@ -1932,8 +1937,7 @@ public partial class Main : Node
     /// <summary>What everybody hears of, wherever it happens. Null for all the rest.</summary>
     private string? Rumour(CampaignEvent happened) => happened switch
     {
-        LordFell fell when fell.Player == _session.HumanPlayer => "Your lord has fallen.",
-        LordFell fell => $"The lord of {_session.NameOf(fell.Player)} has fallen.",
+        LordFell fell when fell.Player != _session.HumanPlayer => $"The lord of {_session.NameOf(fell.Player)} has fallen.",
         PlayerDefeated beaten => $"{_session.NameOf(beaten.Player)} is out of the game.",
         _ => null,
     };
@@ -2272,6 +2276,9 @@ public partial class Main : Node
             case LairFilled filled when filled.From == _session.HumanPlayer:
                 _news.Add(new News($"New creatures: {SiteNamed(filled.Site).Name}.", SiteNamed(filled.Site).Position));
                 break;
+            case DeedDone done when done.Victim == _session.HumanPlayer:
+                _news.Add(NewsOf(done, SiteNamed(done.Site)));
+                break;
             case TravellerArrived arrived when arrived.Player == _session.HumanPlayer:
                 // Only the owner of the place hears of them. It is theirs, unless they have lost it since.
                 Site? visited = _session.View.State.Sites.Find(site => site.Id == arrived.Site);
@@ -2548,9 +2555,10 @@ public partial class Main : Node
         RefreshBattleBar();
     }
 
-    private void AimSpell(int number)
+    /// <summary>Uses an ability of the selected champion, or asks for the target of a spell.</summary>
+    private void ChooseSkill(int number)
     {
-        if (_battleView?.Aim(number) is { } spell)
+        if (_battleView?.Choose(number) is { } spell)
         {
             Say($"{spell.Name}: click on {(spell.Target == SpellTarget.Friend ? "one of your squads" : "an enemy squad")}, or right-click to put it away.");
         }
@@ -2653,12 +2661,15 @@ public partial class Main : Node
             int tiles = movement / Torus.StraightStep;
             string noticed = EffectText.Away(_session.View.VisibilityOf(marching));
             _strength.Text = $"{_session.View.StrengthOf(marching)}";
-            _strength.TooltipText = $"Strength: what this army is worth with its wounds and better weapons, with the mana it has left and with what its champions carry and know. {ForecastText.Swords}";
+            string mana = marching.Exists(squad => _session.Content.Units[squad.Unit].Mana > 0) ? ", with the mana it has left" : string.Empty;
+            _strength.TooltipText = $"Strength: what this army is worth with its wounds and better weapons{mana} and with what its champions carry, know and can do. {ForecastText.Swords}";
             _march.Text = $"{tiles} of {fullMovement / Torus.StraightStep}";
             _march.TooltipText = $"Movement: this army can still cross {tiles} tiles of open ground in this turn. Woods, hills and marshes cost more.";
             _movement.TooltipText = _march.TooltipText;
             _noticed.Text = $"seen from {noticed.Split(' ')[0]}";
-            _noticed.TooltipText = $"Others see this army from {noticed}. The more squads it has, the farther. Nobody sees it from beyond their own sight.";
+            string quieter = marching.Exists(squad => !_session.Content.Units[squad.Unit].Stealthy) && _session.View.QuietestOf(marching) is { } quiet
+                ? $" {AbilityText.Quieter(_session.Content.Units[quiet.Squad.Unit], quiet.Quiet)}" : string.Empty;
+            _noticed.TooltipText = $"Others see this army from {noticed}. The more squads it has, the farther.{quieter} Nobody sees it from beyond their own sight.";
         }
 
         IReadOnlyList<ArtifactDef> artifacts = _session.View.ArtifactsOf(squads);
@@ -2681,7 +2692,9 @@ public partial class Main : Node
         unit.Figures > 1 ? now.Figures : 0,
         now.Health / (float)FullHealth(unit, now.Level),
         fullMana > 0 ? Math.Min(1, now.Mana / (float)fullMana) : null,
-        isLord);
+        isLord,
+        IsInjured: now.IsInjured,
+        IsDead: now is { Figures: 0, IsInjured: false } && BattleNews.IsChampion(unit));
 
     private int FullHealth(UnitDef unit, int level) => Combat.AtLevel(_session.Content.Rules, unit, unit.Health, level) * unit.Figures;
 
@@ -2742,9 +2755,11 @@ public partial class Main : Node
     /// <summary>What there is of a squad, to go on after its name and level.</summary>
     private string Describe(UnitDef unit, SquadLeft now, int owner, bool isLord) =>
         (!isLord ? string.Empty : owner == _session.HumanPlayer ? ", your lord" : ", their lord")
-            + (now.Figures == 0 ? ": lost" : ": "
+            + (now.IsInjured && now.Figures == 0 ? $": injured, lives if {(owner == _session.HumanPlayer ? "you" : "they")} win"
+                : now.Figures == 0 ? BattleNews.IsChampion(unit) ? ": dead" : ": lost"
+                : (now.IsInjured ? ": went down and was only injured, " : ": ")
                 + (unit.Figures > 1 ? $"{now.Figures} of {unit.Figures}, " : string.Empty)
-                + $"{now.Health * 100L / FullHealth(unit, now.Level)}% health"
+                + $"{EffectText.PercentOf(now.Health, FullHealth(unit, now.Level))}% health"
                 + (unit.Mana > 0 ? $", {now.Mana} mana" : string.Empty));
 
     private void RefreshPlace()
@@ -2760,18 +2775,29 @@ public partial class Main : Node
         bool isOurs = site.Owner == _session.HumanPlayer && !_session.IsOver;
         _recruit.Visible = isOurs && campaign.RecruitsAt(site).Count > 0 && place.Recruits > 0;
         _recruit.Disabled = campaign.RecruitsLeftAt(site) == 0;
-        _recruit.TooltipText = _recruit.Disabled ? "More recruits come next turn." : string.Empty;
+        _recruit.TooltipText = _recruit.Disabled ? DeedText.WhyNoRecruits(site) : string.Empty;
         _followers.Visible = isOurs && place.IsSettled;
         _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
         SmithText.Dress(_equip, campaign, site, isOurs);
         HealerText.Dress(_healers, campaign, site, isOurs);
+        FallenText.Dress(_returns, campaign, site, isOurs);
 
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
         _ways.Visible = _followers.Visible;
         _build.Visible = _build.GetParent<Control>().Visible = isOurs && campaign.BuildingsFor(site).Count > 0;
         _build.Text = place.Kind == PlaceKind.Village ? "Enter village" : "Enter town";
-        _build.TooltipText = site.UnderWay.Count > 0 ? $"Being built: {ConstructionText.Listed(campaign, site)}." : string.Empty;
+        _build.TooltipText = string.Join('\n', ((string[])
+        [
+            site.IsResting ? DeedText.Damaged : string.Empty,
+            site.UnderWay.Count > 0 ? $"Being built: {ConstructionText.Listed(campaign, site)}." : string.Empty,
+        ]).Where(part => part.Length > 0));
         RefreshPeople(site);
+        RefreshDeeds(site);
+
+        // What a rogue can do or has done there needs a button or a line more, and the list above the panel has news of it. In a window
+        // lower than this there would be no room for both.
+        const int HighEnoughForDeeds = 600;
+        bool hasDeeds = _deeds.Visible || campaign.IsOnWatch(site) || DeedText.AboutPlace(campaign, site, isOld: false).Any();
         _placePanel.Show(
             campaign,
             site,
@@ -2780,7 +2806,8 @@ public partial class Main : Node
             ForecastText.Describe(_world.ForecastAt(site.Position)),
             guard => StateOf(guard, site.Owner),
             recruits: _recruit.Visible && campaign.RecruitsAt(site).Any(unit => unit.TakesFollower),
-            _dialog.IsCrowded);
+            hasDeeds,
+            isCrowded: _dialog.IsCrowded || (hasDeeds && GetViewport().GetVisibleRect().Size.Y < HighEnoughForDeeds));
     }
 
     /// <summary>In few words, to go on after the name of a place.</summary>
@@ -2845,11 +2872,14 @@ public partial class Main : Node
         "refusal.nobody-wounded" => "Nobody here is wounded.",
         "refusal.healed-today" => "Healers can only help the same squad once in a turn.",
         "refusal.nobody-fallen" => "None of your champions has fallen.",
+        "refusal.nobody-returns" => "Nobody comes back here. That takes a temple.",
+        "refusal.other-faith" => "They only come back in a temple of their own faith.",
         "refusal.no-temple" => "No temple here consecrates anything.",
         "refusal.takes-no-gear" => "They keep the weapons and armour that they have.",
         "refusal.has-new-set" => "They put on something as good when the turn ends.",
         "refusal.nothing-better" => "Nobody here can make anything better for them.",
         "refusal.too-tired" => "They have marched too far today.",
+        "refusal.damaged" => DeedText.Damaged,
         "refusal.game-over" => "This game is over.",
         _ => key,
     };
@@ -2895,8 +2925,8 @@ public partial class Main : Node
             CustomMinimumSize = new Vector2(16, 0),
             SizeFlagsVertical = Control.SizeFlags.Fill,
         };
-        _movement.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Colors.Black });
-        _movement.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Sign.OfMarches });
+        _movement.SetBox("background", new StyleBoxFlat { BgColor = Colors.Black });
+        _movement.SetBox("fill", new StyleBoxFlat { BgColor = Sign.OfMarches });
         _details = Widgets.Heading(18);
         _details.CustomMinimumSize = new Vector2(330, 0);
         _details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -2951,6 +2981,8 @@ public partial class Main : Node
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
         _equip = Widgets.Button("Equip", AskWhomToEquip);
         _healers = Widgets.Button("Healers", AskHealers);
+        _returns = Widgets.Button("Bring back", AskTemple);
+        _deeds = Widgets.Button(string.Empty, AskAboutDeeds);
 
         // Next to the followers. The top line and the bar of the armies have no room left with large text.
         _ways = Widgets.Toggle("On the way (W)", Nothing);
@@ -2970,7 +3002,7 @@ public partial class Main : Node
 
         placeColumn.AddChild(inTown);
         placeColumn.AddChild(_theirPeople);
-        foreach (Button button in (Button[])[_recruit, _followers, _travellers, _ways])
+        foreach (Button button in (Button[])[_recruit, _returns, _followers, _travellers, _ways, _deeds])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             placeButtons.AddChild(button);
@@ -3010,7 +3042,7 @@ public partial class Main : Node
         _battleBar.AddChild(orders);
 
         // Above the orders, which stay where they are whoever is selected.
-        _actions = new ActionBar(SwapWeapons, SwitchCasting, AimSpell);
+        _actions = new ActionBar(SwapWeapons, SwitchCasting, ChooseSkill);
         _interface.AddChild(_actions);
         _actions.Hide();
         _interface.AddChild(_ourCards = new BattleCards(isOurs: true) { Describe = left => FighterOf(left).Show(left) });
@@ -3035,6 +3067,7 @@ public partial class Main : Node
             Travellers = AskAboutTravellers,
             Equip = AskWhomToEquip,
             Healers = AskHealers,
+            BringBack = AskTemple,
             NextTown = ShowNextTown,
             Leave = LeaveTown,
         };

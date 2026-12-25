@@ -26,6 +26,7 @@ public static class ContentNames
         .. All(content.Spells.Values, spell => spell.Id, spell => [spell.Name]),
         .. All(content.Artifacts.Values, artifact => artifact.Id, artifact => [artifact.Name]),
         .. All(content.Skills.Values, skill => skill.Id, skill => [skill.Name]),
+        .. All(content.Abilities.Values, ability => ability.Id, ability => [ability.Name]),
         .. All(content.Themes.Values, theme => theme.Id, theme => [theme.Name, .. theme.Home is { } home ? (string[])[home] : []]),
         .. All(content.Rules.Difficulties, level => level.Id, level => [level.Name]),
     ];

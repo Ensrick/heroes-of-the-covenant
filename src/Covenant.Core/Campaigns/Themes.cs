@@ -38,7 +38,7 @@ public static class Themes
     /// <summary>How one meets those who are at a place now. Null for a place of a player that is no lair, and where nobody is and nobody was.</summary>
     public static Moment? MomentAt(GameContent content, Site site) =>
         content.Places[site.Place].Kind == PlaceKind.Lair ? site.Guards.Count > 0 ? Moment.Lair : Moment.Empty
-        : site.Owner == Player.Nobody && site.Guards.Count > 0 ? Moment.Guards
+        : site.Owner == Player.Nobody && site.IsDefended ? Moment.Guards
         : null;
 
     /// <summary>
@@ -142,9 +142,9 @@ public static class Themes
     private static IEnumerable<ThemeDef> WithFirst(GameContent content, string? folk, IEnumerable<ThemeDef> themes) =>
         folk is not null && content.Themes.TryGetValue(folk, out ThemeDef? known) ? themes.Where(theme => theme != known).Prepend(known) : themes;
 
-    /// <summary>Who says who all of them are. For an empty lair it is the first of those who usually live there.</summary>
+    /// <summary>Who says who all of them are: the first who defends the place. For an empty lair it is the first of those who usually live there.</summary>
     private static string? FirstAt(GameContent content, Site site) =>
-        site.Guards is [var first, ..] ? first.Unit : FirstOf(content.Places[site.Place].Guards);
+        site.Defenders() is [var first, ..] ? first.Unit : FirstOf(content.Places[site.Place].Guards);
 
     private static string? FirstOf(IReadOnlyList<SquadSpec> group) => group is [var first, ..] ? first.Unit : null;
 

@@ -5,7 +5,7 @@ namespace Covenant.Game;
 /// <summary>The building blocks that all parts of the interface share.</summary>
 internal static class Widgets
 {
-    private const string HeadingType = "Heading";
+    private static readonly StringName HeadingType = "Heading";
 
     /// <summary>The kind of button that the Enter key presses. It has a thicker frame.</summary>
     public const string UsualButton = "UsualButton";
@@ -19,7 +19,7 @@ internal static class Widgets
         StyleBoxFlat background = new() { BgColor = new Color(0.1f, 0.1f, 0.12f), BorderColor = new Color("a5854c") };
         background.SetContentMarginAll(10);
         background.SetBorderWidthAll(1);
-        ThemeDB.GetDefaultTheme().SetStylebox("panel", "TooltipPanel", background);
+        ThemeDB.GetDefaultTheme().SetBox("panel", "TooltipPanel", background);
     }
 
     /// <summary>Headings, and names on the map, are in a typeface of their own. Everything longer stays in the usual one, which is easier to read.</summary>
@@ -30,8 +30,13 @@ internal static class Widgets
         Font font = GD.Load<Font>("res://fonts/Almendra-Bold.ttf");
 
         // It has fewer letters, and players name their own places.
-        font.Fallbacks = [ThemeDB.FallbackFont];
+        Godot.Collections.Array<Font> others = [ThemeDB.FallbackFont];
+        font.Fallbacks = others;
         theme.SetFont("font", HeadingType, font);
+
+        // See HandOver: nobody else keeps them.
+        GC.KeepAlive(others);
+        GC.KeepAlive(font);
         theme.SetColor("font_color", HeadingType, Gilt);
     }
 
@@ -65,16 +70,17 @@ internal static class Widgets
 
         foreach (string kind in KindsOfButtons)
         {
-            theme.SetTypeVariation(kind, nameof(Godot.Button));
+            using StringName name = kind;
+            theme.SetTypeVariation(name, nameof(Godot.Button));
             FrameButtons(theme, kind, usual, Vector2.Zero);
         }
 
         // The same for a line or a number to write, and for the bar of whatever takes a while.
-        theme.SetStylebox("normal", nameof(LineEdit), Framed(theme.GetStylebox("normal", nameof(LineEdit)), "0c0d10", "6b7484"));
-        theme.SetStylebox("background", nameof(ProgressBar), Framed(theme.GetStylebox("background", nameof(ProgressBar)), "0c0d10", "6b7484"));
+        theme.SetBox("normal", nameof(LineEdit), Framed(theme.GetStylebox("normal", nameof(LineEdit)), "0c0d10", "6b7484"));
+        theme.SetBox("background", nameof(ProgressBar), Framed(theme.GetStylebox("background", nameof(ProgressBar)), "0c0d10", "6b7484"));
         StyleBoxFlat fill = Framed(theme.GetStylebox("fill", nameof(ProgressBar)), Gilt.ToHtml(false), "00000000");
         fill.SetBorderWidthAll(3);
-        theme.SetStylebox("fill", nameof(ProgressBar), fill);
+        theme.SetBox("fill", nameof(ProgressBar), fill);
     }
 
     /// <summary>The same buttons with more room around their text, for windows. Lists that open and switches stay as they are.</summary>
@@ -119,7 +125,7 @@ internal static class Widgets
                 }
             }
 
-            theme.SetStylebox(state, type, box);
+            theme.SetBox(state, type, box);
         }
     }
 
@@ -140,7 +146,7 @@ internal static class Widgets
     public static PanelContainer Panel()
     {
         PanelContainer panel = new();
-        panel.AddThemeStyleboxOverride("panel", new PanelFrame());
+        panel.SetBox("panel", new PanelFrame());
         return panel;
     }
 
@@ -160,7 +166,7 @@ internal static class Widgets
         {
             StyleBox box = (StyleBox)ThemeDB.GetDefaultTheme().GetStylebox(state, nameof(Godot.Button)).Duplicate();
             (box.ContentMarginTop, box.ContentMarginBottom) = (0, 0);
-            button.AddThemeStyleboxOverride(state, box);
+            button.SetBox(state, box);
         }
 
         return button;
@@ -178,6 +184,9 @@ internal static class Widgets
 
         return button;
     }
+
+    /// <summary>How high the screen is, in the points in which text and buttons are measured. The larger they are, the fewer there are.</summary>
+    public static float ScreenHeight => ((SceneTree)Engine.GetMainLoop()).Root.GetVisibleRect().Size.Y;
 
     /// <summary>A text whose lines break after about so many letters, for explanations. The engine never breaks them.</summary>
     public static string Wrapped(string text, int letters = 60) => string.Join('\n', text.Split('\n').SelectMany(line => Lines(line, letters)));
@@ -212,7 +221,7 @@ internal static class Widgets
     private static void AddPortrait(Button button, Person person, bool isDark)
     {
         Vector2I size = person.IsLeader ? new(56, 64) : new(40, 48);
-        button.Icon = ImageTexture.CreateFromImage(Image.CreateEmpty(size.X, size.Y, useMipmaps: false, Image.Format.Rgba8));
+        button.SetIcon(Image.CreateEmpty(size.X, size.Y, useMipmaps: false, Image.Format.Rgba8));
         Portrait portrait = person.IsLeader ? new(person, largest: 0.7f) : new(person);
         button.AddChild(portrait);
         portrait.SetAnchorsPreset(Control.LayoutPreset.CenterLeft);

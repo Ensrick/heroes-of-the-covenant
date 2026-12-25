@@ -197,6 +197,7 @@ public sealed class FollowerTests : IDisposable
             // Its own followers set out to guard it at the end of the turn, and those who would follow are not there yet.
             campaign.Execute(new EndTurn());
             town.Followers = 100;
+            town.Home.Clear();
             Army conqueror = campaign.State.Armies[1];
             conqueror.Position = new GridPoint(18, 4);
             Assert.Contains(new SiteTaken(town.Id, 0, 1), campaign.Execute(new MoveArmy(conqueror.Id, town.Position)).Events);

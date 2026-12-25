@@ -116,6 +116,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 ConsecrateKit order => Consecrate(order),
                 HealArmy order => Heal(order),
                 BringBackHero order => BringBack(order),
+                DoDeed order => Do(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -331,7 +332,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return stranger.Position;
         }
 
-        return SiteAt(goal) is { } site && site.Owner != player && lookout.Sees(goal) && StrengthOf(site.Guards) > StrengthOf(known.SiteAt(goal)?.Guards ?? [])
+        return SiteAt(goal) is { } site && site.Owner != player && lookout.Sees(goal) && StrengthOf(site.Defenders()) > StrengthOf(known.SiteAt(goal)?.Defenders() ?? [])
             ? goal : null;
     }
 
@@ -398,10 +399,12 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         EndGoal(site);
         site.Owner = owner;
         site.Recruited = 0;
+        ForgetDeeds(site);
         site.Settled = 0;
         site.KeepsEveryone = false;
         site.Work.Clear();
         PassOnWorks(site);
+        LoseHome(site);
     }
 
     private string? Recruit(RecruitSquad order)
@@ -409,6 +412,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer)
         {
             return "refusal.not-your-place";
+        }
+
+        if (site.IsResting)
+        {
+            return Damaged;
         }
 
         if (AttitudeAt(site, site.Owner) == Attitude.Hostile)
@@ -525,20 +533,27 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         Site? site = SiteAt(pending.Target);
         List<Squad> defenders = DefendersAt(pending.Target);
         int defender = OwnerAt(pending.Target);
+        int home = site?.Home.Count ?? 0;
         SquadSpec? captive = site is null || attacker.Owner == Player.Nobody ? null : CaptiveOf(site);
         Kit? set = site is null || attacker.Owner == Player.Nobody ? null : SetOf(site);
 
         // Experience follows the worth of what the other side lost, whoever won and however it was fought. Everybody who was on
-        // the field has the same share in it. The fallen take theirs with them, but champions who are carried off learn as well.
+        // the field has the same share in it. The fallen take theirs with them, but whoever was only injured learns as well.
         int attackerWorth = WorthLeftOf(attacker.Squads);
         int defenderWorth = WorthLeftOf(defenders);
         (ArmyForce attacking, ArmyForce defending) = (ForceOf(attacker.Squads), ForceOf(defenders));
         WriteBack(battle, Battle.Attacker, attacker.Squads);
         WriteBack(battle, Battle.Defender, defenders);
         List<Squad> fought = [.. attacker.Squads, .. defenders];
-        foreach (List<Squad>? group in new[] { attacker.Squads, defenders, defendingArmy?.Squads, site?.Guards })
+        HashSet<int> injured = [.. battle.Squads.Where(battle.Recovers).Select(squad => squad.SquadId)];
+        foreach (List<Squad>? group in new[] { attacker.Squads, defenders, defendingArmy?.Squads, site?.Guards, site?.Home })
         {
             group?.RemoveAll(squad => squad.FigureHealth.Count == 0);
+        }
+
+        if (site is not null)
+        {
+            MissHome(site, home);
         }
 
         KeepNewSets(attacker);
@@ -547,6 +562,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         Dictionary<int, int> learned = [];
         int attackerExperience = Reward(attacker.Owner, attacker.Squads, OnTheField(battle, Battle.Attacker), defenderLosses, learned);
         int defenderExperience = Reward(defender, defenders, OnTheField(battle, Battle.Defender), attackerLosses, learned);
+
+        // Whatever level they have reached now, they lie there with the last of their strength.
+        fought.Where(squad => injured.Contains(squad.Id)).ToList().ForEach(LeaveBarelyAlive);
 
         State.Pending = null;
         State.BattleCount++;
@@ -571,15 +589,20 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         Remember(attacker.Owner, fought.Take(attacking.Squads));
         Remember(defender, fought.Skip(attacking.Squads));
-        Inherit(battle.Outcome switch
-        {
-            BattleOutcome.AttackerWins => attacker,
-            BattleOutcome.DefenderWins => defendingArmy,
-            _ => null,
-        });
+
+        // Without a winner the attacker withdraws, and whoever is left of the defenders holds the field.
+        bool hasDefenders = !battle.HasLost(Battle.Defender) && defenders.Count > 0;
+        Inherit(
+            battle.Outcome switch
+            {
+                BattleOutcome.AttackerWins => attacker,
+                BattleOutcome.DefenderWins => defendingArmy,
+                _ => null,
+            },
+            [.. battle.HasLost(Battle.Defender) ? [] : fought.Take(attacking.Squads), .. hasDefenders ? [] : fought.Skip(attacking.Squads)]);
         _events.Add(new BattleResolved(
             attacker.Owner, defender, pending.Target, battle.Outcome, attackerExperience, defenderExperience, loot,
-            [.. fought.Select(SquadLeft.Of)])
+            [.. fought.Select(squad => SquadLeft.Of(squad) with { IsInjured = injured.Contains(squad.Id) })])
         {
             Attacking = attacking.After(fought.Take(attacking.Squads)),
             Defending = defending.After(fought.Skip(attacking.Squads)),
@@ -600,6 +623,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     private int ClearTarget(Army attacker, Army? defendingArmy, Site? site, GridPoint target)
     {
         Lose(site?.Guards);
+        Lose(site?.Home);
         if (defendingArmy is { Squads.Count: > 0 })
         {
             if (RefugeOf(defendingArmy, attacker) is { } refuge)
@@ -643,6 +667,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             (hero.Movement, hero.StaysToday, hero.HealedToday) = (0, false, false);
             State.Players[owner].Fallen.Add(new FallenHero(State.Turn, hero));
+            _events.Add(new HeroFell(owner, hero.Id, hero.Unit, hero.Level, IsLord: State.Players[owner].Lord == hero.Id));
         }
     }
 
@@ -654,11 +679,18 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             squad.Mana = fought.Mana;
             squad.FigureHealth.Clear();
             squad.FigureHealth.AddRange(fought.Figures.Where(figure => figure.IsAlive).Select(figure => figure.Health));
-            if (squad.FigureHealth.Count == 0 && battle.IsCarried(fought))
+            if (battle.Recovers(fought))
             {
-                squad.FigureHealth.Add(1);
+                LeaveBarelyAlive(squad);
             }
         }
+    }
+
+    /// <summary>One figure is left of the squad, with one point of health.</summary>
+    private static void LeaveBarelyAlive(Squad squad)
+    {
+        squad.FigureHealth.Clear();
+        squad.FigureHealth.Add(1);
     }
 
     /// <summary>The ids of all squads of one side who were on the field, also of those who have fallen or left it.</summary>
@@ -792,7 +824,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         State.Journeys.RemoveAll(journey => journey.Owner == player);
-        Inherit(victor: null);
+        Inherit(victor: null, robbed: []);
         foreach (Site site in State.Sites.Where(site => site.Owner == player))
         {
             ChangeOwner(site, Player.Nobody);
@@ -833,12 +865,17 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return null;
     }
 
-    /// <summary>Guards and bands rest, those who belong to nobody grow stronger, and then the lairs stir. Nobody heals who is about to go hungry.</summary>
+    /// <summary>
+    /// Guards and bands rest, those who belong to nobody grow stronger, and then the lairs stir. Nobody heals who is about to go
+    /// hungry, but whoever defends their home feeds themselves.
+    /// </summary>
     private void BeginWildTurn()
     {
         Refresh(Player.Nobody);
+        ReturnHome(Player.Nobody);
         HashSet<int> hungry = [.. Enumerable.Range(0, State.Players.Count).Where(player => HungerOf(player).Missing > 0)];
-        foreach (Squad squad in State.Sites.Where(site => !hungry.Contains(site.Owner)).SelectMany(site => site.Guards).Concat(State.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads)))
+        foreach (Squad squad in State.Sites.Where(site => !hungry.Contains(site.Owner)).SelectMany(site => site.Guards)
+            .Concat(State.Sites.SelectMany(site => site.Home)).Concat(State.Armies.Where(army => army.Owner == Player.Nobody).SelectMany(army => army.Squads)))
         {
             Heal(squad, Content.Rules.HealingPerTurn);
         }
@@ -867,9 +904,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         bool isFirst = State.Turn == 1;
         bool isPaid = isFirst || PayAndRest(active);
 
-        // What stands from now on pays from the next turn on, so everybody gets just what the last turn said. But it lends its mana.
+        // What stands from now on pays from the next turn on, so everybody gets just what the last turn said. But it lends its mana,
+        // and those who defend their homes learn from a new guild at once.
         FinishWorks(active);
         Refresh(active);
+        ReturnHome(active);
         if (!isFirst)
         {
             MoveFollowers(active);
@@ -884,11 +923,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (Site site in State.Sites.Where(site => site.Owner == active))
         {
             site.Recruited = 0;
+            site.IsResting = site.Rests > 0;
         }
 
         Player player = State.Players[active];
         Hunger hunger = HungerOf(active);
         int gold = player.Gold + NetIncomeOf(active);
+        Repair(active);
         player.Gold = Math.Max(0, gold);
         player.TradeDeal = Math.Max(0, player.TradeDeal - 1);
         if (hunger.Missing > 0)
@@ -906,6 +947,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             int shelter = SiteAt(army.Position) is { } site && site.Owner == active ? PlaceOf(site).Healing : 0;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.Healing);
             army.Squads.ForEach(squad => Heal(squad, Content.Rules.HealingPerTurn + shelter + gained));
+
+            // Their mana comes back after this, so what they have now is what they did not need.
+            Tend(army, army.Squads.Sum(TendingOf));
         }
 
         return true;
@@ -957,19 +1001,25 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
     }
 
     /// <summary>
-    /// Makes squads as large as their types are now. A pack can have made some smaller since a game was saved. The healthiest
-    /// figures stay, and what the others had heals them, so nobody is hurt by it.
+    /// Makes squads what their types are now, because a pack can have changed some since a game was saved. Nobody keeps more health than a
+    /// rested one has today. Where a type has fewer figures now, the healthiest stay, and what the others had heals them, so nobody is hurt
+    /// by it. Those whose race has joined another one can be larger or smaller now. They keep the health of the whole squad, as far as the
+    /// new one has room for it.
     /// </summary>
     public void FitSquads()
     {
-        IEnumerable<Army> armies = State.Armies.Concat(State.Players.SelectMany(player => player.Knowledge.Armies));
-        IEnumerable<Site> sites = State.Sites.Concat(State.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site));
-        IEnumerable<Squad> squads = armies.SelectMany(army => army.Squads).Concat(sites.SelectMany(site => site.Guards)).Concat(State.Travellers.SelectMany(traveller => traveller.Squads));
-        foreach (Squad squad in squads.Where(squad => squad.FigureHealth.Count > Content.Units[squad.Unit].Figures))
+        foreach (Squad squad in AllSquads().Select(all => all.Squad))
         {
             UnitDef unit = Content.Units[squad.Unit];
-            int[] health = [.. squad.FigureHealth.OrderDescending()];
-            List<int> fitting = HealthWith(health.Take(unit.Figures), unit, Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level), health.Skip(unit.Figures).Sum());
+            int full = Combat.AtLevel(Content.Rules, unit, unit.Health, squad.Level);
+            bool hasJoined = _joined.Contains(squad);
+            if (!hasJoined && squad.FigureHealth.Count <= unit.Figures && squad.FigureHealth.TrueForAll(health => health <= full))
+            {
+                continue;
+            }
+
+            int[] health = [.. squad.FigureHealth.Select(figure => hasJoined ? figure : Math.Min(figure, full)).OrderDescending()];
+            List<int> fitting = HealthWith(health.Take(unit.Figures), unit, full, health.Skip(unit.Figures).Sum());
             squad.FigureHealth.Clear();
             squad.FigureHealth.AddRange(fitting);
         }

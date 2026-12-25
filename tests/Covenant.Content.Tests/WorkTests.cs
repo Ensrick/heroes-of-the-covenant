@@ -280,6 +280,7 @@ public class WorkTests
         Assert.Equal((0, 0), (seen.Work.Count, rival.WorkAt(seen).Sum(industry => industry.Workers)));
 
         capital.Guards.Clear();
+        capital.Home.Clear();
         campaign.State.Armies[0].Position = new(20, 20);
         campaign.Execute(new EndTurn());
         Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[1].Id, capital.Position)).IsDone);
@@ -382,7 +383,7 @@ public class WorkTests
         Assert.Equal(builds, campaign.State.Sites.Exists(site => site != capital && site.UnderWay.Count > 0));
     }
 
-    /// <summary>Work comes before the defence, so the computer sends somebody itself where nobody stands guard.</summary>
+    /// <summary>Work comes before the defence, so the computer sends somebody itself where nobody stands guard and nobody defends their home.</summary>
     [Fact]
     public void The_computer_wants_a_guard_at_each_of_its_places()
     {
@@ -392,6 +393,7 @@ public class WorkTests
         (capital.Owner, village.Owner, capital.Followers, village.Followers, campaign.State.Players[0].Gold) = (0, 0, 10, 0, 0);
         capital.Buildings.Add("base:counting-house");
         capital.Guards.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", level: 1));
+        capital.Home.Clear();
         CampaignAi.PlayTurn(campaign);
         Assert.Equal((0, 1), (campaign.GuardsComingTo(capital).Count, campaign.GuardsComingTo(village).Count));
         Assert.Equal((9, 9), (capital.Followers, campaign.WorkAt(capital)[0].Workers));

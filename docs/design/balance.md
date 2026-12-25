@@ -90,13 +90,14 @@ report prints a fingerprint of all of them, and it stayed the same.
   each side and 19 and 30 ms with 100, so no more than about 120 and 33 to 50 pictures in a second. About two thirds of
   that work are the people themselves, so several threads paint them. How long a graphics card needs for them has not
   been measured.
-- Computer players still want no more than twelve squads in their leading army, but squads who are hired where it stands
-  now join it beyond that. With 400 games for each world and the same seeds as before, half of the games between equals
+- Computer players wanted no more than twelve squads in their leading army then, but squads who are hired where it stands
+  joined it beyond that. With 400 games for each world and the same seeds as before, half of the games between equals
   end by turn 26 on First Steps and by turn 29 in random worlds, as they did, and Order wins 404 and Chaos 354, against
   404 and 356 before.
 - A computer that wants 20 squads there instead of 12 wins 232 and loses 137 of 400 games against the usual one in
-  random worlds. On First Steps it is 190 and 171, which can be chance. So it would play better with that, but
-  [battlefields with few places](battles.md#battlefields) may change it again.
+  random worlds. On First Steps it is 190 and 171, which can be chance. Since people
+  [defend towns](#villages-and-towns), it wants 14 there. [Battlefields with few places](battles.md#battlefields) may
+  change it again.
 
 ## How battles begin
 
@@ -493,42 +494,136 @@ worth the same. The balance report measures how much gold the infantry is worth 
 
 ## Better weapons
 
-Better weapons, armour, bows and arrows count for the strength of an army by what they add to it. Whoever only rides
-does nothing with a better aim, and an archer little with a better knife. So each kind counts for the share of the
-damage that it betters, a charge, shots or blows, and half of all that is added to the damage counts, as before, and
-half of how much longer a squad lives with its armour. An archer counts as half to three quarters a shooter, because in
-a battle neither all of the time passes at a distance nor all of it hand to hand. That gives, in percent of what a squad
-is worth:
+Better weapons, armour, bows and arrows count for the strength of an army by what they add to it: half of all that is
+added to the damage, and half of how much longer a squad lives with its armour. Each kind only counts for the share of
+the damage that it betters. Whoever only rides does nothing with a better aim. Whoever has arrows for a whole battle
+does nearly all of the damage with them, so a better knife hardly counts there. Whoever charges or throws first strikes
+less of the time than others, and only gets half as much out of better blows. More range counts half as much as more
+damage, and more arrows only for those who would run out of them. That gives, in percent of what a squad is worth:
 
 | All steps together | Weaponsmith | Armourer | Bowyer | Fletcher | All four |
 |---|---|---|---|---|---|
 | Light infantry | 7, 14, 20 | 5, 9, 13 | | | 12, 24, 37 |
-| Skirmishers | 7, 13, 20 | 4, 8, 12 | 1, 1, 2 | 1, 2, 3 | 13, 26, 38 |
+| Skirmishers | 3, 6, 8 | 4, 8, 12 | 2, 3, 5 | 4, 8, 12 | 13, 26, 39 |
 | Heavy infantry | 7, 14, 20 | 3, 6, 9 | | | 11, 21, 31 |
-| Light cavalry | 6, 12, 18 | 4, 8, 12 | | | 11, 21, 32 |
-| Mounted archers | 1, 2, 2 | 5, 9, 13 | 5, 9, 13 | 6, 11, 16 | 16, 31, 46 |
-| Heavy cavalry | 6, 11, 16 | 3, 6, 9 | | | 9, 18, 27 |
-| Archers | 2, 4, 6 | 5, 10, 14 | 4, 9, 13 | 6, 11, 16 | 17, 33, 49 |
-| Armoured archers | 4, 7, 11 | 3, 7, 10 | 3, 6, 9 | 4, 7, 11 | 14, 27, 40 |
-| Rangers | 2, 4, 6 | 4, 8, 12 | 4, 5, 6 | 6, 11, 16 | 15, 28, 40 |
+| Light cavalry | 3, 6, 9 | 4, 8, 12 | | | 8, 15, 23 |
+| Mounted archers | 0, 0, 1 | 5, 9, 13 | 8, 15, 21 | 7, 13, 19 | 19, 38, 57 |
+| Heavy cavalry | 3, 6, 8 | 3, 6, 9 | | | 6, 12, 18 |
+| Archers | 0, 0, 1 | 5, 10, 14 | 7, 14, 20 | 7, 13, 19 | 19, 38, 57 |
+| Armoured archers | 0, 0, 1 | 3, 7, 10 | 7, 14, 20 | 7, 13, 19 | 18, 35, 51 |
+| Rangers | 0, 0, 1 | 4, 8, 12 | 6, 10, 12 | 7, 13, 19 | 18, 32, 46 |
 
-These come from the formula and not from battles yet. Everything below was measured before there were
-[workshops](equipment.md#workshops), when one step of anything gave 5% more damage and 5 more armour, and is about what
-counted then.
+The formula comes from battles. For every type of troops, 1,600 of them say how much more it is worth in an army when it
+has two steps of one kind and nobody else has any. A few percent are luck:
 
-[Sets from lairs](equipment.md#sets-from-lairs) gave 5% more damage and 5 more armour with every step. The strength of an
-army counts half of what is added to the damage, and half of how much longer somebody lives with the armour. The balance
-report checks that in 800 battles each. It lets whole armies in which everybody has the same step fight armies with plain
-weapons, and then armies whose health and damage are higher by just what the strength counts:
+| +2 makes it worth more by | Weapons | Armour | Bows | Arrows |
+|---|---|---|---|---|
+| Light infantry | 11% | 7% | | |
+| Skirmishers | 6% | 9% | 7% | 9% |
+| Heavy infantry | 17% | 3% | | |
+| Light cavalry | 5% | 16% | | |
+| Mounted archers | 1% | 8% | 16% | 18% |
+| Heavy cavalry | 7% | 8% | | |
+| Archers | 0% | 9% | 12% | 13% |
+| Armoured archers | 2% | 4% | 17% | 21% |
+| Rangers | 1% | 7% | 10% | 15% |
+
+So a Weaponsmith is there for infantry, and archers have next to nothing of better weapons at their side. Before that the
+formula let a weapon count for twice as much and a bow for three quarters. The balance report found that. It lets whole
+armies in which everybody has the same step fight armies with plain things, in 800 battles each, and then armies whose
+health and damage are higher by just what the strength counts:
 
 | Everybody has | Counts for the strength | An army that much better leads by | They lead by |
 |---|---|---|---|
-| +1 | 4.6% | 6.0% | 6.0% |
-| +2 | 9.1% | 9.7% | 9.4% |
-| +3 | 13.7% | 11.7% | 11.6% |
+| weapons +1, +2, +3 | 2.7%, 5.2%, 7.7% | 3.6%, 6.6%, 8.6% | 3.4%, 6.1%, 7.8% |
+| armour | 4.1%, 8.0%, 11.7% | 5.5%, 8.8%, 11.0% | 5.4%, 8.9%, 11.0% |
+| bows | 3.3%, 6.2%, 8.7% | 4.7%, 7.6%, 9.3% | 4.2%, 6.7%, 8.2% |
+| arrows | 3.5%, 6.9%, 10.0% | 5.0%, 8.1%, 10.1% | 5.0%, 8.0%, 9.7% |
+| all of it | 13.8%, 26.9%, 39.8% | 11.8%, 15.5%, 17.7% | 11.7%, 15.5%, 17.7% |
 
 A lead is measured against that of an army that is 10% better, and grows ever more slowly, because a small edge wins most
 battles already. So only the last two columns can be compared. CI fails when they are more than 2% apart.
+
+### Workshops
+
+A computer builds a [workshop](equipment.md#workshops) once its leading army has eight squads and the workshop is worth
+its price for them. `buildings 400` says when that is, in 400 games between equals on each world, right before champions
+[could be dead](#the-fallen) and had [abilities](#champions-with-abilities), and with both:
+
+| | First Steps, before | now | random worlds, before | now |
+|---|---|---|---|---|
+| players who ever have a workshop | 52 of 100 | 66 | 52 | 59 |
+| the first one stands by turn, in the middle | 25 | 25 | 22 | 22 |
+| games of those that last 40 turns in which somebody has a Weaponsmith | 68 of 100 | 71 | 68 | 66 |
+| an Armourer | 75 | 85 | 80 | 72 |
+| a Bowyer | 54 | 55 | 53 | 53 |
+| a Fletcher | 49 | 43 | 51 | 48 |
+| squads that workshops equip for one player | 4.8 | 7.3 | 3.5 | 4.9 |
+| of all their steps, weapons, armour, bows and arrows | 27%, 45%, 14%, 11% | 27%, 51%, 11%, 8% | 21%, 45%, 17%, 15% | 26%, 47%, 13%, 11% |
+| squads that wear something better on turn 40, of all who could | 53% | 57% | 48% | 55% |
+
+More players have one now, most likely because [games last longer](#whole-campaigns). It comes as early as before,
+although a temple for the dead is built first.
+
+Nobody has to have any. In 800 games computers who never build one win 324 and lose 339 against the usual ones
+(`opponents 400 workshopsAfter=99`), and it was 373 and 372 before.
+
+All that follows about workshops was measured before champions could be dead and had abilities. It is much worse to build
+them too soon. Whoever wants a workshop before anything else won 301 and lost 440
+(`opponents 400 workshopsAfter=1,workshopWorth=90000`).
+
+It does not decide much either what somebody does without. For each row one of two equal computers has that handicap, in
+the same 400 games in random worlds:
+
+| The one with the handicap | won | lost |
+|---|---|---|
+| has nothing different | 192 | 186 |
+| never builds a workshop | 190 | 198 |
+| never builds a Weaponsmith | 192 | 186 |
+| never builds an Armourer | 196 | 186 |
+| never builds a Bowyer | 189 | 188 |
+| never builds a Fletcher | 189 | 187 |
+| never finds a set | 174 | 201 |
+| builds nothing in the guild of the warriors | 206 | 185 |
+| builds nothing in the guild of the thieves | 185 | 193 |
+| builds nothing new at all | 201 | 184 |
+
+So no kind of them is a must. 400 games only show differences of more than about seven games in a hundred, and found sets
+come the closest to it.
+
+Whole campaigns went as they did with smiths. In 1,600 games on First Steps Order won 840 and Chaos 609, and with smiths
+it was 802 and 642. In random worlds it was 897 and 629 instead of 863 and 678. As many stayed open, 151 and 74 instead of
+156 and 59. Workshops equipped 5.0 and 3.3 squads for each player there, and smiths equipped 4.4 and 2.1.
+
+How much a computer thinks of better squads is `workshopWorth`. They need no more followers and goods than others, so it
+counts what they gain two and a half times. That was chosen among these, before people
+[defended their homes](#villages-and-towns), from 400 games on each world for every row:
+
+| What they gain counts | players with a workshop, First Steps and random | those with workshops won and lost against those without |
+|---|---|---|
+| 1.75 times | 4, 3 of 100 | 376 and 392 |
+| 2.25 times | 19, 16 | 380 and 385 |
+| **2.5 times** | 31, 30 | 380 and 388 |
+| 3 times | 56, 51 | 381 and 380 |
+
+- So it does not matter for who wins. With 1.75 times hardly any rival had a workshop, and only 2 of 71 long games in
+  random worlds saw an Armourer. With 2.5 times computers equipped 2.2 and 1.5 squads in a game, about as many as with
+  smiths then.
+- Since people defend their homes, everybody hires half as many squads again, and workshops are worth it for more of
+  them. With twice what they gain, 22 and 19 of 100 players had a workshop, and those with workshops won 385 and lost
+  361, which chance allows.
+- Steps that are half as good again, with 1.75 times, gave 34 of 100 players a workshop and changed nothing about who
+  wins either: 395 and 380. So the steps stay as they are.
+- The third step of a workshop is for very large armies and very long games. Of 1,600 computer players no more than 14
+  ever have one now.
+- What a workshop does for an army grows with the army, and its price does not. The first Weaponsmith and the hall that
+  it needs cost 175 gold, and 2 armaments every turn, and make an army of all types 3% stronger, and one of infantry 7%.
+  So it is for a dozen squads who can use it, and not for six.
+
+### Before the workshops
+
+What follows was measured before there were workshops. One step of anything gave 5% more damage and 5 more armour then,
+so a set counted for a third of what it does now, and smiths of the smithing district made everything at once.
 
 In campaigns one player finds 1.3 sets by turn 20 on First Steps and 1.7 in random worlds, and 1.5 and 1.9 in a whole
 game, from 200 games each. Nobody wins more games because of them, as far as 200 games can tell. They would show a
@@ -565,13 +660,13 @@ that counts like half a squad more, but needs nothing every turn.
 [Consecration](equipment.md#consecration) gives blows, throws and shots 4% more damage of the faith with every step, and
 spares 5% of the harm of spells. The strength of an army counts 1.3% more for each step. The balance report checks that
 like [better weapons](#better-weapons), in 800 battles for every number, with an army of Chaos against others who resist
-nothing. It measures them once without spells, and once with a Captain on both sides who casts those of Air:
+nothing. It measures them once without spells, and once with a champion on both sides who casts those of Air:
 
 | Everybody has | Counts for the strength | An army that much better leads by | They lead by | They lead by, with spells |
 |---|---|---|---|---|
-| +1 | 1.3% | 2.8% | 2.4% | 2.2% |
-| +2 | 2.6% | 4.6% | 4.6% | 3.9% |
-| +3 | 3.9% | 6.0% | 6.2% | 5.4% |
+| +1 | 1.3% | 2.5% | 2.3% | 2.6% |
+| +2 | 2.6% | 4.1% | 4.4% | 4.4% |
+| +3 | 3.9% | 5.5% | 6.2% | 6.1% |
 
 CI fails when both are more than 2% away from what they count for. It did when a step counted for 2.25% and cost a
 twentieth of the squad: an army that much better than +2 leads by 6.7%. So a step costs only 3% of the squad now. The 1.3%
@@ -582,8 +677,9 @@ random worlds. On turn 40, 35% and 31% of all squads that could wear something b
 were temples. The games end on the same turns as before, 27 and 29 in the middle, and Order and Chaos won 214 and 167 of
 them on First Steps, and 217 and 174 in random worlds.
 
-In whole games nobody wins more or less because of smiths or temples, as far as 1600 random worlds can tell. The handicaps
-report lets one of two equal computers go without them, and in one row nothing is different at all:
+In whole games nobody won more or less because of smiths or temples before there were [workshops](#workshops), as far as
+1600 random worlds can tell. The handicaps report lets one of two equal computers go without them, and in one row
+nothing is different at all:
 
 | The one with the handicap | Won | Lost |
 |---|---|---|
@@ -608,13 +704,18 @@ the champion of one side has the mana for one spell. The margin says what that i
 - all that the faiths know with the same library is worth the same, give or take 20%.
 
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
-goes on like that. So all the mana of a champion is worth less than the spells that it pays for: about 110 gold without
-any library, and 135, 155 and 175 gold with the library, the larger and the great one. The faith that gets the least is
-9 to 19% below the one that gets the most.
+goes on like that. So all the mana of a mage is worth less than the spells that it pays for: about 135 gold without
+any library, and 155, 172 and 189 gold with the library, the larger and the great one. The faith that gets the least is
+15 to 20% below the one that gets the most.
 
-Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a champion has 120 mana, and 60
-more from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the
-others.
+Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a mage has 180 mana, and 60 more
+from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the others.
+
+Until December 2026 every champion cast, and all but the mage had 120 mana. Since then only mages do, and the report
+measures all of this with their mana. What a single spell is worth is the same to the gold. But without a library a realm
+knows one spell, and now it is cast three times instead of twice. To heal the same squads again helps less than another
+bolt, so Life got 118 gold out of its mana there and Air 150, which is too little. Now Soothe heals by 2,500 instead of
+2,200. That was worth 63 gold for one cast instead of 61, and 126 for three. In the last run it was 71 and 129.
 
 Order and Chaos kept their spells, but three of Chaos cost something else now. Since the computer hurries its squads
 before they meet the enemy, and slows those who come, Rush and Panic are worth more: 75 mana instead of 65 and 70. Rust
@@ -638,18 +739,131 @@ library Fire got a fifth more than Death, Life and Earth. So Fire Burst hurts by
 instead of 1,040 and Wither by 2,600 instead of 2,440. Roots takes 36 armour instead of 30, and Harden gives 115 instead
 of 105.
 
+Since champions who are hurt badly [draw back](#the-fallen), a single cast of nearly every spell is worth 2 to 5 gold
+less, but all the mana of a mage is worth the same to one or two gold. Four spells that hurt were at the lower end
+already: Sky Bolt was worth 45 gold, Flame 47 and Fire Burst 46 for 60 mana, and Storm 87 for 110. That is less than
+four fifths. So the first three cost 55 mana now, and Storm 105. More damage instead would have given Air over a fifth
+more out of all its mana than Life and Earth, which it nearly gets already: 171 and 138 gold with the first library.
+Whole campaigns, beginners and the fallen were measured right before that.
+
 To stay within a few minutes, the report leaves out some things:
 
 - Every spell is measured once, not again for each faith, and what a faith knows is measured with fewer battles than a
   unit. That is wrong by 2 or 3 gold.
-- One champion of level 1 casts for all faiths, the captain of the starting army. Champions of other cultures, of higher
-  levels, and two in one army are not measured.
+- One champion of level 1 casts for all faiths, who has the body of a captain and the mana of a mage. A real mage is
+  easier to kill. Higher levels, and two casters in one army, are not measured.
 - The computer casts on both sides. It rarely casts some spells while it has others, above all Gust, Swift Wind, Squall,
   Chill and Shelter, because at that moment another one does more for its mana. Alone each of them is worth its mana.
 
 The armies of the report resist nothing. Since armour no longer helps against spells, those that hurt do a fifth less
 than they did before, so that they are still worth their mana. Order and Chaos resist each other's spells 20% less, so
 between them a spell that hurts does a fifth more than the report counts.
+
+## Champions with abilities
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- abilities 400
+```
+
+measures what the [abilities](battles.md#abilities) of champions are worth, like the cast of a [spell](#spells): two equal
+armies fight, captains lead both of them, and the champion of one side has an ability, or all that he has together. Nobody
+has mana. "Used" is in how many of 100 battles somebody used it, "helped" how many squads that reached, with the
+champion, and "after" when that was. From 400 battles for each row:
+
+| Ability | Counts for | Worth in gold | Used | Helped | After |
+|---|---|---|---|---|---|
+| Heavy Blows, of a captain or warrior | 70 | 64, give or take 2 | 100 | 1.0 | 5 s |
+| Heavy Blows, of a warlord | 70 | 69, 2 | 100 | 1.0 | 5 s |
+| Stand Together, of a captain or warrior | 70 | 64, 2 | 99 | 4.6 | 4 s |
+| Stand Together, of a warlord | 70 | 69, 2 | 100 | 4.6 | 4 s |
+| Leads From the Front, of a captain or warrior | 34 | 34, 2 | by itself | | |
+| Leads From the Front, of a warlord | 34 | 30, 2 | by itself | | |
+| Hide | 40 | 40, 3 | 99 | 1.0 | 4 s |
+| Ward | 40 | 37, 2 | by itself | | |
+| all three of a captain or warrior | 174 | 124, 2 | 200 | 2.8 | 5 s |
+| all three of a warlord | 174 | 130, 2 | 200 | 2.8 | 5 s |
+
+The report fails when an ability is more than 20% and more than 5 gold away from what it counts for. **Provisional**: one
+that a champion uses should be worth 30 to 70 gold, so about as much as one cast, and one that works by itself 25 to 50.
+Captains should use the first kind in at least nine of ten battles. This is since champions who are hurt badly
+[draw back](#the-fallen). Before, Heavy Blows and Stand Together were worth 3 to 5 gold more, because champions fought
+to the end.
+
+- At first Heavy Blows only hit more enemies, for 8 s, and that was worth 9 gold. Captains found a use for it in half of
+  the battles, because seldom more than one other enemy stands within reach of a sword. More enemies, a wider swing or
+  15 s brought it to 21 gold at most. Only with more damage for each blow is it worth the click.
+- On [closer fields](battles.md#battlefields) all three of a captain were worth 96 gold together, less than the spells
+  that he had cast before. An army that was [badly hurt](#first-fights) and [beginners](#a-beginner-on-every-level) felt
+  it. So now Heavy Blows does twice the damage instead of half as much again, Stand Together reaches 8 tiles instead of
+  5, and Leads From the Front adds 40% instead of 25%. That was 43, 49 and 21 gold.
+- Captains used to wait until an ability was worth 90% of what it is on average. A small or a hurt army never got there.
+  Now half of it is enough. Stand Together helps as much as before for it: 51 gold instead of 49.
+- What the three abilities of a warrior are worth together is a quarter less than their sum. So three quarters of what
+  they count for go into the [strength](#strength) of an army.
+- [No price](#how-far-levels-reach) counts any of this.
+
+An ability that helps can still do harm at the wrong time. See what Stand Together did to
+[a side that has to run](#what-a-retreat-saves).
+
+### Abilities on the map
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- deeds 400
+```
+
+lets two computer players play whole games in random worlds up to turn 60, and counts what their rogues
+[steal and damage](world.md#deeds-of-rogues). In the last column only one side does so. 400 games stand behind each row,
+and 100 behind the first one. So the last column is right to 5 of 100 games, and in the first row to 10:
+
+| Rogues of a computer | deeds that a realm suffers in 20 turns | thefts from lairs in 20 turns | gold that a rogue brings in a turn | games won, of 100 decided ones |
+|---|---|---|---|---|
+| only do what is in reach by chance | 0.03 | 0.08 | 0.6 | 57 |
+| go where they can do it on the same day | 0.34 | 1.59 | 19.5 | 47 |
+| the same, but not to a lair that their army clears soon | 0.39 | 0.58 | 10.9 | 49 |
+| the same, and for two days to a rival | 0.56 | 0.60 | 10.5 | 48 |
+| **the same, and no more than 60 gold out of a lair** | 0.59 | 0.59 | 2.9 | 48 |
+
+**Provisional**: a rogue who does nothing but steal should bring 5 to 20 gold in a turn, so that a price of 250 comes back
+in half a game, and whoever uses all of this should win 47 to 60 of 100 games. The rogues of a computer bring less,
+because they stay with their army most of the time.
+
+- For computers, deeds are worth about what they cost. While a rogue is away, the army lacks a strong squad. Gold from a
+  lair that the army would have cleared anyway was no gain at all, and only made games two turns longer.
+- Between two computers they stay rare. Two of three realms have a rogue at some time, but seldom one of a rival's
+  places within two days of it. In the worst 20 turns a realm suffered 3 deeds in one of ten games, and 7 at most, which
+  is as often as three turns on watch allow.
+- A realm loses less than 1% of what its places make by all that.
+- After 14 of 1,683 deeds the rogue fell before their next turn began. Computers send nobody where an enemy could get
+  them.
+- Half of all games ended by turn 31, and by turn 30 without deeds.
+- Since people [defend their homes](#villages-and-towns) it is turn 36 and 35, and nothing else has changed: a realm
+  suffers 0.7 deeds in 20 turns, a rogue brings 2.8 gold in a turn, and the side that alone does deeds wins 50 of 100
+  decided games. A rogue who is led by hand brings 18 gold in a turn and 460 in a game, and that side wins 38 of 100. The
+  side that alone heals its army with mana wins 52.
+
+A player can send a rogue out only to steal. With `led` both sides begin with one rogue more, and one side does that:
+they always go to the lair or the place of a rival that brings the most gold for each day, as far as the player knows
+them, and rest only when they are hurt too badly. 400 games stand behind each row, always in the same worlds:
+
+| What a rogue takes out of a lair | gold in a turn | gold in a game | games won, of 100 decided ones |
+|---|---|---|---|
+| a third of what is there | 49 | 1,200 | 43 |
+| a third, 150 gold at most | 32 | 770 | 40 |
+| a third, 100 gold at most | 26 | 620 | 40 |
+| **a third, 60 gold at most** | 19 | 440 | 42 |
+| a fifth | 32 | 760 | 41 |
+| a tenth | 16 | 370 | 41 |
+
+- Without a limit such a rogue brought a quarter of what all places of the realm make together, because strong
+  lairs can hold more than 2,000 gold. With 60 gold they pay back their price in about 14 turns.
+- Whoever does nothing else with a rogue wins less often than whoever keeps them in the army. So it is worth a detour,
+  and not a way to live.
+- They live for 24 turns on average and fall in two of three games, because they do not look out for armies. 2 of 9 tries
+  fail.
+
+With `tending` one side heals its army with the mana that its mages have left, and the other does not. Whoever does it
+begins 3.2 of 100 turns with a tenth or more of the health of such an army missing, and the others 5.0. In two times 400
+games they won 48 of 100 decided ones, so nobody wins by it.
 
 ## Skills
 
@@ -658,26 +872,27 @@ dotnet run --project src/Covenant.Cli -c Release -- skills 400 duels
 ```
 
 measures the [skills](world.md#heroes) of champions. No skill should always be the best choice, and none should never be
-it. With `duels` two equal armies fight, and the captain of one side, who is of level 3, knows a skill. The numbers say
-how much more army that is worth, in percent, with one, two and three ranks. 400 battles stand behind each:
+it. With `duels` two equal armies fight, and the captain of one side, who is of level 3, knows a skill. Nobody casts there
+or uses an [ability](#champions-with-abilities). The numbers say how much more army that is worth, in percent, with one,
+two and three ranks. 400 battles stand behind each:
 
 | Squads, and how many of them can shoot | Archery | Fighting | Protection |
 |---|---|---|---|
-| 4, none | nothing | 5, 8, 10 | 7, 11, 13 |
-| 4, two | 8, 11, 13 | 7, 12, 13 | 6, 10, 12 |
-| 12, none | nothing | 2, 3, 5 | 7, 11, 13 |
-| 12, four | 6, 9, 10 | 3, 5, 7 | 7, 10, 12 |
-| 12, eight | 10, 13, 15 | 3, 7, 9 | 5, 8, 11 |
+| 4, none | nothing | 6, 9, 11 | 6, 11, 14 |
+| 4, two | 7, 10, 11 | 8, 13, 15 | 5, 8, 10 |
+| 12, none | nothing | 3, 4, 6 | 7, 11, 13 |
+| 12, four | 5, 7, 8 | 3, 6, 8 | 7, 10, 12 |
+| 12, eight | 9, 12, 13 | 4, 7, 9 | 5, 8, 9 |
 
 So Archery is best where many can shoot and Protection where few can. A single champion gets as much from Fighting only in
 a small army. But Archery and Protection count once in an army, and Fighting helps every champion who knows it, so it is
 what a second one learns.
 
 The parts `levels`, `none`, `only`, `never` and `own` play whole games between two computer players in random worlds, up
-to turn 60. **The next two tables are older** than shields, great weapons and today's Logistics, which had two tiles for
-each rank then, and will be measured again after the next changes to battles. A lord is of level 2.7 on turn 10, 3.5 on
-turn 20 and 4.0 on turn 40, and each player chooses 5 or 6 times in a game. With 400 games per row, one that is wrong by
-5 of 100 is nothing unusual:
+to turn 60. **The rest of this section is older** than abilities, shields, great weapons and today's Logistics, which
+had two tiles for each rank then, and will be measured again after the next changes to battles. A lord is of level 2.7
+on turn 10, 3.5 on turn 20 and 4.0 on turn 40, and each player chooses 5 or 6 times in a game. With 400 games per row,
+one that is wrong by 5 of 100 is nothing unusual:
 
 | How many of 100 decided games are won by whoever | Archery | Fighting | Healing | Logistics | Protection | Scouting |
 |---|---|---|---|---|---|---|
@@ -719,12 +934,16 @@ of Logistics, whoever never builds won 47 with all six skills and 52 with Logist
 ## Strength
 
 The strength of an army is the price of its squads, raised by their level and by [better weapons](#better-weapons) as in
-battle and lowered by their wounds, and what the mana that they have left, and the artifacts and [skills](#skills) of
-their champions add to that. The computer decides by it, and the player sees it before a battle. **Provisional**:
+battle and lowered by their wounds, and what the mana that they have left, and the
+[abilities](#champions-with-abilities), artifacts and [skills](#skills) of their champions add to that. The computer
+decides by it, and the player sees it before a battle. **Provisional**:
 
 - Every point of mana counts 0.7 gold, and more with the level of its caster, because spells grow with it. So all the
-  mana of a champion of level 1 counts 84, about as much as another squad of light infantry, and with the library, the
-  larger and the great one 126, 168 and 210. That is close to what the [spells](#spells) of a champion are worth.
+  mana of a mage of level 1 counts 126, somewhat more than another squad of light infantry, and with the library, the
+  larger and the great one 168, 210 and 252. Nobody else has any.
+- Abilities count three quarters of what each of them [is worth](#champions-with-abilities) (`pricing.abilities`), and
+  more with the level: 130 for a warrior of level 1, and 30 for a rogue or a mage. It does not matter whether they
+  have been used, because they are there again in the next battle.
 - An artifact counts for what it does in battle: half of what it adds to the attack, and half of how much longer
   somebody lives with more armour, because prices are the root of both together. Faster blows count like harder ones.
   The War Banner makes its army 5% stronger and the Enchanted Armour its bearer about 20%. The Mana Crystal counts as
@@ -737,26 +956,32 @@ their champions add to that. The computer decides by it, and the player sees it 
 - What one side loses in a battle is experience for the other, and for that only the price counts, with level and wounds.
 
 ```
-dotnet run --project src/Covenant.Cli -c Release -- strength 300 skills=2500 skills=10000
+dotnet run --project src/Covenant.Cli -c Release -- strength 400 skills=10000 abilities=5000 abilities=10000
 ```
 
 lets the computer play random worlds. Whoever fights a rival there, and every third turn both leading armies, fight each
-other eight times more. In 300 games that made 2,957 pairs in which nobody was more than 2.2 times as strong. The
-columns show how often the side with more mana, artifacts and skills won when it was so strong, in percent of the other
-side. Close pairs are those in which nobody is more than 1.3 times as strong:
+other eight times more. In 400 games that made 5,718 pairs in which nobody was more than 2.2 times as strong. The
+columns show how often the side with more mana, abilities, artifacts and skills won when it was so strong, in percent of
+the other side. Close pairs are those in which nobody is more than 1.3 times as strong:
 
 | What counts | 70 to 85% | 85 to 100% | 100 to 115% | 115 to 135% | the stronger wins | in close pairs |
 |---|---|---|---|---|---|---|
-| only level and wounds | 12% | 45% | 83% | 98% | 86.5% | 81.3% |
-| mana and artifacts too | 5% | 29% | 74% | 94% | 87.9% | 80.7% |
-| **skills by half, as it is** | 3% | 25% | 72% | 93% | 88.1% | 80.4% |
-| skills in full | 4% | 22% | 71% | 91% | 87.8% | 79.7% |
-| only level and wounds, if nobody had any of the three | 1% | 12% | 61% | 94% | 85.8% | 80.1% |
+| only level and wounds | 21% | 52% | 84% | 98% | 86.7% | 77.2% |
+| mana, abilities and artifacts too | 7% | 33% | 70% | 95% | 88.7% | 78.1% |
+| **skills by half and abilities by three quarters, as it is** | 4% | 25% | 64% | 92% | 88.8% | 77.4% |
+| skills in full | 4% | 23% | 60% | 88% | 87.7% | 74.4% |
+| abilities by half | 4% | 27% | 66% | 94% | 89.3% | 78.5% |
+| abilities in full | 4% | 25% | 61% | 92% | 88.2% | 76.0% |
+| only level and wounds, if nobody had any of the four | 1% | 15% | 55% | 86% | 86.3% | 76.6% |
+
+When all champions still cast spells, the report said 87.3%, 88.5%, 88.8% and 85.0% for the first three rows and the last
+one, and 81.5%, 80.1%, 80.3% and 78.1% in close pairs. So abilities are weighed as well as the mana was that they replace.
 
 If only level and wounds counted, whoever has more magic would win nearly half of the battles in which they look up to
-15% weaker, and the player would be wrong about them. Mana and artifacts put that right. Skills add nothing that shows
-here, because the champions of both sides know about as many. They count so that a choice can be seen in the strength,
-and for an army whose champions know far more than others. In full they would promise more than they keep.
+15% weaker, and the player would be wrong about them. Mana, abilities and artifacts put that right.
+Skills add nothing to that, because the champions of both sides know about as many, and in full they would tell less.
+Abilities by half would tell half a percent more. They count three quarters all the same, because that is what
+[three of them together](#champions-with-abilities) are worth, and a player who hires a champion should see it.
 
 Since armies meet on [closer fields](battles.md#battlefields) and only so many fight at once at places, 300 games made
 3,100 pairs, and whoever is stronger won 88.9% of all battles and 81.0% of the close ones. So the strength says as much
@@ -814,31 +1039,31 @@ computers none of this shows: whoever knew nothing of slots (`opponents 200 slot
 ## How often captains are right
 
 ```
-dotnet run --project src/Covenant.Cli -c Release -- forecasts 60
+dotnet run --project src/Covenant.Cli -c Release -- forecasts 100
 ```
 
 lets the computer play campaigns. Every turn it asks the captains [what they expect](battles.md#what-captains-expect) of
 two battles against somebody whom that player knows of, one of them against whoever is closest in strength, and then
 really fights each of these battles eight times. In 60 games on First Steps and random worlds, up to turn 40, that made
-8,137 battles. The last column says how often the end was worse than the worst of the nine battles that they play ahead,
+9,403 battles. The last column says how often the end was worse than the worst of the nine battles that they play ahead,
 which is what they [warn of](battles.md#what-captains-expect):
 
 | They expect | battles | won | lost | strength left, expected and real | squads left, expected and real | worse than they warned |
 |---|---|---|---|---|---|---|
-| a victory | 7,111 | 98.4% | 1.6% | 86%, 84% | 9.0, 8.8 | 6.5% |
-| probably a victory | 143 | 79% | 21% | 38%, 36% | 5.5, 5.0 | 16% |
-| it can go either way | 169 | 43% | 57% | 23%, 27% | 3.4, 3.8 | 13% |
-| probably a defeat | 102 | 12% | 88% | 19%, 26% | 2.5, 3.4 | 3% |
-| a defeat | 612 | 1.0% | 99.0% | 27%, 29% | 3.1, 3.3 | 3% |
+| a victory | 7,711 | 98.5% | 1.5% | 80%, 78% | 9.0, 8.9 | 6.0% |
+| probably a victory | 278 | 75% | 25% | 34%, 32% | 4.5, 4.3 | 11% |
+| it can go either way | 291 | 45% | 55% | 23%, 24% | 3.0, 3.2 | 13% |
+| probably a defeat | 196 | 18% | 82% | 23%, 25% | 2.7, 3.1 | 4% |
+| a defeat | 927 | 1.4% | 98.6% | 35%, 36% | 3.3, 3.4 | 3% |
 
 - They used to name the average alone, which says nothing of how much worse it can get. Of the victories that they
-  expect against guards whom the player has seen, only 1.6% cost more than their warning, and 4.5% of those against
-  armies.
-- They are least sure of guards of nobody who have [grown stronger](world.md#lairs-and-roaming-creatures) since the
-  player saw them: 8% of the victories that they expect there are lost, 27% cost more than their warning, and of all
-  others only 0.2% are lost. The game says of such a place that its guards are probably stronger now, and an army stops
-  when it sees that they are.
-- The lord falls in 0.6% of the battles that they expect to win, and in 0.2% without those guards.
+  expect against guards of nobody whom the player has seen, only 2.4% cost more than their warning, 9.2% of those at
+  places of rivals, and 4.6% of those against armies.
+- They are least sure of places of nobody whose guards have [grown stronger](world.md#lairs-and-roaming-creatures) since
+  the player saw them, or whose [people](settlements.md#home-defence) have come back: 8% of the victories that they
+  expect there are lost, 26% cost more than their warning, and of all others 0.5% are lost. The game says of
+  such a place that those who defend it are probably stronger now, and an army stops when it sees that they are.
+- The lord falls in 0.4% of the battles that they expect to win, and in 0.2% without those guards.
 - More battles ahead would not help. In an earlier run with 15 instead of 9 hardly a row changed.
 - Fewer do little harm, which counts for [large armies](#how-long-large-battles-take-the-computer). In a later run of 60
   games, `forecasts 60 9 5 3`, 1.1% of the victories were lost that captains expect after 9 battles, 1.2% after 5 and
@@ -855,20 +1080,21 @@ their magic was missing from the number:
 
 | Strength of the defenders | won, without magic | won, now | strength left, now |
 |---|---|---|---|
-| up to 66% | 99.4 to 100% | 97 to 100% | 69 to 96% |
-| 66 to 80% | 98% | 87% | 55% |
-| 80 to 95% | 89% | 65% | 40% |
-| 95 to 110% | 66% | 25% | 34% |
-| 110 to 150% | 20% | 5% | 27% |
-| more | 5% | 1% | 28% |
+| up to 66% | 99.4 to 100% | 98 to 100% | 67 to 94% |
+| 66 to 80% | 98% | 91% | 51% |
+| 80 to 95% | 89% | 64% | 36% |
+| 95 to 110% | 66% | 27% | 33% |
+| 110 to 150% | 20% | 4% | 38% |
+| more | 5% | less than 1% | 35% |
 
 Whoever attacks somebody of the same strength loses more often than not in this report. One reason are guards who have
 grown since the player saw them. In even battles between two known armies nobody has such an edge.
 
-It takes a twenty-fifth of a second for each place on the first turn and a seventh from turn 30 on. In a world of 16
-players an army on turn 40 knows of 44 places with somebody to fight, and all of them take 5.7 seconds on one thread. The
-game uses up to four in the background and begins with what the mouse points at, and asking takes the game itself up to 5
-thousandths of a second. On the first turn there are 10 places, and 0.4 seconds.
+It takes a tenth of a second for each place on the first turn, a fifth on turn 20 and an eighth on turn 40, on a computer
+of GitHub, and never more than a third. In a world of 16 players an army on turn 40 knows of 44 places with somebody to
+fight, and all of them take 5.6 seconds on one thread. The game uses up to four in the background and begins with what the
+mouse points at, and asking takes the game itself up to 7 thousandths of a second. On the first turn there are 8 places,
+and 0.7 seconds.
 
 ## What a retreat saves
 
@@ -882,6 +1108,11 @@ ever left the field.
   that fights to the end 51.3%. When champions left as soon as their side was the weaker one, it won only 22%.
 - It favours no culture and no race. The edge that each of them gives moves by less than half a percent if everybody may
   flee.
+- An [ability](battles.md#abilities) can undo it. Stand Together makes everybody half as fast, and at first that went on
+  while they ran. A captain with three squads of light cavalry against a warlord with eight squads of goblins, a battle
+  that nobody wins, then fell in 81 of 100, instead of in 10 to 17 without any ability. When captains still had spells to
+  cover their retreat it was one in a hundred. Now the ability ends for whoever retreats, and he falls in 7 to 12. From
+  400 battles for each number.
 
 In whole campaigns it only counts since the winner of such a battle rests for the turn. Before, they marched on and
 caught the same army again, which could not flee a second time, and beginners lost their lord as often as without any
@@ -924,8 +1155,9 @@ dotnet run --project src/Covenant.Cli -c Release -- orders 400
 ```
 
 lets one side of a battle be led by simple orders, the kind that a player can give without much thought, and the other
-one by the computer. Both armies are drawn by lot and worth the same. The first champion comes with the starting army and
-knows the spells of the first library, and an army of eight squads has two of them. Nobody gives up. Each army is led by
+one by the computer. Both armies are drawn by lot and worth the same. Each has a champion who has the mana of a mage and
+knows the spells of the first library, and an army of eight squads has two of them. Nobody has
+[abilities](#champions-with-abilities) here, and nobody gives up. Each army is led by
 hand twice, once as the attacker and once as the defender, so whoever leads as well as the captains wins 50%. The numbers
 are battles won out of 400, so they are off by less than 5.
 
@@ -947,7 +1179,7 @@ nothing else in the table moved by more than chance. When the computer
 sent its squads in one after the other, too, the best that a player could do was to wait for them, and that won 83% with
 eight squads.
 
-In both columns champions choose their spells alone. Without that a player who never casts wins at most 6% of these
+In both columns champions choose their spells alone. Without that a player who never casts wins at most 3% of these
 battles whatever else they do, because the other side does cast.
 
 Whoever attacks and only waits rarely wins, because the defenders wait too. Of these battles more than half end undecided
@@ -961,17 +1193,20 @@ dotnet run --project src/Covenant.Cli -c Release -- captains 800
 ```
 
 compares the captains, who [choose whom they fight](battles.md#how-the-computer-leads-squads), with those of before, who
-sent each squad at whoever was closest. The armies cost the same, both sides have a champion, and each pair of armies
-fights twice with the sides swapped. From 800 battles for each number, which chance moves by less than 4:
+sent each squad at whoever was closest. The armies cost the same, both sides have a champion with the mana of a mage,
+and each pair of armies fights twice with the sides swapped. From 800 battles for each number, which chance moves by
+less than 4:
 
 | Won against the captains of before | 2 to 4 squads | 6 to 8 | 12 |
 |---|---|---|---|
-| both armies drawn by lot | 61% | 64% | 67% |
-| infantry and archers against riders, or the other way around | 61% | 68% | 76% |
-| creatures against people, or the other way around | 57% | 70% | 75% |
-| the same army on both sides | 63% | 74% | 75% |
+| both armies drawn by lot | 57% | 60% | 63% |
+| infantry and archers against riders, or the other way around | 60% | 65% | 71% |
+| creatures against people, or the other way around | 55% | 67% | 73% |
+| the same army on both sides | 58% | 66% | 71% |
 
-The last row is for 3, 8 and 12 squads. Without spells it is 63%, 75% and 78%.
+The last row is for 3, 8 and 12 squads. Without spells it is 59%, 76% and 76%. With the 120 mana that champions had
+before, instead of 180, the same battles say 62%, 64% and 65% for armies drawn by lot, and 66%, 76% and 73% for the same
+army on both sides. The more spells decide, the less it matters who fights whom.
 
 **Riders in circles.** The report then gives one side a squad of riders among 4 or 8 squads, and a simple rule leads it.
 "In circles" rides around the enemy, always out of reach. "Bound" is what the enemies are worth who follow the riders
@@ -979,34 +1214,34 @@ although they cannot catch them, in percent of the riders:
 
 | 8 squads, 800 battles | won before | bound before | won now | bound now |
 |---|---|---|---|---|
-| light cavalry, led by the captain | 52% | 1% | 49% | 3% |
-| light cavalry in circles | 30% | 108% | 27% | 4% |
-| light cavalry in circles, while the others wait | 14% | 66% | 19% | 9% |
-| light cavalry that strikes the weakest from behind | 45% | 6% | 45% | 2% |
-| no light cavalry at all, and nothing instead | 3% | 0% | 2% | 0% |
-| mounted archers, led by the captain | 51% | 6% | 54% | 2% |
-| mounted archers in circles | 45% | 82% | 39% | 3% |
-| mounted archers in circles, while the others wait | 41% | 53% | 39% | 2% |
-| mounted archers that strike the weakest from behind | 48% | 10% | 50% | 4% |
+| light cavalry, led by the captain | 54% | 1% | 51% | 4% |
+| light cavalry in circles | 35% | 107% | 37% | 3% |
+| light cavalry in circles, while the others wait | 14% | 68% | 16% | 18% |
+| light cavalry that strikes the weakest from behind | 44% | 6% | 47% | 2% |
+| no light cavalry at all, and nothing instead | 3% | 0% | 3% | 0% |
+| mounted archers, led by the captain | 52% | 5% | 53% | 2% |
+| mounted archers in circles | 40% | 81% | 36% | 3% |
+| mounted archers in circles, while the others wait | 23% | 69% | 23% | 5% |
+| mounted archers that strike the weakest from behind | 46% | 10% | 49% | 3% |
 
 - So one squad of riders no longer leads around as much of an army as it is worth itself, or more. With 4 squads light
-  cavalry bound 86% before and binds 3% now, and mounted archers 40% and 6%.
+  cavalry bound 99% before and binds 5% now, and mounted archers 32% and 6%.
 - Riders are still worth their price to whoever leads them well. An army that lacks them loses nearly always, and simple
   strikes at the weakest come within 5 of 100 of what the captain does. None of these rules beats the captain. A person
   who looks at the battle may, but no report can show that.
-- Fewer enemies follow, but that does not make circles a good plan. With 8 squads light cavalry in circles wins 27% where
-  it won 30%, and mounted archers 39% where they won 45%. With 4 squads it is 26% instead of 16%, and 33% instead of 39%.
+- Fewer enemies follow, but that does not make circles a good plan. With 8 squads light cavalry in circles wins 37% where
+  it won 35%, and mounted archers 36% where they won 40%. With 4 squads it is 41% instead of 36%, and 31% instead of 32%.
 
-**Changing their minds.** A squad finds another target 1.6 times in a minute and not 1.2 times, and 0.6 times instead of
+**Changing their minds.** A squad finds another target 1.5 times in a minute and not 1.2 times, and 0.6 times instead of
 0.3 it goes back to the one before. Changes because somebody has fallen or got away do not count.
 
-**Less predictable.** When the same two armies meet again, 60% of the squads go for the same enemy first. It was 76%.
-The three sorts of captains are about equally good: they win 68%, 66% and 67% of 7,200 battles each against the captains
-of before.
+**Less predictable.** When the same two armies meet again, 47% of the squads go for the same enemy first. It was 74%.
+The three sorts of captains are about equally good: in an earlier run they won 68%, 66% and 67% of 7,200 battles each
+against the captains of before.
 
-**Time.** On a computer of GitHub a battle of 8 against 8 squads takes 34 thousandths of a second instead of 33, and a
-forecast from nine of them 307 instead of 296. A single step of it takes as long as before, 28 millionths of a second, but
-the battles last 61 seconds instead of 58, and those of 12 squads 71 instead of 62.
+**Time.** On a computer of GitHub a battle of 8 against 8 squads takes 13 thousandths of a second instead of 12, and a
+forecast from nine of them 118 instead of 110. A single step of it takes as long as before, 10 millionths of a second, but
+the battles last 63 seconds instead of 56.
 
 ## First fights
 
@@ -1019,8 +1254,9 @@ aims, and tests hold the first three (`FirstFightTests`):
 - Somebody without any care loses at least a third more there, and at least 35%. That is whoever sends their champion
   ahead and every squad at whoever is closest, and casts no spell. It was half as much again until armies began to
   [stand closer to each other](#how-battles-begin), see below.
-- Within three turns of every start, on First Steps and in random worlds, lie at least four places worth up to 35% of the
-  first army, one of 40 to 60%, and one of 55 to 75% with at least 300 gold in it. Nobody has to attack that one early.
+- Within three turns of every start, on First Steps and in random worlds, lie at least three places worth up to 35% of
+  the first army, four until [villages](#villages-and-towns) became hard to take, one of 40 to 60%, and one of 55 to 75%
+  with at least 300 gold in it. Nobody has to attack that one early.
 - On the easy level a careful beginner loses no more than [a third of the games](#a-beginner-on-every-level).
 
 ```
@@ -1033,20 +1269,22 @@ ten stays below and one in ten goes beyond:
 
 | Guards | worth | captains lose | the careless lose | and win |
 |---|---|---|---|---|
-| lairs of the first tier, on average | 24% | 8% (4 to 11) | 11% (8 to 14) | always |
-| hamlets | 16% | 4% (1 to 10) | 5% (1 to 12) | always |
-| villages | 23% | 5% (2 to 9) | 8% (4 to 14) | always |
+| lairs of the first tier, on average | 23% | 6% (4 to 8) | 11% (8 to 14) | always |
+| hamlets | 16% | 4% (1 to 9) | 5% (1 to 12) | always |
+| **villages** in the beginning | 23% | 5% (2 to 9) | 8% (4 to 14) | always |
+| **villages** now, except the closest | 92% | 77% (58 to 93), and win 67% | everybody | hardly ever |
 | **temples** in the beginning | 36% | 14% (8 to 21) | 21% (16 to 31) | always |
-| **temples** now | 52% | 25% (15 to 34) | 39% (32 to 46) | always |
-| 2 bandits, goblin, outlaw archers, all of level 2 | 55% | 28% (21 to 36) | 39% (31 to 49) | always |
-| ogre, goblin, outlaw archers | 47% | 26% (17 to 35) | 38% (32 to 45) | always |
-| ghost, skeleton, restless dead | 52% | 17% (13 to 22) | 37% (30 to 44) | always |
-| 2 skeletons, restless dead, all of level 2 | 52% | 27% (19 to 36) | 41% (36 to 47) | always |
+| **temples** now | 49% | 19% (13 to 26) | 39% (32 to 46) | always |
+| 2 bandits, goblin, outlaw archers, all of level 2 | 52% | 19% (15 to 23) | 39% (31 to 49) | always |
+| ogre, goblin, outlaw archers | 45% | 23% (17 to 29) | 38% (32 to 45) | always |
+| ghost, skeleton, restless dead | 50% | 16% (12 to 21) | 37% (30 to 44) | always |
+| 2 skeletons, restless dead, all of level 2 | 50% | 19% (14 to 25) | 41% (36 to 47) | always |
 | **lairs of the second tier** in the beginning | 36% | 10% (5 to 16) | 20% (14 to 26) | always |
-| **lairs of the second tier** now | 49% | 19% (11 to 27) | 28% (22 to 36) | always |
+| **lairs of the second tier** now | 47% | 17% (12 to 23) | 28% (22 to 36) | always |
 | **lairs of the third tier** in the beginning | 60% | 34% (15 to 57) | 55% (26 to 100) | 87% |
-| **lairs of the third tier** now | 61% | 38% (24 to 56) | 50% (35 to 72) | 98% |
-| a smaller town | 85% | 78% (60 to 95), and win 70% | everybody | 9% |
+| **lairs of the third tier** now | 59% | 33% (22 to 47) | 50% (35 to 72) | 98% |
+| **a smaller town** before | 85% | 78% (60 to 95), and win 70% | everybody | 9% |
+| **a smaller town** now | 113% | 63% (55 to 71) before they retreat, and never win | everybody | never |
 
 - Since armies [begin closer to each other](#how-battles-begin), captains lose as much as before, and the careless lose
   less, because their squads arrive together. The same battles with 27 tiles between the armies and with 16:
@@ -1063,11 +1301,20 @@ ten stays below and one in ten goes beyond:
 - So two groups of temple guards went up to level 2: bandits, who cost the careless least, and skeletons. That brings
   the careless back to 39%, but captains lose more as well. With all four groups of level 2 it is 43%, and 28% for
   captains. No level of the guards makes the difference between both as large as it was.
-- What the guards are worth says little about how hard they are. Three bandits with outlaw archers are worth 57% of the
-  army and cost captains 28%, and two ogres with a goblin are worth 60% and cost them 59%.
+- What the guards are worth says little about how hard they are. Three bandits with outlaw archers are worth 55% of the
+  army and cost captains 21%, and two ogres with a goblin are worth 58% and cost them 49%.
 - Captains who send away squads that are nearly gone lose as much strength as the others, but fewer squads: at the
-  temples hardly any, instead of one in five battles. In a cave with a troll it is a small mistake:
-  they win 98 of 100 battles there instead of all, and against two ogres 80.
+  temples hardly any, instead of one in seven battles. In a cave with a troll it is a small mistake:
+  they win 99 of 100 battles there instead of all, and against two ogres 98.
+- An army that is badly hurt felt it when its captain no longer [cast spells](#champions-with-abilities). So many of 100
+  battles the first army wins with 40% of its health, and in so many its lord falls:
+
+  | | while the captain cast | with his first abilities | now |
+  |---|---|---|---|
+  | two goblins, wolf riders, outlaw archers | 58, 2 | 12, 22 | 45, 6 |
+  | two goblins, two outlaw archers | 59, 0 | 65, 0 | 77, 0 |
+  | a cave troll with three wolves | 10, 4 | 7, 1 | 20, 0 |
+  | three squads of restless dead | 100, 0 | 100, 0 | 100, 0 |
 
 ### What lies around a start
 
@@ -1076,33 +1323,40 @@ dotnet run --project src/Covenant.Cli -c Release -- starts 100 40 10
 ```
 
 lets five peoples that differ a lot begin on First Steps and in ten random worlds that no test looks at, and lets their
-first army attack everything within three turns, 100 times each. In all 55 of these starts at least ten places are cheap:
-even in the worst battle that captains play ahead 70% of the army is left. One to ten cost more, and at most two would
-be a defeat. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that costs most:
+first army attack everything within three turns, 100 times each. In all 55 of these starts at least nine places were
+cheap: even in the worst battle that captains play ahead 70% of the army is left. It was ten before
+[villages](#villages-and-towns) were hard to take. One to ten cost more, and at most three would be a defeat, the
+smaller town among them. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that
+costs most:
 
 | People | temple: captains lose | the careless lose | dangerous lair: captains lose, and win | the careless lose, and win |
 |---|---|---|---|---|
-| Chaos, Norse humans | 28% | 41% | 53%, 98% | 66%, 81% |
-| Order, medieval humans | 26% | 38% | 45%, 100% | 57%, 94% |
-| Air, Celtic dwarves | 26% | 39% | 45%, 99% | 59%, 92% |
-| Death, medieval elves | 20% | 37% | 37%, 100% | 58%, 92% |
-| Earth, Norse humans | 22% | 38% | 40%, 100% | 58%, 93% |
+| Chaos, Norse humans | 21% | 41% | 42%, 100% | 65%, 81% |
+| Order, medieval humans | 19% | 38% | 39%, 100% | 61%, 92% |
+| Air, Celtic dwarves | 18% | 39% | 39%, 100% | 63%, 88% |
+| Death, medieval elves | 20% | 37% | 39%, 100% | 62%, 90% |
+| Earth, Norse humans | 19% | 38% | 39%, 100% | 62%, 90% |
 
 So nobody is stuck, and no people suffers much more than the others. Before the guards grew stronger, the temple cost
 captains 13 to 16% and the careless 21 to 23%.
 
-Then somebody who attacks guards up to 62% as strong as their army plays the first 20 turns at the normal level, 200
+Then somebody who attacks guards up to 62% as strong as their army plays the first 20 turns at the normal level, 500
 games in random worlds for each way to lead. This is how strong all of their armies are, and those of the computer player
 beside them:
 
 | | turn 5 | turn 10 | turn 20 | the lord fell |
 |---|---|---|---|---|
-| captains lead | 1343 | 1660 | 2166 | 24% |
-| nobody takes care | 1153 | 1480 | 1709 | 26% |
-| the computer player | 1360 | 1922 | 2531 | 9% |
+| captains lead | 1483 | 1842 | 2418 | 11% |
+| nobody takes care | 1262 | 1625 | 1829 | 24% |
+| the computer player | 1532 | 2141 | 3432 | 13% |
 
-- Without care an army is a seventh smaller after five turns, and a fifth by turn 20. Before armies began
+- Without care an army is a seventh smaller after five turns, and a quarter by turn 20. Before armies began
   [closer to each other](#how-battles-begin) it was a fifth and a third, and the lord fell in 31% and 49% of the games.
+- Since people [defend their homes](#villages-and-towns), nobody grows slower. In 500 games in random worlds, right
+  before and right after, the armies of whoever lets captains lead were worth 1347 and 1346 on turn 5, 1764 and 1748 on
+  turn 10, and 2372 and 2507 on turn 20. The rival had 1380 and 1373, 1970 and 1949, and 2711 and 3395. On First Steps
+  the first armies are a little smaller, 1360 and 1225 on turn 5. And the lord of the beginner falls in 12 of 100 games
+  within 20 turns instead of in 20, and on First Steps in 13 instead of 35.
 - In an earlier run nearly every lord who fell did so in a battle with the rival, on average on turn 16, and none of the
   places around the start ever ended one.
 - Computer players take their own temple by turn 20 in 97 of 100 games. When the guards had just grown stronger it was 91,
@@ -1110,6 +1364,62 @@ beside them:
 - Before the guards grew stronger, the armies of somebody with captains were worth 2611 on turn 20, and their lord fell in
   17% of the games. Computer players had as much as now. So the normal level has become harder for beginners, which
   [whole games](#a-beginner-on-every-level) show too.
+
+## Villages and towns
+
+**Provisional**. Too few used to defend them: the first army lost nothing but a few wounds in a village, and an open town
+of a rival fell to anybody. Now people [defend their homes](settlements.md#home-defence). These are the aims, and
+`PopulationCenterTests` hold what such places are worth on the first turn:
+
+- The first army wins about half of its attacks on a village, and pays for it with more than half of its strength. The
+  closest village of every start is easier, so that everybody can get one early, but costs much more than before.
+- A smaller town never falls to the first army. One that is half as strong again takes it, and pays with more than half of
+  its strength.
+- A capital in which nothing has been built yet falls to an army twice as strong, and not to one that is only half as
+  strong again.
+- Later that is still an effort: with every 24 turns all of them gain a level, and guilds, guards and buildings of the
+  owner come on top.
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- home 40 5 1 13 25
+```
+
+first counts who holds the places of 40 random worlds. Then it lets captains lead both sides in 20 of them, 5 battles for
+each number. Nobody has an army at the place, and rivals have built nothing. The larger armies are the first one with
+light infantry and archers until it is worth 1.5, 2 or 3 times as much. On the first turn they win so often, and lose so
+much of their strength when they do:
+
+| Place | worth of its defenders, before and now | the first army | 1.5 times | twice | three times |
+|---|---|---|---|---|---|
+| closest village, held by nobody | 23%, 56% | 96%, loses 27% | 100%, 14% | 100%, 10% | 100%, 6% |
+| any other village of nobody | 22%, 81% | 83%, loses 54% | 100%, 25% | 100%, 18% | 100%, 12% |
+| village of a rival | 0%, 86% | 53%, loses 73% | 100%, 27% | 100%, 20% | 100%, 13% |
+| smaller town of nobody | 88%, 117% | never | 95%, 56% | 100%, 26% | 100%, 13% |
+| smaller town of a rival | 0%, 117% | never | 82%, 60% | 100%, 28% | 100%, 14% |
+| capital of a rival, with four guards | 40%, 181% | never | never | 90%, 67% | 100%, 27% |
+
+Before, the first army won all of these battles but those for a smaller town of nobody, where it won 58 of 100 and lost
+74%. A village cost it 6% and a capital 7%, and a village or a smaller town of a rival nothing, because nobody was there.
+
+On turn 13 only the bandits and creatures have grown: the first army takes 32 of 100 villages of nobody. On turn 25 all
+have. The first army takes 12 of 100 villages of a rival then, one that is half as strong again half to two thirds of the
+smaller towns, and one twice as strong a capital in 52 of 100 battles. The armies of computer players are worth three
+times the first one by turn 20.
+
+When the captain of the first army got [stronger abilities](#champions-with-abilities), it took 98 of 100 villages of
+nobody instead of 67 and lost 44% there instead of 55%. So one more squad holds each of them now, but not the closest
+one of every start.
+
+For a while 14 squads defended a smaller town and 17 a capital, for which the first army had to grow to twice and to three
+times its strength. Ten and twelve are still many more than before, and [beginners](#a-beginner-on-every-level) and
+[whole campaigns](#whole-campaigns) say why it is not more of them.
+
+- Within three days' march of every start lie at least five places of nobody worth up to 35% of the first army, and
+  eight at the start in the middle. It was 8 and 11 when villages were among them, in 20 worlds.
+- Whoever takes a town has to hold it alone at first. Nobody of its home defence is left, and it takes 5 turns until the
+  first squad stands up for the new owner. So whoever loses a town can take it back.
+- Everybody gets their first village later, but does not grow slower for it, because a capital begins with 14 followers
+  now: see [A beginner on every level](#a-beginner-on-every-level).
 
 ## Critical hits
 
@@ -1188,7 +1498,8 @@ of the second say:
   moves first wins 399 and loses 364. That is with [guildhalls](#guildhalls), and right before Order won 403 and Chaos
   355. When [battlefields that fit the armies](battles.md#battlefields) came, it was 408 and 355, and 413 and 350 before
   them. Before captains [chose whom they fight](#captains-who-choose), and before skills and smiths, it was 409 and 324,
-  and 67 open, and half of the games ended by turn 34 and 33.
+  and 67 open, and half of the games ended by turn 34 and 33. Since people defend their homes it is 387 and 352, and 61
+  stay open, as told below.
 - No single reason for that has turned up. When Order won 415 and lost 323, before the computer filled its army first, it
   still won 196 and lost 170 with the two sides exchanged on First Steps, 237 and 137 there with only their armies
   exchanged, 388 and 342 with the spells of the other, and 425 and 310 with their creatures. Their
@@ -1211,10 +1522,10 @@ rows in which the villages of one side pay nothing it is 379 and 327 of 800. Hal
 38 on First Steps and by turn 41 in random worlds. The computer beats a rival who only ends the turn in 195 to 200 of 200
 games. So the choice did not make Order stronger than it was.
 
-Harder guards at the [first fights](#first-fights) and [critical hits](#critical-hits) hardly change whole campaigns. Two
-equal computer players, 400 games on each world, right before both and now:
+Harder guards at the [first fights](#first-fights) and [critical hits](#critical-hits) hardly changed whole campaigns.
+Two equal computer players, 400 games on each world, right before both and right after:
 
-| | First Steps, before | now | random, before | now |
+| | First Steps, before | after | random, before | after |
 |---|---|---|---|---|
 | battles in a game | 41.0 | 41.9 | 39.4 | 39.6 |
 | squads recruited | 28.1 | 26.8 | 27.1 | 28.1 |
@@ -1224,7 +1535,88 @@ equal computer players, 400 games on each world, right before both and now:
 | still open on turn 60 | 46 | 38 | 27 | 27 |
 
 So computers grow as fast as before. They still attack guards who are worth up to 62% of their army. Order wins more often
-than Chaos, 419 and 316 of all these games now and 401 and 326 before. The difference has not grown by more than chance.
+than Chaos, 419 and 316 of all these games after and 401 and 326 before. The difference has not grown by more than chance.
+
+People who [defend their homes](settlements.md#home-defence) make whole campaigns longer. 400 games on each world, both
+with [healers](#healers), right before and now:
+
+| | First Steps, before | now | random, before | now |
+|---|---|---|---|---|
+| battles in a game | 42.2 | 46.7 | 39.7 | 43.0 |
+| squads recruited | 18.0 | 28.6 | 20.1 | 27.9 |
+| squads hired | 10.8 | 15.8 | 10.6 | 14.9 |
+| half of the games end by turn | 30 | 35 | 29 | 32 |
+| nine of ten end by turn | 56 | after 60 | 50 | 50 |
+| Order wins, Chaos wins | 203, 171 | 186, 172 | 206, 173 | 201, 180 |
+| whoever moves first wins | 201 | 181 | 187 | 207 |
+| still open on turn 60 | 26 | 42 | 21 | 19 |
+
+No more than 5 of 100 games more should stay open than before, and that was the reason for some of the numbers. They were
+chosen among these before there were healers, when 16 and 21 games were open without anybody who defends their home:
+
+| Squads that defend a smaller town, a capital | squads that a computer wants first, and in all | open on First Steps | in random worlds |
+|---|---|---|---|
+| 14, 17 | 16, 20 | 57 | 23 |
+| 14, 17 | 10, 12 | 92 | 57 |
+| 12, 14 | 16, 20 | 49 | 15 |
+| 10, 12 | 16, 20 | 39 | 27 |
+| 10, 12 | 10, 16 | 40 | 24 |
+| **10, 12** | **10, 14** | **31** | **21** |
+
+An earlier version, before [guildhalls](#guildhalls) and [battlefields that fit the armies](battles.md#battlefields) and
+with 14 and 17 squads, tried some more. When all of them gained a level every 12 turns instead of 24, 49 and 28 games
+stayed open instead of 33 and 21, and when nobody ever gained one, 40 and 19, with 12 followers at the start instead of
+14. A squad every 3 turns instead of every 2 changed nothing, 47 and 22. Rivals who only attack when they are a tenth
+stronger, and not already when they are a tenth weaker, left 25 and 12 games open. But against them a
+[beginner](#a-beginner-on-every-level) on the normal level lost 379 of 400 games instead of 363, so they stay as they
+are.
+
+What a player has or does without decides about as much as before, in 200 games of the second report for each row. With
+the income of the hard level somebody wins 64 of 100 games and loses 33, with that of the easy level, fewer defenders and
+less courage 4 and 93, and with all artifacts 71 and 27. Whoever builds nothing new wins 45 and loses 51, and whoever
+leaves out one district wins 41 to 51. Whoever begins with two buildings that belong together, and stays with them, wins
+37 of 100 with the barracks, 47 and 48 with the stables and the archery range, and 56 with the mages' tower.
+
+Nor does it change much that only mages cast, and that all others have [abilities](#champions-with-abilities) instead. The
+same 400 games on each world, right before that and since:
+
+| | First Steps, before | now | random, before | now |
+|---|---|---|---|---|
+| battles in a game | 39.6 | 41.5 | 39.0 | 40.7 |
+| squads recruited | 19.6 | 22.0 | 22.2 | 24.5 |
+| one game in ten, half of them and nine in ten end by turn | 18, 28, 46 | 18, 30, 52 | 19, 29, 47 | 19, 30, 49 |
+| Order wins, Chaos wins | 200, 183 | 220, 161 | 218, 170 | 207, 175 |
+| still open on turn 60 | 17 | 19 | 12 | 18 |
+
+So games lasted a turn or two longer. With home defence they last longer still. The same 400 games right before
+[abilities](#champions-with-abilities) came to it, with the captains who cast, with abilities, and now that
+[the fallen](#the-fallen) are dead or injured as well:
+
+| | First Steps, before | with abilities | now | random, before | with abilities | now |
+|---|---|---|---|---|---|---|
+| battles in a game | 46.7 | 51.5 | 51.5 | 43.0 | 47.6 | 48.6 |
+| squads recruited | 28.6 | 33.9 | 34.5 | 27.9 | 32.8 | 33.8 |
+| half of the games end by turn | 35 | 43 | 44 | 32 | 36 | 39 |
+| Order wins, Chaos wins | 186, 172 | 186, 150 | 159, 157 | 201, 180 | 213, 156 | 190, 158 |
+| still open on turn 60 | 42 | 64 | 84 | 19 | 31 | 52 |
+
+So 17 of 100 games have no winner by turn 60 now. It was 12 with abilities alone, 8 with home defence alone and 6 before
+that, and the fallen alone [hardly changed it](#the-fallen). Mostly it is because champions die in victories: when all
+of them live and no whole squad does, as before, 76 and 24 games stay open. That a computer pays more for champions than
+they are worth changes nothing, 85 and 53 without it. These are more than the 5 of 100 games that people who defend
+their homes were allowed to add, and nothing has been tried yet that brings them down.
+
+That was right before [workshops](#workshops), which change nothing about it. With them the same games have 51.3 and 48.1
+battles, a player recruits 33.7 and 32.6 squads, half of the games end by turn 43 and 36, and 84 and 53 stay open.
+Order wins 171 and 222 of them and Chaos 145 and 125. That is 59 of 100 games that end, as many as with workshops alone.
+Without workshops it was 53, and luck moves that by about 3.
+
+What abilities add to it alone is not because of deeds, and other numbers for the computer hardly change it: 66 and 31
+games stay open when it fills its army up to 17 squads instead of 14, 70 and 33 with 20, 61 and 21 when it only attacks
+rivals who are no stronger than itself, and 66 and 36 when they have to be a tenth weaker.
+
+A turn of the computer takes as long as before: 0.03 to 0.05 seconds in worlds of two
+to eight players, and 0.08 instead of 0.11 with sixteen (`scale 30 2 4 8 16`, on one thread of a computer of GitHub).
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -1374,8 +1766,9 @@ began to [grow stronger](world.md#lairs-and-roaming-creatures), after every 8 tu
 
 - Three or four matches on every turn were the aim. Random worlds come close to three. First Steps has only eight
   dangerous places, two of them towns, so there are about two at most.
-- Something weaker is always there as well, above all hamlets, villages and lairs of the first tier. After 40 turns the
-  strongest group in any of those is still worth no more than two thirds of the army that everybody begins with.
+- Something weaker is always there as well, above all hamlets and lairs of the first tier. After 40 turns the strongest
+  group in any of those is still worth no more than two thirds of the army that everybody begins with. That was so for
+  villages, too, until people [defended them](#villages-and-towns).
 - When they only grew after every 10 turns, there were fewer matches on turn 20 in random worlds, 1.9 instead of 2.7 with
   the rivals of that time.
 - With room for three squads per tier instead of four, there are 2.7 and 2.2 matches on turns 30 and 40 in random worlds
@@ -1410,6 +1803,24 @@ begin with higher levels. Before and now, 200 games for each row, on average for
   2,475, 3,082 and 4,352 then instead of 1,945, 2,485 and 3,029, so there is always somebody whom not even a great army
   should attack.
 - After turn 40, 120 of 400 games still go on, 119 before.
+
+Since then many rules have changed, and at last people [defend their homes](#villages-and-towns). Again on average for
+every player, in 200 games on each world:
+
+| World | Turn | Army | weaker | a match | stronger | beaten in ten turns |
+|---|---|---|---|---|---|---|
+| First Steps | 10 | 1,670 | 8.6 | 2.4 | 0.2 | 9.1 |
+| | 20 | 2,243 | 3.5 | 0.9 | 0.8 | 4.4 |
+| | 30 | 2,583 | 4.9 | 0.9 | 1.3 | 1.4 |
+| | 40 | 2,803 | 7.5 | 1.0 | 2.4 | 0.5 |
+| random | 10 | 1,856 | 12.8 | 3.4 | 1.1 | 7.8 |
+| | 20 | 3,062 | 9.2 | 1.9 | 1.9 | 5.3 |
+| | 30 | 3,118 | 10.9 | 2.3 | 4.2 | 1.5 |
+| | 40 | 2,969 | 12.9 | 2.9 | 8.1 | 0.4 |
+
+- Computers beat as many places of nobody as before, and more of them between turns 10 and 30, because villages and towns
+  have to wait until an army is large enough.
+- After turn 40, 118 of 400 games still go on.
 
 ## The computer player
 
@@ -1454,7 +1865,7 @@ none would be somewhat harder to beat, but all of them would look alike.
 Since squads come first, as below, it wants them in four of five purchases, which again makes three or four a game.
 
 New troops cost what they are worth, so a building for them only makes an army stronger once no more squads fit into it.
-Back then twelve were the most, and the computer still wants no more. Before, the computer drew lots between buildings
+Back then twelve were the most that the computer wanted in one. Before that, the computer drew lots between buildings
 and squads from the first turn on. 300 games in each world against that one, which called 3 to 4 creatures a game:
 
 | Until its army has this many squads, they come first | won and lost, First Steps | in random worlds | its creatures |
@@ -1502,6 +1913,17 @@ the first player without a town until the end the chase. 400 games for each numb
 | random worlds | 10 turns, now 4 | 46, now 39 | 73, now 41 |
 
 In one of ten games the chase still takes more than 27 and 20 turns.
+
+Since people [defend their homes](#villages-and-towns), a town asks for a larger army. So 14 squads fill one instead of
+12, and squads still come first until there are ten. 400 games for each number in each world against that rival:
+
+| Whoever does this instead | won and lost, First Steps | in random worlds |
+|---|---|---|
+| wants 20 squads in one army, and buys them first until it has 16 | 219 and 137 | 238 and 137 |
+| attacks villages and towns of nobody when it is 1.6 times as strong, not 1.25 times | 159 and 210 | 188 and 197 |
+
+So a computer that gathers more would be harder to beat, as before. But then a [beginner](#a-beginner-on-every-level)
+loses even more often to it on the normal level, and [more games](#whole-campaigns) between equals never end.
 
 So building up first beats rushing. Whoever leaves out what pays for itself falls behind, and so does whoever is too
 careful. But even more patience changes nothing any more. Neither does it matter for how many turns the gold should
@@ -1630,8 +2052,10 @@ and 47. None of these differences is larger than luck alone makes them.
 
 ### Healers
 
-[Healers](settlements.md#healers) stand in the mages' guild and ask for its tower. The report above from the same 400
-games in each world, before healers and with them:
+[Healers](settlements.md#healers) stand in the mages' guild and ask for its tower. Everything here was measured when they
+also brought back heroes who had fallen. [Temples](settlements.md#temples-bring-back-the-dead) do that now, and
+[the fallen](#the-fallen) have numbers of their own. The report above from the same 400 games in each world, before
+healers and with them:
 
 | | First Steps, before | with healers | random worlds, before | with healers |
 |---|---|---|---|---|
@@ -1650,21 +2074,150 @@ of level 1 to 3, and 15 of 100 players bring at least one of them back. The comp
 times in a game. If only one of the two has built healers, that one wins 162 of 311 games.
 
 - At first the computer built them, and the tower, as soon as it had gold to spare. Then only 47 of 100 players on First
-  Steps ever had a new kind of troops instead of 62, because many of them began with the same tower. Now it only builds
-  a tower for healers once a hero of level 3 or more has fallen.
+  Steps ever had a new kind of troops instead of 62, because many of them began with the same tower. So it only built a
+  tower for healers once a hero of level 3 or more had fallen, and never does since temples bring those back.
 - Nobody has to have them. In 1,600 random worlds a computer that never builds healers wins 782 games and loses 743
   against one that does. When both build them, it is 780 and 752 in the same worlds.
 - A computer that pays half as much more for a hero, or no more than 60% of what they are worth, that has an army healed
   once a fifth of it is hurt, or that builds healers after any hero has fallen wins as often as the usual one: between
   176 and 196 of 400 games in all eight rows of the report `opponents`, and loses 182 to 201.
+- Since warriors no longer have mana, a captain adds less strength than he costs from level 4 on. A computer that pays up
+  to 1.6 times as much wins 356 of 800 games against one that does not, and loses 351. So it does, and heroes with
+  experience come back as before.
 - Healing is no way to learn faster. In 400 random worlds of the report [`learning`](#how-fast-armies-learn) a champion
   alone gets back every turn, wherever they are, what healers would give them at their place. Even so they beat 22.1
   places by turn 40, where one without healers beats 21.4 and one with six squads 26.0. They are level 7.4 by then, and
   the one without healers is 7.1.
 - A [careful beginner](#a-beginner-on-every-level), who never goes to healers, loses 49 of 400 games on the easy level,
-  283 on the normal one and 373 on the hard one, and lost 52, 286 and 367 before.
+  283 on the normal one and 373 on the hard one, and lost 52, 286 and 367 before. That was before people
+  [defended their homes](#villages-and-towns).
 - What is in the table and about the beginner was measured again when healers came together with guildhalls and the new
   battlefields. The other numbers are from before that.
+
+### The fallen
+
+**Provisional**
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- fallen 200 injuries=0 injuries=200
+```
+
+counts [who goes down](battles.md#the-fallen) in whole campaigns in random worlds, up to turn 60: 200 games between two
+computer players, and 200 more for each of the two [beginners](#a-beginner-on-every-level) on the level "Even". With
+`injuries=0` whoever goes down is dead, and `injuries=200` doubles every chance. Between two computer players that gave
+the first three columns before champions had [abilities](#champions-with-abilities), and the rule gives the last one
+since:
+
+| | nobody lives | the rule | twice the chance | the rule, with abilities |
+|---|---|---|---|---|
+| of 100 champions who fight in a victory, go down | 1.5 | 1.3 | 1.2 | 2.0 |
+| and are dead | 1.5 | 1.0 | 0.6 | 1.5 |
+| of 100 champions who fight in a defeat, are dead | 61 | 65 | 62 | 56 |
+| whole squads that go down in a victory | 0.39 | 0.38 | 0.41 | 0.44 |
+| of 100 of those, only injured | 0 | 33 | 64 | 32 |
+| champions of one player who die in a game | 3.0 | 2.7 | 2.3 | 3.8 |
+| of those, brought back | 0.95 | 0.84 | 0.60 | 1.4 |
+| players without any champion for more than five turns | 4% | 2% | 2% | 3% |
+| half of the games end by turn | 32 | 33 | 31 | 36 |
+| nobody has won by turn 60, of 200 games | 14 | 12 | 7 | 16 |
+
+What follows is the rule with abilities.
+
+- In campaigns champions rarely die in a victory, because captains only go for whoever is clearly weaker. At lairs,
+  hamlets, temples and villages hardly anybody does, and at the first town of a player one in a hundred.
+- It is another thing in large and even battles. By squads on both sides together, this many of 100 champions go down in
+  a victory and are dead after it:
+
+  | | up to 8 | 9 to 16 | 17 to 24 | 25 or more |
+  |---|---|---|---|---|
+  | computer players | 0.8, 0.6 | 0.6, 0.4 | 2.1, 1.5 | 12, 9 |
+  | a careful beginner | 0.3, 0.3 | 0.2, 0.2 | 1.7, 0.7 | 47, 37 |
+  | a bold beginner | 0.9, 0.4 | 0.5, 0.3 | 4.2, 3.2 | 32, 22 |
+
+  Beginners win few battles that large, 140 and 177 in 200 games. In a defeat the computer loses 38, 66, 56 and 54 of
+  100.
+- **Levels hardly count.** Nobody comes near the level where a chance reaches 75%. The best champion and the best squad
+  of a computer player, and the average of all of them, on the turns that are left:
+
+  | | best champion | all champions | best squad | all squads |
+  |---|---|---|---|---|
+  | turn 10 | 3.2 | 2.5 | 2.8 | 1.9 |
+  | turn 20 | 4.4 | 3.0 | 3.9 | 2.5 |
+  | turn 40, in 77 of 200 games | 4.2 | 2.9 | 5.0 | 3.3 |
+  | turn 60, in 17 of 200 games | 4.8 | 3.1 | 7.2 | 3.8 |
+
+  On these turns no computer player was above level 8 with a champion, or above 10 with a squad. So champions have a
+  chance of 25 to 32%, and squads one of 30 to 48%. Squads learn a little more slowly at first, but the best of them are
+  ahead of the champions from turn 40 on, most likely because champions die and new ones begin at level 1.
+
+**Temples.** The report `buildings`, from 400 games on each world, when healers brought back champions, since temples do,
+and now that champions have abilities as well:
+
+| | First Steps, healers | temples | now | random worlds, healers | temples | now |
+|---|---|---|---|---|---|---|
+| champions that a player loses in a game | 2.2 | 2.5 | 3.6 | 1.9 | 2.4 | 3.5 |
+| of those, brought back | 0.64 | 0.96 | 1.8 | 0.35 | 0.81 | 1.5 |
+| players who bring back any | 23% | 38% | 53% | 18% | 34% | 52% |
+| players who build healers | 52% | 31% | 37% | 56% | 41% | 46% |
+| half of the games end by turn | 35 | 36 | 44 | 32 | 33 | 39 |
+| nobody has won by turn 60, of 400 games | 42 | 47 | 84 | 19 | 20 | 52 |
+
+With abilities, but healers instead of temples, a player lost 3.1 and 2.7 champions and brought back 1.1 and 0.7. So
+abilities cost more champions than the new rule about the fallen.
+
+"Now" is right before [workshops](#workshops). They change none of it: with them a player loses 3.4 and 3.5 champions and
+brings back 1.6 and 1.5, 52 of 100 players on either world bring back any, and 37 and 43 build healers. Half of the games
+end by turn 43 and 36, and 84 and 53 of 400 have no winner by turn 60.
+
+**Hurt champions draw back.** Everybody goes for champions, so in an even battle that captains win, most champions went
+down. That was no loss while the winner carried them away. Now captains
+[keep them behind the others](battles.md#how-the-computer-leads-squads) once they have less than a third of their health.
+From 2,000 battles against captains of before with the same army:
+
+| | 3 squads | 8 squads | 12 squads |
+|---|---|---|---|
+| of 100 champions, go down in a battle that their side wins, before | 54 | 81 | 94 |
+| now | 39 | 61 | 80 |
+| battles won, before | 65.0% | 75.7% | 75.9% |
+| now | 64.2% | 75.5% | 75.8% |
+| battles won, if they draw back whenever the others are worth 80% of the enemy | 46.4% | 34.4% | 38.9% |
+
+- They have to win without the champion, or it costs far more battles than champions. That is why the others have to be
+  worth a tenth more than the enemy. With as much as the enemy fewer champions go down, 32, 47 and 61, but they win 1 to 2
+  of 100 battles less. Whether a champion turns back with a quarter, a third or half of their health changes nothing.
+- In the first battle for a village, which is about even, the lord of the [first army](#first-fights) is not there any
+  more after 22 of 100 battles that captains lead, won or lost. It would be 32 if nobody drew back, and was 13 while the
+  winner carried them away. Whoever fights without any care loses them in 90, and lost them in 70. With
+  [abilities](#champions-with-abilities) it is 21 for captains, and whoever fights without any care wins none of these
+  battles and always loses the lord.
+
+**Beginners.** 400 games on the level "Even" for each row, won, lost and open, before champions had abilities:
+
+| | careful | bold |
+|---|---|---|
+| before, when champions never died in a victory | 12, 315, 73 | 64, 269, 67 |
+| nobody who goes down lives | 9, 308, 83 | 53, 260, 87 |
+| the rule | 6, 319, 75 | 46, 295, 59 |
+| **the rule, and hurt champions draw back** | **7, 322, 71** | **51, 293, 56** |
+| twice the chance, without drawing back | 9, 326, 65 | 69, 272, 59 |
+
+- Luck moves these numbers by about ten games, so the careful one does as before. The bold one loses 6 of 100 games more,
+  but not when nobody lives at all. So that is hardly the work of champions who die.
+- On the normal level, which most people play, the careful one wins 64 games and loses 180, and the bold one wins 144 and
+  loses 166. It was 66 and 217, and 149 and 169. So whoever begins has it no harder than before.
+- Another 400 worlds, from number 1000 on, say the same. On the normal level the careful one wins 63 games and loses
+  190, and the bold one 144 and 150, where it was 70 and 191, and 154 and 157. On the level "Even" it is 4 and 329, and
+  65 and 264, where it was 6 and 318, and 64 and 264. In both sets of worlds together the two win 415 of 1,600 games on
+  the normal level instead of 439 and lose 686 instead of 734, and luck alone moves that by about 25. Of 100 champions
+  who fought in a victory of a computer player 1.1 were dead there, and of 100 whole squads that went down 33 were only
+  injured, as above.
+- Somebody who never leaves home loses 296 of those 400 games on the normal level instead of 263. Most likely
+  that is because a champion who falls there in a victory is gone now.
+- On the easy level they win 286 and 316 games and lose 29 and 19. It was 280 and 311, and 32 and 21. On the hard level
+  they win 0 and 16 instead of 1 and 18.
+- They bring back their best champion whenever they have the gold, and build a temple for it. That happens in one of five
+  deaths. In 44 of 100 games they have no champion at all for more than five turns, and it was 38 and 30 of 100 in a
+  smaller run in which champions never died in a victory. A computer player hardly ever goes without one.
 
 ## Single squads
 
@@ -1720,6 +2273,184 @@ help a beginner on the easy level a lot. Before them the same 400 worlds gave:
 | Easy | 197, 105, 98 | 230, 92, 78 |
 | Normal | 33, 353, 14 | 43, 349, 8 |
 | Hard | 11, 388, 1 | 17, 379, 4 |
+
+Since then people [defend their homes](settlements.md#home-defence). 400 games for each row on the same worlds, right
+before, with [guildhalls](#guildhalls), [battlefields that fit the armies](battles.md#battlefields) and
+[healers](#healers), and now:
+
+| Level | careful, before | now | bold, before | now | at home now |
+|---|---|---|---|---|---|
+| Easy | 270, 49, 81 | 280, 32, 88 | 308, 37, 55 | 311, 21, 68 | 42, 38, 320 |
+| Normal | 83, 283, 34 | 12, 315, 73 | 108, 249, 43 | 64, 269, 67 | 0, 362, 38 |
+| Hard | 19, 373, 8 | 1, 390, 9 | 49, 344, 7 | 18, 375, 7 | 0, 373, 27 |
+
+- "At home" is somebody who never leaves their capital, and builds first what gives it more guards. Home defence should
+  not be a way to stay in the game by doing nothing. On the normal level it is none, but on the easy level rivals grow so
+  slowly that they take the capital only in one of ten games by turn 60. In an earlier version it was in three of
+  eight without home defence, and in one of eight with it.
+- The normal level has become harder. It should not have cost more than half of the victories, or 5 of 100 games more.
+  That is true for the bold one, but the careful one wins 12 games instead of 83 and loses 8 of 100 more. It only
+  attacks a place of a rival that is worth up to 60% of its army, and for a capital that takes an army of about 3,300,
+  and more with every guard and every level. On turn 20 it has one of 2,500, and the rival one of 3,300. How people do
+  who plan better than these rules, nobody has measured.
+- On the easy level the places of rivals have only three tenths of their home defence. In that version it was the only
+  level with fewer defenders.
+
+So the normal level became softer. The places of a rival paid it 60% of what they pay a human, and eight tenths of the
+defenders stood up there. Since champions who go down in a victory can be dead, [they pay it
+55%](#beginners-abilities-and-the-fallen). What was the normal level until then is called "Even", and that is what all
+other numbers on this page mean by the normal level. Beginners should do about as well on the normal level as before
+home defence, when they won 191 of the 800 games of both rows and lost 532. Among these, 400 games for each row on the
+same worlds, the last one does that with the most defenders:
+
+| Places pay a rival | defenders | careful | bold |
+|---|---|---|---|
+| 100%, now "Even" | all | 12, 315, 73 | 64, 269, 67 |
+| 100% | six tenths | 39, 309, 52 | 90, 266, 44 |
+| 100% | three tenths | 60, 311, 29 | 106, 256, 38 |
+| 70% | all | 14, 241, 145 | 106, 213, 81 |
+| 70% | six tenths | 80, 241, 79 | 98, 228, 74 |
+| 70% | eight tenths | 55, 239, 106 | 123, 205, 72 |
+| **60%** | **eight tenths** | **66, 217, 117** | **149, 169, 82** |
+
+- Both together won 215 games then and lost 386. More of them never end by turn 60, 199 instead of 77 before home
+  defence.
+- Whoever stays at home for the whole game never won, and lost 281 of 400 instead of 362 on "Even".
+- [Workshops](#workshops) alone changed nothing for beginners. In the same worlds the careful one won 277, 10 and 0 of
+  400 games on Easy, Even and Hard with them, and 280, 12 and 1 before. The bold one won 300, 63 and 15 instead of 311,
+  64 and 18.
+- Since then champions who go down [can be dead](#the-fallen) after a victory as well, and champions have
+  [abilities](#champions-with-abilities). Either of them changed little here, but both together did,
+  [see below](#beginners-abilities-and-the-fallen).
+
+Those numbers of defenders and of squads in the armies of rivals were chosen among these, before there were healers, again
+in 400 games on the normal level for each row:
+
+| Squads that defend a smaller town, a capital | squads that a computer wants first, and in all | something else | careful | bold |
+|---|---|---|---|---|
+| 14, 17 | 16, 20 | | 1, 334, 65 | 43, 299, 58 |
+| 14, 17 | 16, 20 | a level after 60 turns, not 24 | 4, 332, 64 | 43, 300, 57 |
+| 14, 17 | 10, 12 | | 1, 256, 143 | 10, 224, 166 |
+| 10, 12 | 16, 20 | | 21, 329, 50 | 67, 286, 47 |
+| 10, 12 | 12, 16 | | 18, 323, 59 | 69, 281, 50 |
+| 10, 12 | 10, 16 | | 18, 322, 60 | 70, 276, 54 |
+| 10, 12 | 10, 16 | a level after 60 turns, not 24 | 26, 319, 55 | 69, 272, 59 |
+| 10, 12 | 10, 16 | a squad comes back after 4 turns, not 2 | 10, 330, 60 | 74, 282, 44 |
+| **10, 12** | **10, 14** | | **17, 325, 58** | **71, 267, 62** |
+| 10, 12 | 10, 14 | a level after 60 turns, not 24 | 16, 323, 61 | 75, 271, 54 |
+| 10, 12 | 10, 12 | | 6, 301, 93 | 68, 234, 98 |
+| 10, 10 | 12, 16 | | 22, 325, 53 | 65, 277, 58 |
+| 9, 10 | 10, 14 | | 10, 324, 66 | 74, 270, 56 |
+| 9, 10 | 10, 16 | a level after 60 turns, not 24 | 23, 315, 62 | 80, 266, 54 |
+| 8, 10 | 16, 20 | a level after 60 turns, not 24 | 39, 320, 41 | 62, 292, 46 |
+
+- Fewer squads in towns bring back more than a third of the victories that the bold one had lost. Fewer than ten and
+  twelve hardly help, and neither do later levels or squads that come back later. Differences of up to ten games are
+  luck.
+- With smaller armies of rivals both lose fewer games, but with twelve squads too many of them never end, and
+  [between equals](#whole-campaigns), too.
+- At that time only the places of rivals could have had fewer defenders. In an earlier version with 14 and 17 squads,
+  where the careful and the bold one won none and 10 of 400 games on the normal level, they won 16 and 29 with six tenths
+  of the home defence of rivals, and 18 and 37 with three tenths, and lost hardly fewer. So the careful one would have
+  won as seldom as on "Even". With less income for rivals it is different, see above.
+
+This is what the careful one and the rival have on the normal level, on average, in that earlier version without home
+defence and now:
+
+| | turn 5 | turn 10 | turn 20 |
+|---|---|---|---|
+| army of the beginner | 1354, 1297 | 1826, 1772 | 2533, 2522 |
+| their followers | 13.9, 18.8 | 24.0, 25.3 | 43.4, 43.6 |
+| gold that they have, and get every turn | 88 and 41, 86 and 40 | 95 and 55, 80 and 43 | 117 and 83, 110 and 79 |
+| their villages | 0.8, 0.3 | 1.5, 0.7 | 2.1, 1.4 |
+| army of the rival | 1379, 1233 | 2038, 1862 | 3190, 3251 |
+| followers of the rival | 12.7, 19.9 | 22.0, 28.2 | 47.5, 52.5 |
+
+Half of the beginners have their first village by turn 7 instead of 3, and nine of ten by turn 12 instead of 9.
+
+Before champions had [abilities on the map](#abilities-on-the-map), the careful one won 264, 34 and 6 games on the three
+levels in the same worlds, and lost 57, 352 and 391. The bold one won 285, 44 and 11, and lost 47, 338 and 383. So on the
+easy level they win 2 to 3 of 100 games less, and lose 3 to 4 more. These beginners steal and damage nothing themselves.
+
+What rogues steal and damage is about half of that. In 1,200 worlds on the easy level, once with it and once with
+`deeds=off`, the careful one won 776 games instead of 800 and lost 179 instead of 153. The bold one won 832 instead of 848
+and lost 172 instead of 148. That is 1 to 2 of 100 games won less, and 2 lost more, give or take 3. **Provisional**: if it
+were more than 3, computers on the easy level should not do it to people.
+
+While the captain of the first army still cast, the careful one won 272, 44 and 17 games and lost 46, 337 and 379. The
+bold one won 288, 62 and 24, and lost 47, 309 and 371. So since only mages cast, it is a little harder everywhere, by 1 to
+5 of 100 games.
+
+That stayed so with home defence. 400 games for each row on the same worlds, right before abilities came to it, with the
+abilities as they were at first, and now that a warrior's are [worth more](#champions-with-abilities) and one more squad
+holds [most villages](#villages-and-towns):
+
+| Level | careful, before | at first | now | bold, before | at first | now | at home, before | now |
+|---|---|---|---|---|---|---|---|---|
+| Easy | 280, 32, 88 | 271, 27, 102 | 274, 30, 96 | 311, 21, 68 | 310, 22, 68 | 297, 26, 77 | 42, 38, 320 | 27, 64, 309 |
+| Normal | 12, 315, 73 | 1, 340, 59 | 3, 335, 62 | 64, 269, 67 | 45, 293, 62 | 48, 282, 70 | 0, 362, 38 | 0, 366, 34 |
+| Hard | 1, 390, 9 | 0, 397, 3 | 1, 392, 7 | 18, 375, 7 | 3, 388, 9 | 8, 383, 9 | 0, 373, 27 | 0, 363, 37 |
+
+- The careful and the bold one won 686 of these 2,400 games together, then 630, and win 631 now. That is 2 of 100 fewer,
+  give or take 1. Stronger abilities did not bring them back, because rivals have the same ones.
+- "Normal" is the level that is called "Even" today. On the softer normal level the careful one now wins 54 games and
+  loses 210, and the bold one 132 and 166. Before abilities it was 66 and 217, and 149 and 169. Together that is 186 of
+  800 games instead of 215, and before home defence it was 191.
+- It is not what rogues steal and damage either. With `deeds=off` the two win 613.
+- What is left is probably that these beginners never hire anybody who casts, but rivals hire mages. Before, their own
+  captain cast as well. Whoever hires a mage should not feel it, but nobody has measured that.
+- Their armies are as strong as before on turn 20: 2,718, 2,475 and 2,296 for the careful one on the three levels,
+  instead of 2,763, 2,522 and 2,283.
+
+### Beginners, abilities and the fallen
+
+All of that was measured while champions who went down in a victory lived. Now they [can be dead](#the-fallen), and a
+temple brings them back. The same 400 worlds with both rules, before there were workshops:
+
+| Level | careful: won, lost, open | bold: won, lost, open | at home: won, lost, open |
+|---|---|---|---|
+| Easy | 269, 26, 105 | 299, 19, 82 | 19, 36, 345 |
+| Normal, places pay a rival 60% | 40, 202, 158 | 116, 150, 134 | 0, 316, 84 |
+| **Normal, they pay it 55% as now** | **58, 186, 156** | **149, 140, 111** | **0, 306, 94** |
+| Even | 2, 330, 68 | 37, 298, 65 | 0, 363, 37 |
+| Hard | 0, 392, 8 | 3, 390, 7 | 0, 353, 47 |
+
+- On the easy level that is nearly as before either of them, 568 games won of 800 instead of 591, and on the other levels
+  it is harder. The careful and the bold one together, in 800 games on the normal level, where places paid a rival 60% of
+  what they pay a human if the row says nothing else:
+
+  | | won | lost | open |
+  |---|---|---|---|
+  | before either | 215 | 386 | 199 |
+  | champions who can be dead | 208 | 346 | 246 |
+  | abilities | 186 | 376 | 238 |
+  | both | 156 | 352 | 292 |
+  | **both, and places pay a rival 55%, as they do now** | **207** | **326** | **267** |
+  | both, 55%, and 75 instead of 80 of 100 defend their homes there | 205 | 307 | 288 |
+  | both, and places pay a rival 50% | 223 | 266 | 311 |
+
+- So with both rules they did not lose more games, but won 7 of 100 fewer, give or take 2, and more of them never ended by
+  turn 60. That is the same between [two computer players](#whole-campaigns).
+- Beginners should win about as much as before people defended their homes, and that was 191. So places pay a rival 55%
+  now. The two rows with 55% were measured right after [four spells](#spells) got a little cheaper, all others right
+  before that. Somebody who never leaves home still never wins.
+
+[Workshops](#workshops) came to it after that. The same 400 worlds with all of it:
+
+| Level | careful: won, lost, open | bold: won, lost, open | at home: won, lost, open |
+|---|---|---|---|
+| Easy | 265, 30, 105 | 290, 20, 90 | 11, 52, 337 |
+| **Normal, places pay a rival 55%** | **56, 185, 159** | **123, 158, 119** | **0, 328, 72** |
+| the same with 60% | 46, 233, 121 | 131, 172, 97 | 0, 334, 66 |
+| the same with 50% | 57, 163, 180 | 155, 137, 108 | 0, 305, 95 |
+| Even | 4, 333, 63 | 33, 296, 71 | 0, 376, 24 |
+| Hard | 0, 393, 7 | 5, 392, 3 | 0, 362, 38 |
+
+- On the normal level the careful and the bold one win 179 of 800 games together and lose 343. Right before it was 207 and
+  326. With 60% it is 177 instead of 156, and with 50% it is 212 instead of 223. So workshops change nothing that is more
+  than luck here, which easily moves such a sum by 15.
+- Nothing has been changed because of that. With 50% beginners would win a little more than the 191 that are wanted, and
+  with 55% a little less.
 
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
@@ -1786,27 +2517,28 @@ how many it is as strong as:
 
 | Level | 1 | 2 | 5 | 10 | 20 | 30 |
 |---|---|---|---|---|---|---|
-| A champion, against light infantry | 2.4 | 2.6 | 3.5 | 5.2 | 8.1 | 11 |
+| A champion, against light infantry | 2.3 | 2.6 | 3.4 | 4.9 | 8.0 | 11 |
 | A rogue | 1.7 | 1.9 | 2.7 | 4.2 | 6.8 | 10 |
-| A mage | 1.4 | 1.5 | 2.1 | 2.8 | 4.7 | 6.4 |
-| Troops, against their own kind | 1 | 1.2 to 1.3 | 1.5 | 2.0 to 2.3 | 3.2 to 3.5 | 4.3 to 4.8 |
+| A mage | 1.4 | 1.5 | 2.0 | 2.8 | 4.6 | 6.4 |
+| Troops, against their own kind | 1 | 1.2 to 1.3 | 1.5 | 1.9 to 2.3 | 3.1 to 3.5 | 4.3 to 5.3 |
 
 Light infantry is cheap. Squads of average price are about twice as strong, so at level 10 a champion can take on two or
 three of those, and a whole army of them beats even a champion of level 30.
 
-The table counts no [skills](#skills). Fighting makes a champion a good deal stronger alone, as the end of the report
+The table counts no [skills](#skills), and neither spells nor [abilities](#champions-with-abilities), which would help a
+warrior and a rogue, too. Fighting makes a champion a good deal stronger alone, as the end of the report
 `skills 400 duels` says. A captain is as strong as this many squads of light infantry, or, after the comma, of heavy
 infantry, which cost two and a half times as much:
 
 | Level | 1 | 3 | 5 | 10 |
 |---|---|---|---|---|
-| Without Fighting | 2.3, 0.6 | 2.8, 0.9 | 3.4, 1.3 | 5.2, 1.6 |
-| Fighting 1 | 2.6, 0.8 | 3.5, 1.3 | 4.3, 1.4 | 6.5, 2.2 |
-| Fighting 2 | 3.3, 1.2 | 4.3, 1.4 | 5.2, 1.6 | 8.0, 2.5 |
-| Fighting 3 | 3.8, 1.4 | 4.9, 1.6 | 6.3, 2.0 | 9.3, 2.9 |
+| Without Fighting | 2.3, 0.6 | 2.9, 0.9 | 3.4, 1.2 | 4.9, 1.6 |
+| Fighting 1 | 2.7, 0.8 | 3.5, 1.3 | 4.3, 1.4 | 6.2, 2.2 |
+| Fighting 2 | 3.4, 1.2 | 4.2, 1.4 | 5.1, 1.6 | 7.2, 2.5 |
+| Fighting 3 | 3.8, 1.4 | 4.9, 1.6 | 5.9, 2.1 | 8.2, 2.9 |
 
 So whoever has Fighting as their specialization and learns all of it is worth almost twice as much alone at level 10:
-about three squads of heavy infantry, but nine of light. An army of all types still beats them every time. The lords of
+about three squads of heavy infantry, but eight of light. An army of all types still beats them every time. The lords of
 computer players are of level 4 on turn 40, so that is rare. The designer should decide if it is too much.
 
 Parrying and dodging made champions and heroes about 12% stronger than without; a rogue at level 1 measured less than
@@ -1822,9 +2554,10 @@ has changed.
 
 The warrior of the warriors' guild fights like the champions of today. The rogue costs 250 and the mage 225 instead of
 300: what they lack in a fight is worth about 70 gold for the rogue, whose bow and stealth do not count here, and for
-the mage about 100, of which the 60 more mana give back about 15 (see [Spells](#spells)). Now that champions learn
-[skills](#skills), the designer may want to look at that again: five of the six help an army just as much whoever knows
-them, and only Fighting depends on how well the champion fights.
+the mage about 100. No price counts what [spells](#spells) and [abilities](#champions-with-abilities) are worth beyond
+that: about 135 gold and 40 for a mage without any library, 128 for a warrior and 40 for a rogue. Now that champions learn
+[skills](#skills), too, the designer may want to look at that again: five of the six help an army just as much whoever
+knows them, and only Fighting depends on how well the champion fights.
 
 ## How fast armies learn
 
@@ -1854,8 +2587,8 @@ the enemy had lost. The same 200 worlds with the old rule and with the new one:
   7.9 and 6.8. With six a champion alone even learned more slowly than one with company, 5.2 and 5.9, and with one it was
   9.8 and 7.6, in 200 worlds.
 
-A champion alone gains levels the fastest, but no trick brings all of an army together more experience than to lead an
-ordinary one into battle. With `only=trick` the report tries some, in the same 200 worlds with the new rule. The
+A champion alone gained levels the fastest then, but no trick brings all of an army together more experience than to
+lead an ordinary one into battle. With `only=trick` the report tries some, in the same 200 worlds with the new rule. The
 cheapest squads are archers for 90 gold. What an army learns is what those know who are alive on turn 40, divided by the
 40 turns:
 
@@ -1892,15 +2625,33 @@ On the easy level it changes nothing either. In 400 worlds of the report `beginn
 185, and a bold one 161 and 165. When everybody shared exactly what the enemy had lost (`absent=0,usual=1`), it was 119
 and 199, and 161 and 169.
 
+All of these numbers are from before large creatures, critical hits, armies without a largest size, trade on the road,
+places where [only some fight at once](battles.md#battlefields) and people who [defend their
+homes](#villages-and-towns). The same report in 200 worlds with all of that:
+
+| | level of the champion on turn 10, 20, 30, 40 | strength on turn 40 | experience of all together per turn | places beaten by then | no champion left by then |
+|---|---|---|---|---|---|
+| alone | 2.6, 3.5, 4.3, 5.0 | 700 | 49 | 13.9 | 21 of 200 |
+| with 3 squads | 3.3, 4.5, 5.5, 6.4 | 1039 | 127 | 19.6 | 16 |
+| with 6 squads | 3.4, 4.7, 5.8, 6.9 | 1145 | 145 | 22.8 | 9 |
+| with 12 squads | 3.2, 4.8, 6.0, 7.3 | 1814 | 266 | 28.6 | 4 |
+
+- A champion alone now learns the slowest, and one with twelve squads the fastest, but for the first ten turns. With three
+  or six squads one is hardly ahead then.
+- Still no trick brings all of an army together more experience than an ordinary one gets: twelve cheap squads who fight
+  bring 196 per turn, and raids with twelve squads 218.
+- Which of the changes did how much of this was not measured.
+
 ## Known gaps
 
 - An army has no largest size, and one of expensive squads is far stronger than one of as many cheap squads. The answer
   is what they need every turn, about a twentieth of their price. Computer players have about eleven squads on turn 21,
-  all their armies together, and want no more than twelve in one, so larger armies have hardly been put to the test.
+  all their armies together, and want no more than 14 in one, so larger armies have hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
-- In 5 or 7 of 400 random worlds the computer has not beaten a rival by turn 60 who does nothing at all.
-- In 26 of 400 games between computer players on First Steps, and in 21 of 400 in random worlds, nobody has won by turn
+- In 2 or 7 of 400 random worlds, and in 2 or 3 of 400 games on First Steps, the computer has not beaten a rival by turn
+  60 who does nothing at all.
+- In 42 of 400 games between computer players on First Steps, and in 19 of 400 in random worlds, nobody has won by turn
   60.
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.

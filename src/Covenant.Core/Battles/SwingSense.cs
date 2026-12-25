@@ -5,8 +5,9 @@ namespace Covenant.Core.Battles;
 /// <summary>
 /// What captains know about large creatures whose swings hit several at once. Light troops only feed them, so they go for somebody
 /// else while there is anybody. Archers and heavy troops can bring one down, but that takes so long that its friends come first.
-/// The own ones do the most where many light enemies stand close together, and shots that burst where anybody does. `giants 1000 captains` measures what that is worth:
-/// captains who went for such a creature sooner, because it does so much harm, lost more battles.
+/// The own ones do the most where many light enemies stand close together, and shots that burst where anybody does. `giants 1000
+/// captains` measures what that is worth: captains who went for such a creature sooner, because it does so much harm, lost more
+/// battles.
 /// </summary>
 internal static class SwingSense
 {
@@ -50,13 +51,13 @@ internal static class SwingSense
         return score * (isWornDown ? ForLightTroops : ForOthers) / FixedMath.Whole;
     }
 
-    /// <summary>How many figures stand around the middle of a squad, its own and those of others on its side.</summary>
+    /// <summary>How many figures stand around the middle of a squad, its own and those of others on its side, as far as its enemies see them.</summary>
     private static int CloseTo(Battle battle, BattleSquad enemy, Predicate<BattleSquad> counts)
     {
         int others = 0;
         foreach (BattleSquad close in battle.Squads)
         {
-            if (close.Side == enemy.Side && close.IsActive && counts(close))
+            if (close.Side == enemy.Side && close.IsActive && Battle.CanSee(1 - enemy.Side, close) && counts(close))
             {
                 others += close.FigureList.Count(figure => figure.IsAlive && figure.Position.SquaredDistanceTo(enemy.Centre) <= (long)Together * Together);
             }

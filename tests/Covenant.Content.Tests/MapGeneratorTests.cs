@@ -93,7 +93,16 @@ public class MapGeneratorTests
     {
         MapFile[] worlds = [.. Enumerable.Range(0, 30).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, Settings with { Size = 128 }, (ulong)seed))];
         Assert.Empty(LairChecks.OfWorlds(Content, worlds));
-        Assert.All(Content.Places.Values.Where(place => place.OtherGuards is not null), place => Assert.Contains(worlds, world => world.Sites.Any(site => site.Place == place.Id && site.Guards.Count > 0)));
+        Assert.All(Content.Places.Values.Where(place => place.OtherGuards is not null), place =>
+        {
+            // The village closest to a start is held by the first of a group, so there are more ways to hold one than the content lists.
+            string[] all = [.. LairChecks.GroupsOf(place).Select(TitleOf)];
+            string[] there = [.. worlds.SelectMany(world => world.Sites).Where(site => site.Place == place.Id && site.Guards.Count > 0).Select(site => TitleOf(site.Guards)).Distinct()];
+            Assert.Subset(there.ToHashSet(StringComparer.Ordinal), all.ToHashSet(StringComparer.Ordinal));
+            Assert.Equal(place.Kind == PlaceKind.Village ? 2 * all.Length : all.Length, there.Length);
+        });
+
+        static string TitleOf(IReadOnlyList<SquadSpec> guards) => string.Join(", ", guards.Select(guard => guard.Unit).Order(StringComparer.Ordinal));
     }
 
     /// <summary>Everyone has as much room as in a duel, and finds the same things.</summary>
@@ -173,7 +182,7 @@ public class MapGeneratorTests
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(3624080164412655911UL, hash.Value);
+        Assert.Equal(5428172562860932315UL, hash.Value);
     }
 
     [Fact]

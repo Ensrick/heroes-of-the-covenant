@@ -23,6 +23,10 @@
   "lord": { "experience": 2500, "relief": 1500 },
   "skills": { "ranks": 2, "ownRanks": 3 },
   "healers": { "price": 1000, "perLevel": 100 },
+  "injuries": {
+    "champions": { "first": 2500, "perLevel": 100, "most": 7500 },
+    "squads": { "first": 3000, "perLevel": 200, "most": 7500 }
+  },
   "startingArmy": [
     { "unit": "base:captain", "level": 1 },
     { "unit": "base:light-infantry", "level": 1 },
@@ -81,6 +85,7 @@
     "closingSpeed": 2000,
     "collisions": 2,
     "mana": 7000,
+    "abilities": 7500,
     "skills": 5000,
     "swept": 2000,
     "crashes": 20000,
@@ -88,6 +93,7 @@
   },
   "opponent": {
     "siteOdds": 16000,
+    "placeOdds": 12500,
     "rivalOdds": 9000,
     "plannedTurns": 10,
     "payback": 10,
@@ -108,25 +114,33 @@
     "skillSight": 500,
     "skillLoot": 30,
     "gearAfter": 8,
-    "fullArmy": 12,
+    "fullArmy": 14,
     "latePayback": 20,
     "healAt": 3333,
-    "healersAfter": 3,
-    "heroPremium": 10000,
+    "templeAfter": 3,
+    "heroPremium": 16000,
     "workshopsAfter": 8,
     "workshopTurns": 15,
-    "workshopWorth": 17500
+    "workshopWorth": 25000
   },
   "difficulties": [
     {
       "id": "easy",
       "name": "Easy",
       "income": 3000,
-      "rivalOdds": 14000
+      "rivalOdds": 14000,
+      "home": 3000
     },
     {
       "id": "normal",
       "name": "Normal",
+      "income": 5500,
+      "home": 8000,
+      "usual": true
+    },
+    {
+      "id": "even",
+      "name": "Even",
       "income": 10000
     },
     {
@@ -172,7 +186,10 @@
   },
   "garrisons": {
     "needs": 1000,
-    "armyNeeds": 5000
+    "armyNeeds": 5000,
+    "homeTurns": 2,
+    "homeNewOwner": 5,
+    "homeLevelTurns": 24
   },
   "equipment": {
     "shield": { "armour": 20, "blows": -1500 },
@@ -218,5 +235,18 @@
     "setPrice": 25,
     "setTurns": 12,
     "blessingPrice": 5
+  },
+  "deeds": {
+    "reach": 142,
+    "movement": 300,
+    "odds": [9000, 7500, 5000, 2500],
+    "harm": 5000,
+    "watch": 3,
+    "stolenTurns": 2,
+    "sabotagedTurns": 2,
+    "lairShare": 3333,
+    "lairMost": 60,
+    "strongLair": 3,
+    "easierAt": [3, 5]
   }
 }

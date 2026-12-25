@@ -7,7 +7,7 @@ namespace Covenant.Game;
 /// <summary>What a battle or a march has changed for the player, the most important first: places, then armies, then what to do now.</summary>
 internal static class BattleNews
 {
-    /// <summary>A line for every place that the player has just taken, with what it brings. Nobody has to have fought there.</summary>
+    /// <summary>A line for every place that the player has just taken, with what it brings, and one if nobody defends it yet. Nobody has to have fought there.</summary>
     public static IEnumerable<string> Taken(GameSession session, IEnumerable<CampaignEvent> events)
     {
         foreach (SiteTaken taken in events.OfType<SiteTaken>().Where(taken => taken.To == session.HumanPlayer))
@@ -22,6 +22,10 @@ internal static class BattleNews
                 yield return brings.Length > 0 ? $"{site.Name} is yours: {brings}."
                     : place.Raw is { } raw && session.View.MarketOf(site) is { } market ? $"{site.Name} is yours. {market.Name} gets its {raw.Name}."
                     : $"{site.Name} is yours.";
+                if (HomeText.AfterConquest(session.View, site) is { Length: > 0 } alone)
+                {
+                    yield return alone;
+                }
             }
         }
     }
@@ -67,7 +71,7 @@ internal static class BattleNews
         static string With(int left, int all) => all == 1 ? string.Empty : left == all ? $" with all {all} squads" : $" with {left} of {all} squads";
     }
 
-    /// <summary>One thing that helps after a defeat, the most urgent one. Empty after anything else.</summary>
+    /// <summary>One thing that helps after a defeat, or after a victory that has cost the player their lord, the most urgent one. Empty after anything else.</summary>
     /// <param name="ours">Those who fought for the player. That can be guards alone, while the army is somewhere else.</param>
     public static string WhatNow(GameSession session, IReadOnlyList<CampaignEvent> events, Fighters ours)
     {
@@ -75,13 +79,16 @@ internal static class BattleNews
         BattleResolved battle = events.OfType<BattleResolved>().Single();
         HashSet<int> fought = [.. ours.Squads.Select(fighter => fighter.Before.Squad)];
         bool isAnybodyLeft = battle.Left.Any(squad => squad.Figures > 0 && fought.Contains(squad.Squad));
-        return ResultOf(session, battle) >= 0 ? string.Empty
+        bool hasLostLord = events.OfType<LordFell>().Any(fell => fell.Player == session.HumanPlayer);
+        string help = ResultOf(session, battle) >= 0 && !hasLostLord ? string.Empty
             : view.State.Players[session.HumanPlayer].Lord is null && view.ChampionsOf(session.HumanPlayer).Count > 0 ? "Choose another champion to lead you."
             : view.State.Players[session.HumanPlayer].Lord is null && TownOfChampions(session) is not null ? "You need a new lord: recruit a champion in one of your towns."
+            : ResultOf(session, battle) >= 0 ? string.Empty
             : !session.HumanArmies.Any() ? "Recruit a new army in one of your towns."
             : !isAnybodyLeft ? LostIn(session, events) is { } lost ? $"Another army can win {lost.Name} back." : "Recruit more before you try that again."
             : !session.HumanPlaces.Any() ? "You have no place left. Take one where your army can rest."
             : "Rest at a place of yours, where wounds heal faster, and recruit more.";
+        return hasLostLord && session.HumanArmies.Any() ? $"You have no lord now, and without one your army needs more goods. {help}".TrimEnd() : help;
     }
 
     public static bool IsChampion(UnitDef unit) => unit.Role == UnitRole.Champion;
@@ -104,7 +111,7 @@ internal static class BattleNews
     }
 
     /// <summary>The place that a battle has cost the player, or null. A lair is no loss, because nobody owns one for long.</summary>
-    private static Site? LostIn(GameSession session, IEnumerable<CampaignEvent> events) => events.OfType<SiteTaken>().Where(taken => taken.From == session.HumanPlayer)
+    public static Site? LostIn(GameSession session, IEnumerable<CampaignEvent> events) => events.OfType<SiteTaken>().Where(taken => taken.From == session.HumanPlayer)
         .Select(taken => session.View.State.Sites.Find(site => site.Id == taken.Site)).FirstOrDefault(site => site is not null && session.View.PlaceOf(site).Kind != PlaceKind.Lair);
 
     /// <summary>1 if the player has won, -1 if they have lost, and 0 if nobody has.</summary>

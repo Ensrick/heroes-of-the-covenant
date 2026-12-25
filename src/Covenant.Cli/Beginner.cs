@@ -32,10 +32,14 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     /// <param name="Wild">Creatures, and guards of places that nobody owns.</param>
     /// <param name="Places">Places of rivals.</param>
     /// <param name="Armies">Armies of rivals nearby.</param>
-    public sealed record Habits(string Name, int Wild, int Places, int Armies);
+    /// <param name="StaysHome">It never leaves its capital, and builds whatever gives that more guards before anything else that does not pay.</param>
+    public sealed record Habits(string Name, int Wild, int Places, int Armies, bool StaysHome = false);
 
     /// <summary>It takes more risks than a careful one.</summary>
     public static Habits Bold { get; } = new("bold", Wild: 62, Places: 88, Armies: 95);
+
+    /// <summary>It hopes that nobody can take what it has.</summary>
+    public static Habits AtHome { get; } = new("at home", Wild: 0, Places: 0, Armies: 0, StaysHome: true);
 
     /// <summary>What came of its orders. Whoever reads it empties it.</summary>
     public List<CampaignEvent> Events { get; } = [];
@@ -153,6 +157,11 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     /// <summary>Where an army goes next: to weaker armies nearby, home against stronger ones, and then to the closest place that it can take.</summary>
     private GridPoint? GoalOf(Army army)
     {
+        if (habits.StaysHome)
+        {
+            return Capital?.Position;
+        }
+
         PlayerView view = campaign.ViewOf(player);
         long ours = view.StrengthOf(army.Squads);
         TravelField costs = view.TravelCosts(army);
@@ -169,7 +178,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             TravelField reach = view.TravelCosts(rival, view.FullMovement(rival.Squads));
             Site? threatened = Settlements.Where(site => view.PlaceOf(site).IsSettled && reach.CostOf(site.Position) < Pathfinder.Unreachable)
                 .OrderByDescending(site => site.Id == _capital).ThenByDescending(site => view.PlaceOf(site).Fame).FirstOrDefault();
-            if (threatened is not null && costs.CostOf(threatened.Position) <= march * 2 && (ours + view.StrengthOf(threatened.Guards)) * 100 >= theirs * 85)
+            if (threatened is not null && costs.CostOf(threatened.Position) <= march * 2 && (ours + view.StrengthOf(threatened.Defenders())) * 100 >= theirs * 85)
             {
                 return threatened.Position;
             }
@@ -201,6 +210,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     private void Buy()
     {
         Player buyer = State.Players[player];
+        BringBack(buyer);
         foreach (Site site in Settlements.ToArray())
         {
             foreach (Squad squad in campaign.MercenariesAt(site).ToArray())
@@ -272,17 +282,40 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
         }
 
         if (Capital is { } home
-            && campaign.OffersAt(home).Where(building => !building.Pays).OrderBy(building => building.Price).ThenBy(building => building.Id, StringComparer.Ordinal).FirstOrDefault() is { } cheapest
+            && campaign.OffersAt(home).Where(building => !building.Pays).OrderByDescending(building => habits.StaysHome ? building.Room : 0).ThenBy(building => building.Price).ThenBy(building => building.Id, StringComparer.Ordinal).FirstOrDefault() is { } cheapest
             && cheapest.Price <= buyer.Gold)
         {
             Do(new ConstructBuilding(home.Id, cheapest.Id));
         }
     }
 
-    /// <summary>One squad of guards for every settlement without any, as long as followers are there for it.</summary>
+    /// <summary>
+    /// What the list of what is left to do says about champions who are dead: the best one for whom there is enough gold comes back in
+    /// the closest temple that is not damaged, and without a temple that would take them, the next building on the way to one comes before
+    /// everything else.
+    /// </summary>
+    private void BringBack(Player buyer)
+    {
+        foreach (Squad hero in buyer.Fallen.Select(fallen => fallen.Hero).OrderByDescending(hero => hero.Level).ThenBy(hero => hero.Id).ToArray())
+        {
+            if (campaign.TemplesFor(player, hero, Capital?.Position ?? default) is [{ } temple, ..])
+            {
+                if (!temple.IsResting && campaign.PriceOfReturn(hero) <= buyer.Gold)
+                {
+                    Do(new BringBackHero(temple.Id, hero.Id));
+                }
+            }
+            else if (campaign.TemplesToBuild(player, hero) is [{ Way: [{ } next, ..] } plan, ..] && campaign.OffersAt(plan.Site).Contains(next) && next.Price <= buyer.Gold)
+            {
+                Do(new ConstructBuilding(plan.Site.Id, next.Id));
+            }
+        }
+    }
+
+    /// <summary>One squad of guards for every settlement that nobody defends, as long as followers are there for it.</summary>
     private void SendGuards()
     {
-        foreach (Site place in Settlements.Where(site => campaign.PlaceOf(site).IsSettled && site.Guards.Count + campaign.GuardsComingTo(site).Count == 0 && campaign.FreeRoomAt(site) > 0).ToArray())
+        foreach (Site place in Settlements.Where(site => campaign.PlaceOf(site).IsSettled && site.Home.Count == 0 && site.Guards.Count + campaign.GuardsComingTo(site).Count == 0 && campaign.FreeRoomAt(site) > 0).ToArray())
         {
             foreach (Site town in Settlements.Where(site => site.Followers > 0 && campaign.PlaceOf(site).HasGuilds)
                 .OrderBy(site => campaign.Map.Grid.Distance(site.Position, place.Position)).ToArray())

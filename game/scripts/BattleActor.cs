@@ -20,6 +20,9 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     /// <summary>Whoever gets up begins this long before being on its feet again.</summary>
     private const int RiseMs = 350;
 
+    /// <summary>The dead are this much darker than the living, so that one can tell them apart, and still see who they were on any ground.</summary>
+    public const float Darkness = 0.2f;
+
     /// <summary>Slower than this, in tiles per second, somebody is only pushed around and does not walk.</summary>
     public const float SlowestWalk = 0.35f;
 

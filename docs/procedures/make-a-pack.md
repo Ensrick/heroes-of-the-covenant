@@ -138,6 +138,37 @@ their own: `{ "ranks": 2, "ownRanks": 3 }`. The computer finds out by itself wha
 outside of battle. `skills` as a report shows how well all of them do. A pack cannot take a skill out of the open set, but
 it can replace one, and a game that has no skills at all still works.
 
+### What champions can do in battle
+
+`abilities.json` holds the [abilities](../design/battles.md#abilities) of champions, and each one names the units that
+have it:
+
+```json
+[{
+  "id": "marsh:war-song", "name": "War Song", "units": ["marsh:singer"], "kind": "order", "worth": 40,
+  "radius": 5000, "durationMs": 10000, "change": { "attack": 2000 }
+}]
+```
+
+- `kind` is `order` for what a champion does when told to, once in every battle, or `battle` for what works by itself
+  all the time. There is room for two orders of each unit.
+- `change` is for everybody within `radius`, like that of a spell. What works by itself changes only the others, never
+  the champion. With `whileFightingMs` it only works while the champion fights hand to hand, and for so long afterwards.
+- An order can also have `worst`, the worst that a blow can do to anybody whom it reaches (`none`, `light`, `heavy`,
+  `thrownBack`, `knockedDown`), `sweep` and `force` for the blows of the champion, and `hide`. What works by itself can
+  have `spared`, the share of shots and spells that everybody whom it reaches is spared, in hundredths of a percent.
+- `worth` is what it is worth in gold at level 1. The strength of an army counts a part of that, and captains wait until
+  an order is worth about as much. `abilities 400 marsh:war-song` measures it.
+
+- `kind` can also be `march` for what works by itself on the map: `quiet` is the share of the usual distance from which
+  others see the army, in basis points, and `tends` the health that each point of mana heals that is left when the next
+  turn begins. Each ability has one of the two, and no `worth`, because that is only for battles.
+- `kind` is `deed` for what a champion does at places of others when the player sends them, and `deed` says what it is,
+  `steal` or `sabotage`. How close they have to be, how likely it works and what comes of it is in `deeds` of
+  `rules.json`, see [Deeds of rogues](../design/world.md#deeds-of-rogues). Without that, a pack cannot have any.
+
+To give an ability of the open set to a unit of your own, copy its whole record, keep the id and add the unit.
+
 ### Who waits in a lair
 
 `captives` in `rules.json` says for each tier of danger how often somebody is held captive in a lair, in basis points,
@@ -205,11 +236,33 @@ that stands there, once in a turn, in basis points. With several such buildings 
 ```
 
 `price` is what they ask for healing, in basis points of what the wounds are worth, and `perLevel` how much gold every
-level above the first adds to the price of a champion whom they bring back. The rest of that price is the one of the
-unit. Without `healers` the game takes the numbers above. Without a building that has `healing` nobody comes back. In
-`opponent`, `healAt` is how much of the worth of an army has to be lost to wounds before the computer has it healed, in
-basis points, `healersAfter` the least level of a fallen champion for whom it builds healers, and `heroPremium` how much
-it pays for one: at 10000 as much gold as their strength is worth, and at 15000 half as much again.
+level above the first adds to the price of a champion whom a temple brings back. The rest of that price is the one of the
+unit. Without `healers` the game takes the numbers above. In `opponent`, `healAt` is how much of the worth of an army has
+to be lost to wounds before the computer has it healed, in basis points.
+
+### Who dies, and what brings champions back
+
+Champions who fall are dead until a temple brings them back. That is any building or place with `"bringsBack": true` in
+its record in `buildings.json` or `places.json`. In the base pack it is the first temple of a town and the Great Temple.
+What is built on such a building keeps it. The temple has the faith of the people of its town, and brings back champions
+of the same faith. A pack that has healers but no such building is refused, because nobody could ever come back: before
+there were temples for that, healers did it. Give `bringsBack` to the building of your pack that shall do it.
+
+`injuries` in `rules.json` is the chance of whoever goes down in a battle that their side wins to be only injured, in
+basis points:
+
+```json
+"injuries": {
+  "champions": { "first": 2500, "perLevel": 100, "most": 7500 },
+  "squads": { "first": 3000, "perLevel": 200, "most": 7500 }
+}
+```
+
+`first` is the chance on level 1, `perLevel` what every further level adds, and `most` where it ends. `squads` counts for
+a whole squad whose last figure falls. With 0 in all of them everybody is dead who goes down. Without `injuries` the game
+takes the numbers above. In `opponent`, `templeAfter` is the least level of a fallen champion for whom the computer builds
+a temple, and `heroPremium` how much it pays for one: at 10000 as much gold as their strength is worth, and at 15000 half
+as much again.
 
 ### How far things are
 
@@ -343,14 +396,34 @@ them, how many squads can live there in the end, and what the other groups are w
 starts have a unit close by on the first turn, in 30 random worlds. It fails and says where when
 
 - a group is worth less than 70% or more than 130% of the usual one,
-- the guards of a village, hamlet or lair of the first tier are worth more than two thirds of the first army after turn
-  40, or those of a temple more than all of it,
+- the guards of a hamlet or lair of the first tier are worth more than two thirds of the first army after turn 40, or
+  those of a temple more than all of it. Villages and towns are for those who grow,
 - a lair never turns up in these worlds, or some group of any place. One that is only rare does in more of them, like
   `lairs 100`,
-- a start has fewer than four weak places close by, or none that is worth half of its army, or no dangerous one.
+- a start has fewer than three weak places close by, or none that is worth half of its army, or no dangerous one. The
+  people who defend their homes count there.
 
 Behind the number it takes the folders of packs, as `campaigns`, `fights` and `starts` do:
 `lairs 30 content/base content/marsh`.
+
+### Who defends their homes
+
+`home` lists the types of troops that the people of a village or a town defend it with, for nothing and from the first
+turn on, see [Home defence](../design/settlements.md#home-defence):
+
+```json
+[{ "id": "base:village", "like": "base:village", "home": ["base:light-infantry", "base:archer", "base:light-infantry"] }]
+```
+
+- They stand up in this order, one squad for each entry, and an easy level leaves only the first ones at the places of
+  rivals. So begin with some who fight and some who shoot.
+- Name conventional types, like `base:archer`. Every people brings its own version of them, with the form, the size of its
+  squads and the armour that it has elsewhere.
+- A town whose people defend it needs no `guards`, so the list can be empty. A village needs some all the same: they
+  are the bandits or creatures who hold it before anybody rules there.
+- Together with all guards for whom its buildings make room they are 40 squads at most. More of them than
+  [`slots`](#how-many-fight-at-a-place) come in when others have fallen.
+- A place without `home` is only defended by guards and armies. That is so in a pack from before, too.
 
 ### A lair with little room
 
@@ -407,7 +480,8 @@ comes from.
   who hold any other place. Bands of nearly every lair can take a village, so the theme of a lair needs all four. Nobody
   sets out from a lair where `most` is 1, so there `lair` and `empty` are enough.
 - Each is a list. Chance picks one of its lines, and the same place or band always has the same one.
-- The first squad of a group says who all of them are. A theme fits if every condition that it has is true: the place is
+- The first squad of a group says who all of them are. For a town that defends itself it is the first type in its
+  [`home`](#who-defends-their-homes). A theme fits if every condition that it has is true: the place is
   in `places`, the first squad is in `units`, and the place has the name in `home`. A conventional type in `units`
   stands for the versions that all races have of it, and for their [forms](#a-form-for-some-factions). `home` counts 4,
   `places` 2 and `units` 1, and the highest sum wins. Between equals chance decides, once.
@@ -709,6 +783,23 @@ its [customs](#what-cultures-and-races-change) do. Neither needs any text from y
   `hair` are colours for all who have none of their own. No kind changes a number. The faith is that of the town where a
   squad comes from.
 
+### What sets the bodies of a race apart
+
+`features` in the traits of a race says what sets its bodies apart, for all of its troops at once. In an entry of `types`
+it says that of one type or of one form, which comes first. All of it can be left out:
+
+```json
+"features": {
+  "horn": true, "snout": "muzzle", "tail": true, "legs": "hooves", "wings": "none", "joined": false,
+  "beard": true, "ears": true, "longHair": false, "skin": "8a6a4a", "hair": "3a2a1c"
+}
+```
+
+They are the same words as in the [`look` of a unit](#what-a-unit-looks-like), and `beard` is its `mane`. `wings`, `snout`
+and `legs` can be `none`, so that a form goes without what its race has. `joined` only shows on types with a horse, and
+`legs` and `tail` only on those on foot, so one record is right for all nine types. A colour that a unit has itself comes
+first, then that of its faith in `kinds`, that of the form and that of the race.
+
 ### A form for some factions
 
 A race can have other troops for some faiths and cultures than for all others: other people, or a squad with other
@@ -726,9 +817,16 @@ describes the usual version, which every race has of each type:
   is refused.
 - What a form leaves out is that of the usual version of its type. Without any number it is the same squad under another
   name, at the same strength. A new `size` or `girth` counts, but it has no weapons of its own.
+- A form can have other `features`, see [above](#what-sets-the-bodies-of-a-race-apart).
 - Give each form an `adjective`. Without one its troops have the same name as the usual ones, and the text about a
-  faction does not speak of them.
+  faction does not say who has the form. It stands in front of a colon and of the word "troops", as in "Low Stilter:
+  light infantry and archers. All others are plain Stilter troops.", so it needs no plural.
 - `types` instead of `type` names several types at once, also in an entry without a `form`.
+- An entry can have its own `resistance`, `gift` and `learning`, as they [stand beside the `traits` of a
+  race](#what-cultures-and-races-change). Each of the three takes the place of what the form would have without it: the
+  usual version has that of the race unless its entry says something else, and a form has that of the usual version. So
+  `"resistance": {}`, a `gift` with twice 0 or `"learning": 10000` takes away what the race has. Two entries of the same
+  `form` for different types can differ.
 
 Whoever leads such a faction has the form everywhere: in the first army, on guard, among the recruits, and in a town
 that somebody else captures. A map gives it to whoever is named by the type, and leaves alone whoever is named by the id
@@ -736,10 +834,61 @@ of a race or a form.
 
 A saved game knows its squads by their id. It opens when a form comes or changes, and old squads stay who they are. If
 you want a form no longer, leave it there with `"follows": []`, which is for nobody. Without the entry nobody can open a
-game in which such a squad lives.
+game in which such a squad lives. Only when a whole race goes, there is [another way](#a-race-that-joins-another).
 
 `prices marsh:stiltfolk` measures forms like all others. Where one has the numbers of its usual version, both are
 measured once, and a line says so. `balance` does the same, and leaves out the forms that are for nobody.
+
+### A race that joins another
+
+A race that has been in a pack cannot just go, because saved games have it. It can join another one instead. Say you want
+one race with two forms where you had two races until now. The new one has the forms, and of the old ones only a short
+record is left:
+
+```json
+[
+  {
+    "id": "marsh:shorefolk", "name": "Shoreling",
+    "branch": { "of": "base:elf", "cultures": ["marsh:delta", "marsh:belltowers", "base:norse"] },
+    "traits": {
+      "adjective": "Shore", "health": 9200, "blow": 9800, "interval": 9000, "shot": 10000, "range": 10300,
+      "accuracy": 10300
+    },
+    "types": [
+      {
+        "types": [
+          "base:light-infantry", "base:skirmisher", "base:heavy-infantry", "base:light-cavalry", "base:mounted-archer",
+          "base:heavy-cavalry", "base:archer", "base:armoured-archer", "base:ranger"
+        ],
+        "form": "bell", "follows": [{ "culture": "marsh:belltowers" }],
+        "people": "Bellfounder, one of the Shorelings", "adjective": "Bellfounder",
+        "gift": { "attack": 400, "worth": 300 }, "learning": 9000
+      },
+      {
+        "types": ["base:light-infantry", "base:skirmisher", "base:archer", "base:ranger"],
+        "form": "reed", "follows": [{ "culture": "marsh:delta" }],
+        "people": "Reedling, one of the Shorelings", "adjective": "Reed", "resistance": { "base:water": 1500 }
+      }
+    ]
+  },
+  { "id": "marsh:reedfolk", "name": "Reedling", "joined": "marsh:shorefolk" },
+  { "id": "marsh:bellfolk", "name": "Bellfounder", "joined": "marsh:shorefolk" }
+]
+```
+
+- `joined` is the id of a race that is still there, in this pack or in one that it builds on. The record has nothing else
+  but its `id` and its `name`. Several races can join the same one, and none can join a race that has joined another.
+- Nobody can pick the old race, no unit is made for it, and no report counts it.
+- Saved games go on: factions, squads and guards belong to the new race, and so does what players remember of them. Each
+  squad gets the version of its type for the faith and the culture of its people. It keeps the health of the whole squad
+  as far as the new one has room for it. [Factions](../design/factions.md#race) has the rules.
+- Maps and the choice that the game remembers go on, too, and so does a ready-made faction that names the old race. In
+  a map this also holds for squads that are named by the id of the old race. Where nobody can pick the new race, a new
+  game begins with whoever has its place, and only a game that runs already has the new race there.
+- Everything else in your pack has to name the new race: the `races` of a culture, the `of` of a branch, lines in
+  `recruits.json` and pictures. A pack that still names an old one there is refused, and the message says where.
+- Never take the short record away again. Without it nobody can open the games from before.
+- A later pack can bring the race back with a full record of the same id.
 
 ### Does everybody work
 
@@ -800,8 +949,8 @@ it, never how well they fight:
 - `shot` stands in for a bow and can be a `crossbow`, and `throw` stands in for a javelin and can be a `throwingAxe`.
 - `"arms": { "hands": true, "never": ["spear"] }` in the record of a unit forbids a weapon for its type, whatever the race
   can use.
-- `shield` in `cultures.json` is the shape of the shields of a culture: `round`, `tall` or `oval`. Without it they are
-  those of the units.
+- `shield` in `cultures.json` is the shape of the shields of a culture, one of [these](#what-a-unit-looks-like). Without
+  it they are those of the units.
 
 Champions with one of these five weapons follow the race and the choice of their faction too. A race without `weapons`
 uses what its units have.
@@ -817,21 +966,66 @@ of a unit says how:
 
 | Part | What it can be |
 |---|---|
-| `body` | `person`, `horse`, `hound` or `cat` |
+| `body` | `person`, `horse`, `hound`, `cat`, `bird`, `dragon` or `serpent`. The last three carry nothing and ride on nobody. A dragon only has wings if you say so, and a serpent flies without any |
 | `weapon` | `none`, `sword`, `spear`, `lance`, `axe`, `mace`, `hammer`, `club`, `dagger` or `staff` |
 | `great` | `true` for a large one in both hands. Then there is no hand left for a shield |
 | `shot` | `bow`, `crossbow`, `javelin` or `throwingAxe`, for units that shoot |
-| `shield` | `none`, `round`, `tall` or `oval` |
+| `shield` | `none`, `round`, `tall`, `oval`, `pointed` (as `tall`, with one upright stripe), `kite` (round above, long and pointed below), `rimmed` (large, with a broad rim of metal), `small`, `square` (a tall one of wood) or `fringed` (round, with a fringe below) |
 | `mount` | `horse`, `hound` or `cat` |
 | `size`, `girth` | Height and width. 10000 is a grown human, or an ordinary animal. With a mount they are those of the rider |
 | `skin`, `hair`, `hide`, `cloth` | Colours as RRGGBB. `skin` is also the coat of an animal, `hide` is that of the mount. Without `cloth` it wears the colour of its side |
 | `helmet`, `armoured`, `cape`, `horn`, `mane` | `true` or `false`. The mane of a person is a beard |
 | `ears`, `longHair` | `true` or `false`, for a person: long pointed ears, and hair that falls over the shoulders |
+| `wings` | `none`, `feathers` or `skin`, for a person, a rider or an animal |
+| `snout` | `none`, `muzzle` or `beak`, for the same |
+| `tail` | `true` or `false`, for a person on foot. Animals have one anyway |
+| `legs` | `none` for the usual ones, `hooves`, or `smoke` for somebody without legs who hangs a little above the ground. For a person on foot |
+| `joined` | `true` for somebody whose upper body grows from the shoulders of the horse that is their `mount` |
 
 Without a `look` the game picks something that fits the role of the unit. Inside of one it picks nothing: what you leave
 out is as usual, which is a grown person on foot with empty hands. The `traits` of a race can have a `size`, a `girth`,
 a `beard`, `ears`, `longHair` and colours for the `hair` and the `skin`, for all of its troops. Whoever has a colour of
 their own keeps it.
+
+### What the people of a culture wear
+
+`dress` in the record of a culture in `cultures.json` is for its nine conventional types, its captains and the people in
+the streets of its towns. Creatures, mercenaries and whoever serves nobody stay as they are.
+
+```json
+"dress": {
+  "cap": { "top": "knot", "rim": "wide", "color": "8f9a55" },
+  "helmet": { "top": "comb", "rim": "narrow" },
+  "cut": "skirt", "second": "8f9a55", "metal": "9aa8b8"
+}
+```
+
+| Part | What it is |
+|---|---|
+| `cap`, `helmet` | On the heads of those without a `helmet` in their `look`, and of those with one. Without them one sees hair and the usual helmet |
+| `cut` | `tunic` (to the hips, as usual), `skirt` (to the knee, over bare legs), `coat` (below the knee, open in front), `robe` (to the ankles) or `wrap` (a cloth around the hips, and a bare upper body but for a sash if there is no armour) |
+| `second` | The colour of trousers, skirts, hems and belts, and of a cap without a colour of its own. Without it they are a darker shade of the colour of their side |
+| `metal` | The colour of helmets and armour. Weapons keep theirs |
+
+A cap or a helmet has a `top`, a `rim` or both. A `height` from 0 to 12000 is for a point, a cylinder and a fan, and is
+5000 without it. `color` is that of the top, and `rimColor` that of the rim, of a comb and of prongs.
+
+| `top` | What stands on the head | `rim` | What goes around it |
+|---|---|---|---|
+| `none` | hair | `none` | nothing |
+| `round` | something close to the head | `narrow` | a thick band |
+| `point` | something that runs to a point | `wide` | a brim like a plate |
+| `flat` | a cylinder | `neck` | a cover for neck and ears |
+| `comb` | something round, with a comb from front to back | `face` | a mask with a slit, only for a `helmet` |
+| `fan` | hair with a fan of feathers | | |
+| `knot` | hair, tied to a knot | | |
+| `horns` | something round, with two flat prongs in front | | |
+| `beast` | the head of an animal | | |
+
+Upper bodies, upper arms and shields always show the colour of the side, whatever a culture says, because that is how
+one tells friend from foe. Whoever has long `ears` or `longHair` shows them under these caps and helmets as well: the
+ears are longer there, and two strands fall over the chest. On the screen somebody is as high as four lines of this
+text. So choose what makes another outline from afar, and one strong colour rather than three.
 
 ### Pictures for a unit
 
@@ -868,7 +1062,8 @@ map while it leads an army. In the editor and until the pictures are loaded the 
   cloth nearly grey. With `"dyed": false` nothing changes.
 - **`contact`** is the frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground. The game
   plays a motion so that this frame comes in time. The first frame is number 0, and without a `contact` nobody draws
-  back their arm before a blow.
+  back their arm before a blow. A body without one is on the ground with the last frame of `die`, and that frame is the
+  one that stays until the battle ends.
 - **`stride`** is how far one round of walking or running goes, in thousandths of a tile. A tile is about 1.2 metres.
 
 | `action` | When it is seen |
@@ -917,6 +1112,11 @@ stands in for another asks for those of that one first, and [a form](#a-form-for
 its usual version. A second record for the same unit with `"culture": "base:norse"` shows the people of that culture,
 and the one without a culture shows everybody else.
 
+A people that dresses in its own way may rather have a drawn figure than the pictures of others. With `"pictures": "own"`
+in the record of a culture its conventional troops and its captains only show pictures that name this culture, or that
+were made for just their version of a race. In the record of a race it means that its versions and forms never borrow
+from others. Without it both have `"any"`.
+
 **Shields, both hands, weapons and armour.** A record can also say for which `grip` it is, `shield` or `bothHands`, and
 for which `weapon`, one of those for hand to hand or for shots in the table above. What somebody shoots or throws comes
 before what they fight with hand to hand. A record is only used for squads that have all that it names. If several fit,
@@ -957,7 +1157,7 @@ either takes it from the next record of the same unit that fits the squad, in th
 from the same place. What somebody throws has nothing to do with their armour, and nobody should have to write it down
 twice. It stays as large as in the record that it comes from, also if the other one has another `scale`. Only if no
 record that fits has a `shot`, the game draws what flies, and without any `from` it leaves as high as the shoulder of a
-human.
+human. A culture or a race with `"pictures": "own"` does not borrow them from a record for everybody either.
 
 | Records of a unit | A squad has | What it throws, and from where |
 |---|---|---|
@@ -978,7 +1178,49 @@ ground, and of the trees and rocks on it. A road becomes a line to the roads bes
 `thicket` or `stones`. Without it a town is a `town`, a village a `village`, a temple a `temple` and a lair a `cave`.
 
 `houses` in the record of a culture says how its people build their villages and towns: `gabled`, `longhouse` or
-`roundhouse`. Without it their houses are `gabled`.
+`roundhouse`. Without it their houses are `gabled`. `build` says more about it:
+
+```json
+"build": {
+  "roof": "hipped", "slope": 9000, "roofs": ["8f9a55", "7d8748"], "walls": ["c9b48a"], "finish": "plain", "stands": "posts",
+  "keep": { "top": "dome", "steps": 1, "walls": "b9c2b0", "roof": "5f8a6a" },
+  "temple": { "top": "tiers", "steps": 2, "walls": "c9b48a", "roof": "7d8748" }
+}
+```
+
+| Part | What it can be |
+|---|---|
+| `roof` | `gabled`, `hipped` (four slopes), `raised` (four slopes with corners turned up), `flat` (with a low wall around it), `barrel` (round from side to side) or `tent` (a round house under cloth) |
+| `slope` | How steep it is, from 3000 to 20000. 10000 is usual |
+| `roofs`, `walls` | From 1 to 4 colours. Every house takes one of each |
+| `finish` | `plain`, `beams` (dark ones on the wall), `logs` (that lie on each other) or `columns` (in front of the wall) |
+| `stands` | `ground`, `step` (a low base of stone) or `posts` |
+| `fence`, `fenceColor` | `stone` or `stakes`: what goes around a town, and its colour |
+| `keep`, `temple` | The largest building of a capital, and the temple of a town and on the map |
+
+Longhouses and round houses have their own roof and walls, so with them only the colours, the fence, the keep and the
+temple count. A `keep` or a `temple` has its own colours for `walls` and `roof`, and is put together from these:
+
+| Part | What it can be |
+|---|---|
+| `top` | `roof` (a large house), `teeth` (a block with battlements and four towers), `dome` (from a `slope` of 12000 on a high one with a slender tower), `tiers` (three roofs above each other), `tower` (with sides that bend inward), `spire` (a house in front of a tower with a pointed roof) or `tree` (a large one in a ring of stones). Without it you see the usual building in your colours |
+| `steps` | From 0 to 5. From 4 on they are of the colour of the walls, with a stair in front in that of the roof |
+| `slope` | That of its roof or dome. Without it a `roof` has that of the houses |
+
+**Sides.** One culture can look different under some faiths. Each entry of `sides` names `elements`, `faiths` or both, and
+fits every faith that has one of these elements or is one of these faiths. The first one that fits counts. It only says
+what is different in `houses`, `build`, `dress` and `shield`, everything else is that of the culture, and `null` takes
+something back to the usual:
+
+```json
+"sides": [{
+  "elements": ["base:fire"],
+  "build": { "roof": "flat", "roofs": ["6b5a4a"], "stands": "ground" }, "dress": { "cut": "wrap", "cap": null }
+}]
+```
+
+A culture that is [like another one](#like-another-one) has its sides too. A place keeps the look of the culture and the
+faith that began closest to it, whoever rules it later. No rule reads any of this.
 
 `look` in the record of an element says how its spells look in battle: `light`, `flashes`, `storm`, `flames`, `stones`,
 `ice`, `shadows` or `thorns`. Without it they are `light`. They have the `color` of the element, only brighter, so that
@@ -1012,8 +1254,9 @@ same capitals and with `/` after a folder. `volume` goes from 1 to 100, and is 1
 What a pack leaves out sounds as before.
 
 To share a pack, send its folder. Others put it into the folder `content` beside the program. Maps and saves open only
-where the packs are that they were made with. If a squad has more figures in a saved game than your pack gives it now, the
-healthiest stay, and what the others had heals them.
+where the packs are that they were made with. When a later version has no longer all of its races, the old ones
+[join others](#a-race-that-joins-another). If a squad has more figures in a saved game than your pack gives it now, the
+healthiest stay, and what the others had heals them. Nobody keeps more health than a rested one has in your pack now.
 
 Your pack is yours, under any licence you like. What you copied from the open set stays under MIT. See
 [what is open and what is not](../licensing.md).

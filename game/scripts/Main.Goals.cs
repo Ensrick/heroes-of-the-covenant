@@ -1,3 +1,4 @@
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.World;
@@ -78,46 +79,42 @@ public partial class Main
         }
 
         Site[] prey = [.. EasyPrey(others, out bool isCertain)];
-        if (isCertain && prey.Length == 0 && Array.Find(others, site => site != capital && _world.DangerAt(site.Position) != Danger.None) is { } strong)
+        Site? village = VillageToTake(others);
+        bool isVillageTooStrong = village is not null && _world.ForecastAt(village.Position) is { Outlook: not Outlook.Victory };
+        if (isCertain && prey.Length == 0
+            && (isVillageTooStrong ? village : Array.Find(others, site => site != capital && _world.DangerAt(site.Position) != Danger.None)) is { } strong)
         {
             named.Add(strong.Id);
-            yield return new TurnRow(
-                TurnRowKind.Goal,
-                $"Grow strong for: {strong.Name}",
-                "Your captains know of no place that this army could take at little cost, and this is the closest one. Recruit in your town, and let armies join each other."
-                    + $"\n{ExpectedAt(strong)}"
-                    + (view.PlaceOf(strong).Kind is PlaceKind.Temple or PlaceKind.Village or PlaceKind.Hamlet ? $"\n{Pays(strong)}" : string.Empty),
-                () => ShowPlace(strong))
-            {
-                Detail = Against(view.StrengthOf(view.DefendersAt(strong.Position))),
-            };
+            yield return GrowStrongFor(strong, "Your captains know of no place that this army could take at little cost"
+                + (isVillageTooStrong ? ". You need a village most, and of those that you know, this one has the weakest defenders." : ", and this is the closest one."));
         }
 
         foreach ((PlaceKind kind, string take, string? find, string hint) in ((PlaceKind, string, string?, string)[])
         [
             (PlaceKind.Temple, "Free a temple", "Look for a temple", WhoJoinsAtTemples()),
-            (PlaceKind.Village, "Take a village", "Look for a village", "New followers come to your villages. They become recruits, workers and guards."),
 
-            // Not every world has them, so nobody has to look for one.
+            // Not every world has them, so nobody has to look for one. They have fewer defenders than villages, so they come first.
             (PlaceKind.Hamlet, "Take a hamlet", null, "Fields, vineyards and mines supply your settlements, which make food and other goods out of it."),
+            (PlaceKind.Village, "Take a village", "Look for a village", "New followers come to your villages. They become recruits, workers and guards."),
         ])
         {
             if (_session.HumanPlaces.Any(site => view.PlaceOf(site).Kind == kind))
             {
                 // A temple alone calls nobody.
-                if (kind == PlaceKind.Temple && CallCreatures() is { } next)
+                if (kind == PlaceKind.Temple && CallCreatures() is { } building)
                 {
-                    yield return next;
+                    yield return building;
                 }
 
                 continue;
             }
 
-            if (Array.Find(others, site => view.PlaceOf(site).Kind == kind) is { } closest)
+            if ((kind == PlaceKind.Village ? village : Array.Find(others, site => view.PlaceOf(site).Kind == kind)) is { } next)
             {
-                if (named.Add(closest.Id))
+                if (named.Add(next.Id))
                 {
-                    yield return new TurnRow(TurnRowKind.Goal, $"{take}: {closest.Name}", $"{hint}\n{Pays(closest)}\nThis is the closest one that you know. {ExpectedAt(closest)}", () => ShowPlace(closest));
+                    yield return kind == PlaceKind.Village && isVillageTooStrong ? GrowStrongFor(next, $"{hint} Of those that you know, this one has the weakest defenders.")
+                        : new TurnRow(TurnRowKind.Goal, $"{take}: {next.Name}", $"{hint}\n{Pays(next)}\n{(kind == PlaceKind.Village ? "Of those that you know, this one has the weakest defenders." : "This is the closest one that you know.")} {ExpectedAt(next)}", () => ShowPlace(next));
                 }
             }
             else if (find is not null)
@@ -130,6 +127,27 @@ public partial class Main
         {
             yield return new TurnRow(TurnRowKind.Goal, $"Easy to take: {site.Name}", ExpectedAt(site), () => ShowPlace(site));
         }
+    }
+
+    /// <summary>A place that is worth taking later, when the army is a match for whoever holds it.</summary>
+    /// <param name="why">Why this one.</param>
+    private TurnRow GrowStrongFor(Site site, string why) => new(
+        TurnRowKind.Goal,
+        $"Grow strong for: {site.Name}",
+        $"{why} Recruit in your town, and let armies join each other.\n{ExpectedAt(site)}"
+            + (_session.View.PlaceOf(site).Kind is PlaceKind.Temple or PlaceKind.Village or PlaceKind.Hamlet ? $"\n{Pays(site)}" : string.Empty),
+        () => ShowPlace(site))
+    {
+        Detail = Against(_session.View.StrengthOf(_session.View.DefendersAt(site.Position))),
+    };
+
+    /// <summary>The village that a player without any can take most easily, as far as they know. Null for whoever has one, or knows of none.</summary>
+    /// <param name="others">All places of others that the player knows, the closest first.</param>
+    private Site? VillageToTake(IEnumerable<Site> others)
+    {
+        PlayerView view = _session.View;
+        return _session.HumanPlaces.Any(site => view.PlaceOf(site).Kind == PlaceKind.Village) ? null
+            : others.Where(site => view.PlaceOf(site).Kind == PlaceKind.Village).MinBy(site => view.StrengthOf(view.DefendersAt(site.Position)));
     }
 
     /// <summary>What a place gives to its owner by itself, and what a hamlet gives to a settlement on top of that.</summary>

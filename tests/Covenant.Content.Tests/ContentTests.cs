@@ -360,6 +360,17 @@ public sealed class ContentTests : IDisposable
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
         "mod:mill: only a hamlet can have 'raw' goods.")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:den", "name": "Den", "kind": "village", "tier": 1, "lootMinimum": 0, "lootMaximum": 0, "home": ["base:archer", "base:wolf"],
+           "guards": [], "garrison": [] },
+         { "id": "mod:farm", "name": "Farm", "kind": "hamlet", "tier": 1, "lootMinimum": 0, "lootMaximum": 0, "home": ["base:archer"],
+           "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:den: 'base:wolf' cannot defend its home",
+        "mod:den: guards is 0, outside",
+        "mod:farm: only in villages and towns do people live")]
     public void Broken_content_says_what_is_wrong(string file, string json, params string[] expected)
     {
         WritePack();
@@ -379,6 +390,9 @@ public sealed class ContentTests : IDisposable
     [InlineData("sharing.absent", -1, "rules: sharing.absent is -1, outside")]
     [InlineData("sharing.usual", 0, "rules: sharing.usual is 0, outside")]
     [InlineData("opponent.skillLoot", -5, "rules: opponent.skillLoot is -5, outside")]
+    [InlineData("opponent.placeOdds", -1, "rules: opponent.placeOdds is -1, outside")]
+    [InlineData("garrisons.homeTurns", 0, "rules: garrisons.homeTurns is 0, outside")]
+    [InlineData("garrisons.homeNewOwner", 0, "rules: garrisons.homeNewOwner is 0, outside")]
     [InlineData("travellers.trade.foodPrice", 2500, "rules: travellers.trade.foodPrice has to be the same as trade.foodPrice.")]
     public void Rules_with_a_number_that_makes_no_sense_are_refused(string number, int value, string expected)
     {
@@ -745,6 +759,15 @@ public sealed class ContentTests : IDisposable
         Write("rules.json", File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json")).Replace("\"income\": 10000", "\"income\": 10001", StringComparison.Ordinal));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Contains("one of them has to be fair", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Only_one_level_of_difficulty_is_the_usual_one()
+    {
+        WritePack();
+        Write("rules.json", File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json")).Replace("\"id\": \"hard\",", "\"id\": \"hard\", \"usual\": true,", StringComparison.Ordinal));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Contains("rules: only one difficulty can be the usual one.", error.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Everyone can recruit all nine, so there is one of each kind for every way to fight.</summary>

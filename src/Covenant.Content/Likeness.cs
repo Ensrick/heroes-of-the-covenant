@@ -14,6 +14,7 @@ internal sealed class Likeness
 {
     private const string Like = "like";
     private const string Id = "id";
+    private const string Sides = "sides";
 
     /// <summary>At the beginning of a list it stands for all entries of the model.</summary>
     private const string Rest = "...";
@@ -29,7 +30,7 @@ internal sealed class Likeness
         where T : class
     {
         IReadOnlyList<JsonElement> entries = EntriesOf(file);
-        if (!entries.Any(entry => Has(entry, Like)))
+        if (!entries.Any(entry => Has(entry, Like) || HasSides<T>(entry)))
         {
             foreach (JsonElement entry in entries)
             {
@@ -68,10 +69,11 @@ internal sealed class Likeness
                 }
             }
 
+            // Whoever is like a culture and changes it wants its sides to follow, so they are remembered as they are written.
             Remember<T>(whole);
             try
             {
-                records.Add(ContentLoader.ParseText<T>(whole.GetRawText(), version: null));
+                records.Add(ContentLoader.ParseText<T>((HasSides<T>(whole) ? WithWholeSides(whole) : whole).GetRawText(), version: null));
             }
             catch (JsonException error)
             {
@@ -101,11 +103,11 @@ internal sealed class Likeness
 
     /// <summary>
     /// What a new record has to say itself, or it goes without: who can recruit a unit and what is told about it, and for whom a
-    /// race stands in. So nobody can recruit a copy by accident. In reports everybody needs a sign of their own.
+    /// race stands in or which one it has joined. So nobody can recruit a copy by accident. In reports everybody needs a sign of their own.
     /// </summary>
     private static string[] NeverKept(Type kind) =>
         kind == typeof(UnitDef) ? ["glyph", "follows", "building", "district", "mercenary", "conventional", "about", "forms"]
-        : kind == typeof(RaceDef) ? ["branch", "kinds"]
+        : kind == typeof(RaceDef) ? ["branch", "kinds", "joined"]
         : [];
 
     /// <summary>
@@ -135,6 +137,28 @@ internal sealed class Likeness
         }
 
         return whole;
+    }
+
+    private static bool HasSides<T>(JsonElement record) => typeof(T) == typeof(CultureDef) && Has(record, Sides) && record.GetProperty(Sides).ValueKind == JsonValueKind.Array;
+
+    /// <summary>
+    /// The same culture, in which every side has all that it does not write itself from the culture. It is what <c>like</c> does with
+    /// records, and in the same way: braces field by field, a list in place of the other one, and null for the usual.
+    /// </summary>
+    private static JsonElement WithWholeSides(JsonElement culture)
+    {
+        JsonObject whole = (JsonObject)NodeOf(culture)!;
+        JsonObject model = [];
+        foreach (JsonPropertyInfo field in ContentJson.Options.GetTypeInfo(typeof(SideDef)).Properties)
+        {
+            if (whole[field.Name] is { } value)
+            {
+                model[field.Name] = value.DeepClone();
+            }
+        }
+
+        whole[Sides] = new JsonArray([.. ((JsonArray)whole[Sides]!).Select(side => side is JsonObject own ? Merge(typeof(SideDef), model, own) : side?.DeepClone())]);
+        return JsonSerializer.SerializeToElement(whole);
     }
 
     private static bool IsMore(JsonArray list) => list.Count > 0 && list[0] is JsonValue first && first.GetValueKind() == JsonValueKind.String && first.GetValue<string>() == Rest;

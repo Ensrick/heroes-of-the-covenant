@@ -90,6 +90,7 @@ public sealed class CampaignState
             hash.Add(player.IsHuman ? 1 : 0);
             hash.Add(player.Income);
             hash.Add(player.RivalOdds ?? -1);
+            hash.Add(player.Home ?? -1);
             hash.Add(player.Gold);
             hash.Add(player.Lord ?? 0);
             hash.Add(player.HasLostLord ? 1 : 0);
@@ -105,6 +106,7 @@ public sealed class CampaignState
                 hash.Add(goal.Building);
             }
 
+            hash.Add(player.WatchUntil);
             foreach (NewSet set in player.NewSets)
             {
                 hash.Add(set.Squad);
@@ -233,6 +235,10 @@ public sealed class CampaignState
         }
 
         hash.Add(site.EmptyUntil ?? -1);
+        hash.Add(site.WatchUntil);
+        hash.Add(site.IsRobbed ? 1 : 0);
+        hash.Add(site.Rests);
+        hash.Add(site.IsResting ? 1 : 0);
         site.Buildings.ForEach(hash.Add);
         hash.Add(site.UnderWay.Count);
         foreach (Construction work in site.UnderWay)
@@ -244,6 +250,9 @@ public sealed class CampaignState
         }
 
         AddSquads(hash, site.Guards);
+        AddSquads(hash, site.Home);
+        hash.Add(site.HomeBack ?? -1);
+        hash.Add(site.HomeFor ?? -2);
     }
 
     private static void AddSquads(StateHash hash, List<Squad> squads)
@@ -281,7 +290,8 @@ public sealed class Player
     /// <summary>Owner number of things that belong to nobody, and of the creatures that roam the world. They move last in each round.</summary>
     public const int Nobody = -1;
 
-    public required FactionDef Faction { get; init; }
+    /// <summary>Who they are. That never changes, but for the names of their races: only <see cref="Campaign.JoinRaces"/> sets it.</summary>
+    public required FactionDef Faction { get; set; }
 
     public required bool IsHuman { get; init; }
 
@@ -298,6 +308,9 @@ public sealed class Player
 
     /// <summary>How strong a computer player wants to be against others, if its <see cref="DifficultyDef"/> says so.</summary>
     public int? RivalOdds { get; set; }
+
+    /// <summary>How many of those who defend their homes stand up for a computer player, in basis points, if its <see cref="DifficultyDef"/> says so.</summary>
+    public int? Home { get; set; }
 
     public int Gold { get; set; }
 
@@ -318,10 +331,16 @@ public sealed class Player
     /// <summary>For how many more turns the player trades at the better prices of a merchant. Nobody else knows.</summary>
     public int TradeDeal { get; set; }
 
+    /// <summary>
+    /// Until this turn begins everybody in the realm is on watch, because somebody has done a deed there, see
+    /// <see cref="DeedRules.Watch"/>. Everybody knows.
+    /// </summary>
+    public int WatchUntil { get; set; }
+
     /// <summary>Weapons and armour that the player has found in this turn, and who puts them on when it ends. Nobody else knows.</summary>
     public List<NewSet> NewSets { get; init; } = [];
 
-    /// <summary>The champions whom the player has lost in battle, the oldest first, whom healers can bring back. Nobody else knows.</summary>
+    /// <summary>The champions whom the player has lost in battle, the oldest first, whom a temple can bring back. Nobody else knows.</summary>
     public List<FallenHero> Fallen { get; init; } = [];
 
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
@@ -399,9 +418,9 @@ public sealed class Knowledge
             return true;
         }
 
-        bool wasGuarded = Sites[known].Site.Guards.Count > 0;
+        bool wasGuarded = Sites[known].Site.IsDefended;
         Sites[known] = seen;
-        return wasGuarded != site.Guards.Count > 0;
+        return wasGuarded != site.IsDefended;
     }
 
     /// <param name="armies">All armies of others that the player sees right now.</param>
@@ -421,7 +440,8 @@ public sealed class Squad
 {
     public required int Id { get; init; }
 
-    public required string Unit { get; init; }
+    /// <summary>Id of the <see cref="UnitDef"/>. Nobody ever becomes another one: only <see cref="Campaign.JoinRaces"/> sets it.</summary>
+    public required string Unit { get; set; }
 
     /// <summary>The faith of the town that they come from. Null when it is that of their ruler.</summary>
     public string? Faith { get; init; }
@@ -538,6 +558,12 @@ public sealed class Site
     /// <summary>How they built it. That stays, too. No rule reads this.</summary>
     public HouseShape Houses { get; init; }
 
+    /// <summary>
+    /// Who they were, because a culture can build in other ways under another faith. Null in a save that does not say it, until the
+    /// game has found it out. No rule reads this either, and it is no part of <see cref="CampaignState.Hash"/>.
+    /// </summary>
+    public Builders? BuiltBy { get; set; }
+
     public int Owner { get; set; } = Player.Nobody;
 
     /// <summary>Gold found by whoever first takes the site.</summary>
@@ -576,7 +602,37 @@ public sealed class Site
     /// <summary>What is being built here, in the order in which it began. Whoever takes the place gets it, and it goes on. Nobody else knows of it.</summary>
     public List<Construction> UnderWay { get; init; } = [];
 
+    /// <summary>The same as <see cref="Player.WatchUntil"/>, for a lair.</summary>
+    public int WatchUntil { get; set; }
+
+    /// <summary>Whether somebody has stolen from this lair, which works only once until others live there.</summary>
+    public bool IsRobbed { get; set; }
+
+    /// <summary>How often the place still pays nothing but food, because somebody has damaged it.</summary>
+    public int Rests { get; set; }
+
+    /// <summary>Whether nobody joins and nothing is built here in this turn of its owner, because it is damaged. Others only see that it is.</summary>
+    public bool IsResting { get; set; }
+
     public required List<Squad> Guards { get; init; }
+
+    /// <summary>People of the place who defend it for nothing, see <see cref="PlaceDef.Home"/>. They are no followers and take no room.</summary>
+    public List<Squad> Home { get; init; } = [];
+
+    /// <summary>
+    /// The turn on which the next squad of home defence stands up, if some are missing. 0 while everybody is there, and null in a save from
+    /// before there was any home defence. Nobody else knows.
+    /// </summary>
+    public int? HomeBack { get; set; }
+
+    /// <summary>The player whom the home defence has served last, or null. Nobody else knows.</summary>
+    public int? HomeFor { get; set; }
+
+    /// <summary>Whether anybody would defend it without an army.</summary>
+    internal bool IsDefended => Guards.Count > 0 || Home.Count > 0;
+
+    /// <summary>Everybody who defends it without an army: the guards first, and then those who live there.</summary>
+    public List<Squad> Defenders() => [.. Guards, .. Home];
 
     /// <summary>
     /// The id of the <see cref="ThemeDef"/> of those who hold it while it belongs to nobody. A lair that is empty remembers who has left. Null where
@@ -596,12 +652,25 @@ public sealed class Site
         Position = Position,
         People = People,
         Houses = Houses,
+        BuiltBy = BuiltBy,
         Owner = Owner,
         EmptyUntil = EmptyUntil is null ? null : int.MaxValue,
         Buildings = [.. Buildings],
+        WatchUntil = WatchUntil,
+        IsRobbed = IsRobbed,
+        Rests = Rests,
         Guards = [.. Guards.Select(squad => squad.Copy())],
+        Home = [.. Home.Select(squad => squad.Copy())],
         Folk = Folk,
     };
+}
+
+/// <summary>Those who have built a place. They may be long gone.</summary>
+/// <param name="Culture">Id of a <see cref="CultureDef"/>. A save can name one that no loaded pack provides.</param>
+/// <param name="Faith">Id of a <see cref="FaithDef"/>, in the same way.</param>
+public sealed record Builders(string Culture, string Faith)
+{
+    public static Builders Of(FactionDef people) => new(people.Culture, people.Faith);
 }
 
 /// <summary>How many followers work in a district, as its owner has decided. Fewer do if there are not enough.</summary>
@@ -613,7 +682,7 @@ public sealed class Artifact
     /// <summary>Which <see cref="ArtifactDef"/> it is. Every world has each of them at most once.</summary>
     public required string Id { get; init; }
 
-    /// <summary>The squad that carries it, always a champion.</summary>
+    /// <summary>The squad that carries it, always a champion. One who has fallen on a field that their side held still has it.</summary>
     public int? Bearer { get; set; }
 
     /// <summary>The site where it lies.</summary>
@@ -640,9 +709,9 @@ public sealed class Journey
 
     /// <summary>
     /// The unit as which a single follower stands guard where they arrive, one that the guilds of that place train or else those
-    /// of the town that they come from. Null for followers who only come to live there.
+    /// of the town that they come from. Null for followers who only come to live there. Only <see cref="Campaign.JoinRaces"/> changes it.
     /// </summary>
-    public string? Guard { get; init; }
+    public string? Guard { get; set; }
 
     /// <summary>Whether their owner has sent them. Those who live where they arrive then stay there, see <see cref="Site.Settled"/>.</summary>
     public bool Settles { get; init; }
