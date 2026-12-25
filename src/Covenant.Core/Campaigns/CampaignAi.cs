@@ -714,6 +714,14 @@ public static class CampaignAi
             }
         }
 
+        // The smallest army looks for a town of a rival, so that the leading one can go on with what it does and knows where to go then.
+        if (rules.Opponent.Seek > 1 && army != lead && (campaign.State.Turn > PatienceOf(campaign, army.Owner) || lead?.Squads.Count >= rules.Opponent.FullArmy) && !KnowsTown()
+            && campaign.State.Armies.Where(other => other.Owner == army.Owner && other != lead).OrderBy(other => other.Squads.Count).ThenBy(other => other.Id).First() == army
+            && Scout.FindRivals(campaign, army.Owner, costs) is { } unseen)
+        {
+            yield return new Goal(unseen, Aim.Seek);
+        }
+
         if (LeaderOf(campaign, army) is { } leader
             && (rules.Opponent.Escort <= army.Squads.Count || costs.IsWithin(leader.Position, campaign.FullMovement(army.Squads))))
         {
@@ -768,7 +776,7 @@ public static class CampaignAi
             yield return goal;
         }
 
-        if (isHunting && rules.Opponent.Seek > 0 && army == lead && !KnowsTown() && Scout.FindRivals(campaign, army.Owner, costs) is { } search)
+        if (isHunting && rules.Opponent.Seek == 1 && army == lead && !KnowsTown() && Scout.FindRivals(campaign, army.Owner, costs) is { } search)
         {
             yield return new Goal(search, Aim.Seek);
         }

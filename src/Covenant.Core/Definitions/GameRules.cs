@@ -264,7 +264,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="SiegeOdds">Trial: how strong it wants to be at a settlement of a rival, in basis points. 0 for as strong as against any rival.</param>
 /// <param name="FieldOdds">Trial: the same for everything else that belongs to a rival.</param>
 /// <param name="AlarmOdds">Trial: an enemy only alarms who has this share of the strength of those who hold a place in its reach. 0 for everybody.</param>
-/// <param name="Seek">Trial: 1 when the leading army looks for the town of a rival as soon as it hunts and knows none.</param>
+/// <param name="Seek">Trial: 1 when the leading army looks for the town of a rival as soon as it hunts and knows none. 2 when the smallest army does so instead of the leading one.</param>
 /// <param name="Hold">Trial: so many squads hold a town of ours until as many of its people defend it.</param>
 /// <param name="Second">Trial: 1 when whoever finds no room in the leading army joins the next largest one.</param>
 /// <param name="Regroup">Trial: after its patience the leading army goes home while it has fewer squads than this.</param>
