@@ -1,5 +1,6 @@
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -15,6 +16,7 @@ internal sealed partial class EndPicture : Control
     private readonly IReadOnlyList<LookDef> _people;
     private readonly IReadOnlyList<EndPainter.Lord> _others;
     private readonly BuildStyle _houses;
+    private readonly LandTint? _tint;
     private double _time;
 
     /// <param name="first">Number of the player who stands in the middle, or null if nobody is left.</param>
@@ -29,6 +31,7 @@ internal sealed partial class EndPicture : Control
             .Select(unit => content.LookOf(unit, players[first.Value].Faction))];
         _others = [.. players.Index().Where(other => other.Index != first).Select(other => LordOf(other.Item))];
         _houses = first is null ? HouseShape.Gabled : content.StyleOf(players[first.Value].Faction).Building;
+        _tint = first is null ? null : content.LandAround(players[first.Value].Faction);
         CustomMinimumSize = new Vector2(600, 240);
         ClipContents = true;
         MouseFilter = MouseFilterEnum.Ignore;
@@ -50,7 +53,7 @@ internal sealed partial class EndPicture : Control
     public override void _Draw()
     {
         Brush brush = new();
-        new EndPainter(brush).Paint(Size, _isBright, _first, _people, _others, _houses, (float)_time);
+        new EndPainter(brush).Paint(Size, _isBright, _first, _people, _others, _houses, _tint, (float)_time);
         brush.DrawOn(this);
     }
 }
@@ -76,13 +79,14 @@ internal sealed class EndPainter(Brush brush)
 
     /// <param name="first">Who rules now. Null if nobody is left.</param>
     /// <param name="people">Their troops. Each of them comes again until there are enough.</param>
+    /// <param name="tint">How the land around their home differs, or null.</param>
     /// <param name="time">In seconds. Whoever cheers moves their arms.</param>
-    public void Paint(Vector2 size, bool isBright, Lord? first, IReadOnlyList<LookDef> people, IReadOnlyList<Lord> others, BuildStyle houses, float time)
+    public void Paint(Vector2 size, bool isBright, Lord? first, IReadOnlyList<LookDef> people, IReadOnlyList<Lord> others, BuildStyle houses, LandTint? tint, float time)
     {
         float scale = size.Y / UsualHeight;
         Vector2 middle = new(size.X / 2, Sky * scale);
         (Color far, Color near, Color glow) = isBright
-            ? (new Color("8fae5c"), new Color("4d7034"), new Color("ffe9a3"))
+            ? (LandColors.Fit(new Color("8fae5c"), tint, LandShape.Meadow), LandColors.Fit(new Color("4d7034"), tint, LandShape.Meadow), new Color("ffe9a3"))
             : (new Color("4a4a42"), new Color("23251f"), new Color("c2502a"));
         brush.Move(Vector2.Zero, 1);
         brush.Quad(Vector2.Zero, new Vector2(size.X, 0), size, new Vector2(0, size.Y), far, near);

@@ -71,6 +71,13 @@ painter in `Scenery.Landmarks.cs` puts keeps and temples together, and `Scenery.
 the content finds the side of a culture for a faith, for houses, clothes and shields. A place remembers in `BuiltBy` who
 has built it. Nothing of that is ever asked by the rules, and it is no part of what players compare.
 
+The land around a home can have colours that its people name. `Homelands` in Core says how much of which home a tile has.
+It only knows where everybody began, and finds the closest home in the same way as the game finds who has built a place.
+`LandColors` remembers its answers for one game or one map, and the map, the small map, towns and battlefields all ask it.
+What belongs to a kind of land without being one, like the grass on a hill, goes with it through `Land.Fit`. `LandChecks`
+refuses colours on which roads, woods or signs would be hard to see, and its rules about brightness hold in every mixture
+of two lands, too.
+
 `BattleGround` paints the land around a battle from the same tiles of the map, seen from closer by. It leaves out whatever
 would hide a part of the field, and the rules know nothing about it.
 

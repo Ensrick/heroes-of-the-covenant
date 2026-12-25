@@ -1783,7 +1783,8 @@ public partial class Main : Node
         {
             GridPoint tile = view.Map.Grid.Wrap(new GridPoint(place.X + x, place.Y + y));
             TerrainDef terrain = view.Map.TerrainAt(tile);
-            return new Land(new Color(terrain.Color), terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), IsUnknown: terrain == PlayerView.Unexplored);
+            (Color color, LandTint? tint) = _session.Land.Of(terrain, tile);
+            return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), IsUnknown: terrain == PlayerView.Unexplored, Tint: tint);
         }
     }
 

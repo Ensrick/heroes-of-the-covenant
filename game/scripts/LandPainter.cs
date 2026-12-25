@@ -1,4 +1,5 @@
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 using Godot;
 
 namespace Covenant.Game;
@@ -10,8 +11,9 @@ namespace Covenant.Game;
 /// <param name="IsUnknown">Nobody has ever seen it, so it lies under the mist.</param>
 /// <param name="Haze">How pale it is, from 0 to 1, because nobody watches it.</param>
 /// <param name="Wave">From -1 to 1. Neighbours have almost the same, so that wide meadows are not all of one green.</param>
+/// <param name="Tint">How the land differs here, which <paramref name="Color"/> already contains. Null where it is as usual.</param>
 internal readonly record struct Land(
-    Color Color, LandShape Shape, uint Hash, float Fog = 0, bool IsBare = false, bool IsUnknown = false, float Haze = 0, float Wave = 0)
+    Color Color, LandShape Shape, uint Hash, float Fog = 0, bool IsBare = false, bool IsUnknown = false, float Haze = 0, float Wave = 0, LandTint? Tint = null)
 {
     /// <summary>Land that somebody has seen, but does not see now.</summary>
     public const float RememberedHaze = 0.42f;
@@ -21,10 +23,29 @@ internal readonly record struct Land(
     public static readonly Color Unknown = new("2b303a");
     private static readonly Color HazeColor = new("5a6272");
 
+    /// <summary>
+    /// How dark and how pale land is that somebody has seen, but does not see now. Where the open ground is darker than any land of the
+    /// open set, like black sand, there is more mist and less night on all of it. Otherwise it would look nearly the same as before, and
+    /// nobody would see where their sight ends.
+    /// </summary>
+    /// <param name="tint">How the land differs there, or null.</param>
+    public static (float Fog, float Haze) Remembered(LandTint? tint)
+    {
+        const float Dark = 87 / 255f;
+        const float Darkest = 72 / 255f;
+        Color ground = LandColors.Fit(LandPainter.Grass, tint, LandShape.Meadow);
+        float share = tint is null ? 0 : Math.Clamp((Dark - (0.299f * ground.R) - (0.587f * ground.G) - (0.114f * ground.B)) / (Dark - Darkest), 0, 1);
+        return (RememberedFog * (1 - share), RememberedHaze + (0.25f * share));
+    }
+
     /// <summary>What something of this colour looks like from afar, in the dark or in the haze.</summary>
     public static Color Dim(Color color, float fog, float haze) => haze > 0 ? color.Lerp(new Color(HazeColor, color.A), haze).Darkened(fog) : color.Darkened(fog);
 
     public Color Dim(Color color) => Dim(color, Fog, Haze);
+
+    /// <summary>What something that belongs to a kind of land looks like here, like the grass on a hill, which belongs to a meadow.</summary>
+    /// <param name="usual">Its colour where the land is as usual.</param>
+    public Color Fit(Color usual, LandShape kind) => LandColors.Fit(usual, Tint, kind);
 }
 
 /// <summary>
@@ -44,7 +65,7 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
     private static readonly Color Sand = new("cdbd8c");
 
     /// <summary>Grows on the hills.</summary>
-    private static readonly Color Grass = new("6f9a4d");
+    internal static readonly Color Grass = new("6f9a4d");
     private static readonly (int X, int Y)[] Around = [(-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0)];
     private readonly Scenery _scenery = new(growth) { Outline = 0.9f };
 
@@ -110,7 +131,7 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
 
     /// <summary>More or less grass grows on a hill.</summary>
     /// <param name="chance">From 0 to a half.</param>
-    public static Color HillColor(Color land, float chance) => land.Lerp(Grass, 0.2f + (0.3f * chance));
+    public static Color HillColor(Land land, float chance) => land.Color.Lerp(land.Fit(Grass, LandShape.Meadow), 0.2f + (0.3f * chance));
 
     /// <summary>
     /// Under the edge of the mist the land goes on like that beside it. Otherwise every lake would seem to end where nobody has
@@ -479,7 +500,7 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
                 if (isLarge || hash % 4 != 0)
                 {
                     float wide = isLarge ? 2 + Part(8) : 1.05f + (0.7f * Part(8));
-                    _scenery.Hill(middle + (new Vector2(Part(0) - 0.25f, Part(4) - 0.25f) * step), wide, HillColor(land.Color, Part(12)));
+                    _scenery.Hill(middle + (new Vector2(Part(0) - 0.25f, Part(4) - 0.25f) * step), wide, HillColor(land, Part(12)));
                 }
 
                 break;

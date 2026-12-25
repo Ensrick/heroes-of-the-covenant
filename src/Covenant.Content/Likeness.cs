@@ -112,17 +112,19 @@ internal sealed class Likeness
 
     /// <summary>
     /// Objects come together field by field, and a list takes the place of the other one, unless it begins with "...". Null takes a
-    /// field away, so that it is as usual. What has no usual value, like the shots of somebody who never shoots, stays null, and
-    /// so does what is no field at all, for the strict checks to find.
+    /// field away, so that it is as usual, and an entry out of braces whose names are free. What has no usual value, like the shots of
+    /// somebody who never shoots, stays null, and so does what is no field or entry at all, for the strict checks to find.
     /// </summary>
     private static JsonObject Merge(Type type, JsonObject model, JsonObject record)
     {
-        IList<JsonPropertyInfo> fields = ContentJson.Options.GetTypeInfo(Nullable.GetUnderlyingType(type) ?? type).Properties;
+        JsonTypeInfo info = ContentJson.Options.GetTypeInfo(Nullable.GetUnderlyingType(type) ?? type);
+        IList<JsonPropertyInfo> fields = info.Properties;
         JsonObject whole = (JsonObject)model.DeepClone();
         foreach ((string name, JsonNode? value) in record)
         {
             JsonPropertyInfo? field = fields.FirstOrDefault(field => field.Name == name);
-            if (value is null && field is { AssociatedParameter.HasDefaultValue: true } or { AssociatedParameter: null, Set: not null, IsRequired: false })
+            bool isEntry = info.Kind == JsonTypeInfoKind.Dictionary && whole.ContainsKey(name);
+            if (value is null && (isEntry || field is { AssociatedParameter.HasDefaultValue: true } or { AssociatedParameter: null, Set: not null, IsRequired: false }))
             {
                 whole.Remove(name);
                 continue;

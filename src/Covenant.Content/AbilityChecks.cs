@@ -60,6 +60,7 @@ internal static class AbilityChecks
         .. InRange(ability.Id, "worth", ability.Worth, 1, 1000),
         .. InRange(ability.Id, "radius", ability.Radius, 0, 15_000),
         .. CheckChange(ability.Id, "change", ability.Change),
+        .. ability.Change is { Supply: not 0 } ? (string[])[$"{ability.Id}: change.supply is how many shots somebody brings to a battle, which no ability can change any more."] : [],
         .. NotFor(ability.Id, "battles", ("quiet", ability.Quiet != 0), ("tends", ability.Tends != 0), ("deed", ability.Deed is not null)),
     ];
 
