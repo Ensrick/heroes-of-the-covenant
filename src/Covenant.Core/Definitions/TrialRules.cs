@@ -65,6 +65,9 @@ public sealed record TrialRules
     /// <summary>The same for soldiers.</summary>
     public int SpellsOnSoldiers { get; init; } = 10000;
 
+    /// <summary>0: nobody resists anything, and nobody is hurt more than others by the element that is the opposite of their own.</summary>
+    public int Resistances { get; init; } = 1;
+
     /// <summary>What every spell costs, in basis points of the usual mana.</summary>
     public int SpellMana { get; init; } = 10000;
 
@@ -119,6 +122,7 @@ public sealed partial record GameContent
         TrialRules trials = Rules.Trials;
         return this with
         {
+            Rules = trials.Resistances != 0 ? Rules : Rules with { Resistance = Rules.Resistance with { PerElement = 0 } },
             Units = Units.ToFrozenDictionary(unit => unit.Key, unit => Tried(unit.Value, trials)),
             Buildings = trials.TowerMana < 0 ? Buildings : Buildings.ToFrozenDictionary(building => building.Key, building => building.Value.Id == "base:mages-tower" ? building.Value with { Mana = trials.TowerMana } : building.Value),
             Spells = trials.Spells == 0 ? FrozenDictionary<string, SpellDef>.Empty

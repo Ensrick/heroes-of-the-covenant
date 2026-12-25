@@ -102,7 +102,8 @@ internal sealed class WhyReport(GameContent usual, int games)
 
     private Outcome Play(int game, string[] words, GameContent world, GameContent own)
     {
-        IReadOnlyList<FactionDef> factions = usual.ReadyMadeFactions();
+        // With "any" two peoples meet who are drawn by lot, and not always Order and Chaos.
+        IReadOnlyList<FactionDef> factions = words.Contains("any") ? Factions.ForGame(usual, 2, (ulong)(game / 4)) : usual.ReadyMadeFactions();
         MapFile map = MapGenerator.Generate(usual, new MapSettings(MapSettings.SizeFor(players: 2), game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
         int ours = game / 2 % 2;
         Campaign campaign = map.StartCampaign(world, (ulong)game, humanStart: null);
@@ -113,7 +114,7 @@ internal sealed class WhyReport(GameContent usual, int games)
             string[] parts = word.Split('-', 2);
             switch (parts[0])
             {
-                case "none":
+                case "none" or "any":
                     break;
                 case "nobuilding":
                     builds = _ => false;
