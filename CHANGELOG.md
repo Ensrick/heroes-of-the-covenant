@@ -295,12 +295,12 @@ and maps carry their own format versions.
   Computer players let their strongest squads stand first, and know that those who wait count for less.
 - A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
   if Humans did.
-- With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above the
-  edge.
+- With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above
+  the edge.
 - A pack can make the squads of a type smaller. In a game from before, such a squad keeps its healthiest figures, and what
   the others had heals them. Before, it kept all of them, and its card could say 6 of 5.
-- With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops are a
-  little smaller there.
+- With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops
+  are a little smaller there.
 - The dead stay where they fell for as long as one sees the battlefield, whole and to be recognized. They are a fifth
   darker than the living, no longer more than half. With pictures out of a content pack, a body no longer changes into
   something else for a moment when the view comes back to it after a while, in a battle of many kinds of units. And
@@ -323,6 +323,8 @@ and maps carry their own format versions.
   last. Captains who take over use everything all the same, unless you turned it off in that battle.
 - Soothe heals 2,500 instead of 2,200. A mage without a library casts the one spell that the realm knows three times, and
   healing the same squads again helped less than what others cast.
+- While the game put together a list, a card or a window, the engine could lose a part that it had just been given. That
+  left errors in the log, and in a test that forces it the game crashed. It keeps every part now.
 
 ### Added
 

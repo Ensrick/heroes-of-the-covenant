@@ -5,10 +5,10 @@ namespace Covenant.Game;
 /// <summary>Gives the engine something new that nobody else keeps. BannedSymbols.txt forbids the direct calls.</summary>
 /// <remarks>
 /// An exported game lets go of an object as soon as it has passed it on. If garbage is collected in that moment, because of any other
-/// thread, the object is gone while the engine still takes it over. The engine then keeps a link to nothing, and logs "Handle is not
-/// initialized" the next time that it follows it, far away from the cause (godotengine/godot#125198). A name that the engine does not
-/// know yet is worse: it reads memory that somebody else has by then. So everything here stays until the engine has it. Whatever a field
-/// or a using keeps is safe anyway.
+/// thread, the object can be gone while the engine still takes it over. Then the engine reads memory that is no longer there, and the
+/// game ends. Or it keeps a link to nothing, and logs "Handle is not initialized" the next time that it follows it, far away from the
+/// cause (godotengine/godot#125198). The same goes for names that it does not know yet. So everything here stays until the engine has it.
+/// Whatever a field or a using keeps is safe anyway.
 /// </remarks>
 internal static class HandOver
 {

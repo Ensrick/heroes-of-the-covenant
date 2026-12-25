@@ -11,10 +11,13 @@ internal sealed partial class SmokeTest
     /// </summary>
     private async Task GiveUnderPressure()
     {
-        GiveThings(1000);
+        // What runs often is compiled anew in the background, twice, and only then does it let go of things early.
+        for (int round = 0; round < 4; round++)
+        {
+            GiveThings(1000);
+            await main.ToSignal(main.GetTree().CreateTimer(0.3), SceneTreeTimer.SignalName.Timeout);
+        }
 
-        // What runs often is compiled once more in the background, and only then does it let go of things early.
-        await main.ToSignal(main.GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
         using CancellationTokenSource isDone = new();
         Task pressure = Task.Run(() =>
         {
@@ -26,7 +29,7 @@ internal sealed partial class SmokeTest
                 Thread.SpinWait(1000);
             }
         });
-        GiveThings(5000);
+        GiveThings(20000);
         await isDone.CancelAsync();
         await pressure;
     }
