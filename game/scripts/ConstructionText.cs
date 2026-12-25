@@ -62,7 +62,7 @@ internal static class ConstructionText
     }
 
     /// <summary>What a player gets back for something that they do not go on with.</summary>
-    public static string Refund(PlayerView campaign, Construction work) => work.Paid == 0 ? "Nothing comes back, because this place has had another owner since it began."
+    public static string Refund(PlayerView campaign, Construction work) => work.Paid == 0 ? "Nothing comes back, because you have paid nothing for it since this place became yours."
         : campaign.RefundFor(work) == work.Paid ? $"All of the {EffectText.Gold(work.Paid)} gold comes back, because it began this turn."
         : $"{EffectText.Gold(campaign.RefundFor(work))} of the {EffectText.Gold(work.Paid)} gold comes back.";
 }

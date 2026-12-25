@@ -16,7 +16,7 @@ public sealed class CampaignState
     /// How often the content of the game has changed in a way that running games follow. New games begin with it, and
     /// <see cref="Campaign.CatchUp"/> does for all others what they have missed.
     /// </summary>
-    public const int NewestEdition = 1;
+    public const int NewestEdition = 2;
 
     public required ulong Seed { get; init; }
 
@@ -193,6 +193,14 @@ public sealed class CampaignState
         hash.Add((int?)kit?.Weapon ?? -1);
         hash.Add((int?)kit?.Grip ?? -1);
         hash.Add(kit?.Blessing ?? 0);
+
+        // Only for kits that are not equally well made everywhere, so that all others have the same state as before there were kinds.
+        if (kit is { Armour: not null } or { Bow: not null } or { Arrows: not null })
+        {
+            hash.Add(kit.StepsOf(GearKind.Armour));
+            hash.Add(kit.StepsOf(GearKind.Bow));
+            hash.Add(kit.StepsOf(GearKind.Arrows));
+        }
     }
 
     private static void AddArmy(StateHash hash, Army army)
@@ -446,7 +454,7 @@ public sealed class Squad
     public int Movement { get; set; }
 
     /// <summary>
-    /// Whether it stays at its place for the rest of the turn because smiths, a temple or healers have worked for it. The others there
+    /// Whether it stays at its place for the rest of the turn because workshops, a temple or healers have worked for it. The others there
     /// can still do so, although nothing is left of its march.
     /// </summary>
     public bool StaysToday { get; set; }

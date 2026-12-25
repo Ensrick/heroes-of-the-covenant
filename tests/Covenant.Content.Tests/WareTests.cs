@@ -218,12 +218,12 @@ public sealed class WareTests : IDisposable
         }
     }
 
-    /// <summary>It buys for those for whom smiths would ask about as much, and only where one of its armies stands.</summary>
+    /// <summary>It buys for those who gain about as much as it costs, and only where one of its armies stands.</summary>
     [Fact]
     public void The_computer_buys_a_set_for_its_best_troops()
     {
         Assert.Contains(Bought([Captain, Riders], at: East), happened => happened.Set == Axes);
-        Assert.Empty(Bought([Captain, Light, Archers], at: East));
+        Assert.Empty(Bought([Captain, Light, Light], at: East));
         Assert.Empty(Bought([Captain, Riders], at: null));
 
         IEnumerable<SetBought> Bought(string[] squads, MapSite? at)

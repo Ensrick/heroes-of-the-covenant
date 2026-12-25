@@ -37,6 +37,9 @@ public enum BuildingUse
 
     /// <summary>Healers work there.</summary>
     Healing,
+
+    /// <summary>It makes better things for squads.</summary>
+    Making,
 }
 
 /// <summary>A part of a town. What stands in it belongs together, and trains the same troops.</summary>
@@ -75,11 +78,10 @@ public sealed record PathDef(string From, string To);
 /// <param name="Training">Levels that recruits have more if their own building is in the same district.</param>
 /// <param name="Room">Squads of guards that the town has room for on top of its own, see <see cref="PlaceDef.Room"/>.</param>
 /// <param name="Mana">Mana for everyone in the realm who has any.</param>
-/// <param name="Craft">
-/// How many steps better its smiths make weapons and armour for squads that stand at this very place, on top of what the other
-/// buildings there add. See <see cref="EquipmentRules.Step"/>.
+/// <param name="Blessing">
+/// How many steps more it consecrates weapons and armour for squads that stand at this very place, on top of what the other
+/// buildings there add. See <see cref="EquipmentRules.Blessing"/>.
 /// </param>
-/// <param name="Blessing">How many steps more it consecrates weapons and armour, in the same way. See <see cref="EquipmentRules.Blessing"/>.</param>
 /// <param name="Asks">What has to stand before it begins, besides what it extends and the main building of its district. All of it. Null if there is nothing.</param>
 /// <param name="Paths">What champions can learn there from other guilds. Null if they cannot. No rule asks for it yet.</param>
 /// <param name="Healing">
@@ -90,6 +92,13 @@ public sealed record PathDef(string From, string To);
 /// Whether champions who have fallen come back here, as in a temple. The faith of the place decides who does, see
 /// <see cref="Campaigns.CampaignView.BringsBack(Campaigns.Site, Campaigns.Squad)"/>.
 /// </param>
+/// <param name="Crafts">What it makes better for squads that stand there, see <see cref="EquipmentRules.Steps"/>. Null if it makes nothing for them.</param>
+/// <param name="Fame">What it adds to the fame of its owner, once however many towns have one. See <see cref="PlaceDef.Fame"/>.</param>
+/// <param name="Becomes">
+/// Ids of buildings that take over what this one could do in older games. A running game gets them, see
+/// <see cref="Campaigns.Campaign.CatchUp"/>. Null if there are none.
+/// </param>
+/// <param name="Rebuilds">Whether it is the building that it extends, made larger, and not another one beside it.</param>
 public sealed record BuildingDef(
     string Id,
     string Name,
@@ -104,12 +113,15 @@ public sealed record BuildingDef(
     int Training = 0,
     int Room = 0,
     int Mana = 0,
-    int Craft = 0,
     int Blessing = 0,
     IReadOnlyList<AskDef>? Asks = null,
     IReadOnlyList<PathDef>? Paths = null,
     int Healing = 0,
-    bool BringsBack = false)
+    bool BringsBack = false,
+    CraftDef? Crafts = null,
+    int Fame = 0,
+    IReadOnlyList<string>? Becomes = null,
+    bool Rebuilds = false)
 {
     public const int HighestTier = 5;
 

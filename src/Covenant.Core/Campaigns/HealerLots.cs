@@ -53,7 +53,7 @@ internal static class HealerLots
     }
 
     /// <summary>
-    /// The place of the player where healers could heal an army today that is badly wounded. Like for smiths, it never goes farther for
+    /// The place of the player where healers could heal an army today that is badly wounded. Like for workshops, it never goes farther for
     /// them than it can march in this turn.
     /// </summary>
     /// <param name="costs">What it costs the army to go anywhere.</param>

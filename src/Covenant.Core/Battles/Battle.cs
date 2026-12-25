@@ -348,7 +348,7 @@ public sealed partial class Battle
             BattlePoint place = Arena.Clamp(PlaceInSquad(centre, side, slot, setup.FigureHealth.Count, unit.Radius));
             place = Arena.IsOpen(place) ? place : BattlePoint.CentreOf(Arena.NearestOpen(place.Cell));
             int health = Math.Clamp(setup.FigureHealth[slot], 1, squad.MaximumHealth);
-            BattleFigure figure = new(_figures.Count, slot, health, unit.Ranged?.Shots ?? 0, place) { Crash = unit.Crash is null ? null : new BattleCrash() };
+            BattleFigure figure = new(_figures.Count, slot, health, squad.ShotsAtStart, place) { Crash = unit.Crash is null ? null : new BattleCrash() };
             squad.FigureList.Add(figure);
             _figures.Add(figure);
             _squadOfFigure.Add(squad);

@@ -74,7 +74,7 @@ public sealed partial record GameContent
         LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit, KindOf(Races[owner.LeadingRace], faith))
             : unit.Race is { } race ? Races[race].Colored(unit, unit.Look ?? LookDef.Of(unit.Role), KindOf(Races[race], faith))
             : unit.Look ?? LookDef.Of(unit.Role);
-        look = kit is null ? look : look with { Weapon = kit.Weapon ?? look.Weapon, Craft = kit.Craft, Blessing = kit.Blessing, Glow = GlowOf(owner, kit) };
+        look = kit is null ? look : look with { Weapon = kit.Weapon ?? look.Weapon, Craft = BestOf(unit, kit), Blessing = kit.Blessing, Glow = GlowOf(owner, kit) };
         CultureStyle style = owner is null ? default : StyleOf(owner.Culture, faith);
         look = style.Dress is { } dress && (unit.Conventional || isCaptain) ? look with { Dress = dress } : look;
         Grip? grip = unit.GripFor(owner, kit) ?? (isCaptain && HasChoice(unit) ? owner!.Grip : null);

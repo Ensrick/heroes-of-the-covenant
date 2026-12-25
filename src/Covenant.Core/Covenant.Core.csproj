@@ -3,5 +3,6 @@
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="BannedSymbols.txt" />
     <InternalsVisibleTo Include="Covenant.Core.Tests" />
+    <InternalsVisibleTo Include="Covenant.Content.Tests" />
   </ItemGroup>
 </Project>

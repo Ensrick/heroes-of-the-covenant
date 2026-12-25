@@ -118,10 +118,14 @@ public sealed class SetTests : IDisposable
         Assert.Equal(new Kit(3), army.Squads[1].Kit);
         Assert.Null(army.Squads[0].Kit);
         BattleSquad after = InBattle(campaign, army, squad: 1);
-        SquadChange step = Content.Rules.Equipment.Step!;
+        SquadChange step = Content.Rules.Equipment.EveryStep!;
         Assert.Equal(before.Armour + (3 * step.Armour), after.Armour);
         Assert.True(after.MeleeAttack > before.MeleeAttack);
-        Assert.InRange(after.MeleeAttack, (before.MeleeAttack * (FixedMath.Whole + (3 * step.Attack)) / FixedMath.Whole) - 1, (before.MeleeAttack * (FixedMath.Whole + (3 * step.Attack)) / FixedMath.Whole) + 1);
+
+        // It is a share of what they are without any changes, like everything else that lasts.
+        int better = before.MeleeAttack * (FixedMath.Whole + before.EffectOf(new SquadChange(Blows: 3 * step.Blows)).Blows) / FixedMath.Whole;
+        Assert.InRange(after.MeleeAttack, better - 1, better + 1);
+        Assert.InRange(after.MeleeAttack - before.MeleeAttack, 3 * step.Blows * Content.Units[Riders].Melee.Attack / FixedMath.Whole, 3 * step.Blows * before.MeleeAttack / FixedMath.Whole);
 
         // Whoever beats them learns no more than before, because experience comes from what somebody is, not from what they carry.
         Assert.True(campaign.StrengthOf(army.Squads) > strength, "Better weapons should make an army stronger.");
@@ -294,7 +298,7 @@ public sealed class SetTests : IDisposable
         LookDef great = Content.LookOf(heavy, order, new Kit(3, WeaponShape.Hammer, Grip.BothHands));
         Assert.Equal(usual with { Weapon = WeaponShape.Axe, Craft = 1 }, axes);
         Assert.Equal((WeaponShape.Hammer, ShieldShape.None, true, 3), (great.Weapon, great.Shield, great.Great, great.Craft));
-        Assert.Equal((0, 20, 15), (SquadChange.Sum(Content.KitChangesOf(heavy, order with { Grip = Grip.BothHands })).Armour, Content.KitChangesOf(heavy, order)[0].Armour,
+        Assert.Equal((0, 20, 3 * Content.Rules.Equipment.EveryStep!.Armour), (SquadChange.Sum(Content.KitChangesOf(heavy, order with { Grip = Grip.BothHands })).Armour, Content.KitChangesOf(heavy, order)[0].Armour,
             SquadChange.Sum(Content.KitChangesOf(heavy, order, new Kit(3, WeaponShape.Hammer, Grip.BothHands))).Armour));
     }
 
@@ -395,8 +399,11 @@ public sealed class SetTests : IDisposable
             ("\"best\": 3", "\"best\": 2", "rules: equipment.sets.most is 3, outside 3 to 2"),
             ("{ \"tier\": 1, \"odds\": 3333, \"least\": 1", "{ \"tier\": 1, \"odds\": 3333, \"least\": 0", "rules: equipment.sets.least is 0, outside 1 to 1"),
             ("{ \"tier\": 1, \"odds\": 3333, \"least\"", "{ \"tier\": 2, \"odds\": 3333, \"least\"", "rules: the sets of tier 2 are listed twice."),
-            ("\"step\": { \"attack\": 500, \"armour\": 5 },", "", "rules: equipment.best needs a 'step' that says what is better."),
-            ("\"step\": { \"attack\": 500", "\"step\": { \"attack\": 50000", "rules: equipment.step.attack is 50000, outside"),
+            (rules[rules.IndexOf("\"steps\": {", StringComparison.Ordinal)..rules.IndexOf("\"best\": 3", StringComparison.Ordinal)], "", "rules: equipment.best needs 'steps' that say what is better."),
+            ("\"weapon\": { \"change\": { \"blows\": 1500", "\"weapon\": { \"change\": { \"blows\": 50000", "rules: equipment.steps.weapon.change.blows is 50000, outside"),
+
+            // As it was written before there were kinds of things. Whoever still does it must hear of it, or their weapons would be no better.
+            ("\"best\": 3", "\"best\": 3, \"step\": { \"attack\": 500, \"armour\": 5 }", "The JSON property 'step' could not be mapped"),
         ])
         {
             Assert.Contains(before, rules, StringComparison.Ordinal);

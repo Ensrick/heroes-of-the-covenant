@@ -55,7 +55,7 @@ public sealed partial class Battle
         figure.ShotsLeft--;
         long distance = FixedMath.Sqrt(before[figure.Id].SquaredDistanceTo(before[figure.Victim]));
         int flight = Math.Max(1, (int)(distance * TicksPerSecond / ranged.ProjectileSpeed));
-        bool willHit = _rng.Chance(ranged.Accuracy);
+        bool willHit = _rng.Chance(squad.Accuracy);
         _projectiles.Add(new Projectile(figure.Id, figure.Victim, squad.RangedAttack, Tick + flight, willHit));
         _events.Add(new ShotFired(figure.Id, figure.Victim, flight, willHit));
         if (squad.FigureList.TrueForAll(member => !member.IsAlive || member.ShotsLeft == 0))
@@ -140,8 +140,8 @@ public sealed partial class Battle
     /// <summary>The same for one figure of a squad, whoever it fights.</summary>
     private long DamageOfOne(BattleSquad squad, BattleSquad others, bool shoots)
     {
-        return shoots && squad.Unit.Ranged is { } ranged
-            ? DamageOf(squad.RangedAttack, HitKind.Shot) * 1000 * ranged.Accuracy / FixedMath.Whole / squad.RangedInterval * (FixedMath.Whole - others.Spared) / FixedMath.Whole
+        return shoots && squad.Unit.Ranged is not null
+            ? DamageOf(squad.RangedAttack, HitKind.Shot) * 1000 * squad.Accuracy / FixedMath.Whole / squad.RangedInterval * (FixedMath.Whole - others.Spared) / FixedMath.Whole
             : DamageOf(squad.MeleeAttack, HitKind.Blow) * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.MeleeInterval;
 
         long DamageOf(int attack, HitKind kind) =>

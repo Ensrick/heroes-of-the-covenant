@@ -28,7 +28,7 @@ public partial class CampaignView
         int share = HealingAt(site);
         Squad[] wounded = [.. (ArmyFor(site)?.Squads ?? []).Where(squad => HealthWith(squad, FixedMath.Whole).Sum() > squad.FigureHealth.Sum())];
 
-        // Whoever stays for the smiths has time for the healers as well.
+        // Whoever stays for a workshop has time for the healers as well.
         Squad[] healed = [.. wounded.Where(squad => !squad.HealedToday && (squad.Movement > 0 || squad.StaysToday))];
         string? refusal = share == 0 ? "refusal.no-healers"
             : site.IsResting ? "refusal.damaged"

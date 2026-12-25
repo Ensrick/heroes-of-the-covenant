@@ -97,6 +97,39 @@ public class StrengthTests
         }
     }
 
+    /// <summary>
+    /// Better weapons and armour, a blessing and what a champion can do add up, each of them once, whoever else is in the army. When the
+    /// champion leaves, only what he can do leaves with him.
+    /// </summary>
+    [Fact]
+    public void Gear_and_abilities_count_once_each()
+    {
+        Campaign campaign = Start([new SquadSpec("base:captain", 3), new SquadSpec("base:heavy-infantry"), new SquadSpec("base:archer", 2)]);
+        Army army = campaign.State.Armies[0];
+        Squad captain = army.Squads[0];
+        Squad[] others = [.. army.Squads.Skip(1)];
+        captain.Specialization = null;
+        captain.Skills.Clear();
+        int abilities = Combat.AbilitiesOf(Content.Rules, Content.Units[captain.Unit], captain.Level, campaign.AbilitiesOf(captain).Sum(ability => ability.Worth));
+        Assert.True(abilities > 0);
+        Assert.Equal(campaign.WorthLeftOf(army.Squads) + abilities, campaign.StrengthOf(army.Squads));
+
+        Kit kit = new(2, Blessing: 1);
+        int gear = 0;
+        foreach (Squad squad in others)
+        {
+            UnitDef unit = Content.Units[squad.Unit];
+            squad.Kit = kit;
+            gear += FixedMath.ApplyBasisPoints(
+                campaign.WorthLeftOf([squad]), GearWorth.GainFrom(Content.Rules, unit, SquadChange.Sum(Content.CraftOf(unit, kit))) + Content.Rules.Equipment.Blessing!.Worth);
+        }
+
+        Assert.True(gear > 0);
+        Assert.Equal(campaign.WorthLeftOf(army.Squads) + abilities + gear, campaign.StrengthOf(army.Squads));
+        Assert.Equal(campaign.StrengthOf(army.Squads), campaign.StrengthWhenRested(army));
+        Assert.Equal(campaign.WorthLeftOf(others) + gear, campaign.StrengthOf(others));
+    }
+
     /// <summary>More armour than counts in battle does not count here either.</summary>
     [Fact]
     public void Armour_counts_only_as_far_as_it_helps()

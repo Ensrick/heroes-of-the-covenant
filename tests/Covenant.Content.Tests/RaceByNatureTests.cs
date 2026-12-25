@@ -154,7 +154,7 @@ public sealed class RaceByNatureTests : IDisposable
         GameContent content = Marsh(MarshPack.Mudlings.Replace("\"mass\": 7000", "\"mass\": 7000, \"naturalArmour\": 12", StringComparison.Ordinal));
         UnitDef heavy = content.Units[$"{Mud}-heavy-infantry"];
         SquadChange shield = content.Rules.Equipment.Shield!;
-        SquadChange step = content.Rules.Equipment.Step!;
+        SquadChange step = content.Rules.Equipment.EveryStep!;
         Assert.Equal(72, ArmourOf(heavy));
         Assert.Equal(92, ArmourOf(heavy, shield));
         Assert.Equal(100, ArmourOf(heavy, shield, step, step, step));

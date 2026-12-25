@@ -312,6 +312,21 @@ and maps carry their own format versions.
   and on the easy level fewer people defend theirs.
 - The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
   should take it once your captains are sure to win there.
+- Better weapons and armour no longer come from one smith who does everything. The smithing district only makes
+  armaments now, and its buildings are called Smithy, Forges and Great forge. In a game that you go on with, whoever had
+  smiths gets a Weaponsmith and an Armourer of the same step for nothing, with the halls that they need, and the line at
+  the top says so once. Those of a village move to the largest town of the same player. Squads keep what they carry.
+- What a squad carries has a number for each kind of things: weapons, armour, bows and arrows. A step makes more of a
+  difference than before: 15% more damage of blows, 10 more armour, 8 more hits in 100 shots with 10% more range, or 15%
+  more damage of shots with a quarter more of them. A set out of a lair or from a merchant is as good in everything that
+  its squad uses, and whoever puts it on keeps what was better. Nobody pays for armour beyond 100.
+- The strength of an army counts each kind of better things for what it does for that squad: a better aim is worth nothing
+  to a rider, and a better knife little to an archer.
+- For packs: `crafts` in a building says how much better things of each kind are made there, instead of `craft`, and
+  every kind has its own `price` under `steps` in `rules.json`, instead of one `stepPrice`. A pack with the older words
+  is refused.
+- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since battles
+  have reserves, that player got them all the same.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 - The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
   three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
@@ -325,7 +340,7 @@ and maps carry their own format versions.
 - Temples bring back champions who are dead, and healers only heal. The first temple of a town and the Great Temple do it
   for everybody who shares the faith of its people, for the same price as before. Nobody has to carry them there. Their
   artifacts are not lost and come back with them, if your side held the field. The explanation of a Great Temple says it.
-  While a rogue's damage at its place is not repaired, a temple helps nobody.
+  While a rogue's damage at their place is not repaired, temples and workshops help nobody.
 - A champion who is hurt badly goes back behind the others of their side when captains lead them, as long as those win
   alone as well. They still use the abilities that help others. Whoever leads by hand decides that alone.
 - Sky Bolt, Flame and Fire Burst cost 55 mana instead of 60, and Storm 105 instead of 110, because what they did was not
@@ -669,6 +684,24 @@ and maps carry their own format versions.
   with time all of them gain levels. The panel of a place says how many defend it, who they are and when the next ones
   come, and warns you when a place that you have not seen for a while is probably stronger now. Games that you play now
   get them, too.
+- Packs can say of a culture, an artifact, a spell or better things how often shots hit, how hard they hit, and how many
+  somebody brings to a battle.
+- Four workshops in the guilds of a town make things better for the squads of an army that stands there. The Armourer
+  makes better armour for all troops, the Weaponsmith better weapons for blows, also for archers. For whoever shoots or
+  throws, the Bowyer makes for a better aim and more range, and the Fletcher for more arrows that hit harder, and those
+  two cost less. Each has three steps, uses up some armaments every turn, and never needs a building of an industry.
+- The guildhalls of the warriors and the thieves have a second and a third rank. The workshops need them, and each rank
+  brings 1 fame.
+- The computer builds workshops for an army of eight squads and more when they are worth their price for it, and equips
+  the squads that wait at home, too. Nobody of its armies gets better things of a kind that costs more than it helps.
+- The window that equips an army has a button for each workshop of the place and for its temple. All of them work at
+  first, and whoever wants to spend less leaves some of them out.
+- In the picture of a town a larger guildhall or workshop stands on the plot of the smaller one. The news of a workshop
+  say what it makes better.
+- The reports about campaigns say which workshops players have when, what they are paid for, and how games go without each
+  of them.
+- `covenant prices` tells what a unit gains by better weapons, armour, bows or arrows, like `bow=2`, and the reports about
+  campaigns can play with other numbers of the equipment, like `with:steps.bow.price=200`.
 - A pack can say that a race has joined another one. Saved games, maps and remembered choices with the old race go on
   with the new one, and every squad gets the form that its faith and culture have.
 - A form of a race can resist elements, carry its faith and learn at a pace of its own. The texts say which troops of the

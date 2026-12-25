@@ -6,9 +6,9 @@ namespace Covenant.Core.Campaigns;
 public sealed partial class Campaign
 {
     /// <summary>What they are and how well they are made stays the same, and so does the way in which a squad fights.</summary>
-    private string? Consecrate(ConsecrateKit order) => Improve(order.Site, order.Squad, TempleOfferFor, (squad, site) =>
+    private string? Consecrate(ConsecrateKit order) => Improve(order.Site, order.Squad, TempleOfferFor, (offer, site) =>
     {
-        squad.Kit = (squad.Kit ?? new Kit(0)) with { Blessing = BlessingAt(site) };
-        return new KitConsecrated(site.Owner, site.Id, squad.Id, squad.Kit);
+        offer.Squad.Kit = offer.Then;
+        return new KitConsecrated(site.Owner, site.Id, offer.Squad.Id, offer.Squad.Kit!);
     });
 }

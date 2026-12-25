@@ -43,9 +43,9 @@ their owner works up. Of step 20, mercenaries and merchants visit every player i
 the visits of each. Patrols and legendary creatures come later. Of step 22, champions learn six skills and each has a
 specialization, and each class has abilities of its own for battles and for the map, all of which stand in until the
 designer decides, whoever falls is dead, and temples bring them back. Endurance comes later. Of step 23, there is the
-choice between shields and both hands, each race has weapons of its own, better ones for whole squads come from smiths,
-out of lairs and from merchants, and a temple consecrates them. What is decided about steps 14 to 23 is told under
-[Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
+choice between shields and both hands, each race has weapons of its own, better ones for whole squads come from
+workshops, out of lairs and from merchants, and a temple consecrates them. What is decided about steps 14 to 23 is told
+under [Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),
 [Economy](design/economy.md#local-economies), [Starting conditions](design/starts.md) and
 [Equipment](design/equipment.md).
 

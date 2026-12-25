@@ -21,6 +21,8 @@ const string Usage = """
     covenant prices [battles] <ids> [packs]      Print only the price of some units, what the rules reckon that they are worth and
                                                  what they are worth in battles, and mark everybody who is more than 10%
                                                  off. The ids can be beginnings, like base:elf- for all troops of a race.
+                                                 With weapon=3, armour=3, bow=3 or arrows=3 it says instead how much more they
+                                                 are worth with such things, and what that counts for.
     covenant offers [packs]                      List whom every faith and culture can recruit of each race: a line for each unit,
                                                  with its role, figures, health, armour, whether it shoots, its speed without
                                                  and with the customs, and its march. Tabs stand between the columns.
@@ -39,6 +41,7 @@ const string Usage = """
                                                  "only=none,villages" plays only the rows that have one of these words,
                                                  for more games in less time. With "with:patience=20,homeTurns=3"
                                                  everybody plays by these numbers. Both work for the next three, too.
+                                                 "with:steps.weapon.change.blows=2000" is a number of the equipment.
     covenant handicaps [games] [packs]           The same for two players of whom one has another income, all artifacts,
                                                  or fewer buildings to choose from.
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures, their races or
@@ -49,6 +52,7 @@ const string Usage = """
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000,
                                                  or base:town=10 for smaller towns that ten squads of their people defend.
+                                                 Numbers behind "with:" are for both of them.
     covenant beginner [games] [changes] ...      Let somebody who plays by simple rules play against a computer player on every
                                                  level, or against ones like income=7000,rivalOdds=14000. With from=1000 it
                                                  is in other worlds, and with wild=62 they attack guards up to 62% as strong
@@ -509,18 +513,27 @@ static int Play(string file, string[] options)
 static int PlayMany(string[] options, Action<CampaignReport> print)
 {
     const string Only = "only=";
-    const string With = "with:";
     string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
-    string? change = options.FirstOrDefault(option => option.StartsWith(With, StringComparison.Ordinal))?[With.Length..];
-    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal) && !option.StartsWith(With, StringComparison.Ordinal))];
+    string? change = ForEverybody(ref options);
+    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))];
     print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words, change));
     return 0;
 }
 
 static int PlayOpponents(int games, string[] changes)
 {
-    new CampaignReport(OrAll(), games, []).PrintOpponents(changes);
+    string? change = ForEverybody(ref changes);
+    new CampaignReport(OrAll(), games, [], change).PrintOpponents(changes);
     return 0;
+}
+
+// Other numbers for all players of a report, like "with:patience=20,rivalOdds=8000". Null for the usual ones.
+static string? ForEverybody(ref string[] options)
+{
+    const string With = "with:";
+    string? change = options.FirstOrDefault(option => option.StartsWith(With, StringComparison.Ordinal))?[With.Length..];
+    options = [.. options.Where(option => !option.StartsWith(With, StringComparison.Ordinal))];
+    return change;
 }
 
 static int PlayWithSkills(string[] options)

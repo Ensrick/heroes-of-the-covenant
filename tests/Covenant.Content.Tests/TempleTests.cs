@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -274,6 +275,46 @@ public sealed class TempleTests : IDisposable
         string?[] came = [.. CampaignAi.PlayTurn(campaign, _ => false).Select(happened => (happened as HeroReturned)?.Unit ?? (happened as SquadRecruited)?.Unit).Where(unit => unit is not null).Take(2)];
         Assert.Equal((Captain, 2), (came[0], came.Length));
         Assert.True(Content.Units[came[1]!].Mana > 0);
+    }
+
+    /// <summary>
+    /// Weapons and armour that workshops have made better and a temple has consecrated wait with a hero who is dead, in saves as well, and
+    /// come back with them. In the base content champions take none, but a pack can let them.
+    /// </summary>
+    [Fact]
+    public void What_a_hero_wears_waits_with_them()
+    {
+        GameContent content = Content with
+        {
+            Units = Content.Units.ToFrozenDictionary(unit => unit.Key, unit => unit.Key == Captain ? unit.Value with { Arms = new ArmsDef() } : unit.Value),
+        };
+        Campaign campaign = Start([Captain, Captain, Light], content: content);
+        (Player player, Site home, Army army) = (campaign.State.Players[0], campaign.State.Sites[0], campaign.State.Armies[0]);
+        home.Buildings.AddRange([.. Workshops.Of(2, GearKinds.Weapon), .. Workshops.Of(1, GearKinds.Armour)]);
+        Squad hero = army.Squads[1];
+        Assert.True(campaign.Execute(new ForgeKit("home", hero.Id)).IsDone);
+        Assert.True(campaign.Execute(new ConsecrateKit("home", hero.Id)).IsDone);
+        Kit kit = hero.Kit!;
+        Assert.Equal((2, 1, 1), (kit.StepsOf(GearKind.Weapon), kit.StepsOf(GearKind.Armour), kit.Blessing));
+
+        // The army goes to somebody whom it cannot beat, with nobody but the one who wears all that.
+        army.Squads.RemoveAll(squad => squad != hero);
+        Army ogres = campaign.State.Armies[1];
+        ogres.Squads.Clear();
+        ogres.Squads.AddRange(Enumerable.Range(0, 6).Select(_ => Squad.Fresh(content, campaign.State.TakeId(), "base:ogre", level: 5)));
+        (ogres.Position, hero.Movement, hero.StaysToday) = (new GridPoint(6, 4), Content.Units[Captain].March, false);
+        Assert.True(campaign.Execute(new MoveArmy(army.Id, ogres.Position)).IsDone);
+        CampaignTests.FightToTheEnd(campaign, Battle.Attacker);
+        Assert.Equal((hero.Id, kit), (Assert.Single(player.Fallen).Hero.Id, player.Fallen[0].Hero.Kit));
+
+        string file = Path.Combine(_folder, "save.json");
+        SaveFile.Write(file, CampaignTests.Map([Home, Away]), campaign.State);
+        Campaign loaded = SaveFile.Load(file, content).Campaign;
+        Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
+        loaded.State.Players[0].Gold = 1000;
+        Assert.True(loaded.Execute(new BringBackHero("home", hero.Id)).IsDone);
+        Assert.Equal(kit, loaded.FindSquad(hero.Id)!.Kit);
+        Assert.Equal("refusal.nothing-better", loaded.SmithOfferFor(loaded.FindSquad(hero.Id)!, loaded.State.Sites[0]).Refusal);
     }
 
     /// <summary>A temple is closed like everything else while its place is damaged. Whoever has another one goes there today.</summary>

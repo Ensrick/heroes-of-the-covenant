@@ -35,6 +35,12 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
 
         /// <summary>A village that has become a town.</summary>
         Growth,
+
+        /// <summary>A building that makes better weapons, armour, bows or arrows.</summary>
+        Workshop,
+
+        /// <summary>A squad that got something better in one of those.</summary>
+        BetterGear,
     }
 
     /// <summary>The turn on which each player had each of these, or 0.</summary>
@@ -71,6 +77,14 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
                         Note(First.LastOfAnIndustry, finished.Player, campaign.State.Turn);
                     }
 
+                    if (content.Buildings[finished.Building].Crafts is not null)
+                    {
+                        Note(First.Workshop, finished.Player, campaign.State.Turn);
+                    }
+
+                    break;
+                case KitImproved improved:
+                    Note(First.BetterGear, improved.Player);
                     break;
                 case SettlementGrew grown:
                     Note(First.Growth, grown.Player, campaign.State.Turn);

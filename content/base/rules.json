@@ -117,7 +117,10 @@
     "latePayback": 20,
     "healAt": 3333,
     "templeAfter": 3,
-    "heroPremium": 16000
+    "heroPremium": 16000,
+    "workshopsAfter": 8,
+    "workshopTurns": 15,
+    "workshopWorth": 25000
   },
   "difficulties": [
     {
@@ -189,9 +192,13 @@
   },
   "equipment": {
     "shield": { "armour": 20, "blows": -1500 },
-    "step": { "attack": 500, "armour": 5 },
+    "steps": {
+      "weapon": { "change": { "blows": 1500 }, "price": 300 },
+      "armour": { "change": { "armour": 10 }, "price": 200 },
+      "bow": { "change": { "aim": 800, "range": 1000 }, "price": 150 },
+      "arrows": { "change": { "shots": 1500, "supply": 2500 }, "price": 150 }
+    },
     "best": 3,
-    "stepPrice": 1000,
     "blessing": { "attack": 200, "resistance": 500, "worth": 130, "price": 300, "odds": 2500 },
     "sets": [
       { "tier": 1, "odds": 3333, "least": 1, "most": 1 },

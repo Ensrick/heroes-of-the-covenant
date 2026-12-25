@@ -20,7 +20,6 @@ public sealed class ConsecrationTests : IDisposable
 
     /// <summary>What stands in a place that consecrates +1, +2 and +3.</summary>
     private static readonly string[] Temples = ["base:town-temple", "base:shrines", "base:magic-workshops"];
-    private static readonly string[] Smiths = ["base:smithy", "base:weaponsmiths", "base:armourers"];
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly BlessingDef Rules = Content.Rules.Equipment.Blessing!;
@@ -103,20 +102,20 @@ public sealed class ConsecrationTests : IDisposable
         void Refuse(string refusal, string site, Squad squad) => Assert.Equal(refusal, campaign.Execute(new ConsecrateKit(site, squad.Id)).Refusal);
     }
 
-    /// <summary>Whoever stays for the smiths has time for the temple, whichever comes first, and neither spoils what the other has done.</summary>
+    /// <summary>Whoever stays for the workshops has time for the temple, whichever comes first, and neither spoils what the other has done.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Smiths_and_temple_work_for_the_same_squad_on_one_day(bool smithsFirst)
+    public void Workshops_and_temple_work_for_the_same_squad_on_one_day(bool smithsFirst)
     {
         Campaign campaign = Start(2, [Captain, Heavy], smiths: 1);
         (Army army, Site home) = (campaign.State.Armies[0], campaign.State.Sites[0]);
         Squad heavy = army.Squads[1];
         KitOffer both = campaign.EquipOffersAt(home)[1];
 
-        // One step of the smiths for a tenth of the price, and two of the temple for three hundredths each.
+        // One step of weapons and one of armour, and two of the temple for three hundredths of the price each.
         int price = Content.Units[Heavy].Price;
-        Assert.Equal(((price + 5) / 10, 2 * (((price * 3) + 50) / 100), null), (both.ForSmiths, both.ForTemple, both.Refusal));
+        Assert.Equal((Workshops.StepFor(Content, Heavy), 2 * (((price * 3) + 50) / 100), null), (both.ForSmiths, both.ForTemple, both.Refusal));
         Assert.Equal((0, "refusal.takes-no-gear"), (campaign.EquipOffersAt(home)[0].Price, campaign.EquipOffersAt(home)[0].Refusal));
 
         CampaignCommand[] orders = [new ForgeKit("home", heavy.Id), new ConsecrateKit("home", heavy.Id)];
@@ -155,9 +154,9 @@ public sealed class ConsecrationTests : IDisposable
         heavy.Movement = 0;
         Assert.Equal(["refusal.takes-no-gear", "refusal.nothing-better", "refusal.too-tired"], campaign.EquipOffersAt(home).Select(offer => offer.Refusal));
 
-        home.Buildings.Add(Smiths[0]);
+        home.Buildings.AddRange(Workshops.Of(1));
         KitOffer offer = campaign.EquipOffersAt(home)[1];
-        Assert.Equal((null, 0, 11), (offer.Refusal, offer.ForTemple, offer.ForSmiths));
+        Assert.Equal((null, 0, Workshops.StepFor(Content, Light)), (offer.Refusal, offer.ForTemple, offer.ForSmiths));
     }
 
     /// <summary>Two elements once or one of them twice: that makes no difference to whoever resists nothing.</summary>
@@ -356,7 +355,7 @@ public sealed class ConsecrationTests : IDisposable
         Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
         Assert.Equal((army.Squads[1].Kit, army.Squads[2].Kit), (loaded.State.Armies[0].Squads[1].Kit, loaded.State.Armies[0].Squads[2].Kit));
 
-        // The day on which they were consecrated goes on: the smiths would still find time for them.
+        // The day on which they were consecrated goes on: the workshops would still find time for them.
         Assert.True(loaded.State.Armies[0].Squads[2].StaysToday);
 
         JsonNode save = JsonNode.Parse(File.ReadAllText(file))!;
@@ -382,7 +381,7 @@ public sealed class ConsecrationTests : IDisposable
         Assert.Contains("found weapons and armour that cannot exist", Assert.Throws<ContentException>(() => SaveFile.Load(Save(campaign), Content)).Message, StringComparison.Ordinal);
     }
 
-    /// <summary>It goes to the smiths first, and to the temple on the same day.</summary>
+    /// <summary>It goes to the workshops first, and to the temple on the same day.</summary>
     [Theory]
     [InlineData(0, 1)]
     [InlineData(1, 1)]
@@ -443,7 +442,7 @@ public sealed class ConsecrationTests : IDisposable
         Assert.InRange(lead, 200, 1500);
     }
 
-    /// <summary>The army of a player stands at its capital, in which so many buildings of the temple and of the smiths stand. The player has 1000 gold.</summary>
+    /// <summary>The army of a player stands at its capital, where the temple and the workshops for every kind have so many steps. The player has 1000 gold.</summary>
     private static Campaign Start(int temples, IReadOnlyList<string> squads, int smiths = 0)
     {
         MapFile map = CampaignTests.Map(Home, Away);
@@ -473,8 +472,8 @@ public sealed class ConsecrationTests : IDisposable
     /// <summary>A capital may begin with a temple, and here nothing else of the kind may stand.</summary>
     private static void Furnish(Site site, int smiths, int temples)
     {
-        site.Buildings.RemoveAll(building => Content.Buildings[building] is { Craft: > 0 } or { Blessing: > 0 });
-        site.Buildings.AddRange([.. Smiths[..smiths], .. Temples[..temples]]);
+        site.Buildings.RemoveAll(building => Content.Buildings[building] is { Crafts: not null } or { Blessing: > 0 });
+        site.Buildings.AddRange([.. Workshops.Of(smiths), .. Temples[..temples]]);
     }
 
     private string Save(Campaign campaign)

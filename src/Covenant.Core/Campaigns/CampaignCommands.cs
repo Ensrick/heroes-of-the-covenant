@@ -143,12 +143,13 @@ public sealed record DirectFollowers(bool ByHand) : CampaignCommand;
 public sealed record GiveSet(int From, int To) : CampaignCommand;
 
 /// <summary>
-/// Pays the smiths at a place of one's own to equip a squad of the army that stands there, as well as they can. It carries the
-/// new weapons and armour at once, and stays there for the rest of the turn. See <see cref="CampaignView.CraftAt"/>.
+/// Pays the workshops at a place of one's own to equip a squad of the army that stands there, as well as they can. It carries the
+/// new things at once, and stays there for the rest of the turn. See <see cref="CampaignView.CraftAt"/>.
 /// </summary>
 /// <param name="Squad">Its id.</param>
-/// <param name="Grip">What infantry fights with from now on, a shield or both hands. Null for what it does already. It means nothing to others.</param>
-public sealed record ForgeKit(string Site, int Squad, Grip? Grip = null) : CampaignCommand;
+/// <param name="Grip">What infantry fights with from now on, a shield or both hands. Null for what it does already. It means nothing to others, and only whoever makes weapons can change it.</param>
+/// <param name="Kinds">What the squad pays for. What is not made there does not count.</param>
+public sealed record ForgeKit(string Site, int Squad, Grip? Grip = null, GearKinds Kinds = GearKinds.All) : CampaignCommand;
 
 /// <summary>
 /// Pays the temple at a place of one's own to consecrate the weapons and the armour of a squad of the army that stands there, as often as
@@ -317,10 +318,11 @@ public sealed record CaptiveFreed(int Player, string Site, int Army, GridPoint P
 /// <param name="Set">See <see cref="NewSet.Set"/>.</param>
 public sealed record SetFound(int Player, string Site, int Squad, Kit Set) : CampaignEvent;
 
-/// <summary>Smiths have equipped a squad.</summary>
+/// <summary>Workshops have equipped a squad.</summary>
 /// <param name="Squad">Its id.</param>
 /// <param name="Kit">What it carries now.</param>
-public sealed record KitImproved(int Player, string Site, int Squad, Kit Kit) : CampaignEvent;
+/// <param name="Before">What it carried until then instead of the usual things, or null.</param>
+public sealed record KitImproved(int Player, string Site, int Squad, Kit Kit, Kit? Before = null) : CampaignEvent;
 
 /// <summary>A temple has consecrated what a squad carries.</summary>
 /// <param name="Squad">Its id.</param>

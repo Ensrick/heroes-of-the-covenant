@@ -204,8 +204,12 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Whether a place has a follower who could join as this unit. Creatures that come by magic need none.</summary>
     public static bool HasFollowerFor(Site site, UnitDef unit) => !unit.TakesFollower || site.Followers > 0;
 
-    /// <summary>What the places of a player add up to. It brings new followers to their villages.</summary>
-    public int FameOf(int player) => State.Sites.Where(site => site.Owner == player).Sum(site => PlaceOf(site).Fame);
+    /// <summary>
+    /// What the places of a player add up to, and each kind of their buildings once, however many of them have it. It brings new
+    /// followers to their villages.
+    /// </summary>
+    public int FameOf(int player) =>
+        State.Sites.Where(site => site.Owner == player).Sum(site => PlaceOf(site).Fame) + BuildingsOf(player).Sum(building => Content.Buildings[building].Fame);
 
     /// <summary>
     /// Followers of its owner who are on their way to live at a place. Only their own side knows of them. Those who come to stand

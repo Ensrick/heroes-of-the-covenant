@@ -11,7 +11,7 @@ public partial class CampaignView
     public int GainFrom(Kit set, Squad squad)
     {
         UnitDef unit = Content.Units[squad.Unit];
-        bool isBetter = set.Craft > (squad.Kit?.Craft ?? 0) || set.Blessing > (squad.Kit?.Blessing ?? 0);
+        bool isBetter = GameContent.NumbersOf(unit, squad.Kit).Any(own => set.StepsOf(own.Kind) > own.Steps) || set.Blessing > (squad.Kit?.Blessing ?? 0);
         return isBetter && Content.PutOn(squad.Kit, set, unit) is { } kit ? Math.Max(1, WorthWith(kit) - WorthWith(squad.Kit)) : 0;
 
         int WorthWith(Kit? carried) => FixedMath.ApplyBasisPoints(WorthOf(squad), GainFromKit(unit, carried));
@@ -45,7 +45,7 @@ public partial class CampaignView
 
     /// <summary>What a squad gains in battle because its weapons and armour are better made and consecrated, as a share of its worth in basis points.</summary>
     private int GainFromKit(UnitDef unit, Kit? kit) =>
-        Combat.GainFrom(unit, SquadChange.Sum(Content.CraftOf(kit))) + ((kit?.Blessing ?? 0) * (Content.Rules.Equipment.Blessing?.Worth ?? 0));
+        GearWorth.GainFrom(Content.Rules, unit, SquadChange.Sum(Content.CraftOf(unit, kit))) + ((kit?.Blessing ?? 0) * (Content.Rules.Equipment.Blessing?.Worth ?? 0));
 
     private int GainFromNewSet(int player, Squad squad) => NewSetsOf(player).Where(set => set.Squad == squad.Id).Sum(set => GainFrom(set.Set, squad));
 

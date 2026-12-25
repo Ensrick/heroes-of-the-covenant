@@ -174,6 +174,28 @@ public class AbilityTests
         Assert.All(Blows(battle, 5000), hits => Assert.Equal([1000], hits));
     }
 
+    /// <summary>
+    /// What a better weapon adds counts in a heavy blow as in every other one: once, also for those beside the victim, and together with
+    /// what helps every kind of attack. The bows and arrows of a champion change nothing about it.
+    /// </summary>
+    [Fact]
+    public void Better_weapons_count_once_in_heavy_blows()
+    {
+        AbilityDef twice = Swing with { Change = new SquadChange(Attack: 10_000) };
+        SquadSetup champion = Setups([(Champion, twice)])[0] with { Changes = [new SquadChange(Blows: 4500), new SquadChange(Attack: 1000), new SquadChange(Shots: 4500, Aim: 1000, Supply: 5000)] };
+        Battle battle = new(Rules, BattleTests.Open(), [champion], BattleTests.Setups([Crowd with { Figures = 6, Health = 100_000, Melee = new MeleeDef(5, 1000, 700) }]), new Rng(1));
+        LeadByHandTests.Send(battle, (0, At(14, 13)), (1, At(17, 13)));
+        LeadByHandTests.Give(battle, 0, SquadOrder.Hold);
+        LeadByHandTests.Give(battle, 1, SquadOrder.AttackSquad(0));
+        Run(battle, 6000);
+        Assert.All(Blows(battle, 5000), hits => Assert.Equal([1550], hits));
+
+        Assert.True(battle.Give(new AbilityCall(Battle.Attacker, 0, 0)));
+        List<int[]> swings = Blows(battle, 15_000);
+        Assert.Equal(3, swings.Max(hits => hits.Length));
+        Assert.All(swings, hits => Assert.Equal(hits.Select((_, place) => place == 0 ? 2550 : 1530), hits));
+    }
+
     /// <summary>What the first of them gets beyond a kill goes on to the next one of the squad, as with every blow. That of the others is lost.</summary>
     [Fact]
     public void Only_the_blow_itself_carries_over()
@@ -247,6 +269,28 @@ public class AbilityTests
         Assert.Equal((120, 100), (beside.MeleeAttack, away.MeleeAttack));
         Assert.Equal(champions == 1 ? 1000 : 1200, battle.Squads[0].MeleeAttack);
         Assert.Single(beside.Auras);
+    }
+
+    /// <summary>What he adds comes on top of what better weapons and arrows add, and both count once: 45% and 20% are 65% more, not 74%.</summary>
+    [Fact]
+    public void Whoever_fights_beside_him_has_better_weapons_as_well()
+    {
+        List<SquadSetup> ours = Setups([(Champion, Lead), (Shooters, null)]);
+        ours[1] = ours[1] with { Changes = [new SquadChange(Blows: 4500), new SquadChange(Shots: 3000)] };
+        Battle battle = new(Rules, BattleTests.Open(), ours, BattleTests.Setups([Crowd]), new Rng(1));
+        LeadByHandTests.Send(battle, (0, At(14, 13)), (1, At(14, 11)), (2, At(17, 13)));
+        LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
+        LeadByHandTests.Give(battle, 0, SquadOrder.AttackSquad(2));
+        LeadByHandTests.Give(battle, 2, SquadOrder.Hold);
+        BattleSquad beside = battle.Squads[1];
+        Assert.Equal((87, 195), (beside.MeleeAttack, beside.RangedAttack));
+        while (beside.Auras.Count == 0)
+        {
+            Assert.True(battle.Tick < 60 * Battle.TicksPerSecond);
+            battle.Step();
+        }
+
+        Assert.Equal((99, 225), (beside.MeleeAttack, beside.RangedAttack));
     }
 
     [Fact]

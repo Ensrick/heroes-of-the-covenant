@@ -12,9 +12,10 @@ internal static class Changes
 {
     /// <param name="change">
     /// Numbers of <see cref="OpponentRules"/>, <see cref="PricingRules"/>, <see cref="SharingRules"/> or <see cref="GarrisonRules"/>, by the
-    /// names that they have in rules.json. And "slots", how many squads fight at once at every place. With 99 a computer decides as if
-    /// everybody always did. And the id of a place, how many of the people who live there defend it at most, like "base:town=10". The
-    /// chances of <see cref="InjuryRules"/> are "championsFirst", "squadsMost" and so on, and "injuries=200" doubles all of them.
+    /// names that they have in rules.json. Numbers of <see cref="EquipmentRules"/> stand deeper, so they are written with all of their
+    /// names, like "steps.weapon.change.blows=2000". And "slots", how many squads fight at once at every place. With 99 a computer decides
+    /// as if everybody always did. And the id of a place, how many of the people who live there defend it at most, like "base:town=10".
+    /// The chances of <see cref="InjuryRules"/> are "championsFirst", "squadsMost" and so on, and "injuries=200" doubles all of them.
     /// </param>
     public static GameContent Apply(GameContent content, string change)
     {
@@ -22,9 +23,10 @@ internal static class Changes
         JsonObject pricing = ToJson(content.Rules.Pricing);
         JsonObject sharing = ToJson(content.Rules.Sharing);
         JsonObject garrisons = ToJson(content.Rules.Garrisons);
+        JsonObject equipment = ToJson(content.Rules.Equipment);
         InjuryRules usual = content.Rules.Injuries;
         JsonObject injuries = ToJson(new Injuries(usual.Champions.First, usual.Champions.PerLevel, usual.Champions.Most, usual.Squads.First, usual.Squads.PerLevel, usual.Squads.Most));
-        JsonObject[] all = [opponent, pricing, sharing, garrisons, injuries];
+        JsonObject[] all = [opponent, pricing, sharing, garrisons, equipment, injuries];
         foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
         {
             if (pair[0] == "slots")
@@ -51,9 +53,10 @@ internal static class Changes
                 continue;
             }
 
-            JsonObject numbers = Array.Find(all, numbers => numbers.ContainsKey(pair[0]))
-                ?? throw new ContentException([$"There is no number \"{pair[0]}\", only {string.Join(", ", all.SelectMany(numbers => numbers).Select(number => number.Key))}."]);
-            numbers[pair[0]] = int.Parse(pair[1]);
+            string[] names = pair[0].Split('.');
+            JsonObject numbers = all.Select(numbers => Find(numbers, names)).FirstOrDefault(numbers => numbers is not null)
+                ?? throw new ContentException([$"There is no number \"{pair[0]}\", only {string.Join(", ", all.SelectMany(numbers => NamesIn(numbers, string.Empty)))}."]);
+            numbers[names[^1]] = int.Parse(pair[1]);
         }
 
         Injuries chances = injuries.Deserialize<Injuries>(JsonSerializerOptions.Web)!;
@@ -65,6 +68,7 @@ internal static class Changes
                 Pricing = pricing.Deserialize<PricingRules>(JsonSerializerOptions.Web)!,
                 Sharing = sharing.Deserialize<SharingRules>(JsonSerializerOptions.Web)!,
                 Garrisons = garrisons.Deserialize<GarrisonRules>(JsonSerializerOptions.Web)!,
+                Equipment = equipment.Deserialize<EquipmentRules>(JsonSerializerOptions.Web)!,
                 Injuries = new InjuryRules
                 {
                     Champions = new InjuryChance(chances.ChampionsFirst, chances.ChampionsPerLevel, chances.ChampionsMost),
@@ -73,6 +77,19 @@ internal static class Changes
             },
         };
     }
+
+    /// <summary>The record that holds a number, or null if there is none with these names.</summary>
+    private static JsonObject? Find(JsonObject record, ReadOnlySpan<string> names) =>
+        names is [string last] ? (record.ContainsKey(last) && record[last] is not (JsonObject or JsonArray) ? record : null)
+            : record[names[0]] is JsonObject deeper ? Find(deeper, names[1..]) : null;
+
+    /// <summary>What all numbers of a record are called, with those of the records inside of it.</summary>
+    private static IEnumerable<string> NamesIn(JsonObject record, string before) => record.SelectMany(entry => entry.Value switch
+    {
+        JsonObject deeper => NamesIn(deeper, $"{before}{entry.Key}."),
+        JsonValue => [before + entry.Key],
+        _ => Enumerable.Empty<string>(),
+    });
 
     /// <summary>The numbers of <see cref="InjuryRules"/>, with a name for each of them.</summary>
     private sealed record Injuries(int ChampionsFirst, int ChampionsPerLevel, int ChampionsMost, int SquadsFirst, int SquadsPerLevel, int SquadsMost);

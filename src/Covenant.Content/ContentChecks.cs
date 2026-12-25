@@ -281,6 +281,9 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.healAt", rules.Opponent.HealAt, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.templeAfter", rules.Opponent.TempleAfter, 1, 1000),
         .. InRange("rules", "opponent.heroPremium", rules.Opponent.HeroPremium, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "opponent.workshopsAfter", rules.Opponent.WorkshopsAfter, 0, 1000),
+        .. InRange("rules", "opponent.workshopTurns", rules.Opponent.WorkshopTurns, 0, 1000),
+        .. InRange("rules", "opponent.workshopWorth", rules.Opponent.WorkshopWorth, 0, 100 * FixedMath.Whole),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the home of the difficulty '{level.Id}'", level.Home ?? 0, 0, FixedMath.Whole)),
@@ -348,7 +351,11 @@ internal static class ContentChecks
         .. InRange("rules", "charge.braceDamage", rules.Charge.BraceDamage, 0, 10 * FixedMath.Whole),
         .. CheckPoise(rules.Poise),
         .. CheckChange("rules", "equipment.shield", rules.Equipment.Shield),
-        .. CheckChange("rules", "equipment.step", rules.Equipment.Step),
+        .. Kit.Kinds.Where(kind => rules.Equipment.Steps?.Of(kind) is not null).SelectMany(kind => (IEnumerable<string>)
+        [
+            .. CheckChange("rules", $"equipment.steps.{KitChecks.NameOf(kind)}.change", rules.Equipment.Steps!.Of(kind)!.Change),
+            .. InRange("rules", $"equipment.steps.{KitChecks.NameOf(kind)}.price", rules.Equipment.Steps.Of(kind)!.Price, 1, FixedMath.Whole),
+        ]),
         .. KitChecks.CheckCraft(rules.Equipment),
         .. InRange("rules", "pricing.squads", rules.Pricing.Squads, 1, 20),
         .. InRange("rules", "pricing.seconds", rules.Pricing.Seconds, 1, 300),
@@ -586,7 +593,9 @@ internal static class ContentChecks
         .. CheckGoods(building.Id, "needs", building.Needs),
         .. InRange(building.Id, "training", building.Training, 0, 10),
         .. InRange(building.Id, "mana", building.Mana, 0, 1000),
-        .. InRange(building.Id, "craft", building.Craft, 0, KitChecks.MostSteps),
+        .. building.Crafts is { } crafts ? Kit.Kinds.SelectMany(kind => InRange(building.Id, $"crafts.{KitChecks.NameOf(kind)}", crafts.Of(kind), 0, KitChecks.MostSteps)) : [],
+        .. building.Crafts == new CraftDef() ? (string[])[$"{building.Id}: 'crafts' says what is made better there, and it is empty."] : [],
+        .. InRange(building.Id, "fame", building.Fame, 0, 100),
         .. InRange(building.Id, "blessing", building.Blessing, 0, KitChecks.MostSteps),
         .. InRange(building.Id, "healing", building.Healing, 0, FixedMath.Whole),
         .. InRange(building.Id, "room", building.Room, 0, MapFile.MostGuards),
@@ -678,6 +687,7 @@ internal static class ContentChecks
         .. spell.Damage == 0 && spell.Healing == 0 && spell.Change is null ? (string[])[$"{spell.Id}: does nothing."] : [],
         .. spell.Change is null ? [] : InRange(spell.Id, "durationMs", spell.DurationMs, 100, 600_000),
         .. CheckChange(spell.Id, "change", spell.Change),
+        .. spell.Change is { Supply: not 0 } ? (string[])[$"{spell.Id}: change.supply is how many shots somebody brings to a battle, which no spell can change any more."] : [],
     ];
 
     private static IEnumerable<string> CheckArtifact(ArtifactDef artifact) =>
@@ -713,6 +723,9 @@ internal static class ContentChecks
         .. InRange(id, $"{part}.interval", change.Interval, -FixedMath.Whole, FixedMath.Whole),
         .. InRange(id, $"{part}.range", change.Range, -FixedMath.Whole, FixedMath.Whole),
         .. InRange(id, $"{part}.blows", change.Blows, -FixedMath.Whole, FixedMath.Whole),
+        .. InRange(id, $"{part}.shots", change.Shots, -FixedMath.Whole, FixedMath.Whole),
+        .. InRange(id, $"{part}.aim", change.Aim, -FixedMath.Whole, FixedMath.Whole),
+        .. InRange(id, $"{part}.supply", change.Supply, -FixedMath.Whole, FixedMath.Whole),
     ];
 
     public static IEnumerable<string> CheckAllegiance(string id, AllegianceDef allegiance, GameContent content) =>

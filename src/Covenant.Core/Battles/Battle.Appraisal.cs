@@ -18,7 +18,7 @@ public sealed partial class Battle
 
     /// <summary>Damage per second that everybody of a squad together does to somebody without armour.</summary>
     internal static long HarmOf(BattleSquad squad, bool shoots) => squad.FigureList.Count(figure => figure.IsAlive) * (shoots
-        ? (long)squad.RangedAttack * 1000 * squad.Unit.Ranged!.Accuracy / FixedMath.Whole / squad.RangedInterval
+        ? (long)squad.RangedAttack * 1000 * squad.Accuracy / FixedMath.Whole / squad.RangedInterval
         : (long)squad.MeleeAttack * 1000 * squad.Unit.Melee.Accuracy / FixedMath.Whole / squad.MeleeInterval);
 
     /// <summary>

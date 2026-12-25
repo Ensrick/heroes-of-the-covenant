@@ -28,11 +28,11 @@ internal sealed partial class SmokeTest
         NewSet set = session.View.NewSetsOf(session.HumanPlayer).Single();
         string taker = NameOf(set);
         Check(CardsIn(picker).Length > 1 && CardsIn(picker).Count(card => card.ButtonPressed) == 1 && CardsIn(picker).All(card => !card.Disabled), "one of the squads that could take them is lit");
-        Check(WordsIn(picker).Any(words => words.StartsWith($"{taker}, from the end of this turn: ", StringComparison.Ordinal) && words.Contains("+5% damage", StringComparison.Ordinal)),
+        Check(WordsIn(picker).Any(words => words.StartsWith($"{taker}, from the end of this turn: ", StringComparison.Ordinal) && words.Contains("+15% damage of blows", StringComparison.Ordinal)),
             $"and the window says what it gets, not \"{string.Join(" | ", WordsIn(picker))}\"");
 
         // Whoever has no choice between shields and both hands does not say what they carry now, but that it is nothing special.
-        Check(HintOf("Archer").Contains("\nNow: plain weapons and armour\nWith these: +5% damage, +5 armour", StringComparison.Ordinal) && HintOf("Heavy Infantry").Contains("\nNow: swords and shields (", StringComparison.Ordinal),
+        Check(HintOf("Archer").Contains("\nNow: plain weapons and armour\nWith these: +10 armour, +15% damage of blows, +10% range, +8% hit, +15% damage of shots, +25% shots", StringComparison.Ordinal) && HintOf("Heavy Infantry").Contains("\nNow: swords and shields (", StringComparison.Ordinal),
             $"the cards say what the squads have now, not \"{string.Join(" | ", CardsIn(picker).Select(card => card.TooltipText))}\"");
 
         // One click, and somebody else has them.
@@ -86,7 +86,15 @@ internal sealed partial class SmokeTest
             "the journal remembers both");
 
         // One sees it in battle, and it counts there.
-        Arrange(session, () => (lair.Place, lair.Name, lair.Owner, lair.EmptyUntil) = (den.Id, den.Name, Player.Nobody, null));
+        Arrange(session, () =>
+        {
+            (lair.Place, lair.Name, lair.Owner, lair.EmptyUntil) = (den.Id, den.Name, Player.Nobody, null);
+
+            // Not everybody has room in a den, and whoever stands at the end of the army would have to wait.
+            Squad[] line = [.. army.Squads.OrderByDescending(squad => squad.Kit?.Craft ?? 0)];
+            army.Squads.Clear();
+            army.Squads.AddRange(line);
+        });
         await MeetTheGuards(session, lair, hasSet: false);
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
@@ -95,7 +103,7 @@ internal sealed partial class SmokeTest
         BattleSquad fighting = view.Battle.Squads.Single(squad => squad.SquadId == best.Id);
         int usual = SquadChange.Sum(session.Content.KitChangesOf(unit, session.FactionOf(session.HumanPlayer), best.Kit! with { Craft = 0 })).Armour;
         Check(fighting.MagicAgainst(view.Battle.Squads.First(squad => squad.Side != fighting.Side)) == 1200, "their weapons do damage of Order");
-        Check(view.Known[best.Id].Kit == best.Kit && fighting.Armour >= Math.Min(Combat.MostArmour, unit.Armour + usual + (3 * session.Content.Rules.Equipment.Step!.Armour)), $"{unit.Name} have the armour that they wear, not only {fighting.Armour}");
+        Check(view.Known[best.Id].Kit == best.Kit && fighting.Armour >= Math.Min(Combat.MostArmour, unit.Armour + usual + (3 * session.Content.Rules.Equipment.EveryStep!.Armour)), $"{unit.Name} have the armour that they wear, not only {fighting.Armour}");
         await Photograph(pictures + "set-battle");
 
         string NameOf(NewSet set) => session.Content.Units[session.View.FindSquad(set.Squad)!.Unit].Name;
@@ -184,15 +192,32 @@ internal sealed partial class SmokeTest
         (UnitDef heavy, FactionDef order) = (content.Units["base:heavy-infantry"], content.Factions["base:order"]);
         foreach ((Kit kit, string expected) in ((Kit, string)[])
         [
-            (new Kit(1, WeaponShape.Sword, Grip.Shield), "+5% damage, +5 armour"),
-            (new Kit(1, WeaponShape.Axe, Grip.Shield), "axes and shields, +5% damage, +5 armour"),
-            (new Kit(2, WeaponShape.Axe, Grip.BothHands), "great axes for both hands, +10% damage, -10 armour, +15% damage of blows"),
-            (new Kit(1, WeaponShape.Sword, Grip.Shield, Blessing: 2), "+5% damage, +5 armour, +8% damage of Order, -10% harm from spells"),
+            (new Kit(1, WeaponShape.Sword, Grip.Shield), "+10 armour, +15% damage of blows"),
+            (new Kit(1, WeaponShape.Axe, Grip.Shield), "axes and shields, +10 armour, +15% damage of blows"),
+            (new Kit(2, WeaponShape.Axe, Grip.BothHands), "great axes for both hands, +45% damage of blows"),
+            (new Kit(1, WeaponShape.Sword, Grip.Shield, Blessing: 2), "+10 armour, +15% damage of blows, +8% damage of Order, -10% harm from spells"),
+            (new Kit(1, WeaponShape.Sword, Grip.Shield, Armour: 0), "+15% damage of blows"),
+            (new Kit(0, WeaponShape.Sword, Grip.Shield, Armour: 3), "+30 armour"),
             (new Kit(0, WeaponShape.Sword, Grip.Shield, Blessing: 1), "+4% damage of Order, -5% harm from spells"),
         ])
         {
             string words = KitText.Compare(content, heavy, order, before: null, kit);
             Check(words == expected, $"one reads what changes, \"{expected}\" and not \"{words}\"");
+        }
+
+        // How well each kind is made shows as soon as they differ, and nobody hears of a bow who has none.
+        UnitDef archer = content.Units["base:archer"];
+        foreach ((UnitDef unit, Kit kit, string expected) in ((UnitDef, Kit, string)[])
+        [
+            (heavy, new Kit(2), ", finely made +2"),
+            (heavy, new Kit(2, Bow: 0, Arrows: 0), ", finely made +2"),
+            (heavy, new Kit(2, Armour: 1), ", weapons +2, armour +1"),
+            (archer, new Kit(0, Bow: 1, Arrows: 3, Blessing: 1), ", aim +1, shots +3, consecrated +1"),
+            (archer, new Kit(0, Blessing: 2), ", consecrated +2"),
+        ])
+        {
+            string made = KitText.HowMade(unit, kit);
+            Check(made == expected, $"one reads how things are made, \"{expected}\" and not \"{made}\"");
         }
 
         (Color gold, Color red) = (new Color("e3c35b"), new Color("c8503c"));

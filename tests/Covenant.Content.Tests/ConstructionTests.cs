@@ -22,7 +22,7 @@ public sealed class ConstructionTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    /// <summary>The owner of the game has decided this: 1 or 2 turns for small things, 3 to 5 for the first of a district, longer for large steps, and longest for the last.</summary>
+    /// <summary>The owner of the game has decided this: 1 or 2 turns for small things, 3 to 5 for the first of a district, longer for large steps, and longest for the last. A guild whose hall is made larger twice ends with its third rank.</summary>
     [Fact]
     public void The_more_important_a_building_is_the_longer_it_takes()
     {
@@ -34,7 +34,7 @@ public sealed class ConstructionTests : IDisposable
 
         // Whatever extends one of them and costs twice as much takes longer than any of them, and the last tiers longer still.
         BuildingDef[] large = [.. buildings.Where(building => building.After is { } before && Content.Buildings[before].Price * 2 <= building.Price)];
-        BuildingDef[] last = [.. buildings.Where(building => building.Tier >= 4)];
+        BuildingDef[] last = [.. buildings.Where(building => building.Tier >= 4 || (building.Tier == 3 && building.Rebuilds))];
         Assert.All(large, building => Assert.True(building.Turns > first.Max(other => other.Turns), building.Id));
         Assert.All(last, building => Assert.True(building.Turns > buildings.Except(last).Max(other => other.Turns), building.Id));
         Assert.All(buildings.Where(building => building.Tier == BuildingDef.HighestTier), building => Assert.Equal(buildings.Max(other => other.Turns), building.Turns));

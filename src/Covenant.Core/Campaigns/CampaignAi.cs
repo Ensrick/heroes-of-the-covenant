@@ -143,8 +143,9 @@ public static class CampaignAi
 
     /// <summary>
     /// The next thing to buy. What soon pays for itself comes first: a building, or better trade from a merchant. Then an
-    /// artifact that a merchant sells, if a champion can carry it, and what smiths can do for a large army that stands with them. What
-    /// healers and temples do has rules of its own, see <see cref="HealerLots"/> and <see cref="TempleLots"/>.
+    /// artifact that a merchant sells, if a champion can carry it, what workshops can do for a large army that stands with them and
+    /// for others who set out, and the next workshop if it is worth its price. What healers and temples do has rules of its own, see
+    /// <see cref="HealerLots"/> and <see cref="TempleLots"/>.
     /// Everything else is drawn by lot: a squad, or now and then a building. A draw stays until it has been paid, so expensive
     /// things get their turn too. Whoever has no army left only wants a new one, and whoever can recruit nobody needs a building
     /// for that, unless mercenaries are there. Squads only come where a follower is left to join, unless they come by magic or
@@ -191,8 +192,8 @@ public static class CampaignAi
             .Where(project => project.Building.Healing == 0 && builds?.Invoke(project.Building) != false && (hasCaster || !CasterLots.IsForCasters(content, project.Building))
                 && (project.Building.Mana > 0 || LeadsToTroops(project)
                     || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
-        Project[] projects = [.. offers.Where(project => IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project))
-            || (!BringsTroops(project) && content.DoesSomething(project.Building, content.Units.Values, content.Spells.Values)))];
+        Project[] projects = [.. offers.Where(project => !IsForWorkshops(project.Building) && (IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project))
+            || (!BringsTroops(project) && content.DoesSomething(project.Building, content.Units.Values, content.Spells.Values))))];
         Project[] guilds = [];
         if (!hasTroops && !Array.Exists(underWay, LeadsToTroops))
         {
@@ -263,6 +264,11 @@ public static class CampaignAi
             return gear;
         }
 
+        if (leading is not null && KitLots.ChooseAtHome(campaign, player, leading) is { } fitting)
+        {
+            return fitting;
+        }
+
         // Whoever comes back knows more than somebody new, so this comes before a mage for hire.
         if (TempleLots.ChooseReturn(campaign, player, leading) is { } hero)
         {
@@ -274,6 +280,18 @@ public static class CampaignAi
             return caster;
         }
 
+        // Somebody waits for it, who takes everything along that they have learned.
+        if (leading is not null && TempleLots.ChooseBuilding(campaign, player, builds) is { } temple)
+        {
+            return temple;
+        }
+
+        // It makes more of everybody whom the army is ever going to have, so it comes before more squads and before luck.
+        if (leading is not null && home is not null && guilds.Length == 0 && WorkshopLots.Choose(campaign, player, leading, home, builds) is { } workshop)
+        {
+            return workshop.Order;
+        }
+
         // Without a lord it wants a hero, who can become one.
         IReadOnlyList<UnitDef> ready = place is null ? [] : campaign.TroopsReadyAt(place);
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
@@ -283,11 +301,6 @@ public static class CampaignAi
         // Whoever wants creatures first builds what calls them, if none can come yet. As long as it is under way, others can join.
         bool lacksCreatures = wantsCreatures && !Array.Exists(underWay, LeadsToCreatures) && !places.SelectMany(campaign.RecruitableTroops).Any(IsCreature);
         bool needsSquads = !lacksCreatures && leading?.Squads.Count < rules.SquadsFirst && (place is not null || mercenaries.Length > 0);
-
-        if (leading is not null && TempleLots.ChooseBuilding(campaign, player, builds) is { } temple)
-        {
-            return temple;
-        }
 
         if (leading is not null && home is not null && HealerLots.ChooseBuilding(campaign, player, home, needsSquads, builds) is { } healers)
         {
@@ -363,6 +376,10 @@ public static class CampaignAi
         bool LeadsToTroops(Project project) => troopWays.Contain(project);
 
         bool IsOfOwnBranch(Project project) => focus is null || branch.Contains(project.Building.Id) || branchWays.Contain(project);
+
+        // Workshops and the higher ranks of a guildhall, which bring nobody. Whether they are worth it is no matter of luck.
+        bool IsForWorkshops(BuildingDef building) => building.Crafts is not null
+            || (building.After is not null && content.IsMain(content.WayTo(building)[0]) && !content.DoesSomething(building, content.Units.Values, content.Spells.Values));
 
         // Nobody needs training for troops that do not come yet, or more room as long as there is some for guards.
         bool IsWorthIt(Project project) => (project.Building.Room == 0 || campaign.FreeRoomAt(project.Town) == 0)

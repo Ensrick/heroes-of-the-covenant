@@ -355,13 +355,13 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
     /// <summary>
     /// Gold that a change of a squad is worth to its side. A stronger squad makes others lose more, and so does one that strikes
     /// faster. A tougher one loses less itself, and one that moves faster is there sooner. What is only about blows helps nobody
-    /// who shoots.
+    /// who shoots, and the other way round.
     /// </summary>
     private static long WorthOfChange(Battle battle, BattleSquad squad, SquadChange change, int duration, long dealt, long taken)
     {
         SquadChange effect = squad.EffectOf(change);
         long lasting = Math.Min(duration, TypicalFightMs);
-        int stronger = effect.Attack + (squad.HasShotsLeft && !squad.FightsHandToHand ? 0 : effect.Blows);
+        int stronger = effect.Attack + (squad.HasShotsLeft && !squad.FightsHandToHand ? effect.Shots + (effect.Aim * FixedMath.Whole / Math.Max(1, squad.Accuracy)) : effect.Blows);
         long more = dealt * (stronger - effect.Interval) / FixedMath.Whole * lasting / 1_000_000;
         long less = taken * effect.Armour / Math.Max(50, 100 + squad.Armour + effect.Armour) * lasting / 1_000_000;
         long most = squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * squad.Unit.Price / FullHealth(squad);

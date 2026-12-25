@@ -63,7 +63,7 @@
   place of the player, like [merchants or mercenaries](settlements.md#travellers), their window opens at once. The same
   happens when the army has come to them on the road.
 - **Provisional.** At every other place a plate on the map says for six seconds that the army has arrived, or that the
-  place belongs to the player now, and what there is to do: build, recruit, have [smiths](equipment.md#smiths) and
+  place belongs to the player now, and what there is to do: build, recruit, have [workshops](equipment.md#workshops) and
   [temple](equipment.md#consecration) equip the army, have [healers](settlements.md#healers) heal it, or rest where
   wounds heal faster. Nothing happens there by itself, so it also says when nothing is left to do. It goes away with the
   next order. The list at the left tells which armies have come to a place by themselves at the end of the turn.
@@ -404,10 +404,10 @@ much each is worth is told under [Balance](balance.md#skills).
   again. Nobody can tell from outside how much that is. The rest stays for whoever fights for it. A strong lair can hold
   2,000 gold, and nobody should be able to [live from emptying lairs](balance.md#abilities-on-the-map) without an army.
 - A place that they damage makes nothing but food for the next two turns of its owner, whoever works there. Nobody joins
-  there and nothing begins to be built, and healers and temples there help nobody. What is under way there stands still,
-  so it is done two turns later, and the town says so at once. What its workers would make out of the goods of hamlets
-  is lost, too. People who have fallen for their homes come back all the same. Whoever takes the place begins anew, and
-  goes on building at once.
+  there and nothing begins to be built. Healers and temples there help nobody, and nobody is equipped or gets anything
+  consecrated there. What is under way there stands still, so it is done two turns later, and the town says so at once.
+  What its workers would make out of the goods of hamlets is lost, too. People who have fallen for their homes come back
+  all the same. Whoever takes the place begins anew, and goes on building at once.
 - Whoever is caught loses half of their full health, and nothing happens to the place. Nobody ever dies of it, and nobody
   learns anything from a deed.
 - Afterwards everybody in that realm is on watch for three turns, whether it worked or not: until then nobody can do
@@ -688,14 +688,24 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   a building instead, unless mercenaries stay at one of its places. It goes where recruits cost the least, and then to
   the place closest to its leading army. Temples come after all other places that cost as much, because only creatures
   join there.
-- It has [smiths](equipment.md#smiths) equip its leading army when that stands with them and has eight squads, or when
-  nobody could join it anyway. The dearest squads come first, everybody goes on fighting as before, and its gold has to
-  last for ten more turns. The army stays for that, so it only begins when there is gold for half of those who could get
-  something, or when it has no march left. On the same terms it also comes back to its smiths, but only if at least half
-  of its squads would get something better and it can be there in the same turn. Before it turns to smiths, it buys the
-  [sets](equipment.md#sets-from-merchants) of a merchant at the same place, unless smiths would ask much less for them.
-  On the same terms a [temple](equipment.md#consecration) consecrates what they carry, after the smiths have done their
-  work. The army never comes back only for the temple.
+- It has [workshops](equipment.md#workshops) equip its leading army when that stands with them and has eight squads, or
+  when nobody could join it anyway. The dearest squads come first, everybody goes on fighting as before and gets only
+  what is worth its price for them, so archers get no better knives, and its gold has to last for ten more turns. The
+  army stays for that, so it only begins when there is gold for half of those who could get something, or when it has no
+  march left. On the same terms it also comes back to its workshops, but only if at least half of its squads would get
+  something better and it can be there in the same turn. Before it turns to them, it buys the
+  [sets](equipment.md#sets-from-merchants) of a merchant at the same place, unless they cost more than one and a half
+  times what they would add to the strength of whoever takes them. On the same terms a
+  [temple](equipment.md#consecration) consecrates what they carry, after the workshops have done their work. The army
+  never comes back only for the temple.
+- Because its leading army is seldom at home, it equips others on the same day on which they join, if they still have
+  all of their march. An army in which somebody could march and would get nothing does not wait for the rest, and nobody
+  waits as long as the leading army has fewer than three squads.
+- Once its leading army has eight squads, it works out which [workshop](equipment.md#workshops) would help it the most:
+  what its squads would be worth more with it, against its price, what it uses up in 15 turns, and a part of the halls
+  that it still needs. The gain counts two and a half times, because better squads need no more followers and goods than
+  others. If that is worth it, it builds the hall first and then the workshop, one after the other. If the gold for the
+  next of them is there within two turns, it buys nothing else until then. Luck has no say in it.
 - It has [healers](settlements.md#healers) heal an army that stands with them and has lost a third of what it is worth to
   wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
   same turn. It only builds healers where a tower stands already, with gold to spare: once its largest army has enough
@@ -703,7 +713,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - In a [temple](settlements.md#temples-bring-back-the-dead) it brings back the fallen hero who adds the most strength to
   its leading army for the gold, if they cost no more than 1.6 times what that strength is worth
   (`opponent.heroPremium`). That comes before a mage for hire. When a hero of level 3 or more has fallen and none of its
-  places can bring them back, it builds a temple where that is cheapest. Until then its strongest champion is the lord.
+  places can bring them back, it builds a temple where that is cheapest, before any workshop. Until then its strongest
+  champion is the lord.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within ten turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their

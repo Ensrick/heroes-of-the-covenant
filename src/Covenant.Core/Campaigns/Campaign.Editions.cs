@@ -12,17 +12,30 @@ public sealed partial class Campaign
     /// <summary>For games that were just read from a file. It must not trust anything in them, because nobody has checked them yet.</summary>
     public void CatchUp()
     {
-        if (State.Edition is >= 0 and < 1)
+        if (State.Edition is < 0 or >= CampaignState.NewestEdition)
+        {
+            return;
+        }
+
+        if (State.Edition < 1)
         {
             LetNeedsStand();
-            State.Edition = 1;
         }
+
+        if (State.Edition < 2)
+        {
+            LetSmithsMove();
+            LetNeedsStand();
+        }
+
+        State.Edition = CampaignState.NewestEdition;
     }
 
     /// <summary>
-    /// Edition 1: guilds begin with a main building, and a building can need others from all over its town. Everything stands now that
-    /// a place would have had to build before what it has or what is under way there, and nobody pays for it. Players remember
-    /// other places with it as well, because it was there all the time.
+    /// Edition 1: guilds begin with a main building, and a building can need others from all over its town. What a later edition adds
+    /// can need more of them, so this happens again after it. Everything stands now that a place would have had to build before what
+    /// it has or what is under way there, and nobody pays for it. Players remember other places with it as well, because it was
+    /// there all the time.
     /// </summary>
     private void LetNeedsStand()
     {

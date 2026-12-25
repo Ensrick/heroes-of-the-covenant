@@ -15,7 +15,7 @@ internal static class BuildingChecks
             .. buildings.SelectMany(building => CheckBuilding(building, content)),
             .. content.Districts.Values.OrderBy(district => district.Id, StringComparer.Ordinal).SelectMany(district => CheckMain(district, content)),
         ];
-        string[] strange = unknown.Length > 0 ? [] : [.. buildings.SelectMany(building => CheckAsks(building, content))];
+        string[] strange = unknown.Length > 0 ? [] : [.. buildings.SelectMany(building => CheckAsks(building, content)), .. buildings.SelectMany(building => CheckHeirs(building, content))];
         string[] endless = unknown.Length + strange.Length > 0 ? [] : [.. FindCircles(buildings, content)];
         return
         [
@@ -59,7 +59,27 @@ internal static class BuildingChecks
             .Select(district => $"{building.Id}: unknown district '{district}' in 'paths'."),
         .. (building.Paths ?? []).Any(path => path.From == path.To) || (building.Paths ?? []).Distinct().Count() < (building.Paths ?? []).Count
             ? (string[])[$"{building.Id}: each entry in 'paths' leads from one district to another, and no two are the same."] : [],
+        .. building is { Rebuilds: true, After: null } ? (string[])[$"{building.Id}: 'rebuilds' is for a building that extends another one, and this one does not."] : [],
+        .. building.After is not null && building.Rebuilds
+            && content.Buildings.Values.Where(other => other.Rebuilds && other.After == building.After).MinBy(other => other.Id, StringComparer.Ordinal) is { } first && first.Id != building.Id
+            ? (string[])[$"{building.Id}: '{building.After}' is made larger as '{first.Id}' already, and it cannot become both."] : [],
     ];
+
+    /// <summary>What an older building stands for in a running game has to be able to stand there, with every step before it.</summary>
+    private static IEnumerable<string> CheckHeirs(BuildingDef building, GameContent content)
+    {
+        foreach (string id in building.Becomes ?? [])
+        {
+            if (!content.Buildings.TryGetValue(id, out BuildingDef? heir) || id == building.Id)
+            {
+                yield return $"{building.Id}: 'becomes' names other buildings, and '{id}' is none.";
+            }
+            else if (heir.After is { } before && !content.WayTo(building).SkipLast(1).Any(step => step.Becomes?.Contains(before) == true))
+            {
+                yield return $"{building.Id}: cannot become '{id}', because nothing before it becomes '{before}'.";
+            }
+        }
+    }
 
     private static IEnumerable<string> CheckMain(DistrictDef district, GameContent content) => district.Main is not { } main
         || (content.Buildings.TryGetValue(main, out BuildingDef? building) && building.District == district.Id && building.After is null)

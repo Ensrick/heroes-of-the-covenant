@@ -44,6 +44,7 @@ internal sealed partial class CampaignReport
         }
 
         PrintHealers(results);
+        PrintWorkshops(results);
         for (int moment = 0; moment < BuildRecord.Moments.Length; moment++)
         {
             (int Gold, int Built, int UnderWay)[] states = [.. records.SelectMany(record => Enumerable.Range(0, record.Built.Length).Select(player => record.States[moment, player])).OfType<(int, int, int)>()];
@@ -63,6 +64,25 @@ internal sealed partial class CampaignReport
                 .Select(result => (One: worth(result.Buildings.Standing[moment, 0]), Other: worth(result.Buildings.Standing[moment, 1]), Winner: result.Winner!.Value))
                 .Where(game => game.One != game.Other).Select(game => (game.One > game.Other ? 0 : 1, game.Winner));
         }
+    }
+
+    /// <summary>
+    /// Which workshops players build, and what they pay them for. Large armies need them, so long games say more about them than others.
+    /// </summary>
+    private void PrintWorkshops(Result[] results)
+    {
+        Result[] late = [.. results.Where(result => result.End >= GearRecord.Late)];
+        foreach (string id in _content.Buildings.Values.Where(building => building.Crafts is not null).OrderBy(building => building.District, StringComparer.Ordinal).ThenBy(building => building.Id, StringComparer.Ordinal).Select(building => building.Id))
+        {
+            int[] turns = [.. results.SelectMany(result => result.Gear.Stand[id])];
+            Console.WriteLine($"  {_content.Buildings[id].Name,-24}{turns.Count(turn => turn > 0) * 100.0 / Math.Max(1, turns.Length),5:F1}% of players, on turn {Spread(turns.Where(turn => turn > 0), "")}, "
+                + $"in {late.Count(result => result.Gear.Stand[id].Any(turn => turn > 0))} of {late.Length} games that last {GearRecord.Late} turns");
+        }
+
+        int all = Math.Max(1, results.Sum(result => result.Gear.Steps.Values.Sum()));
+        Console.WriteLine($"  squads equipped by workshops {results.Average(result => result.Gear.Forged.Average()):F2}, steps "
+            + string.Join(", ", Kit.Kinds.Select(kind => $"{kind.ToString().ToLowerInvariant()} {results.Sum(result => result.Gear.Steps[kind]) * 100 / all}%"))
+            + $", with better things on turn {GearRecord.Late} {GearRecord.Share(results.SelectMany(result => result.Gear.Worn))}");
     }
 
     /// <summary>Whoever loses a battle may need healers more, so who wins with them says less than games in which one of the players never builds any.</summary>

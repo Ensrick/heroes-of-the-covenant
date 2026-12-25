@@ -148,6 +148,20 @@ public class HideTests
         Assert.All(hits, hit => Assert.Equal(hit.Damage == 300, hit.IsCritical));
     }
 
+    /// <summary>A better weapon counts once in them as well, and as much as in the blows after them.</summary>
+    [Fact]
+    public void Better_weapons_count_once_out_of_hiding()
+    {
+        SquadSetup rogue = new(0, Rogue, 1, [Rogue.Health], Changes: [new SquadChange(Blows: 4500), new SquadChange(Shots: 4500, Aim: 1000)], Abilities: [Hide]);
+        Battle battle = new(Rules, BattleTests.Open(), [rogue], BattleTests.Setups([Crowd with { Melee = Crowd.Melee with { Attack = 1 } }]), new Rng(1));
+        LeadByHandTests.Send(battle, (0, At(14, 13)), (1, At(20, 13)));
+        LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
+        Assert.True(battle.Give(new AbilityCall(Battle.Attacker, Hidden, 0)));
+        LeadByHandTests.Give(battle, Hidden, SquadOrder.AttackSquad(1));
+        int[] hits = [.. Run(battle, 20_000).OfType<FigureHit>().Where(hit => hit.ByFigure == 0).Select(hit => hit.Damage)];
+        Assert.Equal([435, 435, 435, 435, 435, 145, 145], hits.Take(7));
+    }
+
     /// <summary>He walks right through the others without a blow, and strikes at whom he was told to attack.</summary>
     [Fact]
     public void Whoever_hides_strikes_at_nobody_else()

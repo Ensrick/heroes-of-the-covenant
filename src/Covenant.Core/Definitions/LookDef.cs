@@ -159,7 +159,7 @@ public sealed record LookDef(
     public const string UsualSkin = "d8a47f";
     public const string UsualHair = "4a3526";
 
-    /// <summary>How well its weapons and its shield are made, see <see cref="Kit.Craft"/>. No unit is born with better ones, so files cannot say it.</summary>
+    /// <summary>How well the best of its things are made, see <see cref="GameContent.BestOf"/>. No unit is born with better ones, so files cannot say it.</summary>
     [JsonIgnore]
     public int Craft { get; init; }
 

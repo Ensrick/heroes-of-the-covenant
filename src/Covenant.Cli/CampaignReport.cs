@@ -25,16 +25,19 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     private readonly GameContent _content = numbers is null ? ContentLoader.Load(packs) : Changes.Apply(ContentLoader.Load(packs), numbers);
 
     /// <summary>Nobody waits in any lair for a player with it.</summary>
-    private Handicap WithoutCaptives => new(Content: _content with { Rules = _content.Rules with { Captives = [] } });
+    private Handicap WithoutCaptives => Finding(_content with { Rules = _content.Rules with { Captives = [] } });
 
     /// <summary>No weapons and armour lie in any lair for a player with it.</summary>
-    private Handicap WithoutSets => new(Content: _content with { Rules = _content.Rules with { Equipment = _content.Rules.Equipment with { Sets = [] } } });
+    private Handicap WithoutSets => Finding(_content with { Rules = _content.Rules with { Equipment = _content.Rules.Equipment with { Sets = [] } } });
 
-    /// <summary>No smith makes anything for a player with it.</summary>
-    private Handicap WithoutSmiths => new(Content: _content with { Buildings = _content.Buildings.ToFrozenDictionary(building => building.Key, building => building.Value with { Craft = 0 }) });
+    /// <summary>No workshop makes anything for a player with it. Without them nobody has any use for the larger halls of the guilds either.</summary>
+    private Handicap WithoutWorkshops => new(Content: _content with { Buildings = _content.Buildings.ToFrozenDictionary(building => building.Key, building => building.Value with { Crafts = null, Fame = 0 }) });
 
     /// <summary>No temple consecrates anything for a player with it.</summary>
     private Handicap WithoutTemples => new(Content: _content with { Buildings = _content.Buildings.ToFrozenDictionary(building => building.Key, building => building.Value with { Blessing = 0 }) });
+
+    /// <summary>What lies in lairs is settled at the end of a battle, so the player's battles go by this content as well.</summary>
+    private static Handicap Finding(GameContent content) => new(Content: content, Battles: content);
 
     /// <summary>What is different for one of the players.</summary>
     /// <param name="IsIdle">The player only ends the turn.</param>
@@ -50,10 +53,11 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Specialization">The skill that is the first lord's own, or null for any.</param>
     /// <param name="World">The content of the whole game, or null for the usual one.</param>
     /// <param name="Home">The share of the home defence that the player's places have, or null for all of it.</param>
+    /// <param name="Battles">The content of the battles in the player's own turns, or null for the usual one: they are the same for both, whatever one of them thinks about them.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
-        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null);
+        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -76,7 +80,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="EarlySets">How many of those up to turn <see cref="Early"/>.</param>
     /// <param name="Clashes">All battles between two players.</param>
     /// <param name="Defeats">See <see cref="WarRecord.Defeats"/>.</param>
-    /// <param name="Gear">Better weapons and armour from smiths and temples, and who wears any.</param>
+    /// <param name="Gear">Better weapons and armour from workshops and temples, and who wears any.</param>
     /// <param name="Buildings">What the players have built, and when.</param>
     /// <param name="Healers">Whose champions have fallen, and what healers have done.</param>
     private readonly record struct Result(
@@ -90,9 +94,9 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games. \"Recruits\" and \"hired\" mercenaries are squads.");
         Console.WriteLine("\"Deals\" are better trade and \"bought\" artifacts, both from merchants. \"Hungry\" are turns that somebody began without enough food and gold. \"Visits\" of mercenaries and merchants are for each player, in the order in which they move.");
         Console.WriteLine("The \"chase\" are the turns from the first time that somebody has no town until the end. \"Strong\" are the lairs that all players together have cleared where somebody can be held captive, and \"freed\" the captives.");
-        Console.WriteLine($"\"Sets\" are weapons and armour for a whole squad that one player has found, up to turn {Early} and in the whole game. \"Smiths\" are the squads that they have equipped for one player, \"temple\" those whose things a temple has consecrated, \"wares\" the sets that one player has bought from merchants, and \"better\" is the share of all squads that could wear something better and do on turn {GearRecord.Late}.");
+        Console.WriteLine($"\"Sets\" are weapons and armour for a whole squad that one player has found, up to turn {Early} and in the whole game. \"Shops\" are the squads that workshops have equipped for one player, \"temple\" those whose things a temple has consecrated, \"wares\" the sets that one player has bought from merchants, and \"better\" is the share of all squads that could wear something better and do on turn {GearRecord.Late}.");
         Console.WriteLine(
-            $"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"hired",7}{"strong",8}{"freed",7}{"sets",12}{"smiths",8}{"temple",8}{"wares",7}{"better",8}{"deals",7}{"bought",8}{"hungry",8}{"visits",12}{"ends on turn",14}{"chase",12}   won by");
+            $"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"hired",7}{"strong",8}{"freed",7}{"sets",12}{"shops",8}{"temple",8}{"wares",7}{"better",8}{"deals",7}{"bought",8}{"hungry",8}{"visits",12}{"ends on turn",14}{"chase",12}   won by");
         foreach (MapFile map in MapFile.LoadAll(_content, packs))
         {
             PrintWorld(map.Name, [.. map.Starts.Select(start => start.Faction)], Mirrored(map));
@@ -215,7 +219,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         PrintDuels("all artifacts", RandomWorld, new Handicap(HasArtifacts: true));
         PrintDuels("frees no captives", RandomWorld, WithoutCaptives);
         PrintDuels("finds no sets", RandomWorld, WithoutSets);
-        PrintDuels("has no smiths", RandomWorld, WithoutSmiths);
+        PrintDuels("has no workshops", RandomWorld, WithoutWorkshops);
+        foreach (BuildingDef first in _content.Buildings.Values.Where(building => building is { Crafts: not null, After: null }).OrderBy(building => building.Id, StringComparer.Ordinal))
+        {
+            PrintDuels($"without {first.Name}", RandomWorld, new Handicap(Builds: building => building.Crafts is null || !_content.WayTo(building).Contains(first)));
+        }
+
         PrintDuels("consecrates nothing", RandomWorld, WithoutTemples);
         PrintDuels("builds no healers", RandomWorld, new Handicap(Builds: building => building.Healing == 0));
         Console.WriteLine("Nothing new in a district: if they win about half of the games, it is worth its price, but nobody has to have it.");
@@ -266,7 +275,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         double theirSets = results.Index().Average(result => result.Item.Sets[1 - (result.Index / 2 % 2)]);
         Console.WriteLine($"{name,-46}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}, chase of {Chase(results)} turns, creatures called {ours:F1} and {theirs:F1}, "
             + $"troops that nobody has at first {ourOwn:F1} and {theirOwn:F1}, captives freed {freed:F2} and {theyFreed:F2}, sets {sets:F2} and {theirSets:F2}, "
-            + $"squads equipped by smiths {Forged(isOurs: true):F1} and {Forged(isOurs: false):F1}, consecrated {Consecrated(isOurs: true):F1} and {Consecrated(isOurs: false):F1}, sets bought {Bought(isOurs: true):F2} and {Bought(isOurs: false):F2}, with better weapons on turn {GearRecord.Late} {Worn(isOurs: true)} and {Worn(isOurs: false)}");
+            + $"squads equipped by workshops {Forged(isOurs: true):F1} and {Forged(isOurs: false):F1}, consecrated {Consecrated(isOurs: true):F1} and {Consecrated(isOurs: false):F1}, sets bought {Bought(isOurs: true):F2} and {Bought(isOurs: false):F2}, with better weapons on turn {GearRecord.Late} {Worn(isOurs: true)} and {Worn(isOurs: false)}");
 
         // Who attacks alone, or loses most of a great army, plays badly, whoever wins in the end.
         double clashes = results.Average(result => result.Clashes.Count);
@@ -298,7 +307,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         PrintGames("none", new Handicap(), null);
         PrintGames("nobody frees captives", WithoutCaptives, null);
         PrintGames("nobody finds sets", WithoutSets, null);
-        PrintGames("nobody has smiths", WithoutSmiths, null);
+        PrintGames("nobody has workshops", WithoutWorkshops, null);
         PrintGames("twelve fight anywhere", new Handicap(World: Changes.Apply(_content, "slots=12")), null);
         foreach (FactionDef faction in factions)
         {
@@ -384,6 +393,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         // Both see to the same state, but they decide by different numbers.
         Campaign changed = handicap.Content is { } content ? new Campaign(content, campaign.Map, state) : campaign;
         campaign = handicapped < 0 ? changed : campaign;
+        Campaign fought = handicapped >= 0 && handicap.Battles is { } battles ? new Campaign(battles, campaign.Map, state) : campaign;
         Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count], Freed = new int[state.Players.Count], Sets = new int[state.Players.Count], EarlySets = new int[state.Players.Count] };
         WarRecord war = new(_content, state.Players.Count);
         GearRecord gear = new(_content, state.Players.Count);
@@ -414,9 +424,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             while (state.Winner is null && state.ActivePlayer == mover)
             {
                 war.Watch(campaign);
-
-                // Battles are the same for both, whatever one of them thinks about them.
-                events.AddRange(mover == handicapped && state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(campaign));
+                events.AddRange(mover != handicapped ? CampaignAi.Step(campaign) : state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(fought));
             }
 
             result = result with

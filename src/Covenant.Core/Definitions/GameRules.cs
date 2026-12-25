@@ -243,7 +243,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="SkillSight">The same for seeing twice as far.</param>
 /// <param name="SkillLoot">Gold that it expects to find in every turn until its patience ends.</param>
 /// <param name="GearAfter">
-/// Smiths and merchants equip the leading army once it has this many squads. With fewer of them, only if nobody is there to
+/// Workshops and merchants equip the leading army once it has this many squads. With fewer of them, only if nobody is there to
 /// join it, because another squad is worth more than better weapons for the same gold.
 /// </param>
 /// <param name="PlaceOdds">The same as <paramref name="SiteOdds"/> for villages and towns that nobody owns. They are worth more than what a fight costs.</param>
@@ -255,11 +255,18 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="HealAt">An army stays with healers for a turn once it has lost this share of its worth to wounds, in basis points.</param>
 /// <param name="TempleAfter">It builds a temple that brings champions back once one of this level has fallen. Before that only if it pays.</param>
 /// <param name="HeroPremium">What it pays at most to bring back a champion, as a share of what squads of the same strength would cost, in basis points.</param>
+/// <param name="WorkshopsAfter">Once the leading army has this many squads, it can want a workshop for them. Until then another squad is worth more.</param>
+/// <param name="WorkshopTurns">So many turns it expects to have something of a workshop, and to pay the goods for it.</param>
+/// <param name="WorkshopWorth">
+/// What better squads are worth to it for every gold that they are worth more, in basis points. They need no more followers and no
+/// more goods than others, so they are worth more than new squads for the same gold.
+/// </param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
-    int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000);
+    int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
+    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

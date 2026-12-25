@@ -26,7 +26,7 @@ internal sealed partial class SmokeTest
         // Healers need the tower. Their card says what they are good for.
         Arrange(session, () =>
         {
-            capital.Buildings.AddRange(["base:mages-tower", "base:smithy"]);
+            capital.Buildings.AddRange(["base:mages-tower", "base:weaponsmith"]);
             player.Gold = 300;
         });
         await LookAt(capital);
@@ -97,5 +97,49 @@ internal sealed partial class SmokeTest
         Check(ButtonsNamed("Healers").Any(button => button is not BuildingCard && button.Disabled) && ButtonsNamed("Equip").Any(), "the town has the same buttons");
         await Photograph(pictures + "healers-town");
         await Press(Key.Escape);
+        await AskOneTownForEverything(pictures);
+    }
+
+    /// <summary>
+    /// Healers, the temple and the workshops of one town can all have something to do at once. The list names them in the order in which an
+    /// army needs them: whoever is hurt, then whoever is dead, and better weapons last. All of it can be read, and at a damaged place none
+    /// of them does anything.
+    /// </summary>
+    private async Task AskOneTownForEverything(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        CampaignState state = session.Truth.State;
+        Player player = state.Players[session.HumanPlayer];
+        Site capital = session.HumanPlaces.Single();
+        Army army = session.HumanArmies.Single();
+        Arrange(session, () =>
+        {
+            capital.Buildings.AddRange(["base:mages-tower", "base:healers", "base:town-temple", "base:weaponsmith", "base:armourer"]);
+            (player.Gold, army.Position) = (5000, capital.Position);
+            army.Squads.ForEach(squad => squad.FigureHealth.RemoveRange(1, squad.FigureHealth.Count - 1));
+            Squad hero = Squad.Fresh(session.Content, state.TakeId(), "base:warrior", level: 3);
+            hero.FigureHealth.Clear();
+            player.Fallen.Add(new FallenHero(1, hero));
+        });
+        await LookAt(capital);
+        string[] wanted = [$"Heal: {capital.Name}", "Bring back: Warrior", $"Equip: {capital.Name}"];
+        string[] rows = [.. main.TurnList.Rows.Select(row => row.Text)];
+        Check(rows.Where(wanted.Contains).SequenceEqual(wanted) && main.TurnList.Rows.Where(row => wanted.Contains(row.Text)).All(row => row.Kind == TurnRowKind.Order), $"the list leads to healers, temple and workshops in this order: \"{string.Join(" | ", rows)}\"");
+        int last = Array.FindLastIndex(rows, wanted.Contains);
+        Check(main.TurnList.Rows.Skip(last + 1).All(row => row.Kind is TurnRowKind.Goal or TurnRowKind.Victory), $"only what comes later stands below them: \"{string.Join(" | ", rows)}\"");
+        await CheckNewsInTheList(wanted[0], $"For {EffectText.Gold(session.View.HealingOfferAt(capital).Price)} gold");
+        await CheckNewsInTheList(wanted[1], "Level 3, for 500 gold");
+        await ScrollTo(Find<Button>(main.TurnList).Single(button => button.Text == wanted[2]));
+        await Photograph(pictures + "town-for-everything");
+
+        string[] doors = ["Healers", "Bring back", "Equip"];
+        Check(doors.All(door => ButtonNamed(door) is { Disabled: false }), "the panel of the town has a button for each of them");
+        Arrange(session, () => capital.IsResting = true);
+        await LookAt(capital);
+        Check(doors.All(door => ButtonNamed(door) is { Disabled: true } button && button.TooltipText.StartsWith("This place is damaged. ", StringComparison.Ordinal)) && !main.TurnList.Rows.Any(row => wanted.Contains(row.Text)),
+            $"nobody does anything at a damaged place, and every button says why: \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
+        await Photograph(pictures + "town-damaged");
     }
 }

@@ -40,7 +40,8 @@ public static class Appraiser
 
     /// <summary>The price at which a unit would be neither too cheap nor too expensive.</summary>
     /// <param name="edge">See <see cref="EdgeOfTenPercent"/>.</param>
-    public static int WorthOf(GameRules rules, UnitDef unit, IReadOnlyList<UnitDef> troops, int battles, int edge, ulong seed)
+    /// <param name="changes">What is different about it, but not about the others, like better weapons. It costs nothing here.</param>
+    public static int WorthOf(GameRules rules, UnitDef unit, IReadOnlyList<UnitDef> troops, int battles, int edge, ulong seed, IReadOnlyList<SquadChange>? changes = null)
     {
         List<UnitDef> others = [.. troops.Where(other => other.Id != unit.Id)];
         int squads = Math.Max(1, (Stake + (unit.Price / 2)) / unit.Price);
@@ -51,7 +52,8 @@ public static class Appraiser
             Rng rng = Rng.ForPurpose(seed, unit.Id, number);
             List<UnitDef> common = Draw(others, 2 * stake, rng);
             List<UnitDef> replaced = Draw(others, stake, rng);
-            margin += Duels.Play(rules, [.. common, .. Enumerable.Repeat(unit, squads)], [.. common, .. replaced], 2, seed + (ulong)number).Margin;
+            List<SquadSetup> ours = Duels.Setups([.. common, .. Enumerable.Repeat(unit, squads)], changesOf: changes is null ? null : other => other == unit ? changes : []);
+            margin += Duels.Play(rules, ours, Duels.Setups([.. common, .. replaced]), 2, seed + (ulong)number).Margin;
         }
 
         // A third of the army makes the whole difference, so the unit is off by three times as much.

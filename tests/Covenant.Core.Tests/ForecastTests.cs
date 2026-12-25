@@ -115,6 +115,9 @@ public class ForecastTests
             squad with { Changes = [new SquadChange(Armour: 1)] },
             squad with { Changes = [new SquadChange(Attack: 1)] },
             squad with { Changes = [new SquadChange(Blows: 1)] },
+            squad with { Changes = [new SquadChange(Shots: 1)] },
+            squad with { Changes = [new SquadChange(Aim: 1)] },
+            squad with { Changes = [new SquadChange(Supply: 1)] },
             squad with { Resistance = new Dictionary<string, int> { ["test:element"] = 1 } },
             squad with { Magic = new Dictionary<string, int> { ["test:element"] = 1 } },
             squad with { CanFlee = true },
@@ -135,7 +138,7 @@ public class ForecastTests
 
         // Whoever adds something to a squad has to add it to the number as well.
         Assert.Equal(11, typeof(SquadSetup).GetProperties().Length);
-        Assert.Equal(6, typeof(SquadChange).GetProperties().Length);
+        Assert.Equal(9, typeof(SquadChange).GetProperties().Length);
     }
 
     private static Encounter Between(int attackers, int defenders) => new(BattleTests.Rules, Setups(attackers, 0), Setups(defenders, 100));

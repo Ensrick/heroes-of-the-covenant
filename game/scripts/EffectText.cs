@@ -28,7 +28,7 @@ internal static class EffectText
         bool isOne = unit.Figures == 1;
         string each = isOne ? string.Empty : " each";
         SquadChange people = SquadChange.Sum(owner is null ? [] : content.ChangesOf(owner, unit));
-        people = unit.Ranged is null ? people with { Range = 0 } : people;
+        people = unit.Ranged is null ? people with { Range = 0, Shots = 0, Aim = 0, Supply = 0 } : people;
         string introduction = UnitText.Introduce(content, unit);
         PeopleWords? who = content.PeopleOf(unit, faith ?? owner?.Faith);
         string nature = string.Join(", and ", ((string[])[RaceText.GiftOf(content, owner, unit), RaceText.ResistanceOf(content, unit.Resistance)]).Where(text => text.Length > 0));
@@ -162,10 +162,10 @@ internal static class EffectText
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
     }
 
-    /// <summary>Gold and goods, like "5 gold, 15 drink".</summary>
+    /// <summary>Gold and goods, like "5 gold, 15 drink". Only of armaments one can count single ones.</summary>
     public static string Amounts(int gold, Goods goods)
     {
-        (int Amount, string Name)[] all = [(gold, "gold"), (goods.Food, "food"), (goods.Drink, "drink"), (goods.Armaments, "armaments"), (goods.Crystal, "crystal")];
+        (int Amount, string Name)[] all = [(gold, "gold"), (goods.Food, "food"), (goods.Drink, "drink"), (goods.Armaments, goods.Armaments == 1 ? "armament" : "armaments"), (goods.Crystal, "crystal")];
         return string.Join(", ", all.Where(entry => entry.Amount != 0).Select(entry => $"{entry.Amount} {entry.Name}"));
     }
 
@@ -368,6 +368,9 @@ internal static class EffectText
             (change?.Speed ?? 0, $"{change?.Speed / 100:+0;-0}% speed"),
             (change?.Interval ?? 0, $"{change?.Interval / 100:+0;-0}% time between attacks"),
             (change?.Range ?? 0, $"{change?.Range / 100:+0;-0}% range"),
+            (change?.Aim ?? 0, $"{change?.Aim / 100:+0;-0}% hit"),
+            (change?.Shots ?? 0, $"{change?.Shots / 100:+0;-0}% damage of shots"),
+            (change?.Supply ?? 0, $"{change?.Supply / 100:+0;-0}% shots"),
         ];
         return string.Join(", ", changes.Where(entry => entry.Amount != 0).Select(entry => entry.Text));
     }
@@ -383,6 +386,9 @@ internal static class EffectText
             (change.Attack, $"do {Percent(change.Attack)} {(change.Attack > 0 ? "more" : "less")} damage"),
             (change.Armour, $"have {Math.Abs(change.Armour)} {(change.Armour > 0 ? "more" : "less")} armour"),
             (change.Blows, $"do {Percent(change.Blows)} {(change.Blows > 0 ? "more" : "less")} damage with blows"),
+            (change.Aim, $"hit {Number(Math.Abs(change.Aim) / 100f)} {(change.Aim > 0 ? "more" : "fewer")} times in 100 shots"),
+            (change.Shots, $"do {Percent(change.Shots)} {(change.Shots > 0 ? "more" : "less")} damage with shots"),
+            (change.Supply, $"have {Percent(change.Supply)} {(change.Supply > 0 ? "more" : "fewer")} shots"),
         ];
         return Listed([.. all.Where(entry => entry.Amount != 0).Select(entry => entry.Text)]);
 
