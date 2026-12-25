@@ -1,4 +1,5 @@
 {
+  "trials": { "spellsOnHeroes": 5000 },
   "rollMinimum": 8000,
   "rollMaximum": 12000,
   "criticalChance": 500,
