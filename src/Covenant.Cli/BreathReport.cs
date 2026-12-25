@@ -90,7 +90,11 @@ internal sealed class BreathReport(GameContent content, IReadOnlyList<UnitDef> t
 
     private static string NameOf(UnitDef unit) => unit.Breath is null ? "without" : "with";
 
-    /// <summary>Each of them alone against armies that cost as much as it does itself.</summary>
+    /// <summary>
+    /// Each of them alone against armies that cost as much as it does itself. Both meet the same squads, and those of the one with a
+    /// breath are as much stronger as it costs more. A squad or two are all that so little gold buys, so other armies for a little more
+    /// gold would say more about the prices of squads than about a breath.
+    /// </summary>
     private void PrintAlone(int battles, UnitDef plain, UnitDef breathing, List<string> limits)
     {
         (string Name, UnitDef[] Units)[] kinds =
@@ -103,23 +107,26 @@ internal sealed class BreathReport(GameContent content, IReadOnlyList<UnitDef> t
         Console.WriteLine($"Alone against armies of the same price, from {battles} battles each. How many it wins, and by how much more of its health it keeps, both in percent.");
         Console.WriteLine($"{"against",-12}{"level",6} | {"without",16} | {"with",16} | {"better by",10} | {"breaths",8}{"hurt",7}{"most",6}{"stopped",9}{"killed",8}");
         double best = double.MinValue;
+        double wins = double.MinValue;
         double fewest = double.MaxValue;
         foreach (int level in (int[])[1, HigherLevel])
         {
             foreach ((string name, UnitDef[] units) in kinds)
             {
-                Deeds[] both = [.. ((UnitDef[])[plain, breathing]).Select(unit => Play(battles, name, rng => ([unit], Appraiser.Draw(units, unit.Price, rng)), level))];
+                Deeds[] both = [.. ((UnitDef[])[plain, breathing]).Select(unit => Play(battles, name, rng => ([unit], [.. Appraiser.Draw(units, plain.Price, rng).Select(other => Appraiser.For(other, other.Price * unit.Price / plain.Price))]), level))];
                 double[] kept = [.. both.Select(deeds => deeds.Kept / 100.0 / deeds.Battles)];
                 Deeds with = both[1];
                 Console.WriteLine($"{name,-12}{level,6}" + string.Concat(both.Zip(kept, (deeds, more) => $" | {100.0 * deeds.Won / deeds.Battles,6:F1}% {more,8:F1}")) + $" | {kept[1] - kept[0],10:F1}"
                     + $" | {(double)with.Begun / battles,8:F2}{with.Hurt / Math.Max(1.0, with.Begun),7:F2}{with.Most,6}{100.0 * with.Stopped / Math.Max(1, with.Drawn),8:F1}%{with.Killed / Math.Max(1.0, with.Begun),8:F2}");
                 best = Math.Max(best, kept[1] - kept[0]);
+                wins = Math.Max(wins, 100.0 * (both[1].Won - both[0].Won) / battles);
                 fewest = Math.Min(fewest, (double)with.Begun / battles);
             }
         }
 
         Console.WriteLine();
-        limits.Add(Judge("points better than without against any kind of army", best, 10));
+        limits.Add(Judge("battles of 100 that it wins and would not win without, against the kind of army where it helps most", wins, 10));
+        limits.Add(Judge("percent more of its health that it keeps there", best, 10));
         limits.Add(Judge("breaths in a battle alone, where there are the fewest", fewest, 1, isMost: false));
     }
 
