@@ -100,4 +100,23 @@ public sealed partial record GameContent
         int?[] steps = [.. Enumerable.Range(0, Math.Max(0, armour)).Select(below => (int?)(armour - below)), null];
         return grip == Grip.BothHands ? grips.SelectMany(holds => steps.Select(step => (holds, step))) : steps.SelectMany(step => grips.Select(holds => (holds, step)));
     }
+
+    /// <summary>
+    /// The pictures of a mount that goes on without its rider, and those of the body that falls from it. Those of the owner's culture
+    /// come first. Both are as wide and as high as the two were together. If the pictures of the rider are for better armour, those of
+    /// the body are too, as far as there are any.
+    /// </summary>
+    /// <param name="rider">What shows both of them until then.</param>
+    /// <param name="owner">Whom they serve, or null for nobody.</param>
+    /// <returns>Null if a pack has none for them.</returns>
+    public (UnitPictures Mount, UnitPictures Body)? RiderlessOf(UnitPictures rider, FactionDef? owner)
+    {
+        return rider.Sprites.Riderless is { } parted && Find(parted.Mount, armour: 0) is { } mount && Find(parted.Rider, rider.Sprites.Armour ?? 0) is { } body
+            ? (new UnitPictures(mount, rider.Width, rider.Height), new UnitPictures(body, rider.Width, rider.Height))
+            : null;
+
+        SpriteDef? Find(string id, int armour) => WaysToShow(grip: null, armour)
+            .SelectMany(way => (string?[])[owner?.Culture, null], (way, culture) => Sprites.GetValueOrDefault(new SpriteKey(id, culture, Armour: way.Armour)))
+            .FirstOrDefault(found => found is not null);
+    }
 }

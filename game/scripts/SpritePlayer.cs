@@ -150,6 +150,10 @@ internal sealed class SpritePlayer : ISpriteState
     /// <param name="facing">An angle on the ground.</param>
     public static int ViewOf(float facing) => Mathf.PosMod(Mathf.RoundToInt(facing / EighthOfATurn), Views);
 
+    /// <summary>The same for somebody who turns. Whoever looks between two views does not flicker.</summary>
+    /// <param name="before">The view that has shown them until now.</param>
+    public static int ViewOf(float facing, int before) => Math.Abs(Mathf.AngleDifference(before * EighthOfATurn, facing)) > EighthOfATurn * 0.6f ? ViewOf(facing) : before;
+
     /// <summary>It strikes. One blow can hit several at the same moment, and still is one.</summary>
     public void Strike()
     {
@@ -186,12 +190,7 @@ internal sealed class SpritePlayer : ISpriteState
     /// <param name="isOver">Whether the last blow has fallen. No time passes in the battle then, but nobody stays on the ground.</param>
     public void Move(float facing, float distance, float seconds, bool isInReach, bool isShooting, bool isOver)
     {
-        // Whoever looks between two views does not flicker.
-        if (Math.Abs(Mathf.AngleDifference(View * EighthOfATurn, facing)) > EighthOfATurn * 0.6f)
-        {
-            View = ViewOf(facing);
-        }
-
+        View = ViewOf(facing, View);
         if (seconds <= 0)
         {
             return;

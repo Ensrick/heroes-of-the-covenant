@@ -81,6 +81,13 @@ public sealed partial class Battle
         return (StaggerAt(share), share);
     }
 
+    /// <summary>What a hit does to somebody of a squad with an average roll, and its force as a share of their poise. Nobody rolls for it.</summary>
+    private (Stagger Stagger, long Share) AverageOf(PendingHit hit, BattleSquad squad)
+    {
+        long share = ShareOf(ForceOf(hit), FixedMath.Whole, squad.Poise);
+        return ((Stagger)Math.Min((int)StaggerAt(share), (int)squad.WorstStagger), share);
+    }
+
     private static long ShareOf(long force, int factor, long poise) => force * factor / poise;
 
     private Stagger StaggerAt(long share)

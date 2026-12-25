@@ -149,6 +149,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await StandAloneAgainstMany();
         await SurroundAGiant();
         await ThrowPots();
+        await LetMountsGo();
         await LeadByHand();
         await UseAbilities(string.Empty);
         await OpenAGameFromBefore();
@@ -2552,6 +2553,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(!players.Any(player => player.IsDown), "whoever lay on the ground at the last blow has got up again");
         await Choose("Continue");
         await LookBackAtTheDead(folder);
+        await LetPaintedMountsGo(folder);
         Directory.Delete(folder, recursive: true);
 
         Task Watch(Func<bool> isDone, [CallerArgumentExpression(nameof(isDone))] string condition = "") => RunUntil(

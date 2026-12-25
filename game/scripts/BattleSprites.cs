@@ -64,14 +64,7 @@ internal sealed class BattleSprites : IDisposable
     /// </summary>
     public void Prepare(SpritePlayer player)
     {
-        foreach (SpriteMotion death in player.Sprites.Motions.Where(motion => motion.Action == SpriteAction.Die))
-        {
-            foreach (SpriteSheet sheet in death.Views)
-            {
-                _bodies.Add(sheet, death.Frames - 1);
-            }
-        }
-
+        PrepareBodies(player.Sprites);
         foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run))
         {
             for (int aside = -1; aside <= 1; aside++)
@@ -100,6 +93,43 @@ internal sealed class BattleSprites : IDisposable
             for (int aside = -1; aside <= 1; aside++)
             {
                 _sheets.Prepare(motion.Views[(figure.View + aside + motion.Views.Count) % motion.Views.Count].File);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The same for a rider and a mount whom a pack can show apart. Nobody knows where they will look when that happens, so this takes
+    /// every side, and comes after everybody who is there from the beginning.
+    /// </summary>
+    public void Prepare(UnitPictures mount, UnitPictures body)
+    {
+        PrepareBodies(body.Sprites);
+        foreach (SpriteSheet sheet in MountSprite.WalkOf(mount.Sprites).Views.Concat(FallOf(body.Sprites).Views))
+        {
+            _sheets.Prepare(sheet.File);
+        }
+    }
+
+    /// <summary>
+    /// Whether all that shows the two for the first moment is there. Whatever is missing is loaded before anything else then, so that
+    /// the next of them find it.
+    /// </summary>
+    /// <param name="view">The side from which they are seen.</param>
+    public bool CanPart(UnitPictures mount, UnitPictures body, int view)
+    {
+        bool hasMount = _sheets.Find(MountSprite.WalkOf(mount.Sprites).Views[view].File) is not null;
+        return _sheets.Find(FallOf(body.Sprites).Views[view].File) is not null && hasMount;
+    }
+
+    private static SpriteMotion FallOf(SpriteDef sprites) => sprites.Motions.First(motion => motion.Action == SpriteAction.Die);
+
+    private void PrepareBodies(SpriteDef sprites)
+    {
+        foreach (SpriteMotion death in sprites.Motions.Where(motion => motion.Action == SpriteAction.Die))
+        {
+            foreach (SpriteSheet sheet in death.Views)
+            {
+                _bodies.Add(sheet, death.Frames - 1);
             }
         }
     }

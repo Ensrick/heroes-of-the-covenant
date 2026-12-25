@@ -8,8 +8,8 @@ namespace Covenant.Game;
 /// <summary>
 /// Paints a content pack with pictures for the smoke test: a simple soldier in blue with a spear, a shield and a white stripe that
 /// points where it looks. Whoever fights with both hands has a longer spear, a red stripe and no shield, and whoever has better
-/// armour is as grey as steel. Whoever throws throws the head of such a soldier from the tip of the spear. So the test needs no art,
-/// and its photographs still show whether everything is where it should be.
+/// armour is as grey as steel. Whoever throws throws the head of such a soldier from the tip of the spear. Riders sit on a simple pony,
+/// which can go on alone. So the test needs no art, and its photographs still show whether everything is where it should be.
 /// Every second view is a pressed sheet, in which four by four pixels have one colour.
 /// </summary>
 internal static class TestSheets
@@ -32,15 +32,30 @@ internal static class TestSheets
     private static readonly Color Skin = new("d8a878");
     private static readonly Color Wood = new("7a5030");
     private static readonly Color Steel = new("b0b4bc");
+    private static readonly Color Hide = new("8a6440");
 
-    /// <summary>What a soldier has. The files of each begin with its name, but for the usual ones.</summary>
-    private enum Things
+    /// <summary>Whom a sheet shows. The files of each begin with its name, but for the usual soldier.</summary>
+    private enum Painted
     {
-        Usual,
+        Soldier,
+
+        /// <summary>One who fights with both hands.</summary>
         Free,
+
+        /// <summary>One in better armour.</summary>
         Armoured,
+        Rider,
+
+        /// <summary>The pony of a rider, alone.</summary>
+        Mount,
     }
 
+    /// <summary>Whoever rides in the pictures, and somebody on foot who shows how they fall once their pony goes on alone.</summary>
+    public const string Riders = "base:heavy-cavalry";
+    public const string Fallen = "base:light-infantry";
+    public const string Pony = "painted:pony";
+
+    /// <param name="units">Those who get pictures. If the <see cref="Fallen"/> are among them, the <see cref="Riders"/> get some too.</param>
     /// <param name="free">Those of the units who have other pictures when they fight with both hands.</param>
     /// <param name="armoured">Those who have other pictures from <see cref="BetterArmour"/> on.</param>
     /// <param name="throwers">Those who are not among the units, and also have pictures of a throw and of what they throw. The other pictures of them have neither.</param>
@@ -59,36 +74,54 @@ internal static class TestSheets
             Motion(SpriteAction.Die, frames: 8, contact: 5),
         ];
         string[] those = [.. throwers];
+        string[] all = [.. units];
         SpriteMotion[] throws = those.Length == 0 ? [] : [.. motions, Motion(SpriteAction.Shoot, frames: 9, contact: 4), Motion(SpriteAction.Shot, frames: 2)];
         File.WriteAllText(Path.Combine(pack, "pack.json"), JsonSerializer.Serialize(new PackInfo("painted", "Painted", "1.0.0"), ContentJson.Options));
         File.WriteAllText(Path.Combine(pack, "sprites.json"), JsonSerializer.Serialize(
-            units.Select(unit => new SpriteDef(unit, FramesPerSecond: 12, Scale: 1, motions))
+            all.Where(unit => unit != Riders).Select(unit => new SpriteDef(unit, FramesPerSecond: 12, Scale: 1, motions))
                 .Concat(those.Select(unit => new SpriteDef(unit, FramesPerSecond: 12, Scale: 1, throws)))
-                .Concat(Others(free, Things.Free, sprites => sprites with { Grip = Grip.BothHands }))
-                .Concat(Others(armoured, Things.Armoured, sprites => sprites with { Armour = BetterArmour })),
+                .Concat(Others(free, Painted.Free, sprites => sprites with { Grip = Grip.BothHands }))
+                .Concat(Others(armoured, Painted.Armoured, sprites => sprites with { Armour = BetterArmour }))
+                .Concat(all.Contains(Fallen) ? Mounted() : []),
             ContentJson.Options));
 
         // They have fewer motions and fewer pictures of each.
-        IEnumerable<SpriteDef> Others(IEnumerable<string> whom, Things things, Func<SpriteDef, SpriteDef> only)
+        IEnumerable<SpriteDef> Others(IEnumerable<string> whom, Painted painted, Func<SpriteDef, SpriteDef> only)
         {
             SpriteMotion[] few =
             [
-                Motion(SpriteAction.Idle, frames: 1, things: things),
-                Motion(SpriteAction.Walk, frames: 6, stride: 970, things: things),
-                Motion(SpriteAction.Attack, frames: 6, contact: 3, things: things),
-                Motion(SpriteAction.Die, frames: 4, contact: 3, things: things),
+                Motion(SpriteAction.Idle, frames: 1, painted: painted),
+                Motion(SpriteAction.Walk, frames: 6, stride: 970, painted: painted),
+                Motion(SpriteAction.Attack, frames: 6, contact: 3, painted: painted),
+                Motion(SpriteAction.Die, frames: 4, contact: 3, painted: painted),
             ];
             return whom.Select(unit => only(new SpriteDef(unit, FramesPerSecond: 12, Scale: 1, few)));
         }
 
-        SpriteMotion Motion(SpriteAction action, int frames, int contact = 0, int stride = 0, Things things = Things.Usual) =>
-            new(action, frames, [.. Enumerable.Range(0, 8).Select(view => Sheet(pack, action, frames, view, things))], contact, stride);
+        SpriteDef[] Mounted()
+        {
+            SpriteMotion[] riders =
+            [
+                Motion(SpriteAction.Idle, frames: 1, painted: Painted.Rider),
+                Motion(SpriteAction.Walk, frames: 8, stride: 1900, painted: Painted.Rider),
+                Motion(SpriteAction.Attack, frames: 6, contact: 3, painted: Painted.Rider),
+                Motion(SpriteAction.Die, frames: 6, contact: 4, painted: Painted.Rider),
+            ];
+            return
+            [
+                new SpriteDef(Riders, FramesPerSecond: 12, Scale: 1, riders, Riderless: new RiderlessDef(Pony, Fallen)),
+                new SpriteDef(Pony, FramesPerSecond: 12, Scale: 1, [Motion(SpriteAction.Walk, frames: 8, stride: 1900, painted: Painted.Mount)], FigureOnly: true),
+            ];
+        }
+
+        SpriteMotion Motion(SpriteAction action, int frames, int contact = 0, int stride = 0, Painted painted = Painted.Soldier) =>
+            new(action, frames, [.. Enumerable.Range(0, 8).Select(view => Sheet(pack, action, frames, view, painted))], contact, stride);
     }
 
-    private static SpriteSheet Sheet(string pack, SpriteAction action, int frames, int view, Things things)
+    private static SpriteSheet Sheet(string pack, SpriteAction action, int frames, int view, Painted painted)
     {
         bool isPressed = view % 2 == 1;
-        string file = $"{(things == Things.Usual ? string.Empty : $"{things}-")}{action}-{view}{(isPressed ? ".dds" : ".png")}";
+        string file = $"{(painted == Painted.Soldier ? string.Empty : $"{painted}-")}{action}-{view}{(isPressed ? ".dds" : ".png")}";
         bool flies = action == SpriteAction.Shot;
         (int width, int height, Vector2 feet) = flies ? (Missile, Missile, new Vector2(Missile, Missile) / 2) : (Width, Height, Feet);
         using Image image = Image.CreateEmpty(width * Columns, height * Mathf.CeilToInt(frames / (float)Columns), useMipmaps: false, Image.Format.Rgba8);
@@ -96,13 +129,21 @@ internal static class TestSheets
         for (int frame = 0; frame < frames; frame++)
         {
             Vector2 at = (new Vector2(frame % Columns, frame / Columns) * new Vector2(width, height)) + feet;
+            float part = (float)frame / Math.Max(1, frames - 1);
             if (flies)
             {
-                Head(image, at, Vector3.Zero, ahead, isFree: things == Things.Free);
+                Head(image, at, Vector3.Zero, ahead, isFree: painted == Painted.Free);
+                continue;
             }
-            else
+
+            if (painted is Painted.Rider or Painted.Mount)
             {
-                Soldier(image, at, ahead, action, (float)frame / Math.Max(1, frames - 1), things);
+                Mount(image, at, ahead, action, part);
+            }
+
+            if (painted != Painted.Mount)
+            {
+                Soldier(image, at, ahead, action, part, painted);
             }
         }
 
@@ -116,7 +157,7 @@ internal static class TestSheets
         }
 
         // In the middle of a throw, when it leaves.
-        Vector2 tip = Ground.ToView(TipOf(new Vector3(0, 0, UprightHip), ahead, ThrustOf(SpriteAction.Shoot, part: 0.5f), isFree: things == Things.Free));
+        Vector2 tip = Ground.ToView(TipOf(new Vector3(0, 0, UprightHip), ahead, ThrustOf(SpriteAction.Shoot, part: 0.5f), painted));
         return new SpriteSheet(file, width, height, Columns, (int)feet.X, (int)feet.Y, action == SpriteAction.Shoot ? [[Mathf.RoundToInt(tip.X), Mathf.RoundToInt(tip.Y)]] : null);
     }
 
@@ -166,10 +207,31 @@ internal static class TestSheets
         return color[3] > 127 ? block | (1UL << 63) : block;
     }
 
+    /// <summary>Four legs, a neck and a head, and a blanket in blue.</summary>
     /// <param name="part">How much of the motion is over.</param>
-    private static void Soldier(Image image, Vector2 feet, Vector2 ahead, SpriteAction action, float part, Things things)
+    private static void Mount(Image image, Vector2 feet, Vector2 ahead, SpriteAction action, float part)
     {
-        bool isFree = things == Things.Free;
+        float back = 0.62f * (1 - (action == SpriteAction.Die ? 0.8f * part : 0));
+        for (int leg = 0; leg < 4; leg++)
+        {
+            float end = leg < 2 ? -0.4f : 0.4f;
+            float swing = action == SpriteAction.Walk ? 0.25f * Mathf.Sin((part * Mathf.Tau) + (leg * Mathf.Pi / 2)) : 0;
+            Line(image, feet, At(end, back), At(end + swing, 0.05f), 5, Hide.Darkened(0.3f));
+        }
+
+        Line(image, feet, At(-0.45f, back), At(0.45f, back), 17, Hide);
+        Line(image, feet, At(0.45f, back), At(0.7f, back + 0.4f), 9, Hide);
+        Line(image, feet, At(0.7f, back + 0.4f), At(0.9f, back + 0.25f), 8, Hide);
+        Line(image, feet, At(-0.12f, back + 0.1f), At(0.12f, back + 0.1f), 13, Cloth);
+
+        Vector3 At(float along, float up) => new(ahead.X * along, ahead.Y * along, up);
+    }
+
+    /// <param name="part">How much of the motion is over.</param>
+    private static void Soldier(Image image, Vector2 feet, Vector2 ahead, SpriteAction action, float part, Painted painted)
+    {
+        bool isFree = painted == Painted.Free;
+        float saddle = painted == Painted.Rider ? 0.45f : 0;
         float lies = action switch { SpriteAction.Die => part, SpriteAction.Rise => 1 - part, SpriteAction.Stagger => 0.4f * (1 - part), _ => 0 };
         float swing = action is SpriteAction.Walk or SpriteAction.Run ? 0.35f * Mathf.Sin(part * Mathf.Tau) : 0;
         float thrust = ThrustOf(action, part);
@@ -184,20 +246,20 @@ internal static class TestSheets
             Shield();
         }
 
-        Line(hip, new Vector3(ahead.X * swing, ahead.Y * swing, 0.05f), 5, Wood);
-        Line(hip, new Vector3(-ahead.X * swing, -ahead.Y * swing, 0.05f), 5, Wood);
-        Line(hip, head - new Vector3(0, 0, 0.2f), 11, things == Things.Armoured ? Steel : Cloth);
+        Line(hip, new Vector3(ahead.X * swing, ahead.Y * swing, 0.05f + (saddle * (1 - lies))), 5, Wood);
+        Line(hip, new Vector3(-ahead.X * swing, -ahead.Y * swing, 0.05f + (saddle * (1 - lies))), 5, Wood);
+        Line(hip, head - new Vector3(0, 0, 0.2f), 11, painted == Painted.Armoured ? Steel : Cloth);
         Head(image, feet, head, ahead, isFree);
-        Vector3 tip = TipOf(hip, ahead, thrust, isFree);
+        Vector3 tip = TipOf(hip, ahead, thrust, painted);
         Vector3 way = WayOf(ahead, thrust);
-        Line(tip - (way * (LengthOf(isFree) + 0.8f)), tip - (way * PointOfASpear), 2, Wood);
+        Line(tip - (way * (LengthOf(painted) + 0.8f)), tip - (way * PointOfASpear), 2, Wood);
         Line(tip - (way * PointOfASpear), tip, 3, Steel);
         if (showsShield && !isFree)
         {
             Shield();
         }
 
-        Vector3 At(float back, float up) => new(-ahead.X * back, -ahead.Y * back, up);
+        Vector3 At(float back, float up) => new(-ahead.X * back, -ahead.Y * back, up + (saddle * (1 - lies)));
 
         void Shield()
         {
@@ -219,17 +281,17 @@ internal static class TestSheets
     private static float ThrustOf(SpriteAction action, float part) =>
         action switch { SpriteAction.Attack => 0.6f, SpriteAction.Shoot => 0.2f, _ => 0 } * Mathf.Sin(part * Mathf.Pi);
 
-    /// <summary>From the hand to the tip of a spear that nobody thrusts.</summary>
-    private static float LengthOf(bool isFree) => (isFree ? 1.4f : 1) + PointOfASpear;
+    /// <summary>From the hand to the tip of a spear that nobody thrusts. A long one on a pony would not fit into the frame.</summary>
+    private static float LengthOf(Painted painted) => (painted switch { Painted.Free => 1.4f, Painted.Rider => 0.4f, _ => 1 }) + PointOfASpear;
 
     private static Vector2 AsideOf(Vector2 ahead) => ahead.Orthogonal() * 0.2f;
 
     private static Vector3 WayOf(Vector2 ahead, float thrust) => new Vector3(ahead.X, ahead.Y, 0.5f * (1 - thrust)).Normalized();
 
-    private static Vector3 TipOf(Vector3 hip, Vector2 ahead, float thrust, bool isFree)
+    private static Vector3 TipOf(Vector3 hip, Vector2 ahead, float thrust, Painted painted)
     {
         Vector2 aside = AsideOf(ahead);
-        return hip + new Vector3(aside.X, aside.Y, 0.25f) + (WayOf(ahead, thrust) * (thrust + LengthOf(isFree)));
+        return hip + new Vector3(aside.X, aside.Y, 0.25f) + (WayOf(ahead, thrust) * (thrust + LengthOf(painted)));
     }
 
     private static void Line(Image image, Vector2 feet, Vector3 from, Vector3 to, int thick, Color color)

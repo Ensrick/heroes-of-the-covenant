@@ -43,6 +43,12 @@ public sealed record GameRules
     /// <summary>What comes back of the price of a building that is called off later than in the turn in which it began, in basis points.</summary>
     public int Refund { get; init; } = FixedMath.Whole / 2;
 
+    /// <summary>
+    /// How often a mount outlives a rider whom somebody of about normal size has killed, in basis points. It can be seen, and changes
+    /// nothing in a battle.
+    /// </summary>
+    public int MountsLive { get; init; } = FixedMath.Whole / 2;
+
     public required LordRules Lord { get; init; }
 
     public SkillRules Skills { get; init; } = new();

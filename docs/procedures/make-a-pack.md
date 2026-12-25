@@ -819,6 +819,9 @@ describes the usual version, which every race has of each type:
 - What a form leaves out is that of the usual version of its type. Without any number it is the same squad under another
   name, at the same strength. A new `size` or `girth` counts, but it has no weapons of its own.
 - A form can have other `features`, see [above](#what-sets-the-bodies-of-a-race-apart).
+- `"mountFalls": true` is for riders who are one with their mount, whatever they are drawn like: it never goes on alone
+  when they die. Without it a form has what the usual version says, and that what the type says. It is refused for a type
+  on foot, and riders who are `joined` need no word about it.
 - Give each form an `adjective`. Without one its troops have the same name as the usual ones, and the text about a
   faction does not say who has the form. It stands in front of a colon and of the word "troops", as in "Low Stilter:
   light infantry and archers. All others are plain Stilter troops.", so it needs no plural.
@@ -982,6 +985,7 @@ of a unit says how:
 | `tail` | `true` or `false`, for a person on foot. Animals have one anyway |
 | `legs` | `none` for the usual ones, `hooves`, or `smoke` for somebody without legs who hangs a little above the ground. For a person on foot |
 | `joined` | `true` for somebody whose upper body grows from the shoulders of the horse that is their `mount` |
+| `mountFalls` | `true` for a `mount` that never goes on alone. All others can [outlive their riders](../design/battles.md), except those of riders who are `joined` to them |
 
 Without a `look` the game picks something that fits the role of the unit. Inside of one it picks nothing: what you leave
 out is as usual, which is a grown person on foot with empty hands. The `traits` of a race can have a `size`, a `girth`,
@@ -1168,6 +1172,28 @@ human. A culture or a race with `"pictures": "own"` does not borrow them from a 
 
 All other motions have to be in each record. Without `shoot` a squad in better armour strikes instead, whatever the usual
 record has, or it would wear its old armour for as long as it throws.
+
+**Riders and their mounts.** When a rider dies, the [mount often lives](../design/battles.md) and walks off the field.
+The pictures of a rider show both together, so without another word they also fall together. `riderless` names who shows
+them apart: a `mount` that walks, and as `rider` somebody on foot who falls. Of the mount you only need a `walk`. If it is
+no unit of its own, say so with `"figureOnly": true`:
+
+```json
+[
+  { "unit": "marsh:pony", "figureOnly": true, "framesPerSecond": 24, "scale": 2, "motions": [
+    { "action": "walk", "frames": 24, "stride": 1900, "views": [] }
+  ] },
+  { "unit": "base:light-cavalry", "framesPerSecond": 24, "scale": 2, "motions": [],
+    "riderless": { "mount": "marsh:pony", "rider": "base:light-infantry" } }
+]
+```
+
+Both need a record without a `grip`, a `weapon` and an `armour`. That of the culture of the squad comes first, and then
+the one for everybody. If you have records of the riders for better `armour`, write `riderless` into each of them, or
+those riders fall together with their mounts. If their `rider` has records for better armour too, the body shows it. A
+race that borrows the pictures of a rider borrows these two as well, and draws them as much smaller or larger as the
+rider. An animal that is a unit already, like `base:wolf`, can be a mount too. Take somebody on foot of the same people
+as `rider`, because that is who lies there afterwards.
 
 ### What land, places and districts look like
 

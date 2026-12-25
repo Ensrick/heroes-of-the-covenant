@@ -325,8 +325,8 @@ and maps carry their own format versions.
 - For packs: `crafts` in a building says how much better things of each kind are made there, instead of `craft`, and
   every kind has its own `price` under `steps` in `rules.json`, instead of one `stepPrice`. A pack with the older words
   is refused.
-- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since
-  battles have reserves, that player got them all the same.
+- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since battles
+  have reserves, that player got them all the same.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 - The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
   three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
@@ -734,6 +734,10 @@ and maps carry their own format versions.
   Afterwards that realm is on watch for three turns. Your rivals do it as well.
 - Content packs can give the land around the homes of a culture, or of one of its sides, colours of its own, so that
   everybody sees whose land it is. The land of two homes that are close to each other goes over into each other.
+- When a rider falls to somebody of about normal size, the mount often lives and wanders off the field. It is in nobody's
+  way.
+- A race can have riders who are one with their mount, so that it never goes on alone.
+- A pack can bring pictures of a mount without its rider.
 - Content packs can have somebody whose shots are of an element, so that only resistance helps against them, and shots
   that burst where they come down and hit everybody of the enemy around. Such shots go where most enemies stand
   together, but nobody counts on whoever hides there. The ward of a mage helps against all of it. A large creature with

@@ -257,7 +257,7 @@ public sealed partial class Battle
                 if (!victim.IsAlive)
                 {
                     target.ForgetCentre();
-                    _events.Add(new FigureDied(victim.Id, target.Index));
+                    _events.Add(new FigureDied(victim.Id, target.Index, MountLives(hit, victim, isStruck: victim == struck)));
                     if (!target.FigureList.Exists(figure => figure.IsAlive))
                     {
                         Fall(target);

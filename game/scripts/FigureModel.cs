@@ -54,6 +54,9 @@ internal struct FigurePose
 
     /// <summary>How far wings are laid against the body, for a picture with little room.</summary>
     public float Folded;
+
+    /// <summary>How high above the ground somebody begins to fall whose mount goes on without them, in tiles.</summary>
+    public float Saddle;
 }
 
 /// <summary>A part of a body where it is drawn: everything as close as this to a line.</summary>
@@ -124,9 +127,7 @@ internal sealed partial class FigureModel(Brush brush)
         Color own = look.Cloth is { } dyed ? new Color(dyed) : cloth;
         if (look.Mount is { } mount)
         {
-            // Mounts are as large as they are, whoever rides them.
-            (_size, _girth) = (1, 1);
-            Animal(mount, new Color(look.Hide), hasHorn: false, hasMane: mount == BodyShape.Horse, look.Armoured, cloth, hasHead: !look.Joined);
+            AnimalUnder(look, mount, cloth);
             Mount(look, mount);
             Person(look, own, cloth, isRiding: true);
         }
@@ -159,6 +160,24 @@ internal sealed partial class FigureModel(Brush brush)
         {
             Trail(look.Weapon, look.Great, look.Mount is not null);
         }
+    }
+
+    /// <summary>Only what somebody rides, with its armour and the colours of its side.</summary>
+    public void DrawMount(LookDef look, in FigurePose pose, Vector2 at, Color cloth)
+    {
+        if (look.Mount is { } mount)
+        {
+            Stand(look, pose, at);
+            AnimalUnder(look, mount, cloth);
+            Paint();
+        }
+    }
+
+    private void AnimalUnder(LookDef look, BodyShape mount, Color cloth)
+    {
+        // Mounts are as large as they are, whoever rides them.
+        (_size, _girth) = (1, 1);
+        Animal(mount, new Color(look.Hide), hasHorn: false, hasMane: mount == BodyShape.Horse, look.Armoured, cloth, hasHead: !look.Joined);
     }
 
     /// <summary>Pale light where the weapon has just gone: a crescent behind a blade, and a streak along a thrust.</summary>
@@ -251,7 +270,7 @@ internal sealed partial class FigureModel(Brush brush)
         _at = at;
         _ahead = Vector2.FromAngle(pose.Facing);
         _tilt = pose.Fall * Mathf.Pi / 2;
-        (_size, _girth, _lift, _lean, _forward) = (Share(look.Size), Share(look.Girth), 0, 0, 0);
+        (_size, _girth, _lift, _lean, _forward) = (Share(look.Size), Share(look.Girth), pose.Saddle * (1 - pose.Fall), 0, 0);
         _metal = look.Dress?.Metal is { } metal ? new Color(metal) : Metal;
         (_craft, _glow) = (look.Craft, look.Glow is { } color ? new Color(color) : null);
         _fallsAside = look.Mount is not null || look.Body != BodyShape.Person;
@@ -269,8 +288,11 @@ internal sealed partial class FigureModel(Brush brush)
             return;
         }
 
-        _lift = BackOf(mount) - (0.6f * _size) + (0.03f * _pose.Pace * MathF.Abs(MathF.Sin(_pose.Stride)));
+        _lift = SaddleOf(look) + (0.03f * _pose.Pace * MathF.Abs(MathF.Sin(_pose.Stride)));
     }
+
+    /// <summary>How much higher than on their own feet a rider is, in tiles.</summary>
+    public static float SaddleOf(LookDef look) => look.Mount is { } mount ? BackOf(mount) - (0.6f * Share(look.Size)) : 0;
 
     private static float Share(int points) => (float)points / FixedMath.Whole;
 
