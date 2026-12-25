@@ -87,6 +87,9 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
 
         public string Notes { get; set; } = string.Empty;
 
+        /// <summary>Where all other armies are, and what they would do next.</summary>
+        public string Rest { get; init; } = string.Empty;
+
         public int Armies => Leading.Strength + Others.Strength;
     }
 
@@ -143,7 +146,7 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
                 if (mover != Player.Nobody)
                 {
                     PlayerView view = campaign.ViewOf(mover);
-                    if (command is MoveArmy move && Leading(view, mover) is { } leading && leading.Id == move.Army && move.Squads is null)
+                    if (command is MoveArmy move && Leading(view, mover) is { } leading && leading.Id == move.Army)
                     {
                         (CampaignAi.Goal? next, IReadOnlyList<CampaignAi.Goal> better) = CampaignAi.Explain(view, leading);
                         feared.UnionWith(better.Select(goal => goal.Aim));
@@ -268,6 +271,7 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
         int all = leading is null ? 1 : leading.Squads.Sum(campaign.WorthOf);
         return new Day(state.Turn, player)
         {
+            Rest = string.Join(", ", others.OrderByDescending(army => army.Squads.Count).Select(army => $"{army.Squads.Count} at {(campaign.SiteAt(army.Position)?.Id ?? "-")} {CampaignAi.Explain(view, view.FindArmy(army.Id)!).Next?.Aim.ToString() ?? "stay"}")),
             Towns = Count(PlaceKind.Town),
             Villages = Count(PlaceKind.Village),
             Temples = Count(PlaceKind.Temple),
@@ -307,6 +311,11 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
                 story.Append(day.Best is { } best ? $"town {best.Known}%/{best.True}% {best.Days}d" : "no town known");
                 story.Append($" | at {day.Place} | {string.Join(", ", day.Ways)}{(day.Feared.Count > 0 ? $" (fears {string.Join(' ', day.Feared)})" : string.Empty)} |{day.Notes}");
                 story.AppendLine();
+                if (day.Rest.Length > 0)
+                {
+                    story.AppendLine($"       others: {day.Rest}");
+                }
+
                 foreach (Fight fight in game.Fights.Where(fight => fight.Turn == day.Turn && fight.Attacker == day.Player))
                 {
                     story.AppendLine($"       {(fight.Defender == Player.Nobody ? "fight" : "WAR")}: {game.Names[day.Player]} {fight.Ours} ({fight.Squads}) attacks {fight.Where}: {fight.Theirs} ({fight.Against}), thought {fight.Known}, {fight.Percent}%: {fight.Outcome}, left {fight.Left}% and {fight.LeftThere}%");

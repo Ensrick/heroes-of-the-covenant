@@ -520,10 +520,12 @@ public static class CampaignAi
             return null;
         }
 
-        HashSet<int> stay = [.. army.Squads.Where(squad => campaign.Content.Units[squad.Unit].Role != UnitRole.Champion)
-            .OrderBy(squad => campaign.StrengthOf([squad])).ThenBy(squad => squad.Id).Take(hold).Select(squad => squad.Id)];
+        HashSet<int> stay = [.. ThoseWhoHold(campaign, army).Select(squad => squad.Id)];
         return stay.Count == 0 ? null : [.. army.Squads.Select(squad => squad.Id).Where(id => !stay.Contains(id))];
     }
+
+    private static IEnumerable<Squad> ThoseWhoHold(CampaignView campaign, Army army) => army.Squads.Where(squad => campaign.Content.Units[squad.Unit].Role != UnitRole.Champion)
+        .OrderBy(squad => campaign.StrengthOf([squad])).ThenBy(squad => squad.Id).Take(campaign.Content.Rules.Opponent.Hold);
 
     /// <summary>A town that was just taken: too few of its people defend it, so any rival could take it back.</summary>
     private static bool HasToBeHeld(CampaignView campaign, Site site, int player) => site.Owner == player
@@ -675,6 +677,21 @@ public static class CampaignAi
         }
 
         Army? lead = LeadingArmyOf(campaign, army.Owner);
+        if (rules.Opponent.Stay > 0 && army == lead && campaign.SiteAt(army.Position) is { } taken && HasToBeHeld(campaign, taken, army.Owner)
+            && threats.CouldFall(taken.Position, [.. taken.Defenders(), .. ThoseWhoHold(campaign, army)]))
+        {
+            // The others would lose it at once, and whoever was beaten here would have a town again.
+            int ours = campaign.StrengthOf(army.Squads);
+            foreach ((Target near, int _) in costs.Closest(Targets(campaign, army.Owner).Where(target => target.Owner != Player.Nobody && campaign.ArmyAt(target.Position) is not null
+                && costs.IsWithin(target.Position, CampaignView.MovementLeft(army.Squads)) && IsEnough(campaign, ours, army.Squads.Count, target)), target => target.Position))
+            {
+                yield return new Goal(near.Position, Aim.Alarm);
+            }
+
+            yield return new Goal(army.Position, Aim.Hold);
+            yield break;
+        }
+
         if (rules.Opponent.Hold > 0 && army != lead)
         {
             if (campaign.SiteAt(army.Position) is { } here && HasToBeHeld(campaign, here, army.Owner))

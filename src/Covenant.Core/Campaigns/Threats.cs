@@ -43,6 +43,13 @@ internal sealed class Threats
     /// <summary>Whether the enemy on this tile could be at a place of the player next.</summary>
     public bool IsAlarming(GridPoint tile) => _enemies.Exists(enemy => enemy.Position == tile && Places.Any(place => CouldTake(enemy, place) && enemy.CanReach(place)));
 
+    /// <summary>Whether someone could take a place in their next turn when only these squads are there.</summary>
+    public bool CouldFall(GridPoint place, IReadOnlyCollection<Squad> squads)
+    {
+        int strength = _campaign.StrengthAt(place, squads);
+        return _enemies.Exists(enemy => enemy.StrengthWith(_campaign.SlotsAt(place)) >= strength && enemy.CanReach(place));
+    }
+
     /// <summary>Whether an enemy is strong enough to be feared by all who are at a place.</summary>
     private bool CouldTake(Enemy enemy, GridPoint place)
     {
