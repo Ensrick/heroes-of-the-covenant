@@ -364,6 +364,8 @@ and maps carry their own format versions.
   village or a temple with more than stands there, attack an army only when they are at least as strong, and no longer
   follow one that they cannot catch. The longer they have waited, the less it takes for them to come. Between two
   computers 7 of 100 games are still open on turn 60 instead of 16. How hard each level is has not changed.
+- After somebody had taken a town, the map could slide away behind the window about the battle without end. It shows the
+  town beside the window now.
 
 ### Added
 

@@ -98,6 +98,9 @@ public partial class Main : Node
     private Button _stay = null!;
     private Button _nextPlace = null!;
     private Control _placeBar = null!;
+
+    /// <summary>What the open question keeps in view, and the part of the screen beside it. Null when it keeps nothing.</summary>
+    private (GridPoint Place, Rect2 Beside)? _kept;
     private PlacePanel _placePanel = null!;
     private Button _recruit = null!;
     private Button _build = null!;
@@ -736,12 +739,27 @@ public partial class Main : Node
         float across = _world.ToScreen(place).X;
         _dialog.StandAside(isOnTheLeft: !isAlone && across > screen.X * 0.55f && across < screen.X, () => _topBar.Size.Y, beside =>
         {
-            Rect2[] bars = [.. new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree()).Select(bar => bar.GetGlobalRect()).Where(bar => beside.Intersects(bar))];
-            float top = _topBar.Size.Y;
-            float bottom = bars.Select(bar => bar.Position.Y).DefaultIfEmpty(beside.End.Y).Min();
-            _world.Show(place, new Vector2(beside.GetCenter().X, (top + bottom) / 2) - (GetViewport().GetVisibleRect().Size / 2));
-            _world.QueueRedraw();
+            _kept = (place, beside);
+            ShowWhatIsKept();
         });
+    }
+
+    /// <summary>
+    /// Again whenever a bar gets another size. The panel of a place that has just changed is far too high until its lines are wrapped,
+    /// and the middle of what it leaves free would be outside of the screen then. The view would look for it for ever.
+    /// </summary>
+    private void ShowWhatIsKept()
+    {
+        if (_kept is not (GridPoint place, Rect2 beside))
+        {
+            return;
+        }
+
+        Rect2[] bars = [.. new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree()).Select(bar => bar.GetGlobalRect()).Where(bar => beside.Intersects(bar))];
+        float top = _topBar.Size.Y;
+        float bottom = bars.Select(bar => bar.Position.Y).DefaultIfEmpty(beside.End.Y).Min();
+        _world.Show(place, new Vector2(beside.GetCenter().X, (top + bottom) / 2) - (GetViewport().GetVisibleRect().Size / 2));
+        _world.QueueRedraw();
     }
 
     /// <summary>Every order can set off what the maker of the map has planned. That can even end the game.</summary>
@@ -2969,6 +2987,8 @@ public partial class Main : Node
 
         _placeBar = AddBar(Control.LayoutPreset.BottomLeft);
         _placeBar.AddToGroup(ExplanationMover.OnTheRight);
+        _worldBar.Resized += ShowWhatIsKept;
+        _placeBar.Resized += ShowWhatIsKept;
         VBoxContainer placeColumn = new();
         _placePanel = new PlacePanel();
         placeColumn.AddChild(_placePanel);
