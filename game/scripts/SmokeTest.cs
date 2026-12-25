@@ -122,6 +122,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WatchAMarch();
         await ArriveAtPlaces();
         await ZoomAllTheWayOut();
+        await SeeTheSameLandAgain();
         await FindTheMenu();
         await ClickOnTheFirstArmy();
         await EndATurnWithMuchToDo();
