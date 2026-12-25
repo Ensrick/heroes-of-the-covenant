@@ -25,9 +25,12 @@ internal static class FallenText
     /// <param name="who">Like "Your lord".</param>
     public static string Fate(string who, bool isInjured, bool isOurs) => isInjured ? $"{who} is injured, and lives if {(isOurs ? "you" : "they")} win." : $"{who} is dead.";
 
-    /// <summary>For the explanation of a squad: how likely it is that it is only injured, and what that comes from. Empty if nobody ever is.</summary>
+    /// <summary>
+    /// For the explanation of a squad: how likely it is that it is only injured, and what that comes from. With the largest text there is
+    /// room for a single line of it. Empty if nobody ever is.
+    /// </summary>
     public static string ChanceOf(GameRules rules, UnitDef unit, int level) => rules.Injuries.ChanceOf(unit, level) is > 0 and var chance
-        ? $"If {(unit.Figures == 1 ? "they go" : "all of them go")} down and their side wins: {chance / 100}% at level {level} to be only injured" : string.Empty;
+        ? $"{(unit.Figures == 1 ? "Falls" : "All fall")} in a victory: {chance / 100}% at level {level} to live" : string.Empty;
 
     /// <summary>The button that opens the window of a temple: only while somebody is dead whom it could bring back, or a temple of another faith.</summary>
     /// <param name="isOurs">Whether the place belongs to the player.</param>

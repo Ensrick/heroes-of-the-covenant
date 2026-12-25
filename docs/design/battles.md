@@ -265,8 +265,8 @@
 - The card of the squad says the same with its cross, or with the word "Injured" across it.
 - When a champion goes down, the line at the top of the field says so for five seconds: "Your lord is dead." or "Your
   Captain is injured, and lives if you win."
-- The explanation of every card says the chance and where it comes from, in battle and outside: "If they go down and their
-  side wins: 29% at level 5 to be only injured".
+- The explanation of every card says the chance and where it comes from, in battle and outside: "Falls in a victory: 29%
+  at level 5 to live", or for a squad "All fall in a victory: 32% at level 2 to live".
 - The window after the battle begins with the heroes who are dead, also after a victory. Its title says it as well:
   "Victory, but your lord is dead". Below stands [what brings them back](settlements.md#temples-bring-back-the-dead), and
   then who went down and was only injured.
