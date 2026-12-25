@@ -2528,6 +2528,21 @@ temple brings them back. The same 400 worlds with both rules, before there were 
 - Nothing has been changed because of that. With 50% beginners would win a little more than the 191 that are wanted, and
   with 55% a little less.
 
+Then rivals learned [to finish what they begin](#rivals-who-finish). The same 400 worlds as they play now:
+
+| Level | careful: won, lost, open | bold: won, lost, open | at home: won, lost, open |
+|---|---|---|---|
+| Easy | 276, 29, 95 | 300, 13, 87 | 12, 45, 343 |
+| **Normal, places pay a rival 55%** | **60, 189, 151** | **139, 156, 105** | **0, 288, 112** |
+| Even | 0, 348, 52 | 36, 298, 66 | 0, 334, 66 |
+| Hard | 0, 394, 6 | 1, 391, 8 | 0, 287, 113 |
+
+- On the normal level the careful and the bold one win 199 of 800 games together and lose 345, instead of 179 and 343.
+  That is what they should win, so nothing had to be changed there, and the other levels are as hard as before. The
+  first attack comes when it came before, on turn 24 or 25 in half of the games.
+- Somebody who never leaves home still never wins from the normal level on. But they lose 72 of 100 games there and on the
+  hard level, and it was 82 and 91, because nobody comes any more with an army that is only as strong as a full town.
+
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
 
