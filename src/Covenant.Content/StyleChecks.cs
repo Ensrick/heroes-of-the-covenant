@@ -3,7 +3,7 @@ using Covenant.Core.Definitions;
 
 namespace Covenant.Content;
 
-/// <summary>Finds mistakes in what a pack says about how cultures build and dress, and about the bodies of races and units.</summary>
+/// <summary>Finds mistakes in what a pack says about how cultures build and dress, about their land, and about the bodies of races and units.</summary>
 internal static class StyleChecks
 {
     public static IEnumerable<string> Run(GameContent content) =>
@@ -33,12 +33,13 @@ internal static class StyleChecks
         IReadOnlyList<SideDef> sides = culture.Sides ?? [];
         return
         [
-            .. CheckStyle(culture.Id, culture.Houses, culture.Build, culture.Dress),
+            .. CheckStyle(culture.Id, culture.Houses, culture.Build, culture.Dress, culture.Land, content),
+            .. culture.Land is { Count: 0 } ? (string[])[$"{culture.Id}: 'land' needs an entry, or can be left out."] : [],
             .. culture.Sides is { Count: 0 } ? (string[])[$"{culture.Id}: 'sides' needs an entry, or can be left out."] : [],
 
             // A side has whatever is wrong with its culture as well, and once is enough.
-            .. sides.Index().SelectMany(side => CheckStyle(NameOf(side.Index), side.Item.Houses, side.Item.Build, side.Item.Dress)
-                .Where(problem => !CheckStyle(NameOf(side.Index), culture.Houses, culture.Build, culture.Dress).Contains(problem))),
+            .. sides.Index().SelectMany(side => CheckStyle(NameOf(side.Index), side.Item.Houses, side.Item.Build, side.Item.Dress, side.Item.Land, content)
+                .Where(problem => !CheckStyle(NameOf(side.Index), culture.Houses, culture.Build, culture.Dress, culture.Land, content).Contains(problem))),
             .. sides.Index().SelectMany(side => CheckSide(NameOf(side.Index), culture, side.Index, content)),
         ];
 
@@ -61,20 +62,20 @@ internal static class StyleChecks
             .. unknown,
             .. elements.Count + faiths.Count == 0 ? (string[])[$"{id}: needs 'elements' or 'faiths', or nobody knows whom it is for."] : [],
             .. elements.Concat(faiths).GroupBy(name => name).Where(same => same.Count() > 1).Select(same => $"{id}: names '{same.Key}' twice."),
-            .. IsSame(culture, side) ? (string[])[$"{id}: changes nothing. A side needs other 'houses', another 'build', 'dress' or 'shield' than its culture."] : [],
+            .. IsSame(culture, side) ? (string[])[$"{id}: changes nothing. A side needs other 'houses', another 'build', 'dress', 'shield' or 'land' than its culture."] : [],
             .. unknown.Length == 0 && elements.Count + faiths.Count > 0 && fitting.All(faith => culture.Sides.Take(number).Any(before => before.Fits(faith)))
                 ? (string[])[$"{id}: no faith ever comes to it, because {(fitting.Length == 0 ? "none has its elements" : "the first side that fits counts and those before it take all of its faiths")}."] : [],
         ];
     }
 
-    /// <summary>Lists in records are only equal to themselves, so what they would look like in a file is compared.</summary>
+    /// <summary>Lists in records are only equal to themselves, so what they would look like in a file is compared. A land without any entry is as usual.</summary>
     private static bool IsSame(CultureDef culture, SideDef side) =>
-        TextOf(side with { Elements = null, Faiths = null }) == TextOf(new SideDef(Houses: culture.Houses, Build: culture.Build, Dress: culture.Dress, Shield: culture.Shield));
+        TextOf(side with { Elements = null, Faiths = null, Land = side.Land is { Count: 0 } ? null : side.Land }) == TextOf(new SideDef(Houses: culture.Houses, Build: culture.Build, Dress: culture.Dress, Shield: culture.Shield, Land: culture.Land));
 
     private static string TextOf(SideDef side) => JsonSerializer.Serialize(side, ContentJson.Options);
 
-    private static IEnumerable<string> CheckStyle(string id, HouseShape houses, BuildDef? build, DressDef? dress) =>
-        [.. build is null ? [] : CheckBuild(id, houses, build), .. dress is null ? [] : CheckDress(id, dress)];
+    private static IEnumerable<string> CheckStyle(string id, HouseShape houses, BuildDef? build, DressDef? dress, IReadOnlyDictionary<string, string>? land, GameContent content) =>
+        [.. build is null ? [] : CheckBuild(id, houses, build), .. dress is null ? [] : CheckDress(id, dress), .. LandChecks.Run(id, land, content)];
 
     private static IEnumerable<string> CheckBuild(string id, HouseShape houses, BuildDef build)
     {

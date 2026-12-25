@@ -19,10 +19,10 @@ public partial class WorldView
     /// <summary>How long the map says that an army has arrived, in seconds.</summary>
     private const float WelcomeSeconds = 6;
 
-    private static readonly Color ThisTurn = Colors.White;
-    private static readonly Color LaterTurn = new("f2b13c");
+    internal static readonly Color ThisTurn = Colors.White;
+    internal static readonly Color LaterTurn = new("f2b13c");
     private static readonly Color Attack = new("f0364f");
-    private static readonly Color Night = new("14151a");
+    internal static readonly Color Night = new("14151a");
 
     private readonly Brush _way = new();
 

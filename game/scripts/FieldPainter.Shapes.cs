@@ -284,7 +284,7 @@ internal sealed partial class FieldPainter
 
                 break;
             case Crop.Sprouts:
-                Color green = Seen(new Color(Leaf.Lightened(0.06f * (chance % 3)), 0.9f));
+                Color green = Seen(new Color(_leaf.Lightened(0.06f * (chance % 3)), 0.9f));
                 brush.Quad(foot, foot + new Vector2(-6, -3), foot + new Vector2(-2, -5), foot, green, green);
                 brush.Quad(foot, foot + new Vector2(6, -2), foot + new Vector2(2, -5), foot, green.Darkened(0.12f), green.Darkened(0.12f));
                 break;
@@ -293,7 +293,7 @@ internal sealed partial class FieldPainter
                 for (int leaf = 0; leaf < 4; leaf++)
                 {
                     Vector2 middle = foot + new Vector2((Part(chance, leaf + 2) * 22) - 11, (Part(chance, leaf + 7) * 9) - 6);
-                    Color shade = Seen(Leaf.Darkened(0.14f * Part(chance, leaf + 12)).Lerp(here.Color, 0.2f));
+                    Color shade = Seen(_leaf.Darkened(0.14f * Part(chance, leaf + 12)).Lerp(here.Color, 0.2f));
                     float size = 5 + (3 * Part(chance, leaf + 17));
                     brush.Quad(middle - new Vector2(size, 0), middle - new Vector2(0, size * 0.7f), middle + new Vector2(size, 0), middle + new Vector2(0, size * 0.55f), shade.Lightened(0.1f), shade);
                 }
@@ -601,7 +601,7 @@ internal sealed partial class FieldPainter
         {
             Vector2 root = foot + (Vector2.FromAngle(Part(chance, flower + 30) * Mathf.Tau) * new Vector2(38, 18) * Part(chance, flower + 50));
             Vector2 head = root - new Vector2(0, 4 + (2 * Part(chance, flower + 70)));
-            Stroke(root, head, 1, new Color(Leaf.Darkened(0.2f), 0.7f));
+            Stroke(root, head, 1, new Color(_leaf.Darkened(0.2f), 0.7f));
             Round(head, 1.9f, new Color(color.Darkened(0.12f * Part(chance, flower + 90)), 0.95f));
         }
     }
@@ -626,7 +626,7 @@ internal sealed partial class FieldPainter
         for (int leaf = 0; leaf < 4; leaf++)
         {
             Vector2 middle = at + new Vector2(Part(chance, leaf + 50) - 0.5f, Part(chance, leaf + 60) - 0.5f);
-            brush.Disc(shown(middle), 0.13f + (0.06f * Part(chance, leaf + 70)), Leaf.Lerp(here.Color, 0.3f), Leaf.Darkened(0.1f).Lerp(here.Color, 0.3f), corners: 9);
+            brush.Disc(shown(middle), 0.13f + (0.06f * Part(chance, leaf + 70)), _leaf.Lerp(here.Color, 0.3f), _leaf.Darkened(0.1f).Lerp(here.Color, 0.3f), corners: 9);
         }
 
         if (chance % 3 == 0)

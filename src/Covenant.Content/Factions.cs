@@ -1,4 +1,3 @@
-using System.Globalization;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 
@@ -159,12 +158,11 @@ public static class Factions
         double Distinctness(string color) => colors.Min(other => DistanceOf(color, other));
     }
 
-    private static double DistanceOf(string color, string other) => Math.Sqrt(Parse(color).Zip(Parse(other), (one, two) => (one - two) * (one - two)).Sum());
+    private static double DistanceOf(string color, string other) => Math.Sqrt(Rgb.Parse(color).SquaredDistanceTo(Rgb.Parse(other)));
 
-    private static string Mix(string color, string other) =>
-        string.Concat(Parse(color).Zip(Parse(other), (one, two) => ((one + two) / 2).ToString("x2", CultureInfo.InvariantCulture)));
-
-    /// <summary>Red, green and blue.</summary>
-    private static int[] Parse(string color) =>
-        [.. Enumerable.Range(0, 3).Select(part => int.Parse(color.AsSpan(2 * part, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture))];
+    private static string Mix(string color, string other)
+    {
+        Rgb sum = Rgb.Parse(color) + Rgb.Parse(other);
+        return $"{sum.Red / 2:x2}{sum.Green / 2:x2}{sum.Blue / 2:x2}";
+    }
 }

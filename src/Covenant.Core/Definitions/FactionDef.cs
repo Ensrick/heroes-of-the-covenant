@@ -1,4 +1,5 @@
 using Covenant.Core.Numerics;
+using Covenant.Core.World;
 
 namespace Covenant.Core.Definitions;
 
@@ -71,9 +72,11 @@ public enum Attitude
 /// <param name="Dress">What its people wear. Null for what everybody wears.</param>
 /// <param name="Sides">What is different under some faiths, see <see cref="GameContent.StyleOf(string, string?)"/>. Null for nothing.</param>
 /// <param name="Pictures">Whether its conventional troops and captains show the pictures that were made for everybody when there are none for this culture.</param>
+/// <param name="Land">Colours as RRGGBB, by the ids of terrains, that the land around its homes has instead of the usual ones. Null for none. See <see cref="Homelands"/>.</param>
 public sealed record CultureDef(
     string Id, string Name, IReadOnlyList<string> Races, HouseShape Houses = HouseShape.Gabled, IReadOnlyList<CustomDef>? Customs = null, ShieldShape? Shield = null,
-    BuildDef? Build = null, DressDef? Dress = null, IReadOnlyList<SideDef>? Sides = null, PictureUse Pictures = PictureUse.Any);
+    BuildDef? Build = null, DressDef? Dress = null, IReadOnlyList<SideDef>? Sides = null, PictureUse Pictures = PictureUse.Any,
+    IReadOnlyDictionary<string, string>? Land = null);
 
 /// <summary>Something that a culture changes in battle about its conventional troops. See <see cref="GameContent.ChangesOf"/>.</summary>
 /// <param name="Role">Whom it concerns: infantry, riders or those who shoot on foot. Null for all of them.</param>

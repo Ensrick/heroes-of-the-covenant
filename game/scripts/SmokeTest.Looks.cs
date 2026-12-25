@@ -136,8 +136,7 @@ internal sealed partial class SmokeTest
     private async Task LookAtTheCulturesOfThePack()
     {
         const int OnASheet = 12;
-        string? pack = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(OfAPack, StringComparison.Ordinal))?[OfAPack.Length..];
-        GameContent content = pack is null ? GameSession.LoadContent() : ContentLoader.Load([.. ContentLoader.PacksIn(GameSession.ContentFolder), pack]);
+        GameContent content = ContentOfThePack();
         FactionDef any = content.ReadyMadeFactions()[0];
         UnitDef[] all = [.. content.Units.Values.Where(unit => unit.Conventional && unit.Id == unit.Type).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
         string[] types =
@@ -179,6 +178,13 @@ internal sealed partial class SmokeTest
             paint(brush);
             return $"{brush.Mark} {brush.BoundsOf((0, brush.Mark))}";
         }
+    }
+
+    /// <summary>That of the game, and with it the pack that the command line names.</summary>
+    private static GameContent ContentOfThePack()
+    {
+        string? pack = Array.Find(OS.GetCmdlineUserArgs(), argument => argument.StartsWith(OfAPack, StringComparison.Ordinal))?[OfAPack.Length..];
+        return pack is null ? GameSession.LoadContent() : ContentLoader.Load([.. ContentLoader.PacksIn(GameSession.ContentFolder), pack]);
     }
 
     private static LookSheet.Cell CellOf(LookDef look, FigurePose pose, float zoom, Color side) => new(zoom, brush =>

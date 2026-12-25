@@ -372,6 +372,7 @@ public partial class TownScreen : Control
             [.. districts.Select(district => new TownLot(district.District.Name, district.District.Shape, PlotsOf(town, district.Buildings, offers, gold)))],
             _chosen,
             Session.Content.StyleOf(town),
+            Session.Land.TintAt(town.Position),
             Session.ColorOf(town.Owner),
             campaign.PlaceOf(town).Appearance,
             town.Followers,
