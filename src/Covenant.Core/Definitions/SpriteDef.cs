@@ -52,8 +52,19 @@ public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList
 /// <param name="Culture">Id of the <see cref="CultureDef"/> whose people look like that, or null for everybody who has no pictures of their own.</param>
 /// <param name="Grip">Whether they are for those with a shield or for those who fight with both hands. Null for both.</param>
 /// <param name="Weapon">What those carry whom they show, for blows, shots or throws. Null for any weapon.</param>
+/// <param name="FigureOnly">Whether this shows no unit, but a mount that only the <paramref name="Riderless"/> of others name. It only walks.</param>
+/// <param name="Riderless">What shows a rider and their mount once they are parted. Null if the two always fall together.</param>
 public sealed record SpriteDef(
-    string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null);
+    string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null,
+    bool FigureOnly = false, RiderlessDef? Riderless = null);
+
+/// <summary>
+/// The pictures of a mount that has lost its rider, and of the rider who falls from it. Both are ids of a <see cref="SpriteDef"/> that
+/// is for no particular way to fight and no particular weapon.
+/// </summary>
+/// <param name="Mount">Who walks.</param>
+/// <param name="Rider">Who dies on foot.</param>
+public sealed record RiderlessDef(string Mount, string Rider);
 
 /// <summary>Whom the pictures of a <see cref="SpriteDef"/> show. Nobody asks for what is null.</summary>
 public readonly record struct SpriteKey(string Unit, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null);
