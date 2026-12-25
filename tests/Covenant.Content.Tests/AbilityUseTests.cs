@@ -54,6 +54,46 @@ public class AbilityUseTests
         Assert.All(Content.Abilities.Values.Where(ability => ability.Kind == AbilityKind.Order), ability => Assert.InRange(uses.GetValueOrDefault(ability.Id), Battles / 2, 2 * Battles));
     }
 
+    /// <summary>
+    /// Whoever is hurt badly goes back behind the others when those can win alone. On the way they still do what helps the others, but
+    /// they hide for nobody, and nobody has any use for hard blows back there.
+    /// </summary>
+    [Fact]
+    public void Champions_who_draw_back_still_do_what_helps_the_others()
+    {
+        const int Battles = 10;
+        List<SquadSetup> ours = Setups([Captain, Rogue, .. Enumerable.Repeat("base:heavy-infantry", 6)]);
+        foreach (int champion in (int[])[0, 1])
+        {
+            ours[champion] = ours[champion] with { FigureHealth = [ours[champion].Unit.Health / 4] };
+        }
+
+        Encounter encounter = new(Content.Rules, ours, Setups([.. Enumerable.Repeat("base:heavy-infantry", 3)]));
+        List<string> uses = [];
+        for (int number = 0; number < Battles; number++)
+        {
+            Battle battle = encounter.Begin(seed: 1, number);
+            BattleAi[] captains = [new(Battle.Attacker), new(Battle.Defender)];
+            bool[] drewBack = new bool[2];
+            while (!battle.IsOver)
+            {
+                Array.ForEach(captains, captain => captain.Act(battle));
+                foreach (int champion in (int[])[0, 1])
+                {
+                    drewBack[champion] |= battle.Squads[champion].Order.Kind == OrderKind.Move;
+                }
+
+                uses.AddRange(battle.Step().OfType<AbilityUsed>().Select(used => used.Ability.Id));
+            }
+
+            Assert.Equal((BattleOutcome.AttackerWins, true, true), (battle.Outcome, drewBack[0], drewBack[1]));
+            Assert.All(battle.Squads.Take(2), champion => Assert.False(champion.IsDown));
+        }
+
+        Assert.Equal("base:stand-together", Assert.Single(uses.Distinct()));
+        Assert.InRange(uses.Count, Battles / 2, Battles);
+    }
+
     /// <summary>With the switch off champions wait for the player. With it on they use what they have, and keep the orders that they got.</summary>
     [Theory]
     [InlineData(false)]

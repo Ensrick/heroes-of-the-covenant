@@ -24,8 +24,9 @@ public sealed partial class BattleAi
     /// victim.
     /// </summary>
     /// <param name="victims">Whom they may go for out of hiding. Without any they do not hide.</param>
+    /// <param name="isForOthers">Whether they only do what helps others as well, because they do not fight on themselves.</param>
     /// <returns>Whom they go for out of hiding, or null.</returns>
-    private static BattleSquad? UseAbility(Battle battle, BattleSquad squad, IReadOnlyList<BattleSquad> victims)
+    private static BattleSquad? UseAbility(Battle battle, BattleSquad squad, IReadOnlyList<BattleSquad> victims, bool isForOthers = false)
     {
         if (!squad.CastsAlone || !Enumerable.Range(0, squad.Abilities.Count).Any(ability => battle.HurdleFor(squad, ability) == AbilityHurdle.None))
         {
@@ -39,7 +40,7 @@ public sealed partial class BattleAi
         for (int number = 0; number < squad.Abilities.Count; number++)
         {
             AbilityDef ability = squad.Abilities[number];
-            if (battle.HurdleFor(squad, number) != AbilityHurdle.None)
+            if ((isForOthers && ability.Radius == 0) || battle.HurdleFor(squad, number) != AbilityHurdle.None)
             {
                 continue;
             }

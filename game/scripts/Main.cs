@@ -1875,19 +1875,23 @@ public partial class Main : Node
         BattleResolved battle = result.Events.OfType<BattleResolved>().Single();
         bool wasOurAttack = battle.Attacker == _session.HumanPlayer;
         int side = wasOurAttack ? Battle.Attacker : Battle.Defender;
-        string title = BattleView.ResultOf(battle.Outcome, side);
+        SoundCue? ending = BattleView.CueOf(battle.Outcome, side);
+        string title = FallenText.Title(_session, result.Events, BattleView.ResultOf(battle.Outcome, side), isWon: ending == SoundCue.Victory);
         Dictionary<int, SquadLeft> left = battle.Left.ToDictionary(squad => squad.Squad);
 
-        PlayResult(SetsIn(result).Any() ? SoundCue.Triumph : BattleView.CueOf(battle.Outcome, side));
+        PlayResult(SetsIn(result).Any() ? SoundCue.Triumph : ending);
 
         int risen = _fighters[0].RisenWith(left);
+
+        // The title names a champion who is dead. Only the loss of a place comes before what helps them.
+        IEnumerable<string> fallen = FallenText.AfterBattle(_session, result.Events, _fighters[0]);
+        IEnumerable<string> ended = BattleNews.Describe(_session, result.Events, _fighters[0], _fighters[1], _paid);
         string[] news =
         [
-            .. BattleNews.Describe(_session, result.Events, _fighters[0], _fighters[1], _paid),
+            .. BattleNews.LostIn(_session, result.Events) is null ? fallen.Concat(ended) : ended.Concat(fallen),
             .. DescribeCaptives(result),
             .. DescribeSets(result),
             .. result.Events.Select(Rumour).OfType<string>(),
-            AfterDeath(),
             BattleNews.WhatNow(_session, result.Events, _fighters[0]),
         ];
 
@@ -1925,8 +1929,7 @@ public partial class Main : Node
     /// <summary>What everybody hears of, wherever it happens. Null for all the rest.</summary>
     private string? Rumour(CampaignEvent happened) => happened switch
     {
-        LordFell fell when fell.Player == _session.HumanPlayer => "Your lord has fallen.",
-        LordFell fell => $"The lord of {_session.NameOf(fell.Player)} has fallen.",
+        LordFell fell when fell.Player != _session.HumanPlayer => $"The lord of {_session.NameOf(fell.Player)} has fallen.",
         PlayerDefeated beaten => $"{_session.NameOf(beaten.Player)} is out of the game.",
         _ => null,
     };
@@ -2681,7 +2684,9 @@ public partial class Main : Node
         unit.Figures > 1 ? now.Figures : 0,
         now.Health / (float)FullHealth(unit, now.Level),
         fullMana > 0 ? Math.Min(1, now.Mana / (float)fullMana) : null,
-        isLord);
+        isLord,
+        IsInjured: now.IsInjured,
+        IsDead: now is { Figures: 0, IsInjured: false } && BattleNews.IsChampion(unit));
 
     private int FullHealth(UnitDef unit, int level) => Combat.AtLevel(_session.Content.Rules, unit, unit.Health, level) * unit.Figures;
 
@@ -2742,9 +2747,11 @@ public partial class Main : Node
     /// <summary>What there is of a squad, to go on after its name and level.</summary>
     private string Describe(UnitDef unit, SquadLeft now, int owner, bool isLord) =>
         (!isLord ? string.Empty : owner == _session.HumanPlayer ? ", your lord" : ", their lord")
-            + (now.Figures == 0 ? ": lost" : ": "
+            + (now.IsInjured && now.Figures == 0 ? $": injured, lives if {(owner == _session.HumanPlayer ? "you" : "they")} win"
+                : now.Figures == 0 ? BattleNews.IsChampion(unit) ? ": dead" : ": lost"
+                : (now.IsInjured ? ": went down and was only injured, " : ": ")
                 + (unit.Figures > 1 ? $"{now.Figures} of {unit.Figures}, " : string.Empty)
-                + $"{now.Health * 100L / FullHealth(unit, now.Level)}% health"
+                + $"{EffectText.PercentOf(now.Health, FullHealth(unit, now.Level))}% health"
                 + (unit.Mana > 0 ? $", {now.Mana} mana" : string.Empty));
 
     private void RefreshPlace()
@@ -2765,6 +2772,7 @@ public partial class Main : Node
         _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
         SmithText.Dress(_equip, campaign, site, isOurs);
         HealerText.Dress(_healers, campaign, site, isOurs);
+        FallenText.Dress(_returns, campaign, site, isOurs);
 
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
         _ways.Visible = _followers.Visible;
@@ -2855,6 +2863,8 @@ public partial class Main : Node
         "refusal.nobody-wounded" => "Nobody here is wounded.",
         "refusal.healed-today" => "Healers can only help the same squad once in a turn.",
         "refusal.nobody-fallen" => "None of your champions has fallen.",
+        "refusal.nobody-returns" => "Nobody comes back here. That takes a temple.",
+        "refusal.other-faith" => "They only come back in a temple of their own faith.",
         "refusal.no-temple" => "No temple here consecrates anything.",
         "refusal.takes-no-gear" => "They keep the weapons and armour that they have.",
         "refusal.has-new-set" => "They put on something as good when the turn ends.",
@@ -2962,6 +2972,7 @@ public partial class Main : Node
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
         _equip = Widgets.Button("Equip", AskWhomToEquip);
         _healers = Widgets.Button("Healers", AskHealers);
+        _returns = Widgets.Button("Bring back", AskTemple);
         _deeds = Widgets.Button(string.Empty, AskAboutDeeds);
 
         // Next to the followers. The top line and the bar of the armies have no room left with large text.
@@ -2982,7 +2993,7 @@ public partial class Main : Node
 
         placeColumn.AddChild(inTown);
         placeColumn.AddChild(_theirPeople);
-        foreach (Button button in (Button[])[_recruit, _followers, _travellers, _ways, _deeds])
+        foreach (Button button in (Button[])[_recruit, _returns, _followers, _travellers, _ways, _deeds])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             placeButtons.AddChild(button);
@@ -3047,6 +3058,7 @@ public partial class Main : Node
             Travellers = AskAboutTravellers,
             Equip = AskWhomToEquip,
             Healers = AskHealers,
+            BringBack = AskTemple,
             NextTown = ShowNextTown,
             Leave = LeaveTown,
         };

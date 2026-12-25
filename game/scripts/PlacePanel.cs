@@ -76,6 +76,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         string[] explanation =
         [
             isLair || place.Healing == 0 ? string.Empty : $"Armies heal faster here and need {(FixedMath.Whole - campaign.Content.Rules.Garrisons.ArmyNeeds) / 100}% less.",
+            place.BringsBack ? FallenText.OfPlace : string.Empty,
             isTight ? folk : string.Empty,
         ];
         _name.TooltipText = string.Join('\n', explanation.Where(part => part.Length > 0));

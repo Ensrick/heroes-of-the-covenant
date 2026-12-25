@@ -318,6 +318,33 @@ public class AbilityTests
         Assert.Equal(0, battle.Squads[1].Spared);
     }
 
+    /// <summary>Whoever lies there injured leads and wards nobody, just like the dead.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(FixedMath.Whole)]
+    public void What_a_champion_does_for_the_others_ends_when_they_go_down(int chance)
+    {
+        UnitDef weak = Champion with { Health = 1500 };
+        SquadSetup[] ours = [.. BattleTests.Setups([weak, Crowd])];
+        ours[0] = ours[0] with { Abilities = [Lead, Ward] };
+        Battle battle = new(Rules with { Injuries = new InjuryRules { Champions = new(chance, 0, chance) } }, BattleTests.Open(), ours, BattleTests.Setups([Crowd]), new Rng(1));
+        LeadByHandTests.Send(battle, (0, At(14, 13)), (1, At(14, 11)), (2, At(17, 13)));
+        LeadByHandTests.Give(battle, 1, SquadOrder.Hold);
+        LeadByHandTests.Give(battle, 0, SquadOrder.AttackSquad(2));
+        LeadByHandTests.Give(battle, 2, SquadOrder.AttackSquad(0));
+        (int Attack, int Spared) before = default;
+        while (battle.Squads[0].IsActive)
+        {
+            Assert.True(battle.Tick < 60 * Battle.TicksPerSecond);
+            before = (battle.Squads[1].MeleeAttack, battle.Squads[1].Spared);
+            battle.Step();
+        }
+
+        Assert.Equal((120, Ward.Spared, chance > 0), (before.Attack, before.Spared, battle.Squads[0].IsInjured));
+        battle.Step();
+        Assert.Equal((100, 0, 0), (battle.Squads[1].MeleeAttack, battle.Squads[1].Spared, battle.Squads[1].Auras.Count));
+    }
+
     /// <summary>Nobody has better or worse luck because somebody is warded.</summary>
     [Fact]
     public void A_ward_does_not_change_the_dice()

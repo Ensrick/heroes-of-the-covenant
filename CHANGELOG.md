@@ -295,12 +295,12 @@ and maps carry their own format versions.
   Computer players let their strongest squads stand first, and know that those who wait count for less.
 - A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
   if Humans did.
-- With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above the
-  edge.
+- With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above
+  the edge. One that is only too high for the room above the mouse has shorter ones, and opens beside it.
 - A pack can make the squads of a type smaller. In a game from before, such a squad keeps its healthiest figures, and what
   the others had heals them. Before, it kept all of them, and its card could say 6 of 5.
-- With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops are a
-  little smaller there.
+- With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops
+  are a little smaller there.
 - The dead stay where they fell for as long as one sees the battlefield, whole and to be recognized. They are a fifth
   darker than the living, no longer more than half. With pictures out of a content pack, a body no longer changes into
   something else for a moment when the view comes back to it after a while, in a battle of many kinds of units. And
@@ -316,8 +316,20 @@ and maps carry their own format versions.
 - The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
   three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
   Ghosts hang above the ground without legs, demons have wings and a tail, and boars have a snout.
-- The normal level is softer: places pay your rivals 60% of what they pay you, and eight tenths of the usual defenders
+- The normal level is softer: places pay your rivals 55% of what they pay you, and eight tenths of the usual defenders
   stand up there. Whoever wants rivals who have the same as they do takes the new level "Even".
+- Whoever falls in battle is dead, heroes too, also when you win. After a victory, everybody who went down has a chance to
+  be only injured and to live: a champion 25% on level 1 and 1% more with every level, a whole squad 30% and 2% more with
+  every level, never more than 75%. Before, a champion always lived if their side won. The window after a battle begins
+  with the heroes who are dead and says what brings them back.
+- Temples bring back champions who are dead, and healers only heal. The first temple of a town and the Great Temple do it
+  for everybody who shares the faith of its people, for the same price as before. Nobody has to carry them there. Their
+  artifacts are not lost and come back with them, if your side held the field. The explanation of a Great Temple says it.
+  While a rogue's damage at its place is not repaired, a temple helps nobody.
+- A champion who is hurt badly goes back behind the others of their side when captains lead them, as long as those win
+  alone as well. They still use the abilities that help others. Whoever leads by hand decides that alone.
+- Sky Bolt, Flame and Fire Burst cost 55 mana instead of 60, and Storm 105 instead of 110, because what they did was not
+  worth that much.
 - Where a race has forms, one reads before a game which of its troops come in which form, like "Low Stilter: light
   infantry and archers. All others are plain Stilter troops." Before, it only named the forms. And what the text about a
   faction says about marching and natural armour now names only the troops of whom it is true.
@@ -334,8 +346,10 @@ and maps carry their own format versions.
 
 ### Added
 
-- The game remembers every hero whom you lose, with their level and skills, so that healers can bring them back. That
-  works for games that you play now, too, for everybody who falls from this build on.
+- The game remembers every hero whom you lose, with their level and skills, so that a temple can bring them back for the
+  price of a new one and 100 gold for each level above the first. A lord comes back as a hero, whom you can promote if you
+  have no lord. Whoever comes back stays there until your next turn, and the list at the left says what is still missing
+  for it. That works for games that you play now, too, for everybody who falls from this build on.
 - Hamlets: fields with a mill, pastures, fishing huts, vineyards and mines around every start, under weak guards. Their
   flour, grapes and ore go to the closest settlement of whoever holds them, where a town counts for three times as much as
   a village. There they become food, drink, gold, armaments and crystal once the building for it stands. The panel of a
@@ -631,11 +645,8 @@ and maps carry their own format versions.
   know of it. A right-click on the line or another click on the card puts it away.
 - The news of a finished building say who can join now and what can be built from now on.
 - Healers, a building of the mages' guild that needs only the tower: 75 gold, 4 turns and 2 crystal per turn. Once a turn
-  they give an army at their place 30% of its health at once, for a tenth of what the wounds are worth. They also bring
-  back every hero whom you have lost, with their level and skills, for the price of a new one and 100 gold for each level
-  above the first. A lord comes back as a hero, whom you can promote if you have no lord. Whoever is healed or comes back
-  stays there until your next turn. After a battle the window says where to go with those who fell, the list at the left
-  says what is still missing to bring them back, and rivals use healers too.
+  they give an army at their place 30% of its health at once, for a tenth of what the wounds are worth. Whoever is
+  healed stays there until your next turn, and rivals use healers too.
 - For packs: a race can carry the elements of its faith in it, as `gift`. Its blows, throws and shots do a small share of
   extra damage of each of them, like consecrated weapons, and the strength on the map counts it. A race can also learn
   more slowly than others, as `learning`: its squads keep a smaller share of their experience, and what they miss goes
@@ -660,6 +671,14 @@ and maps carry their own format versions.
   with the new one, and every squad gets the form that its faith and culture have.
 - A form of a race can resist elements, carry its faith and learn at a pace of its own. The texts say which troops of the
   race that is about.
+- When a champion or a whole squad goes down in battle, a word over them and their card say what has become of them:
+  "Dead" or "Injured: lives if you win". For champions the line at the top says it as well. The explanation of every squad
+  has its chance to be only injured.
+- The chronicle tells which of your champions fell and which came back.
+- For packs: `bringsBack` says which buildings and places bring back champions who are dead, and `injuries` in the rules
+  who lives how often. A pack with healers and without such a building is refused, and `healersAfter` is called
+  `templeAfter` now.
+- The report `fallen` counts who is dead and who only injured after battles, and which levels everybody reaches.
 - Packs can say how a culture builds and dresses, put together from a few parts: roofs, walls, posts, fences, keeps and
   temples, caps, helmets, clothes and shields, each with colours of its own. A culture can look different under some
   faiths. Races and creatures can have wings, snouts, tails, hooves and more, and there are birds, dragons and serpents.

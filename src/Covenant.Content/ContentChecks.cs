@@ -56,6 +56,7 @@ internal static class ContentChecks
             .Concat(content.Places.Values.OrderBy(place => place.Id, StringComparer.Ordinal).SelectMany(place => CheckPlace(place, content)))
             .Concat(content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal).SelectMany(building => CheckBuilding(building, content)))
             .Concat(BuildingChecks.Run(content))
+            .Concat(CheckWhoBringsBack(content))
             .Concat(content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal).SelectMany(spell => CheckSpell(spell, content)))
             .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
             .Concat(content.Skills.Values.OrderBy(skill => skill.Id, StringComparer.Ordinal).SelectMany(CheckSkill))
@@ -249,6 +250,8 @@ internal static class ContentChecks
         .. InRange("rules", "skills.ownRanks", rules.Skills.OwnRanks, rules.Skills.Ranks, 10),
         .. InRange("rules", "healers.price", rules.Healers.Price, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "healers.perLevel", rules.Healers.PerLevel, 0, 100_000),
+        .. CheckInjuries("champions", rules.Injuries.Champions),
+        .. CheckInjuries("squads", rules.Injuries.Squads),
         .. InRange("rules", "surcharges.wary", rules.Surcharges.Wary, 0, rules.Surcharges.Distant),
         .. InRange("rules", "surcharges.distant", rules.Surcharges.Distant, rules.Surcharges.Wary, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.siteOdds", rules.Opponent.SiteOdds, 0, 10 * FixedMath.Whole),
@@ -276,7 +279,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.fullArmy", rules.Opponent.FullArmy, 1, 1000),
         .. InRange("rules", "opponent.latePayback", rules.Opponent.LatePayback, 0, 1000),
         .. InRange("rules", "opponent.healAt", rules.Opponent.HealAt, 0, FixedMath.Whole),
-        .. InRange("rules", "opponent.healersAfter", rules.Opponent.HealersAfter, 1, 1000),
+        .. InRange("rules", "opponent.templeAfter", rules.Opponent.TempleAfter, 1, 1000),
         .. InRange("rules", "opponent.heroPremium", rules.Opponent.HeroPremium, 0, 10 * FixedMath.Whole),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the income of the difficulty '{level.Id}'", level.Income, 0, 10 * FixedMath.Whole)),
         .. rules.Difficulties.SelectMany(level => InRange("rules", $"the rivalOdds of the difficulty '{level.Id}'", level.RivalOdds ?? 0, 0, 10 * FixedMath.Whole)),
@@ -479,6 +482,23 @@ internal static class ContentChecks
         }
     }
 
+    private static IEnumerable<string> CheckInjuries(string whose, InjuryChance chance) =>
+    [
+        .. InRange("rules", $"injuries.{whose}.first", chance.First, 0, FixedMath.Whole),
+        .. InRange("rules", $"injuries.{whose}.perLevel", chance.PerLevel, 0, FixedMath.Whole),
+        .. InRange("rules", $"injuries.{whose}.most", chance.Most, 0, FixedMath.Whole),
+    ];
+
+    /// <summary>
+    /// Healers once brought back the fallen as well. A pack from then would leave its players without anybody who does, and they
+    /// would only find out when their hero is dead.
+    /// </summary>
+    private static IEnumerable<string> CheckWhoBringsBack(GameContent content) =>
+        content.Buildings.Values.Where(building => building.Healing > 0).MinBy(building => building.Id, StringComparer.Ordinal) is { } healers
+            && !content.Buildings.Values.Any(building => building.BringsBack)
+            ? [$"{healers.Id}: healers no longer bring fallen heroes back, so some building needs '\"bringsBack\": true', like the first temple of a town."]
+            : [];
+
     private static IEnumerable<string> CheckLevels(IReadOnlyList<LevelRange> ranges) =>
     [
         .. ranges is [{ Distance: 0 }, ..] && ranges.Zip(ranges.Skip(1)).All(pair => pair.First.Distance < pair.Second.Distance)
@@ -507,6 +527,7 @@ internal static class ContentChecks
         .. InRange(place.Id, "followers", place.Followers, 0, 10_000),
         .. InRange(place.Id, "fame", place.Fame, 0, 1000),
         .. InRange(place.Id, "healing", place.Healing, 0, FixedMath.Whole),
+        .. place is { BringsBack: true, IsSettled: false } ? (string[])[$"{place.Id}: nobody lives here who could bring anybody back, so it cannot have 'bringsBack'."] : [],
         .. InRange(place.Id, "sight", place.Sight, 0, MostSight),
         .. CheckSquads(place.Id, place.Guards, content),
         .. (place.OtherGuards ?? []).SelectMany(group => InRange(place.Id, "a group in otherGuards", group.Count, 1, MapFile.MostGuards).Concat(CheckSquads(place.Id, group, content))),

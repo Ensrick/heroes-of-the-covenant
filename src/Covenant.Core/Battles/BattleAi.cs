@@ -25,6 +25,10 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
     private const int Flight = 7 * BattlePoint.Tile;
     private const int AtEase = 6 * BattlePoint.Tile;
 
+    /// <summary>How far behind the middle of the others a champion goes who is hurt badly, and how close to that place is close enough.</summary>
+    private const int Behind = 6 * BattlePoint.Tile;
+    private const int Sheltered = 2 * BattlePoint.Tile;
+
     /// <summary>How far a caster walks for a spell.</summary>
     private const int Detour = 3 * BattlePoint.Tile;
 
@@ -84,7 +88,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
                 continue;
             }
 
-            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share, isLast: staying == 1 && battle.HasReserve(side)) ? SquadOrder.Retreat : Decide(battle, squad, line, targets);
+            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share, isLast: staying == 1 && battle.HasReserve(side)) ? SquadOrder.Retreat : Decide(battle, squad, line, targets, own);
             staying -= order.Kind == OrderKind.Retreat ? 1 : 0;
             int pace = order.Kind == OrderKind.Advance ? line.PaceOf(squad) : 0;
             if (squad.Order != order || squad.Pace != pace)
@@ -176,22 +180,34 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
 
     private static bool IsFighting(BattleSquad squad) => squad.IsActive && squad.Order.Kind != OrderKind.Retreat;
 
-    private SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line, BattleTargets? targets)
+    private SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line, BattleTargets? targets, BattlePlan own)
     {
         if (squad.CastingMs > 0)
         {
             return squad.Order;
         }
 
+        // Whoever goes back behind the others first does for them what helps them too. They hide for nobody any more, and keep what is
+        // only for their own blows.
+        BattlePoint? shelter = choice is null ? ShelterOf(battle, squad, own) : null;
+
         // Nobody hides before the battle has come close to them.
-        if (Ambush(battle, squad, UseAbility(battle, squad, line.IsOpen ? battle.Squads : [])) is { } ambush)
+        BattleSquad? victim = UseAbility(battle, squad, line.IsOpen && shelter is null ? battle.Squads : [], isForOthers: shelter is not null);
+        if (shelter is null && Ambush(battle, squad, victim) is { } ambush)
         {
             return ambush;
         }
 
-        if (BestSpell(battle, squad, mayWalk: true) is { } spell)
+        if (BestSpell(battle, squad, mayWalk: shelter is null) is { } spell)
         {
             return spell;
+        }
+
+        if (shelter is { } place)
+        {
+            bool isThere = squad.Centre.SquaredDistanceTo(place) <= (long)Sheltered * Sheltered;
+            bool isOnTheWay = squad.Order.Kind == OrderKind.Move && squad.Order.Destination.SquaredDistanceTo(place) <= (long)Sheltered * Sheltered;
+            return isThere ? SquadOrder.Hold : isOnTheWay ? squad.Order : SquadOrder.MoveTo(place);
         }
 
         // Spears can only stop a charge while their squad waits for it.
@@ -222,6 +238,41 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
 
         int target = choice!(battle, squad);
         return target < 0 ? SquadOrder.Guard : SquadOrder.AttackSquad(target);
+    }
+
+    /// <summary>
+    /// Where a champion goes who is hurt badly: behind the others of their side who fight, seen from the enemy. There they still cast
+    /// and shoot, and strike at whoever comes. Null for everybody else, and as long as the others need them to win: whoever is worth so
+    /// much decides many battles, and nobody spares them by losing one.
+    /// </summary>
+    private BattlePoint? ShelterOf(Battle battle, BattleSquad squad, BattlePlan own)
+    {
+        if (squad.Unit.Role != UnitRole.Champion || squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * FixedMath.Whole >= FullHealth(squad) * own.Care)
+        {
+            return null;
+        }
+
+        BattleSquad[] others = [.. battle.Squads.Where(other => other.Side == side && IsFighting(other) && other.Unit.Role != UnitRole.Champion)];
+        BattleSquad[] enemies = [.. battle.Squads.Where(other => other.Side != side && IsFighting(other))];
+        if (others.Length == 0 || enemies.Length == 0
+            || others.Sum(other => (long)other.Strength) * FixedMath.Whole < (enemies.Sum(enemy => (long)enemy.Strength) + battle.StrengthInReserve(1 - side)) * own.Sure)
+        {
+            return null;
+        }
+
+        // Everybody knows that somebody hides, but not where.
+        BattleSquad[] seen = Array.FindAll(enemies, enemy => Battle.CanSee(side, enemy));
+        BattlePoint ours = MiddleOf(others);
+        BattlePoint theirs = seen.Length == 0 ? ours : MiddleOf(seen);
+        long between = FixedMath.Sqrt(ours.SquaredDistanceTo(theirs));
+        return battle.Arena.Clamp(between < BattlePoint.Tile ? battle.Arena.Beside(ours, side, -Behind, aside: 0)
+            : new BattlePoint(ours.X + (int)((ours.X - theirs.X) * (long)Behind / between), ours.Y + (int)((ours.Y - theirs.Y) * (long)Behind / between)));
+
+        static BattlePoint MiddleOf(BattleSquad[] squads)
+        {
+            BattlePoint[] centres = [.. squads.Select(squad => squad.Centre)];
+            return new BattlePoint((int)(centres.Sum(centre => (long)centre.X) / centres.Length), (int)(centres.Sum(centre => (long)centre.Y) / centres.Length));
+        }
     }
 
     /// <summary>The spell that does most for its mana. Null when nothing is worth it, or while the battle is still far away.</summary>

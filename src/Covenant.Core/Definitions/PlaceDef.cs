@@ -64,6 +64,7 @@ public sealed record GrowthDef(string Into, int Followers, int Price, int Turns)
 /// Squads of creatures that a lair has room for at most, so nobody joins them beyond that. Null leaves it to <see cref="WildRules.SquadsPerTier"/>,
 /// and it never makes more room than those give.
 /// </param>
+/// <param name="BringsBack">The same as <see cref="BuildingDef.BringsBack"/> for the place itself, without any building.</param>
 public sealed record PlaceDef(
     string Id,
     string Name,
@@ -93,7 +94,8 @@ public sealed record PlaceDef(
     IReadOnlyList<IReadOnlyList<SquadSpec>>? OtherGuards = null,
     int Slots = 0,
     int? Most = null,
-    IReadOnlyList<string>? Home = null)
+    IReadOnlyList<string>? Home = null,
+    bool BringsBack = false)
 {
     public const int HighestTier = 4;
 

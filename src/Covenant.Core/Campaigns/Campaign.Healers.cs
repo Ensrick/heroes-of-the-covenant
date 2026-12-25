@@ -2,7 +2,7 @@ using Covenant.Core.Definitions;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>How healers heal the army at their place, and bring back champions who have fallen.</summary>
+/// <summary>How healers heal the army at their place, and how temples bring back champions who have fallen.</summary>
 public sealed partial class Campaign
 {
     private string? Heal(HealArmy order)
@@ -36,8 +36,8 @@ public sealed partial class Campaign
     }
 
     /// <summary>
-    /// Whoever comes back is a champion like any other from now on. Only the player can make them the lord again, if there is none. What
-    /// they carried belongs to whoever has taken it.
+    /// Whoever comes back is a champion like any other from now on. Only the player can make them the lord again, if there is none. They
+    /// still have what they carried, unless somebody has taken it from the field.
     /// </summary>
     private string? BringBack(BringBackHero order)
     {
@@ -46,9 +46,9 @@ public sealed partial class Campaign
             return "refusal.not-your-place";
         }
 
-        if (HealingAt(site) == 0)
+        if (!HasTemple(site))
         {
-            return "refusal.no-healers";
+            return "refusal.nobody-returns";
         }
 
         if (site.IsResting)
@@ -62,6 +62,11 @@ public sealed partial class Campaign
             return "refusal.nobody-fallen";
         }
 
+        if (!BringsBack(site, hero))
+        {
+            return "refusal.other-faith";
+        }
+
         int price = PriceOfReturn(hero);
         if (player.Gold < price)
         {
@@ -71,7 +76,7 @@ public sealed partial class Campaign
         player.Gold -= price;
         player.Fallen.Remove(remembered);
 
-        // That is all the healers can do for them today.
+        // They have no strength left for anything else today.
         hero.FigureHealth.Add(1);
         (hero.Movement, hero.StaysToday, hero.HealedToday, hero.Mana) = (0, true, true, 0);
         Army army = Gather(site, hero);

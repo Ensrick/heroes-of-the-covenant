@@ -45,6 +45,12 @@ public enum ChronicleKind
 
     /// <summary>The player found weapons and armour for a whole squad where creatures were beaten.</summary>
     SetFound,
+
+    /// <summary>A champion of the player fell who was not the lord.</summary>
+    HeroFell,
+
+    /// <summary>A temple of the player brought somebody back who had fallen.</summary>
+    HeroReturned,
 }
 
 /// <summary>How strong an army is, or how strong one side came to a battle.</summary>
@@ -77,7 +83,7 @@ public sealed record ChronicleBattle(bool IsAttack, bool? IsWon, ArmyForce Ours,
 /// </summary>
 /// <param name="Places">Where it happened, or which places it is about. Null if the player does not know.</param>
 /// <param name="Who">The other side, or <see cref="Player.Nobody"/> for creatures, and for places that belonged to nobody.</param>
-/// <param name="Units">Names of those who joined or were promoted.</param>
+/// <param name="Units">Names of those who joined or were promoted, who fell or came back.</param>
 /// <param name="IsFirstTown">Whether the town is the one where its owner began.</param>
 /// <param name="IsAgain">Whether the player had the town and lost it before, or saw before how others took it.</param>
 /// <param name="IsOurDeed">Whether the player brought it about.</param>
@@ -94,8 +100,8 @@ public sealed record ChronicleEntry(
     public bool IsWhole => Places is not { Count: 0 } && Kind switch
     {
         ChronicleKind.Battle => Battle is not null && Places is not null,
-        ChronicleKind.LordFollowed or ChronicleKind.CreaturesCalled or ChronicleKind.FirstHero => Units is { Count: > 0 },
-        ChronicleKind.CaptiveFreed => Units is { Count: > 0 } && Places is not null,
+        ChronicleKind.LordFollowed or ChronicleKind.CreaturesCalled or ChronicleKind.FirstHero or ChronicleKind.HeroFell => Units is { Count: > 0 },
+        ChronicleKind.CaptiveFreed or ChronicleKind.HeroReturned => Units is { Count: > 0 } && Places is not null,
         ChronicleKind.LordFell or ChronicleKind.RivalLordFell or ChronicleKind.RivalOut => true,
         _ => Places is not null,
     };
@@ -311,8 +317,8 @@ public sealed class Chronicle
         ChronicleKind.RivalLordFell => 6,
         ChronicleKind.TownLost or ChronicleKind.TownTaken => 5,
         ChronicleKind.VillageGrew or ChronicleKind.LordFollowed => 4,
-        ChronicleKind.CreaturesCalled or ChronicleKind.Battle => 3,
-        ChronicleKind.FirstHero or ChronicleKind.CaptiveFreed => 2,
+        ChronicleKind.CreaturesCalled or ChronicleKind.Battle or ChronicleKind.HeroFell => 3,
+        ChronicleKind.FirstHero or ChronicleKind.CaptiveFreed or ChronicleKind.HeroReturned => 2,
         ChronicleKind.PlacesLost or ChronicleKind.TownSeenTaken or ChronicleKind.SetFound => 1,
         _ => 0,
     };

@@ -6,7 +6,7 @@ using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
 
-/// <summary>What healers do for an army, how they bring back champions, and when the computer has them do it. The rules are in docs/design/settlements.md, "Healers".</summary>
+/// <summary>What healers do for an army, and when the computer has them do it. They bring nobody back, see <see cref="TempleTests"/>. The rules are in docs/design/settlements.md, "Healers".</summary>
 public sealed class HealerTests : IDisposable
 {
     private const string Captain = "base:captain";
@@ -104,102 +104,6 @@ public sealed class HealerTests : IDisposable
         void Refuse(string refusal, string site) => Assert.Equal(refusal, campaign.Execute(new HealArmy(site)).Refusal);
     }
 
-    [Theory]
-    [InlineData(1, 300)]
-    [InlineData(3, 500)]
-    [InlineData(5, 700)]
-    [InlineData(10, 1200)]
-    public void A_champion_costs_more_to_bring_back_for_every_level(int level, int price)
-    {
-        Campaign campaign = Start([Captain]);
-        Squad hero = Fall(campaign, Warrior, level);
-        Assert.Equal(price, campaign.PriceOfReturn(hero));
-        campaign.State.Players[0].Gold = price - 1;
-        Assert.Equal("refusal.no-gold", campaign.Execute(new BringBackHero("home", hero.Id)).Refusal);
-        campaign.State.Players[0].Gold = price;
-        Assert.True(campaign.Execute(new BringBackHero("home", hero.Id)).IsDone);
-        Assert.Equal(0, campaign.State.Players[0].Gold);
-    }
-
-    /// <summary>Whoever was the lord comes back as a champion like any other. If there is no other lord by then, the player can choose them again.</summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void A_lord_comes_back_as_a_hero(bool hasNewLord)
-    {
-        Campaign campaign = Start([Captain, Warrior]);
-        (Army army, Player player, Site home) = (campaign.State.Armies[0], campaign.State.Players[0], campaign.State.Sites[0]);
-        Squad lord = army.Squads[0];
-        (lord.Level, lord.Experience) = (3, 900);
-        lord.Skills.AddRange(campaign.LearnableBy(lord).Take(2).Select(skill => skill.Id));
-        (int id, string? own, string[] skills) = (lord.Id, lord.Specialization, [.. lord.Skills]);
-        army.Squads.Remove(lord);
-        lord.FigureHealth.Clear();
-        player.Fallen.Add(new FallenHero(1, lord));
-        (player.Lord, player.HasLostLord) = (null, true);
-        if (hasNewLord)
-        {
-            Assert.True(campaign.Execute(new PromoteLord(army.Squads[0].Id)).IsDone);
-        }
-
-        CommandResult result = campaign.Execute(new BringBackHero("home", id));
-        Assert.Equal([new HeroReturned(0, "home", army.Id, home.Position, id, Captain, 3)], result.Events);
-        Assert.Empty(player.Fallen);
-        Squad back = army.Squads[^1];
-        Assert.Equal((id, 3, 900, own, 0, true), (back.Id, back.Level, back.Experience, back.Specialization, back.Movement, back.StaysToday));
-        Assert.Equal(skills, back.Skills);
-        Assert.Equal([1], back.FigureHealth);
-        Assert.Equal(hasNewLord ? army.Squads[0].Id : null, player.Lord);
-        Assert.Equal(hasNewLord ? "refusal.has-lord" : null, campaign.Execute(new PromoteLord(id)).Refusal);
-
-        // The healers have done for them what they can do today. Rest and healers do the rest of it.
-        Assert.Equal("refusal.healed-today", campaign.Execute(new HealArmy("home")).Refusal);
-        CampaignTests.PlayRound(campaign);
-        Assert.True(campaign.Execute(new HealArmy("home")).IsDone);
-        Assert.InRange(back.FigureHealth[0], FullHealthOf(back) * 55 / 100, FullHealthOf(back) * 65 / 100);
-        Assert.Equal(home.Position, army.Position);
-    }
-
-    [Fact]
-    public void Nobody_comes_back_twice_or_where_nobody_can_help_them()
-    {
-        Campaign campaign = Start([Captain]);
-        (Army army, Site home) = (campaign.State.Armies[0], campaign.State.Sites[0]);
-        campaign.State.Sites[1].Buildings.AddRange([Tower, Healers]);
-        Squad hero = Fall(campaign, Warrior, level: 1);
-        ulong before = campaign.State.Hash();
-        Refuse("refusal.not-your-place", "away", hero.Id);
-        Refuse("refusal.nobody-fallen", "home", army.Squads[0].Id);
-        home.Buildings.Remove(Healers);
-        Refuse("refusal.no-healers", "home", hero.Id);
-        home.Buildings.Add(Healers);
-        Assert.Equal(before, campaign.State.Hash());
-
-        // Without an army there they are one of their own.
-        army.Position = new GridPoint(8, 4);
-        CommandResult result = campaign.Execute(new BringBackHero("home", hero.Id));
-        Army alone = campaign.ArmyAt(home.Position)!;
-        Assert.Equal([hero], alone.Squads);
-        Assert.Equal(alone.Id, Assert.IsType<HeroReturned>(Assert.Single(result.Events)).Army);
-        Refuse("refusal.nobody-fallen", "home", hero.Id);
-
-        void Refuse(string refusal, string site, int id) => Assert.Equal(refusal, campaign.Execute(new BringBackHero(site, id)).Refusal);
-    }
-
-    /// <summary>What they carried belongs to whoever has it now. If it lies at the place where they come back, they take it like everybody else.</summary>
-    [Fact]
-    public void Artifacts_stay_where_they_are()
-    {
-        Campaign campaign = Start([Captain]);
-        string artifact = Content.Artifacts.Keys.Order(StringComparer.Ordinal).First();
-        campaign.State.Artifacts.Clear();
-        campaign.State.Artifacts.Add(new Artifact { Id = artifact, Bearer = campaign.State.Armies[1].Squads[0].Id });
-        Squad hero = Fall(campaign, Warrior, level: 2);
-        Assert.True(campaign.Execute(new BringBackHero("home", hero.Id)).IsDone);
-        Assert.Empty(campaign.ArtifactsOf([hero]));
-        Assert.Equal(campaign.State.Armies[1].Squads[0].Id, campaign.State.Artifacts[0].Bearer);
-    }
-
     [Fact]
     public void A_save_keeps_who_has_been_healed_today()
     {
@@ -218,8 +122,6 @@ public sealed class HealerTests : IDisposable
         File.WriteAllText(file, string.Join('\n', File.ReadAllLines(file).Where(line => !line.Contains("\"healedToday\"", StringComparison.Ordinal))));
         loaded = SaveFile.Load(file, Content).Campaign;
         Assert.All(loaded.State.Armies.SelectMany(army => army.Squads), squad => Assert.False(squad.HealedToday));
-        loaded.State.Players[0].Fallen.Clear();
-        Assert.Equal("refusal.nobody-fallen", loaded.Execute(new BringBackHero("home", 1)).Refusal);
     }
 
     /// <summary>They are of use for every people, also for one that has no spells of its own.</summary>
@@ -261,15 +163,13 @@ public sealed class HealerTests : IDisposable
         Campaign campaign = Computer(squads: 6, gold: 3000);
         (Army army, Site home) = (campaign.State.Armies[1], campaign.State.Sites[1]);
         home.IsResting = true;
-        Squad hero = Fall(campaign, Captain, level: 5, player: 1);
         army.Squads.ForEach(squad => Wound(squad, 5000));
         HealingOffer offer = campaign.HealingOfferAt(home);
         Assert.Equal((0, 0, "refusal.damaged"), (offer.Squads.Count, offer.Price, offer.Refusal));
         Assert.Equal("refusal.damaged", campaign.Execute(new HealArmy("away")).Refusal);
-        Assert.Equal("refusal.damaged", campaign.Execute(new BringBackHero("away", hero.Id)).Refusal);
         Assert.Equal([home], campaign.HealersOf(1));
         IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, building => building.Healing > 0);
-        Assert.DoesNotContain(events, happened => happened is ArmyHealed or HeroReturned or BuildingBegan);
+        Assert.DoesNotContain(events, happened => happened is ArmyHealed or BuildingBegan);
         Assert.NotEqual(1, campaign.State.ActivePlayer);
 
         // Healers elsewhere come first until then.
@@ -292,29 +192,13 @@ public sealed class HealerTests : IDisposable
         Assert.All(wounded, squad => Assert.Equal(comes, squad.HealedToday));
     }
 
-    /// <summary>It pays no more for a champion than the premium allows, for whatever they have learned.</summary>
+    /// <summary>It only builds them with gold to spare: there has to be enough for a new champion as well. They are no help for the dead.</summary>
     [Theory]
-    [InlineData(1, 10_000, true)]
-    [InlineData(1, 5_000, false)]
-    [InlineData(20, 16_000, true)]
-    [InlineData(20, 10_000, false)]
-    public void The_computer_brings_back_champions_who_are_worth_their_price(int level, int premium, bool returns)
-    {
-        Campaign campaign = Computer(squads: 6, gold: 3000, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { HeroPremium = premium } } });
-        campaign.State.Armies[1].Position = new GridPoint(24, 28);
-        Squad hero = Fall(campaign, Captain, level, player: 1);
-        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, _ => false);
-        Assert.Equal(returns ? [hero.Id] : [], events.OfType<HeroReturned>().Select(happened => happened.Squad));
-        Assert.Equal(returns ? 0 : 1, campaign.State.Players[1].Fallen.Count);
-    }
-
-    /// <summary>Whoever has lost nobody of value only builds them with gold to spare: there has to be enough for a new champion as well.</summary>
-    [Theory]
-    [InlineData(6, 3, 200, true)]
-    [InlineData(6, 2, 200, false)]
+    [InlineData(6, 3, 200, false)]
+    [InlineData(12, 3, 200, false)]
     [InlineData(12, 0, 2000, true)]
     [InlineData(12, 0, 200, false)]
-    public void The_computer_builds_healers_when_it_needs_them(int squads, int fallen, int gold, bool builds)
+    public void The_computer_builds_healers_when_it_can_spare_the_gold(int squads, int fallen, int gold, bool builds)
     {
         Campaign campaign = Computer(squads, gold);
         Site home = campaign.State.Sites[1];
@@ -337,16 +221,13 @@ public sealed class HealerTests : IDisposable
         Assert.DoesNotContain(CampaignAi.PlayTurn(campaign, building => building.Id == Healers), happened => happened is BuildingBegan);
     }
 
-    /// <summary>Only for a champion who had learned something. For everybody else it waits until a tower stands for another reason.</summary>
-    [Theory]
-    [InlineData(3, true)]
-    [InlineData(2, false)]
-    public void The_computer_begins_with_what_healers_need(int fallen, bool begins)
+    /// <summary>It waits until a tower stands for another reason.</summary>
+    [Fact]
+    public void The_computer_begins_nothing_else_for_healers()
     {
         Campaign campaign = Computer(squads: 12, gold: 2000, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = 0 } } });
         campaign.State.Sites[1].Buildings.RemoveAll(building => building is Tower or Healers);
-        Fall(campaign, Captain, fallen, player: 1);
-        Assert.Equal(begins ? [Tower] : [], CampaignAi.PlayTurn(campaign, building => building.Id is Tower or Healers).OfType<BuildingBegan>().Select(began => began.Building));
+        Assert.Equal([], CampaignAi.PlayTurn(campaign, building => building.Id is Tower or Healers).OfType<BuildingBegan>().Select(began => began.Building));
     }
 
     [Fact]

@@ -255,14 +255,14 @@ internal sealed partial class BattleCards : Control
         public void Refresh()
         {
             BattleFigure[] alive = [.. Squad.Figures.Where(figure => figure.IsAlive)];
-            SquadLeft left = new(Squad.SquadId, Squad.Level, alive.Length, alive.Sum(figure => figure.Health), Squad.Mana);
+            SquadLeft left = new(Squad.SquadId, Squad.Level, alive.Length, alive.Sum(figure => figure.Health), Squad.Mana, Squad.IsInjured);
             bool isInSight = _view.IsInSight(Squad);
             string helping = AbilityText.Helping(Squad);
             if (_shown != (left, Squad.HasEscaped, isInSight, helping))
             {
                 _shown = (left, Squad.HasEscaped, isInSight, helping);
                 (SquadState state, string hint) = _describe(left);
-                _card.Show(state);
+                _card.Show(state with { IsDead = Squad.IsDown && !Squad.IsInjured });
                 TooltipText = Squad.HasEscaped ? $"{hint}\nHas left the field."
                     : !isInSight ? $"{hint}\nHidden. Nobody sees where they are."
                     : helping.Length > 0 ? $"{hint}\n{helping}"

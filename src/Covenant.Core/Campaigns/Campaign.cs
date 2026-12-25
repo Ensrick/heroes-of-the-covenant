@@ -538,13 +538,14 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         Kit? set = site is null || attacker.Owner == Player.Nobody ? null : SetOf(site);
 
         // Experience follows the worth of what the other side lost, whoever won and however it was fought. Everybody who was on
-        // the field has the same share in it. The fallen take theirs with them, but champions who are carried off learn as well.
+        // the field has the same share in it. The fallen take theirs with them, but whoever was only injured learns as well.
         int attackerWorth = WorthLeftOf(attacker.Squads);
         int defenderWorth = WorthLeftOf(defenders);
         (ArmyForce attacking, ArmyForce defending) = (ForceOf(attacker.Squads), ForceOf(defenders));
         WriteBack(battle, Battle.Attacker, attacker.Squads);
         WriteBack(battle, Battle.Defender, defenders);
         List<Squad> fought = [.. attacker.Squads, .. defenders];
+        HashSet<int> injured = [.. battle.Squads.Where(battle.Recovers).Select(squad => squad.SquadId)];
         foreach (List<Squad>? group in new[] { attacker.Squads, defenders, defendingArmy?.Squads, site?.Guards, site?.Home })
         {
             group?.RemoveAll(squad => squad.FigureHealth.Count == 0);
@@ -561,6 +562,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         Dictionary<int, int> learned = [];
         int attackerExperience = Reward(attacker.Owner, attacker.Squads, OnTheField(battle, Battle.Attacker), defenderLosses, learned);
         int defenderExperience = Reward(defender, defenders, OnTheField(battle, Battle.Defender), attackerLosses, learned);
+
+        // Whatever level they have reached now, they lie there with the last of their strength.
+        fought.Where(squad => injured.Contains(squad.Id)).ToList().ForEach(LeaveBarelyAlive);
 
         State.Pending = null;
         State.BattleCount++;
@@ -585,15 +589,20 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         Remember(attacker.Owner, fought.Take(attacking.Squads));
         Remember(defender, fought.Skip(attacking.Squads));
-        Inherit(battle.Outcome switch
-        {
-            BattleOutcome.AttackerWins => attacker,
-            BattleOutcome.DefenderWins => defendingArmy,
-            _ => null,
-        });
+
+        // Without a winner the attacker withdraws, and whoever is left of the defenders holds the field.
+        bool hasDefenders = !battle.HasLost(Battle.Defender) && defenders.Count > 0;
+        Inherit(
+            battle.Outcome switch
+            {
+                BattleOutcome.AttackerWins => attacker,
+                BattleOutcome.DefenderWins => defendingArmy,
+                _ => null,
+            },
+            [.. battle.HasLost(Battle.Defender) ? [] : fought.Take(attacking.Squads), .. hasDefenders ? [] : fought.Skip(attacking.Squads)]);
         _events.Add(new BattleResolved(
             attacker.Owner, defender, pending.Target, battle.Outcome, attackerExperience, defenderExperience, loot,
-            [.. fought.Select(SquadLeft.Of)])
+            [.. fought.Select(squad => SquadLeft.Of(squad) with { IsInjured = injured.Contains(squad.Id) })])
         {
             Attacking = attacking.After(fought.Take(attacking.Squads)),
             Defending = defending.After(fought.Skip(attacking.Squads)),
@@ -658,6 +667,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             (hero.Movement, hero.StaysToday, hero.HealedToday) = (0, false, false);
             State.Players[owner].Fallen.Add(new FallenHero(State.Turn, hero));
+            _events.Add(new HeroFell(owner, hero.Id, hero.Unit, hero.Level, IsLord: State.Players[owner].Lord == hero.Id));
         }
     }
 
@@ -669,11 +679,18 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             squad.Mana = fought.Mana;
             squad.FigureHealth.Clear();
             squad.FigureHealth.AddRange(fought.Figures.Where(figure => figure.IsAlive).Select(figure => figure.Health));
-            if (squad.FigureHealth.Count == 0 && battle.IsCarried(fought))
+            if (battle.Recovers(fought))
             {
-                squad.FigureHealth.Add(1);
+                LeaveBarelyAlive(squad);
             }
         }
+    }
+
+    /// <summary>One figure is left of the squad, with one point of health.</summary>
+    private static void LeaveBarelyAlive(Squad squad)
+    {
+        squad.FigureHealth.Clear();
+        squad.FigureHealth.Add(1);
     }
 
     /// <summary>The ids of all squads of one side who were on the field, also of those who have fallen or left it.</summary>
@@ -807,7 +824,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         State.Journeys.RemoveAll(journey => journey.Owner == player);
-        Inherit(victor: null);
+        Inherit(victor: null, robbed: []);
         foreach (Site site in State.Sites.Where(site => site.Owner == player))
         {
             ChangeOwner(site, Player.Nobody);

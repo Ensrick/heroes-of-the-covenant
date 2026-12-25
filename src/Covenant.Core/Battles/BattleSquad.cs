@@ -233,6 +233,12 @@ public sealed partial class BattleSquad
 
     public bool HasEscaped { get; internal set; }
 
+    /// <summary>Whether all of it lies on the field.</summary>
+    public bool IsDown => !HasEscaped && !IsActive;
+
+    /// <summary>Whether it is down but not dead: it lives if its side wins, see <see cref="Battle.Recovers"/>. Until then it is out of the fight like the dead.</summary>
+    public bool IsInjured { get; internal set; }
+
     public bool IsActive => !HasEscaped && (_isAlive ??= FigureList.Exists(figure => figure.IsAlive));
 
     /// <summary>What it was worth when the battle began, with the wounds that it had already.</summary>
