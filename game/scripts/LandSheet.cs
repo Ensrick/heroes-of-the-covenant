@@ -12,8 +12,9 @@ namespace Covenant.Game;
 internal sealed partial class LandSheet : Control
 {
     /// <summary>With more than nine one could not see enough of each.</summary>
-    public const int OnOne = Columns * 3;
+    public const int OnOne = Columns * Lines;
     private const int Columns = 3;
+    private const int Lines = 3;
     private const int NameSize = 15;
 
     /// <summary>So many tiles in each direction from the middle, which is more than there is room for.</summary>
@@ -31,7 +32,7 @@ internal sealed partial class LandSheet : Control
 
     public override void _Ready()
     {
-        Vector2 room = GetViewportRect().Size / new Vector2(Columns, Math.Max(1, Mathf.CeilToInt((float)_samples.Count / Columns)));
+        Vector2 room = GetViewportRect().Size / new Vector2(Columns, Lines);
         foreach ((int number, Sample sample) in _samples.Index())
         {
             Control piece = new() { Position = room * new Vector2(number % Columns, number / Columns), Size = room - (2 * Vector2.One), ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
@@ -45,6 +46,8 @@ internal sealed partial class LandSheet : Control
             AddChild(piece);
         }
     }
+
+    public override void _Draw() => DrawRect(new Rect2(Vector2.Zero, Size), WorldView.Night);
 
     /// <summary>One of them, as it would be on the map.</summary>
     /// <param name="middle">Of the picture.</param>

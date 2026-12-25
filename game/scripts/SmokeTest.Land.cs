@@ -28,7 +28,7 @@ internal sealed partial class SmokeTest
         await ShowTheirLands(content, peoples);
         if (peoples.Length > 1)
         {
-            await LiveOnDifferentLand(content, any with { Name = "Order", Culture = peoples[1].Culture, Faith = peoples[1].Faith }, any with { Name = "Others", Color = "c04a3a", Culture = peoples[0].Culture, Faith = peoples[0].Faith });
+            await LiveOnDifferentLand(content, any with { Name = "Order", Culture = peoples[1].Culture, Faith = peoples[1].Faith }, any with { Name = "Others", Color = "3a6fc0", Culture = peoples[0].Culture, Faith = peoples[0].Faith });
         }
 
         static string TextOf(IReadOnlyDictionary<string, string> land) => string.Join(' ', land.OrderBy(own => own.Key, StringComparer.Ordinal).Select(own => $"{own.Key} {own.Value}"));
@@ -107,16 +107,11 @@ internal sealed partial class SmokeTest
                 $"the land around {people.Name} has the colours that they name");
         }
 
-        // As far from one home as from the other, and then all of it.
         GridPoint border = tiles.Where(tile => campaign.Map.TerrainAt(tile).Shape == LandShape.Meadow).MinBy(tile => Math.Abs(DistanceTo(0, tile) - DistanceTo(1, tile)) + (DistanceTo(0, tile) / 4));
         await LookAt(border);
         await Photograph("land-between-two-homes");
-        for (int turn = 0; turn < 40; turn++)
-        {
-            await Click(main.GetViewport().GetVisibleRect().GetCenter(), MouseButton.WheelDown);
-        }
-
-        await Photograph("land-of-two-homes");
+        await LookAt(campaign.State.Starts[1]);
+        await Photograph("land-of-another-home");
 
         int DistanceTo(int start, GridPoint tile) => grid.Distance(campaign.State.Starts[start], tile);
 
