@@ -306,7 +306,7 @@ and maps carry their own format versions.
   something else for a moment when the view comes back to it after a while, in a battle of many kinds of units. And
   whoever falls no longer slips behind others while they still stand, if the pack does not say when a body hits the
   ground.
-- Villages, towns and capitals are hard to take. A village of nobody is held by three to four times as many bandits or
+- Villages, towns and capitals are hard to take. A village of nobody is held by about four times as many bandits or
   creatures as before, and the first army only beats the closest one for sure. In exchange a capital begins with 14
   followers instead of 6. Computers gather up to 14 squads in one army, no longer 12, so that they can still take towns,
   and on the easy level fewer people defend theirs.

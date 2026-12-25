@@ -2228,7 +2228,7 @@ has changed.
 The warrior of the warriors' guild fights like the champions of today. The rogue costs 250 and the mage 225 instead of
 300: what they lack in a fight is worth about 70 gold for the rogue, whose bow and stealth do not count here, and for
 the mage about 100. No price counts what [spells](#spells) and [abilities](#champions-with-abilities) are worth beyond
-that: about 135 gold and 40 for a mage without any library, 101 for a warrior and 32 for a rogue. Now that champions learn
+that: about 135 gold and 40 for a mage without any library, 128 for a warrior and 40 for a rogue. Now that champions learn
 [skills](#skills), too, the designer may want to look at that again: five of the six help an army just as much whoever
 knows them, and only Fighting depends on how well the champion fights.
 

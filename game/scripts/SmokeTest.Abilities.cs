@@ -99,6 +99,7 @@ internal sealed partial class SmokeTest
         Check(reached.Length > 1 && Array.TrueForAll(reached, squad => view.LightOn(squad) is not null), $"everybody whom it would help lights up, and those are {reached.Length}");
         Check(button.TooltipText.Contains($"Now it would help {EffectText.Rooms(reached.Length)}."), $"the explanation says how many it would help, not \"{button.TooltipText}\"");
         CheckAllOfItIsSeen(StandTogether);
+        Check(ActionBar.HasRoomForName(button) && ActionBar.HasRoomForName(SkillNamed(HeavyBlows)), $"the buttons have room for the whole names, and one of them is {button.Size.X} wide");
         await Photograph(picture);
         return reached;
     }

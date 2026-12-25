@@ -24,6 +24,9 @@ internal sealed partial class ActionBar : PanelContainer
     private const int LargestLongName = 11;
     private const int SmallestName = 10;
 
+    /// <summary>What a name leaves free beside it, on both sides together.</summary>
+    private const float BesideName = 4;
+
     private static readonly Color Weapons = new("3d4a5c");
     private static readonly Color Wood = new("c8a165");
     private static readonly Color Steel = new("d8dde3");
@@ -138,11 +141,25 @@ internal sealed partial class ActionBar : PanelContainer
     public float WidestIn(Battle battle, int side)
     {
         BattleSquad[] squads = [.. battle.Squads.Where(squad => squad.Side == side)];
-        int buttons = squads.Max(squad => (int?)SkillsOf(squad)) ?? 0;
+        float skills = squads.Max(squad => (float?)squad.Abilities.Sum(ability => WidthFor(ability) + Separation) + (squad.Spells.Count * (ActionButton.Side + Separation))) ?? 0;
         Font font = _champion.GetThemeFont("font");
         float name = squads.Where(squad => SkillsOf(squad) > 0).Max(squad => (float?)font.GetStringSize(squad.Unit.Name, fontSize: 14).X + Separation) ?? 0;
-        return ((buttons + (buttons > 0 ? 2 : 1)) * (ActionButton.Side + Separation)) + name + (2 * Margin);
+        return skills + ((skills > 0 ? 2 : 1) * (ActionButton.Side + Separation)) + name + (2 * Margin);
     }
+
+    /// <summary>
+    /// An ability has nothing but its name on its button, so the button is as wide as its longest word needs. Only a word that
+    /// would make it more than twice as wide as others is cut.
+    /// </summary>
+    private static float WidthFor(AbilityDef ability) =>
+        Math.Clamp(MathF.Ceiling(WidestWordOf(ability.Name)) + BesideName + (2 * ActionButton.Inset), ActionButton.Side, 2 * ActionButton.Side);
+
+    /// <summary>Whether the button has room for each word of its name, in the smallest letters at least.</summary>
+    internal static bool HasRoomForName(ActionButton button) => WidestWordOf(button.Title) <= button.Size.X - (2 * ActionButton.Inset) - BesideName;
+
+    private static float WidestWordOf(string name) => WordsOf(name).Max(word => (float?)ThemeDB.FallbackFont.GetStringSize(word, fontSize: SmallestName).X) ?? 0;
+
+    private static string[] WordsOf(string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>Puts the bar in the middle, right above the panel below it. With many buttons it wraps rather than cover the cards beside it.</summary>
     /// <param name="aside">What the cards need at each end of the panel.</param>
@@ -218,6 +235,7 @@ internal sealed partial class ActionBar : PanelContainer
         button.Disabled = state.Hurdle != AbilityHurdle.None;
         button.IsOn = state.IsWorking;
         button.Color = Weapons;
+        button.CustomMinimumSize = new Vector2(WidthFor(ability), ActionButton.Side);
 
         // Stand-in: the art of an ability is the designer's. Until then its name says what it is.
         button.Picture = (canvas, square) => DrawName(canvas, square, ability.Name);
@@ -231,6 +249,7 @@ internal sealed partial class ActionBar : PanelContainer
         bool isTooDear = caster.Mana < spell.Mana;
         button.Disabled = isTooDear;
         button.IsOn = view.AimedSpell == number;
+        button.CustomMinimumSize = new Vector2(ActionButton.Side, ActionButton.Side);
         Picture(button, spell, view.Session.Content.Elements[spell.Element]);
         button.Explain(
             key,
@@ -299,8 +318,8 @@ internal sealed partial class ActionBar : PanelContainer
     private static float DrawName(CanvasItem canvas, Rect2 square, string name)
     {
         Font font = ThemeDB.FallbackFont;
-        float room = square.Size.X - 4;
-        string[] words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        float room = square.Size.X - BesideName;
+        string[] words = WordsOf(name);
         int size = words.Length > 1 ? LargestLongName : LargestName;
         while (size > SmallestName && Array.Exists(words, word => font.GetStringSize(word, fontSize: size).X > room))
         {
