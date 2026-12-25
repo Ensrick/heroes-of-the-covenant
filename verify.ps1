@@ -1,6 +1,10 @@
 #!/usr/bin/env pwsh
 # Runs every check a pull request must pass. CI calls this same script.
 # Set GODOT to a Godot 4.7.2 .NET program to include the game itself.
+param(
+    # How many of the four parts of the self-test play side by side. More are quicker and need more of the computer.
+    [ValidateRange(1, 4)][int]$AtOnce = 1
+)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Push-Location $PSScriptRoot
@@ -14,13 +18,7 @@ try {
         dotnet build game/Covenant.Game.csproj
         # Piping makes PowerShell wait, which it does not do by itself for a program with a window.
         & $env:GODOT --headless --path game --import | Out-Host
-        # Show the output before judging it.
-        $PSNativeCommandUseErrorActionPreference = $false
-        $output = & $env:GODOT --headless --path game '--' --smoke-test 2>&1 | Out-String
-        Write-Host $output
-        if ($output -notmatch 'SMOKE TEST PASSED' -or $output -match '(?m)^(SCRIPT )?ERROR:') {
-            throw 'The smoke test failed or logged errors.'
-        }
+        ./selftest.ps1 $env:GODOT -Arguments '--path', 'game' -AtOnce $AtOnce
     }
     else {
         Write-Warning 'GODOT is not set, so the game itself was not checked.'

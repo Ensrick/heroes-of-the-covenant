@@ -10,7 +10,8 @@ namespace Covenant.Cli;
 
 /// <summary>
 /// Says why whole campaigns between two computer players do not end. It plays the same games as <see cref="CampaignReport"/> without
-/// a handicap, writes down what both have, want and do on every turn, and tells it like somebody who watches.
+/// a handicap, writes down what both have, want and do on every turn, and tells it like somebody who watches. It can watch the games
+/// of <see cref="BeginnerReport"/> on the normal level, too.
 /// </summary>
 internal sealed partial class WarsReport(GameContent content, IReadOnlyList<string> packs, int games)
 {
@@ -98,7 +99,7 @@ internal sealed partial class WarsReport(GameContent content, IReadOnlyList<stri
         public Day? At(int player, int turn) => Days[player].Find(day => day.Turn == turn);
     }
 
-    /// <param name="only">"first" or "random" for one of the worlds, or null for both.</param>
+    /// <param name="only">"first" or "random" for one of the worlds, "careful" or "bold" for a beginner against a computer, or null for both worlds.</param>
     /// <param name="traced">Numbers of the games that are told turn by turn. Null for all that stay open.</param>
     /// <param name="folder">Where these stories go. Null for nowhere.</param>
     public void Print(ulong first, string? only, IReadOnlyCollection<ulong>? traced, string? folder)

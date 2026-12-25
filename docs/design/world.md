@@ -22,6 +22,10 @@
   squads it has, and a crown means its lord. Mercenaries and merchants have no ring.
 - Land that nobody has seen lies under banks of mist, and never shows what is there. Land that somebody has seen, but does
   not see now, is pale. What is drawn there is what was seen last.
+- The land around a home may fit those who live there: only its look, in the colours that their culture names. It is that
+  of whoever began there, also when somebody else rules there later. The land of two homes that are close goes over into
+  each other without a line, and far away from all homes it is as everywhere. Whoever has seen such land can tell whose it
+  is, like by the houses. The cultures of the open set have no land of their own.
 - The name of a place stands on a banner in the colour of its owner. The banner is grey where nobody owns the place, and
   paler where nobody sees it at the moment. Swords at its left end stand for those who would have to be fought there,
   and for [what the captains of the player expect](battles.md#what-captains-expect) of that fight: one for a victory
@@ -709,8 +713,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - In a [temple](settlements.md#temples-bring-back-the-dead) it brings back the fallen hero who adds the most strength to
   its leading army for the gold, if they cost no more than 1.6 times what that strength is worth
   (`opponent.heroPremium`). That comes before a mage for hire. When a hero of level 3 or more has fallen and none of its
-  places can bring them back, it builds a temple where that is cheapest, before any other workshop. Until then its
-  strongest champion is the lord.
+  places can bring them back, it builds a temple where that is cheapest, before any workshop. Until then its strongest
+  champion is the lord.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within ten turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their

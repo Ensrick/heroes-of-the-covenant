@@ -108,6 +108,13 @@ const string Usage = """
                                                  brought back, and which levels everybody reaches. A change is like
                                                  injuries=0 or injuries=200, in percent of the usual chance to live, or
                                                  championsMost=0 or squadsFirst=5000.
+    covenant wars [games] [options] ...          Watch the games of "campaigns" turn by turn, and list those that nobody has won by
+                                                 turn 60 and how strong the attacks on towns of rivals were. "folder=stories"
+                                                 writes down in that folder what both sides of every open game had, wanted and
+                                                 did, "tell=3,17" writes down those games instead, "only=random" plays only that
+                                                 world, "only=careful" and "only=bold" play beginners against a computer on the
+                                                 normal level, "from=1000" begins with other worlds, and "with:rivalOdds=8000"
+                                                 lets computers decide by other numbers.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
     covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
                                                  how often each unit stands close to a start of a random world. Fails when a

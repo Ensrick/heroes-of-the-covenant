@@ -4,7 +4,8 @@
 
 1. Install the .NET 10 SDK and Godot 4.7.2 .NET.
 2. Set the environment variable `GODOT` to the Godot program, so that the game itself is checked too.
-3. Run `pwsh ./verify.ps1`. It is exactly what CI runs.
+3. Run `pwsh ./verify.ps1`. It is exactly what CI runs. With `-AtOnce 3` it is quicker and needs more of
+   your computer.
 
 ## Make a change
 

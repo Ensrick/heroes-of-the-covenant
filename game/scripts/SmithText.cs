@@ -121,7 +121,7 @@ internal static class SmithText
 
     /// <summary>What a squad looks like in the window: with what it carries, but in the way to fight that the player has chosen for the infantry.</summary>
     public static Kit? KitFor(GameContent content, KitOffer offer, Grip? grip) =>
-        grip is not null && offer.IsDrawn && content.Units[offer.Squad.Unit].Arms is { Hands: true } ? (offer.Squad.Kit ?? new Kit(0)) with { Grip = grip } : offer.Squad.Kit;
+        grip is not null && offer.IsDrawn ? (offer.Squad.Kit ?? new Kit(0)) with { Grip = grip } : offer.Squad.Kit;
 
     /// <summary>What the workshops have made and the temple has consecrated, for the line at the top.</summary>
     /// <param name="forged">What the workshops have done, for each squad that they have equipped.</param>

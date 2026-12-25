@@ -1568,11 +1568,21 @@ stronger, and not already when they are a tenth weaker, left 25 and 12 games ope
 [beginner](#a-beginner-on-every-level) on the normal level lost 379 of 400 games instead of 363, so they stay as they
 are.
 
-What a player has or does without decides about as much as before, in 200 games of the second report for each row. With
-the income of the hard level somebody wins 64 of 100 games and loses 33, with that of the easy level, fewer defenders and
-less courage 4 and 93, and with all artifacts 71 and 27. Whoever builds nothing new wins 45 and loses 51, and whoever
-leaves out one district wins 41 to 51. Whoever begins with two buildings that belong together, and stays with them, wins
-37 of 100 with the barracks, 47 and 48 with the stables and the archery range, and 56 with the mages' tower.
+What a player had or did without decided about as much as before then, in 200 games of the second report for each row.
+With the income of the hard level somebody won 64 of 100 games and lost 33, with that of the easy level, fewer defenders
+and less courage 4 and 93, and with all artifacts 71 and 27. Whoever built nothing new won 45 and lost 51, and whoever
+left out one district won 41 to 51. Whoever began with two buildings that belong together, and stayed with them, won 37 of
+100 with the barracks, 47 and 48 with the stables and the archery range, and 56 with the mages' tower.
+
+Now that champions have [abilities](#champions-with-abilities) and [can be dead](#the-fallen), and there are
+[workshops](#workshops), these are the numbers from 100 games for each row. With the income of the hard level somebody
+wins 69 and loses 25, with the easy level 3 and 94, and with all artifacts 69 and 23. Whoever builds nothing new wins 36
+and loses 52, and whoever leaves out one district wins 35 to 48. Whoever begins with two buildings that belong together
+wins 47 with the barracks, 55 with the archery range and 56 with the stables.
+
+**Open**: with the mages' tower and the summoning circle it is 88, and 10 lost. It has been 74 since only mages cast and
+others have abilities, and 84 since champions can be dead. Workshops hardly change it. So between two computers whoever
+has a mage and creatures from the first turn on is far ahead of everybody else. Nothing has been changed yet.
 
 Nor does it change much that only mages cast, and that all others have [abilities](#champions-with-abilities) instead. The
 same 400 games on each world, right before that and since:
@@ -1652,9 +1662,10 @@ Then one of the two begins with two other buildings that belong together, instea
 and their guildhalls. The hall of the guild in which it builds stands as well, and its troops only ever come from there:
 from the barracks and the light armoury, from the stables and the coursers, from the archery range and its armoury, or
 from the mages' tower and the summoning circle. If each of them wins about half of the games, there is more than one
-good way to begin. Three of them do, 41 to 47 of 100, but the archery range wins 59. The stables won 68 before
-mercenaries came. With 200 games per row they won 123 of 200 then and 98 now. Keeping to one branch helps by itself, and
-a head start in it helps too, which is why the computer now buys its buildings for troops in one branch only.
+good way to begin. Three of them did, 41 to 47 of 100, but the archery range won 59. Now it is [the mages'
+tower](#whole-campaigns) that wins far too often. The stables won 68 before mercenaries came. With 200 games per row
+they won 123 of 200 then and 98 now. Keeping to one branch helps by itself, and a head start in it helps too, which is
+why the computer now buys its buildings for troops in one branch only.
 
 The next two paragraphs are from before mercenaries and merchants [stayed longer](#mercenaries-and-merchants). They
 visit both players about equally often: 7.9 and 7.9 times in a game on First Steps, 8.6 and 8.9 times on random worlds,

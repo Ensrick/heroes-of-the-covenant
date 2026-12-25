@@ -19,7 +19,8 @@ internal sealed partial class StartPicture : TileView
 
     private readonly MapFile _map;
     private readonly Torus _grid;
-    private readonly Dictionary<char, (Color Color, LandShape Shape)> _lands;
+    private readonly LandColors _colors;
+    private readonly Dictionary<char, TerrainDef> _lands;
     private readonly Dictionary<GridPoint, PlaceShape> _places;
     private readonly Dictionary<GridPoint, BuildStyle> _houses;
     private readonly Dictionary<GridPoint, Color> _owners;
@@ -29,7 +30,8 @@ internal sealed partial class StartPicture : TileView
         Content = content;
         _map = map;
         _grid = new Torus(map.Rows[0].Length, map.Rows.Count);
-        _lands = map.Legend.ToDictionary(land => land.Key[0], land => (new Color(content.Terrains[land.Value].Color), content.Terrains[land.Value].Shape));
+        _colors = new LandColors(map.HomelandsOf(content), _grid);
+        _lands = map.Legend.ToDictionary(land => land.Key[0], land => content.Terrains[land.Value]);
         _places = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => content.Places[site.Place].Appearance);
         _houses = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => map.HousesOf(content, site));
         _owners = map.Starts.ToDictionary(start => new GridPoint(start.X, start.Y), start => new Color(start.Faction.Color));
@@ -71,8 +73,9 @@ internal sealed partial class StartPicture : TileView
 
     internal override Land LandOf(GridPoint tile)
     {
-        (Color color, LandShape shape) = _lands[_map.Rows[tile.Y][tile.X]];
-        return new Land(color, shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: Covered.ContainsKey(tile));
+        TerrainDef terrain = _lands[_map.Rows[tile.Y][tile.X]];
+        (Color color, LandTint? tint) = _colors.Of(terrain, tile);
+        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: Covered.ContainsKey(tile), Tint: tint);
     }
 
     protected override void DrawOn(GridPoint tile, Vector2 centre) => DrawPlace(

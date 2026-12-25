@@ -634,6 +634,8 @@ and maps carry their own format versions.
 - `covenant match` lets two peoples of your choice play whole games against each other, twice in every world with
   swapped places, and reports how they do in short, middling and long games. `covenant match every` lets every faith
   play once in every culture, saves and loads each game on the way, and fails when anything goes wrong.
+- `covenant wars` watches games between two computers, or between a beginner and a computer, turn by turn. It lists those
+  that nobody has won by turn 60, and writes down what both sides had, wanted and did in them.
 - Open the list of cultures before a game and rest the mouse on one of them: it says what that culture is good at.
 - For packs: names can have letters of any language. Every list that you read has them beside the plain letters, so
   Öremarsh comes where Oremarsh would. The explanation of the list of cultures stays short with many of them, because
@@ -729,3 +731,5 @@ and maps carry their own format versions.
   turns, nobody joins there, and whatever is being built there stands two turns later. A button on the panel of a place
   within two tiles sends them, and a window says how likely it works. Whoever is caught loses half of their health.
   Afterwards that realm is on watch for three turns. Your rivals do it as well.
+- Content packs can give the land around the homes of a culture, or of one of its sides, colours of its own, so that
+  everybody sees whose land it is. The land of two homes that are close to each other goes over into each other.

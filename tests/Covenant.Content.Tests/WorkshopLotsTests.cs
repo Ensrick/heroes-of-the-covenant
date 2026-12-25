@@ -13,6 +13,7 @@ public sealed class WorkshopLotsTests
     private const string Ranger = "base:ranger";
     private const string Hall = "base:warriors-hall-2";
     private const string HallOfThieves = "base:thieves-hall-2";
+    private const string Temple = "base:town-temple";
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly MapSite Home = new("home", "base:capital", "Home", 4, 4, 0, []);
@@ -42,6 +43,17 @@ public sealed class WorkshopLotsTests
         Assert.Contains(campaign.State.Sites[1].UnderWay, work => work.Building == Hall);
         NextTurn(campaign);
         Assert.Empty(OrderedBy(campaign));
+    }
+
+    /// <summary>A champion who had learned something and is dead comes before better weapons. With enough gold it orders both on the same day.</summary>
+    [Fact]
+    public void A_temple_for_the_dead_comes_before_a_workshop()
+    {
+        Campaign campaign = Computer(Heavy, 12, gold: 5000);
+        Squad hero = Squad.Fresh(Content, campaign.State.TakeId(), Captain, level: 3);
+        hero.FigureHealth.Clear();
+        campaign.State.Players[1].Fallen.Add(new FallenHero(1, hero));
+        Assert.Equal([Temple, Hall], CampaignAi.PlayTurn(campaign).OfType<BuildingBegan>().Select(began => began.Building).Where(id => id is Temple or Hall));
     }
 
     /// <summary>Whoever has nearly enough waits for the rest and buys nobody until then. Whoever has far too little goes on as ever.</summary>
