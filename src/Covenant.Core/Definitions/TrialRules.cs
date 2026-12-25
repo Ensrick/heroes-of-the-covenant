@@ -56,6 +56,18 @@ public sealed record TrialRules
     /// <summary>The same for a rogue.</summary>
     public int RoguePrice { get; init; }
 
+    /// <summary>What spells do to champions, in basis points of the usual damage.</summary>
+    public int SpellsOnHeroes { get; init; } = 10000;
+
+    /// <summary>The same for creatures.</summary>
+    public int SpellsOnCreatures { get; init; } = 10000;
+
+    /// <summary>The same for soldiers.</summary>
+    public int SpellsOnSoldiers { get; init; } = 10000;
+
+    /// <summary>What every spell costs, in basis points of the usual mana.</summary>
+    public int SpellMana { get; init; } = 10000;
+
     /// <summary>0: mages have no ward.</summary>
     public int MageWard { get; init; } = 1;
 
@@ -109,7 +121,8 @@ public sealed partial record GameContent
         {
             Units = Units.ToFrozenDictionary(unit => unit.Key, unit => Tried(unit.Value, trials)),
             Buildings = trials.TowerMana < 0 ? Buildings : Buildings.ToFrozenDictionary(building => building.Key, building => building.Value.Id == "base:mages-tower" ? building.Value with { Mana = trials.TowerMana } : building.Value),
-            Spells = trials.Spells == 0 ? FrozenDictionary<string, SpellDef>.Empty : Spells,
+            Spells = trials.Spells == 0 ? FrozenDictionary<string, SpellDef>.Empty
+                : trials.SpellMana == 10000 ? Spells : Spells.ToFrozenDictionary(spell => spell.Key, spell => spell.Value with { Mana = spell.Value.Mana * trials.SpellMana / 10000 }),
             Abilities = trials.Abilities == 0 ? FrozenDictionary<string, AbilityDef>.Empty
                 : Abilities.Where(ability => (trials.MageTends != 0 || ability.Value.Tends == 0) && (trials.MageWard != 0 || ability.Key != "base:ward")).ToFrozenDictionary(ability => ability.Key, ability => trials.Tends >= 0 && ability.Value.Tends > 0 ? ability.Value with { Tends = trials.Tends } : ability.Value),
         };
