@@ -325,8 +325,8 @@ and maps carry their own format versions.
 - For packs: `crafts` in a building says how much better things of each kind are made there, instead of `craft`, and
   every kind has its own `price` under `steps` in `rules.json`, instead of one `stepPrice`. A pack with the older words
   is refused.
-- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since battles
-  have reserves, that player got them all the same.
+- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since
+  battles have reserves, that player got them all the same.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 - The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
   three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
@@ -360,6 +360,12 @@ and maps carry their own format versions.
   healing the same squads again helped less than what others cast.
 - While the game put together a list, a card or a window, the engine could lose a part that it had just been given. That
   left errors in the log, and in a test that forces it the game crashed. It keeps every part now.
+- Your rivals finish what they begin. A small army of theirs finds out early where others live. They come to a town, a
+  village or a temple with more than stands there, attack an army only when they are at least as strong, and no longer
+  follow one that they cannot catch. The longer they have waited, the less it takes for them to come. Between two
+  computers 7 of 100 games are still open on turn 60 instead of 16. How hard each level is has not changed.
+- After somebody had taken a town, the map could slide away behind the window about the battle without end. It shows the
+  town beside the window now.
 
 ### Added
 
@@ -634,6 +640,8 @@ and maps carry their own format versions.
 - `covenant match` lets two peoples of your choice play whole games against each other, twice in every world with
   swapped places, and reports how they do in short, middling and long games. `covenant match every` lets every faith
   play once in every culture, saves and loads each game on the way, and fails when anything goes wrong.
+- `covenant wars` watches games between two computers, or between a beginner and a computer, turn by turn. It lists those
+  that nobody has won by turn 60, and writes down what both sides had, wanted and did in them.
 - Open the list of cultures before a game and rest the mouse on one of them: it says what that culture is good at.
 - For packs: names can have letters of any language. Every list that you read has them beside the plain letters, so
   Öremarsh comes where Oremarsh would. The explanation of the list of cultures stays short with many of them, because
@@ -694,6 +702,9 @@ and maps carry their own format versions.
   brings 1 fame.
 - The computer builds workshops for an army of eight squads and more when they are worth their price for it, and equips
   the squads that wait at home, too. Nobody of its armies gets better things of a kind that costs more than it helps.
+- For packs: pictures can be for squads whose armour is made at least so well, so that a squad looks better once it is.
+  Its cards, the map, the battle and the windows of merchants and workshops all show it.
+- For packs: a creature can take better weapons and armour, if its record says so. In the open set none does.
 - The window that equips an army has a button for each workshop of the place and for its temple. All of them work at
   first, and whoever wants to spend less leaves some of them out.
 - In the picture of a town a larger guildhall or workshop stands on the plot of the smaller one. The news of a workshop
@@ -735,3 +746,9 @@ and maps carry their own format versions.
   way.
 - A race can have riders who are one with their mount, so that it never goes on alone.
 - A pack can bring pictures of a mount without its rider.
+- Content packs can have somebody whose shots are of an element, so that only resistance helps against them, and shots
+  that burst where they come down and hit everybody of the enemy around. Such shots go where most enemies stand
+  together, but nobody counts on whoever hides there. The ward of a mage helps against all of it. A large creature with
+  a few of them throws until somebody has reached it, and then fights hand to hand. A pack can also have pictures of
+  what flies, which leaves the hand that throws it. Pictures for better armour need none of their own for that. Nobody
+  in the open set does any of this. `covenant giants` takes the folders of packs too, to measure them.

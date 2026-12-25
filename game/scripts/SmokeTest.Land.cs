@@ -9,6 +9,9 @@ namespace Covenant.Game;
 /// <summary>The land around the homes of cultures that name colours for it, and whether one still sees everything on it.</summary>
 internal sealed partial class SmokeTest
 {
+    /// <summary>A dark colour that a pack could give to open ground.</summary>
+    private const string BlackSand = "5e4a3e";
+
     /// <summary>
     /// The open set has none of its own, so this takes what the test pack says: first all lands side by side, and then a world for two
     /// peoples whose land is different.
@@ -64,7 +67,6 @@ internal sealed partial class SmokeTest
     /// <summary>All lands of a pack with the usual one before them, as many as there is room for on a picture.</summary>
     private async Task ShowTheirLands(GameContent content, FactionDef[] peoples)
     {
-        const string BlackSand = "5e4a3e";
         TerrainDef open = content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal).First(terrain => terrain.Shape == LandShape.Meadow);
         Check(peoples.Select(content.LandAround).Append(LandTint.Of(content.Terrains.Values, new Dictionary<string, string> { [open.Id] = BlackSand })).Append(null).All(EndsClearly),
             "one sees on every open ground where one's sight ends, on dark sand, too");

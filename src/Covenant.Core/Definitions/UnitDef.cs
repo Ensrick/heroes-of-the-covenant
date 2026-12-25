@@ -45,7 +45,21 @@ public sealed record MeleeDef(int Attack, int IntervalMs, int Reach, int? Force 
 /// <param name="Accuracy">Chance of each shot to hit, in basis points.</param>
 /// <param name="Force">Share of the mass of the figure that a shot carries, in basis points. Null for the usual one in the rules.</param>
 /// <param name="Offence">How much defence the shots go through. Only the defence above it counts.</param>
-public sealed record RangedDef(int Attack, int IntervalMs, int Range, int Shots, int ProjectileSpeed, int Accuracy, int? Force = null, int Offence = 0);
+/// <param name="Element">
+/// Id of the <see cref="ElementDef"/> whose damage the shots do. Only resistance against it helps then, and neither armour nor defence.
+/// Null for steel.
+/// </param>
+/// <param name="Burst">Null for everybody whose shots hit only the one that they are meant for.</param>
+public sealed record RangedDef(
+    int Attack, int IntervalMs, int Range, int Shots, int ProjectileSpeed, int Accuracy, int? Force = null, int Offence = 0, string? Element = null, BurstDef? Burst = null);
+
+/// <summary>
+/// A shot that hits everybody of the enemy around the place where it comes down, also when it misses. The one that it was meant for
+/// gets all of it if it hits. Nothing of it carries over to anybody whom it did not touch.
+/// </summary>
+/// <param name="Radius">How far around that place, in milli-tiles, measured to the edge of a body.</param>
+/// <param name="Share">What the others get of its damage and its force, in basis points.</param>
+public sealed record BurstDef(int Radius, int Share);
 
 /// <summary>What a rider does to everyone it runs into.</summary>
 /// <param name="RunUp">Straight run in milli-tiles that gives full momentum.</param>

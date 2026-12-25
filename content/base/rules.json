@@ -89,12 +89,13 @@
     "abilities": 7500,
     "skills": 5000,
     "swept": 2000,
-    "crashes": 20000
+    "crashes": 20000,
+    "burst": 20000
   },
   "opponent": {
     "siteOdds": 16000,
     "placeOdds": 12500,
-    "rivalOdds": 9000,
+    "rivalOdds": 10000,
     "plannedTurns": 10,
     "payback": 10,
     "buildingOdds": 7000,
@@ -121,7 +122,10 @@
     "heroPremium": 16000,
     "workshopsAfter": 8,
     "workshopTurns": 15,
-    "workshopWorth": 25000
+    "workshopWorth": 25000,
+    "siegeOdds": 12000,
+    "siegeHaste": 200,
+    "scoutAfter": 6
   },
   "difficulties": [
     {

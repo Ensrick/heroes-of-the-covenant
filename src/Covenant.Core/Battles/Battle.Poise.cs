@@ -20,7 +20,7 @@ public sealed partial class Battle
         {
             HitKind.Blow => FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(unit.Melee.Force ?? rules.Blow, hit.Share), squad.ForceShare),
             HitKind.Spear => FixedMath.ApplyBasisPoints(unit.Melee.Force ?? rules.Blow, hit.Share),
-            HitKind.Shot => unit.Ranged?.Force ?? rules.Shot,
+            HitKind.Shot or HitKind.Burst => FixedMath.ApplyBasisPoints(unit.Ranged?.Force ?? rules.Shot, hit.Share),
             HitKind.Impact => FixedMath.ApplyBasisPoints(rules.Charge, hit.Share),
             _ => 0,
         };

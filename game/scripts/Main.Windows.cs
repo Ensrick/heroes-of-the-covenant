@@ -103,7 +103,11 @@ public partial class Main
     private void MakeRoomForTheWindow(bool isAlone)
     {
         Show(areAway: true);
-        _dialog.PutBackAfterwards(() => Show(areAway: false));
+        _dialog.PutBackAfterwards(() =>
+        {
+            _kept = null;
+            Show(areAway: false);
+        });
 
         void Show(bool areAway)
         {

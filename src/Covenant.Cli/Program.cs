@@ -67,7 +67,7 @@ const string Usage = """
                                                  computer, for armies of so many squads.
     covenant crowds [battles]                    Report how far bodies move those who stand and fight, and how close
                                                  everybody stands to each other.
-    covenant giants [battles] [parts] ...        Report how many squads a large creature is a match for ("squads"), what it does to
+    covenant giants [battles] [parts] [packs]    Report how many squads a large creature is a match for ("squads"), what it does to
                                                  those who surround it ("crowd"), what it is worth ("worth"), how whole armies with it do
                                                  ("armies"), what captains get out of minding it ("captains"), how the first army
                                                  does against its lairs ("lairs"), and how long a tick with it takes ("time").
@@ -108,6 +108,13 @@ const string Usage = """
                                                  brought back, and which levels everybody reaches. A change is like
                                                  injuries=0 or injuries=200, in percent of the usual chance to live, or
                                                  championsMost=0 or squadsFirst=5000.
+    covenant wars [games] [options] ...          Watch the games of "campaigns" turn by turn, and list those that nobody has won by
+                                                 turn 60 and how strong the attacks on towns of rivals were. "folder=stories"
+                                                 writes down in that folder what both sides of every open game had, wanted and
+                                                 did, "tell=3,17" writes down those games instead, "only=random" plays only that
+                                                 world, "only=careful" and "only=bold" play beginners against a computer on the
+                                                 normal level, "from=1000" begins with other worlds, and "with:rivalOdds=8000"
+                                                 lets computers decide by other numbers.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
     covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
                                                  how often each unit stands close to a start of a random world. Fails when a
@@ -175,6 +182,7 @@ try
         ["armies", .. string[] rest] => TimeArmies(rest),
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
         ["fields", .. string[] rest] => LookAtFields(rest),
+        ["wars", .. string[] rest] => WatchWars(rest),
         ["match", "every", .. string[] rest] => PlayEverybody(rest),
         ["match", string games, string one, string other, .. string[] rest] => PlayMatch(int.Parse(games), one, other, rest),
         _ => Fail(Usage),
@@ -192,6 +200,27 @@ static int Fail(string message)
 }
 
 static IReadOnlyList<string> OrAll(params string[] packs) => packs.Length > 0 ? packs : ContentLoader.PacksIn("content");
+
+static int WatchWars(string[] options)
+{
+    const string From = "from=";
+    const string Only = "only=";
+    const string With = "with:";
+    const string Games = "tell=";
+    const string Folder = "folder=";
+    IReadOnlyList<string> packs = OrAll();
+    GameContent content = ContentLoader.Load(packs);
+    foreach (string change in options.Where(option => option.StartsWith(With, StringComparison.Ordinal)))
+    {
+        content = Changes.Apply(content, change[With.Length..]);
+    }
+
+    new WarsReport(content, packs, options.Length > 0 ? int.Parse(options[0]) : 100).Print(
+        Find(From) is { } from ? ulong.Parse(from) : 0, Find(Only), Find(Games) is { } told ? [.. told.Split(',').Select(ulong.Parse)] : null, Find(Folder));
+    return 0;
+
+    string? Find(string name) => options.FirstOrDefault(option => option.StartsWith(name, StringComparison.Ordinal))?[name.Length..];
+}
 
 static int Validate(IReadOnlyList<string> packs)
 {
@@ -587,8 +616,10 @@ static int Crowds(string[] options)
 
 static int TestGiants(string[] options)
 {
-    GameContent content = ContentLoader.Load(OrAll());
-    new GiantReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 100, [.. options.Skip(1)]);
+    string[] packs = [.. options.Where(option => File.Exists(Path.Combine(option, "pack.json")))];
+    string[] others = [.. options.Except(packs)];
+    GameContent content = ContentLoader.Load(OrAll(packs));
+    new GiantReport(content, [.. StandardTroops(content)]).Print(others.Length > 0 ? int.Parse(others[0]) : 100, [.. others.Skip(1)]);
     return 0;
 }
 

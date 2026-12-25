@@ -205,7 +205,9 @@ public sealed record PoiseRules(
 /// <param name="Swept">How many of those whom a wide swing can hit beside its victim are there to be hit, on average, in basis points.</param>
 /// <param name="Crashes">How many enemies a large creature runs down while it fights, in basis points.</param>
 /// <param name="Abilities">The share of what the abilities of champions are worth that counts for the strength of their army, in basis points.</param>
-public sealed record PricingRules(int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0, int Skills = 0, int Swept = 0, int Crashes = 0, int Abilities = 0);
+/// <param name="Burst">How many others stand within one tile of somebody who is hit by a shot that bursts, on average, in basis points.</param>
+public sealed record PricingRules(
+    int Squads, int Seconds, int ClosingSpeed, int Collisions, int Mana = 0, int Skills = 0, int Swept = 0, int Crashes = 0, int Abilities = 0, int Burst = 0);
 
 /// <summary>How hard a computer player is to beat. On every level it follows the same rules and knows no more than it should.</summary>
 /// <param name="Income">What its places pay, as a share of what they pay a human.</param>
@@ -220,7 +222,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 
 /// <summary>How a computer player weighs a fight on the world map.</summary>
 /// <param name="SiteOdds">How strong it wants to be, as a share of the strength of creatures and of the guards of a place that nobody owns.</param>
-/// <param name="RivalOdds">The same against the armies and places of other players.</param>
+/// <param name="RivalOdds">The same against the armies and hamlets of other players.</param>
 /// <param name="PlannedTurns">It spends gold only when the rest lasts for this many turns.</param>
 /// <param name="Payback">
 /// A building that pays comes first when it has earned its price within this many turns from the one in which it begins, the turns
@@ -267,6 +269,9 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// What better squads are worth to it for every gold that they are worth more, in basis points. They need no more followers and no
 /// more goods than others, so they are worth more than new squads for the same gold.
 /// </param>
+/// <param name="SiegeOdds">The same as <paramref name="RivalOdds"/> for the towns, villages and temples of other players, if this is more.</param>
+/// <param name="SiegeHaste">So much of <paramref name="SiegeOdds"/> it gives up in every turn after its patience has ended, until only <paramref name="RivalOdds"/> are left.</param>
+/// <param name="ScoutAfter">Somebody looks for the towns of rivals once the leading army has this many squads, as long as the player knows none.</param>
 /// <param name="TrialMagic">Only a trial. With 1 only those count as creatures who come by magic, no outsiders like goblins.</param>
 /// <param name="TrialNever">Only a trial. With 1 no computer ever recruits an outsider.</param>
 /// <param name="TrialLeast">Only a trial. Nobody draws a squad cheaper than this as long as somebody dearer is ready.</param>
@@ -283,7 +288,7 @@ public sealed record OpponentRules(
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
-    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000,
+    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000, int SiegeOdds = 0, int SiegeHaste = 0, int ScoutAfter = 6,
     int TrialMagic = 0, int TrialNever = 0, int TrialLeast = 0, int TrialDraw = 0, int TrialTurn = 0, int TrialFaiths = 0, int TrialHeroes = 1);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>

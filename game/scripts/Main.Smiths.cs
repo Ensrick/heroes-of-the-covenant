@@ -35,7 +35,7 @@ public partial class Main
         EquipWorker[] able = AbleAt(place, WaysToFight);
         EquipBy who = by is { } chosen && Array.Exists(able, worker => chosen.Includes(worker.Does)) ? chosen : UsualAt(place).By;
 
-        // Champions and creatures would only be in the way here.
+        // Whoever takes nothing would only be in the way here, like champions and nearly all creatures.
         KitOffer[] offers = [.. OffersOf(place, who, grip).Where(offer => content.Units[offer.Squad.Unit].Arms is not null)];
         IReadOnlyList<KitOffer> paid = CampaignView.Affordable(offers, human.Gold);
         int possible = offers.Count(offer => offer.Refusal is null);
@@ -65,7 +65,7 @@ public partial class Main
                 SmithText.Describe(campaign, place, offer, grip, who),
                 offer.Refusal is null && !isTooDear ? () => Equip(place, [offer], grip, who, goesOn: true) : null,
                 SmithText.Explain(campaign, place, offer, grip),
-                PersonOf(content.Units[offer.Squad.Unit], _session.HumanPlayer, SmithText.KitFor(content, offer, grip), offer.Squad.Faith),
+                PersonOf(content.Units[offer.Squad.Unit], _session.HumanPlayer, SmithText.KitFor(content, offer, grip), offer.Squad.Faith, SmithText.KitThen(content, offer, grip)),
                 IsTooDear: isTooDear);
         }
     }
@@ -140,13 +140,15 @@ public partial class Main
     /// <summary>Shields or both hands for whoever has that choice. Null if nobody here can change it now, or if nobody shall make weapons.</summary>
     private HFlowContainer? GripsFor(Site place, KitOffer[] offers, Grip? chosen, EquipBy by)
     {
+        // A pack can let others choose as well.
+        bool isInfantry = Array.TrueForAll(offers, offer => _session.Content.Units[offer.Squad.Unit] is { Arms.Hands: false } or { Role: UnitRole.Infantry });
         return Array.Exists(offers, offer => _session.Content.Units[offer.Squad.Unit].Arms!.Hands && Enum.GetValues<Grip>().Any(grip => _session.View.SmithOfferFor(offer.Squad, place, grip, by.Kinds).IsDrawn))
-            ? RowOf("Infantry gets:", WaysToFight.Select(ButtonOf)) : null;
+            ? RowOf(isInfantry ? "Infantry gets:" : "They get:", WaysToFight.Select(ButtonOf)) : null;
 
         Button ButtonOf(Grip? grip)
         {
             Button button = Widgets.Toggle(grip is { } way ? KitText.NameOf(way) : "As now", () => AskWhomToEquip(grip, by));
-            button.TooltipText = KitText.AboutGrips;
+            button.TooltipText = isInfantry ? KitText.AboutGrips : KitText.AboutGripsOfOthers;
             button.SetPressedNoSignal(grip == chosen);
             return button;
         }

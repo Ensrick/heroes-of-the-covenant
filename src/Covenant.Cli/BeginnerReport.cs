@@ -91,12 +91,17 @@ internal sealed class BeginnerReport(GameContent content, int games)
         return sorted.Length == 0 ? "-" : $"{sorted[sorted.Length / 10]}, {sorted[sorted.Length / 2]}, {sorted[sorted.Length * 9 / 10]}";
     }
 
-    private static Result Play(GameContent content, DifficultyDef level, Beginner.Habits habits, ulong game)
+    /// <summary>The campaign of a game, before anybody has done anything. Every people that is ready plays a part, against anybody.</summary>
+    internal static Campaign Begin(GameContent content, DifficultyDef level, ulong game)
     {
-        // Every people that is ready plays a part, against anybody.
         IReadOnlyList<FactionDef> ready = content.ReadyMadeFactions();
         IReadOnlyList<FactionDef> factions = Factions.ForGame(content, [FactionWish.For(content, ready[(int)game % ready.Count]), FactionWish.Any], ready, game);
-        Campaign campaign = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players: 2), factions), game).StartCampaign(content, game, humanStart: 0, level);
+        return MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players: 2), factions), game).StartCampaign(content, game, humanStart: 0, level);
+    }
+
+    private static Result Play(GameContent content, DifficultyDef level, Beginner.Habits habits, ulong game)
+    {
+        Campaign campaign = Begin(content, level, game);
         CampaignState state = campaign.State;
         WarRecord war = new(content, state.Players.Count);
         GrowthRecord growth = new(campaign);

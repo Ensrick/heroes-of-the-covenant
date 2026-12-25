@@ -43,9 +43,9 @@ public sealed partial record GameContent
 
     /// <summary>
     /// Whether a squad has any use for better things of a kind. Whoever carries weapons has armour as well, but only those who shoot
-    /// or throw something need anything for that.
+    /// or throw something need anything for that, and only if it is steel: nobody makes better arrows out of an element.
     /// </summary>
-    public static bool Uses(UnitDef unit, GearKind kind) => unit.Arms is not null && (kind is GearKind.Weapon or GearKind.Armour || unit.Ranged is not null);
+    public static bool Uses(UnitDef unit, GearKind kind) => unit.Arms is not null && (kind is GearKind.Weapon or GearKind.Armour || unit.Ranged is { Element: null });
 
     /// <summary>How well those things are made that a squad carries and has any use for, kind by kind.</summary>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
@@ -132,8 +132,9 @@ public sealed partial record GameContent
 
     /// <summary>
     /// What a set becomes in the hands of a squad. It is always as well made. Whoever chooses between a shield and both hands gets
-    /// the weapons and the shields of the set, or what their race and their type can use instead. Everybody else keeps the look
-    /// of what they have.
+    /// the weapons and the shields of the set, or what their race and their type can use instead. Whoever belongs to no race, like a
+    /// creature, only changes between a shield and both hands and keeps its kind of weapon, as in a workshop. Everybody else keeps the
+    /// look of what they have.
     /// </summary>
     /// <returns>Null for whoever takes no such things, like creatures and champions.</returns>
     public Kit? Fit(Kit set, UnitDef unit)
@@ -146,7 +147,8 @@ public sealed partial record GameContent
         };
 
         WeaponShape? InTheHandsOf(ArmsDef arms, WeaponShape weapon) =>
-            unit.Race is { } race && Races[race].Weapons is { } own ? own.Nearest(weapon, arms)
+            unit.Race is not { } race ? null
+            : Races[race].Weapons is { } own ? own.Nearest(weapon, arms)
             : arms.Never?.Contains(weapon) == true ? null : weapon;
     }
 }
