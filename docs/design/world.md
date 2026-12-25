@@ -580,7 +580,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   | Hard | twice as much | all |
 
   When it is easy, rivals also only attack who is clearly weaker, with 1.4 times their strength instead of nine tenths.
-  "Even" is a working title. On it nobody has more than you, so it is the measure for everything else.
+  "Even" is a working title. On it everybody has the same, so it is the measure for everything else.
 - First it builds what earns its price within ten turns, in any town: counting houses, markets, breweries, smithies,
   temples and what extends them, the best bargain before the others. The turns until it stands count, so of these ten a
   counting house has seven to pay for itself. It leaves out those that would take longer, and those for which its gold

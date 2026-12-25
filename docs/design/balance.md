@@ -1867,8 +1867,9 @@ last one does that with the most defenders:
 | 70% | eight tenths | 55, 239, 106 | 123, 205, 72 |
 | **60%** | **eight tenths** | **66, 217, 117** | **149, 169, 82** |
 
-- Both together win 215 games now and lose 386. More of them never end by turn 60, 199 instead of 77.
-- Whoever stays at home for the whole game never wins, and loses 281 of 400 instead of 362.
+- Both together win 215 games now and lose 386. More of them never end by turn 60, 199 instead of 77 before home
+  defence.
+- Whoever stays at home for the whole game never wins, and loses 281 of 400 instead of 362 on "Even".
 
 Those numbers of defenders and of squads in the armies of rivals were chosen among these, before there were healers, again
 in 400 games on the normal level for each row:
@@ -1896,10 +1897,10 @@ in 400 games on the normal level for each row:
   luck.
 - With smaller armies of rivals both lose fewer games, but with twelve squads too many of them never end, and
   [between equals](#whole-campaigns), too.
-- Only the places of rivals could have fewer defenders, as on the easy level. In an earlier version with 14 and 17 squads,
+- At that time only the places of rivals could have had fewer defenders. In an earlier version with 14 and 17 squads,
   where the careful and the bold one won none and 10 of 400 games on the normal level, they won 16 and 29 with six tenths
-  of the home defence of rivals, and 18 and 37 with three tenths, and lost hardly fewer. So the careful one would win as
-  seldom as now.
+  of the home defence of rivals, and 18 and 37 with three tenths, and lost hardly fewer. So the careful one would have
+  won as seldom as on "Even". With less income for rivals it is different, see above.
 
 This is what the careful one and the rival have on the normal level, on average, in that earlier version without home
 defence and now:
