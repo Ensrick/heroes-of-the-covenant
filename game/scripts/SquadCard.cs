@@ -57,7 +57,7 @@ internal sealed partial class SquadCard : Button
             StyleBoxFlat box = new() { BgColor = new Color(fill), BorderColor = new Color(frame) };
             box.SetBorderWidthAll(1);
             box.SetCornerRadiusAll(3);
-            AddThemeStyleboxOverride(state, box);
+            this.SetBox(state, box);
         }
 
         GuiInput += input =>

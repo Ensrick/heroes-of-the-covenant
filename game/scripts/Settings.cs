@@ -148,7 +148,9 @@ public static class Settings
 
     private static void Set(string section, string key, Variant value)
     {
-        File.SetValue(section, key, value);
+        // A text or a list has to stay until the engine has copied it. See HandOver.
+        using Variant kept = value;
+        File.SetValue(section, key, kept);
         Error error = IsTest ? Error.Ok : File.Save(FilePath);
         if (error != Error.Ok)
         {

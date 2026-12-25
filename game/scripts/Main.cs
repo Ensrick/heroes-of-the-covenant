@@ -2923,8 +2923,8 @@ public partial class Main : Node
             CustomMinimumSize = new Vector2(16, 0),
             SizeFlagsVertical = Control.SizeFlags.Fill,
         };
-        _movement.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = Colors.Black });
-        _movement.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Sign.OfMarches });
+        _movement.SetBox("background", new StyleBoxFlat { BgColor = Colors.Black });
+        _movement.SetBox("fill", new StyleBoxFlat { BgColor = Sign.OfMarches });
         _details = Widgets.Heading(18);
         _details.CustomMinimumSize = new Vector2(330, 0);
         _details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
