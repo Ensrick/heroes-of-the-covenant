@@ -23,8 +23,14 @@ public sealed partial class Battle
                 StrikeFromHiding(squad);
                 figure.Cooldown += squad.MeleeInterval;
                 figure.Interruptions = 0;
-                _hits.Add(new PendingHit(figure.Id, figure.Victim, squad.MeleeAttack, HitKind.Blow));
-                SwingAt(squad, figure, before);
+                BlowDef? blow = NextBlow(squad, figure);
+                int attack = blow is null ? squad.MeleeAttack : FixedMath.ApplyBasisPoints(squad.MeleeAttack, blow.Attack);
+                PendingHit hit = new(figure.Id, figure.Victim, attack, HitKind.Blow, Force: blow?.Force);
+                _hits.Add(hit);
+                if (blow?.Sweeps != false)
+                {
+                    SwingAt(squad, figure, hit, before);
+                }
             }
 
             return true;
@@ -152,12 +158,13 @@ public sealed partial class Battle
 
     /// <summary>
     /// What a hit does before the roll. Armour and defence help against steel. Against a shot of an element only resistance does, as
-    /// against a spell, whose damage has it counted already. Consecrated weapons add their share to both.
+    /// against a spell, whose damage has it counted already. Consecrated weapons add their share to both, but not to a breath.
     /// </summary>
     private int ExpectedOf(BattleSquad squad, BattleSquad victims, int attack, HitKind kind) =>
         kind == HitKind.Spell ? Math.Max(1, attack)
         : kind is HitKind.Shot or HitKind.Burst && squad.Unit.Ranged?.Element is { } element
             ? Math.Max(1, FixedMath.ApplyBasisPoints(attack, FixedMath.Whole - victims.ResistanceTo(element) + squad.MagicAgainst(victims)))
+        : kind == HitKind.Breath && squad.Unit.Breath is { } breath ? Math.Max(1, FixedMath.ApplyBasisPoints(attack, FixedMath.Whole - victims.ResistanceTo(breath.Element)))
         : Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, victims.Unit, victims.Armour, MagicOf(squad, kind, victims));
 
     /// <summary>How much defence a hit goes through. Riders charge, and spearmen meet them, with the weapon of their blows.</summary>
@@ -201,8 +208,8 @@ public sealed partial class Battle
                 continue;
             }
 
-            // Blows can miss. Whether a shot lands was decided when it was shot. Charges, spears against a charge and spells
-            // always land. Nobody rolls who never misses.
+            // Blows can miss. Whether a shot lands was decided when it was shot. Charges, spears against a charge, spells and a
+            // breath always land. Nobody rolls who never misses.
             UnitDef attacker = _squadOfFigure[hit.By].Unit;
             if (hit.Kind == HitKind.Blow && attacker.Melee.Accuracy < FixedMath.Whole && !_rng.Chance(attacker.Melee.Accuracy))
             {
@@ -210,7 +217,7 @@ public sealed partial class Battle
                 continue;
             }
 
-            // Blows and shots can be parried or dodged, charges and spells not. Nobody rolls who never avoids anything.
+            // Blows and shots can be parried or dodged, everything else not. Nobody rolls who never avoids anything.
             int landing = Combat.Landing(_rules, target.Unit);
             if (hit.Kind is HitKind.Blow or HitKind.Shot && landing < FixedMath.Whole)
             {
@@ -224,7 +231,7 @@ public sealed partial class Battle
             }
 
             // Only blows and shots can be critical: a charge and a spear against it are strong enough, a spell costs as much mana as
-            // it hurts, and whoever only stands beside a shot that bursts was not aimed at.
+            // it hurts, and whoever stands in a breath or beside a shot that bursts was not aimed at.
             int expected = ExpectedOf(_squadOfFigure[hit.By], target, hit.Attack, hit.Kind);
             int criticalChance = hit.Kind switch
             {
@@ -233,16 +240,16 @@ public sealed partial class Battle
                 _ => 0,
             };
             (int damage, bool isCritical) = Combat.RollDamage(_rules, expected, criticalChance, _rng);
-            if (hit.Kind is HitKind.Shot or HitKind.Burst or HitKind.Spell && target.Spared is > 0 and int spared)
+            if (hit.Kind is HitKind.Shot or HitKind.Burst or HitKind.Spell or HitKind.Breath && target.Spared is > 0 and int spared)
             {
                 damage = Math.Max(1, FixedMath.ApplyBasisPoints(damage, FixedMath.Whole - spared));
             }
 
             // Damage beyond a kill carries over to the squad. Without this, overkill would make
             // single strong figures much weaker than their price against swarms. Riders hit everyone
-            // in their way separately, and so do large creatures with a swing and shots that burst, so theirs does not. Neither
-            // does what a champion does to those beside his victim.
-            bool isForOne = hit.Kind == HitKind.Impact || hit.IsBeside || StrikesEverybody(attacker) || IsOfBurst(hit, attacker);
+            // in their way separately, and so do large creatures with a swing or a breath and shots that burst, so theirs does not.
+            // Neither does what a champion does to those beside his victim.
+            bool isForOne = hit.Kind is HitKind.Impact or HitKind.Breath || hit.IsBeside || StrikesEverybody(attacker) || IsOfBurst(hit, attacker);
             BattleFigure? victim = _figures[hit.At].IsAlive ? _figures[hit.At] : isForOne ? null : target.FigureList.Find(figure => figure.IsAlive);
             BattleFigure? struck = victim;
             while (victim is not null && damage > 0)
@@ -287,5 +294,7 @@ public sealed partial class Battle
     /// <param name="Share">Share of its full force behind it. It is less for riders without full momentum, and for those whom a wide swing or a burst hits beside its victim.</param>
     /// <param name="IsBeside">Whether a wide swing hits them beside its victim.</param>
     /// <param name="From">Where a shot has burst that throws somebody away from there. Null for all others, who are thrown away from the attacker.</param>
-    private readonly record struct PendingHit(int By, int At, int Attack, HitKind Kind, int Share = FixedMath.Whole, bool IsBeside = false, BattlePoint? From = null);
+    /// <param name="Force">Share of the mass of the attacker behind this very blow, see <see cref="BlowDef"/>. Null for the usual one.</param>
+    private readonly record struct PendingHit(
+        int By, int At, int Attack, HitKind Kind, int Share = FixedMath.Whole, bool IsBeside = false, BattlePoint? From = null, int? Force = null);
 }

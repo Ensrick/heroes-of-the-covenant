@@ -247,5 +247,6 @@ public static class Appraiser
         Ranged = unit.Ranged is { } ranged ? ranged with { Attack = change(ranged.Attack) } : null,
         Charge = unit.Charge is { } charge ? charge with { Impact = change(charge.Impact) } : null,
         Crash = unit.Crash is { } crash ? crash with { Impact = change(crash.Impact) } : null,
+        Breath = unit.Breath is { } breath ? breath with { Damage = change(breath.Damage) } : null,
     };
 }

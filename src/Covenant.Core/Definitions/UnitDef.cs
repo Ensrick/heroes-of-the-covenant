@@ -38,7 +38,9 @@ public enum Stagger
 /// too.
 /// </param>
 /// <param name="Sweep">Null for everybody whose blows hit only the one that they aim at.</param>
-public sealed record MeleeDef(int Attack, int IntervalMs, int Reach, int? Force = null, int Accuracy = 10_000, int Offence = 0, SweepDef? Sweep = null);
+/// <param name="Blows">What a figure strikes with in turn, from the first one on. Null for everybody whose blows are all the same.</param>
+public sealed record MeleeDef(
+    int Attack, int IntervalMs, int Reach, int? Force = null, int Accuracy = 10_000, int Offence = 0, SweepDef? Sweep = null, IReadOnlyList<BlowDef>? Blows = null);
 
 /// <param name="Shots">Shots each figure carries into a battle.</param>
 /// <param name="ProjectileSpeed">Milli-tiles per second.</param>
@@ -110,6 +112,7 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// <param name="Look">How it is drawn until it has art. Null for something that fits its role.</param>
 /// <param name="Arms">What it can do with weapons. Null for everybody who only has what belongs to them.</param>
 /// <param name="CriticalChance">Chance that a blow or a shot that lands does several times its damage, in basis points. Null for the usual one in the rules.</param>
+/// <param name="Breath">Null for everybody who breathes nothing but air.</param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -143,7 +146,8 @@ public sealed record UnitDef(
     CrashDef? Crash = null,
     LookDef? Look = null,
     ArmsDef? Arms = null,
-    int? CriticalChance = null)
+    int? CriticalChance = null,
+    BreathDef? Breath = null)
 {
     public const int MaximumFigures = 8;
 
@@ -194,7 +198,7 @@ public sealed record UnitDef(
 
     /// <summary>
     /// Whether they are the same in every fight, so that only names, looks and how fast they learn tell the two apart. Two entries of a
-    /// pack can each write the same resistance, and nothing written down is the same as nothing at all.
+    /// pack can each write the same resistance or the same blows, and nothing written down is the same as nothing at all.
     /// </summary>
     public bool FightsLike(UnitDef other)
     {
@@ -209,8 +213,9 @@ public sealed record UnitDef(
             Learning = other.Learning,
             Resistance = other.Resistance,
             Gift = other.Gift,
+            Melee = Melee with { Blows = other.Melee.Blows },
         };
-        return same == other && (Gift ?? GiftDef.None) == (other.Gift ?? GiftDef.None)
+        return same == other && (Melee.Blows ?? []).SequenceEqual(other.Melee.Blows ?? []) && (Gift ?? GiftDef.None) == (other.Gift ?? GiftDef.None)
             && (Resistance?.Keys ?? []).Union(other.Resistance?.Keys ?? []).All(element => ResistanceTo(element) == other.ResistanceTo(element));
     }
 

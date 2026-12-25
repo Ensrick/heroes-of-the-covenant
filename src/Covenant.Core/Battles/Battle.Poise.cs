@@ -10,7 +10,7 @@ namespace Covenant.Core.Battles;
 /// </content>
 public sealed partial class Battle
 {
-    /// <summary>Force of a hit, in kilograms times basis points like poise. Spells have none.</summary>
+    /// <summary>Force of a hit, in kilograms times basis points like poise. Spells and the breath of a creature have none.</summary>
     private long ForceOf(PendingHit hit)
     {
         BattleSquad squad = _squadOfFigure[hit.By];
@@ -18,7 +18,7 @@ public sealed partial class Battle
         PoiseRules rules = _rules.Poise;
         int share = hit.Kind switch
         {
-            HitKind.Blow => FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(unit.Melee.Force ?? rules.Blow, hit.Share), squad.ForceShare),
+            HitKind.Blow => FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(hit.Force ?? unit.Melee.Force ?? rules.Blow, hit.Share), squad.ForceShare),
             HitKind.Spear => FixedMath.ApplyBasisPoints(unit.Melee.Force ?? rules.Blow, hit.Share),
             HitKind.Shot or HitKind.Burst => FixedMath.ApplyBasisPoints(unit.Ranged?.Force ?? rules.Shot, hit.Share),
             HitKind.Impact => FixedMath.ApplyBasisPoints(rules.Charge, hit.Share),

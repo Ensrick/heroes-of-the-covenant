@@ -407,7 +407,9 @@ public sealed class BattleFigure
     /// <summary>Set when a rock got between the figure and its place. From then on it goes to the destination itself.</summary>
     internal bool IsCutOff { get; set; }
 
-    /// <summary>The last step of a rider, without pushes from others, or the direction in which a large creature crashes through a crowd.</summary>
+    /// <summary>
+    /// The last step of a rider, without pushes from others, or the direction in which a creature crashes through a crowd or breathes.
+    /// </summary>
     public (int X, int Y) Heading { get; internal set; }
 
     /// <summary>Everyone whom a rider has hit in its present charge.</summary>
@@ -430,4 +432,10 @@ public sealed class BattleFigure
 
     /// <summary>How far it is with breaking out of a crowd. Null for everybody who cannot do that.</summary>
     public BattleCrash? Crash { get; internal init; }
+
+    /// <summary>How far it is with its breath. Null for everybody who has none.</summary>
+    public BattleBreath? Breath { get; internal init; }
+
+    /// <summary>How many blows it has struck of those that it strikes in turn, see <see cref="MeleeDef.Blows"/>. Nobody counts all others.</summary>
+    public int BlowsStruck { get; internal set; }
 }

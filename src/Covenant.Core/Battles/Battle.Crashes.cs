@@ -151,24 +151,38 @@ public sealed partial class Battle
             return null;
         }
 
-        (long X, long Y) ahead = goal is { } to && to != from ? (to.X - from.X, to.Y - from.Y) : (squad.Side == Attacker ? 1 : -1, 0);
-        long length = FixedMath.Sqrt((ahead.X * ahead.X) + (ahead.Y * ahead.Y));
-        ahead = (ahead.X * Pace / length, ahead.Y * Pace / length);
+        (int X, int Y) ahead = goal is { } to && to != from ? WayTo(from, to) : (squad.Side == Attacker ? Pace : -Pace, 0);
         (int best, (int X, int Y)? found) = (0, null);
 
-        // The first of two that are just as good wins, so half of all figures look to the left first and half to the right.
-        int left = figure.Id % 2 == 0 ? 1 : -1;
+        // The first of two that are just as good wins.
         for (int number = 0; number < (2 * Turns.Length) - 1 && (!isSent || number <= 2 * TurnsOfWalkers); number++)
         {
-            (int cosine, int sine) = Turns[(number + 1) / 2];
-            sine *= number % 2 == 0 ? left : -left;
-            (int X, int Y) way = ((int)(((ahead.X * cosine) - (ahead.Y * sine)) / FixedMath.Whole), (int)(((ahead.X * sine) + (ahead.Y * cosine)) / FixedMath.Whole));
+            (int X, int Y) way = Turned(ahead, figure, number);
             int score = ScoreOf(squad, figure, run, way, before, isSent ? 1 : LeastInTheWay);
             score += score > 0 && quarry >= 0 && number <= 2 ? 1 : 0;
             (best, found) = score > best ? (score, way) : (best, found);
         }
 
         return found;
+    }
+
+    /// <summary>The direction from one place to another.</summary>
+    private static (int X, int Y) WayTo(BattlePoint from, BattlePoint to)
+    {
+        (long x, long y) = (to.X - from.X, to.Y - from.Y);
+        long length = FixedMath.Sqrt((x * x) + (y * y));
+        return ((int)(x * Pace / length), (int)(y * Pace / length));
+    }
+
+    /// <summary>
+    /// A direction and those beside it, by their number: 0 for the direction itself, 1 and 2 for one step to either side of it, 3 and 4
+    /// for two. Half of all figures look to the left first and half to the right.
+    /// </summary>
+    private static (int X, int Y) Turned((int X, int Y) ahead, BattleFigure figure, int number)
+    {
+        (int cosine, int sine) = Turns[(number + 1) / 2];
+        sine *= figure.Id % 2 == number % 2 ? 1 : -1;
+        return (((ahead.X * cosine) - (ahead.Y * sine)) / FixedMath.Whole, ((ahead.X * sine) + (ahead.Y * cosine)) / FixedMath.Whole);
     }
 
     /// <summary>

@@ -306,6 +306,11 @@ public sealed partial class Battle
             hash.Add(figure.Trampled.Count);
             figure.Trampled.ForEach(victim => hash.Add(victim));
             figure.Crash?.AddTo(hash);
+            figure.Breath?.AddTo(hash);
+            if (_squadOfFigure[figure.Id].Unit.Melee.Blows is not null)
+            {
+                hash.Add(figure.BlowsStruck);
+            }
         }
 
         foreach (Projectile projectile in _projectiles)
@@ -354,7 +359,11 @@ public sealed partial class Battle
             BattlePoint place = Arena.Clamp(PlaceInSquad(centre, side, slot, setup.FigureHealth.Count, unit.Radius));
             place = Arena.IsOpen(place) ? place : BattlePoint.CentreOf(Arena.NearestOpen(place.Cell));
             int health = Math.Clamp(setup.FigureHealth[slot], 1, squad.MaximumHealth);
-            BattleFigure figure = new(_figures.Count, slot, health, squad.ShotsAtStart, place) { Crash = unit.Crash is null ? null : new BattleCrash() };
+            BattleFigure figure = new(_figures.Count, slot, health, squad.ShotsAtStart, place)
+            {
+                Crash = unit.Crash is null ? null : new BattleCrash(),
+                Breath = unit.Breath is null ? null : new BattleBreath(),
+            };
             squad.FigureList.Add(figure);
             _figures.Add(figure);
             _squadOfFigure.Add(squad);
@@ -399,8 +408,16 @@ public sealed partial class Battle
             figure.ComposedMs = Math.Max(0, figure.ComposedMs - TickMs);
             figure.DownMs = Math.Max(0, figure.DownMs - TickMs);
             figure.ReelingMs = Math.Max(0, figure.ReelingMs - TickMs);
+            if (figure.Breath is { } breath)
+            {
+                breath.PauseMs = Math.Max(0, breath.PauseMs - TickMs);
+            }
+
             (figure.LastVictim, figure.Victim) = (figure.Victim, -1);
-            if (BreakOut(squad, figure, quarry, isWalking, isInterrupted, before) is { } farther)
+
+            // Nobody breaks out and breathes at the same time. Whatever has begun first goes on.
+            if ((BreakOut(squad, figure, quarry, isWalking, isInterrupted || IsBreathing(figure), before)
+                ?? Breathe(squad, figure, quarry, isInterrupted, before)) is { } farther)
             {
                 after[figure.Id] = farther;
                 continue;

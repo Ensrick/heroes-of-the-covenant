@@ -54,8 +54,8 @@ public static class GearWorth
     /// <param name="lasts">Whether it has shots for a whole battle.</param>
     private static (long Shots, long Blows) SharesOf(GameRules rules, UnitDef unit, bool lasts)
     {
-        (long charge, long shots, long blows) = PointValue.DamageInBattle(rules, unit, level: 1, shootsFirst: true);
-        long all = Math.Max(1, charge + shots + blows);
+        (long charge, long shots, long blows, long breaths) = PointValue.DamageInBattle(rules, unit, level: 1, shootsFirst: true);
+        long all = Math.Max(1, charge + shots + blows + breaths);
         long shooting = lasts ? MostShots : Math.Min(MostShots, shots * FixedMath.Whole / all);
         long striking = lasts ? FixedMath.Whole - MostShots : blows * FixedMath.Whole / all;
         return (shooting, unit.Ranged is null && unit.Charge is null ? striking : striking * BlowsOfOthers / FixedMath.Whole);
