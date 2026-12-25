@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -9,7 +11,7 @@ namespace Covenant.Content.Tests;
 /// What the weapons and the armour of every squad are worth in battle and in gold. Like the numbers of <see cref="SameDiceTests"/>,
 /// one of these changes whenever a rule or the content that it depends on does. Replace it then, after checking that you meant to.
 /// </summary>
-public sealed class GearAsBeforeTests : IDisposable
+public sealed partial class GearAsBeforeTests : IDisposable
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly MapSite Home = new("home", "base:capital", "Home", 4, 4, 0, []);
@@ -68,14 +70,27 @@ public sealed class GearAsBeforeTests : IDisposable
         Assert.True(expected == hash.Value, $"{unit}: {hash.Value}UL\n{string.Join('\n', parts)}");
     }
 
-    /// <summary>A file that knows only one number for everything that a squad carries is read and written again.</summary>
+    /// <summary>
+    /// A file that knows only one number for everything that a squad carries is read and written again. Since the number below was written
+    /// down, captains have lost their mana, and a save also says who has built a place, who is on watch and what is damaged. Without that
+    /// it is the same to the last letter.
+    /// </summary>
     [Fact]
     public void An_old_game_is_written_as_it_always_was()
     {
+        const int ManaOfACaptain = 180;
         (MapFile map, Campaign campaign) = SaveFile.Load(Path.Combine(Folders.OldSaves, "before-guildhalls.json"), Content);
+        Squad[] captains = [.. campaign.State.Armies.SelectMany(army => army.Squads).Where(squad => Content.Units[squad.Unit].Role == UnitRole.Champion)];
+        Assert.Equal([0, 0], captains.Select(captain => captain.Mana));
+        Array.ForEach(captains, captain => captain.Mana = ManaOfACaptain);
         string file = Path.Combine(_folder, "again.json");
         SaveFile.Write(file, map, campaign.State);
-        string number = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)));
+        string written = SinceThen().Replace(File.ReadAllText(file), string.Empty);
+        string number = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(written)));
         Assert.StartsWith("EC288A103B490FA3692BD7DA046513048A8DBD9187B1C19E", number, StringComparison.Ordinal);
     }
+
+    /// <summary>Whole lines of a save, each with its usual value: who is on watch, what is damaged or robbed, and who has built a place.</summary>
+    [GeneratedRegex("""^ *"(?:(?:watchUntil|rests)": 0|(?:isRobbed|isResting)": false|builtBy": \{[^}]*\}),\n""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    private static partial Regex SinceThen();
 }

@@ -709,7 +709,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - In a [temple](settlements.md#temples-bring-back-the-dead) it brings back the fallen hero who adds the most strength to
   its leading army for the gold, if they cost no more than 1.6 times what that strength is worth
   (`opponent.heroPremium`). That comes before a mage for hire. When a hero of level 3 or more has fallen and none of its
-  places can bring them back, it builds a temple where that is cheapest. Until then its strongest champion is the lord.
+  places can bring them back, it builds a temple where that is cheapest, before any other workshop. Until then its
+  strongest champion is the lord.
 - From [travellers](settlements.md#travellers) it buys better trade like a building that pays, when that earns its price
   within ten turns and before it ends. Then it buys the dearest artifact on offer, once it has a champion and its gold
   lasts for ten more turns. Whenever it wants a squad, mercenaries at its places come before recruits. It counts their

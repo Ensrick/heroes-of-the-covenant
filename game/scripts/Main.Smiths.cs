@@ -246,7 +246,7 @@ public partial class Main
         yield return new TurnRow(
             TurnRowKind.Goal,
             "Better weapons and armour",
-            $"The {first.Name} makes them for squads that stand in the same town.{(next == first ? string.Empty : $" The {next.Name} has to stand before the {first.Name}.")} The {next.Name} {(left is null ? $"costs {EffectText.Gold(next.Price)} gold and takes {ConstructionText.Turns(next.Turns)}" : $"is being built, {left}")}.\nA click opens the {_session.Content.Districts[next.District].Name} of {town.Name}.",
+            $"The {first.Name} makes them for squads that stand in the same town.{(next == first ? string.Empty : $" The {next.Name} has to stand before the {first.Name}.")} The {next.Name} {(left is null ? $"costs {EffectText.Gold(next.Price)} gold and takes {ConstructionText.Turns(next.Turns)}" : $"is being built, {left}")}.\n{(town.IsResting ? $"{DeedText.Damaged}\n" : string.Empty)}A click opens the {_session.Content.Districts[next.District].Name} of {town.Name}.",
             () =>
             {
                 OpenPlace(town);

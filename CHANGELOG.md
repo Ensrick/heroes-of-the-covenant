@@ -340,7 +340,7 @@ and maps carry their own format versions.
 - Temples bring back champions who are dead, and healers only heal. The first temple of a town and the Great Temple do it
   for everybody who shares the faith of its people, for the same price as before. Nobody has to carry them there. Their
   artifacts are not lost and come back with them, if your side held the field. The explanation of a Great Temple says it.
-  While a rogue's damage at its place is not repaired, a temple helps nobody.
+  While a rogue's damage at their place is not repaired, temples and workshops help nobody.
 - A champion who is hurt badly goes back behind the others of their side when captains lead them, as long as those win
   alone as well. They still use the abilities that help others. Whoever leads by hand decides that alone.
 - Sky Bolt, Flame and Fire Burst cost 55 mana instead of 60, and Storm 105 instead of 110, because what they did was not
