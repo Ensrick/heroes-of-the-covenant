@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       reports:
-        description: Also write the reports on balance, which take up to an hour
+        description: Also write the reports on balance, which take one to two hours
         type: boolean
         default: true
 
@@ -64,8 +64,8 @@ jobs:
       matrix:
         report: [balance, campaigns, handicaps, peoples]
     runs-on: ubuntu-latest
-    # Together the campaigns and the handicaps took 37 to 68 minutes, depending on the runner.
-    timeout-minutes: 90
+    # The handicaps alone take 70 minutes on a usual runner. A slow one still had four of 29 rows to go after 90.
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
