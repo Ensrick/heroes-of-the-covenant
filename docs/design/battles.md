@@ -71,11 +71,12 @@
   where squads stand close together, the poles of those behind are longer, and at the upper edge of the field they lean.
 - Whatever is written above a squad stands on a dark plate, so that it can be read on any ground. Where it would lie on
   other words or on the banner of another squad, it moves up a few lines, or down at the upper edge.
-- No words ever lie on others. In a crowd there is not room for all of them, so these come first: who is dead or injured,
-  the squad under the mouse, the selected squads, the champions, and what was just done to somebody. Squads of one side
-  that stand right beside each other share a word that says the same about them. Whatever finds no place after that is
-  not written until there is room or the mouse rests on that squad. That somebody is dead or injured is always written,
-  if need be a little farther away. The damage of a critical hit stands beside all words, and is gone when they get there.
+- No words ever lie on others. In a crowd there is not room for all of them, so these come first: the squad under the
+  mouse, who is dead or injured, the selected squads, the champions, and what was just done to somebody. Squads of one
+  side that stand right beside each other share a word that says the same about them. Whatever finds no place after that
+  is not written until there is room or the mouse rests on that squad. That somebody is dead or injured is always
+  written, if need be a little farther away. Only where the field is full of such words do some of them share one. The
+  damage of a critical hit stands beside all words, and moves aside when they get there.
 - People who fight each other are drawn a little farther apart than they stand, mostly sideways, so that one does not
   hide the other. Nobody is drawn more than half a tile from where they are. That only shifts while they walk, so whoever
   stands still never slides, and no rule knows about it.

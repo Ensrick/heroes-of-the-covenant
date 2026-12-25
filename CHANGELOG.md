@@ -363,9 +363,9 @@ and maps carry their own format versions.
 - On the map of the world, the same mountain, hill or tree always stands in front of the one beside it. Before, that could
   change with every way on which the view came there.
 - Words above squads never lie on each other any more. In a crowd, squads beside each other share a word that says the
-  same about them, and what is left without a place waits until there is room or the mouse rests on that squad. Who is
-  dead or injured always shows, and after that whatever belongs to the squad under the mouse, to selected squads and to
-  champions. The damage of a critical hit goes when words get to it, instead of being cut by them.
+  same about them, and what is left without a place waits until there is room or the mouse rests on that squad. Whatever
+  belongs to the squad under the mouse always shows, and so does who is dead or injured. After that come selected squads
+  and champions. The damage of a critical hit makes room when words get to it, instead of being cut by them.
 - While squads are selected in a battle, the mouse marks the enemy whom a right-click attacks, also where one of your
   own stands in front of them. Before, it marked your own squad there. While nobody is selected, it marks the squad that
   a left-click selects.

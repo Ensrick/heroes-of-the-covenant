@@ -78,6 +78,11 @@ internal sealed partial class SmokeTest
         Check(captions.Take(wanted with { Position = wanted.Position + new Vector2(200, 0) }, 3, "Together", stage, (_, _) => 0, side: 0) == Vector2.Zero, "and whoever stands a little away has their own");
         CheckNoneCovers(captions.Rooms);
 
+        captions = new Captions();
+        Check(Take(0, "Dead", side: 0, isNeeded: true) == Vector2.Zero && Take(1, "Dead", side: 0, isNeeded: true) is not null, "everybody who is dead has a word of their own as long as there is room");
+        captions.Keep(stage);
+        Check(Take(2, "Dead", side: 0, isNeeded: true) is null && captions.ReadAt(2, "Dead") == wanted, "and where everything is full, the word beside them says it for them too, instead of one more on top");
+
         Vector2? Take(int squad, string text, int? side = null, bool isNeeded = false) => captions.Take(wanted, squad, text, stage, (_, _) => 0, side, isNeeded);
 
         static void CheckNoneCovers(IReadOnlyList<Rect2> rooms) => Check(rooms.Index().All(one => !rooms.Skip(one.Index + 1).Any(other => other.Intersects(one.Item))), $"no word lies on another one, at {string.Join(", ", rooms)}");
@@ -117,8 +122,8 @@ internal sealed partial class SmokeTest
         Rect2 plate = view.Written.MaxBy(room => room.Size.X);
         view.Effects.Tell(victim, above.Damage, plate.GetCenter() - view.LettersOf(above).GetCenter());
         await NextFrames();
-        Check(!view.Effects.Spikes.Any(spike => spike.Damage == above.Damage) && !view.Numbers.Any(number => view.Written.Any(room => room.Intersects(number))),
-            $"a number goes when words get to it, and none is cut: numbers at {string.Join(", ", view.Numbers)}, words at {string.Join(", ", view.Written)}");
+        Check(!view.Numbers.Any(number => view.Written.Any(room => room.Intersects(number))),
+            $"a number makes room when words get to it, and none is cut: numbers at {string.Join(", ", view.Numbers)}, words at {string.Join(", ", view.Written)}");
         foreach ((BattleSquad squad, string text) in view.Sayings.Where(saying => !saying.Squad.IsActive))
         {
             Check(view.ReadAt(squad, text) is not null, $"\"{text}\" can be read where the {squad.Unit.Name} went down");
