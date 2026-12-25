@@ -54,6 +54,7 @@ internal static class EffectText
             (nature.Length > 0, $"By nature: {nature}"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}"),
             (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells"),
+            (content.AbilitiesOf(unit).Count > 0, AbilityText.About(content, unit, Widgets.ScreenHeight)),
             (unit.GripFor(owner) is not null || kit is not null, KitText.Describe(content, unit, owner, kit)),
             (people != new SquadChange(), $"Culture and races: {Describe(people)}"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
@@ -117,6 +118,9 @@ internal static class EffectText
         0 => $"People of {people.Name}. They join you as if they were your own.",
         { } more => $"People of {people.Name}. Recruits ask you for {more / 100}% more, now and every turn.",
     };
+
+    /// <summary>Like "A Rogue", for the beginning of a sentence.</summary>
+    public static string One(UnitDef unit) => $"{("AEIOU".Contains(unit.Name[0]) ? "An" : "A")} {unit.Name}";
 
     public static string Rooms(int squads) => squads == 1 ? "1 squad" : $"{squads} squads";
 
@@ -244,9 +248,11 @@ internal static class EffectText
         return string.Join(", ", who);
     }
 
-    /// <summary>Like "4 tiles away". Only the smallest distance of all is counted in diagonal steps, see <see cref="CampaignView.SmallestVisibility"/>.</summary>
-    public static string Away(int distance) =>
-        $"{(distance <= CampaignView.SmallestVisibility ? Number(distance / Torus.DiagonalStep) : Tiles(distance))} tiles away";
+    /// <summary>Like "4 tiles away".</summary>
+    public static string Away(int distance) => $"{Distance(distance)} away";
+
+    /// <summary>Like "4 tiles". Only the smallest distance of all is counted in diagonal steps, see <see cref="CampaignView.SmallestVisibility"/>.</summary>
+    public static string Distance(int distance) => $"{(distance <= CampaignView.SmallestVisibility ? Number(distance / Torus.DiagonalStep) : Tiles(distance))} tiles";
 
     public static string Name(UnitRole role) => role switch
     {
@@ -382,7 +388,7 @@ internal static class EffectText
     public static string Listed(string[] texts) => texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
 
     /// <summary>Tiles on the battlefield and seconds are counted in thousandths.</summary>
-    private static string Tenths(int thousandths) => Number(thousandths / 1000f);
+    public static string Tenths(int thousandths) => Number(thousandths / 1000f);
 
     /// <summary>Like "4 tiles farther".</summary>
     /// <param name="isMore">If it comes on top of something, like "another tile farther".</param>

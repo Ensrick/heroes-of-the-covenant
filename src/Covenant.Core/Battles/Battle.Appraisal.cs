@@ -23,14 +23,14 @@ public sealed partial class Battle
 
     /// <summary>
     /// Which squads fight hand to hand, by their index: those who have somebody in reach of their blows, and those whom somebody
-    /// else strikes.
+    /// else strikes. Whoever hides fights with nobody yet.
     /// </summary>
     internal bool[] InMelee()
     {
         bool[] found = new bool[_squads.Count];
         foreach (BattleFigure figure in _figures)
         {
-            if (figure.IsAlive && figure.Victim >= 0 && IsInReach(figure, _figures[figure.Victim]))
+            if (figure.IsAlive && figure.Victim >= 0 && !_squadOfFigure[figure.Id].IsHidden && IsInReach(figure, _figures[figure.Victim]))
             {
                 found[_squadOfFigure[figure.Id].Index] = true;
                 found[_squadOfFigure[figure.Victim].Index] = true;

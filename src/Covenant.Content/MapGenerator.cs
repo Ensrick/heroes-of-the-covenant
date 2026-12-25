@@ -474,7 +474,7 @@ public static class MapGenerator
                 : new Inhabitants(chosen.DrawGuards(rng), rng.Between(chosen.LootMinimum, chosen.LootMaximum));
             if (kind == PlaceKind.Village && !sites.Exists(site => content.Places[site.Place].Kind == PlaceKind.Village))
             {
-                inside = inside with { Squads = [.. inside.Squads.Take(Math.Max(1, inside.Squads.Count * 2 / 3))] };
+                inside = inside with { Squads = [.. inside.Squads.Take(Math.Max(1, inside.Squads.Count * 3 / 5))] };
             }
 
             used.Add(chosen.Id);

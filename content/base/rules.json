@@ -81,6 +81,7 @@
     "closingSpeed": 2000,
     "collisions": 2,
     "mana": 7000,
+    "abilities": 7500,
     "skills": 5000,
     "swept": 2000,
     "crashes": 20000
@@ -112,7 +113,7 @@
     "latePayback": 20,
     "healAt": 3333,
     "healersAfter": 3,
-    "heroPremium": 10000
+    "heroPremium": 16000
   },
   "difficulties": [
     {
@@ -222,5 +223,18 @@
     "setPrice": 25,
     "setTurns": 12,
     "blessingPrice": 5
+  },
+  "deeds": {
+    "reach": 142,
+    "movement": 300,
+    "odds": [9000, 7500, 5000, 2500],
+    "harm": 5000,
+    "watch": 3,
+    "stolenTurns": 2,
+    "sabotagedTurns": 2,
+    "lairShare": 3333,
+    "lairMost": 60,
+    "strongLair": 3,
+    "easierAt": [3, 5]
   }
 }

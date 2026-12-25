@@ -75,7 +75,7 @@ internal sealed class ArmyReport(GameContent content, IReadOnlyList<UnitDef> tro
             + $"{thinking.TotalMilliseconds / ticks,7:F2} ms{longestStep.TotalMilliseconds,7:F1} ms{forecasts.TotalSeconds,10:F1} s{ahead,12}{endings.Value,19:x16}";
     }
 
-    /// <summary>One champion with spells for every ten squads, and any troops.</summary>
+    /// <summary>One champion with all that they can do for every ten squads, and any troops.</summary>
     private SquadSetup[] Draw(int size, Rng rng)
     {
         UnitDef[] champions = [.. content.Units.Values.Where(unit => unit.Role == UnitRole.Champion).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
@@ -84,7 +84,8 @@ internal sealed class ArmyReport(GameContent content, IReadOnlyList<UnitDef> tro
         [
             .. Duels.Setups(
                 [.. Enumerable.Range(0, size).Select(number => number % 10 == 0 ? champions[rng.Next(champions.Length)] : troops[rng.Next(troops.Count)])],
-                [.. content.SpellsOf(faiths[rng.Next(faiths.Length)].Id).Where(spell => spell.Building is null)]),
+                [.. content.SpellsOf(faiths[rng.Next(faiths.Length)].Id).Where(spell => spell.Building is null)])
+                .Select(squad => squad with { Abilities = content.AbilitiesOf(squad.Unit) }),
         ];
     }
 }

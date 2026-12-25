@@ -41,8 +41,8 @@ food and gold. Followers work in the districts of towns and villages, by themsel
 a large village can become a town. Cities come later. Of step 18, there are hamlets, whose raw goods a settlement of
 their owner works up. Of step 20, mercenaries and merchants visit every player in turn, and the campaigns report counts
 the visits of each. Patrols and legendary creatures come later. Of step 22, champions learn six skills and each has a
-specialization, both of which stand in until the designer decides, and healers bring back those who have fallen. Endurance
-comes later. Of step 23, there is the
+specialization, and each class has abilities of its own for battles and for the map, all of which stand in until the
+designer decides, and healers bring back those who have fallen. Endurance comes later. Of step 23, there is the
 choice between shields and both hands, each race has weapons of its own, better ones for whole squads come from smiths,
 out of lairs and from merchants, and a temple consecrates them. What is decided about steps 14 to 23 is told under
 [Settlements](design/settlements.md), [Battles](design/battles.md#blows-and-shots),

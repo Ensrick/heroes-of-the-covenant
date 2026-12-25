@@ -51,6 +51,11 @@ public sealed partial class Campaign
             return "refusal.no-healers";
         }
 
+        if (site.IsResting)
+        {
+            return Damaged;
+        }
+
         Player player = State.Players[site.Owner];
         if (player.Fallen.Find(fallen => fallen.Hero.Id == order.Hero) is not { Hero: { } hero } remembered)
         {

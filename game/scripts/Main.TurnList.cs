@@ -28,6 +28,9 @@ public partial class Main
         /// <summary>What is new with them, for the list. One line each.</summary>
         public string Opened { get; init; } = string.Empty;
 
+        /// <summary>What there is to say beyond that, like what the player can do about it. Only the mouse shows it.</summary>
+        public string Explanation { get; init; } = string.Empty;
+
         /// <summary>All of it, for the line at the top.</summary>
         public string Sentence { get; init; } = Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
     }
@@ -40,7 +43,7 @@ public partial class Main
     {
         bool isOpen = _world.Visible && !_isWatching && !_session.IsOver && _session.View.IsHumanTurn;
         List<TurnRow> orders = isOpen ? [.. Orders()] : [];
-        _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. orders, .. UnderWay(), .. Healers(), .. Smiths(), .. Goals(), .. HealersToCome(), .. SmithsToCome()] : []);
+        _turnList.Show(isOpen ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. Deeds(), .. orders, .. UnderWay(), .. Healers(), .. Smiths(), .. Goals(), .. HealersToCome(), .. SmithsToCome()] : []);
 
         // Nothing is left to do but this.
         _endTurn.Text = _session.IsOver ? "Back to the end (Space)" : "End turn (Space)";
@@ -50,7 +53,7 @@ public partial class Main
     private IEnumerable<TurnRow> Told() => _told.Select(news => new TurnRow(
         TurnRowKind.News,
         news.Text,
-        string.Empty,
+        news.Explanation,
         news.Open ?? (news.Place is { } place ? () => _world.Show(place) : null),
         () =>
         {

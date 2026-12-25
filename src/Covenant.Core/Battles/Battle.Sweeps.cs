@@ -5,8 +5,8 @@ using Covenant.Core.Numerics;
 namespace Covenant.Core.Battles;
 
 /// <content>
-/// The swings of large creatures, which hit everybody in front of them, and how those fly from them. Nothing here happens to
-/// anybody whose enemies have no <see cref="SweepDef"/>.
+/// The swings of large creatures, which hit everybody in front of them, and how those fly from them. An ability can give a champion
+/// such a swing for a while. Nothing here happens to anybody whose enemies have no <see cref="SweepDef"/>.
 /// </content>
 public sealed partial class Battle
 {
@@ -19,11 +19,31 @@ public sealed partial class Battle
     /// </summary>
     private void SwingAt(BattleSquad squad, BattleFigure figure, BattlePoint[] before)
     {
-        if (squad.Unit.Melee.Sweep is not { } sweep)
+        if (squad.Sweep is not { } sweep)
         {
             return;
         }
 
+        int attack = FixedMath.ApplyBasisPoints(squad.MeleeAttack, sweep.Share);
+        foreach (int other in BesideVictim(squad, figure, sweep, before))
+        {
+            _hits.Add(new PendingHit(figure.Id, other, attack, HitKind.Blow, sweep.Share, IsBeside: true));
+        }
+    }
+
+    /// <summary>
+    /// How many a blow of a squad would hit beside those whom it strikes now, if it had such a swing, as far as its side can see. A
+    /// swing also hits somebody who hides, but nobody can count on that.
+    /// </summary>
+    internal int WouldHitBeside(BattleSquad squad, SweepDef sweep)
+    {
+        BattlePoint[] now = [.. _figures.Select(figure => figure.Position)];
+        return squad.FigureList.Where(figure => figure.IsAlive && figure.Victim >= 0 && _figures[figure.Victim].IsAlive && IsInReach(figure, _figures[figure.Victim]))
+            .Sum(figure => BesideVictim(squad, figure, sweep, now).Count(other => CanSee(squad.Side, _squadOfFigure[other])));
+    }
+
+    private IEnumerable<int> BesideVictim(BattleSquad squad, BattleFigure figure, SweepDef sweep, BattlePoint[] before)
+    {
         BattlePoint from = before[figure.Id];
         BattlePoint aim = before[figure.Victim];
         int cosine = Angles.Cosine(sweep.Arc / 2);
@@ -49,11 +69,7 @@ public sealed partial class Battle
         }
 
         reached.Sort();
-        int attack = FixedMath.ApplyBasisPoints(squad.MeleeAttack, sweep.Share);
-        foreach ((_, int other) in reached.Take(sweep.Targets - 1))
-        {
-            _hits.Add(new PendingHit(figure.Id, other, attack, HitKind.Blow, sweep.Share));
-        }
+        return reached.Take(sweep.Targets - 1).Select(other => other.Figure);
     }
 
     /// <summary>
@@ -64,7 +80,7 @@ public sealed partial class Battle
     {
         BattleSquad squad = _squadOfFigure[victim.Id];
         long share = ShareOf(ForceOf(hit), FixedMath.Whole, squad.Poise);
-        if ((Stagger)Math.Min((int)StaggerAt(share), (int)squad.Unit.WorstStagger) >= Stagger.ThrownBack)
+        if ((Stagger)Math.Min((int)StaggerAt(share), (int)squad.WorstStagger) >= Stagger.ThrownBack)
         {
             Throw(victim, OriginOf(hit, victim), share);
             _hurled.Add(victim);

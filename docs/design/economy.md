@@ -64,6 +64,8 @@ The numbers are in `trade` of `content/base/rules.json`.
 - A place makes what the table says without anybody working there. That lasts until all raw goods come from
   [hamlets](#hamlets). The villages already make less of their own good than before there were any.
 - In random worlds every player finds one village of each kind.
+- A place that a rogue has [damaged](world.md#deeds-of-rogues) makes nothing but food for two turns, neither by itself nor
+  by those who work there.
 
 The numbers are in `content/base/places.json` and `content/base/buildings.json`.
 
@@ -85,8 +87,8 @@ see [Local economies](#local-economies).
   savings multiply. The explanations of gold and of every good in the top line say what that comes to: what the player
   gets or needs now, with all armies at places of theirs, and with all of them away.
 - Squads from a [captured town](settlements.md#captured-towns) can need more than others.
-- A champion needs 5 crystal for their spells, which is as much as a temple makes. The mages' tower and the two larger
-  libraries need 5 more each.
+- A champion needs 5 crystal, which is as much as a temple makes. The mages' tower and the two larger libraries need 5
+  more each. **Open**: if warriors and rogues should still need crystal, now that they cast nothing.
 
 | | Food | Drink | Armaments |
 |---|---|---|---|
