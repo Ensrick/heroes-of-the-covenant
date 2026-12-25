@@ -369,6 +369,8 @@ and maps carry their own format versions.
 - While squads are selected in a battle, the mouse marks the enemy whom a right-click attacks, also where one of your
   own stands in front of them. Before, it marked your own squad there. While nobody is selected, it marks the squad that
   a left-click selects.
+- With large text, the open list at the left has more room beside the card of a town, and all of its lines are there at
+  once. Before, one saw two of them and had to click for the rest.
 
 ### Added
 
