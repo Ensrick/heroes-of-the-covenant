@@ -1874,6 +1874,14 @@ From 2,000 battles against captains of before with the same army:
   but not when nobody lives at all. So that is hardly the work of champions who die.
 - On the normal level, which most people play, the careful one wins 64 games and loses 180, and the bold one wins 144 and
   loses 166. It was 66 and 217, and 149 and 169. So whoever begins has it no harder than before.
+- Another 400 worlds, from number 1000 on, say the same. On the normal level the careful one wins 63 games and loses
+  190, and the bold one 144 and 150, where it was 70 and 191, and 154 and 157. On the level "Even" it is 4 and 329, and
+  65 and 264, where it was 6 and 318, and 64 and 264. In both sets of worlds together the two win 415 of 1,600 games on
+  the normal level instead of 439 and lose 686 instead of 734, and luck alone moves that by about 25. Of 100 champions
+  who fought in a victory of a computer player 1.1 were dead there, and of 100 whole squads that went down 33 were only
+  injured, as above.
+- Somebody who never leaves home loses 296 of those 400 games on the normal level instead of 263. Most likely
+  that is because a champion who falls there in a victory is gone now.
 - On the easy level they win 286 and 316 games and lose 29 and 19. It was 280 and 311, and 32 and 21. On the hard level
   they win 0 and 16 instead of 1 and 18.
 - They bring back their best champion whenever they have the gold, and build a temple for it. That happens in one of five
