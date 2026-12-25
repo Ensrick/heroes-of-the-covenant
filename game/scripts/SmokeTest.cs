@@ -128,7 +128,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WatchTheRival();
         await LeaveAtBadMoments();
         await MarchOnByItself();
-        await MakeControlsUnderPressure();
+        await GiveUnderPressure();
     }
 
     private async Task PlayBattles()

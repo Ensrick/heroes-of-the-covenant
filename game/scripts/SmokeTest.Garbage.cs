@@ -5,43 +5,51 @@ namespace Covenant.Game;
 internal sealed partial class SmokeTest
 {
     /// <summary>
-    /// Makes rows, cards, buttons and frames while another thread collects garbage all the time. If the engine loses one of them on
-    /// the way, it logs errors, and CI fails on those. Only an exported game can show it, because code for debugging lets go of nothing
-    /// before a method ends.
+    /// Gives the engine many things while another thread collects garbage all the time. If one of them gets lost on the way (see
+    /// <see cref="HandOver"/>), the engine logs errors, and CI fails on those. Only an exported game can show it, because code for
+    /// debugging lets go of nothing before a method ends.
     /// </summary>
-    private async Task MakeControlsUnderPressure()
+    private async Task GiveUnderPressure()
     {
-        Control hidden = new() { Visible = false };
-        main.GetTree().Root.AddChild(hidden);
-        TurnList list = new() { FreeArea = () => new Rect2(Vector2.Zero, SmallScreen) };
-        hidden.AddChild(list);
+        GiveThings(1000);
+
+        // What runs often is compiled once more in the background, and only then does it let go of things early.
+        await main.ToSignal(main.GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
         using CancellationTokenSource isDone = new();
         Task pressure = Task.Run(() =>
         {
             while (!isDone.IsCancellationRequested)
             {
                 GC.Collect(0);
+
+                // Without a pause nobody else gets much further on Linux.
+                Thread.SpinWait(1000);
             }
         });
-        try
+        GiveThings(5000);
+        await isDone.CancelAsync();
+        await pressure;
+    }
+
+    private static void GiveThings(int count)
+    {
+        Button button = new();
+        Theme theme = new();
+        for (int number = 0; number < count; number++)
         {
-            for (int round = 0; round < 100; round++)
+            button.SetBox($"{number}", new StyleBoxFlat());
+            theme.SetBox($"{number}", nameof(Button), new StyleBoxFlat());
+            if (number % 10 == 0)
             {
-                string name = $"Round {round}";
-                list.Show([.. Enumerable.Range(0, 5).Select(row => new TurnRow(TurnRowKind.Goal, $"{name}, row {row}", string.Empty, Pressed: null))]);
-                hidden.AddChild(new SquadCard(isChoice: true, isLarge: false));
-                hidden.AddChild(Widgets.LowButton(name, () => { }));
-                hidden.AddChild(Widgets.Panel());
+                Button child = new();
+                child.SetIcon(Image.CreateEmpty(1, 1, useMipmaps: false, Image.Format.Rgba8));
+                button.AddChild(child);
             }
         }
-        finally
-        {
-            await isDone.CancelAsync();
-            await pressure;
-        }
 
-        // It also logs an error when it lets go of something that it has lost.
-        hidden.QueueFree();
-        await NextFrames();
+        // What it has lost it notices at the latest when it lets go of it, but not before the finalizers have run.
+        GC.WaitForPendingFinalizers();
+        button.Free();
+        theme.Dispose();
     }
 }

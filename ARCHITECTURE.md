@@ -122,8 +122,13 @@ So whatever is new and kept by nobody else goes through `HandOver`: style boxes,
 `game/BannedSymbols.txt` forbids the direct calls. Anything else that is not a node, like a font, a material or a
 texture, belongs into a field, or `GC.KeepAlive` follows the call.
 
-`verify.ps1` cannot show this, because code for debugging keeps everything until a method ends. That is why the
-self-test makes many controls while garbage is collected, and why CI looks for errors in what an exported game logs.
+A name, a path or a list that is only made for a call is worse: the engine then reads memory that is gone, and the game
+can crash. Names that the engine knows by then, like "panel" or "font_size", are safe. Any other belongs into a field
+too.
+
+`verify.ps1` cannot show any of this, because code for debugging keeps everything until a method ends. That is why the
+self-test gives the engine many things while garbage is collected, and why CI looks for errors in what an exported game
+logs.
 
 ## Known limits
 

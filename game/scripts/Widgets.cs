@@ -30,8 +30,12 @@ internal static class Widgets
         Font font = GD.Load<Font>("res://fonts/Almendra-Bold.ttf");
 
         // It has fewer letters, and players name their own places.
-        font.Fallbacks = [ThemeDB.FallbackFont];
+        Godot.Collections.Array<Font> others = [ThemeDB.FallbackFont];
+        font.Fallbacks = others;
         theme.SetFont("font", HeadingType, font);
+
+        // See HandOver: nobody else keeps them.
+        GC.KeepAlive(others);
         GC.KeepAlive(font);
         theme.SetColor("font_color", HeadingType, Gilt);
     }
