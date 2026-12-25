@@ -5,11 +5,12 @@ using Godot;
 
 namespace Covenant.Game;
 
-/// <summary>Many squads in one spot of a battle: what is written above them can be read.</summary>
+/// <summary>Many squads in one spot of a battle: what is written above them can be read, and the mouse means one of them.</summary>
 internal sealed partial class SmokeTest
 {
     /// <summary>
-    /// Riders all around the same enemies, whose leader uses two abilities at once. That puts words above everybody.
+    /// Riders all around the same enemies, whose leader uses two abilities at once. That puts words above everybody, and own figures stand
+    /// in front of those whom they fight.
     /// </summary>
     /// <param name="pictures">Put before the names of the pictures.</param>
     private async Task FightInACrowd(string pictures)
@@ -38,6 +39,7 @@ internal sealed partial class SmokeTest
         await RunUntil(view, () => view.Battle.IsOver || (view.Battle.HurdleFor(leader, NumberOf(leader, HeavyBlows)) == AbilityHurdle.None && leader.Figures[0].Victim >= 0 && CloseTo(leader) >= 5));
         await SelectByCard(view, leader);
         await ReadTheWordsOfTheCrowd(view, leader, pictures);
+        await MeanOneOfTheCrowd(view, leader, pictures);
 
         await Choose("Automatic");
         Settings.BattleSpeed = Settings.FastestSpeed;
@@ -111,5 +113,52 @@ internal sealed partial class SmokeTest
         {
             Check(view.ReadAt(squad, text) is not null, $"\"{text}\" can be read where the {squad.Unit.Name} went down");
         }
+    }
+
+    /// <summary>
+    /// Where an own figure stands in front of an enemy, the mouse marks the enemy as long as somebody is selected, because a right-click
+    /// attacks them. A left-click selects the own squad, and when nobody is selected that one is marked.
+    /// </summary>
+    private async Task MeanOneOfTheCrowd(BattleView view, BattleSquad leader, string pictures)
+    {
+        Check(!view.Battle.IsOver && leader.IsActive, "the leader still fights");
+        await SelectByCard(view, leader);
+        Vector2? found = null;
+        while (found is null)
+        {
+            int tick = view.Battle.Tick;
+            await RunUntil(view, () => view.Battle.IsOver || (view.Battle.Tick >= tick + 5 && Covered() is not null));
+            Check(!view.Battle.IsOver, "in a crowd an own figure stands in front of an enemy at some time");
+
+            // Banners still move while the battle is paused.
+            await SeeEveryBanner(view);
+            found = Covered();
+        }
+
+        Vector2 spot = found.Value;
+        (BattleSquad front, BattleSquad behind) = (view.SeenAt(spot, isOurs: true)!, view.SeenAt(spot, isOurs: false)!);
+        await MoveMouse(spot, Vector2.One, 0);
+        await NextFrames();
+        Check(view.Pointed == behind && view.Lit.Contains(behind) && view.Offer == OrderKind.Attack && Pointer.Shape == Input.CursorShape.Cross,
+            $"while a squad is selected the mouse marks whom a right-click attacks, the {behind.Unit.Name} behind the {front.Unit.Name}, not {view.Pointed?.Unit.Name ?? "nobody"} of side {view.Pointed?.Side} with the sign {view.Offer}");
+        await Photograph($"{pictures}crowd-mark");
+        await Click(spot, MouseButton.Right);
+        Check(leader.Order == SquadOrder.AttackSquad(behind.Index), $"and the right-click attacks that one, not {leader.Order}");
+        await Click(spot);
+        Check(view.SelectedSquads.SequenceEqual([front.Index]), "a left-click at the same spot selects the own squad in front");
+
+        await SelectNobody(view);
+        await MoveMouse(spot, Vector2.One, 0);
+        await NextFrames();
+        Check(view.Pointed == front && Pointer.Shape == Input.CursorShape.Arrow && view.Offer is null, $"while nobody is selected the mouse means whom a left-click selects, the {front.Unit.Name}, not {view.Pointed?.Unit.Name ?? "nobody"} of side {view.Pointed?.Side}");
+        await Click(spot);
+        Check(view.SelectedSquads.SequenceEqual([front.Index]), "and the left-click selects them");
+
+        // On a body, with no banner close by. An own figure covers only a part of whoever is behind it, so this looks all over them.
+        Vector2? Covered() => view.Battle.Figures.Where(figure => figure.IsAlive && view.Battle.SquadOf(figure.Id).Side != view.Side)
+            .SelectMany(figure => Enumerable.Range(0, 32).Select(step => view.ToScreen(figure.Position) + new Vector2(((step % 4) - 1.5f) * 8, (step / 4) * -6)))
+            .Where(spot => view.FreeArea().HasPoint(spot) && view.SeenAt(spot, isOurs: null)?.Side == view.Side && view.SeenAt(spot, isOurs: false) is not null)
+            .Where(spot => view.Battle.Squads.All(squad => view.BannerOf(squad) is not { } banner || !banner.Flag.Grow(12).HasPoint(spot)))
+            .Select(spot => (Vector2?)spot).FirstOrDefault();
     }
 }

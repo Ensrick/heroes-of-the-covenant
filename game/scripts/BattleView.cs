@@ -1050,8 +1050,7 @@ public partial class BattleView : Node2D
             : OnCard is { IsActive: true } card && IsInSight(card) && (AimedSpell is not { } wanted || IsFor(wanted, card)) ? card
             : GetViewport().GuiGetHoveredControl() is not null ? null
             : AimedSpell is { } spell ? TargetAt(_mouse, spell)
-            : SquadAt(_mouse, isOurs: null) is { } index ? Battle.Squads[index]
-            : null;
+            : SquadUnderMouse();
         foreach (BattleSquad squad in Battle.Squads)
         {
             // Whoever advances, or has to deal with somebody else first, fights another one than the order says.
@@ -1059,7 +1058,7 @@ public partial class BattleView : Node2D
             LightTarget(squad, squad.Order.Kind is OrderKind.Attack or OrderKind.Advance ? squad.Quarry : -1);
         }
 
-        bool canAttack = AimedSpell is null && Pointed is { } pointed && pointed.Side != Side && _selected.Count > 0;
+        bool canAttack = AimedSpell is null && Pointed is { } pointed && pointed.Side != Side && Selected.Length > 0;
         if (canAttack)
         {
             _lit[Pointed!] = BattleOrders.ColorOf(OrderKind.Attack);
@@ -1698,6 +1697,27 @@ public partial class BattleView : Node2D
             .Select(actor => actor.Squad.Index));
         BeHeard();
     }
+
+    /// <summary>
+    /// Whom the mouse means. Once somebody is selected, that is the enemy whom a right-click there attacks, also where one of the own stands
+    /// in front of them. Otherwise it is the own squad that a left-click there selects. Without either it is whoever else is there.
+    /// </summary>
+    private BattleSquad? SquadUnderMouse()
+    {
+        bool isOurs = Selected.Length == 0;
+
+        // Whoever is seen there is mostly the one already. Only somebody of the other side can stand in front.
+        if (SquadAt(_mouse, isOurs: null) is not { } seen)
+        {
+            return null;
+        }
+
+        return Battle.Squads[(Battle.Squads[seen].Side == Side) == isOurs ? seen : SquadAt(_mouse, isOurs) ?? seen];
+    }
+
+    /// <summary>For the test: who is found at a point of the screen.</summary>
+    /// <param name="isOurs">Null for either side.</param>
+    internal BattleSquad? SeenAt(Vector2 screen, bool? isOurs) => SquadAt(screen, isOurs) is { } index ? Battle.Squads[index] : null;
 
     /// <summary>
     /// The squad of whoever is seen at a point of the screen, or null. Banners are drawn over everybody, so they come first. Where

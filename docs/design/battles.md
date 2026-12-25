@@ -93,6 +93,9 @@
 - Every order is answered where it was given: four wedges close in on that point or on the squad, and it can be heard.
   Rest the mouse on an enemy while squads are selected, and that whole squad lights up red. When nobody is selected, a
   right-click says so.
+- What lights up is what the click means. While squads are selected, the mouse means the enemy whom a right-click attacks,
+  also where one of your own stands in front of them. A left-click at the same spot selects your own squad. While nobody
+  is selected, the mouse means the squad that a left-click selects.
 - While the battle is paused, there is a frame around the field and a line at its top that says so. Another one says when
   the battle has stopped by itself.
 - You command whole squads. Each figure moves, fights and dies on its own.

@@ -2917,8 +2917,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         // that one sees it.
         BattleSquad target = view.Battle.Squads.First(squad => squad.Side != view.Side && squad.IsActive && Uncovered(squad) is not null);
         BattleSquad attackers = ours[..^1].MaxBy(squad => squad.Centre.SquaredDistanceTo(target.Centre))!;
-        await Click(SpotOn(view, attackers));
-        Check(!view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "nobody is marked while the mouse rests on an own squad");
+        await Click(SpotsOn(view, attackers).Where(spot => view.SeenAt(spot, isOurs: false) is null).Select(spot => (Vector2?)spot).FirstOrDefault() ?? SpotOn(view, attackers));
+        Check(!view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "nobody is marked while the mouse rests on an own squad with no enemy beside it");
         await MoveMouse(Uncovered(target)!.Value, Vector2.One, 0);
         Check(view.Pointed == target && view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Cross,
             $"the enemy under the mouse is marked while somebody could attack them, not {view.Pointed?.Unit.Name ?? "nobody"} of side {view.Pointed?.Side}");

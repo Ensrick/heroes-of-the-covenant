@@ -366,6 +366,9 @@ and maps carry their own format versions.
   same about them, and what is left without a place waits until there is room or the mouse rests on that squad. Who is
   dead or injured always shows, and after that whatever belongs to the squad under the mouse, to selected squads and to
   champions.
+- While squads are selected in a battle, the mouse marks the enemy whom a right-click attacks, also where one of your
+  own stands in front of them. Before, it marked your own squad there. While nobody is selected, it marks the squad that
+  a left-click selects.
 
 ### Added
 
