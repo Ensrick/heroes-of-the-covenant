@@ -320,7 +320,7 @@ public sealed class Player
     /// <summary>Weapons and armour that the player has found in this turn, and who puts them on when it ends. Nobody else knows.</summary>
     public List<NewSet> NewSets { get; init; } = [];
 
-    /// <summary>The champions whom the player has lost in battle, the oldest first, whom healers can bring back. Nobody else knows.</summary>
+    /// <summary>The champions whom the player has lost in battle, the oldest first, whom a temple can bring back. Nobody else knows.</summary>
     public List<FallenHero> Fallen { get; init; } = [];
 
     /// <summary>What has happened to the player by the plan of the map, the oldest first.</summary>
@@ -631,7 +631,7 @@ public sealed class Artifact
     /// <summary>Which <see cref="ArtifactDef"/> it is. Every world has each of them at most once.</summary>
     public required string Id { get; init; }
 
-    /// <summary>The squad that carries it, always a champion.</summary>
+    /// <summary>The squad that carries it, always a champion. One who has fallen on a field that their side held still has it.</summary>
     public int? Bearer { get; set; }
 
     /// <summary>The site where it lies.</summary>

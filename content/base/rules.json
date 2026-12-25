@@ -23,6 +23,10 @@
   "lord": { "experience": 2500, "relief": 1500 },
   "skills": { "ranks": 2, "ownRanks": 3 },
   "healers": { "price": 1000, "perLevel": 100 },
+  "injuries": {
+    "champions": { "first": 2500, "perLevel": 100, "most": 7500 },
+    "squads": { "first": 3000, "perLevel": 200, "most": 7500 }
+  },
   "startingArmy": [
     { "unit": "base:captain", "level": 1 },
     { "unit": "base:light-infantry", "level": 1 },
@@ -111,7 +115,7 @@
     "fullArmy": 14,
     "latePayback": 20,
     "healAt": 3333,
-    "healersAfter": 3,
+    "templeAfter": 3,
     "heroPremium": 10000
   },
   "difficulties": [

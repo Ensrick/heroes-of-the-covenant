@@ -119,13 +119,17 @@ public class SharedExperienceTests
         Assert.DoesNotContain(army.Squads[2].Id, resolved.Learned.Keys);
     }
 
-    /// <summary>Otherwise it would pay to lose people. A champion who is carried off the field is alive and has seen everything.</summary>
+    /// <summary>Otherwise it would pay to lose people. Whoever was only injured is alive and has seen everything.</summary>
     [Fact]
-    public void The_fallen_take_their_share_with_them_but_a_champion_who_is_carried_off_learns()
+    public void The_fallen_take_their_share_with_them_but_whoever_was_injured_learns()
     {
+        GameContent content = Content with
+        {
+            Rules = Content.Rules with { Injuries = new InjuryRules { Champions = new(FixedMath.Whole, 0, FixedMath.Whole), Squads = new(0, 0, 0) } },
+        };
         for (int seed = 0; seed < 50; seed++)
         {
-            Campaign campaign = Before(["base:ogre", "base:ogre", "base:ogre", Captain, Infantry], ["base:ogre", "base:ogre"]);
+            Campaign campaign = Before(["base:ogre", "base:ogre", "base:ogre", Captain, Infantry], ["base:ogre", "base:ogre"], content);
             Army army = campaign.State.Armies[0];
             (Squad champion, Squad infantry) = (army.Squads[3], army.Squads[4]);
             champion.FigureHealth[0] = 1;
@@ -146,6 +150,10 @@ public class SharedExperienceTests
             Assert.DoesNotContain(infantry, army.Squads);
             Assert.Equal([each, each, each, each + FixedMath.ApplyBasisPoints(each, Content.Rules.Lord.Experience)], army.Squads.Select(squad => squad.Experience));
             Assert.Equal(0, resolved.Learned[infantry.Id]);
+
+            // Whatever they have learned, they lie there with the last of their strength.
+            Assert.Equal([1], champion.FigureHealth);
+            Assert.Equal([champion.Id], resolved.Left.Where(left => left.IsInjured).Select(left => left.Squad));
             return;
         }
 
@@ -153,9 +161,9 @@ public class SharedExperienceTests
     }
 
     /// <summary>An army right before its battle with another one that cannot get away.</summary>
-    private static Campaign Before(string[] ours, string[] theirs)
+    private static Campaign Before(string[] ours, string[] theirs, GameContent? content = null)
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Duel([.. ours.Select(unit => new SquadSpec(unit))], [.. theirs.Select(unit => new SquadSpec(unit))], distance: 6));
+        Campaign campaign = CampaignTests.Duel([.. ours.Select(unit => new SquadSpec(unit))], [.. theirs.Select(unit => new SquadSpec(unit))], distance: 6).StartCampaign(content ?? Content, seed: 1, humanStart: 0);
         campaign.State.Armies[1].HasFled = true;
         Assert.True(campaign.Execute(new MoveArmy(campaign.State.Armies[0].Id, campaign.State.Armies[1].Position)).IsDone);
         Assert.NotNull(campaign.State.Pending);

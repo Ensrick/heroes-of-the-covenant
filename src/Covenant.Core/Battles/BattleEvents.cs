@@ -39,6 +39,10 @@ public sealed record CrashBegun(int Figure) : BattleEvent;
 
 public sealed record FigureDied(int Figure, int Squad) : BattleEvent;
 
+/// <summary>The last figure of a squad has fallen.</summary>
+/// <param name="IsInjured">See <see cref="BattleSquad.IsInjured"/>.</param>
+public sealed record SquadFell(int Squad, bool IsInjured) : BattleEvent;
+
 public sealed record ShotFired(int ByFigure, int AtFigure, int FlightTicks, bool WillHit) : BattleEvent;
 
 public sealed record SquadOutOfShots(int Squad) : BattleEvent;

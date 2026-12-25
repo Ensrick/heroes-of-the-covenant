@@ -133,7 +133,7 @@ public static class CampaignAi
     /// <summary>
     /// The next thing to buy. What soon pays for itself comes first: a building, or better trade from a merchant. Then an
     /// artifact that a merchant sells, if a champion can carry it, and what smiths can do for a large army that stands with them. What
-    /// healers do has rules of its own, see <see cref="HealerLots"/>.
+    /// healers and temples do has rules of its own, see <see cref="HealerLots"/> and <see cref="TempleLots"/>.
     /// Everything else is drawn by lot: a squad, or now and then a building. A draw stays until it has been paid, so expensive
     /// things get their turn too. Whoever has no army left only wants a new one, and whoever can recruit nobody needs a building
     /// for that, unless mercenaries are there. Squads only come where a follower is left to join, unless they come by magic or
@@ -249,7 +249,7 @@ public static class CampaignAi
             return gear;
         }
 
-        if (HealerLots.ChooseReturn(campaign, player, leading) is { } hero)
+        if (TempleLots.ChooseReturn(campaign, player, leading) is { } hero)
         {
             return hero;
         }
@@ -263,6 +263,11 @@ public static class CampaignAi
         // Whoever wants creatures first builds what calls them, if none can come yet. As long as it is under way, others can join.
         bool lacksCreatures = wantsCreatures && !Array.Exists(underWay, LeadsToCreatures) && !places.SelectMany(campaign.RecruitableTroops).Any(IsCreature);
         bool needsSquads = !lacksCreatures && leading?.Squads.Count < rules.SquadsFirst && (place is not null || mercenaries.Length > 0);
+
+        if (leading is not null && TempleLots.ChooseBuilding(campaign, player, builds) is { } temple)
+        {
+            return temple;
+        }
 
         if (leading is not null && home is not null && HealerLots.ChooseBuilding(campaign, player, home, needsSquads, builds) is { } healers)
         {

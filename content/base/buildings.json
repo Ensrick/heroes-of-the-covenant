@@ -354,7 +354,8 @@
     "price": 75,
     "turns": 5,
     "yieldsPerWorker": { "crystal": 2 },
-    "blessing": 1
+    "blessing": 1,
+    "bringsBack": true
   },
   {
     "id": "base:shrines",

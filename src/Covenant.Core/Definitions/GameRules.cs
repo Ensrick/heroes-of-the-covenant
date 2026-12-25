@@ -49,6 +49,8 @@ public sealed record GameRules
 
     public HealerRules Healers { get; init; } = new();
 
+    public InjuryRules Injuries { get; init; } = new();
+
     /// <summary>Whom everyone starts with whose faith has no army of its own. The first champion is the lord.</summary>
     public required IReadOnlyList<SquadSpec> StartingArmy { get; init; }
 
@@ -245,13 +247,13 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// </param>
 /// <param name="LatePayback">The same as <paramref name="Payback"/> once its leading army has <paramref name="SquadsFirst"/> squads, because then few more squads make it stronger.</param>
 /// <param name="HealAt">An army stays with healers for a turn once it has lost this share of its worth to wounds, in basis points.</param>
-/// <param name="HealersAfter">It builds healers once a champion of this level has fallen. Before that only with gold to spare.</param>
+/// <param name="TempleAfter">It builds a temple that brings champions back once one of this level has fallen. Before that only if it pays.</param>
 /// <param name="HeroPremium">What it pays at most to bring back a champion, as a share of what squads of the same strength would cost, in basis points.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
-    int HealAt = 3333, int HealersAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000);
+    int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

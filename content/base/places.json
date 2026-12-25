@@ -97,6 +97,7 @@
     "yields": { "crystal": 5 },
     "recruits": 1,
     "healing": 1500,
+    "bringsBack": true,
     "sight": 900,
     "followers": 2,
     "fame": 2,

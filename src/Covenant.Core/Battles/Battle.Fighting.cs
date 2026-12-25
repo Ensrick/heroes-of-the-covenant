@@ -231,6 +231,11 @@ public sealed partial class Battle
                 {
                     target.ForgetCentre();
                     _events.Add(new FigureDied(victim.Id, target.Index));
+                    if (!target.FigureList.Exists(figure => figure.IsAlive))
+                    {
+                        Fall(target);
+                    }
+
                     victim = isForOne ? null : target.FigureList.Find(figure => figure.IsAlive);
                 }
             }

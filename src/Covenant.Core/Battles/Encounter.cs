@@ -119,6 +119,6 @@ public sealed class Encounter(
         int StrengthOf(SquadSetup squad) => Combat.StrengthOf(rules, squad.Unit, squad.Level, squad.FigureHealth.Sum());
 
         // Whoever has left the field and has nowhere to go is lost together with the battle.
-        bool IsLeft(BattleSquad squad) => squad.Figures.Any(figure => figure.IsAlive) ? !hasLost || squad.CanFlee : battle.IsCarried(squad);
+        bool IsLeft(BattleSquad squad) => squad.Figures.Any(figure => figure.IsAlive) ? !hasLost || squad.CanFlee : battle.Recovers(squad);
     }
 }

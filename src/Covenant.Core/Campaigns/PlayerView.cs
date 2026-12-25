@@ -147,6 +147,7 @@ public sealed class PlayerView : CampaignView
 
             // Nobody can tell from outside what a lair of others holds.
             Artifacts = state.Artifacts.FindAll(artifact => armies.Exists(army => army.Squads.Exists(squad => squad.Id == artifact.Bearer))
+                || state.Players[player].Fallen.Exists(fallen => fallen.Hero.Id == artifact.Bearer)
                 || state.Sites.Exists(site => site.Id == artifact.Site && site.Owner == player)),
             Journeys = state.Journeys.FindAll(journey => journey.Owner == player),
             Travellers = [.. seen.Select(other => other.Traveller)],

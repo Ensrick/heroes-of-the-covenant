@@ -230,14 +230,17 @@ public class RealmTests
         Assert.Equal(outcome == BattleOutcome.DefenderWins, campaign.State.Armies.Contains(lord) && temple.Guards.Count > 0);
     }
 
-    /// <summary>Whoever does not lose the battle has the time for it.</summary>
+    /// <summary>Nobody is carried off any more: whoever goes down is dead, unless they were only injured and their side wins.</summary>
     [Theory]
-    [InlineData(BattleOutcome.AttackerWins)]
-    [InlineData(BattleOutcome.Stalemate)]
-    public void A_champion_who_falls_is_carried_off_the_field_unless_their_side_loses(BattleOutcome outcome)
+    [InlineData(BattleOutcome.AttackerWins, 10_000, true)]
+    [InlineData(BattleOutcome.AttackerWins, 0, false)]
+    [InlineData(BattleOutcome.Stalemate, 10_000, false)]
+    public void A_champion_who_falls_only_lives_if_they_are_injured_and_their_side_wins(BattleOutcome outcome, int chance, bool lives)
     {
-        Campaign campaign = CampaignTests.Start(CampaignTests.Duel(
-            [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 4)], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 2)], distance: 6));
+        GameContent content = Content with { Rules = Content.Rules with { Injuries = new InjuryRules { Champions = new(chance, 0, chance) } } };
+        Campaign campaign = CampaignTests.Duel(
+            [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry", 5), 4)], [.. Enumerable.Repeat(new SquadSpec("base:ogre"), 2)], distance: 6)
+            .StartCampaign(content, seed: 1, humanStart: 0);
         Army army = campaign.State.Armies[0];
         Squad lord = army.Squads[0];
         lord.FigureHealth[0] = 1;
@@ -274,9 +277,11 @@ public class RealmTests
         Assert.Equal(outcome, battle.Outcome);
         Assert.DoesNotContain(leading.Figures, figure => figure.IsAlive);
         CommandResult result = campaign.FinishPendingBattle(battle);
-        Assert.Same(lord, army.Squads[0]);
-        Assert.Single(lord.FigureHealth);
-        Assert.DoesNotContain(new LordFell(0), result.Events);
+        Assert.Equal(lives, army.Squads.Contains(lord));
+        Assert.Equal(lives ? [1] : [], lord.FigureHealth);
+        Assert.Equal(lives ? [] : [lord.Id], campaign.State.Players[0].Fallen.Select(fallen => fallen.Hero.Id));
+        Assert.Equal(!lives, result.Events.Contains(new LordFell(0)));
+        Assert.Equal(lives, result.Events.OfType<BattleResolved>().Single().Left.Single(left => left.Squad == lord.Id).IsInjured);
     }
 
     [Fact]
