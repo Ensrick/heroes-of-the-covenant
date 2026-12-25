@@ -312,6 +312,7 @@ and maps carry their own format versions.
   and on the easy level fewer people defend theirs.
 - The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
   should take it once your captains are sure to win there.
+- Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 
 ### Added
 
@@ -637,3 +638,7 @@ and maps carry their own format versions.
   with time all of them gain levels. The panel of a place says how many defend it, who they are and when the next ones
   come, and warns you when a place that you have not seen for a while is probably stronger now. Games that you play now
   get them, too.
+- A pack can say that a race has joined another one. Saved games, maps and remembered choices with the old race go on
+  with the new one, and every squad gets the form that its faith and culture have.
+- A form of a race can resist elements, carry its faith and learn at a pace of its own. The texts say which troops of the
+  race that is about.

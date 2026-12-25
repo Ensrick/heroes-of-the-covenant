@@ -12,6 +12,7 @@ internal static class MarshPack
     public const string Mudfolk = "marsh:mudfolk";
     public const string Stiltfolk = "marsh:stiltfolk";
     public const string Bellfolk = "marsh:bellfolk";
+    public const string Shorefolk = "marsh:shorefolk";
     public const string Delta = "marsh:delta";
     public const string Belltowers = "marsh:belltowers";
 
@@ -92,6 +93,41 @@ internal static class MarshPack
             { "type": "base:heavy-infantry", "figures": 5, "health": 8000, "blow": 8000, "mass": 7000, "radius": 9000 }
           ]
         }
+        """;
+
+    /// <summary>
+    /// Reedlings and Bellfounders in one race, for the same pack in a later version. In the Belltowers all of them are Bellfounders, who
+    /// carry their faith in them and learn more slowly. In the Delta some of them are Reedlings, who resist Water. In the north they have
+    /// no other name.
+    /// </summary>
+    public const string Shorelings = """
+        {
+          "id": "marsh:shorefolk", "name": "Shoreling",
+          "branch": { "of": "base:elf", "cultures": ["marsh:delta", "marsh:belltowers", "base:norse"] },
+          "traits": { "adjective": "Shore", "health": 9200, "blow": 9800, "interval": 9000, "shot": 10000, "range": 10300, "accuracy": 10300 },
+          "types": [
+            {
+              "types": [
+                "base:light-infantry", "base:skirmisher", "base:heavy-infantry", "base:light-cavalry", "base:mounted-archer", "base:heavy-cavalry",
+                "base:archer", "base:armoured-archer", "base:ranger"
+              ],
+              "form": "bell", "follows": [{ "culture": "marsh:belltowers" }],
+              "people": "Bellfounder, one of the Shorelings", "adjective": "Bellfounder",
+              "gift": { "attack": 400, "worth": 300 }, "learning": 9000
+            },
+            {
+              "types": ["base:light-infantry", "base:skirmisher", "base:archer", "base:ranger"], "form": "reed", "follows": [{ "culture": "marsh:delta" }],
+              "people": "Reedling, one of the Shorelings", "adjective": "Reed", "resistance": { "base:water": 1500 }
+            }
+          ]
+        }
+        """;
+
+    /// <summary>What is left of three races in that version. The Mudlings have joined the Stilters, whose squads are of other sizes.</summary>
+    public const string Joined = """
+        { "id": "marsh:reedfolk", "name": "Reedling", "joined": "marsh:shorefolk" },
+        { "id": "marsh:bellfolk", "name": "Bellfounder", "joined": "marsh:shorefolk" },
+        { "id": "marsh:mudfolk", "name": "Mudling", "joined": "marsh:stiltfolk" }
         """;
 
     /// <summary>The open set together with a pack in a folder.</summary>

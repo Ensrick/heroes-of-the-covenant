@@ -195,15 +195,33 @@ internal sealed class FactionPicks
         _lists[Culture].TooltipText = CultureText.AboutPeoples(_content, Wish.Elements) is { Length: > 0 } peoples ? peoples : Names[Culture];
     }
 
-    /// <summary>A pack can have a name that is too long for the closed list, at least with large text. Its explanation has all of it.</summary>
+    /// <summary>
+    /// Under some faiths and in some cultures the troops of a race are others than usual. Each entry of an open list says it, and the closed
+    /// list about whoever is chosen. A pack can also have a name that is too long for the closed list, at least with large text. Its
+    /// explanation has all of it.
+    /// </summary>
     private void ExplainRaces()
     {
+        FactionWish wish = Wish;
+        FaithDef? faith = wish.Element is { } one && wish.OtherElement is { } other ? _content.FaithOf(one, other) : null;
+        CultureDef? culture = wish.Culture is { } id ? _content.Cultures[id] : null;
+        Dictionary<string, string> forms = _ids[FirstRace..Culture].SelectMany(ids => ids).OfType<string>().Distinct().ToDictionary(race => race, FormsOf);
         for (int number = FirstRace; number < Culture; number++)
         {
             OptionButton list = _lists[number];
+            foreach ((int entry, string? race) in _ids[number].Index())
+            {
+                list.GetPopup().SetItemTooltip(entry, race is null ? string.Empty : forms[race]);
+            }
+
             string name = list.GetItemText(list.Selected);
-            list.TooltipText = WidthFor(list, name) > list.CustomMinimumSize.X ? $"{Names[number]}: {name}" : Names[number];
+            string about = WidthFor(list, name) > list.CustomMinimumSize.X ? $"{Names[number]}: {name}" : Names[number];
+            list.TooltipText = _ids[number][list.Selected] is { } chosen && forms[chosen].Length > 0 ? $"{about}\n{forms[chosen]}" : about;
         }
+
+        // As long as something is open, nobody knows yet who they will be.
+        string FormsOf(string race) =>
+            faith is null || culture is null ? string.Empty : RaceText.Forms(_content, _content.Races[race], Factions.Create(_content, "who", faith, culture, [race, race, race]));
     }
 
     /// <summary>How much wider than usual a list has to be for the longest of these names.</summary>

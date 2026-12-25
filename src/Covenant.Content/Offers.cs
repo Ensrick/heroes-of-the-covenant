@@ -48,7 +48,7 @@ public static class Offers
         foreach (UnitDef unit in content.RecruitsOf(people).Where(unit => unit.Conventional))
         {
             int speed = FixedMath.ApplyBasisPoints(unit.Speed, FixedMath.Whole + SquadChange.Sum(content.ChangesOf(people, unit)).Speed);
-            yield return $"{culture.Id}\t{faith.Id}\t{race}\t{unit.Id}\t{unit.Role}\t{unit.Figures}\t{unit.Health}\t{unit.Armour}\t{(unit.Ranged is null ? "no" : "yes")}\t{unit.Speed}\t{speed}\t{unit.March}\t{unit.NaturalArmour}\t{Resistance(unit)}\t{unit.Gift?.Attack ?? 0}\t{content.LearningOf(unit)}";
+            yield return $"{culture.Id}\t{faith.Id}\t{race}\t{unit.Id}\t{unit.Role}\t{unit.Figures}\t{unit.Health}\t{unit.Armour}\t{(unit.Ranged is null ? "no" : "yes")}\t{unit.Speed}\t{speed}\t{unit.March}\t{unit.NaturalArmour}\t{Resistance(unit)}\t{unit.Gift?.Attack ?? 0}\t{unit.Learning}";
         }
 
         // Only what the race has by nature, like "base:life=500 base:water=1500". What the faith gives is the same for everybody.

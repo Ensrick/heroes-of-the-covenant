@@ -202,11 +202,12 @@ internal static class ContentChecks
         }
 
         // A race of the culture is fine even where another one stands in for it: a new game sees to that, and an older one goes on with it.
+        // It also goes on with a race that somebody there has joined, whatever the culture has.
         IReadOnlyList<string> there = content.Faiths.TryGetValue(faction.Faith, out FaithDef? faith) ? content.RacesFor(faith, culture) : [];
         foreach (string race in faction.Races.Distinct().Where(race => !culture.Races.Contains(race) && !there.Contains(race)))
         {
             BranchDef? branch = content.Races.GetValueOrDefault(race)?.Branch;
-            if (isPlaying && branch is not null && culture.Races.Contains(branch.Of))
+            if (isPlaying && (content.JoinedRaces.Values.Any(old => old.Joined == race) || (branch is not null && culture.Races.Contains(branch.Of))))
             {
                 continue;
             }
