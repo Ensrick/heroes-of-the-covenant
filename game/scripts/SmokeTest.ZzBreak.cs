@@ -135,7 +135,7 @@ internal sealed partial class SmokeTest
             Dictionary<(Vector3, int, Vector2), float> now = [];
             foreach (BattleEffects.Spike spike in view.Effects.Spikes)
             {
-                now[(spike.Head, spike.Damage, spike.Aside)] = spike.Age;
+                now[(spike.At, spike.Damage, spike.Aside)] = spike.Age;
             }
 
             ends.AddRange(ages.Where(one => !now.ContainsKey(one.Key)).Select(one => one.Value));
