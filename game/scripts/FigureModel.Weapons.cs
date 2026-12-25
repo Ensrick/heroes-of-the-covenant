@@ -328,6 +328,42 @@ internal sealed partial class FigureModel
                     Add(mark, 8, Body(centre + (ahead * 0.03f) - (up * 0.4f), 0.022f), Body(centre + (ahead * 0.05f), 0.045f), Body(centre + (ahead * 0.03f) + (up * 0.4f), 0.022f));
                     Add(Metal, 10, Body(centre + (ahead * 0.06f), 0.075f));
                     break;
+                case ShieldShape.Pointed:
+                    Tall(0.26f, 0.4f, 0, rim);
+                    Tall(0.21f, 0.35f, 0.02f, color);
+                    Stripe(-0.055f, 0.055f, -0.27f, 0.33f);
+                    break;
+                case ShieldShape.Kite:
+                    Kite(0.26f, 0.5f, 0, rim);
+                    Kite(0.21f, 0.43f, 0.02f, color);
+                    Add(mark, 10, On(-0.13f, 0.2f, 0.03f), On(0.13f, 0.2f, 0.03f), On(0, -0.28f, 0.03f));
+                    break;
+                case ShieldShape.Rimmed:
+                    Plate(0.38f, 0.38f, 0, _craft >= FinelyMade ? OldGold : Metal.Lightened(0.1f));
+                    Plate(0.28f, 0.28f, 0.02f, color);
+                    Add(Metal.Lightened(0.1f), 10, Body(centre + (ahead * 0.06f), 0.1f));
+                    break;
+                case ShieldShape.Small:
+                    Plate(0.21f, 0.21f, 0, rim);
+                    Plate(0.17f, 0.17f, 0.02f, color);
+                    Add(Metal, 10, Body(centre + (ahead * 0.06f), 0.07f));
+                    break;
+                case ShieldShape.Square:
+                    Slab(0.23f, -0.45f, 0.45f, 0, _craft >= FinelyMade ? OldGold : Wood);
+                    Slab(0.185f, -0.4f, 0.4f, 0.02f, color);
+                    Slab(0.185f, 0.12f, 0.2f, 0.03f, Wood);
+                    Slab(0.185f, -0.2f, -0.12f, 0.03f, Wood);
+                    break;
+                case ShieldShape.Fringed:
+                    for (int strand = -1; strand <= 1; strand++)
+                    {
+                        Add(mark.Darkened(0.1f * (strand + 1)), 8, On((0.16f * strand) - 0.07f, -0.12f, 0), On((0.16f * strand) + 0.07f, -0.12f, 0), On(0.19f * strand, -0.56f + (0.08f * Math.Abs(strand)), 0));
+                    }
+
+                    Plate(0.29f, 0.29f, 0.01f, rim);
+                    Plate(0.245f, 0.245f, 0.02f, color);
+                    Add(mark, 10, Body(centre + (ahead * 0.05f), 0.08f));
+                    break;
                 default:
                     Tall(0.26f, 0.4f, 0, rim);
                     Tall(0.21f, 0.35f, 0.02f, color);
@@ -352,6 +388,13 @@ internal sealed partial class FigureModel
         // Straight above and pointed below.
         void Tall(float width, float height, float before, Color fill) => Add(
             fill, 14, On(-width, height, before), On(width, height, before), On(-width, -height * 0.2f, before), On(width, -height * 0.2f, before), On(0, -height * 1.15f, before));
+
+        // Round above, and long and pointed below.
+        void Kite(float width, float height, float before, Color fill) => Add(
+            fill, 16, On(-width, height * 0.42f, before), On(-width * 0.72f, height * 0.82f, before), On(0, height, before), On(width * 0.72f, height * 0.82f, before), On(width, height * 0.42f, before),
+            On(-width * 0.7f, -height * 0.25f, before), On(width * 0.7f, -height * 0.25f, before), On(0, -height * 1.12f, before));
+
+        void Slab(float width, float low, float high, float before, Color fill) => Add(fill, 14, On(-width, low, before), On(width, low, before), On(-width, high, before), On(width, high, before));
 
         void Stripe(float from, float to, float low, float high) => Add(mark, 8, On(from, low, 0.03f), On(to, low, 0.03f), On(from, high, 0.03f), On(to, high, 0.03f));
 

@@ -221,14 +221,14 @@ internal sealed partial class BattleGround
                 {
                     Add(things, at, 1.6f, 0.5f, spot =>
                     {
-                        if (_houses == HouseShape.Longhouse)
+                        if (Scenery.FenceOf(_houses) == FenceShape.Stakes)
                         {
                             Vector2 half = isRight ? new Vector2(Half, 0) : new Vector2(0, -Half);
-                            _scenery.Palisade(Ground.ToView(spot.X - half.X, spot.Y - half.Y), Ground.ToView(spot.X + half.X, spot.Y + half.Y), 1.45f, 8);
+                            _scenery.Palisade(Ground.ToView(spot.X - half.X, spot.Y - half.Y), Ground.ToView(spot.X + half.X, spot.Y + half.Y), 1.45f, 8, _houses.Build?.FenceColor is { } wood ? new Color(wood) : null);
                         }
                         else
                         {
-                            _scenery.Rampart(spot, Half, 1.45f, isAlongX: isRight);
+                            _scenery.Rampart(spot, Half, 1.45f, isRight, _houses.Build?.FenceColor is { } stone ? new Color(stone) : null);
                         }
                     });
                 }

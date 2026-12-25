@@ -44,7 +44,7 @@ internal sealed class FactionScenePainter(Brush brush)
         }
     }
 
-    public void Paint(Vector2 size, Color cloth, HouseShape houses)
+    public void Paint(Vector2 size, Color cloth, BuildStyle houses)
     {
         // Open land in front of the castle, and the wilds where the creatures are.
         float border = size.X * ArmyShare;

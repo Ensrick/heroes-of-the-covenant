@@ -313,8 +313,16 @@ and maps carry their own format versions.
 - The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
   should take it once your captains are sure to win there.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
+- The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
+  three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
+  Ghosts hang above the ground without legs, demons have wings and a tail, and boars have a snout.
 - The normal level is softer: places pay your rivals 60% of what they pay you, and eight tenths of the usual defenders
   stand up there. Whoever wants rivals who have the same as they do takes the new level "Even".
+- Where a race has forms, one reads before a game which of its troops come in which form, like "Low Stilter: light
+  infantry and archers. All others are plain Stilter troops." Before, it only named the forms. And what the text about a
+  faction says about marching and natural armour now names only the troops of whom it is true.
+- A pack can make its troops weaker. In a game from before, nobody keeps more health than a rested one has now. Before,
+  such squads had too much until somebody hurt them.
 - Only mages cast spells now. Captains, warlords, warriors and rogues have no mana any more, in games that you play now
   too, and a window says so once when you load one. They have abilities instead. The first army has no caster, so a mage
   from the mages' guild is worth more, and that guild says when nobody of yours casts yet. The strength of an army counts
@@ -654,6 +662,10 @@ and maps carry their own format versions.
   with the new one, and every squad gets the form that its faith and culture have.
 - A form of a race can resist elements, carry its faith and learn at a pace of its own. The texts say which troops of the
   race that is about.
+- Packs can say how a culture builds and dresses, put together from a few parts: roofs, walls, posts, fences, keeps and
+  temples, caps, helmets, clothes and shields, each with colours of its own. A culture can look different under some
+  faiths. Races and creatures can have wings, snouts, tails, hooves and more, and there are birds, dragons and serpents.
+  A culture or a race can ask to be drawn rather than to show the pictures of others.
 - Champions have abilities for battles. Captains, warlords and warriors let the squads around them stand together
   against charges and heavy blows, strike harder and at several enemies at once, and lead from the front: whoever fights
   beside them does more damage. Rogues hide, and strike hard at whom they choose. Mages ward the squads around them

@@ -14,6 +14,43 @@ public enum BodyShape
 
     /// <summary>A large cat.</summary>
     Cat,
+
+    /// <summary>On two legs, with wings and a beak.</summary>
+    Bird,
+
+    /// <summary>On four legs, with a long neck and a long tail.</summary>
+    Dragon,
+
+    /// <summary>Long and in waves, with four small legs. It hangs in the air without wings.</summary>
+    Serpent,
+}
+
+public enum WingShape
+{
+    None,
+    Feathers,
+
+    /// <summary>Of skin between long bones.</summary>
+    Skin,
+}
+
+public enum SnoutShape
+{
+    None,
+    Muzzle,
+    Beak,
+}
+
+/// <summary>What somebody stands on instead of the legs of a person.</summary>
+public enum LegShape
+{
+    None,
+
+    /// <summary>Thick, in the colour of the hair, and ending in hooves.</summary>
+    Hooves,
+
+    /// <summary>No legs at all: the body tapers to a point and hangs above the ground.</summary>
+    Smoke,
 }
 
 public enum WeaponShape
@@ -50,6 +87,24 @@ public enum ShieldShape
 
     /// <summary>From the shoulder down to the knee, and round at both ends.</summary>
     Oval,
+
+    /// <summary>As the tall one, with a stripe from top to bottom.</summary>
+    Pointed,
+
+    /// <summary>Round above, long and pointed below.</summary>
+    Kite,
+
+    /// <summary>Large and round, with a broad rim of metal.</summary>
+    Rimmed,
+
+    /// <summary>Small and round.</summary>
+    Small,
+
+    /// <summary>A tall rectangle of wood.</summary>
+    Square,
+
+    /// <summary>Round, with a fringe that hangs below.</summary>
+    Fringed,
 }
 
 /// <summary>
@@ -71,6 +126,10 @@ public enum ShieldShape
 /// <param name="Great">Whether its weapon is one of the large ones for both hands. Then it cannot have a shield.</param>
 /// <param name="Ears">Whether a person has long pointed ears.</param>
 /// <param name="LongHair">Whether the hair of a person falls over the shoulders, also from under a helmet.</param>
+/// <param name="Wings">They are half raised at rest, and beat on the way.</param>
+/// <param name="Tail">Of a person. Animals have one in any case.</param>
+/// <param name="Legs">Of a person on foot.</param>
+/// <param name="Joined">Whether a rider grows from the shoulders of the horse, which has no head of its own.</param>
 public sealed record LookDef(
     BodyShape Body = BodyShape.Person,
     WeaponShape Weapon = WeaponShape.None,
@@ -90,7 +149,12 @@ public sealed record LookDef(
     bool Mane = false,
     bool Great = false,
     bool Ears = false,
-    bool LongHair = false)
+    bool LongHair = false,
+    WingShape Wings = WingShape.None,
+    SnoutShape Snout = SnoutShape.None,
+    bool Tail = false,
+    LegShape Legs = LegShape.None,
+    bool Joined = false)
 {
     public const string UsualSkin = "d8a47f";
     public const string UsualHair = "4a3526";
@@ -106,6 +170,14 @@ public sealed record LookDef(
     /// <summary>The colour of the element that consecrated weapons shine in, or null if they do not.</summary>
     [JsonIgnore]
     public string? Glow { get; init; }
+
+    /// <summary>What it wears because of its culture, see <see cref="CultureDef.Dress"/>. Null for the clothes that everybody has.</summary>
+    [JsonIgnore]
+    public DressDef? Dress { get; init; }
+
+    /// <summary>What it wears on its head, or null for its hair or the usual helmet.</summary>
+    [JsonIgnore]
+    public HeadDef? Headgear => Helmet ? Dress?.Helmet : Dress?.Cap;
 
     /// <summary>For units of packs that say nothing about it.</summary>
     public static LookDef Of(UnitRole role) => role switch

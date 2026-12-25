@@ -146,6 +146,12 @@ jobs:
         with:
           name: heroes-of-the-covenant-linux
           path: game
+      # One picture shows the cultures of the invented pack side by side.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: source
+          sparse-checkout: tests/packs/heath
       - name: Start the exported game and take pictures
         run: |
           mkdir screenshots
@@ -154,7 +160,7 @@ jobs:
           # An artifact forgets that a file is a program.
           chmod +x game/HeroesOfTheCovenant.x86_64
           xvfb-run -a -s "-screen 0 1600x900x24" game/HeroesOfTheCovenant.x86_64 \
-            --rendering-driver opengl3 --audio-driver Dummy --windowed -- --smoke-test "--part=${{ matrix.part }}/4" "--screenshots=$PWD/screenshots" 2>&1 | tee smoke.log
+            --rendering-driver opengl3 --audio-driver Dummy --windowed -- --smoke-test "--part=${{ matrix.part }}/4" "--screenshots=$PWD/screenshots" "--test-pack=$PWD/source/tests/packs/heath" 2>&1 | tee smoke.log
           grep -q "SMOKE TEST PASSED" smoke.log
           if grep -a "ERROR:" smoke.log | grep -avE "$KNOWN_ERRORS"; then
             echo "::error::The game was played to the end, but it logged errors."

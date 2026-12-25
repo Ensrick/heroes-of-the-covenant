@@ -69,6 +69,9 @@ then the game draws them itself.
 - A family changes nothing but the look and the name. Dwarven light infantry stops a charge with its axes too, because
   that belongs to the type, and crossbows shoot as the bows of the same race would.
 - Shields have the shape of the culture: medieval Europeans have pointed ones, Norse round ones, and Celts long ovals.
+  There are six more shapes for packs, and a culture can also have caps, helmets and clothes of its own, see [Make a
+  content pack](../procedures/make-a-pack.md#what-the-people-of-a-culture-wear). The colour of the side stays the largest
+  patch on everybody.
   Later the culture can shape the weapons as well.
 - Lords and heroes with a sword, an axe or a spear carry what their infantry carries: a shield, or a great weapon. That
   can only be seen, and they are as strong as before.

@@ -189,7 +189,32 @@ internal sealed partial class SmokeTest
         Check(words.Any(text => text.Contains($"Fled from {target.Name}: ", StringComparison.Ordinal)), $"and what became of the followers, not \"{string.Join(" | ", words)}\"");
         Check(isCapital || (SaidInDialog("Nobody of your side came back.") && SaidInDialog($"Another army can win {target.Name} back.")),
             $"whoever has lost only guards reads that the army can win the place back, not \"{string.Join(" | ", words)}\"");
+        CheckNewsOfFollowers(session, target);
         await Choose("Continue");
+    }
+
+    /// <summary>One of them goes and several go. Whoever is lost on the way found no town, but there can be villages left.</summary>
+    private static void CheckNewsOfFollowers(GameSession session, Site place)
+    {
+        (int us, string id, string name) = (session.HumanPlayer, place.Id, place.Name);
+        FollowerEvent[] events =
+        [
+            new FollowersFled(us, id, id, Followers: 1, Arrives: 9),
+            new FollowersFled(us, id, id, Followers: 2, Arrives: 9),
+            new FollowersWentOn(us, id, id, Followers: 1, Arrives: 9),
+            new FollowersWentOn(us, id, id, Followers: 2, Arrives: 9),
+            new FollowersLost(us, id, id, Followers: 2),
+        ];
+        string[] expected =
+        [
+            $"Fled from {name}: 1 follower, who reaches {name} on turn 9.",
+            $"Fled from {name}: 2 followers, who reach {name} on turn 9.",
+            $"{name} is no longer yours, so 1 follower on the way there goes on to {name}, which they reach on turn 9.",
+            $"{name} is no longer yours, so 2 followers on the way there go on to {name}, which they reach on turn 9.",
+            $"Lost on the way to {name}: 2 followers, with no town of yours left to go to.",
+        ];
+        string news = string.Join('\n', FollowerNews.Describe(session, events));
+        Check(news == string.Join('\n', expected), $"the news of followers on the way is what it should be, not \"{news}\"");
     }
 
     /// <summary>Whether one of the lines in the window is this one.</summary>

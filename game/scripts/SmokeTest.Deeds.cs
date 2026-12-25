@@ -135,6 +135,16 @@ internal sealed partial class SmokeTest
         CheckTheWindow(lair, "those who live there are on watch", "Steal a third of the gold");
         await Photograph($"{pictures}deeds-lair");
         await Choose("Not now");
+
+        // A rival has emptied it. Their whole realm is on watch, but there is nobody left here from whom anybody could steal.
+        Arrange(session, () =>
+        {
+            (lair.Owner, lair.EmptyUntil) = (1 - session.HumanPlayer, state.Turn + 9);
+            lair.Guards.Clear();
+            state.Players[lair.Owner].WatchUntil = state.Turn + 1;
+        });
+        await ClickOn(lair.Position);
+        Check(main.PlacePanel.Words.Contains("Empty.", StringComparison.Ordinal) && !main.PlacePanel.Words.Contains("On watch", StringComparison.Ordinal), $"nobody is on watch at an empty lair, but the panel says \"{main.PlacePanel.Words}\"");
     }
 
     /// <summary>The owner reads at the place itself why nothing goes on there.</summary>
