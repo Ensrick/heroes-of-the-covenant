@@ -50,9 +50,8 @@ internal sealed partial class SmokeTest
     /// <summary>Packs can have forms for all types, or some without a name, and the line about them is still right. Those of the scene above need only one way to say it.</summary>
     private static void CheckWordsForForms(GameContent content, FactionDef faction)
     {
-        UnitDef[] types = [.. content.Units.Values.Where(unit => unit.Conventional && unit.Id == unit.Type)];
         RaceTypeDef form = new(Form: "old", Follows: [new AllegianceDef()]);
-        string[] all = [.. types.Select(type => type.Id)];
+        string[] all = [.. TypesIn(content).Select(type => type.Id)];
         CheckLine("Stilter troops here are Old Stilter (1 in a squad).", form with { Types = all, Adjective = "Old Stilter", Figures = 1 });
         CheckLine(
             "Stilter troops here include Old Stilter (1 to 3 in a squad).",
@@ -64,15 +63,23 @@ internal sealed partial class SmokeTest
 
         void CheckLine(string expected, params RaceTypeDef[] own)
         {
-            RaceDef race = content.Races[faction.LeadingRace] with { Types = own };
-            UnitDef[] versions = [.. types.SelectMany(type => race.FormsOf(type.Id).Prepend<RaceTypeDef?>(null).Select(one => race.VersionOf(type, one)))];
-            GameContent other = content with
-            {
-                Races = content.Races.Values.Where(kept => kept.Id != race.Id).Append(race).ToFrozenDictionary(kept => kept.Id),
-                Units = content.Units.Values.Where(kept => kept.Race != race.Id).Concat(versions).ToFrozenDictionary(kept => kept.Id),
-            };
-            string line = RaceText.Forms(other, race, faction);
+            GameContent other = WithForms(content, faction.LeadingRace, own);
+            string line = RaceText.Forms(other, other.Races[faction.LeadingRace], faction);
             Check(line == expected, $"forms are told as \"{expected}\", not as \"{line}\"");
         }
+    }
+
+    private static UnitDef[] TypesIn(GameContent content) => [.. content.Units.Values.Where(unit => unit.Conventional && unit.Id == unit.Type)];
+
+    /// <summary>The same content with a race whose types are others.</summary>
+    private static GameContent WithForms(GameContent content, string id, params IReadOnlyList<RaceTypeDef> own)
+    {
+        RaceDef race = content.Races[id] with { Types = own };
+        UnitDef[] versions = [.. TypesIn(content).SelectMany(type => race.FormsOf(type.Id).Prepend<RaceTypeDef?>(null).Select(one => race.VersionOf(type, one)))];
+        return content with
+        {
+            Races = content.Races.Values.Where(kept => kept.Id != id).Append(race).ToFrozenDictionary(kept => kept.Id),
+            Units = content.Units.Values.Where(kept => kept.Race != id).Concat(versions).ToFrozenDictionary(kept => kept.Id),
+        };
     }
 }

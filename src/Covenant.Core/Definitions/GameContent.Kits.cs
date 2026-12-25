@@ -47,9 +47,6 @@ public sealed partial record GameContent
     private Dictionary<string, int> OfEachElement(FactionDef owner, int share) =>
         Faiths[owner.Faith].Elements.GroupBy(element => element).ToDictionary(element => element.Key, element => element.Count() * share, StringComparer.Ordinal);
 
-    /// <summary>How much of the experience that others would keep a squad keeps because of its race, in basis points.</summary>
-    public int LearningOf(UnitDef unit) => unit.Race is { } race ? Races[race].Learning : FixedMath.Whole;
-
     /// <summary>
     /// What a squad resists, element by element, in basis points: what the faith of its faction gives, what its race has by nature,
     /// and with consecrated armour more of every element. All of it is added up before it ends at the most that anybody can have.
