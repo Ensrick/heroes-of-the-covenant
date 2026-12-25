@@ -120,8 +120,9 @@ public sealed class MountPackTests : IDisposable
             Record(Infantry), Record(Infantry, "\"armour\": 1"), Record(Infantry, $"\"armour\": 1, {OfTheNorth}"));
         GameContent content = Load();
         FactionDef north = content.Factions["base:order"] with { Culture = Norse };
-        Assert.Equal([null, null, 1], new[] { 0, 1, 3 }.Select(armour => Fallen(armour, owner: null)!.Value.Armour));
+        Assert.Equal((new SpriteKey(Infantry), new SpriteKey(Infantry)), (Fallen(armour: 0, owner: null), Fallen(armour: 1, owner: null)));
         Assert.Null(Fallen(armour: 2, owner: null));
+        Assert.Equal(new SpriteKey(Infantry, Armour: 1), Fallen(armour: 3, owner: null));
         Assert.Equal(new SpriteKey(Infantry, Norse, Armour: 1), Fallen(armour: 3, north));
 
         SpriteKey? Fallen(int armour, FactionDef? owner) =>
