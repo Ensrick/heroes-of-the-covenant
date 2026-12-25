@@ -81,7 +81,7 @@ internal sealed partial class SmokeTest
         // The lists begin with whoever played last.
         await MeetOneRival();
         CheckRaces(row: 0, ["Dwarf", "Human", "Shoreling"], ["Shoreling", "Shoreling", "Shoreling"]);
-        const string Bell = "Shore troops here are Bellfounder.";
+        const string Bell = "All Shore troops here are Bellfounder troops.";
         CheckWhom(row: 0, "Primary race", Bell);
         await OpenList(ListsOf(row: 0).ElementAt(2), $"{size}races-that-are-left", async open =>
         {
@@ -89,14 +89,15 @@ internal sealed partial class SmokeTest
             await RestMouseOnEntry(open, entry: 2, Bell);
             await SavePicture($"{size}whom-each-pick-brings");
         });
-        if (size.Length > 0)
-        {
-            await ReadWhomAPickBrings();
-        }
-
         Select(CulturesOf(row: 0), "Delta");
         CheckRaces(row: 0, ["Human", "Shoreling", "Stilter"], ["Shoreling", "Shoreling", "Shoreling"]);
-        CheckWhom(row: 0, "Primary race", "Shore troops here include Reed.");
+        const string Reed = "Reed: light infantry, skirmishers, archers and rangers. All others are plain Shore troops.";
+        CheckWhom(row: 0, "Primary race", Reed);
+        if (size.Length > 0)
+        {
+            await ReadWhomAPickBrings(entry: 1, Reed);
+        }
+
         string about = Summary().GetChildren().OfType<Label>().First().Text;
         Check(about.Contains("\nReed troops resist by nature: spells of Water hurt them 15% less.\n", StringComparison.Ordinal), $"and one reads what only those have by nature, not \"{about}\"");
         Select(CulturesOf(row: 0), "Norse");
@@ -137,19 +138,49 @@ internal sealed partial class SmokeTest
     /// <summary>If only some troops of a race have something by nature, the sentences name those whom they are about.</summary>
     private static void CheckWordsForNature(GameContent content, FactionDef faction)
     {
+        const string Slowest = "An army goes only as far as its slowest squad.";
+        string[] all = [.. TypesIn(content).Select(type => type.Id)];
+        string[] riders = [.. TypesIn(content).Where(type => type.Role == UnitRole.Cavalry).Select(type => type.Id)];
         RaceTypeDef old = new(
-            Types: ["base:light-infantry", "base:archer"], Form: "old", Follows: [new AllegianceDef()], Adjective: "Old Shore",
+            Types: ["base:light-infantry", "base:archer"], Form: "old", Follows: [new AllegianceDef()], Adjective: "Old Shore", March: 12000, NaturalArmour: 12,
             Resistance: new Dictionary<string, int> { ["base:water"] = 1500 }, Gift: new GiftDef(400, 300), Learning: 8000);
-        CheckLines("Old Shore troops", "who keep 100% of their experience, but Old Shore troops only 80%", old);
-        CheckLines("Some Shore troops", "who keep 100% of their experience, but some Shore troops only 80%", old with { Adjective = null });
-        CheckLines("Shore troops", "who keep 80% of their experience", old with { Types = [.. TypesIn(content).Select(type => type.Id)] });
+        CheckLines("Old Shore troops", old);
+        CheckLines("Shore light infantry and archers", old with { Adjective = null });
+        CheckLines("all Shore troops except riders", old with { Adjective = null, Types = [.. all.Except(riders)] });
+        CheckLines("Shore troops", old with { Types = all });
 
-        void CheckLines(string who, string learning, RaceTypeDef own)
+        // Those of one name can differ, and those without a name of their own are the plain ones.
+        CheckNature(
+            faction, WithForms(content, faction.LeadingRace, old with { Types = ["base:archer"] }, old with { Types = ["base:light-infantry"], March = 11000, NaturalArmour = 20 }, new RaceTypeDef(Types: all, March: 9000)),
+            $"Old Shore troops march 10% to 20% farther on the map and plain Shore troops 10% less far. {Slowest}", "Old Shore troops have 12 to 20 armour by nature, on top of what they wear.");
+
+        // However many races have something of it, there is one sentence about it.
+        const string Stilts = "marsh:stiltfolk";
+        FactionDef mixed = faction with { Races = [faction.LeadingRace, Stilts, "base:human"] };
+        GameContent both = WithForms(WithForms(content, faction.LeadingRace, old), Stilts, new RaceTypeDef(Types: all, March: 12000), new RaceTypeDef("base:heavy-infantry", Form: "old", Follows: [new AllegianceDef()], NaturalArmour: 5));
+        CheckNature(
+            mixed, both, $"Old Shore and Stilter troops march 20% farther on the map. {Slowest}", "Old Shore troops have 12 armour by nature and Stilter heavy infantry 5, on top of what they wear.");
+        CheckNature(faction with { Races = ["base:human", "base:human", "base:human"] }, both);
+
+        void CheckLines(string who, RaceTypeDef own)
         {
             GameContent other = WithForms(content, faction.LeadingRace, own);
             RaceDef race = other.Races[faction.LeadingRace];
-            string[] expected = [$"{who} resist by nature: spells of Water hurt them 15% less.", $"{who} do 8% more damage of Air by nature.", learning];
+            string begin = $"{char.ToUpperInvariant(who[0])}{who[1..]}";
+            string[] expected =
+            [
+                $"{begin} resist by nature: spells of Water hurt them 15% less.",
+                $"{begin} do 8% more damage of Air by nature.",
+                own.Types!.Count == all.Length ? "who keep 80% of their experience" : $"who keep 100% of their experience, but {who} only 80%",
+            ];
             string[] lines = [RaceText.Resists(other, race, faction), RaceText.Strikes(other, race, faction), RaceText.LearningOf(other, faction)];
+            Check(lines.SequenceEqual(expected), $"one reads \"{string.Join(" / ", expected)}\", not \"{string.Join(" / ", lines)}\"");
+            CheckNature(faction, other, $"{begin} march 20% farther on the map. {Slowest}", $"{begin} have 12 armour by nature, on top of what they wear.");
+        }
+
+        static void CheckNature(FactionDef who, GameContent other, params string[] expected)
+        {
+            string[] lines = [.. RaceText.Describe(other, who)];
             Check(lines.SequenceEqual(expected), $"one reads \"{string.Join(" / ", expected)}\", not \"{string.Join(" / ", lines)}\"");
         }
     }
@@ -162,7 +193,7 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>The same on the smallest screen with the largest text.</summary>
-    private async Task ReadWhomAPickBrings()
+    private async Task ReadWhomAPickBrings(int entry, string line)
     {
         Window window = main.GetTree().Root;
         Vector2I usual = window.Size;
@@ -174,6 +205,11 @@ internal sealed partial class SmokeTest
             Rect2 screen = main.GetViewport().GetVisibleRect();
             Check(screen.Encloses(OpenExplanation()), $"all of the explanation is on the screen {screen}, not at {OpenExplanation()}");
             await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
+            await OpenList(ListsOf(row: 0).ElementAt(2), "largest-races-that-are-left", async open =>
+            {
+                await RestMouseOnEntry(open, entry, line);
+                await SavePicture("largest-whom-each-pick-brings");
+            });
         });
         window.Size = usual;
         await NextFrames();

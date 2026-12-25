@@ -690,7 +690,8 @@ describes the usual version, which every race has of each type:
 - What a form leaves out is that of the usual version of its type. Without any number it is the same squad under another
   name, at the same strength. A new `size` or `girth` counts, but it has no weapons of its own.
 - Give each form an `adjective`. Without one its troops have the same name as the usual ones, and the text about a
-  faction does not speak of them.
+  faction does not speak of them. It stands in front of a colon and of the word "troops", as in "Low Stilter: light
+  infantry and archers. All others are plain Stilter troops.", so it needs no plural.
 - `types` instead of `type` names several types at once, also in an entry without a `form`.
 - An entry can have its own `resistance`, `gift` and `learning`, as they [stand beside the `traits` of a
   race](#what-cultures-and-races-change). Each of the three takes the place of what the form would have without it: the
@@ -982,7 +983,7 @@ What a pack leaves out sounds as before.
 To share a pack, send its folder. Others put it into the folder `content` beside the program. Maps and saves open only
 where the packs are that they were made with. When a later version has no longer all of its races, the old ones
 [join others](#a-race-that-joins-another). If a squad has more figures in a saved game than your pack gives it now, the
-healthiest stay, and what the others had heals them.
+healthiest stay, and what the others had heals them. Nobody keeps more health than a rested one has in your pack now.
 
 Your pack is yours, under any licence you like. What you copied from the open set stays under MIT. See
 [what is open and what is not](../licensing.md).

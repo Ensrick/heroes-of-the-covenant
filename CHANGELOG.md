@@ -315,6 +315,11 @@ and maps carry their own format versions.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 - The normal level is softer: places pay your rivals 60% of what they pay you, and eight tenths of the usual defenders
   stand up there. Whoever wants rivals who have the same as they do takes the new level "Even".
+- Where a race has forms, one reads before a game which of its troops come in which form, like "Low Stilter: light
+  infantry and archers. All others are plain Stilter troops." Before, it only named the forms. And what the text about a
+  faction says about marching and natural armour now names only the troops of whom it is true.
+- A pack can make its troops weaker. In a game from before, nobody keeps more health than a rested one has now. Before,
+  such squads had too much until somebody hurt them.
 
 ### Added
 
