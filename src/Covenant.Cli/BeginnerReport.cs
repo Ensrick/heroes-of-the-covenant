@@ -28,7 +28,7 @@ internal sealed class BeginnerReport(GameContent content, int games)
     private sealed record Result(int? Winner, int End, int? FirstAttack, IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GrowthRecord Growth);
 
     /// <param name="options">
-    /// For every row what differs from the normal level, like "income=7000,home=4000,rivalOdds=14000" or other numbers of the computer. Without any, it
+    /// For every row what differs from the fair level, like "income=7000,home=4000,rivalOdds=14000" or other numbers of the computer. Without any, it
     /// is every level. "from=1000" is no row, but begins with that world, to try a number in worlds in which nobody has chosen it.
     /// "wild=62" is none either: everybody attacks creatures and free places up to that share of their own strength, in percent.
     /// </param>

@@ -295,12 +295,12 @@ and maps carry their own format versions.
   Computer players let their strongest squads stand first, and know that those who wait count for less.
 - A start on a map can have the troops of a race by name, like Elven Archers, whoever leads. Before, such a map only began
   if Humans did.
-- With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above the
-  edge.
+- With large text, an explanation that would be higher than the screen has longer lines. Before, its beginning lay above
+  the edge.
 - A pack can make the squads of a type smaller. In a game from before, such a squad keeps its healthiest figures, and what
   the others had heals them. Before, it kept all of them, and its card could say 6 of 5.
-- With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops are a
-  little smaller there.
+- With the largest text the window that recruits Dwarves no longer reaches beyond the screen. The names of the troops
+  are a little smaller there.
 - The dead stay where they fell for as long as one sees the battlefield, whole and to be recognized. They are a fifth
   darker than the living, no longer more than half. With pictures out of a content pack, a body no longer changes into
   something else for a moment when the view comes back to it after a while, in a battle of many kinds of units. And
@@ -313,6 +313,8 @@ and maps carry their own format versions.
 - The list at the left names the village with the weakest defenders instead of the closest one, and only says that you
   should take it once your captains are sure to win there.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
+- The normal level is softer: places pay your rivals 60% of what they pay you, and eight tenths of the usual defenders
+  stand up there. Whoever wants rivals who have the same as they do takes the new level "Even".
 - Whoever falls in battle is dead, heroes too, also when you win. After a victory, everybody who went down has a chance to
   be only injured and to live: a champion 25% on level 1 and 1% more with every level, a whole squad 30% and 2% more with
   every level, never more than 75%. Before, a champion always lived if their side won. The window after a battle begins

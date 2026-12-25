@@ -84,7 +84,7 @@ internal sealed class FallenReport(GameContent content, int games)
             Print("computers", PlayAll(rules, habits: null, first), player: null);
             foreach (Beginner.Habits habits in BeginnerReport.Kinds.Where(kind => !kind.StaysHome))
             {
-                Print($"{habits.Name} beginner on the normal level", PlayAll(rules, habits, first), player: 0);
+                Print($"{habits.Name} beginner against somebody who has the same", PlayAll(rules, habits, first), player: 0);
             }
         }
 
