@@ -549,6 +549,38 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   whoever is near.
 - It strikes as soon as it is through, so a crash costs it one blow at the most.
 
+### Shots of an element, and shots that burst
+
+Nobody in the open set throws any. A [content pack](../procedures/make-a-pack.md#somebody-who-throws-at-crowds) can have
+somebody who does, like an ogre of a marsh who throws a few pots of hot water and then fights with his club.
+
+**Provisional**
+
+- Against a shot of an element only [resistance](#resistance) helps, as against a spell. Armour, defence and an advantage
+  over a role do not count. In everything else it is a shot: it can miss, the victim can avoid it, it can be critical, and
+  skills, artifacts and spells that help shots help it. [Consecrated weapons](equipment.md#consecration) add their share.
+- A shot that bursts hits the one whom it was meant for like any other shot. Then everybody of the enemy around the place
+  where it comes down gets a part of the damage and of the force. They cannot avoid that and it is never critical, but a
+  rock between them and the place protects them. They are thrown away from the place, and not from the thrower.
+- Whoever avoids the shot itself gets nothing of it, and those around them still do.
+- One that misses comes down 1.5 tiles beside the one whom it was meant for, on any side, and bursts there.
+- If the one whom it was meant for falls or leaves the field while it flies, it bursts where they were last. It bursts all
+  the same if whoever has thrown it is gone.
+- Nothing of it is left for anybody else after a kill, because it has hit those around already.
+- Whoever throws such shots throws them where most enemies stand together, and at somebody alone only if there is nobody
+  else. Told to attack a squad, it throws only at that one, but still where most enemies stand. Of two crowds that are as
+  large it stays with the one that it threw at before.
+- It neither aims at somebody who [hides](#abilities) nor counts them, and captains do not either. But such a shot hits
+  whoever hides around the place, and then everybody sees them.
+- A [ward](#abilities) spares its share of all of it, also for those around the place. Stand Together helps against
+  steel, and not against an element. Nobody who stands together is thrown by it.
+- Whoever goes down from it, also beside the one whom it was meant for, is dead or [injured](#the-fallen) in that moment.
+- For the rest it is [as with all shots](#shooting-or-hand-to-hand): it stands while it throws, strikes at whoever has
+  come into reach, and goes in when it has none left.
+
+**Open**: if such a shot hurts friends around the place. It does not now, like the swing of a large creature and every
+spell. And if [better bows and arrows](equipment.md#workshops) help shots of an element. They do not now.
+
 ## Charges
 
 **Provisional**. The numbers are in `content/base/rules.json` and in the units.
@@ -685,7 +717,8 @@ nobody is immune.
 
 - Resistance takes its share away from the damage of a spell, and from the time that a spell which weakens lasts. A
   squad with 20% against Order takes 80% of the damage of a spell of Order, and one with -20% takes 120%. Healing and
-  what helps the own side are never resisted.
+  what helps the own side are never resisted. All the damage of a shot of
+  [an element](#shots-of-an-element-and-shots-that-burst) counts like that of a spell.
 - Everyone resists what the faction that they fight for resists, whoever they are: also creatures that joined. Wild
   creatures resist nothing. For recruits of another people, such as those of a captured town, that is decided: they take
   the faith of the faction that they serve, see [Equipment](equipment.md).
@@ -748,8 +781,8 @@ Hiding:
   long.
 - They do not shoot or cast then, and strike only at the squad that they were told to attack. With any other order they
   walk past everybody without a blow.
-- Their body is still there. Whatever hits them all the same, like a spell on somebody beside them or an arrow that is
-  already on its way, ends it.
+- Their body is still there. Whatever hits them all the same, like a spell on somebody beside them, a shot that bursts
+  there or an arrow that is already on its way, ends it.
 - So does their own first blow. This one and all others in the next 5 s are [critical](#blows-and-shots), and until then
   they do not shoot.
 - All of these blows together never fell a champion of the same level who was in full health. A test sees to that.
@@ -862,7 +895,10 @@ one of the player. Captains give this order too, in automatic battles and agains
   mounted: alone in front they would have the whole enemy army after them.
 - Most defenders let the attacker come, because whoever walks arrives one after the other. They go to meet them once
   somebody is within 14 tiles, which is soon, so that their riders are not caught standing, and at once if the archers
-  of the attacker shoot farther or do more damage in the same time.
+  of the attacker shoot farther or do more damage in the same time. Shots that burst count for all whom they usually hit.
+- A large creature with a few shots does not run from slower enemies as archers do. It goes with those on foot, throws
+  until somebody has reached it, and fights them. What it has left it throws once nobody is in reach any more. Others go
+  for it while it stands and throws, as for everybody who does not run away.
 - A caster picks the spell that does most for its mana. That is counted in gold: health that is hurt or healed, and what
   a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
   it. It keeps its mana when nothing is worth it.

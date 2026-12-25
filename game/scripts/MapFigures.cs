@@ -42,6 +42,9 @@ internal sealed partial class MapFigures : Node2D
     /// <summary>What those with pictures do.</summary>
     internal IEnumerable<SpriteAction> Actions => Pictured.Select(figure => figure.Motion.Action);
 
+    /// <summary>Which pictures those have who have any.</summary>
+    internal IEnumerable<SpriteDef> Sprites => Pictured.Select(figure => figure.Sprites);
+
     /// <summary>How many of those are here whom the game draws itself.</summary>
     internal int Drawn => _stands.Count(stand => stand.Figure is null);
 
@@ -73,7 +76,9 @@ internal sealed partial class MapFigures : Node2D
 
         if (!_figures.TryGetValue(id, out MapFigure? figure) || figure.Pictures != pictures)
         {
-            _figures[id] = figure = new MapFigure(pictures, _size);
+            // Whoever has just got better armour is seen in the old one until the new pictures are there.
+            bool isTheSame = figure?.Sprites.Unit == pictures.Sprites.Unit && figure.Sprites.Scale == pictures.Sprites.Scale;
+            _figures[id] = figure = new MapFigure(pictures, _size) { Shown = isTheSame ? figure!.Shown : null };
         }
 
         if (figure.Look(pose.Facing, isGoing: pose.Pace > 0))

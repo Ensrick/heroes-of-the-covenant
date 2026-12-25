@@ -66,6 +66,42 @@ the new boars live in boar woods, too:
   own.
 - `validate` prints what each new record keeps, so you can see if you have forgotten something, like a name.
 
+### Somebody who throws at crowds
+
+Nobody in the open set does that. These two throw hot water. The ogre has three large pots and then fights with his club,
+and the others are skirmishers with small ones:
+
+```json
+[{
+  "id": "marsh:kettle-ogre", "like": "base:ogre", "name": "Kettle Ogre", "glyph": "Ko", "price": 240,
+  "ranged": {
+    "attack": 400, "intervalMs": 3000, "range": 6000, "shots": 3, "projectileSpeed": 10000, "accuracy": 8000,
+    "force": 2000, "element": "base:water", "burst": { "radius": 1000, "share": 5000 }
+  },
+  "look": { "shot": "javelin" }
+}, {
+  "id": "marsh:pot-thrower", "like": "base:skirmisher", "name": "Pot Thrower", "glyph": "Pt",
+  "ranged": { "attack": 120, "element": "base:water", "burst": { "radius": 800, "share": 5000 } }
+}]
+```
+
+| In `ranged` | What it means |
+|---|---|
+| `element` | Id of an element. Only resistance against it helps, and no armour or defence, so there cannot be an `offence` |
+| `burst.radius` | How far around the place where a shot comes down others are hit, in thousandths of a tile, up to the edge of their body: 500 to 4,000 |
+| `burst.share` | What those others get of the damage and of the force, in hundredths of a percent: 1,000 to 10,000 |
+
+- Each of the two works without the other. Steel can burst, and hot water can hit only one.
+- [Battles](../design/battles.md#shots-of-an-element-and-shots-that-burst) has the rules. `shots` is how many there are in
+  one battle, and `intervalMs` the time between two of them.
+- Better bows and arrows are nothing for whoever throws an element.
+- What they are worth is a guess until you have measured it, because the estimate knows neither armour nor how close your
+  enemies stand. `prices 400 marsh: content/base folder/of/your/pack` lets them fight and says what price would fit, and
+  `giants 200 squads content/base folder/of/your/pack` says how many squads somebody large is a match for. See
+  [Balance](../design/balance.md).
+- They can have [pictures](#pictures-for-a-unit) of what they throw. Without them, the game draws what `look` names in
+  the colour of the element.
+
 ### Names in any language
 
 A name can have letters of any language:
@@ -173,6 +209,11 @@ building and in what extends it makes +1 and then +2 for bows. Before December 2
 for each tier of danger how often a lair holds a set for a whole squad, in basis points, and how good it is. Without
 `sets`, or for a tier that is not in it, there never is one. Only units with `arms` in their record take either. Those
 of `"arms": {}` just get better, and those of `"arms": { "hands": true }` also change their weapons and their shields.
+
+No creature of the open set takes better things, but yours can: give it `arms` like anybody else. With `"hands": true`
+it fights with a shield or with both hands as its faction has chosen, and behind a shield where it guards a lair.
+Whoever belongs to no race always keeps its kind of weapon. How it swings and breaks out, and how heavy it is, stays as
+it is.
 
 `blessing` is what consecration does with every step, in basis points: `attack` is how much more damage of each of the two
 elements of a faith weapons do, `resistance` how much harm of any spell the armour spares its squad, `worth` how much the
@@ -1035,8 +1076,24 @@ map while it leads an army. In the editor and until the pictures are loaded the 
 | `idle`, `walk`, `attack`, `die` | Every unit needs these. With several motions for `attack`, they take turns |
 | `run` | Whoever is fast enough. Without it they walk faster |
 | `shoot`, `cast` | A shot, a spell. Without the first they strike, and without the second they stand |
+| `shot` | Not them but what flies when they shoot or throw. Without it the game draws an arrow, a javelin or an axe |
 | `block`, `flinch`, `stagger` | Wards off a blow, is pushed a little, reels and can do nothing |
 | `thrown`, `land`, `lie`, `rise` | Is thrown down, hits the ground, lies there, gets up. Without them `die` stands in |
+
+**What flies.** `shot` has eight views as well, for the direction in which it flies over the ground, and `x` and `y` are
+the point of the picture that follows the path. Its frames go round and round. It keeps its colours, has no `contact`, and
+the game draws nothing else of it, not even a shadow. It leaves from where a view of `shoot` says with `from`, in
+pixels of that sheet, counted from `x` and `y` to the right and down. So a hand above the ground is below zero. If a unit
+has several records, as described below, it is enough that the usual one has both:
+
+```json
+{ "action": "shoot", "frames": 24, "contact": 13, "views": [
+  { "file": "kettle/shoot-0.png", "width": 300, "height": 320, "columns": 6, "x": 150, "y": 290, "from": [[62, -214]] }
+] },
+{ "action": "shot", "frames": 1, "views": [
+  { "file": "kettle/pot-0.png", "width": 60, "height": 48, "columns": 1, "x": 30, "y": 24 }
+] }
+```
 
 Sheets need much memory, more than five bytes for every pixel with their smaller copies. Leave three or four empty
 pixels at every edge of a frame, or its neighbours shine through when the game shows it smaller, but no more than that.
@@ -1065,20 +1122,56 @@ in the record of a culture its conventional troops and its captains only show pi
 were made for just their version of a race. In the record of a race it means that its versions and forms never borrow
 from others. Without it both have `"any"`.
 
-**Shields, both hands and weapons.** A record can also say for which `grip` it is, `shield` or `bothHands`, and for which
-`weapon`, one of those for hand to hand or for shots in the table above. What somebody shoots or throws comes before what
-they fight with hand to hand. A record is only used for squads that have all that it names. If
-several fit, a record with the right grip comes before one with the right weapon, and that one before one with the right
-culture. Without any of them the usual record is shown. Pictures of the race's own version always come before those of
-the type:
+**Shields, both hands, weapons and armour.** A record can also say for which `grip` it is, `shield` or `bothHands`, and
+for which `weapon`, one of those for hand to hand or for shots in the table above. What somebody shoots or throws comes
+before what they fight with hand to hand. A record is only used for squads that have all that it names. If several fit,
+a record with the right grip comes before one with the right weapon, and that one before one with the right culture.
+Without any of them the usual record is shown. Pictures of the race's own version always come before those of the type:
 
 ```json
 { "unit": "base:heavy-infantry", "grip": "bothHands", "weapon": "axe", "culture": "base:norse", ... }
 ```
 
-Only infantry whose unit says `"arms": { "hands": true }` can have a `grip`, and champions who fight with one of the
+`armour` makes a record only for squads whose [armour is made at least so well](#better-weapons-and-armour). They change
+their look as soon as they get it, and also in the window that offers it to them:
+
+```json
+{ "unit": "base:heavy-infantry", "armour": 2, ... }
+```
+
+Of several, the highest step that a squad reaches is shown. Better armour comes before the right grip, weapon and
+culture, except that whoever fights with both hands gets a record for `bothHands` before any other, so that nobody
+shows a shield who has none. If you have records for both ways to fight, give each of them one for better armour.
+
+| Records of a unit | A squad has | It is shown with |
+|---|---|---|
+| for all, `armour` 2 | armour +1 | for all |
+| for all, `armour` 1, `armour` 3 | armour +2 | `armour` 1 |
+| `shield`, `armour` 2 | shields, armour +2 | `armour` 2 |
+| `bothHands`, `armour` 2 | both hands, armour +2 | `bothHands` |
+| `bothHands`, `bothHands` with `armour` 1, `armour` 2 | both hands, armour +2 | `bothHands` with `armour` 1 |
+
+Only a unit with `arms` can have an `armour`, from 1 to `best` in `rules.json`. Only one whose `arms` say
+`"hands": true` can have a `grip`, and champions who fight with one of the
 [weapons of the races](#who-carries-which-weapons). Mace and hammer are two weapons, and two records can name the same
 files.
+
+**Shots of somebody who has several records.** Each of them can have a `shot`, and a `from` in its `shoot`. One that lacks
+either takes it from the next record of the same unit that fits the squad, in the order from above. So give `shot` and
+`from` to the usual record, and whoever gets better armour or fights with both hands goes on throwing the same thing
+from the same place. What somebody throws has nothing to do with their armour, and nobody should have to write it down
+twice. It stays as large as in the record that it comes from, also if the other one has another `scale`. Only if no
+record that fits has a `shot`, the game draws what flies, and without any `from` it leaves as high as the shoulder of a
+human. A culture or a race with `"pictures": "own"` does not borrow them from a record for everybody either.
+
+| Records of a unit | A squad has | What it throws, and from where |
+|---|---|---|
+| for all with `shot` and `from`, `armour` 2 without | armour +2 | both as the one for all says |
+| for all with `shot` and `from`, `armour` 2 with a `from` | armour +2 | the same `shot`, from the hand of `armour` 2 |
+| for all without, `armour` 2 with both | armour +1 | an arrow, a javelin or an axe that the game draws |
+
+All other motions have to be in each record. Without `shoot` a squad in better armour strikes instead, whatever the usual
+record has, or it would wear its old armour for as long as it throws.
 
 **Riders and their mounts.** When a rider dies, the [mount often lives](../design/battles.md) and walks off the field.
 The pictures of a rider show both together, so without another word they also fall together. `riderless` names who shows
@@ -1095,10 +1188,12 @@ no unit of its own, say so with `"figureOnly": true`:
 ]
 ```
 
-Both need a record without a `grip` and without a `weapon`. That of the culture of the squad comes first, and then the one
-for everybody. A race that borrows the pictures of a rider borrows these two as well, and draws them as much smaller or
-larger as the rider. An animal that is a unit already, like `base:wolf`, can be a mount too. Take somebody on foot of the
-same people as `rider`, because that is who lies there afterwards.
+Both need a record without a `grip`, a `weapon` and an `armour`. That of the culture of the squad comes first, and then
+the one for everybody. If you have records of the riders for better `armour`, write `riderless` into each of them, or
+those riders fall together with their mounts. If their `rider` has records for better armour too, the body shows it. A
+race that borrows the pictures of a rider borrows these two as well, and draws them as much smaller or larger as the
+rider. An animal that is a unit already, like `base:wolf`, can be a mount too. Take somebody on foot of the same people
+as `rider`, because that is who lies there afterwards.
 
 ### What land, places and districts look like
 

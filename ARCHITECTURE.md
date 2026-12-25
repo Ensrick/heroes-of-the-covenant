@@ -119,7 +119,8 @@ the figure of `FigureModel`. The dead must not depend on that. So `BodyPictures`
 of its sheet when a battle begins, and these small pictures stay in memory until it ends. `BattleSprites` draws them and
 gives clear blue the colour of the side. `Stills` cuts a single frame out of the sheets for cards and buttons. On the
 world map `MapFigures` shows the leaders of armies with the same sheets, on a layer between the map and its signs. In a
-town the guards are single frames, and the people are figures.
+town the guards are single frames, and the people are figures. What somebody throws can have sheets too, and starts from
+the hand that the sheets of a throw name. `BattleEffects` moves it and asks `BattleSprites` to draw it.
 
 ## How it sounds
 

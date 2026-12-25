@@ -216,7 +216,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
             return SquadOrder.Guard;
         }
 
-        if (squad.Order.Kind == OrderKind.Move && (choice is not null || !line.IsOpen || (squad.HasShotsLeft && !squad.FightsHandToHand && IsFollowed(battle, squad))))
+        if (squad.Order.Kind == OrderKind.Move && (choice is not null || !line.IsOpen || (Battle.KeepsItsDistance(squad) && IsFollowed(battle, squad))))
         {
             return squad.Order;
         }
@@ -410,11 +410,11 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
     /// <summary>
     /// Where shooters go when someone slower comes for them and is too close: the open side of the field from which they can
     /// shoot again. Null when there is no need, or no room. Shooters whom the player told to fight hand to hand
-    /// have no need, and nobody runs away from enemies who leave or fight somebody else.
+    /// have no need, nor have large creatures, and nobody runs away from enemies who leave or fight somebody else.
     /// </summary>
     private static BattlePoint? Escape(Battle battle, BattleSquad squad)
     {
-        if (!squad.HasShotsLeft || squad.FightsHandToHand)
+        if (!Battle.KeepsItsDistance(squad))
         {
             return null;
         }
