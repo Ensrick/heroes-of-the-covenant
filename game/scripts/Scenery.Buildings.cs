@@ -51,7 +51,7 @@ internal sealed partial class Scenery
                 Box(at + (new Vector2(0.42f, 0.42f) * size), 0.05f * size, 0.09f * size, 0, 0.1f * size, new Color("4b4f57"));
                 break;
             case DistrictShape.Temple:
-                Temple(at, 0.74f * size, tier % 2 == 0 ? owner : Slate);
+                Temple(Houses, at, 0.74f * size, owner, tier % 2 == 0 ? owner : Slate);
                 break;
             case DistrictShape.Guardhouse:
                 Guardhouse(at, size, owner);
@@ -91,9 +91,10 @@ internal sealed partial class Scenery
     }
 
     /// <summary>The seat of whoever rules a capital: a great tower between four small ones, on a base of steps.</summary>
-    public void Keep(Vector2 at, float size, Color owner)
+    /// <param name="own">What a culture says about its colours, or null.</param>
+    private void Keep(LandmarkDef? own, Vector2 at, float size, Color owner)
     {
-        Color wall = Stone.Lightened(0.1f);
+        Color wall = own?.Walls is { } walls ? new Color(walls) : Stone.Lightened(0.1f);
         Shadow(at, 0.95f * size);
         Box(at, 0.62f * size, 0.62f * size, 0, 0.05f * size, Stone.Darkened(0.12f));
         Corner(-1, -1);
@@ -101,7 +102,7 @@ internal sealed partial class Scenery
         Teeth(at, 0.44f * size, 0.62f * size, size, wall);
         Corner(1, -1);
         Corner(-1, 1);
-        Tower(at, 0.27f * size, 1.12f * size, wall, owner);
+        Tower(at, 0.27f * size, 1.12f * size, wall, own?.Roof is { } roof ? new Color(roof) : owner);
         Flag(at, 1.8f * size, 0.3f * size, owner);
 
         // The door looks down to the left, and a banner hangs on the other side.

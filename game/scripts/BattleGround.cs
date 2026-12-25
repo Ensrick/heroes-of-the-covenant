@@ -55,7 +55,7 @@ internal sealed partial class BattleGround
 
     /// <summary>The place that is attacked, and how far it reaches.</summary>
     private readonly (PlaceShape Shape, Vector2 At, float Reach)? _place;
-    private readonly HouseShape _houses;
+    private readonly BuildStyle _houses;
 
     /// <summary>Two places of the same kind look a little different, but each of them always the same.</summary>
     private readonly uint _seed;
@@ -68,7 +68,7 @@ internal sealed partial class BattleGround
     /// <param name="place">Whose people defend it, or null for a fight in the open.</param>
     /// <param name="houses">How they build.</param>
     /// <param name="defenders">Where they start, see <see cref="FieldTurn.EndOf"/>.</param>
-    public BattleGround(Vector2 size, Func<int, int, Land> landAt, PlaceShape? place, HouseShape houses, Vector2I defenders)
+    public BattleGround(Vector2 size, Func<int, int, Land> landAt, PlaceShape? place, BuildStyle houses, Vector2I defenders)
     {
         _scenery = new Scenery(_brush) { Fog = Shade * 0.6f };
         _houses = houses;

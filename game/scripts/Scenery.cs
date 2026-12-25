@@ -29,30 +29,30 @@ internal sealed partial class Scenery(Brush brush)
 
     /// <param name="owner">Colour of whoever owns it.</param>
     /// <param name="kind">Any number. It decides what this one looks like.</param>
-    /// <param name="houses">How its people build.</param>
-    public void Place(PlaceShape shape, Vector2 at, Color owner, int kind, HouseShape houses)
+    /// <param name="style">How its people build.</param>
+    public void Place(PlaceShape shape, Vector2 at, Color owner, int kind, BuildStyle style)
     {
         float size = SizeOf(shape);
         switch (shape)
         {
-            case PlaceShape.Castle or PlaceShape.Town when houses == HouseShape.Longhouse:
-                TownOfLongHouses(at, size, owner, isCapital: shape == PlaceShape.Castle);
+            case PlaceShape.Castle or PlaceShape.Town when style.Houses == HouseShape.Longhouse:
+                TownOfLongHouses(style, at, size, owner, isCapital: shape == PlaceShape.Castle);
                 break;
-            case PlaceShape.Castle or PlaceShape.Town when houses == HouseShape.Roundhouse:
-                TownOfRoundHouses(at, size, owner, isCapital: shape == PlaceShape.Castle);
+            case PlaceShape.Castle or PlaceShape.Town when style.Houses == HouseShape.Roundhouse:
+                TownOfRoundHouses(style, at, size, owner, isCapital: shape == PlaceShape.Castle);
                 break;
             case PlaceShape.Castle:
             case PlaceShape.Town:
-                Town(at, size, owner, isCapital: shape == PlaceShape.Castle);
+                Town(style, at, size, owner, isCapital: shape == PlaceShape.Castle);
                 break;
-            case PlaceShape.Village when houses != HouseShape.Gabled:
-                OtherVillage(houses, at, size, owner, kind);
+            case PlaceShape.Village when style.Houses != HouseShape.Gabled:
+                OtherVillage(style, at, size, owner, kind);
                 break;
             case PlaceShape.Village:
-                Village(at, size, owner, kind);
+                Village(style.Build, at, size, owner, kind);
                 break;
             case PlaceShape.Temple:
-                Temple(at, size, owner);
+                Temple(style, at, size, owner);
                 break;
             case PlaceShape.Camp:
                 Camp(at, size, owner);
@@ -257,22 +257,32 @@ internal sealed partial class Scenery(Brush brush)
     /// <param name="high">Of the walls.</param>
     /// <param name="rise">From the top of the walls to the ridge.</param>
     /// <param name="door">How high the door is.</param>
-    private void Gabled(Vector2 at, Vector2 half, float high, float rise, float door, Color roof, Color wall)
+    /// <param name="low">How high the floor lies above the ground.</param>
+    private void Gabled(Vector2 at, Vector2 half, float high, float rise, float door, Color roof, Color wall, float low = 0, WallFinish finish = WallFinish.Plain)
     {
         (float length, float width) = (half.X, half.Y);
-        float top = high + rise;
-        Box(at, length, width, 0, high, wall);
+        float top = low + high + rise;
+        Walls(at, half, low, low + high, wall, finish);
         const float Eaves = 1.18f;
-        Vector2 nearLeft = View(at + new Vector2(-length * 1.1f, width * Eaves), high * 0.92f);
-        Vector2 nearRight = View(at + new Vector2(length * 1.1f, width * Eaves), high * 0.92f);
-        Vector2 farRight = View(at + new Vector2(length * 1.1f, -width * Eaves), high * 0.92f);
+        float edge = low + (high * 0.92f);
+        Vector2 nearLeft = View(at + new Vector2(-length * 1.1f, width * Eaves), edge);
+        Vector2 nearRight = View(at + new Vector2(length * 1.1f, width * Eaves), edge);
+        Vector2 farRight = View(at + new Vector2(length * 1.1f, -width * Eaves), edge);
         Vector2 ridgeLeft = View(at + new Vector2(-length * 1.1f, 0), top);
         Vector2 ridgeRight = View(at + new Vector2(length * 1.1f, 0), top);
-        Vector2 gableNear = View(at + new Vector2(length, width), high);
-        Vector2 gableFar = View(at + new Vector2(length, -width), high);
-        Vector2 gableTop = View(at + new Vector2(length, 0), top * 0.98f);
+        Vector2 gableNear = View(at + new Vector2(length, width), low + high);
+        Vector2 gableFar = View(at + new Vector2(length, -width), low + high);
+        Vector2 gableTop = View(at + new Vector2(length, 0), low + ((high + rise) * 0.98f));
         roof = Seen(roof);
         wall = Seen(wall).Darkened(0.3f);
+        if ((ridgeRight - ridgeLeft).Cross(farRight - ridgeRight) < 0)
+        {
+            // Of a roof as flat as this one sees the far side as well.
+            Vector2 farLeft = View(at + new Vector2(-length * 1.1f, -width * Eaves), edge);
+            Outlined(farLeft, farRight, ridgeRight, ridgeLeft);
+            brush.Quad(farLeft, farRight, ridgeRight, ridgeLeft, roof.Lightened(0.12f), roof.Lightened(0.2f));
+        }
+
         Outlined(ridgeRight, farRight, gableNear, nearRight);
         brush.Quad(gableTop, gableFar, gableNear, gableTop, wall, wall);
         Outlined(ridgeLeft, ridgeRight, nearRight, nearLeft);
@@ -283,7 +293,7 @@ internal sealed partial class Scenery(Brush brush)
         Vector2 left = at + new Vector2(-length * 0.15f, width);
         Vector2 right = left + new Vector2(door * 0.57f, 0);
         Color black = Seen(Dark);
-        brush.Quad(View(left, door), View(right, door), View(right, 0), View(left, 0), black, black);
+        brush.Quad(View(left, low + door), View(right, low + door), View(right, low), View(left, low), black, black);
     }
 
     /// <summary>A round tower, with a pointed roof or with battlements.</summary>
@@ -327,28 +337,39 @@ internal sealed partial class Scenery(Brush brush)
     }
 
     /// <summary>A walled town. A capital is larger and has a keep.</summary>
-    public void Town(Vector2 at, float size, Color owner, bool isCapital)
+    private void Town(BuildStyle style, Vector2 at, float size, Color owner, bool isCapital)
     {
         float half = 0.62f * size;
         Shadow(at, 0.95f * size);
-        Color wall = Stone;
+        bool hasStakes = FenceOf(style) == FenceShape.Stakes;
+        Color wall = OfFence(style, Stone);
         Wall(new Vector2(-half, -half), new Vector2(half, -half));
         Wall(new Vector2(-half, -half), new Vector2(-half, half));
-        Tower(at + new Vector2(-half, -half), 0.1f * size, 0.42f * size, wall, null);
+        CornerTower(-half, -half, 0.1f, 0.42f, null);
         Vector2[] houses = [new(-0.3f, -0.34f), new(0.18f, -0.36f), new(-0.36f, 0.08f), new(0.3f, 0.02f), new(-0.12f, 0.34f), new(0.33f, 0.36f)];
         for (int house = 0; house < houses.Length; house++)
         {
             if (house == 3 && isCapital)
             {
-                Tower(at + (new Vector2(-0.02f, -0.02f) * size), 0.17f * size, 0.85f * size, wall.Lightened(0.08f), null);
-                Flag(at + (new Vector2(-0.02f, -0.02f) * size), 0.9f * size, 0.42f * size, owner);
+                Vector2 middle = at + (new Vector2(-0.02f, -0.02f) * size);
+                if (style.Build?.Keep is { Top: not null } keep)
+                {
+                    Landmark(keep, style, middle, 0.36f * size, 0.9f * size, owner);
+                }
+                else
+                {
+                    Color tower = style.Build?.Keep?.Walls is { } own ? new Color(own) : wall.Lightened(0.08f);
+                    Tower(middle, 0.17f * size, 0.85f * size, tower, style.Build?.Keep?.Roof is { } above ? new Color(above) : null);
+                    Flag(middle, 0.9f * size, 0.42f * size, owner);
+                }
             }
 
-            House(at + (houses[house] * size), 0.8f * size, house % 3 == 0 ? Thatch : house % 3 == 1 ? new Color("8c4a36") : Slate);
+            Color roof = house % 3 == 0 ? Thatch : house % 3 == 1 ? new Color("8c4a36") : Slate;
+            Dwelling(style.Build, at + (houses[house] * size), 0.8f * size, PickOf(style.Build?.Roofs, house) ?? roof, PickOf(style.Build?.Walls, house));
         }
 
-        Tower(at + new Vector2(half, -half), 0.1f * size, 0.42f * size, wall, owner);
-        Tower(at + new Vector2(-half, half), 0.1f * size, 0.42f * size, wall, owner);
+        CornerTower(half, -half, 0.1f, 0.42f, owner);
+        CornerTower(-half, half, 0.1f, 0.42f, owner);
         Wall(new Vector2(half, -half), new Vector2(half, half));
         Wall(new Vector2(-half, half), new Vector2(half, half));
 
@@ -358,14 +379,32 @@ internal sealed partial class Scenery(Brush brush)
         brush.Quad(
             View(gate + new Vector2(-0.08f * size, 0), 0.17f * size), View(gate + new Vector2(0.08f * size, 0), 0.17f * size), View(gate + new Vector2(0.08f * size, 0), 0),
             View(gate + new Vector2(-0.08f * size, 0), 0), black, black);
-        Tower(at + new Vector2(half, half), 0.12f * size, 0.46f * size, wall, isCapital ? owner : null);
+        CornerTower(half, half, 0.12f, 0.46f, isCapital ? owner : null);
         if (!isCapital)
         {
             Flag(at + new Vector2(half, half), 0.5f * size, 0.38f * size, owner);
         }
 
+        void CornerTower(float x, float y, float radius, float high, Color? roof)
+        {
+            if (hasStakes)
+            {
+                WoodenTower(at + new Vector2(x, y), 0.95f * radius * size, 0.95f * high * size, roof ?? Shingle, OfFence(style, Tarred));
+            }
+            else
+            {
+                Tower(at + new Vector2(x, y), radius * size, high * size, wall, roof);
+            }
+        }
+
         void Wall(Vector2 from, Vector2 to)
         {
+            if (hasStakes)
+            {
+                Palisade(View(at + from, 0), View(at + to, 0), 0.25f * size, (to - from).Length() / (0.085f * size), wall);
+                return;
+            }
+
             Vector2 middle = at + ((from + to) / 2);
             Vector2 reach = (to - from).Abs() / 2;
             Box(middle, Math.Max(reach.X, 0.045f * size), Math.Max(reach.Y, 0.045f * size), 0, 0.26f * size, wall);
@@ -373,25 +412,45 @@ internal sealed partial class Scenery(Brush brush)
     }
 
     /// <summary>A few houses around a well.</summary>
-    public void Village(Vector2 at, float size, Color owner, int kind)
+    private void Village(BuildDef? build, Vector2 at, float size, Color owner, int kind)
     {
         Shadow(at, 0.7f * size);
-        House(at + (new Vector2(-0.3f, -0.3f) * size), size, Thatch);
-        House(at + (new Vector2(0.32f, -0.2f) * size), size, kind % 2 == 0 ? Slate : Thatch);
+        Home(new Vector2(-0.3f, -0.3f), 0, Thatch);
+        Home(new Vector2(0.32f, -0.2f), 1, kind % 2 == 0 ? Slate : Thatch);
         Hull(Stone, 10, Disc(at + (new Vector2(0.02f, 0.08f) * size), 0.06f * size, 0, 0.09f * size));
         Flag(at + (new Vector2(-0.02f, -0.02f) * size), 0, 0.72f * size, owner);
-        House(at + (new Vector2(-0.12f, 0.42f) * size), size, new Color("8c4a36"));
+        Home(new Vector2(-0.12f, 0.42f), 2, new Color("8c4a36"));
+
+        void Home(Vector2 spot, int number, Color roof) =>
+            Dwelling(build, at + (spot * size), size, PickOf(build?.Roofs, kind + number) ?? roof, PickOf(build?.Walls, kind + number));
     }
 
-    /// <summary>A temple with columns on a base of steps.</summary>
-    public void Temple(Vector2 at, float size, Color owner)
+    /// <summary>A temple with columns on a base of steps, or what a culture has instead.</summary>
+    /// <param name="roof">In colours of its own where that is not the colour of whoever owns it.</param>
+    private void Temple(BuildStyle style, Vector2 at, float size, Color owner, Color? roof = null)
+    {
+        LandmarkDef? own = style.Build?.Temple;
+        if (own is { Top: not null })
+        {
+            Landmark(own, style, at, 0.57f * size, 0.85f * size, owner);
+            return;
+        }
+
+        Temple(at, size, own?.Roof is { } above ? new Color(above) : roof ?? owner, own?.Walls is { } walls ? new Color(walls) : Marble);
+        if (own?.Roof is not null)
+        {
+            Flag(at, 0.9f * size, 0.36f * size, owner);
+        }
+    }
+
+    private void Temple(Vector2 at, float size, Color above, Color stone)
     {
         float length = 0.56f * size;
         float width = 0.4f * size;
         Shadow(at, 0.85f * size);
-        Box(at, length * 1.2f, width * 1.24f, 0, 0.07f * size, Marble.Darkened(0.12f));
-        Box(at, length * 1.1f, width * 1.12f, 0.07f * size, 0.14f * size, Marble.Darkened(0.06f));
-        Box(at, length * 0.72f, width * 0.66f, 0.14f * size, 0.6f * size, Marble.Darkened(0.35f));
+        Box(at, length * 1.2f, width * 1.24f, 0, 0.07f * size, stone.Darkened(0.12f));
+        Box(at, length * 1.1f, width * 1.12f, 0.07f * size, 0.14f * size, stone.Darkened(0.06f));
+        Box(at, length * 0.72f, width * 0.66f, 0.14f * size, 0.6f * size, stone.Darkened(0.35f));
         for (int column = 0; column < 4; column++)
         {
             Column(new Vector2(length * 0.92f, width * (-0.9f + (0.6f * column))));
@@ -404,20 +463,20 @@ internal sealed partial class Scenery(Brush brush)
 
         float low = 0.62f * size;
         float high = 0.9f * size;
-        Box(at, length * 1.06f, width * 1.06f, low - (0.06f * size), low, Marble);
+        Box(at, length * 1.06f, width * 1.06f, low - (0.06f * size), low, stone);
         Vector2 nearLeft = View(at + new Vector2(-length * 1.1f, width * 1.12f), low);
         Vector2 nearRight = View(at + new Vector2(length * 1.1f, width * 1.12f), low);
         Vector2 farRight = View(at + new Vector2(length * 1.1f, -width * 1.12f), low);
         Vector2 ridgeLeft = View(at + new Vector2(-length * 1.1f, 0), high);
         Vector2 ridgeRight = View(at + new Vector2(length * 1.1f, 0), high);
-        Color roof = Seen(owner);
-        Color gable = Seen(Marble).Darkened(0.18f);
+        Color roof = Seen(above);
+        Color gable = Seen(stone).Darkened(0.18f);
         Outlined(ridgeRight, farRight, nearRight, nearRight);
         brush.Quad(ridgeRight, farRight, nearRight, nearRight, gable, gable);
         Outlined(ridgeLeft, ridgeRight, nearRight, nearLeft);
         brush.Quad(ridgeLeft, ridgeRight, nearRight, nearLeft, roof.Lightened(0.12f), roof.Darkened(0.12f));
 
-        void Column(Vector2 foot) => Hull(Marble, 8, Disc(at + foot, 0.045f * size, 0.14f * size, 0.58f * size));
+        void Column(Vector2 foot) => Hull(stone, 8, Disc(at + foot, 0.045f * size, 0.14f * size, 0.58f * size));
     }
 
     /// <summary>A dark hole in a heap of rocks.</summary>

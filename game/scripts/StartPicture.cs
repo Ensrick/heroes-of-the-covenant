@@ -21,7 +21,7 @@ internal sealed partial class StartPicture : TileView
     private readonly Torus _grid;
     private readonly Dictionary<char, (Color Color, LandShape Shape)> _lands;
     private readonly Dictionary<GridPoint, PlaceShape> _places;
-    private readonly Dictionary<GridPoint, HouseShape> _houses;
+    private readonly Dictionary<GridPoint, BuildStyle> _houses;
     private readonly Dictionary<GridPoint, Color> _owners;
 
     public StartPicture(GameContent content, MapFile map)
