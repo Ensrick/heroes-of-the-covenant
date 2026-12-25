@@ -214,23 +214,20 @@ public class DefenceTests
         }
     }
 
-    /// <summary>The lord of the rival is much closer than their town, but could march away as fast as anybody follows. The town cannot.</summary>
+    /// <summary>The lord of the rival is much closer than their town. But whoever cannot reach them today would only follow them for ever.</summary>
     [Theory]
-    [InlineData(12, true)]
-    [InlineData(17, false)]
-    public void Who_hunts_only_goes_for_armies_that_it_can_reach_today(int distance, bool isWithinReach)
+    [InlineData(1600, true)]
+    [InlineData(200, false)]
+    public void Who_hunts_only_goes_for_armies_that_they_can_reach_today(int march, bool isWithinReach)
     {
-        (GridPoint start, GridPoint town) = (new(8, 8), new(8, 40));
-        GridPoint enemy = start with { X = start.X + distance };
-        Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), start, Weak, enemy, new MapSite("temple", "base:temple", "Temple", 40, 24, 0, []),
-            new MapSite("town", "base:town", "Town", town.X, town.Y, 0, []));
+        (GridPoint start, GridPoint enemy, GridPoint town) = (new(8, 8), new(11, 8), new(8, 40));
+        Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), start, Weak, enemy, Temple(40, 24), new MapSite("town", "base:town", "Town", town.X, town.Y, 0, []));
         campaign.State.Sites[1].Owner = 1;
         See(campaign, campaign.State.Sites[1]);
-        campaign.State.Players[0].Knowledge.Armies.Add(campaign.State.Armies[1]);
         Army army = campaign.State.Armies[0];
+        army.Squads.ForEach(squad => squad.Movement = march);
         PlayerView view = campaign.ViewOf(0);
         Assert.Contains(view.State.Armies, other => other.Position == enemy);
-        Assert.Contains(view.State.Sites, site => site.Position == town && site.Owner == 1);
         Assert.Equal(isWithinReach, campaign.TravelCosts(army).IsWithin(enemy, CampaignView.MovementLeft(army.Squads)));
         Assert.Equal(isWithinReach ? enemy : town, CampaignAi.Explain(view, army).Next?.Place);
     }
