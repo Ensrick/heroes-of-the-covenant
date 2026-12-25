@@ -34,10 +34,15 @@ internal sealed partial class SmokeTest
         static string TextOf(IReadOnlyDictionary<string, string> land) => string.Join(' ', land.OrderBy(own => own.Key, StringComparer.Ordinal).Select(own => $"{own.Key} {own.Value}"));
     }
 
-    /// <summary>Without any colours of a culture each tile has exactly that of its terrain.</summary>
+    /// <summary>Without any colours of a culture each tile has exactly that of its terrain. In the open set nobody names any.</summary>
     private async Task LeaveTheUsualLandAsItIs()
     {
         GameSession session = NewGame("Order");
+        if (!session.Map.HomelandsOf(session.Content).AreAsUsual)
+        {
+            return;
+        }
+
         main.StartSession(session);
         SeeEverything(session);
         Torus grid = session.View.Map.Grid;
