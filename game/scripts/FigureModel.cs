@@ -108,7 +108,8 @@ internal sealed partial class FigureModel(Brush brush)
                 BodyShape.Person => (Height * size) + crest,
                 BodyShape.Horse => 1.3f * size,
                 BodyShape.Dragon => 1.35f * size,
-                BodyShape.Bird or BodyShape.Serpent => 1.1f * size,
+                BodyShape.Bird => 1.1f * size,
+                BodyShape.Serpent => 1.3f * size,
                 _ => 0.85f * size,
             };
         return look.Wings == WingShape.None || look.Body == BodyShape.Dragon ? high

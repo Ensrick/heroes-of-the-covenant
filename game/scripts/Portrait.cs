@@ -91,7 +91,7 @@ internal sealed class PortraitPainter
         bool isGreat = !isLong && look.Great;
         FigurePose pose = new() { Facing = isLong ? LongFacing : hasShield ? ShieldFacing : isGreat && look.Weapon != WeaponShape.Spear ? GreatFacing : Facing, Shoots = look.Shot != WeaponShape.None, Folded = 1 };
         (float aside, float spare) = (0, 0);
-        bool isWide = look.Wings != WingShape.None || look.Tail || look.Body is BodyShape.Bird or BodyShape.Dragon or BodyShape.Serpent;
+        bool isWide = look.Wings != WingShape.None || look.Tail || look.Joined || look.Body is BodyShape.Bird or BodyShape.Dragon or BodyShape.Serpent;
         if (person.Still is null && (hasShield || isGreat || isWide))
         {
             // They reach out at one side, so the middle of the picture is not where the feet are. Spears end high above the head. Wings

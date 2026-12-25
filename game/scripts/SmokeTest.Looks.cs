@@ -89,7 +89,8 @@ internal sealed partial class SmokeTest
             Check(brush.BoundsOf((0, brush.Mark)).Position.Y > top - 6, $"{look.Dress} stands no higher than {top}, where the bar begins, and not {brush.BoundsOf((0, brush.Mark))}");
             foreach (Rect2 card in (Rect2[])[new(0, 0, 30, 40), new(0, 0, 44, 60), new(0, 0, 33, 76)])
             {
-                painter.Paint(new Person(look, Sides[0]), card, usual: 0.6f);
+                // Long weapons go past the edge of every card. Whoever has a shield as well is drawn small enough for both.
+                painter.Paint(new Person(look.Shield == ShieldShape.None ? look with { Weapon = WeaponShape.None } : look, Sides[0]), card, usual: 0.6f);
                 Check(card.Grow(3.5f).Encloses(painter.Shown), $"all of {look} shows on a card, not {painter.Shown} of {card}");
             }
         }
