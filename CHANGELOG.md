@@ -306,7 +306,7 @@ and maps carry their own format versions.
   something else for a moment when the view comes back to it after a while, in a battle of many kinds of units. And
   whoever falls no longer slips behind others while they still stand, if the pack does not say when a body hits the
   ground.
-- Villages, towns and capitals are hard to take. A village of nobody is held by three to four times as many bandits or
+- Villages, towns and capitals are hard to take. A village of nobody is held by about four times as many bandits or
   creatures as before, and the first army only beats the closest one for sure. In exchange a capital begins with 14
   followers instead of 6. Computers gather up to 14 squads in one army, no longer 12, so that they can still take towns,
   and on the easy level fewer people defend theirs.
@@ -322,8 +322,17 @@ and maps carry their own format versions.
 - Temples bring back champions who are dead, and healers only heal. The first temple of a town and the Great Temple do it
   for everybody who shares the faith of its people, for the same price as before. Nobody has to carry them there. Their
   artifacts are not lost and come back with them, if your side held the field. The explanation of a Great Temple says it.
+  While a rogue's damage at its place is not repaired, a temple helps nobody.
 - A champion who is hurt badly goes back behind the others of their side when captains lead them, as long as those win
-  alone as well. Whoever leads by hand decides that alone.
+  alone as well. They still use the abilities that help others. Whoever leads by hand decides that alone.
+- Only mages cast spells now. Captains, warlords, warriors and rogues have no mana any more, in games that you play now
+  too, and a window says so once when you load one. They have abilities instead. The first army has no caster, so a mage
+  from the mages' guild is worth more, and that guild says when nobody of yours casts yet. The strength of an army counts
+  abilities as it counted the mana.
+- The switch Cast Alone is called Act Alone. It is for abilities too, and the next battle begins with what you chose
+  last. Captains who take over use everything all the same, unless you turned it off in that battle.
+- Soothe heals 2,500 instead of 2,200. A mage without a library casts the one spell that the realm knows three times, and
+  healing the same squads again helped less than what others cast.
 
 ### Added
 
@@ -660,3 +669,14 @@ and maps carry their own format versions.
   who lives how often. A pack with healers and without such a building is refused, and `healersAfter` is called
   `templeAfter` now.
 - The report `fallen` counts who is dead and who only injured after battles, and which levels everybody reaches.
+- Champions have abilities for battles. Captains, warlords and warriors let the squads around them stand together
+  against charges and heavy blows, strike harder and at several enemies at once, and lead from the front: whoever fights
+  beside them does more damage. Rogues hide, and strike hard at whom they choose. Mages ward the squads around them
+  against shots and spells. What is used with a button or a digit is there once in every battle. Your captains and your
+  rivals use all of it as well.
+- An army with a rogue is seen from half as far on the map, but always from two tiles away.
+- Mages heal the wounded of their army with the mana that they have left when your next turn begins.
+- Rogues steal gold from places of rivals and from lairs, and damage places so that they make nothing but food for two
+  turns, nobody joins there, and whatever is being built there stands two turns later. A button on the panel of a place
+  within two tiles sends them, and a window says how likely it works. Whoever is caught loses half of their health.
+  Afterwards that realm is on watch for three turns. Your rivals do it as well.

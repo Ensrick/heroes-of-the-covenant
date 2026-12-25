@@ -54,6 +54,16 @@ public sealed record SquadArrived(int Squad) : BattleEvent;
 
 public sealed record SpellCast(int BySquad, int AtSquad, SpellDef Spell) : BattleEvent;
 
+/// <summary>A champion has used an ability.</summary>
+/// <param name="Reached">How many squads it helps, with the champion.</param>
+public sealed record AbilityUsed(int Squad, AbilityDef Ability, int Reached) : BattleEvent;
+
+/// <summary>No enemy sees a squad any more.</summary>
+public sealed record SquadHidden(int Squad) : BattleEvent;
+
+/// <summary>Everybody sees a squad again: it has struck, somebody has hurt it, or its time was over.</summary>
+public sealed record SquadUncovered(int Squad) : BattleEvent;
+
 public sealed record BattleEnded(BattleOutcome Outcome) : BattleEvent;
 
 public enum BattleOutcome

@@ -22,9 +22,13 @@ public partial class CampaignView
     /// </summary>
     public bool BringsBack(Site site, Squad hero) => HasTemple(site) && TakesIn(site, hero);
 
-    /// <summary>The places of a player where a champion who has fallen can come back now, those closest to a tile first.</summary>
+    /// <summary>
+    /// The places of a player where a champion who has fallen can come back, those closest to a tile first, and those last where nobody
+    /// does today because somebody has damaged the place, see <see cref="Site.IsResting"/>.
+    /// </summary>
     public IReadOnlyList<Site> TemplesFor(int player, Squad hero, GridPoint from) =>
-        [.. State.Sites.Where(site => site.Owner == player && BringsBack(site, hero)).OrderBy(site => Map.Grid.Distance(site.Position, from)).ThenBy(site => site.Id, StringComparer.Ordinal)];
+        [.. State.Sites.Where(site => site.Owner == player && BringsBack(site, hero)).OrderBy(site => site.IsResting).ThenBy(site => Map.Grid.Distance(site.Position, from))
+            .ThenBy(site => site.Id, StringComparer.Ordinal)];
 
     /// <summary>
     /// The places of a player where a temple could be built that brings back a champion who has fallen, or is being built already, with

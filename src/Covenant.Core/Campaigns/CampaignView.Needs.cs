@@ -21,7 +21,7 @@ public partial class CampaignView
 
     /// <summary>
     /// Everything that keeps a building from beginning in a town now. If it stands or is under way, that is all there is to say.
-    /// Otherwise what can never change comes first, and then what else has to be built.
+    /// Otherwise it comes first if nothing at all can begin there today, then what can never change, and then what else has to be built.
     /// </summary>
     /// <returns>Nothing if it can begin. Then it is among <see cref="OffersAt"/>.</returns>
     public IReadOnlyList<Lack> WhyNot(Site town, BuildingDef building) => WhyNot(town, building, UsefulIn(town));
@@ -38,7 +38,7 @@ public partial class CampaignView
             return [new Lack(LackKind.UnderWay, [])];
         }
 
-        List<Lack> lacks = [];
+        List<Lack> lacks = town.IsResting ? [new Lack(LackKind.Damaged, [])] : [];
         if (!PlaceOf(town).HasRoomFor(building))
         {
             lacks.Add(new Lack(LackKind.NoRoom, []));
@@ -70,6 +70,9 @@ public enum LackKind
     /// <summary>It stands already, and nothing can stand twice in a town.</summary>
     Stands,
     UnderWay,
+
+    /// <summary>Somebody has damaged the place, so nothing begins there today. See <see cref="Site.IsResting"/>.</summary>
+    Damaged,
 
     /// <summary>The town is too small for it, or it belongs into a town and not into a village.</summary>
     NoRoom,

@@ -116,6 +116,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 ConsecrateKit order => Consecrate(order),
                 HealArmy order => Heal(order),
                 BringBackHero order => BringBack(order),
+                DoDeed order => Do(order),
                 FightAutomatically => FightPending(),
                 EndTurn => EndCurrentTurn(),
                 _ => throw new ArgumentException($"Unknown command {command.GetType().Name}.", nameof(command)),
@@ -398,6 +399,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         EndGoal(site);
         site.Owner = owner;
         site.Recruited = 0;
+        ForgetDeeds(site);
         site.Settled = 0;
         site.KeepsEveryone = false;
         site.Work.Clear();
@@ -410,6 +412,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         if (State.Sites.Find(site => site.Id == order.Site) is not { } site || site.Owner != State.ActivePlayer)
         {
             return "refusal.not-your-place";
+        }
+
+        if (site.IsResting)
+        {
+            return Damaged;
         }
 
         if (AttitudeAt(site, site.Owner) == Attitude.Hostile)
@@ -916,11 +923,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         foreach (Site site in State.Sites.Where(site => site.Owner == active))
         {
             site.Recruited = 0;
+            site.IsResting = site.Rests > 0;
         }
 
         Player player = State.Players[active];
         Hunger hunger = HungerOf(active);
         int gold = player.Gold + NetIncomeOf(active);
+        Repair(active);
         player.Gold = Math.Max(0, gold);
         player.TradeDeal = Math.Max(0, player.TradeDeal - 1);
         if (hunger.Missing > 0)
@@ -938,6 +947,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             int shelter = SiteAt(army.Position) is { } site && site.Owner == active ? PlaceOf(site).Healing : 0;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.Healing);
             army.Squads.ForEach(squad => Heal(squad, Content.Rules.HealingPerTurn + shelter + gained));
+
+            // Their mana comes back after this, so what they have now is what they did not need.
+            Tend(army, army.Squads.Sum(TendingOf));
         }
 
         return true;

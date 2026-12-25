@@ -15,7 +15,7 @@ public partial class CampaignView
 {
     /// <summary>
     /// The share of its full health that the healers of a place give back to a squad in a turn, in basis points. Those of other places
-    /// do not count. 0 where there are none.
+    /// do not count. 0 where there are none. While somebody has damaged the place, they do nothing at all, see <see cref="Site.IsResting"/>.
     /// </summary>
     public int HealingAt(Site site) => Math.Min(FixedMath.Whole, site.Buildings.Sum(building => Content.Buildings[building].Healing));
 
@@ -31,6 +31,7 @@ public partial class CampaignView
         // Whoever stays for the smiths has time for the healers as well.
         Squad[] healed = [.. wounded.Where(squad => !squad.HealedToday && (squad.Movement > 0 || squad.StaysToday))];
         string? refusal = share == 0 ? "refusal.no-healers"
+            : site.IsResting ? "refusal.damaged"
             : ArmyFor(site) is null ? "refusal.no-army-here"
             : wounded.Length == 0 ? "refusal.nobody-wounded"
             : healed.Length > 0 ? null
@@ -59,8 +60,12 @@ public partial class CampaignView
         return StrengthOf([.. others, back]) - StrengthOf(others);
     }
 
-    /// <summary>The places of a player where healers work, the best ones first.</summary>
-    public IReadOnlyList<Site> HealersOf(int player) => [.. State.Sites.Where(site => site.Owner == player && HealingAt(site) > 0).OrderByDescending(HealingAt)];
+    /// <summary>
+    /// The places of a player where healers work, the best ones first, and those last where they can do nothing today because somebody
+    /// has damaged the place.
+    /// </summary>
+    public IReadOnlyList<Site> HealersOf(int player) =>
+        [.. State.Sites.Where(site => site.Owner == player && HealingAt(site) > 0).OrderBy(site => site.IsResting).ThenByDescending(HealingAt)];
 
     /// <summary>
     /// The health of each figure of a squad after some healing. Living figures recover first. What is left over brings fallen ones back,

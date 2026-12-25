@@ -50,15 +50,18 @@ public sealed partial class Campaign
         }
     }
 
+    /// <summary>The first champion takes everything, but for what only gives mana. The first one who casts takes that, if there is one.</summary>
     private void Give(IEnumerable<Artifact> artifacts, Army army)
     {
-        if (army.Squads.Find(squad => Content.Units[squad.Unit].Role == UnitRole.Champion) is not { } champion)
+        if (army.Squads.Find(squad => Content.Units[squad.Unit].Role == UnitRole.Champion) is not { } first)
         {
             return;
         }
 
+        Squad? caster = army.Squads.Find(squad => Content.Units[squad.Unit] is { Role: UnitRole.Champion, Mana: > 0 });
         foreach (Artifact artifact in artifacts)
         {
+            Squad champion = caster is not null && CasterLots.IsForCasters(Content.Artifacts[artifact.Id]) ? caster : first;
             artifact.Site = null;
             artifact.Bearer = champion.Id;
             _events.Add(new ArtifactTaken(army.Owner, artifact.Id, champion.Id));

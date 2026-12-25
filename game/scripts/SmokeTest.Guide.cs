@@ -50,7 +50,11 @@ internal sealed partial class SmokeTest
         Check(main.TurnList.Rows[0].Hint.StartsWith("It could attack your ", StringComparison.Ordinal), $"it warns of an attack on an army as well, not \"{main.TurnList.Rows[0].Hint}\"");
         await Photograph("goal-capital");
         Check(!main.TurnList.Rows[0].Hint.Contains("mana", StringComparison.Ordinal), "nobody hears of mana that is still there");
-        Arrange(session, () => rival.Squads.ForEach(squad => squad.Mana = 0));
+        Arrange(session, () =>
+        {
+            rival.Squads.Add(Squad.Fresh(session.Content, state.TakeId(), "base:mage", level: 1));
+            rival.Squads.ForEach(squad => squad.Mana = 0);
+        });
         await ClickOnArmy(army.Position);
         (int now, int then) = (session.View.StrengthOf(rival.Squads), session.View.StrengthWhenRested(rival));
         Check(then > now && main.TurnList.Rows[0].Detail == $"Strength {now}, your army {ours}" && main.TurnList.Rows[0].Hint.EndsWith($" in its next turn. It will have its mana back by then, and a strength of at least {then}.", StringComparison.Ordinal),

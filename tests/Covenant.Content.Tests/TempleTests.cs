@@ -251,19 +251,65 @@ public sealed class TempleTests : IDisposable
     [Theory]
     [InlineData(1, 10_000, true)]
     [InlineData(1, 5_000, false)]
-    [InlineData(20, 10_000, true)]
-    [InlineData(20, 5_000, false)]
+    [InlineData(20, 16_000, true)]
+    [InlineData(20, 10_000, false)]
     public void The_computer_brings_back_champions_who_are_worth_their_price(int level, int premium, bool returns)
     {
         Campaign campaign = Computer(squads: 6, gold: 3000, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { HeroPremium = premium } } });
         campaign.State.Armies[1].Position = new GridPoint(24, 28);
-
-        // With the mages' tower a champion has more mana, and that counts, too.
-        campaign.State.Sites[1].Buildings.Add("base:mages-tower");
         Squad hero = Fall(campaign, Captain, level, player: 1);
         IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, _ => false);
         Assert.Equal(returns ? [hero.Id] : [], events.OfType<HeroReturned>().Select(happened => happened.Squad));
         Assert.Equal(returns ? 0 : 1, campaign.State.Players[1].Fallen.Count);
+    }
+
+    /// <summary>Whoever comes back knows more than somebody new, so the dead come before a mage for hire. With enough gold both come.</summary>
+    [Fact]
+    public void The_computer_brings_back_the_dead_before_it_hires_a_mage()
+    {
+        Campaign campaign = Computer(squads: 6, gold: 3000);
+        campaign.State.Armies[1].Position = new GridPoint(24, 28);
+        campaign.State.Sites[1].Buildings.Add("base:mages-tower");
+        Fall(campaign, Captain, level: 3, player: 1);
+        string?[] came = [.. CampaignAi.PlayTurn(campaign, _ => false).Select(happened => (happened as HeroReturned)?.Unit ?? (happened as SquadRecruited)?.Unit).Where(unit => unit is not null).Take(2)];
+        Assert.Equal((Captain, 2), (came[0], came.Length));
+        Assert.True(Content.Units[came[1]!].Mana > 0);
+    }
+
+    /// <summary>A temple is closed like everything else while its place is damaged. Whoever has another one goes there today.</summary>
+    [Fact]
+    public void Nobody_comes_back_at_a_damaged_place()
+    {
+        Campaign campaign = Start([Captain], new MapSite("second", "base:capital", "Second", 20, 4, 0, []));
+        (Site home, Site second, Player player) = (campaign.State.Sites[0], campaign.State.Sites[2], campaign.State.Players[0]);
+        (second.Owner, second.People) = (0, player.Faction);
+        Squad hero = Fall(campaign, Warrior, level: 1);
+        home.IsResting = true;
+        ulong before = campaign.State.Hash();
+        Assert.Equal("refusal.damaged", campaign.Execute(new BringBackHero("home", hero.Id)).Refusal);
+        Assert.Equal(before, campaign.State.Hash());
+
+        // It still is a temple, so nobody is told to build another one, and it comes last as soon as there is one.
+        Assert.Equal([home], campaign.TemplesFor(0, hero, home.Position));
+        second.Buildings.Add(Temple);
+        Assert.Equal([second, home], campaign.TemplesFor(0, hero, home.Position));
+        Assert.True(campaign.Execute(new BringBackHero("second", hero.Id)).IsDone);
+    }
+
+    /// <summary>The computer waits until the temple is open again. It does not build another one only because of that.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_computer_brings_nobody_back_at_a_damaged_place(bool isDamaged)
+    {
+        Campaign campaign = Computer(squads: 6, gold: 3000);
+        campaign.State.Armies[1].Position = new GridPoint(24, 28);
+        campaign.State.Sites[1].IsResting = isDamaged;
+        Fall(campaign, Captain, level: 5, player: 1);
+        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, building => building.Id == Temple);
+        Assert.Equal(!isDamaged, events.Any(happened => happened is HeroReturned));
+        Assert.DoesNotContain(events, happened => happened is BuildingBegan);
+        Assert.NotEqual(1, campaign.State.ActivePlayer);
     }
 
     /// <summary>Without a temple it builds one, but only for a champion who had learned something, and never two of them.</summary>

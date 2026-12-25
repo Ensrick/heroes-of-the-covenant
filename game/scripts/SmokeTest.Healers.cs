@@ -74,6 +74,13 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "healers-too-dear");
         await Press(Key.Escape);
         Arrange(session, () => player.Gold = 5000);
+
+        // Where a rogue has damaged something, there are no healers today.
+        Arrange(session, () => capital.IsResting = true);
+        await LookAt(capital);
+        Check(ButtonNamed("Healers") is { Disabled: true, TooltipText: "This place is damaged. Healers can help nobody here today." } && !main.TurnList.Rows.Any(row => row.Text.StartsWith("Heal: ", StringComparison.Ordinal)),
+            "healers can do nothing at a damaged place, and the button says why");
+        Arrange(session, () => capital.IsResting = false);
         await LookAt(capital);
 
         // One answer heals everybody. That works once in a turn.

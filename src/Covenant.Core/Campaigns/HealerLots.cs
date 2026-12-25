@@ -59,7 +59,7 @@ internal static class HealerLots
     /// <param name="costs">What it costs the army to go anywhere.</param>
     /// <returns>Null for none.</returns>
     public static Site? FindHealers(CampaignView campaign, Army army, TravelField costs) => !IsWounded(campaign, army) ? null
-        : campaign.HealersOf(army.Owner).Where(site => site.Position != army.Position && costs.IsWithin(site.Position, CampaignView.MovementLeft(army.Squads) - 1))
+        : campaign.HealersOf(army.Owner).Where(site => !site.IsResting && site.Position != army.Position && costs.IsWithin(site.Position, CampaignView.MovementLeft(army.Squads) - 1))
             .MinBy(site => costs.CostOf(site.Position));
 
     private static bool IsWounded(CampaignView campaign, Army army)

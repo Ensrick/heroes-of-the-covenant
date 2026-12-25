@@ -48,6 +48,10 @@ public static class Combat
     /// <summary>What the mana that is left adds to the strength of a caster. Spells grow with the level of whoever casts them, and so does this.</summary>
     public static int MagicOf(GameRules rules, UnitDef unit, int level, int mana) => FixedMath.ApplyBasisPoints(AtLevel(rules, unit, mana, level), rules.Pricing.Mana);
 
+    /// <summary>What abilities add to the strength of a champion. What they do for the army grows with it, so this grows with the level.</summary>
+    /// <param name="worth">What all of them together are worth at level 1, in gold.</param>
+    public static int AbilitiesOf(GameRules rules, UnitDef unit, int level, int worth) => FixedMath.ApplyBasisPoints(AtLevel(rules, unit, worth, level), rules.Pricing.Abilities);
+
     /// <summary>
     /// The share of its worth that a squad gains when it fights with a change, in basis points. The worth is the root of damage and
     /// toughness together, as in <see cref="PointValue"/>, so each of them counts half. Faster blows do as much more damage as

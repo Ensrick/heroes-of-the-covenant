@@ -69,6 +69,7 @@ public sealed partial class Battle
         Deploy(Defender, defenders);
         _stands = new bool[_figures.Count];
         _fights = new bool[_figures.Count];
+        _hasStanding = _squads.Exists(squad => squad.Standing.Count > 0);
         Outcome = DecideOutcome();
     }
 
@@ -92,7 +93,7 @@ public sealed partial class Battle
     /// <summary>Whether the other side has won. A battle without a decision has no loser.</summary>
     public bool HasLost(int side) => Outcome == (side == Attacker ? BattleOutcome.DefenderWins : BattleOutcome.AttackerWins);
 
-    /// <returns>False when the order makes no sense, for example for a dead squad or a friendly target.</returns>
+    /// <returns>False when the order makes no sense, for example for a dead squad, a friendly target or one that nobody sees.</returns>
     public bool Give(BattleCommand command)
     {
         if (Commanded(command.Side, command.Squad) is not { } squad)
@@ -110,7 +111,7 @@ public sealed partial class Battle
         }
         else if (order.Kind == OrderKind.Attack)
         {
-            if (!IsActive(order.TargetSquad) || _squads[order.TargetSquad].Side == squad.Side)
+            if (!CanFind(squad, order.TargetSquad) || _squads[order.TargetSquad].Side == squad.Side)
             {
                 return false;
             }
@@ -138,14 +139,15 @@ public sealed partial class Battle
         squad.IsOwnChoice = command.IsOwnChoice && order.Kind == OrderKind.Cast;
         squad.CastingMs = 0;
         NoteWhetherCalledOff(squad.Side);
+        LeaveOthers(squad);
         StartWalking(squad);
         return true;
     }
 
-    /// <returns>False for a squad that knows no spells, and where an order would be refused.</returns>
+    /// <returns>False for a squad that knows no spells and has no abilities, and where an order would be refused.</returns>
     public bool Give(SpellChoice choice)
     {
-        if (Commanded(choice.Side, choice.Squad) is not { Spells.Count: > 0 } squad)
+        if (Commanded(choice.Side, choice.Squad) is not { } squad || squad.Spells.Count + squad.Abilities.Count == 0)
         {
             return false;
         }
@@ -167,7 +169,7 @@ public sealed partial class Battle
             return false;
         }
 
-        squad.FightsHandToHand = choice.HandToHand;
+        squad.ChoosesBlows = choice.HandToHand;
         return true;
     }
 
@@ -180,6 +182,8 @@ public sealed partial class Battle
             return _events;
         }
 
+        _events.AddRange(_news);
+        _news.Clear();
         if (Tick % FieldRefreshTicks == 0)
         {
             _fieldsToSquads.Clear();
@@ -198,6 +202,7 @@ public sealed partial class Battle
         FillGrid(before);
         EndSpells();
         LeadTheNew();
+        AdvanceAbilities();
 
         // Each choice rests only on where everybody was before, and on whom they fought then.
         int[] quarries = [.. _squads.Select(squad => squad.IsActive ? FindQuarry(squad) : -1)];
@@ -258,7 +263,7 @@ public sealed partial class Battle
             hash.Add(squad.Order.Spell);
             hash.Add(squad.Mana);
             hash.Add(squad.CastingMs);
-            hash.Add(squad.FightsHandToHand ? 1 : 0);
+            hash.Add(squad.ChoosesBlows ? 1 : 0);
             hash.Add((long)squad.Later.Kind);
             hash.Add(squad.Later.TargetSquad);
             hash.Add(squad.Later.Destination.X);
@@ -271,6 +276,8 @@ public sealed partial class Battle
                 hash.Add(spell.Id);
                 hash.Add(endsAt);
             }
+
+            squad.AddAbilitiesTo(hash);
         }
 
         foreach (BattleFigure figure in _figures)
@@ -448,17 +455,22 @@ public sealed partial class Battle
         return !TryFight(squad, figure, quarry, before) && quarry >= 0 ? ChaseGoal(figure, quarry, before) : null;
     }
 
-    /// <summary>The enemy squad that a squad goes for, or -1.</summary>
+    /// <summary>The enemy squad that a squad goes for, or -1. Whoever hides goes for nobody but whom they were told to attack.</summary>
     private int FindQuarry(BattleSquad squad)
     {
-        if (squad.Order.Kind == OrderKind.Cast && !IsActive(squad.Order.TargetSquad))
+        if (squad.Order.Kind == OrderKind.Cast && !CanFind(squad, squad.Order.TargetSquad))
         {
             GoOn(squad);
         }
 
-        if (squad.Order.Kind == OrderKind.Attack && !IsActive(squad.Order.TargetSquad))
+        if (squad.Order.Kind == OrderKind.Attack && !CanFind(squad, squad.Order.TargetSquad))
         {
             squad.Order = SquadOrder.Guard;
+        }
+
+        if (squad.IsHidden)
+        {
+            return squad.Order.Kind == OrderKind.Attack ? squad.Order.TargetSquad : -1;
         }
 
         return squad.Order.Kind switch
@@ -489,7 +501,7 @@ public sealed partial class Battle
         BattlePoint centre = squad.Centre;
         foreach (BattleSquad other in _squads)
         {
-            if (other.Side != squad.Side && other != target && other.IsActive && centre.SquaredDistanceTo(other.Centre) <= (long)GuardRadius * GuardRadius
+            if (other.Side != squad.Side && other != target && other.IsActive && !other.IsHidden && centre.SquaredDistanceTo(other.Centre) <= (long)GuardRadius * GuardRadius
                 && LeastGap(squad, other) < closest && GapBetween(squad, other) is var gap && gap < closest && (way > FarGap || Strikes(other, squad)))
             {
                 (found, closest) = (other.Index, gap);
@@ -537,7 +549,7 @@ public sealed partial class Battle
     }
 
     private bool IsUnderFire(BattleSquad squad) =>
-        squad.LastShooter >= 0 && Tick - squad.LastShotTick < UnderFireTicks && _squads[squad.LastShooter].IsActive;
+        squad.LastShooter >= 0 && Tick - squad.LastShotTick < UnderFireTicks && CanFind(squad, squad.LastShooter);
 
     /// <summary>A squad under fire from several sides keeps to the first shooter instead of running back and forth.</summary>
     private void NoticeShot(BattleSquad squad, int shooter)
@@ -553,7 +565,7 @@ public sealed partial class Battle
         int found = -1;
         foreach (BattleSquad other in _squads)
         {
-            if (other.Side != squad.Side && other.IsActive && centre.SquaredDistanceTo(other.Centre) < best)
+            if (other.Side != squad.Side && other.IsActive && !other.IsHidden && centre.SquaredDistanceTo(other.Centre) < best)
             {
                 best = centre.SquaredDistanceTo(other.Centre);
                 found = other.Index;
@@ -576,6 +588,7 @@ public sealed partial class Battle
             if (squad.Order.Kind == OrderKind.Retreat && squad.IsActive && squad.HasArrived)
             {
                 squad.HasEscaped = true;
+                squad.HiddenMs = 0;
                 _events.Add(new SquadEscaped(squad.Index));
             }
         }

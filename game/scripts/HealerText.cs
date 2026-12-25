@@ -7,7 +7,7 @@ namespace Covenant.Game;
 /// <summary>Says in words what healers do for the army that stands at their place. They help nobody who is dead, see <see cref="FallenText"/>.</summary>
 internal static class HealerText
 {
-    /// <summary>The button that opens their window: only where healers work, and locked while there is nobody whom they could help.</summary>
+    /// <summary>The button that opens their window: only where healers work, and locked while there is nobody whom they could help, or the place is damaged.</summary>
     /// <param name="isOurs">Whether the place belongs to the player.</param>
     public static void Dress(Button button, PlayerView campaign, Site site, bool isOurs)
     {
@@ -46,6 +46,7 @@ internal static class HealerText
     /// <summary>Why healers can do nothing for the army at their place, for the middle of a text.</summary>
     private static string WhyNot(string reason) => reason switch
     {
+        "refusal.damaged" => "This place is damaged. Healers can help nobody here today.",
         "refusal.no-army-here" => "No army of yours stands here.",
         "refusal.nobody-wounded" => "Nobody here is wounded.",
         "refusal.healed-today" => "They have healed everybody here today.",

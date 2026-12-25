@@ -140,6 +140,7 @@ public sealed class PlayerView : CampaignView
                 HasLostLord = other.HasLostLord,
                 Income = other.Income,
                 Home = other.Home,
+                WatchUntil = other.WatchUntil,
                 Knowledge = truth.NoKnowledge,
             })],
             Armies = armies,

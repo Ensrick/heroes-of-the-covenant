@@ -23,8 +23,7 @@
     "strongAgainst": [],
     "look": { "weapon": "sword", "shield": "tall", "size": 10800, "helmet": true, "armoured": true, "cape": true },
     "glyph": "Ca",
-    "avoidance": 2000,
-    "mana": 120
+    "avoidance": 2000
   },
   {
     "id": "base:warlord",
@@ -51,8 +50,7 @@
     "strongAgainst": [],
     "look": { "weapon": "axe", "shield": "round", "size": 10800, "girth": 11500, "helmet": true, "cape": true, "horn": true },
     "glyph": "Wa",
-    "avoidance": 2000,
-    "mana": 120
+    "avoidance": 2000
   },
   {
     "id": "base:warrior",
@@ -80,8 +78,7 @@
     "strongAgainst": [],
     "look": { "weapon": "axe", "size": 10600, "girth": 11000, "helmet": true, "armoured": true, "cape": true },
     "glyph": "Wr",
-    "avoidance": 2000,
-    "mana": 120
+    "avoidance": 2000
   },
   {
     "id": "base:rogue",
@@ -118,7 +115,6 @@
     "look": { "weapon": "dagger", "shot": "bow", "cloth": "3d3a40", "cape": true },
     "glyph": "Ro",
     "avoidance": 3000,
-    "mana": 120,
     "stealthy": true
   },
   {

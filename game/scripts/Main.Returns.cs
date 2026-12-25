@@ -62,14 +62,14 @@ public partial class Main
 
     /// <summary>
     /// The line for somebody whom a temple of the player can bring back: the best of those for whom there is the gold, or how much is
-    /// missing for the best of all, unless the player has a goal of their own and saves for that. Nothing without such a temple, or if
-    /// nobody has fallen whom the player wants to hear of.
+    /// missing for the best of all, unless the player has a goal of their own and saves for that. Nothing without such a temple that is
+    /// not damaged today, or if nobody has fallen whom the player wants to hear of.
     /// </summary>
     private IEnumerable<TurnRow> Returns()
     {
         PlayerView view = _session.View;
         int gold = view.State.Players[_session.HumanPlayer].Gold;
-        (FallenHero Hero, Site Temple)[] missed = [.. Missed().Select(hero => (Hero: hero, Temple: FallenText.TempleFor(_session, hero.Hero))).Where(way => way.Temple is not null).Select(way => (way.Hero, way.Temple!))];
+        (FallenHero Hero, Site Temple)[] missed = [.. Missed().Select(hero => (Hero: hero, Temple: FallenText.TempleFor(_session, hero.Hero))).Where(way => way.Temple is { IsResting: false }).Select(way => (way.Hero, way.Temple!))];
         if (missed.Length == 0)
         {
             yield break;

@@ -184,6 +184,14 @@ internal sealed partial class SmokeTest
         Check(Array.IndexOf(rows, toBring) == Array.IndexOf(rows, "Recruit a champion") + 1, $"without a lord that stands right below the other way to have one: \"{string.Join(" | ", rows)}\"");
         Check(ButtonNamed("Bring back").TooltipText == "The temple can bring back 1 champion of yours who is dead.", $"the button in the panel says for whom, not \"{ButtonNamed("Bring back").TooltipText}\"");
         await Photograph(pictures + "fallen-place");
+
+        // Where a rogue has damaged something, the temple is closed today like everything else, and nobody has to build another one.
+        Arrange(session, () => capital.IsResting = true);
+        await LookAt(capital);
+        Check(ButtonNamed("Bring back") is { Disabled: true, TooltipText: "This place is damaged. Nobody can come back here today." } && !main.TurnList.Rows.Any(row => row.Text == toBring),
+            "nobody comes back at a damaged place, and the button says why");
+        Arrange(session, () => capital.IsResting = false);
+        await LookAt(capital);
         await Choose("Bring back");
         await RestMouseOn(ButtonNamed(card));
         Check(ButtonNamed(card).TooltipText.Contains($"\nFell in turn {state.Turn}. Joins the army here, or forms a new one", StringComparison.Ordinal), $"it says where they come back, not \"{ButtonNamed(card).TooltipText}\"");

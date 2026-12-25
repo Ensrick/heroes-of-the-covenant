@@ -179,6 +179,9 @@ internal static class Widgets
         return button;
     }
 
+    /// <summary>How high the screen is, in the points in which text and buttons are measured. The larger they are, the fewer there are.</summary>
+    public static float ScreenHeight => ((SceneTree)Engine.GetMainLoop()).Root.GetVisibleRect().Size.Y;
+
     /// <summary>A text whose lines break after about so many letters, for explanations. The engine never breaks them.</summary>
     public static string Wrapped(string text, int letters = 60) => string.Join('\n', text.Split('\n').SelectMany(line => Lines(line, letters)));
 

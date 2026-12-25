@@ -35,14 +35,19 @@ internal static class FallenText
     public static string ChanceOf(GameRules rules, UnitDef unit, int level) => rules.Injuries.ChanceOf(unit, level) is > 0 and var chance
         ? $"{(unit.Figures == 1 ? "Survives a fall" : "Lives if all fall")} in a victory: {chance / 100}% at level {level}" : string.Empty;
 
-    /// <summary>The button that opens the window of a temple: only while somebody is dead whom it could bring back, or a temple of another faith.</summary>
+    /// <summary>
+    /// The button that opens the window of a temple: only while somebody is dead whom it could bring back, or a temple of another faith.
+    /// It is locked while the place is damaged.
+    /// </summary>
     /// <param name="isOurs">Whether the place belongs to the player.</param>
     public static void Dress(Button button, PlayerView campaign, Site site, bool isOurs)
     {
         FallenHero[] fallen = isOurs && campaign.HasTemple(site) ? [.. campaign.State.Players[site.Owner].Fallen] : [];
         button.Visible = fallen.Length > 0;
         int here = fallen.Count(hero => campaign.BringsBack(site, hero.Hero));
-        button.TooltipText = $"The temple can bring back {Champions(here)} of yours who {(here == 1 ? "is" : "are")} dead."
+        button.Disabled = site.IsResting;
+        button.TooltipText = site.IsResting ? "This place is damaged. Nobody can come back here today."
+            : $"The temple can bring back {Champions(here)} of yours who {(here == 1 ? "is" : "are")} dead."
             + (here < fallen.Length ? $"\n{Champions(fallen.Length - here)} {(fallen.Length - here == 1 ? "needs" : "need")} a temple of another faith." : string.Empty);
     }
 
@@ -119,7 +124,7 @@ internal static class FallenText
         if (TempleFor(session, hero) is { } temple)
         {
             string who = TempleOf(view, temple);
-            return $"{char.ToUpperInvariant(who[0])}{who[1..]} can bring them back {price}.";
+            return $"{char.ToUpperInvariant(who[0])}{who[1..]} can bring them back {price}{(view.DamagedFor(temple) > 0 ? ", but not before the damage there is repaired" : string.Empty)}.";
         }
 
         if (TempleToBuild(session, hero) is not { } way)
@@ -137,7 +142,10 @@ internal static class FallenText
         return $"{temples} can bring them back {price}, but you have none. Build {EffectText.Listed([.. steps.Select(step => step.Name)])} at {way.Site.Name}: {ConstructionText.CostOf(steps.Sum(step => step.Price), steps.Sum(step => step.Turns))}.";
     }
 
-    /// <summary>The place of the player that can bring somebody back now and is closest to their lord, or to their first army or place without one. Null for none.</summary>
+    /// <summary>
+    /// The place of the player that can bring somebody back and is closest to their lord, or to their first army or place without one. One
+    /// that is damaged only comes if there is no other. Null for none.
+    /// </summary>
     public static Site? TempleFor(GameSession session, Squad hero) => session.View.TemplesFor(session.HumanPlayer, hero, WhereWeAre(session)) is [{ } closest, ..] ? closest : null;
 
     /// <summary>Where the player could build a temple for somebody, or is building it, and which building that is. Null for nowhere.</summary>

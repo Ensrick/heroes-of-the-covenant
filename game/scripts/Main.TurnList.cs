@@ -28,6 +28,9 @@ public partial class Main
         /// <summary>What is new with them, for the list. One line each.</summary>
         public string Opened { get; init; } = string.Empty;
 
+        /// <summary>What there is to say beyond that, like what the player can do about it. Only the mouse shows it.</summary>
+        public string Explanation { get; init; } = string.Empty;
+
         /// <summary>All of it, for the line at the top.</summary>
         public string Sentence { get; init; } = Detail.Length == 0 ? Text : $"{Text}, {Detail}.";
     }
@@ -47,7 +50,7 @@ public partial class Main
         TurnRow[] heirs = isOpen && IsWithoutLord ? [.. returns, .. temples] : [];
         int first = heirs.Length > 0 && FindALord() is not null ? 1 : 0;
         _turnList.Show(isOpen
-            ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. orders.Take(first), .. heirs, .. orders.Skip(first), .. UnderWay(), .. Healers(), .. returns.Except(heirs), .. Smiths(), .. Goals(), .. temples.Except(heirs), .. SmithsToCome()]
+            ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. Deeds(), .. orders.Take(first), .. heirs, .. orders.Skip(first), .. UnderWay(), .. Healers(), .. returns.Except(heirs), .. Smiths(), .. Goals(), .. temples.Except(heirs), .. SmithsToCome()]
             : []);
 
         // Nothing is left to do but this.
@@ -58,7 +61,7 @@ public partial class Main
     private IEnumerable<TurnRow> Told() => _told.Select(news => new TurnRow(
         TurnRowKind.News,
         news.Text,
-        string.Empty,
+        news.Explanation,
         news.Open ?? (news.Place is { } place ? () => _world.Show(place) : null),
         () =>
         {

@@ -13,7 +13,7 @@ namespace Covenant.Core.Battles;
 /// against others.
 /// </param>
 /// <param name="plan">What the captain prefers. Null for what the seed of the battle says.</param>
-public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = null, BattlePlan? plan = null)
+public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = null, BattlePlan? plan = null)
 {
     private const int ThinkTicks = Battle.TicksPerSecond / 2;
 
@@ -99,9 +99,9 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
     }
 
     /// <summary>
-    /// Lets the champions of the side cast, and leaves everything else to whoever leads it. What they were told comes first: while
-    /// they walk, retreat or cast a spell of the player, they choose none, and whoever holds a place or attacks somebody only
-    /// casts on those in reach. Afterwards they go on with it.
+    /// Lets the champions of the side cast and use their abilities, and leaves everything else to whoever leads it. What they were
+    /// told comes first: while they walk, retreat or cast a spell of the player, they choose nothing, and whoever holds a place or
+    /// attacks somebody only casts on those in reach. Afterwards they go on with it.
     /// </summary>
     public void Cast(Battle battle)
     {
@@ -110,7 +110,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
             return;
         }
 
-        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side && squad.IsActive && squad.Spells.Count > 0 && squad.CastingMs == 0))
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side && squad.IsActive && squad.Spells.Count + squad.Abilities.Count > 0 && squad.CastingMs == 0))
         {
             SquadOrder told = squad.Told;
             if (told.Kind is OrderKind.Move or OrderKind.Retreat or OrderKind.Cast)
@@ -118,6 +118,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
                 continue;
             }
 
+            UseAbility(battle, squad, [.. battle.Squads.Where(enemy => told.Kind == OrderKind.Attack && enemy.Index == told.TargetSquad)]);
             SquadOrder order = BestSpell(battle, squad, mayWalk: told.Kind is OrderKind.Guard or OrderKind.Advance) ?? told;
             if (squad.Order != order)
             {
@@ -186,7 +187,17 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
             return squad.Order;
         }
 
+        // Whoever goes back behind the others first does for them what helps them too. They hide for nobody any more, and keep what is
+        // only for their own blows.
         BattlePoint? shelter = choice is null ? ShelterOf(battle, squad, own) : null;
+
+        // Nobody hides before the battle has come close to them.
+        BattleSquad? victim = UseAbility(battle, squad, line.IsOpen && shelter is null ? battle.Squads : [], isForOthers: shelter is not null);
+        if (shelter is null && Ambush(battle, squad, victim) is { } ambush)
+        {
+            return ambush;
+        }
+
         if (BestSpell(battle, squad, mayWalk: shelter is null) is { } spell)
         {
             return spell;
@@ -249,7 +260,10 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
             return null;
         }
 
-        (BattlePoint ours, BattlePoint theirs) = (MiddleOf(others), MiddleOf(enemies));
+        // Everybody knows that somebody hides, but not where.
+        BattleSquad[] seen = Array.FindAll(enemies, enemy => Battle.CanSee(side, enemy));
+        BattlePoint ours = MiddleOf(others);
+        BattlePoint theirs = seen.Length == 0 ? ours : MiddleOf(seen);
         long between = FixedMath.Sqrt(ours.SquaredDistanceTo(theirs));
         return battle.Arena.Clamp(between < BattlePoint.Tile ? battle.Arena.Beside(ours, side, -Behind, aside: 0)
             : new BattlePoint(ours.X + (int)((ours.X - theirs.X) * (long)Behind / between), ours.Y + (int)((ours.Y - theirs.Y) * (long)Behind / between)));
@@ -271,7 +285,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
         }
 
         BattlePoint centre = caster.Centre;
-        (long[] dealt, long[] taken) = Losses(battle);
+        (long[] dealt, long[] taken) = Losses(battle, caster.Side);
         long best = LeastWorth;
         SquadOrder? found = null;
         for (int number = 0; number < caster.Spells.Count; number++)
@@ -281,7 +295,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
             {
                 SquadOrder order = SquadOrder.Cast(number, target.Index);
                 long worth = !IsWithin(spell, target) ? 0
-                    : battle.AffectedBy(spell, target).Sum(squad => WorthOf(battle, caster, spell, squad, dealt[squad.Index], taken[squad.Index])) * 100 / spell.Mana;
+                    : battle.AffectedBy(spell, target).Where(squad => Battle.CanSee(caster.Side, squad)).Sum(squad => WorthOf(battle, caster, spell, squad, dealt[squad.Index], taken[squad.Index])) * 100 / spell.Mana;
                 worth = caster.Order == order ? worth * 4 / 3 : worth;
                 if (worth > best)
                 {
@@ -299,14 +313,14 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
         }
     }
 
-    /// <summary>What every squad makes others lose at the moment, and what it loses itself, in gold per 1000 seconds.</summary>
-    private static (long[] Dealt, long[] Taken) Losses(Battle battle)
+    /// <summary>What every squad makes others lose at the moment, and what it loses itself, in gold per 1000 seconds, as one side sees it.</summary>
+    private static (long[] Dealt, long[] Taken) Losses(Battle battle, int side)
     {
         long[] dealt = new long[battle.Squads.Count];
         long[] taken = new long[battle.Squads.Count];
         foreach (BattleFigure figure in battle.Figures)
         {
-            long damage = battle.DamagePerSecond(figure);
+            long damage = Battle.CanSee(side, battle.SquadOf(figure.Id)) ? battle.DamagePerSecond(figure) : 0;
             if (damage > 0)
             {
                 BattleSquad victims = battle.SquadOf(figure.Victim);
@@ -327,25 +341,32 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
     private static long WorthOf(Battle battle, BattleSquad caster, SpellDef spell, BattleSquad squad, long dealt, long taken)
     {
         long left = squad.Figures.Sum(figure => Math.Max(0, figure.Health));
-        long damage = Math.Min(left, Battle.Resisted(battle.StrengthOf(caster, spell.Damage), spell, squad));
+        long damage = Math.Min(left, FixedMath.ApplyBasisPoints(Battle.Resisted(battle.StrengthOf(caster, spell.Damage), spell, squad), FixedMath.Whole - squad.Spared));
         long healing = Math.Min(battle.StrengthOf(caster, spell.Healing), squad.Figures.Sum(figure => figure.IsAlive ? squad.MaximumHealth - figure.Health : 0));
         long worth = (damage + healing) * squad.Unit.Price / FullHealth(squad);
         if (spell.Change is { } change && squad.Changes.All(entry => entry.Spell.Id != spell.Id))
         {
-            // A stronger squad makes others lose more, and so does one that strikes faster. A tougher one loses less itself, and one
-            // that moves faster is there sooner. What is only about blows helps nobody who shoots.
-            SquadChange effect = squad.EffectOf(change);
-            int duration = Battle.DurationOf(spell, squad);
-            long lasting = Math.Min(duration, TypicalFightMs);
-            int stronger = effect.Attack + (squad.HasShotsLeft && !squad.FightsHandToHand ? 0 : effect.Blows);
-            long more = dealt * (stronger - effect.Interval) / FixedMath.Whole * lasting / 1_000_000;
-            long less = taken * effect.Armour / Math.Max(50, 100 + squad.Armour + effect.Armour) * lasting / 1_000_000;
-            long most = left * squad.Unit.Price / FullHealth(squad);
-            long sooner = dealt > 0 || effect.Speed == 0 ? 0 : most * TimeSaved(battle, squad, effect.Speed, duration) / TypicalFightMs / WorthOfTime;
-            worth += (spell.Target == SpellTarget.Friend ? 1 : -1) * (more + Math.Clamp(less, -most, most) + Math.Clamp(sooner, -most, most));
+            worth += (spell.Target == SpellTarget.Friend ? 1 : -1) * WorthOfChange(battle, squad, change, Battle.DurationOf(spell, squad), dealt, taken);
         }
 
         return worth;
+    }
+
+    /// <summary>
+    /// Gold that a change of a squad is worth to its side. A stronger squad makes others lose more, and so does one that strikes
+    /// faster. A tougher one loses less itself, and one that moves faster is there sooner. What is only about blows helps nobody
+    /// who shoots.
+    /// </summary>
+    private static long WorthOfChange(Battle battle, BattleSquad squad, SquadChange change, int duration, long dealt, long taken)
+    {
+        SquadChange effect = squad.EffectOf(change);
+        long lasting = Math.Min(duration, TypicalFightMs);
+        int stronger = effect.Attack + (squad.HasShotsLeft && !squad.FightsHandToHand ? 0 : effect.Blows);
+        long more = dealt * (stronger - effect.Interval) / FixedMath.Whole * lasting / 1_000_000;
+        long less = taken * effect.Armour / Math.Max(50, 100 + squad.Armour + effect.Armour) * lasting / 1_000_000;
+        long most = squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * squad.Unit.Price / FullHealth(squad);
+        long sooner = dealt > 0 || effect.Speed == 0 ? 0 : most * TimeSaved(battle, squad, effect.Speed, duration) / TypicalFightMs / WorthOfTime;
+        return more + Math.Clamp(less, -most, most) + Math.Clamp(sooner, -most, most);
     }
 
     /// <summary>
@@ -361,7 +382,13 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
         }
 
         BattlePoint centre = squad.Centre;
-        long nearest = FixedMath.Sqrt(battle.Squads.Where(enemy => enemy.Side != squad.Side && enemy.IsActive).Min(enemy => centre.SquaredDistanceTo(enemy.Centre)));
+        long[] ways = [.. battle.Squads.Where(enemy => enemy.Side != squad.Side && enemy.IsActive && Battle.CanSee(squad.Side, enemy)).Select(enemy => centre.SquaredDistanceTo(enemy.Centre))];
+        if (ways.Length == 0)
+        {
+            return 0;
+        }
+
+        long nearest = FixedMath.Sqrt(ways.Min());
         int reach = squad.HasShotsLeft && !squad.FightsHandToHand ? squad.Range : squad.Unit.Melee.Reach;
         long way = Math.Max(0, nearest - reach - (2 * squad.Unit.Radius));
 
@@ -374,7 +401,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
     private static bool IsFollowed(Battle battle, BattleSquad squad) => battle.Squads.Any(enemy =>
     {
         long distance = squad.Centre.SquaredDistanceTo(enemy.Centre);
-        return enemy.Side != squad.Side && IsFighting(enemy)
+        return enemy.Side != squad.Side && IsFighting(enemy) && Battle.CanSee(squad.Side, enemy)
             && (distance <= (long)AtEase * AtEase || (distance <= (long)Flight * Flight && ComesFor(enemy, squad)));
     });
 
@@ -393,7 +420,7 @@ public sealed class BattleAi(int side, Func<Battle, BattleSquad, int>? choice = 
         }
 
         BattlePoint centre = squad.Centre;
-        BattleSquad[] enemies = [.. battle.Squads.Where(enemy => enemy.Side != squad.Side && IsFighting(enemy))];
+        BattleSquad[] enemies = [.. battle.Squads.Where(enemy => enemy.Side != squad.Side && IsFighting(enemy) && Battle.CanSee(squad.Side, enemy))];
         if (enemies.Where(enemy => ComesFor(enemy, squad)).MinBy(enemy => centre.SquaredDistanceTo(enemy.Centre)) is not { } nearest)
         {
             return null;

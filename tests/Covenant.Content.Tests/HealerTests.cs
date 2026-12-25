@@ -156,6 +156,27 @@ public sealed class HealerTests : IDisposable
         Assert.All(wounded, squad => Assert.Equal(stays, squad.HealedToday));
     }
 
+    /// <summary>Healers can help nobody while their place is damaged. The computer neither asks them nor builds others for that.</summary>
+    [Fact]
+    public void Nobody_is_healed_where_a_rogue_has_damaged_the_place()
+    {
+        Campaign campaign = Computer(squads: 6, gold: 3000);
+        (Army army, Site home) = (campaign.State.Armies[1], campaign.State.Sites[1]);
+        home.IsResting = true;
+        army.Squads.ForEach(squad => Wound(squad, 5000));
+        HealingOffer offer = campaign.HealingOfferAt(home);
+        Assert.Equal((0, 0, "refusal.damaged"), (offer.Squads.Count, offer.Price, offer.Refusal));
+        Assert.Equal("refusal.damaged", campaign.Execute(new HealArmy("away")).Refusal);
+        Assert.Equal([home], campaign.HealersOf(1));
+        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, building => building.Healing > 0);
+        Assert.DoesNotContain(events, happened => happened is ArmyHealed or BuildingBegan);
+        Assert.NotEqual(1, campaign.State.ActivePlayer);
+
+        // Healers elsewhere come first until then.
+        campaign.State.Sites[0].Owner = 1;
+        Assert.Equal([campaign.State.Sites[0], home], campaign.HealersOf(1));
+    }
+
     [Theory]
     [InlineData(4, true)]
     [InlineData(20, false)]

@@ -353,6 +353,10 @@
         {
           "unit": "base:goblin",
           "level": 1
+        },
+        {
+          "unit": "base:goblin",
+          "level": 1
         }
       ]
     },
@@ -378,6 +382,10 @@
         },
         {
           "unit": "base:outlaw-archer",
+          "level": 1
+        },
+        {
+          "unit": "base:goblin",
           "level": 1
         },
         {
@@ -416,6 +424,10 @@
         },
         {
           "unit": "base:ghost",
+          "level": 1
+        },
+        {
+          "unit": "base:restless-dead",
           "level": 1
         },
         {
@@ -803,7 +815,7 @@
         "player": 0
       },
       "then": {
-        "message": "You win when no rival is left. Begin with the Great Temple, which pays you every turn: right-click it to see the path of your army, and right-click it again to go. Its guards are weaker than your army, but they can hurt it: keep your squads together and use your spells, or let the computer lead."
+        "message": "You win when no rival is left. Begin with the Great Temple, which pays you every turn: right-click it to see the path of your army, and right-click it again to go. Its guards are weaker than your army, but they can hurt it: keep your squads together and use what your champion can do, or let the computer lead."
       },
       "isLesson": true
     },
@@ -900,7 +912,7 @@
         "player": 1
       },
       "then": {
-        "message": "You win when no rival is left. Begin with the Great Temple, which pays you every turn: right-click it to see the path of your army, and right-click it again to go. Its guards are weaker than your army, but they can hurt it: keep your squads together and use your spells, or let the computer lead."
+        "message": "You win when no rival is left. Begin with the Great Temple, which pays you every turn: right-click it to see the path of your army, and right-click it again to go. Its guards are weaker than your army, but they can hurt it: keep your squads together and use what your champion can do, or let the computer lead."
       },
       "isLesson": true
     },

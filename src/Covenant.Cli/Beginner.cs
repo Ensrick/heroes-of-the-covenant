@@ -268,7 +268,8 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
 
     /// <summary>
     /// What the list of what is left to do says about champions who are dead: the best one for whom there is enough gold comes back in
-    /// the closest temple, and without a temple that would take them, the next building on the way to one comes before everything else.
+    /// the closest temple that is not damaged, and without a temple that would take them, the next building on the way to one comes before
+    /// everything else.
     /// </summary>
     private void BringBack(Player buyer)
     {
@@ -276,7 +277,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
         {
             if (campaign.TemplesFor(player, hero, Capital?.Position ?? default) is [{ } temple, ..])
             {
-                if (campaign.PriceOfReturn(hero) <= buyer.Gold)
+                if (!temple.IsResting && campaign.PriceOfReturn(hero) <= buyer.Gold)
                 {
                     Do(new BringBackHero(temple.Id, hero.Id));
                 }

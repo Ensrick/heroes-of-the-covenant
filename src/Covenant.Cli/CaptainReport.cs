@@ -31,7 +31,7 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
     private readonly UnitDef[] _onFoot = [.. troops.Where(unit => unit.Role != UnitRole.Cavalry)];
     private readonly UnitDef[] _mounted = [.. troops.Where(unit => unit.Role == UnitRole.Cavalry)];
     private readonly UnitDef[] _creatures = [.. content.Units.Values.Where(unit => unit.Role == UnitRole.Creature && unit.Follows is not null).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
-    private readonly UnitDef _champion = content.Rules.StartingArmy.Select(squad => content.Units[squad.Unit]).First(unit => unit.Mana > 0);
+    private readonly UnitDef _champion = Casters.Of(content);
 
     /// <param name="Battles">In how many battles the riders were led like this.</param>
     /// <param name="Won">Of the side of the riders, in percent.</param>
@@ -421,7 +421,7 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
         int found = -1;
         foreach (BattleSquad enemy in battle.Squads)
         {
-            if (enemy.Side == squad.Side || !enemy.IsActive)
+            if (enemy.Side == squad.Side || !enemy.IsActive || !Battle.CanSee(squad.Side, enemy))
             {
                 continue;
             }

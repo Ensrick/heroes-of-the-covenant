@@ -24,6 +24,8 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
 - Everyone starts in their capital. It is theirs from the beginning. Its people [defend it](#home-defence), and some
   followers stand guard already, see [Garrisons](#garrisons). Whoever loses it can go on, and can take it back.
 - A capital has room for buildings of all five tiers, a smaller town for those up to tier 3.
+- Where a rogue has [damaged](world.md#deeds-of-rogues) something, nobody joins and nothing is built for two turns. That
+  is true for villages and temples as well.
 - In random worlds everyone finds one smaller town about as far away as the others do. Its people defend it, and they are
   far too strong for the first army.
 - Capital and Great Temple together pay what the temple alone paid when everything was built there: crystal comes from
@@ -377,10 +379,12 @@ end. How sieges work, with walls to fight on.
   nothing takes longer or costs more there than before. Only a town that has grown out of a village has to build them.
   Every town still chooses freely between foot soldiers and riders.
 - The main building of a guild lets its hero join: the warrior, the rogue and the mage, as working titles. All factions
-  have the same three until the designer gives each its own. Like every champion they cast the spells of their faith.
-  The warrior fights best, the rogue shoots and is hard to notice in an army, and the mage has half again as much mana.
-  The warrior costs 300 gold like the champions who begin a campaign, the rogue 250 and the mage 225, because they fight
-  less well. See [How far levels reach](balance.md#how-far-levels-reach).
+  have the same three until the designer gives each its own. Only the mage casts the spells of their faith, and all three
+  have [abilities](battles.md#abilities) for battles. The warrior fights best and helps the troops around, and the rogue
+  shoots, is hard to notice in an army and can hide in battle. The warrior costs 300 gold like the champions who begin a
+  campaign, the rogue 250 and the mage 225, because they fight less well. See
+  [How far levels reach](balance.md#how-far-levels-reach).
+- What a guild says about buildings for casters, like a library, says as well when nobody of the player casts yet.
 - A hero who stays in a town, in an army that stands there, gives the recruits of their guild one more level. The number
   is `heroTraining` in `content/base/rules.json`.
 
@@ -441,6 +445,7 @@ to what level.
   Smiths and healers can work for the same army in the same turn.
 - They do nothing for the dead. Only [temples](#temples-bring-back-the-dead) do.
 - Guards heal by themselves and not with the healers.
+- While their place is [damaged](world.md#deeds-of-rogues), healers can help nobody there.
 - A button beside the one of the smiths opens the window of the healers, on the map and in the town. One answer heals
   the army for a price. The list at the left leads there as well, while they could heal an army that has lost a fifth of
   its health.
@@ -474,6 +479,8 @@ to what level.
   comes back with them. So do their artifacts, if their side held the field. Otherwise the enemy has them.
 - Whoever comes back has one point of health and no mana, and stays for the rest of the turn. They join the army that
   stands there, or are a new one. Healers can do nothing more for them that day.
+- While its place is [damaged](world.md#deeds-of-rogues), a temple brings nobody back. Another temple of the player does,
+  and nobody is told to build one for that.
 - A button with the others of a place opens the window of the temple while anybody is dead, on the map and in the town.
   There is a card for each of them, whoever fell last first, with the price. Whoever needs a temple of another faith comes
   last, and the card says of which. What the first temple of a town and a Great Temple are good for stands in their
@@ -744,7 +751,7 @@ rivals and in towns of nobody alike.
   and on the normal one eight tenths, the first ones of each list.
 - Creatures and bandits who hold a place are no home defence, and while they are there nobody else stands up. Villages of
   nobody are held by as many of them as are about as hard to beat as a home defence. In a random world the closest village
-  of each start has two thirds of such a group.
+  of each start has three fifths of such a group.
 - The panel of a place says how many defend it and how strong they are, and its explanation who they are: home defence,
   guards or an army. Beside the largest text there is only room for one of the two numbers: how many they are at a place
   of the player, and how strong at all others. For its owner it also says on which turn the next squad comes back. Of

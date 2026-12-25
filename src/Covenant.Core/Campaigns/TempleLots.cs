@@ -8,7 +8,8 @@ internal static class TempleLots
 {
     /// <summary>
     /// The champion whose return makes the leading army the strongest for the gold, if that is not much more than squads of the same
-    /// strength would cost. They come back in the closest temple where the leading army is not kept from marching on.
+    /// strength would cost. They come back in the closest temple that is not damaged and where the leading army is not kept from
+    /// marching on.
     /// </summary>
     /// <param name="leading">The leading army of the player. Null for none.</param>
     /// <returns>Null for nobody.</returns>
@@ -28,7 +29,7 @@ internal static class TempleLots
             .Select(offer => new BringBackHero(offer.Place!.Id, offer.Hero.Id)).FirstOrDefault();
 
         Site? FindTemple(Squad hero) => campaign.TemplesFor(player, hero, from)
-            .FirstOrDefault(site => campaign.ArmyFor(site) is not { } host || host != leading || CampaignView.MovementLeft(host.Squads) == 0);
+            .FirstOrDefault(site => !site.IsResting && (campaign.ArmyFor(site) is not { } host || host != leading || CampaignView.MovementLeft(host.Squads) == 0));
     }
 
     /// <summary>

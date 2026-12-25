@@ -12,26 +12,27 @@ public class StrengthTests
 {
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
-    /// <summary>All mana of a champion counts for less than a squad of the cheapest troops, and more of it the higher their level is.</summary>
+    /// <summary>All mana of a mage counts for about as much as a squad of the cheapest troops, and for more the higher their level is.</summary>
     [Fact]
     public void Mana_counts_as_long_as_it_is_there()
     {
-        Campaign campaign = Start([new SquadSpec("base:captain"), new SquadSpec("base:light-infantry")]);
+        Campaign campaign = Start([new SquadSpec("base:mage"), new SquadSpec("base:light-infantry")]);
         Army army = campaign.State.Armies[0];
-        Squad captain = army.Squads[0];
-        captain.Specialization = null;
+        Squad mage = army.Squads[0];
+        UnitDef champion = Content.Units[mage.Unit];
+        mage.Specialization = null;
         int worth = campaign.WorthLeftOf(army.Squads);
-        Assert.Equal(Content.Units["base:captain"].Price + Content.Units["base:light-infantry"].Price, worth);
+        Assert.Equal(champion.Price + Content.Units["base:light-infantry"].Price, worth);
+        worth += Combat.AbilitiesOf(Content.Rules, champion, 1, campaign.AbilitiesOf(mage).Sum(ability => ability.Worth));
         int rested = campaign.StrengthOf(army.Squads);
-        Assert.InRange(rested - worth, Content.Units["base:light-infantry"].Price / 2, Content.Units["base:light-infantry"].Price);
-        Assert.Equal(FixedMath.ApplyBasisPoints(captain.Mana, Content.Rules.Pricing.Mana), rested - worth);
+        Assert.InRange(rested - worth, Content.Units["base:light-infantry"].Price * 3 / 4, Content.Units["base:light-infantry"].Price * 5 / 4);
+        Assert.Equal(FixedMath.ApplyBasisPoints(mage.Mana, Content.Rules.Pricing.Mana), rested - worth);
 
-        captain.Mana /= 2;
-        Assert.Equal(FixedMath.ApplyBasisPoints(captain.Mana, Content.Rules.Pricing.Mana), campaign.StrengthOf(army.Squads) - worth);
-        captain.Mana = 0;
+        mage.Mana /= 2;
+        Assert.Equal(FixedMath.ApplyBasisPoints(mage.Mana, Content.Rules.Pricing.Mana), campaign.StrengthOf(army.Squads) - worth);
+        mage.Mana = 0;
         Assert.Equal((worth, rested), (campaign.StrengthOf(army.Squads), campaign.StrengthWhenRested(army)));
 
-        UnitDef champion = Content.Units["base:captain"];
         Assert.True(Combat.MagicOf(Content.Rules, champion, 5, 100) > Combat.MagicOf(Content.Rules, champion, 1, 100));
     }
 
@@ -62,10 +63,10 @@ public class StrengthTests
     {
         Campaign campaign = Start([new SquadSpec("base:captain"), new SquadSpec("base:captain"), new SquadSpec("base:heavy-infantry"), new SquadSpec("base:archer")]);
         Army army = campaign.State.Armies[0];
-        army.Squads.ForEach(squad => (squad.Specialization, squad.Mana) = (null, 0));
+        army.Squads.ForEach(squad => squad.Specialization = null);
         (Squad first, Squad second) = (army.Squads[0], army.Squads[1]);
         int without = campaign.StrengthOf(army.Squads);
-        Assert.Equal(campaign.WorthLeftOf(army.Squads), without);
+        Assert.Equal(campaign.WorthLeftOf(army.Squads) + (2 * Combat.AbilitiesOf(Content.Rules, Content.Units[first.Unit], 1, campaign.AbilitiesOf(first).Sum(ability => ability.Worth))), without);
         foreach (SkillDef skill in Content.Skills.Values)
         {
             Teach([skill.Id], []);
@@ -120,7 +121,7 @@ public class StrengthTests
     [Fact]
     public void Spent_mana_brings_no_experience()
     {
-        Campaign campaign = Start([new SquadSpec("base:captain", 3), .. Enumerable.Repeat(new SquadSpec("base:heavy-infantry", 3), 6)]);
+        Campaign campaign = Start([new SquadSpec("base:mage", 3), .. Enumerable.Repeat(new SquadSpec("base:heavy-infantry", 3), 6)]);
         (Army attacker, Army defender) = (campaign.State.Armies[0], campaign.State.Armies[1]);
         Assert.True(campaign.Execute(new MoveArmy(attacker.Id, defender.Position)).IsDone);
         int before = campaign.WorthLeftOf(attacker.Squads);
