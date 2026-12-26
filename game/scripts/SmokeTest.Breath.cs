@@ -187,7 +187,7 @@ internal sealed partial class SmokeTest
         await RunUntil(view, () => battle.IsOver || (Burns() && look() && (toad.Breath!.LastsMs < def.LastsMs * 6 / 10 || !toad.Breath.IsBurning)));
         Check(!battle.IsOver && toad.Breath!.IsBurning, "one breath can be watched to its end");
         await Photograph($"breath-burns{where}");
-        await RunUntil(view, () => battle.IsOver || (Burns() && look() && !toad.Breath.IsBurning));
+        await RunUntil(view, () => battle.IsOver || (Burns() && look() && !toad.Breath!.IsBurning));
 
         bool Burns()
         {
