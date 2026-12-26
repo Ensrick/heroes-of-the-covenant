@@ -156,6 +156,9 @@ A `breath` needs all nine fields. Only a creature can have one, and nobody who c
 - What it is worth is a guess until you have measured it.
   `giants 400 breath content/base folder/of/your/pack` plays battles with your creature and without its breath. It says
   what price would fit, and if the breath is too strong. See [Balance](../design/balance.md#a-breath).
+- A pause of 40 seconds fits a creature that costs as much as a few squads. One that is meant to stand alone against a
+  whole army costs far more, and may need a much shorter one before anybody notices its breath. Measure it with your own
+  numbers.
 - It needs no pictures. The game draws the breath like a spell of its element, wherever it hurts somebody who stands
   there, and for as long. The creature draws back as for a blow before it. With [pictures](#pictures-for-a-unit) it can
   have a motion of its own for that, and one for each of its blows.

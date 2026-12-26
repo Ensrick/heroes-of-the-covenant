@@ -63,6 +63,7 @@ internal static class LargeCreatureChecks
         .. unit.Role == UnitRole.Creature ? (string[])[] : [$"{unit.Id}: only a creature can have a breath."],
         .. unit.Charge is not null ? (string[])[$"{unit.Id}: whoever charges like a rider cannot have a breath as well."] : [],
         .. breath.Name.Trim().Length > 0 && breath.Name.Length <= LongestName ? (string[])[] : [$"{unit.Id}: breath.name has {breath.Name.Trim().Length} letters. It needs at least one, and there is room for {LongestName}."],
+        .. breath.Name.Any(char.IsControl) ? (string[])[$"{unit.Id}: breath.name stands in the middle of a sentence, so it cannot have a line break or a tab."] : [],
         .. content.Elements.ContainsKey(breath.Element) ? (string[])[] : [$"{unit.Id}: unknown element '{breath.Element}'."],
         .. InRange(unit.Id, "breath.damage", breath.Damage, 10, 10_000),
         .. InRange(unit.Id, "breath.range", breath.Range, 1000, 8000),

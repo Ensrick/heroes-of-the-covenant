@@ -81,6 +81,7 @@ public sealed class BreathContentTests : IDisposable
     {
         Assert.Contains("marsh:steam-toad: unknown element 'base:steam'.", Complaint(toad => toad["breath"]!["element"] = "base:steam"), StringComparison.Ordinal);
         Assert.Contains("marsh:steam-toad: breath.name has 0 letters. It needs at least one, and there is room for 24.", Complaint(toad => toad["breath"]!["name"] = " "), StringComparison.Ordinal);
+        Assert.Contains("marsh:steam-toad: breath.name stands in the middle of a sentence", Complaint(toad => toad["breath"]!["name"] = "Hot\nsteam"), StringComparison.Ordinal);
         Assert.Contains("marsh:steam-toad: breath.name has 25 letters.", Complaint(toad => toad["breath"]!["name"] = new string('a', 25)), StringComparison.Ordinal);
         Assert.Contains("'marsh:steam-toad': ", Complaint(toad => toad["breath"]!["heat"] = 5), StringComparison.Ordinal);
 
@@ -191,6 +192,27 @@ public sealed class BreathContentTests : IDisposable
         Assert.True(breaths >= Battles, $"{breaths} breaths in {Battles} battles");
         Assert.True(burnt >= 3 * breaths, $"{burnt} burnt by {breaths} breaths");
         Assert.True(bites > 2 * Battles, $"{bites} blows");
+    }
+
+    /// <summary>Captains reckon with a breath: what they say before a battle is what comes, on other fields and with other dice.</summary>
+    [Fact]
+    public void A_forecast_knows_what_a_breath_does()
+    {
+        const int Forecasts = 10;
+        const int Battles = Forecasts * Encounter.UsualForecast;
+        UnitDef archer = Content.Units["base:archer"];
+        int without = Foreseen(Toad with { Breath = null });
+        int with = Foreseen(Toad);
+        Assert.True(with > without + (Battles / 4), $"{with} with a breath and {without} without");
+
+        int Foreseen(UnitDef toad)
+        {
+            Encounter encounter = new(Content.Rules, Duels.Setups([toad]), Duels.Setups([archer, archer, archer]));
+            int foreseen = Enumerable.Range(0, Forecasts).Sum(number => encounter.Foresee(Battle.Attacker, lord: null, (ulong)number, Encounter.UsualForecast).Won);
+            int won = encounter.Foresee(Battle.Attacker, lord: null, seed: 99, Battles).Won;
+            Assert.True(Math.Abs(won - foreseen) * 100 <= 10 * Battles, $"{won} of {Battles}, and they foresaw {foreseen}.");
+            return foreseen;
+        }
     }
 
     private string Complaint(Action<JsonNode> change) => Assert.Throws<ContentException>(() => Load(Change(change))).Message;

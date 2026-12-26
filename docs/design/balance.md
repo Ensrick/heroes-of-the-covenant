@@ -394,6 +394,9 @@ and three others:
   instead of 56. That stays so with a damage of 500 or of 300 (200 battles each), probably because the blows that come
   after the breath fell whoever it has hurt. With a pause of 60 seconds more than a tenth of those who are hurt are
   friends, probably because most of its breaths come when the lines meet.
+- It does not help against everybody. Against riders the giant keeps a little more of its health with a breath, but wins
+  only 4 to 5 of 100 battles instead of 11. The army that it meets is as much stronger as its breath costs, and one
+  breath hurts only three of them.
 - Whoever is 20% weaker than others against its element can die of one with the highest roll without a scratch before,
   if they are as light as light infantry. That happens once in 140 to 500 breaths of the giant, and once in 100 of the
   toad below.

@@ -142,7 +142,7 @@ internal sealed class BreathReport(GameContent content, IReadOnlyList<UnitDef> t
         {
             foreach (int weakness in (int[])[0, 1000, 2000])
             {
-                Deeds all = Play(battles, "army", rng => ([breathing, .. Appraiser.Draw(troops, ArmyPrice - breathing.Price, rng)], Appraiser.Draw(troops, ArmyPrice, rng)), level, weakness);
+                Deeds all = Play(battles, "army", rng => ([breathing, .. Appraiser.Draw(troops, ArmyPrice - breathing.Price, rng)], Appraiser.Draw(troops, ArmyPrice, rng)), level, breathing.Breath!.Element, weakness);
                 double share = 100.0 * all.Friends / Math.Max(1, all.Hurt);
                 Console.WriteLine($"{weakness / 100,-13}%{level,6}{100.0 * all.Won / battles,7:F1}%{(double)all.Begun / battles,9:F2}{all.Hurt / Math.Max(1.0, all.Begun),7:F2}{all.Most,6}{share,8:F1}%"
                     + $"{100.0 * all.Stopped / Math.Max(1, all.Drawn),8:F1}%{all.Killed / Math.Max(1.0, all.Begun),8:F2}{all.Unhurt / Math.Max(1.0, all.Begun),15:F3}");
@@ -160,8 +160,9 @@ internal sealed class BreathReport(GameContent content, IReadOnlyList<UnitDef> t
 
     /// <param name="name">Every kind of battle has its own dice.</param>
     /// <param name="armies">Draws an army for the side that has the creature, and one for the other.</param>
-    /// <param name="weakness">By how much more the breath hurts everybody else, in basis points.</param>
-    private Deeds Play(int battles, string name, Func<Rng, (List<UnitDef> Ours, List<UnitDef> Theirs)> armies, int level, int weakness = 0)
+    /// <param name="element">What the breath is made of.</param>
+    /// <param name="weakness">By how much more it hurts everybody else, in basis points.</param>
+    private Deeds Play(int battles, string name, Func<Rng, (List<UnitDef> Ours, List<UnitDef> Theirs)> armies, int level, string element = "", int weakness = 0)
     {
         Deeds[] all = new Deeds[battles];
         Parallel.For(0, battles, Threads, number =>
@@ -176,7 +177,7 @@ internal sealed class BreathReport(GameContent content, IReadOnlyList<UnitDef> t
         return all.Aggregate((one, other) => one + other);
 
         List<SquadSetup> Setups(List<UnitDef> units, int weakness) => [.. Duels.Setups([.. units.Select(unit => Appraiser.AtLevel(content.Rules, unit, level))]).Select(setup => weakness == 0 ? setup
-            : setup with { Resistance = new Dictionary<string, int>(setup.Resistance ?? new Dictionary<string, int>()) { [Example.Element] = -weakness } })];
+            : setup with { Resistance = new Dictionary<string, int>(setup.Resistance ?? new Dictionary<string, int>()) { [element] = -weakness } })];
     }
 
     private static Deeds Watch(Battle battle, int side)
