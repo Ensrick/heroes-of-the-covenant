@@ -1381,9 +1381,20 @@ squads drawn by lot against those who only go for [whoever is closest](#captains
 64%. Riders in circles lead nobody around, as before. When the same two armies meet again, 59% of the squads go for the
 same enemy first instead of 54%.
 
-**Time.** On the same machine a battle takes 4.7 thousandths of a second with 3 squads, 13.6 with 8 and 24.5 with 12, and
-it was 4.6, 13.6 and 25.1. With 60 squads it is 307 instead of 322. Battles last a little longer, up to three seconds. So
-whoever compares the two sides only does it while the closest enemy is between 8 and 12 tiles away.
+**Time.** Small battles take a little longer to compute, large ones do not. These are the middle ones of 37 runs of each,
+which took turns on the same machine, and of 4 for the armies in the open:
+
+| | before | now |
+|---|---|---|
+| 3 squads against 3, thousandths of a second for a battle | 4.5 | 4.8 |
+| 8 squads against 8 | 14.1 | 14.4 |
+| 12 squads against 12 | 26.2 | 26.2 |
+| armies of 12 squads in the open | 79 | 84 |
+| armies of 30 squads in the open | 140 | 139 |
+| armies of 60 squads in the open | 392 | 358 |
+
+A single step takes as long as before, give or take 3%, but with 3 and 8 squads the battles themselves last 1 and 3
+seconds longer. Whoever compares the two sides only does it while the closest enemy is between 8 and 12 tiles away.
 
 **What else moved.** These are from the same worlds right before and after:
 
