@@ -1423,8 +1423,8 @@ times its strength. Ten and twelve are still many more than before, and [beginne
 
 ## Hamlets that sell raw goods
 
-**Provisional**. Hamlets used to bring 2 gold per turn and nothing else until a building worked up their raw goods. Now
-[those are sold](economy.md#hamlets) for half of what the goods made of them would bring, and all hamlets make about
+**Provisional**. Hamlets with raw goods used to bring 2 gold per turn and nothing else until a building worked those up.
+Now [those are sold](economy.md#hamlets) for half of what the goods made of them would bring, and all hamlets make about
 twice as much. This is from 400 games for each number, on the same worlds right before and after, with
 
 ```
@@ -1447,16 +1447,16 @@ dotnet run --project src/Covenant.Cli -c Release -- beginner 400
 
 - So players are a little richer, and the games stay the same. Nobody starves more often, and no more games stay open than
   chance allows.
-- Whoever has more hamlets on turn 20 wins 67 of 100 games of both worlds together, and it was 67 before, when most
-  hamlets brought 2 gold. So what hamlets pay does not decide who wins: whoever is stronger takes more of them.
+- Whoever has more hamlets on turn 20 wins 67 of 100 games of both worlds together, and it was 67 before, when raw
+  goods brought nothing. So what hamlets pay does not seem to decide who wins. Probably whoever is stronger takes more.
 - A building pays back once it has earned its price of 75 gold, not counting the turns until it stands. The computer
   begins what pays back soon, so its first one is better than the best one that there is on the first turn. If nothing is
   left over or missing and nobody works there, a market makes 11 gold of flour that sells for 5, so it takes 13 turns. A
   brewery takes 11 then, and each of the three buildings for ore 19. Whatever ends a shortage pays back much sooner. With
   28 food from flour in place of 24 the best one on the first turn takes 11 turns in both worlds, and the rest of this
   table stays the same within what chance allows.
-- Beginners do a little worse on the normal level, although the armies of both sides are 5% stronger there on turn 20.
-  These are games won, lost and open. Those of the normal level are from the worlds from number 0, 1000 and 2000 on:
+- Beginners do a little worse on the normal level, although the armies of both sides are about 4% stronger there on turn
+  20. These are games won, lost and open. Those of the normal level are from the worlds from number 0, 1000 and 2000 on:
 
   | Level | careful, before | after | bold, before | after |
   |---|---|---|---|---|
@@ -1467,8 +1467,10 @@ dotnet run --project src/Covenant.Cli -c Release -- beginner 400
 
   Of the games on the normal level that somebody has won, the careful one loses 80 of 100 now and lost 78 before. It
   should not be more than 80, so there is no room left there for anything else that makes rivals richer.
-- The computer thinks as fast as before. With five players a round of a game took about 3 of 100 longer, which is less
-  than the difference between two machines.
+- The computer thinks about as fast as before. In 12 random worlds with five players, played up to turn 30 with the
+  numbers from before and from now on the same machine, a round took 0.49 seconds before and takes 0.47 now. Single worlds
+  take up to 45% less or 28% more, because they become other games, so a difference of a tenth could still hide there. The
+  only world that `scale` plays takes 21% more.
 
 ## Critical hits
 
