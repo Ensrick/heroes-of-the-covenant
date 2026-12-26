@@ -377,7 +377,10 @@ public sealed class Knowledge
     /// <summary>The places of others, as the player last saw them.</summary>
     public List<SeenSite> Sites { get; init; } = [];
 
-    /// <summary>Armies of others that the player has seen since their last turn began, where they last saw them.</summary>
+    /// <summary>
+    /// Armies of others that the player has seen since their last turn began, where they last saw them, and those that stood at a place of
+    /// their own when the player last saw it.
+    /// </summary>
     public List<Army> Armies { get; init; } = [];
 
     /// <summary>
@@ -422,6 +425,13 @@ public sealed class Knowledge
         Sites[known] = seen;
         return wasGuarded != site.IsDefended;
     }
+
+    /// <summary>
+    /// The turn of the player begins. Whoever stood at a place of their own is most likely still there, until the player sees otherwise.
+    /// Everybody else could be anywhere by now.
+    /// </summary>
+    internal void ForgetWhoPassed() =>
+        Armies.RemoveAll(army => !Sites.Exists(seen => seen.Site.Position == army.Position && seen.Site.Owner == army.Owner && army.Owner != Player.Nobody));
 
     /// <param name="armies">All armies of others that the player sees right now.</param>
     /// <param name="wouldBeSeen">Whether the player would see an army right now if it were still where it was last. If so, it is gone.</param>

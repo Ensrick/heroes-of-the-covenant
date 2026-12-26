@@ -1,6 +1,7 @@
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 using Godot;
 
@@ -104,8 +105,12 @@ internal sealed partial class SmokeTest
             army.Position = capital.Position;
             rival.Position = StepsFrom(campaign, capital.Position).First();
             Gather(session, army.Squads, Many - capital.Defenders().Count);
-            Gather(session, rival.Squads, Many);
+
+            // Nobody comes for a capital without more than stands there, and here it cannot be more squads.
+            Gather(session, rival.Squads, Many, level: 5);
         });
+        int odds = (int)(campaign.StrengthAt(capital.Position, rival.Squads) * (long)FixedMath.Whole / campaign.StrengthAt(capital.Position, campaign.DefendersAt(capital.Position)));
+        Check(odds >= session.Content.Rules.Opponent.SiegeOdds, $"the rival is strong enough to come for the capital, not {odds} of {session.Content.Rules.Opponent.SiegeOdds}");
         await Press(Key.Enter);
         await WaitUntil(() => main.Dialog.Visible);
         await Photograph($"{size}slots-capital-offer");
