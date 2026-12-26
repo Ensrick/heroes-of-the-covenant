@@ -165,12 +165,12 @@ internal sealed partial class SmokeTest
         Check(Take(wanted, "third", highest: 190) == new Vector2(0, Line), "at the upper edge they go down instead");
         captions.Clear();
         banner = default;
-        captions.Take(new Rect2(100, 200 + Line + 2, 80, Line), squad: 1, "below", 0, Hidden);
+        captions.Take(new Rect2(100, 200 + Line + 2, 80, Line), squad: 1, "below", new Rect2(0, 0, 1000, 1000), Hidden);
         Check(Take(wanted, "second", highest: 0) != Vector2.Zero, "words do not move back while it is close there");
         captions.Clear();
         Check(Take(wanted, "second", highest: 0) == Vector2.Zero, "and then they do");
 
-        Vector2 Take(Rect2 room, string text, float highest) => captions.Take(room, squad: 0, text, highest, Hidden);
+        Vector2? Take(Rect2 room, string text, float highest) => captions.Take(room, squad: 0, text, new Rect2(0, highest, 1000, 1000), Hidden);
 
         float Hidden(Rect2 room, bool isBelow) => banner.Intersection(room).Area;
     }

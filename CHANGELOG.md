@@ -360,6 +360,18 @@ and maps carry their own format versions.
   healing the same squads again helped less than what others cast.
 - While the game put together a list, a card or a window, the engine could lose a part that it had just been given. That
   left errors in the log, and in a test that forces it the game crashed. It keeps every part now.
+- On the map of the world, the same mountain, hill or tree always stands in front of the one beside it. Before, that could
+  change with every way on which the view came there.
+- Words above squads never lie on each other any more. In a crowd, squads beside each other share a word that says the
+  same about them, and what is left without a place waits until there is room or the mouse rests on that squad. Whatever
+  belongs to the squad under the mouse always shows, and so does who is dead or injured. After that come selected squads
+  and champions. The damage of a critical hit makes room when words get to it, instead of being cut by them.
+- While squads are selected in a battle, the mouse marks the enemy whom a right-click attacks, also where one of your
+  own stands in front of them. Before, it marked your own squad there. While nobody is selected, it marks the squad that
+  a left-click selects.
+- With large text, the open list at the left has more room beside the card of a town, and all of its lines are there at
+  once. Before, one saw two of them and had to click for the rest. The card leaves out the pictures of the defenders as
+  long as the list needs their room.
 - Your rivals finish what they begin. A small army of theirs finds out early where others live. They come to a town, a
   village or a temple with more than stands there, and attack an army only when they are at least as strong. They go for a
   town before they follow an army that they cannot catch. The longer they have waited, the less it takes for them to

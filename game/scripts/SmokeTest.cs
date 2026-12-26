@@ -116,12 +116,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ReadTheBanners();
         await AskTheMap();
         await FollowTheList();
+        await ReadTheListBesideTheCards();
         await ReadHowToWin();
         await CallTheFirstCreatures();
         await ReadWhereTheGoldGoes();
         await WatchAMarch();
         await ArriveAtPlaces();
         await ZoomAllTheWayOut();
+        await SeeTheSameLandAgain();
         await FindTheMenu();
         await ClickOnTheFirstArmy();
         await EndATurnWithMuchToDo();
@@ -152,6 +154,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LetMountsGo();
         await LeadByHand();
         await UseAbilities(string.Empty);
+        await FightInACrowd(string.Empty);
         await OpenAGameFromBefore();
         await WaitForNobody();
         await AttackThoseWhoDefendTheirHomes(string.Empty);
@@ -214,6 +217,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightForACapital("large-");
         await ChooseWhoIsThere("large-");
         await UseAbilities("large-");
+        await FightInACrowd("large-");
         await DoDeeds("large-");
     }
 
@@ -749,8 +753,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Player player = campaign.State.Players[session.HumanPlayer];
         Army army = session.HumanArmies.Single();
 
-        // Whoever came along to cast would train the creatures of the temple.
-        Arrange(session, () => army.Squads.RemoveAll(squad => session.Content.Units[squad.Unit].Mana > 0));
+        // Whoever came along to cast would train the creatures of the temple. Who of the others has outlived the battle depends on the moments
+        // in which they got their orders, and every squad less needs less gold and food. So whoever fell is back, or the top line would show
+        // other numbers in some runs.
+        Arrange(session, () =>
+        {
+            army.Squads.RemoveAll(squad => session.Content.Units[squad.Unit].Mana > 0);
+            StandUpAgain(session, army);
+        });
+        Check(army.Squads.Select(squad => squad.Unit).Order().SequenceEqual(NewGame("Order").HumanArmies.Single().Squads.Select(squad => squad.Unit).Order()), "the towns below are seen with the same army in every run");
         int squads = army.Squads.Count;
         int gold = player.Gold;
         (Site capital, Site temple) = (session.HumanPlaces.Single(site => campaign.BuildingsFor(site).Count > 0), session.HumanPlaces.Single(site => site.Position == army.Position));
@@ -2738,6 +2749,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph($"circle-creatures{number}-fight");
     }
 
+    /// <summary>Gives the first army of a game back whoever it has lost.</summary>
+    private static void StandUpAgain(GameSession session, Army army)
+    {
+        List<string> lost = [.. NewGame("Order").HumanArmies.Single().Squads.Select(squad => squad.Unit)];
+        army.Squads.ForEach(squad => lost.Remove(squad.Unit));
+        army.Squads.AddRange(lost.Select(unit => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1)));
+    }
+
     /// <summary>The champion of the first army casts nothing, so somebody has to come who does.</summary>
     private static void LetAMageJoin(GameSession session) =>
         Arrange(session, () => session.HumanArmies.First().Squads.Add(Squad.Fresh(session.Content, session.Truth.State.TakeId(), "base:mage", level: 1)));
@@ -2829,8 +2848,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await RunUntil(view, () => view.Effects.Spikes.Any(spike => spike.Age is > 0.05f and < 0.3f));
         await Photograph("critical");
 
-        // Three at once on somebody with nobody else's around, and one can still read all of them.
-        int victim = view.Battle.Figures.First(figure => figure.IsAlive).Id;
+        // Three at once on somebody with nobody else's around, and one can still read all of them. Words and the edge of the field take
+        // room too, so it is whoever stands farthest from both.
+        int victim = view.Battle.Figures.Where(figure => figure.IsAlive).MaxBy(figure => RoomAround(view.ToScreen(figure.Position)))!.Id;
         view.Effects.Forget(_ => true);
         ShowCriticals(3);
         Check(view.Effects.Spikes.Count() == 3, "the damage of three critical hits on the same enemy stands side by side");
@@ -2841,9 +2861,26 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         int shown = view.Effects.Spikes.Count();
         view.Effects.Tell(view.Battle.Squads.Single(squad => squad.Figures.Any(figure => figure.Id == victim)), Vector2.Zero, "Bind: slower for 8 s", Colors.White);
         await RunUntil(view, () => view.Effects.Spikes.Count() < shown);
-        Rect2[] words = [.. view.Written.TakeLast(view.Effects.Tellings.Count())];
+        Rect2[] words = [.. view.WordsOfDeeds];
         Check(words.Length > 0 && !view.Effects.Spikes.Any(spike => words.Any(word => word.Intersects(view.RoomOf(spike)))), "what a spell has done covers no damage of a critical hit");
+
+        // Nobody should miss a critical hit. So its damage only goes where there is no room for it any more.
+        view.Effects.Forget(_ => true);
+        ShowCriticals(1);
+        BattleEffects.Spike hit = view.Effects.Spikes.Single();
+        view.Effects.MoveAside(_ => hit.Aside + words[0].GetCenter() - view.LettersOf(hit).GetCenter());
+        Vector2 covered = view.Effects.Spikes.Single().Aside;
+        await NextFrames();
+        Check(view.Effects.Spikes.SingleOrDefault() is { Damage: 200 } moved && moved.Aside != covered && !view.Written.Any(room => room.Intersects(view.RoomOf(moved))), "where words get to the damage of a critical hit, it stands beside them");
+        Check(view.RoomOf(hit with { At = new Vector3(0, 0, 1000) }).Position.Y >= view.Stage().Position.Y, "above somebody at the upper edge of the field, that damage does not rise behind the line at the top");
         Settings.BattleSpeed = before;
+
+        float RoomAround(Vector2 at)
+        {
+            Rect2 field = view.FreeArea();
+            float[] edges = [at.X - field.Position.X, at.Y - field.Position.Y, field.End.X - at.X, field.End.Y - at.Y];
+            return edges.Concat(view.Written.Select(room => room.GetCenter().DistanceTo(at))).Min();
+        }
 
         void ShowCriticals(int blows)
         {
@@ -2927,8 +2964,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         // that one sees it.
         BattleSquad target = view.Battle.Squads.First(squad => squad.Side != view.Side && squad.IsActive && Uncovered(squad) is not null);
         BattleSquad attackers = ours[..^1].MaxBy(squad => squad.Centre.SquaredDistanceTo(target.Centre))!;
-        await Click(SpotOn(view, attackers));
-        Check(!view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "nobody is marked while the mouse rests on an own squad");
+        await Click(SpotsOn(view, attackers).Where(spot => view.SeenAt(spot, isOurs: false) is null).Select(spot => (Vector2?)spot).FirstOrDefault() ?? SpotOn(view, attackers));
+        Check(!view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Arrow, "nobody is marked while the mouse rests on an own squad with no enemy beside it");
         await MoveMouse(Uncovered(target)!.Value, Vector2.One, 0);
         Check(view.Pointed == target && view.Lit.Contains(target) && Pointer.Shape == Input.CursorShape.Cross,
             $"the enemy under the mouse is marked while somebody could attack them, not {view.Pointed?.Unit.Name ?? "nobody"} of side {view.Pointed?.Side}");

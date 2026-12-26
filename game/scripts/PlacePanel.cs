@@ -25,6 +25,8 @@ internal sealed partial class PlacePanel : VBoxContainer
     private readonly GridContainer _guards = new();
     private readonly ScrollContainer _guardList;
     private readonly Label _words = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+    private bool _hasDefenders;
+    private bool _isShort;
 
     public PlacePanel()
     {
@@ -44,6 +46,28 @@ internal sealed partial class PlacePanel : VBoxContainer
             AddChild(part);
         }
     }
+
+    /// <summary>
+    /// Whether it makes room for the open list above it, where large text leaves little: the cards of the defenders go for that long.
+    /// How many there are still stands above them.
+    /// </summary>
+    public bool IsShort
+    {
+        get => _isShort;
+        set
+        {
+            if (value == _isShort)
+            {
+                return;
+            }
+
+            _isShort = value;
+            _guardList.Visible = _hasDefenders && !value;
+        }
+    }
+
+    /// <summary>How much lower it is because it makes room.</summary>
+    public float RoomMade => _isShort && _hasDefenders ? _guardList.CustomMinimumSize.Y + GetThemeConstant("separation") : 0;
 
     /// <summary>What it says at once about those who defend the place, and what it explains about them.</summary>
     public string Defence => _strength.Text;
@@ -193,7 +217,8 @@ internal sealed partial class PlacePanel : VBoxContainer
         int inSight = isCrowded ? 1 : CardRows.InSight;
         _guards.Columns = CardRows.AreLong(there.Count, InARow, inSight) ? InARow - 1 : InARow;
         CardRows.Fit(_guardList, there.Count, _guards.Columns, height: 54, inSight);
-        _guardList.Visible = there.Count > 0;
+        _hasDefenders = there.Count > 0;
+        _guardList.Visible = _hasDefenders && !_isShort;
     }
 
     /// <summary>How those who hold a place that belongs to nobody grow stronger. Empty for all others.</summary>

@@ -248,6 +248,8 @@ public partial class Main : Node
             return;
         }
 
+        // The list opens above the card of a place, and with large text there is not room for all of both.
+        _placePanel.IsShort = _turnList.NeedsRoom;
         if (IsArriving && !_dialog.Visible && !IsSeenMoving)
         {
             _untilArrival -= delta;
@@ -2933,7 +2935,7 @@ public partial class Main : Node
         _overview = new OverviewMap { FreeArea = AreaBelowTopBar };
         _interface.AddChild(_overview);
         _overview.Hide();
-        _turnList = new TurnList { FreeArea = AreaForTurnList };
+        _turnList = new TurnList { FreeArea = AreaForTurnList, RoomMade = () => _placeBar.IsVisibleInTree() ? _placePanel.RoomMade : 0 };
         _interface.AddChild(_turnList);
 
         _worldBar = AddBar(Control.LayoutPreset.BottomRight);

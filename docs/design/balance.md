@@ -1896,7 +1896,7 @@ above, from number 2000 on, and the same ones in each column. Still open on turn
 | a careful beginner | 400 | 154 | 153 | **147** |
 | a bold one | 400 | 126 | 102 | **94** |
 
-- Beginners won 201 of these 800 games before, and 203 now.
+- The careful and the bold beginner together won 201 of their 800 games before, and win 203 now.
 - Between two computers Chaos wins 727 of the games that end and Order 760. Before it was 557 and 761.
 - Armies come to somebody who only ends the turn on turn 30 and 28 in the middle, and it was 26 and 27.
 - Two more things did not help. Armies of up to 20 squads for whoever is too weak for a town, and squads before all
