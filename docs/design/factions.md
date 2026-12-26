@@ -352,7 +352,7 @@ All names are working titles, and all numbers are in `content/base/spells.json`.
 | | larger | Panic | all enemies nearby are slower and weak |
 | | larger | Rush | much speed and more damage for everyone nearby |
 | | great | Ruin | damage to all enemies nearby |
-| **Air** is fast and reaches far | none | Sky Bolt | damage at once, from very far |
+| **Air** is fast and reaches far | none | Sky Bolt | heavy damage at once, from very far, for more mana than others of its kind |
 | | library | Swift Wind | much speed and more damage |
 | | library | Gust | all enemies nearby are much weaker for a moment |
 | | larger | Fair Wind | speed and a little armour for everyone in a very wide circle |
@@ -364,7 +364,7 @@ All names are working titles, and all numbers are in `content/base/spells.json`.
 | | larger | Stand Firm | much armour for everyone nearby, who are slower |
 | | larger | Tremor | a little damage to all enemies nearby, who are weaker for a moment |
 | | great | Quake | damage in a very wide circle, and less armour. Very slow to cast |
-| **Fire** hurts most, and drives its own on | none | Flame | the most damage of its kind, only from close by |
+| **Fire** hurts most, and drives its own on | none | Flame | the most damage of its kind for its mana, only from close by |
 | | library | Kindle | far more damage for a short time |
 | | library | Fire Burst | damage to all enemies close together |
 | | larger | White Heat | very much damage to one squad |
