@@ -1851,8 +1851,8 @@ the others. This is how its attacks on towns of its rival ended in all 800 games
 | attacks, now | 30 | 99 | 94 | 173 | 163 |
 | won | 17% | 56% | 74% | 87% | 97% |
 
-So a computer does [four things](world.md#the-computer-player) in another way now. They came one after the other, and each
-row has all of those above it. 400 games on each world, always the same ones:
+So a computer does [four things](world.md#the-computer-player) in another way now, and two more follow below. They came
+one after the other, and each row has all of those above it. 400 games on each world, always the same ones:
 
 | | open on First Steps | in random worlds | half of the games end by turn | Order wins, Chaos wins, of all |
 |---|---|---|---|---|
@@ -1873,8 +1873,6 @@ row has all of those above it. 400 games on each world, always the same ones:
   normal level instead of 328, because nobody ever came for them.
 - In most games that are still open the leading armies take the towns of each other in turns, while hardly anybody is at
   home. In 46 of the last 53 that happened four times or more after turn 30.
-- They come a little less often for somebody who only ends the turn: in 95 of 100 games and not in 99, on turn 27 to 33 in
-  the middle instead of 24 to 29, and with 4.5 to 5 times the strength there instead of 3.5 to 5 times.
 - What makes one of two computers stronger decides more, because more games end. In 100 random worlds for each row of
   `handicaps 100` a computer on the easy level wins 1 and loses 98, it was 3 and 94. On the normal level it is 16 and 81
   instead of 22 and 67, and on the hard one 82 and 15 instead of 69 and 25. In all 28 rows 158 of 2,800 games stay open
@@ -1882,7 +1880,33 @@ row has all of those above it. 400 games on each world, always the same ones:
 - In worlds of sixteen players a turn of the computer takes 0.19 seconds and not 0.15, because scouts look at the whole
   world. With up to eight it is 0.02 to 0.11, and was 0.02 to 0.09.
 
-These were tried and left out. Luck alone moves each number by about 6:
+Whoever only stayed at home was harder to beat after these four steps. A full army went to the town that it knew, saw
+that the army there was too strong, turned away, forgot that army at once and came back, in some games for thirty turns,
+and took nothing else meanwhile. So a computer now remembers for ten turns whom it saw at a place of a rival, and
+whoever is too weak for the towns that they know goes for creatures and free places first. These are other worlds than
+above, from number 2000 on, and the same ones in each column. Still open on turn 60:
+
+| | games | before | four steps | **with these two as well** |
+|---|---|---|---|---|
+| two computers on First Steps | 800 | 182 | 63 | **71** |
+| two computers in random worlds | 800 | 100 | 36 | **42** |
+| somebody only ends the turn, on First Steps | 200 | 1 | 6 | **0** |
+| the same in random worlds | 200 | 4 | 11 | **0** |
+| a beginner on the normal level never leaves their capital | 400 | 68 | 93 | **19** |
+| a careful beginner | 400 | 154 | 153 | **147** |
+| a bold one | 400 | 126 | 102 | **94** |
+
+- Beginners won 201 of these 800 games before, and 203 now.
+- Between two computers Chaos wins 727 of the games that end and Order 760. Before it was 557 and 761.
+- Armies come to somebody who only ends the turn on turn 30 and 28 in the middle, and it was 26 and 27.
+- Two more things did not help. Armies of up to 20 squads for whoever is too weak for a town, and squads before all
+  buildings that do not pay for whoever hunts and is too weak: with both, 56 of 800 games between two computers stay open
+  in worlds from number 3000 on. Without them it is 53, and it was 55 with the four steps alone.
+- A computer that leads 40 squads thinks 0.41 seconds in a whole turn instead of 0.34, and 0.85 instead of 0.83 with 100
+  squads. The longest that it thinks about one order is 0.04 seconds instead of 0.03. That is on one core, without
+  battles.
+
+These were tried and left out, before those last two steps. Luck alone moves each number by about 6:
 
 | With the first two steps, and everybody for whom the leading army has no room looks for towns, not only the smallest army | open on First Steps | in random worlds |
 |---|---|---|

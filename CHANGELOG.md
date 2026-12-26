@@ -361,9 +361,10 @@ and maps carry their own format versions.
 - While the game put together a list, a card or a window, the engine could lose a part that it had just been given. That
   left errors in the log, and in a test that forces it the game crashed. It keeps every part now.
 - Your rivals finish what they begin. A small army of theirs finds out early where others live. They come to a town, a
-  village or a temple with more than stands there, attack an army only when they are at least as strong, and no longer
-  follow one that they cannot catch. The longer they have waited, the less it takes for them to come. Between two
-  computers 7 of 100 games are still open on turn 60 instead of 16. How hard each level is has not changed.
+  village or a temple with more than stands there, and attack an army only when they are at least as strong. They go for a
+  town before they follow an army that they cannot catch. The longer they have waited, the less it takes for them to
+  come. Whoever finds your town too well defended remembers it, grows stronger elsewhere and comes back. Between two
+  computers 7 of 100 games are still open on turn 60 instead of 17. How hard each level is has not changed.
 - After somebody had taken a town, the map could slide away behind the window about the battle without end. It shows the
   town beside the window now.
 

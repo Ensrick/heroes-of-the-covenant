@@ -754,8 +754,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
   first, and some time every army does. It goes for their towns and the army of their lord before their villages and
   hamlets, because only those keep them in the game. Each player has a patience of their own for that, from 20 to 35
-  turns. It only goes for an army that it can reach on the same day. All others can march as far as it does, so it would
-  follow them for ever. Then it goes for their villages and hamlets instead, which cannot run away.
+  turns. An army that it cannot reach on the same day has to wait until it knows no such town that it could take, because
+  others march as far as it does, and it would follow them for ever.
+- It remembers for ten turns which army stood in a town, a village or a temple of a rival when it last saw that place,
+  and counts it with those who defend it. As long as it is too weak for all the towns that it knows, it goes for
+  creatures and free places first, and comes back when it is stronger. Only when it knows no town at all does it look
+  around before that.
 - It finds out early where its rivals live. Once its leading army has six squads, and as long as it knows no town of any
   rival, the smallest of its other armies does not join the leading one but looks for such a town. It goes where it sees
   the most land that nobody has seen yet, close to whatever is known of rivals and not too far away. A town that belonged
