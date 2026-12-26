@@ -186,9 +186,10 @@ equal price. CI prints it for every pull request and fails unless
   standard one for that.
 
 Creatures come by magic and take no follower. Their price does not count that, only what they are worth in a fight. All
-whom somebody can recruit are within 8% of their price. The check leaves out those whom nobody recruits: outlaw archers,
-who can only be hired, are worth 7% less than their price, and restless dead 10% more. The closest to a limit are wolf
-riders, who are worth 185 gold and cost 200.
+whom somebody can recruit are within 10% of their price. The check leaves out those whom nobody recruits: outlaw archers,
+who can only be hired, are worth 7% less than their price, and restless dead 6% more. The closest to a limit are heavy
+cavalry, who are worth 437 gold and cost 400, and living armours, who are worth 259 and cost 285. So there is little room
+left for both: whatever makes the ones a little better still, or the others a little worse, is too much.
 
 Prices hold for the way in which the computer leads, so they moved when it began to keep
 [its line](battles.md#how-the-computer-leads-squads). Whoever shoots is worth less, because the enemy no longer arrives
@@ -708,9 +709,9 @@ nothing. It measures them once without spells, and once with a champion on both 
 
 | Everybody has | Counts for the strength | An army that much better leads by | They lead by | They lead by, with spells |
 |---|---|---|---|---|
-| +1 | 1.3% | 2.5% | 2.3% | 2.6% |
-| +2 | 2.6% | 4.1% | 4.4% | 4.4% |
-| +3 | 3.9% | 5.5% | 6.2% | 6.1% |
+| +1 | 1.3% | 2.2% | 2.5% | 2.6% |
+| +2 | 2.6% | 4.0% | 4.6% | 4.6% |
+| +3 | 3.9% | 5.3% | 6.5% | 6.6% |
 
 CI fails when both are more than 2% away from what they count for. It did when a step counted for 2.25% and cost a
 twentieth of the squad: an army that much better than +2 leads by 6.7%. So a step costs only 3% of the squad now. The 1.3%
@@ -748,9 +749,9 @@ the champion of one side has the mana for one spell. The margin says what that i
 - all that the faiths know with the same library is worth the same, give or take 20%.
 
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
-goes on like that. So all the mana of a mage is worth less than the spells that it pays for: about 135 gold without
-any library, and 155, 172 and 189 gold with the library, the larger and the great one. The faith that gets the least is
-15 to 20% below the one that gets the most.
+goes on like that. So all the mana of a mage is worth less than the spells that it pays for: about 131 gold without
+any library, and 153, 173 and 191 gold with the library, the larger and the great one. The faith that gets the least is
+14 to 20% below the one that gets the most.
 
 Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a mage has 180 mana, and 60 more
 from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the others.
@@ -790,6 +791,34 @@ four fifths. So the first three cost 55 mana now, and Storm 105. More damage ins
 more out of all its mana than Life and Earth, which it nearly gets already: 171 and 138 gold with the first library.
 Whole campaigns, beginners and the fallen were measured right before that.
 
+**Since captains [end their line sooner](#what-captains-miss)**, one cast of five spells was worth 20 to 27% less than its
+mana. Seven spells changed for that. What one cast is worth comes from 400 battles with `spells 400`, give or take 3 gold,
+and in the last column from 300 with `balance`, give or take 4:
+
+| | does now | did | mana | worth before | with those captains | now | now, `balance` |
+|---|---|---|---|---|---|---|---|
+| Sky Bolt | 3,800 damage | 3,160 | 65, was 55 | 45 | 40 | 57 | 59 |
+| Swift Wind | 60% more damage | 45% | 60 | 52 | 46 | 61 | 64 |
+| Fair Wind | 20 armour | 17 | 60 | 54 | 46 | 58 | 57 |
+| Rush | 30% more damage | 26% | 75 | 64 | 59 | 73 | 77 |
+| Kindle | 80% more damage | 70% | 60 | 57 | 48 | 59 | 59 |
+| Boulder | 3,000 damage | 2,700 | 60 | 57 | 50 | 53 | 51 |
+| Fire Burst | 3,000 damage | 3,200 | 55 | 45 | 57 | 52 | 53 |
+
+- Sky Bolt could not simply hurt more. One alone is worth 40 gold, but three in one battle 143. So Air already got the
+  most out of its mana. With 3,400 damage for 55 mana, Air and Earth got 23% less than Air with the larger library, and
+  with 50 mana 27% less, because 300 mana then pay for six bolts instead of five. One heavy bolt is worth more than its
+  share, so now there are fewer and heavier ones: two without a library and not three. There Air gets 122 now, the least
+  of all faiths, and got 143.
+- With the first library Life and Earth got 139 gold out of their mana, and Fire and Water 175. Neither of them knows any
+  of the first five. The new captains had made a cast of Boulder worth less and one of Fire Burst worth more. So Boulder
+  hurts more now and Fire Burst less, and it is 143 and 172.
+- To strengthen Swift Wind and Fair Wind moves no faith, because the computer hardly ever casts them while it has a bolt.
+- The faith that gets the least is now 14, 17, 17 and 19% below the one that gets the most, without a library and with
+  each of the three. With `balance` it is 15, 18, 17 and 20%. So there is no room left with the great library, where Air
+  gets 213 and Earth 172.
+- Four spells that did not change are worth 18 to 20% less than their mana: Wild Bolt, Smite, Tremor and Bind.
+
 To stay within a few minutes, the report leaves out some things:
 
 - Every spell is measured once, not again for each faith, and what a faith knows is measured with fewer battles than a
@@ -817,15 +846,15 @@ champion, and "after" when that was. From 400 battles for each row:
 | Ability | Counts for | Worth in gold | Used | Helped | After |
 |---|---|---|---|---|---|
 | Heavy Blows, of a captain or warrior | 70 | 64, give or take 2 | 100 | 1.0 | 5 s |
-| Heavy Blows, of a warlord | 70 | 69, 2 | 100 | 1.0 | 5 s |
-| Stand Together, of a captain or warrior | 70 | 64, 2 | 99 | 4.6 | 4 s |
-| Stand Together, of a warlord | 70 | 69, 2 | 100 | 4.6 | 4 s |
-| Leads From the Front, of a captain or warrior | 34 | 34, 2 | by itself | | |
-| Leads From the Front, of a warlord | 34 | 30, 2 | by itself | | |
-| Hide | 40 | 40, 3 | 99 | 1.0 | 4 s |
-| Ward | 40 | 37, 2 | by itself | | |
-| all three of a captain or warrior | 174 | 124, 2 | 200 | 2.8 | 5 s |
-| all three of a warlord | 174 | 130, 2 | 200 | 2.8 | 5 s |
+| Heavy Blows, of a warlord | 70 | 70, 2 | 100 | 1.0 | 5 s |
+| Stand Together, of a captain or warrior | 70 | 58, 3 | 100 | 4.8 | 4 s |
+| Stand Together, of a warlord | 70 | 67, 3 | 100 | 4.7 | 4 s |
+| Leads From the Front, of a captain or warrior | 34 | 36, 2 | by itself | | |
+| Leads From the Front, of a warlord | 34 | 34, 2 | by itself | | |
+| Hide | 40 | 45, 4 | 100 | 1.0 | 1 s |
+| Ward | 40 | 42, 2 | by itself | | |
+| all three of a captain or warrior | 174 | 121, 2 | 200 | 2.9 | 5 s |
+| all three of a warlord | 174 | 129, 2 | 200 | 2.8 | 5 s |
 
 The report fails when an ability is more than 20% and more than 5 gold away from what it counts for. **Provisional**: one
 that a champion uses should be worth 30 to 70 gold, so about as much as one cast, and one that works by itself 25 to 50.
@@ -842,6 +871,8 @@ to the end.
   5, and Leads From the Front adds 40% instead of 25%. That was 43, 49 and 21 gold.
 - Captains used to wait until an ability was worth 90% of what it is on average. A small or a hurt army never got there.
   Now half of it is enough. Stand Together helps as much as before for it: 51 gold instead of 49.
+- Since captains [end their line sooner](#what-captains-miss), a rogue hides in time for the first blows. Hide was worth
+  40 gold before, Ward 37, and Stand Together of a captain 64.
 - What the three abilities of a warrior are worth together is a quarter less than their sum. So three quarters of what
   they count for go into the [strength](#strength) of an army.
 - [No price](#how-far-levels-reach) counts any of this.
@@ -1208,12 +1239,12 @@ are battles won out of 400, so they are off by less than 5.
 | The player | 3 squads | 5 squads | 8 squads | before: 3 | 5 | 8 |
 |---|---|---|---|---|---|---|
 | uses "Automatic" | 50% | 50% | 50% | 50% | 50% | 50% |
-| advances into the middle of the enemies | 41% | 36% | 39% | 51% | 46% | 47% |
-| sends each squad at the closest enemy | 41% | 27% | 22% | 29% | 18% | 16% |
-| sends everybody at the same enemy | 41% | 32% | 28% | 49% | 47% | 34% |
-| walks into the middle of the enemies | 2% | 1% | 0% | 0% | 1% | 1% |
-| waits until they are close, then uses "Automatic" | 35% | 42% | 42% | 30% | 41% | 40% |
-| gives no order at all | 25% | 19% | 16% | 17% | 21% | 20% |
+| advances into the middle of the enemies | 38% | 39% | 35% | 51% | 46% | 47% |
+| sends each squad at the closest enemy | 44% | 27% | 25% | 29% | 18% | 16% |
+| sends everybody at the same enemy | 41% | 35% | 30% | 49% | 47% | 34% |
+| walks into the middle of the enemies | 1% | 0% | 0% | 0% | 1% | 1% |
+| waits until they are close, then uses "Automatic" | 35% | 42% | 43% | 30% | 41% | 40% |
+| gives no order at all | 23% | 20% | 14% | 17% | 21% | 20% |
 
 "Before" is the same report before captains [chose whom they fight](#captains-who-choose), when each squad went for
 whoever was closest. Then a player who advanced and did nothing else was about as good as they were. Now that wins
@@ -1228,7 +1259,9 @@ battles whatever else they do, because the other side does cast.
 
 Whoever attacks and only waits rarely wins, because the defenders wait too. Of these battles more than half end undecided
 with three squads, 38% with five and a third with eight, and then the attacker withdraws. Whoever waits as the defender
-wins 46%, 52% and 52%, about as often as the captains, who win 52% with any number of squads.
+wins 46%, 54% and 50%, about as often as the captains, who win 42%, 54% and 50% as defenders.
+
+None of these rules asks what the captains themselves miss. That is [another report](#what-captains-miss).
 
 ## Captains who choose
 
@@ -1286,6 +1319,115 @@ against the captains of before.
 **Time.** On a computer of GitHub a battle of 8 against 8 squads takes 13 thousandths of a second instead of 12, and a
 forecast from nine of them 118 instead of 110. A single step of it takes as long as before, 10 millionths of a second, but
 the battles last 63 seconds instead of 56.
+
+## What captains miss
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- aims 400
+```
+
+leaves a side to the captains except for one simple thing that a player could do by hand, and lets it fight captains
+with the same army. Each pair of armies fights twice with the sides swapped. If that wins clearly more than half of the
+battles, the captains miss something. From 400 battles for each number, which chance moves by less than 5.
+
+**Archers.** The player sends archers who have no enemy close by at whoever is closest, and leaves the rest to the
+captains. That won far too much in large battles:
+
+| Won with archers sent at the closest | 8 squads in the open | 4 slots | 12 slots | 20 slots | 40 squads in the open |
+|---|---|---|---|---|---|
+| captains as they were | 53% | 46% | 55% | 70% | 76% |
+| only the archers changed | 55% | 44% | 49% | 56% | 70% |
+| only the line changed | 38% | 45% | 57% | 69% | 61% |
+| both changed, as it is now | 42% | 38% | 45% | 46% | 49% |
+
+- The archers were not idle: they shot in 81 to 85% of the time in which they could. But in 3 to 6% of it they walked
+  although somebody was in range, because there is always somebody better in a large battle, and nobody shoots on the way.
+  For everybody else a target counts half if the way to it takes 2.5 seconds, or 1.5 for one sort of captains. For
+  archers that is half a second now (`BattlePlan.Shooting`), and they walk like that in 2 to 3%.
+- The captains kept their [line](battles.md#how-the-computer-leads-squads) until an enemy was within 8 tiles. Until then
+  squads go in step and have no target, while the archers of the other side already shoot and its squads come at full
+  speed. Now the line ends at 12 tiles (`BattlePlan.Open`). With both sides at 12 nobody wins more often by ending it at
+  10 or 14, except with 40 squads in the open, where 10 won 58%.
+- It takes both. Each of them alone leaves the large battles to the player.
+- Captains as they were win 33%, 46%, 39%, 31% and 38% of the same battles against those of now.
+
+**Unequal sides.** The line only ends sooner while each side is worth less than one and a half times the other
+(`BattleAi.FarStronger`). At first it did so in every battle, and that made the [first fights](#first-fights) harder,
+although the guards had hardly become better: the first army came to them one squad after the other. A far weaker side
+lost more of those who could still get away. From 400 battles for each place and each army, in percent of the strength:
+
+| | before | sooner in every battle | as it is now |
+|---|---|---|---|
+| the first army loses at a temple, on average | 18.5% | 22.5% | 18.7% |
+| at the temple of Order on First Steps | 16.7% | 22.4% | 16.7% |
+| at lairs of the second tier | 19.2% | 21.8% | 19.4% |
+| at lairs of the third tier | 32.4% | 33.4% | 32.8% |
+| at hamlets | 3.0% | 3.5% | 3.0% |
+| a lord with three squads falls when eight stronger ones attack | 9 of 100 | 33 | 9 |
+
+The places are those within three turns of both starts of First Steps and of one start in each of three random worlds. No
+place there shows other [swords](battles.md#what-captains-expect) than before.
+
+**Rogues.** Both armies have one. The player lets the own one hide as soon as an enemy is within 14 tiles, and says
+for whom. The first three columns are armies drawn by lot, the others two fixed ones, with one or two squads of each type:
+
+| Won with a rogue sent at | 4 squads | 8 | 14 | one of each | two of each |
+|---|---|---|---|---|---|
+| the best armour, before | 46% | 50% | 53% | 51% | 72% |
+| the best armour, now | 42% | 43% | 48% | 22% | 60% |
+| the dearest squad, before | 52% | 51% | 53% | 62% | 56% |
+| the dearest squad, now | 49% | 48% | 45% | 42% | 55% |
+| the closest squad, before | 49% | 54% | 54% | 38% | 74% |
+| the closest squad, now | 50% | 46% | 45% | 49% | 64% |
+
+- Captains choose well for whom a rogue hides. No other rule wins more with armies drawn by lot, neither before nor now.
+- What won with the fixed armies was the time. Captains only let a rogue hide once the line had ended, at 8 tiles. A
+  rogue who hides sooner is there when the fight begins, and by going ahead ends the line of the own side sooner, too.
+  Since the line of equal sides ends at 12 tiles, a rogue hides after about 1 second instead of 4.
+- With two squads of each type a player still wins 60 to 64% by hiding sooner and going for the heavy infantry or for
+  whoever is closest. To let captains hide even sooner changed nothing more for all other armies, so they do not.
+
+**Against the old rule.** From 400 battles for each number the captains win 58%, 68% and 70% with 2 to 4, 6 to 8 and 12
+squads drawn by lot against those who only go for [whoever is closest](#captains-who-choose), and it was 58%, 60% and
+64%. Riders in circles lead nobody around, as before. When the same two armies meet again, 59% of the squads go for the
+same enemy first instead of 54%.
+
+**Time.** Small battles take a little longer to compute, large ones do not. These are the middle ones of 37 runs of each,
+which took turns on the same machine, and of 4 for the armies in the open:
+
+| | before | now |
+|---|---|---|
+| 3 squads against 3, thousandths of a second for a battle | 4.5 | 4.8 |
+| 8 squads against 8 | 14.1 | 14.4 |
+| 12 squads against 12 | 26.2 | 26.2 |
+| armies of 12 squads in the open | 79 | 84 |
+| armies of 30 squads in the open | 140 | 139 |
+| armies of 60 squads in the open | 392 | 358 |
+
+A single step takes as long as before, give or take 3%, but with 3 and 8 squads the battles themselves last 1 and 3
+seconds longer. Whoever compares the two sides only does it while the closest enemy is between 8 and 12 tiles away.
+
+**What else moved.** These are from the same worlds, first with the captains alone, and then with [dearer
+mages](#what-heroes-are-worth-in-a-campaign) and [seven other spells](#spells), too:
+
+| | before | captains | and mages and spells |
+|---|---|---|---|
+| a careful beginner on the normal level, 1,200 games: won, lost, open | 159, 630, 411 | 171, 593, 436 | 177, 557, 466 |
+| a bold one | 357, 501, 342 | 386, 475, 339 | 416, 421, 363 |
+| a careful one on the easy level, 400 games | 265, 30, 105 | 275, 25, 100 | 274, 29, 97 |
+| a bold one | 309, 17, 74 | 306, 26, 68 | 305, 22, 73 |
+| the computer beats a rival who only ends the turn | 1,598 of 1,600 | 1,596 of 1,600 | 1,597 of 1,600 |
+| two computers are not done by turn 60, First Steps | 34 of 400 | 24 of 400 | 32 of 400 |
+| the same in random worlds | 25 of 400 | 25 of 400 | 24 of 400 |
+| whoever is stronger wins a close battle, with everything that counts | 80.2% | 80.4% | 80.0% |
+| three picks of one race against one of each, 1,200 games: won, lost, open | 623, 514, 63 | 660, 482, 58 | not measured |
+
+- So the careful beginner loses 76 of 100 games that somebody has won on the normal level, and it was 80, which is the
+  most that it should be. With dearer mages alone it was 78.
+- Three picks of one race were ahead of a [mix](#cultures-and-races) before, too, with 55 of 100 decided games. With the
+  new captains it is 58. Chance moves the difference between the two by 2, so it is not certain that they did that.
+- Units, races, shields and gear stay within their limits. The closest to one is heavy cavalry, worth 437 gold for a price
+  of 400, and it was 414. Seven [spells](#spells) had to change to stay within theirs.
 
 ## First fights
 
@@ -1510,7 +1652,8 @@ dotnet run --project src/Covenant.Cli -c Release -- beginner 400
   | Hard | 0, 398, 2 | 0, 399, 1 | 3, 396, 1 | 2, 394, 4 |
 
   Of the games on the normal level that somebody has won, the careful one loses 80 of 100 now and lost 78 before. It
-  should not be more than 80, so there is no room left there for anything else that makes rivals richer.
+  should not be more than 80, so there was no room left there for anything else that makes rivals richer. Since captains
+  [miss less](#what-captains-miss) and mages cost more it is 76.
 - The computer thinks about as fast as before. In 12 random worlds with five players, played up to turn 30 with the
   numbers from before and from now on the same machine, a round took 0.49 seconds before and takes 0.47 now. Single worlds
   take up to 45% less or 28% more, because they become other games, so a difference of a tenth could still hide there. The
@@ -2793,6 +2936,7 @@ random worlds:
 | begins with the mages' tower and only recruits there | 83 | 59 |
 | begins with the stables and only recruits there | 58 | 58 |
 | begins with the archery range and only recruits there | 54 | 55 |
+| begins with the barracks and only recruits there | 47 | 46 |
 | builds nothing new | 47 | 55 |
 
 These are 400 games for each number, all with the same worlds from number 0 on (`handicaps 400`). Two equal players would
@@ -2916,12 +3060,13 @@ homes](#villages-and-towns). The same report in 200 worlds with all of that:
   all their armies together, and want no more than 14 in one, so larger armies have hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
-- In 2 or 7 of 400 random worlds, and in 2 or 3 of 400 games on First Steps, the computer has not beaten a rival by turn
+- In 0 or 2 of 400 random worlds, and in 0 or 1 of 400 games on First Steps, the computer has not beaten a rival by turn
   60 who does nothing at all.
-- In 38 of 400 games between computer players on First Steps, and in 23 of 400 in random worlds, nobody has won by turn
+- In 32 of 400 games between computer players on First Steps, and in 24 of 400 in random worlds, nobody has won by turn
   60. Mostly they take each other's towns in turns, see [Rivals who finish](#rivals-who-finish).
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.
 - A worth holds for armies of the other types. Against an enemy who brings only riders, spears are worth more.
 - The results describe the battle AI. If it plays a unit badly, the unit looks weak.
+- Some spells are worth less than their mana allows, see [Spells](#spells).
 - Nothing here measures fun.

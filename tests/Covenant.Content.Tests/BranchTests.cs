@@ -427,7 +427,7 @@ public sealed class BranchTests : IDisposable
         }
 
         HashSet<string> seen = [];
-        while (campaign.State.Turn <= 20)
+        while (campaign.State.Turn <= 20 && campaign.State.Winner is null)
         {
             CampaignAi.PlayTurn(campaign);
             IEnumerable<Squad> squads = campaign.State.Armies.SelectMany(army => army.Squads).Concat(campaign.State.Sites.SelectMany(site => site.Guards));

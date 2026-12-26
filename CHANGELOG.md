@@ -397,6 +397,12 @@ and maps carry their own format versions.
   more from the next turn on.
 - If the maps of a pack lie on a disk that is not there any more, the game names the folder and lets you try again. Before,
   it failed without a word about why.
+- The computer leads large battles better. Its archers shoot at whom they can reach instead of walking to somebody better,
+  its squads leave their line before they are shot at, and its rogues hide in time for the first blows. The same goes for
+  your captains.
+- Six spells became stronger, because they were not worth their mana any more since captains lead better. Swift Wind,
+  Rush and Kindle add more damage, Fair Wind gives more armour, Boulder hits harder, and so does Sky Bolt, but for 65 mana
+  instead of 55. Fire Burst became a little weaker, because whoever has it was ahead of all others.
 
 ### Added
 
