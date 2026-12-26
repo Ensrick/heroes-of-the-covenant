@@ -105,6 +105,7 @@ public partial class CampaignView
         int income = places.Sum(site => MadeBy(site).Income);
         Goods yields = Goods.Sum(places.Select(site => MadeBy(site).Yields));
         List<(RawGoods Goods, int Income, Goods Yields)> unworked = [];
+        Goods forSale = default;
         foreach (Site hamlet in places)
         {
             if (PlaceOf(hamlet).Raw is { } raw)
@@ -113,11 +114,10 @@ public partial class CampaignView
                 (int gold, Goods goods) = market is null ? default : LeftAt(market, WorkedUp(raw, StandingAt(market)));
                 income += gold;
                 yields += goods;
+                forSale += (raw.Yields - goods).Each(Shared);
                 unworked.Add((new RawGoods(hamlet, market, gold, goods, Sold: 0), raw.Income - gold, raw.Yields - goods));
             }
         }
-
-        Goods forSale = Goods.Sum(unworked.Select(left => left.Yields.Each(Shared)));
 
         // Whatever the player has decided stays as it is.
         foreach (Industry industry in industries.Where(industry => industry.Wanted is not null))
