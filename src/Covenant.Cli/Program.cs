@@ -81,6 +81,11 @@ const string Usage = """
                                                  is closest ("against", and "same" for the same army on both sides), what riders are
                                                  worth who ride in circles before them ("riders"), how often they change their
                                                  minds ("habits"), and how long that takes ("time"). Without any part it is all.
+    covenant aims [battles] [parts] [plans]      Report what the captains miss: how much more often somebody wins who leaves a battle to
+                                                 them and only sends archers without an enemy close by at the closest one
+                                                 ("archers"), or only leads a rogue who hides ("rogues"). Without any part it is both. A
+                                                 plan like shooters=9000,together=12000 is tried against the usual captains,
+                                                 and with "all:" before it both sides have it in every row.
     covenant learning [games] [changes] ...      Report how fast armies learn: a champion alone, with 3, 6 and 12 squads who do nothing but
                                                  look for guards whom they can beat, whoever tries to learn faster than that
                                                  ("only=trick"), and everybody in whole games.
@@ -170,6 +175,7 @@ try
         ["orders", .. string[] rest] => LeadByHand(rest),
         ["skills", .. string[] rest] => PlayWithSkills(rest),
         ["captains", .. string[] rest] => TestCaptains(rest),
+        ["aims", .. string[] rest] => TestAims(rest),
         ["travellers", .. string[] rest] => FollowTravellers(rest),
         ["deeds", .. string[] rest] => CountDeeds(rest),
         ["scale", .. string[] rest] => Scale(rest),
@@ -627,6 +633,13 @@ static int TestCaptains(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     new CaptainReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 800, [.. options.Skip(1)]);
+    return 0;
+}
+
+static int TestAims(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new AimReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
     return 0;
 }
 

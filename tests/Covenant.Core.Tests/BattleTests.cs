@@ -102,12 +102,12 @@ public class BattleTests
     /// </summary>
     [Fact]
     public void Every_machine_computes_the_same_battle() =>
-        Assert.Equal(3723083893323206789UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
+        Assert.Equal(11309240372270231781UL, Fight(Ground("posts"), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
 
     /// <summary>The same from corner to corner, with rocks as they lie in the game.</summary>
     [Fact]
     public void Every_machine_computes_the_same_battle_between_corners() => Assert.Equal(
-        15730146855106669691UL, Fight(ArenaFactory.Create(new Rng(42), 4, FieldLayout.Corners), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
+        14825310998075291837UL, Fight(ArenaFactory.Create(new Rng(42), 4, FieldLayout.Corners), [Goblins, Archers, Ogre, Riders], [Troopers, Archers, Riders, Spears], 42).Hash());
 
     [Theory]
     [InlineData("on foot")]

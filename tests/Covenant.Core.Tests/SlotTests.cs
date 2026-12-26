@@ -271,7 +271,7 @@ public class SlotTests
     {
         Battle battle = new Encounter(BattleTests.Rules, Army(9), Army(8), FieldLayout.Corners, Slots).Begin(42, 0);
         BattleAi.PlayOut(battle);
-        Assert.Equal(8457702446188538006UL, battle.Hash());
+        Assert.Equal(14116345327440612663UL, battle.Hash());
     }
 
     /// <summary>Those who wait count when captains ask who is winning, so nobody gives up just because the first are hard pressed.</summary>

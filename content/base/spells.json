@@ -304,7 +304,7 @@
     "target": "friend",
     "radius": 4500,
     "durationMs": 25000,
-    "change": { "speed": 5000, "attack": 2600 }
+    "change": { "speed": 5000, "attack": 3000 }
   },
   {
     "id": "base:ruin",
@@ -324,11 +324,11 @@
     "name": "Sky Bolt",
     "element": "base:air",
     "faiths": ["base:air", "base:death-air", "base:order-air", "base:air-fire"],
-    "mana": 55,
+    "mana": 65,
     "castMs": 300,
     "range": 13000,
     "target": "foe",
-    "damage": 3160
+    "damage": 3800
   },
   {
     "id": "base:swift-wind",
@@ -341,7 +341,7 @@
     "range": 13000,
     "target": "friend",
     "durationMs": 22000,
-    "change": { "speed": 8000, "attack": 4500 }
+    "change": { "speed": 8000, "attack": 6000 }
   },
   {
     "id": "base:gust",
@@ -369,7 +369,7 @@
     "target": "friend",
     "radius": 7000,
     "durationMs": 25000,
-    "change": { "speed": 5000, "armour": 17 }
+    "change": { "speed": 5000, "armour": 20 }
   },
   {
     "id": "base:squall",
@@ -408,7 +408,7 @@
     "castMs": 3000,
     "range": 5000,
     "target": "foe",
-    "damage": 2700,
+    "damage": 3000,
     "durationMs": 6000,
     "change": { "speed": -7000, "attack": -7000 }
   },
@@ -505,7 +505,7 @@
     "range": 8000,
     "target": "friend",
     "durationMs": 15000,
-    "change": { "attack": 7000 }
+    "change": { "attack": 8000 }
   },
   {
     "id": "base:fire-burst",
@@ -518,7 +518,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 2000,
-    "damage": 3200
+    "damage": 3000
   },
   {
     "id": "base:white-heat",
