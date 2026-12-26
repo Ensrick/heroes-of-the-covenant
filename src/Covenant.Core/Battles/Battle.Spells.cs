@@ -42,6 +42,9 @@ public sealed partial class Battle
         _ => _rules.Trials.SpellsOnSoldiers,
     });
 
+    /// <summary>Trial: see <see cref="TrialRules.HeroFlee"/>.</summary>
+    public bool SparesHeroes => _rules.Trials.HeroFlee != 0;
+
     /// <summary>Trial: see <see cref="TrialRules.SpellsAtHeroes"/>.</summary>
     public int SpellsAtHeroes => _rules.Trials.SpellsAtHeroes;
 

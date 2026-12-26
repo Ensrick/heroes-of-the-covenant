@@ -26,6 +26,18 @@ public sealed record TrialRules
     /// <summary>What everybody but champions heals by rest, in basis points of the usual.</summary>
     public int SquadRest { get; init; } = 10000;
 
+    /// <summary>What champions heal by rest, in basis points of the usual.</summary>
+    public int HeroRest { get; init; } = 10000;
+
+    /// <summary>0: captains spare no champion who is hurt, neither behind the others nor by leaving the field sooner than others.</summary>
+    public int HeroFlee { get; init; } = 1;
+
+    /// <summary>
+    /// Every champion who joins costs this share of the price more for each champion of the realm who marches already, in basis points.
+    /// The lord does not count. It changes no strength.
+    /// </summary>
+    public int HeroStep { get; init; }
+
     /// <summary>What creatures learn, in basis points of the usual.</summary>
     public int CreatureLearning { get; init; } = 10000;
 

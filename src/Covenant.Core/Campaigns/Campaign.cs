@@ -921,7 +921,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     private int RestOf(Squad squad, int share) => Content.Units[squad.Unit].Role switch
     {
-        UnitRole.Champion => share,
+        UnitRole.Champion => FixedMath.ApplyBasisPoints(share, Content.Rules.Trials.HeroRest),
         UnitRole.Creature => FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(share, Content.Rules.Trials.SquadRest), Content.Rules.Trials.CreatureRest),
         _ => FixedMath.ApplyBasisPoints(share, Content.Rules.Trials.SquadRest),
     };

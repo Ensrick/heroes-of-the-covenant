@@ -334,7 +334,12 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     }
 
     /// <summary>Gold that the owner of a place pays there for a squad.</summary>
-    public int PriceAt(Site site, UnitDef unit) => WithSurcharge(GoldFor(unit), AttitudeAt(site, site.Owner));
+    public int PriceAt(Site site, UnitDef unit) => WithSurcharge(GoldFor(unit) + StepFor(site.Owner, unit), AttitudeAt(site, site.Owner));
+
+    /// <summary>Trial: see <see cref="TrialRules.HeroStep"/>.</summary>
+    private int StepFor(int owner, UnitDef unit) => unit.Role != UnitRole.Champion || Content.Rules.Trials.HeroStep == 0 || owner < 0 ? 0
+        : FixedMath.ApplyBasisPoints(GoldFor(unit), Content.Rules.Trials.HeroStep) * State.Armies.Where(army => army.Owner == owner)
+            .Sum(army => army.Squads.Count(squad => Content.Units[squad.Unit].Role == UnitRole.Champion && squad.Id != State.Players[owner].Lord));
 
     /// <summary>Trial: what somebody costs who joins, whatever they are worth.</summary>
     public int GoldFor(UnitDef unit)

@@ -88,7 +88,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
                 continue;
             }
 
-            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share, isLast: staying == 1 && battle.HasReserve(side)) ? SquadOrder.Retreat : Decide(battle, squad, line, targets, own);
+            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share, isLast: !battle.SparesHeroes || (staying == 1 && battle.HasReserve(side))) ? SquadOrder.Retreat : Decide(battle, squad, line, targets, own);
             staying -= order.Kind == OrderKind.Retreat ? 1 : 0;
             int pace = order.Kind == OrderKind.Advance ? line.PaceOf(squad) : 0;
             if (squad.Order != order || squad.Pace != pace)
@@ -247,7 +247,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
     /// </summary>
     private BattlePoint? ShelterOf(Battle battle, BattleSquad squad, BattlePlan own)
     {
-        if (squad.Unit.Role != UnitRole.Champion || squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * FixedMath.Whole >= FullHealth(squad) * own.Care)
+        if (!battle.SparesHeroes || squad.Unit.Role != UnitRole.Champion || squad.Figures.Sum(figure => (long)Math.Max(0, figure.Health)) * FixedMath.Whole >= FullHealth(squad) * own.Care)
         {
             return null;
         }
