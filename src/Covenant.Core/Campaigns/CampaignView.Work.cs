@@ -98,7 +98,8 @@ public partial class CampaignView
         Func<IReadOnlyList<WorkOffer>, Industry?>? sendTo = null, bool isBuilt = false, Site? taken = null)
     {
         Site[] places = [.. State.Sites.Where(site => site.Owner == player), .. taken is null ? [] : new[] { taken }];
-        Industry[] industries = [.. places.SelectMany(site => IndustriesAt(site, StandingAt(site)))];
+        Dictionary<Site, BuildingDef[]> standing = places.ToDictionary(site => site, StandingAt);
+        Industry[] industries = [.. places.SelectMany(site => IndustriesAt(site, standing[site]))];
         Dictionary<string, int> idle = industries.Select(industry => industry.Site).Distinct()
             .ToDictionary(site => site.Id, site => site.Followers - (site == place ? leaving : 0) + (sendTo is null ? 0 : ArrivingAt(site)), StringComparer.Ordinal);
         int share = State.Players[player].Income;
@@ -111,11 +112,12 @@ public partial class CampaignView
             if (PlaceOf(hamlet).Raw is { } raw)
             {
                 Site? market = MarketOf(hamlet, places);
-                (int gold, Goods goods) = market is null ? default : LeftAt(market, WorkedUp(raw, StandingAt(market)));
+                (int gold, Goods goods) = market is null ? default : LeftAt(market, WorkedUp(raw, standing[market]));
                 income += gold;
                 yields += goods;
-                forSale += (raw.Yields - goods).Each(Shared);
-                unworked.Add((new RawGoods(hamlet, market, gold, goods, Sold: 0), raw.Income - gold, raw.Yields - goods));
+                (int Income, Goods Yields) left = (Shared(raw.Income - gold), (raw.Yields - goods).Each(Shared));
+                forSale += left.Yields;
+                unworked.Add((new RawGoods(hamlet, market, gold, goods, Sold: 0), left.Income, left.Yields));
             }
         }
 
@@ -140,7 +142,7 @@ public partial class CampaignView
             Employ(next, 1);
         }
 
-        RawGoods[] rawGoods = SellRaw(rules, yields.Each(Shared) - needs, unworked, Shared);
+        List<RawGoods> rawGoods = SellRaw(rules, yields.Each(Shared) - needs, unworked);
         return new Realm(Shared(income) + rawGoods.Sum(goods => goods.Sold), yields.Each(Shared), needs, rules, industries, rawGoods);
 
         BuildingDef[] StandingAt(Site site) => [.. BuildingsAt(site), .. isBuilt ? UnderWayAt(site) : [], .. added is not null && site == place ? [added] : Array.Empty<BuildingDef>()];
@@ -174,7 +176,7 @@ public partial class CampaignView
             long most = 0;
             foreach ((Industry other, _, long gain) in offers)
             {
-                most = other != industry && other.Site == industry.Site ? Math.Max(most, gain) : most;
+                most = gain > most && other.Site == industry.Site && other != industry ? gain : most;
             }
 
             return most;

@@ -39,19 +39,18 @@ public partial class CampaignView
     /// brings less than the first one, and all of them together what each of them says.
     /// </summary>
     /// <param name="balance">What is left over of every good, or missing.</param>
-    /// <param name="shared">What the difficulty leaves the player of what is made.</param>
-    private static RawGoods[] SellRaw(TradeRules rules, Goods balance, IEnumerable<(RawGoods Goods, int Income, Goods Yields)> unworked, Func<int, int> shared)
+    /// <param name="unworked">Every hamlet with the gold and the goods that nobody makes out of it, as much as the difficulty leaves the player.</param>
+    private static List<RawGoods> SellRaw(TradeRules rules, Goods balance, List<(RawGoods Goods, int Income, Goods Yields)> unworked)
     {
         Goods left = balance.Each(amount => Math.Max(0, amount));
-        List<RawGoods> sold = [];
+        List<RawGoods> sold = new(unworked.Count);
         foreach ((RawGoods goods, int income, Goods yields) in unworked)
         {
-            Goods raw = yields.Each(shared);
-            sold.Add(goods with { Sold = (int)((((long)shared(income) * rules.RawPrice) + Trade.RawWorthOf(rules, left, raw)) / FixedMath.Whole) });
-            left += raw;
+            sold.Add(goods with { Sold = (int)((((long)income * rules.RawPrice) + Trade.RawWorthOf(rules, left, yields)) / FixedMath.Whole) });
+            left += yields;
         }
 
-        return [.. sold];
+        return sold;
     }
 
     /// <param name="own">All places of the owner.</param>
