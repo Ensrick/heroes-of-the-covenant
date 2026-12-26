@@ -43,6 +43,10 @@ internal sealed partial class SmokeTest
         Army rival = RivalOf(session);
         Player other = state.Players[rival.Owner];
         Squad heir = Squad.Fresh(content, state.TakeId(), Captain, LevelOfTheHeir);
+
+        // In the field no wall hides anybody.
+        GridPoint field = (await OpenTilesNear(session.Truth, capital.Position)).First();
+        Arrange(session, () => ours.Position = field);
         Army second = new()
         {
             Id = state.TakeId(), Owner = session.HumanPlayer, Squads = [heir],
@@ -50,9 +54,8 @@ internal sealed partial class SmokeTest
         };
         Arrange(session, () => state.Armies.Add(second));
         main.World.QueueRedraw();
-        await WaitUntil(() => OnTheMap(isLord: true) == 1 && OnTheMap(isLord: false) == 1);
+        await WaitUntil(() => ShowsOnTheMap(lords: 1, others: 1));
         await SelectOurs();
-        await WaitUntil(() => main.World.Pictured.IsReady);
         Texture2D asLord = CardOf(ours.Squads.Single(squad => squad.Id == player.Lord)).Still!.Texture;
         await Photograph("lord-beside-captain-map");
         Arrange(session, () =>
@@ -79,7 +82,7 @@ internal sealed partial class SmokeTest
             (rival.HasFled, rival.Position) = (true, StepsFrom(session.Truth, ours.Position).First(tile => session.Truth.ArmyAt(tile) is null));
         });
         main.World.QueueRedraw();
-        await WaitUntil(() => OnTheMap(isLord: true) == 2);
+        await WaitUntil(() => ShowsOnTheMap(lords: 2, others: 0));
         await SelectOurs();
         Texture2D?[] army = [.. main.Squads.Select(card => card.Still?.Texture)];
         await SendToArmy(rival.Position);
@@ -116,7 +119,7 @@ internal sealed partial class SmokeTest
         // Nobody leads now, and so nobody looks like a lord.
         heir = ours.Squads.Single(squad => squad.Id == heir.Id);
         await SelectOurs();
-        await WaitUntil(() => OnTheMap(isLord: true) == 0 && OnTheMap(isLord: false) == 1);
+        await WaitUntil(() => ShowsOnTheMap(lords: 0, others: 1));
         Check(CardOf(heir).Still?.Texture == usual, "a captain does not look like a lord because there is none");
         Arrange(session, () =>
         {
@@ -131,7 +134,7 @@ internal sealed partial class SmokeTest
         await Pick("Choose a lord");
         Check(PictureOn(heir) == usual, "whoever could lead does not look like a lord yet");
         await Choose(NameOn(heir));
-        await WaitUntil(() => OnTheMap(isLord: true) == 1 && OnTheMap(isLord: false) == 0);
+        await WaitUntil(() => ShowsOnTheMap(lords: 1, others: 0));
         Check(CardOf(heir).Still?.Texture == asLord, "whoever leads from now on looks like a lord");
         await Photograph("lord-is-chosen");
 
@@ -156,7 +159,10 @@ internal sealed partial class SmokeTest
 
         SquadCard CardOf(Squad squad) => main.Squads.ElementAt(ours.Squads.FindIndex(one => one.Id == squad.Id));
 
-        int OnTheMap(bool isLord) => main.World.Pictured.Sprites.Count(sprites => sprites.Unit == Captain && sprites.Lord == isLord);
+        // Until the new pictures are there, the map goes on showing the old ones.
+        bool ShowsOnTheMap(int lords, int others) => main.World.Pictured.IsReady && Count(isLord: true) == lords && Count(isLord: false) == others;
+
+        int Count(bool isLord) => main.World.Pictured.Sprites.Count(sprites => sprites.Unit == Captain && sprites.Lord == isLord);
 
         Texture2D?[] CardsInTheWindow() => [.. Find<Button>(main.Dialog).OfType<SquadCard>().Select(card => card.Still?.Texture)];
 

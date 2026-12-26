@@ -16,6 +16,9 @@ internal sealed class Stills : IDisposable
 {
     /// <summary>They look at whoever looks at them, so that their weapons and shields show.</summary>
     private const int View = 1;
+
+    /// <summary>Whoever is dead lies across the picture. From their feet they would look as if they stood there.</summary>
+    private const int ViewOfTheDead = 3;
     private readonly Dictionary<(string File, int Frame), Task<Image?>> _cut = [];
     private readonly Dictionary<(string File, int Frame, Color Side), Texture2D?> _dyed = [];
 
@@ -38,7 +41,7 @@ internal sealed class Stills : IDisposable
         }
 
         SpriteMotion? death = isDead ? unit.Sprites.Motions.First(motion => motion.Action == SpriteAction.Die) : null;
-        (SpriteSheet sheet, int frame) = death is null ? (SheetOf(unit.Sprites), 0) : (death.Views[View], death.Frames - 1);
+        (SpriteSheet sheet, int frame) = death is null ? (SheetOf(unit.Sprites), 0) : (death.Views[ViewOfTheDead], death.Frames - 1);
         Color paint = unit.Sprites.Dyed ? side : Colors.Black;
         if (!_dyed.TryGetValue((sheet.File, frame, paint), out Texture2D? texture))
         {
