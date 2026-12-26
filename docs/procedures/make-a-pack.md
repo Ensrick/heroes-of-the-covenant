@@ -1129,11 +1129,11 @@ in the record of a culture its conventional troops and its captains only show pi
 were made for just their version of a race. In the record of a race it means that its versions and forms never borrow
 from others, and neither do the champions of a faction that this race leads. Without it both have `"any"`.
 
-**Champions.** Those who have no `race` in their own record, like `base:captain` and `base:mage`, look like people of
-the leading race of their faction. There is no version of them, because they are as strong in every race, but their
-pictures can be for one race all the same. Name them as if there were one: `base:dwarf-captain` is every captain in a
-faction that dwarves lead. Without such a record they borrow those of `base:captain` in the size of their race, or are
-drawn if their race has `"own"`. Whoever serves nobody has no leading race, and shows the usual pictures.
+**Champions.** They all look like people of the leading race of their faction, whoever they are. There is no version of
+them, because they are as strong in every race, but their pictures can be for one race all the same. Name them as if
+there were one: `base:dwarf-captain` is every captain in a faction that dwarves lead. Without such a record they borrow
+those of `base:captain` in the size of their race, or are drawn if their race has `"own"`. Whoever serves nobody has no
+leading race, and shows the usual pictures. If a unit of yours really has such an id, its pictures show nobody else.
 
 **Lords.** `"lord": true` makes a record only for the champion who leads a player. All other champions of the same unit
 go on showing the usual record, so a lord stands out beside them:

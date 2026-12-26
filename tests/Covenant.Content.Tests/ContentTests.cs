@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -688,6 +689,37 @@ public sealed class ContentTests : IDisposable
         Assert.Equal([Turned], ProblemsOfIdle(() => ContentLoader.LoadToPlay([Folders.BaseContent, _folder])));
         File.Delete(elsewhere);
         Assert.Single(ProblemsOfIdle(() => ContentLoader.LoadToPlay([Folders.BaseContent, _folder])));
+    }
+
+    /// <summary>
+    /// The sheets of a large pack can lie on another disk, with only a link to them in the pack. Without that disk nobody can play, but the
+    /// game has to say so, and the check of the pack as well.
+    /// </summary>
+    [Fact]
+    public void The_folder_of_the_sheets_can_be_gone()
+    {
+        WritePack();
+        WritePressed(Dds(width: 40, height: 32, blocks: 80 + 20 + 6 + 2 + 1 + 1));
+        (string sheets, string far) = (Path.Combine(_folder, "sheets"), Path.Combine(_folder, "far"));
+        Directory.Move(sheets, far);
+        if (OperatingSystem.IsWindows())
+        {
+            // Not everybody may make a symbolic link there, but everybody a junction.
+            using Process link = Process.Start(new ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", sheets, far]) { RedirectStandardOutput = true })!;
+            link.WaitForExit();
+        }
+        else
+        {
+            Directory.CreateSymbolicLink(sheets, far);
+        }
+
+        Assert.Single(ContentLoader.LoadToPlay([Folders.BaseContent, _folder]).Sprites);
+        Assert.Single(ContentLoader.Load(Folders.BaseContent, _folder).Sprites);
+        Directory.Move(far, $"{far}-away");
+        IReadOnlyList<string> problems = Assert.Throws<ContentException>(() => ContentLoader.LoadToPlay([Folders.BaseContent, _folder])).Problems;
+        Assert.Contains("sheets", problems[0], StringComparison.Ordinal);
+        Assert.Equal(problems, Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder)).Problems);
+        Directory.Delete(sheets);
     }
 
     /// <summary>The game draws a map by what its lands and places say, and does not know any of them by name.</summary>

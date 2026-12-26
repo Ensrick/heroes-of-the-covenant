@@ -43,6 +43,19 @@ public static partial class ContentLoader
 
     private static GameContent Load(IReadOnlyList<string> packFolders, bool opensAll, out IReadOnlyList<string> kept)
     {
+        try
+        {
+            return LoadAll(packFolders, opensAll, out kept);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // A folder of a pack can lead to a disk that is not there any more, or nobody may look into it.
+            throw new ContentException([error.Message], error);
+        }
+    }
+
+    private static GameContent LoadAll(IReadOnlyList<string> packFolders, bool opensAll, out IReadOnlyList<string> kept)
+    {
         List<string> problems = [];
         Likeness records = new();
         kept = records.Kept;
