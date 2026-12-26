@@ -133,6 +133,23 @@ internal sealed class BattleEffects(Brush brush)
     /// <summary>The damage of some critical hits goes at once.</summary>
     public void Forget(Predicate<Spike> spikes) => _spikes.RemoveAll(spikes);
 
+    /// <summary>Asks for each critical hit where its damage has to stand from now on, and for the newest one first.</summary>
+    /// <param name="asideOf">How far from the victim, on the screen. Null if there is no room for it any more, and then it goes.</param>
+    public void MoveAside(Func<Spike, Vector2?> asideOf)
+    {
+        for (int number = _spikes.Count - 1; number >= 0; number--)
+        {
+            if (asideOf(_spikes[number]) is { } aside)
+            {
+                _spikes[number] = _spikes[number] with { Aside = aside };
+            }
+            else
+            {
+                _spikes.RemoveAt(number);
+            }
+        }
+    }
+
     /// <param name="at">Where it has met the blow, in tiles from its feet.</param>
     public void Parry(BattleActor victim, Vector3 at) => Add(BurstKind.Parry, at, default, victim);
 

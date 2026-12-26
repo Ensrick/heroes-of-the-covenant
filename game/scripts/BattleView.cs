@@ -718,7 +718,7 @@ public partial class BattleView : Node2D
     private Vector2 ToTile(Vector2 screen) => Ground.FromView(((screen - Stage().GetCenter()) / _zoom) + _camera);
 
     /// <summary>Where the battle is seen. The line at the top belongs to the <see cref="Notice"/>, so that it hides nobody.</summary>
-    private Rect2 Stage()
+    internal Rect2 Stage()
     {
         Rect2 area = FreeArea();
         float line = LineOf(NoticeSize(area));
@@ -1039,16 +1039,12 @@ public partial class BattleView : Node2D
         if (Battle.IsOver)
         {
             // The last blow may have been that of a spell.
-            foreach (BattleEffects.Telling telling in _effects.Tellings)
-            {
-                DrawTelling(telling);
-            }
-
+            DrawWords([]);
             DrawResult();
             return;
         }
 
-        BattleSquad[] shown = [.. Battle.Squads.Where(squad => squad.IsActive && IsInSight(squad))];
+        BattleSquad[] shown = Shown;
         foreach (BattleSquad squad in shown)
         {
             DrawHealth(squad);
@@ -1063,34 +1059,7 @@ public partial class BattleView : Node2D
             DrawShield(place, StrengthOf(squad));
         }
 
-        // The player waits for the name.
-        if (_dragStart is null && Pointed is { } pointed)
-        {
-            DrawName(pointed);
-        }
-
-        foreach (BattleSquad squad in shown)
-        {
-            List<(string Text, Color Color)> notes = NotesOf(squad);
-            foreach ((int line, (string text, Color color)) in notes.Index())
-            {
-                DrawAbove(squad, line, text, 14, color);
-            }
-        }
-
-        // What a spell has done stands there longer than the damage of a critical hit, so every number that it would cover goes.
-        foreach (BattleEffects.Telling telling in _effects.Tellings)
-        {
-            Rect2 room = DrawTelling(telling);
-            _effects.Forget(spike => RoomOf(spike).Intersects(room));
-        }
-
-        foreach (BattleEffects.Spike spike in _effects.Spikes)
-        {
-            DrawSpike(spike);
-        }
-
-        DrawFates();
+        DrawWords(shown);
         if (IsTooFar && OnCard is null)
         {
             DrawBeside(_mouse, "Has to walk closer first");
@@ -1098,7 +1067,7 @@ public partial class BattleView : Node2D
 
         if (Offer is { } offer && OnCard is null)
         {
-            Rect2 area = Stage().Grow(-14);
+            Rect2 area = (Stage().HasPoint(_mouse) ? Stage() : SeenArea()).Grow(-14);
             OrderSign.Draw(_marks, offer, (_mouse + new Vector2(22, 20)).Clamp(area.Position, area.End), 1.25f);
         }
 
@@ -1118,8 +1087,7 @@ public partial class BattleView : Node2D
             : OnCard is { IsActive: true } card && IsInSight(card) && (AimedSpell is not { } wanted || IsFor(wanted, card)) ? card
             : GetViewport().GuiGetHoveredControl() is not null ? null
             : AimedSpell is { } spell ? TargetAt(_mouse, spell)
-            : SquadAt(_mouse, isOurs: null) is { } index ? Battle.Squads[index]
-            : null;
+            : SquadUnderMouse();
         foreach (BattleSquad squad in Battle.Squads)
         {
             // Whoever advances, or has to deal with somebody else first, fights another one than the order says.
@@ -1127,13 +1095,13 @@ public partial class BattleView : Node2D
             LightTarget(squad, squad.Order.Kind is OrderKind.Attack or OrderKind.Advance ? squad.Quarry : -1);
         }
 
-        bool canAttack = AimedSpell is null && Pointed is { } pointed && pointed.Side != Side && _selected.Count > 0;
+        bool canAttack = AimedSpell is null && Pointed is { } pointed && pointed.Side != Side && Selected.Length > 0;
         if (canAttack)
         {
             _lit[Pointed!] = BattleOrders.ColorOf(OrderKind.Attack);
         }
 
-        bool isOnGround = AimedSpell is null && !canAttack && !Battle.IsOver && _dragStart is null && OnCard is null && GetViewport().GuiGetHoveredControl() is null && Stage().HasPoint(_mouse);
+        bool isOnGround = AimedSpell is null && !canAttack && !Battle.IsOver && _dragStart is null && OnCard is null && GetViewport().GuiGetHoveredControl() is null && SeenArea().HasPoint(_mouse);
         Offer = IsAutomatic || Selected is not { Length: > 0 } selected ? null
             : canAttack ? OrderKind.Attack
             : isOnGround ? OrderOnGround(selected, PointAt(_mouse), _isCtrlDown)
@@ -1216,26 +1184,6 @@ public partial class BattleView : Node2D
     private AbilityDef? HoveredAbility => OnAbility is { } number && Champion is { } champion && number < champion.Abilities.Count && !Battle.IsOver && !champion.IsUsed(number)
         && AbilityText.ReachesOthers(champion.Abilities[number]) ? champion.Abilities[number] : null;
 
-    /// <summary>What a spell or an ability has done, above the squad that it was for. It rises a little.</summary>
-    /// <returns>All of the screen that it covers until it is gone.</returns>
-    private Rect2 DrawTelling(BattleEffects.Telling telling)
-    {
-        (float rise, float strength) = BattleEffects.ShapeOf(telling);
-        Vector2 at = PlaceOf(telling);
-
-        // All of the way up is taken from the beginning, so that nothing has to give way while it rises.
-        Rect2 wanted = Captions.PlateOf(at, WidthOf(telling.Text, TellingSize), TellingSize).GrowSide(Godot.Side.Top, Rise);
-        Vector2 away = MakeRoom(wanted, telling.Squad, telling.Text);
-        at += away;
-        at.Y = Math.Max(at.Y - (Rise * rise), Stage().Position.Y + FirstLine);
-        Write(telling.Text, at, TellingSize, telling.Color, strength);
-        return new Rect2(wanted.Position + away, wanted.Size);
-    }
-
-    /// <summary>How far a text or a sign has to move so that it lies on nothing else. See <see cref="Captions.Take"/>.</summary>
-    private Vector2 MakeRoom(Rect2 wanted, BattleSquad squad, string text) =>
-        _captions.Take(wanted, squad.Index, text, Stage().Position.Y, (room, isBelow) => _banners.CoveredBy(room, except: isBelow ? null : squad.Index));
-
     /// <summary>A line of text on a dark plate, so that it can be read on any ground.</summary>
     /// <param name="at">The left end of the line on which the letters stand.</param>
     /// <param name="strength">From 0 to 1.</param>
@@ -1252,24 +1200,26 @@ public partial class BattleView : Node2D
     private void DrawSpike(BattleEffects.Spike spike)
     {
         Font font = ThemeDB.FallbackFont;
-        (float rise, float strength) = BattleEffects.ShapeOf(spike);
-        Vector2 at = RoomOf(spike).Position + new Vector2(0, TellingSize + (Rise * (1 - rise)));
+        (_, float strength) = BattleEffects.ShapeOf(spike);
+        Vector2 at = LettersOf(spike).Position + new Vector2(0, TellingSize);
         _marks.DrawStringOutline(font, at, TextOf(spike.Damage), fontSize: TellingSize, size: 6, modulate: new Color(0, 0, 0, strength));
         _marks.DrawString(font, at, TextOf(spike.Damage), fontSize: TellingSize, modulate: new Color(Colors.Gold, strength));
     }
 
-    /// <summary>The damage of a critical hit stands where no other does. If there is no room at all, the older ones above the victim go.</summary>
+    /// <summary>The damage of a critical hit stands where nothing else does. If there is no room at all, the older ones above the victim go.</summary>
     internal void ShowCritical(int figure, int damage)
     {
         Vector3 head = BattleEffects.HeadOf(_actors[figure]);
-        Vector2? aside = FreePlaceFor(head, damage);
+        Vector2? aside = FreePlaceFor(head, damage, [.. _effects.Spikes.Select(RoomOf), .. _captions.Rooms]);
         if (aside is null)
         {
-            Rect2 room = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0));
+            // Words do not go, so it looks for a place beside them first.
+            aside = FreePlaceFor(head, damage, _captions.Rooms) ?? Vector2.Zero;
+            Rect2 room = RoomOf(new BattleEffects.Spike(head, damage, aside.Value, 0));
             _effects.Forget(spike => RoomOf(spike).Intersects(room));
         }
 
-        _effects.Tell(_actors[figure], damage, aside ?? Vector2.Zero);
+        _effects.Tell(_actors[figure], damage, aside.Value);
     }
 
     private static string TextOf(int damage) => $"{damage}!";
@@ -1279,14 +1229,22 @@ public partial class BattleView : Node2D
     {
         float wide = ThemeDB.FallbackFont.GetStringSize(TextOf(spike.Damage), fontSize: TellingSize).X;
         Vector2 at = KeepInside(ToScreen(spike.At) + spike.Aside, wide / 2);
-        return new Rect2(at - new Vector2(wide / 2, TellingSize + Rise + 2), new Vector2(wide, TellingSize + Rise));
+
+        // At the end of its way up too, the line at the top of the field may not hide it.
+        return new Rect2(at.X - (wide / 2), Math.Max(at.Y - (TellingSize + Rise + 2), Stage().Position.Y), wide, TellingSize + Rise);
+    }
+
+    /// <summary>The part of that room where the number is now, while it rises.</summary>
+    internal Rect2 LettersOf(BattleEffects.Spike spike)
+    {
+        Rect2 room = RoomOf(spike);
+        return new Rect2(room.Position + new Vector2(0, Rise * (1 - BattleEffects.ShapeOf(spike).Rise)), new Vector2(room.Size.X, TellingSize));
     }
 
     /// <summary>In a close fight several critical hits land next to each other. Each new number stands beside or above those that are still there.</summary>
     /// <returns>How far from the head of the victim, or null if everything close to it is taken.</returns>
-    private Vector2? FreePlaceFor(Vector3 head, int damage)
+    private Vector2? FreePlaceFor(Vector3 head, int damage, IReadOnlyList<Rect2> taken)
     {
-        Rect2[] taken = [.. _effects.Spikes.Select(RoomOf), .. _captions.Rooms];
         Vector2 step = RoomOf(new BattleEffects.Spike(head, damage, Vector2.Zero, 0)).Size + new Vector2(8, 0);
         for (int row = 0; row < 3; row++)
         {
@@ -1386,10 +1344,6 @@ public partial class BattleView : Node2D
     /// <summary>From 0 to 1, together with those who have fallen.</summary>
     private static float HealthOf(BattleSquad squad) => squad.Figures.Sum(figure => figure.Health) / ((float)squad.MaximumHealth * squad.Unit.Figures);
 
-    /// <summary>Who that is, for whoever the mouse rests on.</summary>
-    private void DrawName(BattleSquad squad) =>
-        DrawAbove(squad, NotesOf(squad).Count, WordsAbout(squad, AimedSpell is { } aimed ? Champion!.Spells[aimed] : null), 15, Colors.White);
-
     /// <summary>Who a squad is, and how it is.</summary>
     /// <param name="spell">The one that would be cast on it, if there is one.</param>
     internal string WordsAbout(BattleSquad squad, SpellDef? spell)
@@ -1401,36 +1355,6 @@ public partial class BattleView : Node2D
         // Only what harms them is ever resisted.
         return spell is { Target: SpellTarget.Foe } && squad.ResistanceTo(spell.Element) is not 0 and int resistance
             ? $"{text}, suffers {Math.Abs(resistance) / 100}% {(resistance > 0 ? "less" : "more")} from {Session.Content.Elements[spell.Element].Name}" : text;
-    }
-
-    /// <summary>
-    /// What everybody can see about a squad: the spells and abilities that change it, the order to fight hand to hand while it could
-    /// shoot, and that a creature is about to breathe at those in front of it. That one of the player hides is only a word above them, which stands in until somebody designs how it looks.
-    /// </summary>
-    private List<(string Text, Color Color)> NotesOf(BattleSquad squad)
-    {
-        List<(string Text, Color Color)> notes = [];
-        if (squad.Changes.Count + squad.Voices.Count > 0)
-        {
-            notes.Add((string.Join(", ", [.. squad.Changes.Select(change => change.Spell.Name), .. squad.Voices.Select(voice => voice.Ability.Name)]), Colors.Gold));
-        }
-
-        if (squad.IsHidden)
-        {
-            notes.Add(($"Hidden, {(squad.HiddenMs + 999) / 1000} s", Colors.White));
-        }
-
-        if (squad.ChoosesBlows && squad.HasShotsLeft)
-        {
-            notes.Add(("Hand to hand", Colors.White));
-        }
-
-        if (squad.Unit.Breath is { } breath && squad.Figures.FirstOrDefault(Breathes) is { } figure)
-        {
-            notes.Add((figure.Breath!.IsDrawing ? $"{breath.Name} in a moment" : breath.Name, SpellPainter.GlowOf(Session.Content.Elements[breath.Element]).Lightened(0.35f)));
-        }
-
-        return notes;
     }
 
     /// <summary>How the battle ended, in large letters in the upper third of the field.</summary>
@@ -1468,15 +1392,6 @@ public partial class BattleView : Node2D
                 _marks.DrawPolygon([middle + new Vector2(from, top), middle + new Vector2(to, top), middle + new Vector2(to, bottom), middle + new Vector2(from, bottom)], [first, last, last, first]);
             }
         }
-    }
-
-    /// <summary>A line of text right above or beside the banner of a squad, so that nobody takes it for that of another one. It never leaves the free area.</summary>
-    /// <param name="line">How many other lines of words are below it.</param>
-    private void DrawAbove(BattleSquad squad, int line, string text, int size, Color color)
-    {
-        float wide = WidthOf(text, size);
-        Vector2 at = PlaceAbove(squad, Shields(squad) + line, wide / 2) - new Vector2(wide / 2, 0);
-        Write(text, at + MakeRoom(Captions.PlateOf(at, wide, size), squad, text), size, color);
     }
 
     /// <summary>Where something stands that belongs to a squad: above its banner, or beside it where there is no room above.</summary>
@@ -1566,6 +1481,9 @@ public partial class BattleView : Node2D
 
     /// <summary>For the test: whether the pictures of everybody who can die are in memory.</summary>
     internal bool HasBodies => _sprites is { HasBodies: true };
+
+    /// <summary>For the test: how a figure is shown.</summary>
+    internal BattleActor SeenAs(BattleFigure figure) => _actors[figure.Id];
 
     /// <summary>For the test: everybody who has fallen for good.</summary>
     internal IEnumerable<BattleActor> Dead => _actors.Where(actor => actor.IsDead);
@@ -1860,6 +1778,27 @@ public partial class BattleView : Node2D
             .Select(actor => actor.Squad.Index));
         BeHeard();
     }
+
+    /// <summary>
+    /// Whom the mouse means. Once somebody is selected, that is the enemy whom a right-click there attacks, also where one of the own stands
+    /// in front of them. Otherwise it is the own squad that a left-click there selects. Without either it is whoever else is there.
+    /// </summary>
+    private BattleSquad? SquadUnderMouse()
+    {
+        bool isOurs = Selected.Length == 0;
+
+        // Whoever is seen there is mostly the one already. Only somebody of the other side can stand in front.
+        if (SquadAt(_mouse, isOurs: null) is not { } seen)
+        {
+            return null;
+        }
+
+        return Battle.Squads[(Battle.Squads[seen].Side == Side) == isOurs ? seen : SquadAt(_mouse, isOurs) ?? seen];
+    }
+
+    /// <summary>For the test: who is found at a point of the screen.</summary>
+    /// <param name="isOurs">Null for either side.</param>
+    internal BattleSquad? SeenAt(Vector2 screen, bool? isOurs) => SquadAt(screen, isOurs) is { } index ? Battle.Squads[index] : null;
 
     /// <summary>
     /// The squad of whoever is seen at a point of the screen, or null. Banners are drawn over everybody, so they come first. Where

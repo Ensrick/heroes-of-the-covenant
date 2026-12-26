@@ -377,9 +377,8 @@ internal sealed partial class SmokeTest
         await Photograph("large-goal");
         Check(ButtonNamed(Victory().Text).IsVisibleInTree(), "how to win stays in sight while the list is folded away");
         await Choose(title);
-        await Click(Find<Button>(main.TurnList).Single(row => row.Text.StartsWith("and ", StringComparison.Ordinal)).GetGlobalRect().GetCenter());
         await NextFrames();
-        Check(Find<Button>(main.TurnList).Count(row => main.TurnList.Rows.Any(own => own.Text == row.Text)) == main.TurnList.Rows.Count, "all that is left to do is in the list");
+        Check(Find<Button>(main.TurnList).Count(row => main.TurnList.Rows.Any(own => own.Text == row.Text)) == main.TurnList.Rows.Count, "all that is left to do is in the list at once");
         await ScrollTo(ButtonNamed(main.TurnList.Rows[^1].Text));
         await Photograph("large-to-do");
         await Choose(title);
