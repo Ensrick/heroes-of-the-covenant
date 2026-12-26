@@ -115,7 +115,8 @@ internal sealed partial class SmokeTest
         Check(ground.Luminance < new Color(BlackSand).Luminance + 0.05f, $"they fight on dark ground, not on {ground.ToHtml(includeAlpha: false)}");
         await Choose("Automatic");
         BattleEffects.Shot[] thrown = [];
-        await RunUntil(view, () => view.Battle.IsOver || thrown.Length >= 5 || (thrown = [.. view.Effects.Shots]).Length >= 5);
+        await RunUntil(view, () => view.Battle.IsOver || thrown.Length >= 5 || (Slow() && (thrown = [.. view.Effects.Shots]).Length >= 5));
+        Engine.TimeScale = 1;
         Color water = SpellPainter.GlowOf(view.Session.Content.Elements["base:water"]);
         Check(thrown.Length >= 5, $"all of them throw together, not {thrown.Length}");
         Check(thrown.All(shot => shot is { Thrower: null, Start: null, Stays: false } && shot.Glow == water), $"what the game draws has the colour of the element, not \"{string.Join(", ", thrown)}\"");
@@ -124,6 +125,13 @@ internal sealed partial class SmokeTest
         await Photograph("small-pots-burst");
         Check(!view.Battle.IsOver && view.Effects.ShotsInTheGround == 0, $"a pot that has burst does not stick in the ground, but {view.Effects.ShotsInTheGround} do");
         await LetThemFinish(view);
+
+        // As many of them are in the air together for one tick only, and a slow computer would not see that.
+        bool Slow()
+        {
+            Engine.TimeScale = view.Effects.ShotsInTheAir > 0 ? 0.2 : 1;
+            return true;
+        }
     }
 
     /// <summary>The home of whoever plays lies on black sand then, as a pack can have it. What flies and bursts has to be seen there, too.</summary>
