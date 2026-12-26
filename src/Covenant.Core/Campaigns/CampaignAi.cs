@@ -280,6 +280,22 @@ public static class CampaignAi
             return caster;
         }
 
+        // Trial: mages before everything that is drawn by lot, until there are so many.
+        if (leading is not null && state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count(squad => content.Units[squad.Unit].Mana > 0)) < content.Rules.Trials.MageWish
+            && places.Where(site => campaign.RecruitsLeftAt(site) > 0 && !KeepsRoom(site)).SelectMany(site => campaign.TroopsReadyAt(site).Where(unit => unit.Mana > 0), (site, unit) => (Site: site, Unit: unit)).FirstOrDefault() is { Unit: not null } wish)
+        {
+            int cost = campaign.PriceAt(wish.Site, wish.Unit);
+            if (CanAfford(campaign, player, cost, campaign.NetIncomeOnTheMarch(wish.Site, wish.Unit)))
+            {
+                return new RecruitSquad(wish.Site.Id, wish.Unit.Id);
+            }
+
+            if (state.Players[player].Gold < cost)
+            {
+                return null;
+            }
+        }
+
         // Somebody waits for it, who takes everything along that they have learned.
         if (leading is not null && TempleLots.ChooseBuilding(campaign, player, builds) is { } temple)
         {
@@ -341,6 +357,12 @@ public static class CampaignAi
                 troops = [.. troops.Where(IsOwn)];
             }
 
+            if (content.Rules.Trials.HeroLots >= 0 && troops.Any(IsHero) && !troops.All(IsHero))
+            {
+                bool wantsHero = Rng.ForPurpose(state.Seed, $"hero-{player}", owned).Chance(content.Rules.Trials.HeroLots);
+                troops = [.. troops.Where(unit => IsHero(unit) == wantsHero)];
+            }
+
             UnitDef unit = troops[dice.Next(troops.Count)];
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
@@ -364,6 +386,8 @@ public static class CampaignAi
 
         bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && branch.Contains(last)
             && !content.Places.Values.Any(start => start.Buildings?.Contains(last) == true);
+
+        static bool IsHero(UnitDef unit) => unit.Role == UnitRole.Champion;
 
         static bool IsCreature(UnitDef unit) => !unit.Conventional && unit.Role != UnitRole.Champion;
 

@@ -5,6 +5,8 @@ namespace Covenant.Core.Definitions;
 /// <summary>Balance constants shared by every unit. Percentages are in basis points.</summary>
 public sealed record GameRules
 {
+    public TrialRules Trials { get; init; } = new();
+
     public required int RollMinimum { get; init; }
 
     public required int RollMaximum { get; init; }

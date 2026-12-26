@@ -26,7 +26,8 @@ internal static class Changes
         JsonObject equipment = ToJson(content.Rules.Equipment);
         InjuryRules usual = content.Rules.Injuries;
         JsonObject injuries = ToJson(new Injuries(usual.Champions.First, usual.Champions.PerLevel, usual.Champions.Most, usual.Squads.First, usual.Squads.PerLevel, usual.Squads.Most));
-        JsonObject[] all = [opponent, pricing, sharing, garrisons, equipment, injuries];
+        JsonObject trials = ToJson(content.Rules.Trials);
+        JsonObject[] all = [opponent, pricing, sharing, garrisons, equipment, injuries, trials];
         foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
         {
             if (pair[0] == "slots")
@@ -60,7 +61,7 @@ internal static class Changes
         }
 
         Injuries chances = injuries.Deserialize<Injuries>(JsonSerializerOptions.Web)!;
-        return content with
+        content = content with
         {
             Rules = content.Rules with
             {
@@ -74,8 +75,10 @@ internal static class Changes
                     Champions = new InjuryChance(chances.ChampionsFirst, chances.ChampionsPerLevel, chances.ChampionsMost),
                     Squads = new InjuryChance(chances.SquadsFirst, chances.SquadsPerLevel, chances.SquadsMost),
                 },
+                Trials = trials.Deserialize<TrialRules>(JsonSerializerOptions.Web)!,
             },
         };
+        return content.WithTrials();
     }
 
     /// <summary>The record that holds a number, or null if there is none with these names.</summary>

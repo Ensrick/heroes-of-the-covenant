@@ -44,7 +44,7 @@ public partial class CampaignView
     }
 
     /// <summary>What it costs to bring back a champion who has fallen: as much as a new one, and more for every level that they had.</summary>
-    public int PriceOfReturn(Squad hero) => Content.Units[hero.Unit].Price + (Content.Rules.Healers.PerLevel * (hero.Level - 1));
+    public int PriceOfReturn(Squad hero) => GoldFor(Content.Units[hero.Unit]) + (Content.Rules.Healers.PerLevel * (hero.Level - 1));
 
     /// <summary>
     /// How much stronger an army would be with a champion who has come back and recovered, in gold as in <see cref="StrengthOf"/>. What

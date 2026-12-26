@@ -439,7 +439,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.no-recruits";
         }
 
-        if (!HasFollowerFor(site, unit))
+        if (!CanJoin(site, unit))
         {
             return "refusal.no-followers";
         }
@@ -453,7 +453,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         player.Gold -= price;
         site.Recruited++;
-        TakeFollowers(site, unit.TakesFollower ? 1 : 0);
+        TakeFollowers(site, FollowersFor(site, unit));
+        player.Called += unit.Role == UnitRole.Creature ? 1 : 0;
         FactionDef people = PeopleOf(site);
         Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == player.Faction.Faith ? null : people.Faith);
         Army army = Gather(site, squad);
@@ -891,7 +892,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             army.HasFled = false;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.March);
-            army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday, squad.HealedToday, squad.Mana) = (Content.Units[squad.Unit].March + gained, false, false, FullMana(owner, squad)));
+            army.Squads.ForEach(squad => (squad.Movement, squad.StaysToday, squad.HealedToday, squad.Mana) = (Content.Units[squad.Unit].March + gained, false, false,
+                State.Turn > 1 && Content.Rules.Trials.ManaPerTurn > 0 ? Math.Min(FullMana(owner, squad), squad.Mana + Content.Rules.Trials.ManaPerTurn) : FullMana(owner, squad)));
         }
     }
 
@@ -917,6 +919,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         _events.Add(new TurnBegan(State.Turn, active, isPaid));
     }
 
+    private int RestOf(Squad squad, int share) => Content.Units[squad.Unit].Role switch
+    {
+        UnitRole.Champion => share,
+        UnitRole.Creature => FixedMath.ApplyBasisPoints(FixedMath.ApplyBasisPoints(share, Content.Rules.Trials.SquadRest), Content.Rules.Trials.CreatureRest),
+        _ => FixedMath.ApplyBasisPoints(share, Content.Rules.Trials.SquadRest),
+    };
+
     /// <returns>False when the gold was not enough. Then it is gone, nobody heals, and whoever has no food goes hungry.</returns>
     private bool PayAndRest(int active)
     {
@@ -927,6 +936,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         Player player = State.Players[active];
+        player.Called = 0;
         Hunger hunger = HungerOf(active);
         int gold = player.Gold + NetIncomeOf(active);
         Repair(active);
@@ -946,7 +956,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             int shelter = SiteAt(army.Position) is { } site && site.Owner == active ? PlaceOf(site).Healing : 0;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.Healing);
-            army.Squads.ForEach(squad => Heal(squad, Content.Rules.HealingPerTurn + shelter + gained));
+            army.Squads.ForEach(squad => Heal(squad, RestOf(squad, Content.Rules.HealingPerTurn + shelter + gained)));
 
             // Their mana comes back after this, so what they have now is what they did not need.
             Tend(army, army.Squads.Sum(TendingOf));

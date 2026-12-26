@@ -34,6 +34,17 @@ public sealed partial class Battle
     /// <summary>What is left of something harmful about a spell, after the resistance of the squad that it affects.</summary>
     public static int Resisted(int value, SpellDef spell, BattleSquad squad) => FixedMath.ApplyBasisPoints(value, FixedMath.Whole - squad.ResistanceTo(spell.Element));
 
+    /// <summary>Trial: the damage of a spell, which can be less or more against champions and creatures.</summary>
+    public int HurtBy(BattleSquad caster, SpellDef spell, BattleSquad victim) => FixedMath.ApplyBasisPoints(Resisted(StrengthOf(caster, spell.Damage), spell, victim), victim.Unit.Role switch
+    {
+        UnitRole.Champion => _rules.Trials.SpellsOnHeroes,
+        UnitRole.Creature => _rules.Trials.SpellsOnCreatures,
+        _ => _rules.Trials.SpellsOnSoldiers,
+    });
+
+    /// <summary>Trial: see <see cref="TrialRules.SpellsAtHeroes"/>.</summary>
+    public int SpellsAtHeroes => _rules.Trials.SpellsAtHeroes;
+
     /// <summary>For how long a spell changes a squad. What weakens it ends the sooner, the more it resists.</summary>
     public static int DurationOf(SpellDef spell, BattleSquad squad) => spell.Target == SpellTarget.Foe ? Resisted(spell.DurationMs, spell, squad) : spell.DurationMs;
 
@@ -79,7 +90,7 @@ public sealed partial class Battle
             foreach (BattleSquad affected in spell.Damage > 0 ? AffectedBy(spell, target) : [])
             {
                 int victim = ClosestIn(affected, before[figure.Id], int.MaxValue / 2, before).Figure;
-                _hits.Add(new PendingHit(figure.Id, victim, Resisted(StrengthOf(squad, spell.Damage), spell, affected), HitKind.Spell));
+                _hits.Add(new PendingHit(figure.Id, victim, HurtBy(squad, spell, affected), HitKind.Spell));
                 NoticeShot(affected, squad.Index);
             }
         }

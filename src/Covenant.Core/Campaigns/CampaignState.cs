@@ -314,6 +314,9 @@ public sealed class Player
 
     public int Gold { get; set; }
 
+    /// <summary>Trial: creatures called in this turn.</summary>
+    public int Called { get; set; }
+
     public bool IsDefeated { get; set; }
 
     /// <summary>Fame that has not brought a follower yet. It counts again in the next turn, so that nothing is lost.</summary>

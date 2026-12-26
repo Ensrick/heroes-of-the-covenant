@@ -7,7 +7,7 @@ on:
       report:
         description: What to measure
         type: choice
-        options: [campaigns, handicaps, peoples, buildings, balance, prices, spells, abilities, opponents, beginner, strength, wilderness, forecasts, orders, crowds, giants, skills, captains, travellers, scale, mapcheck, fights, starts, home, learning, fallen, deeds, lairs, fields, wars, match, match every]
+        options: [why, campaigns, handicaps, peoples, buildings, balance, prices, spells, abilities, opponents, beginner, strength, wilderness, forecasts, orders, crowds, giants, skills, captains, travellers, scale, mapcheck, fights, starts, home, learning, fallen, deeds, lairs, fields, wars, match, match every]
         default: campaigns
       games:
         description: Games or battles for every row, turns for scale, maps for mapcheck, or worlds for lairs. Match every needs none

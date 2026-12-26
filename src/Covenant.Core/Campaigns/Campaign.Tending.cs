@@ -1,4 +1,5 @@
 using Covenant.Core.Balance;
+using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Campaigns;
@@ -14,7 +15,7 @@ public sealed partial class Campaign
     {
         (Squad Squad, int Figure, int Full, int Share)[] wounded =
         [
-            .. from squad in army.Squads
+            .. from squad in army.Squads.Where(squad => Content.Rules.Trials.TendsCreatures != 0 || Content.Units[squad.Unit].Role != UnitRole.Creature)
                let full = Combat.AtLevel(Content.Rules, Content.Units[squad.Unit], Content.Units[squad.Unit].Health, squad.Level)
                from figure in Enumerable.Range(0, squad.FigureHealth.Count)
                let share = FixedMath.MulDiv(squad.FigureHealth[figure], FixedMath.Whole, full)

@@ -90,7 +90,7 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
                     Note(First.Growth, grown.Player, campaign.State.Turn);
                     break;
                 case SquadRecruited recruited when content.Units[recruited.Unit] is { Building: { } needed } unit:
-                    if (!unit.TakesFollower)
+                    if (unit.Role == UnitRole.Creature)
                     {
                         Note(First.Creatures, recruited.Player);
                     }

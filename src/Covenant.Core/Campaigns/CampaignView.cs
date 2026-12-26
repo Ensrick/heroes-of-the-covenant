@@ -77,7 +77,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>The same for the owner of a place when one more squad has been recruited there. Whoever joins no longer works.</summary>
     public int NetIncomeOf(Site place, UnitDef recruit)
     {
-        (int player, int leaving) = (place.Owner, TakenBy(recruit));
+        (int player, int leaving) = (place.Owner, FollowersFor(place, recruit));
         return RealmOf(player, TradeRulesOf(player), NeedsOf(player, NeedsAt(place, recruit), place, leaving: leaving), place, leaving: leaving).Net;
     }
 
@@ -107,7 +107,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public int NetIncomeOnTheMarch(int player, Squad joining) => NetIncomeOnTheMarch(player, NeedsOf(player, joining), null, leaving: 0);
 
     /// <summary>The same for the owner of a place when one more squad has been recruited there.</summary>
-    public int NetIncomeOnTheMarch(Site place, UnitDef recruit) => NetIncomeOnTheMarch(place.Owner, NeedsAt(place, recruit), place, TakenBy(recruit));
+    public int NetIncomeOnTheMarch(Site place, UnitDef recruit) => NetIncomeOnTheMarch(place.Owner, NeedsAt(place, recruit), place, FollowersFor(place, recruit));
 
     /// <summary>The same when one of the guards of a place, or mercenaries who stay there, have joined an army of its owner.</summary>
     public int NetIncomeOnTheMarch(Site place, Squad guard)
@@ -158,8 +158,6 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         State.Sites.Where(site => site.Owner == player).Sum(site => site.Followers)
             + State.Journeys.Where(journey => journey.Owner == player).Sum(journey => journey.Followers);
 
-    private static int TakenBy(UnitDef recruit) => recruit.TakesFollower ? 1 : 0;
-
     /// <summary>Mercenaries and merchants who stay at a place, in the order in which they travel.</summary>
     public IReadOnlyList<Traveller> TravellersAt(Site site) => [.. State.Travellers.Where(traveller => traveller.Site == site.Id)];
 
@@ -187,7 +185,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public IReadOnlyList<UnitDef> RecruitsAt(Site site)
     {
         IReadOnlyList<UnitDef> people = AttitudeAt(site, site.Owner) == Attitude.Hostile ? [] : Content.RecruitsOf(PeopleOf(site));
-        return PlaceOf(site).Kind == PlaceKind.Temple ? [.. people.Where(unit => !unit.TakesFollower)] : people;
+        return PlaceOf(site).Kind == PlaceKind.Temple ? [.. people.Where(unit => unit.Role == UnitRole.Creature && Content.Rules.Trials.TempleCalls != 0)] : people;
     }
 
     /// <summary>Those among them for whom the right building stands already. Heroes come with any building of their guild.</summary>
@@ -195,11 +193,35 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     {
         IReadOnlyCollection<string> standing = BuildingsForRecruitsAt(site);
         return [.. RecruitsAt(site).Where(unit => unit.Building is { } building ? standing.Contains(building)
-            : unit.District is not { } district || standing.Any(id => Content.Buildings[id].District == district))];
+            : unit.District is not { } district || standing.Any(id => Content.Buildings[id].District == district))
+            .Where(unit => unit.Mana == 0 || Content.Rules.Trials.MageBuilding == 0 || standing.Contains(Content.Rules.Trials.MageBuilding == 1 ? "base:library" : "base:larger-library"))];
     }
 
     /// <summary>Those among them for whom the place has a follower right now, or who need none.</summary>
-    public IReadOnlyList<UnitDef> TroopsReadyAt(Site site) => [.. RecruitableTroops(site).Where(unit => HasFollowerFor(site, unit))];
+    public IReadOnlyList<UnitDef> TroopsReadyAt(Site site) => [.. RecruitableTroops(site).Where(unit => CanJoin(site, unit))];
+
+    /// <summary>Trial: the follower that a recruit takes at a place, and how many of them a realm can have.</summary>
+    public int FollowersFor(Site site, UnitDef unit) => !unit.TakesFollower ? 0
+        : unit.Role != UnitRole.Creature ? 1
+        : PlaceOf(site).Kind == PlaceKind.Temple ? Content.Rules.Trials.TempleFollowers : Content.Rules.Trials.CreatureFollowers;
+
+    public bool CanJoin(Site site, UnitDef unit)
+    {
+        TrialRules trials = Content.Rules.Trials;
+        if (site.Followers < FollowersFor(site, unit))
+        {
+            return false;
+        }
+
+        if (unit.Role == UnitRole.Creature && trials.CallsPerTurn != 0)
+        {
+            int most = trials.CallsPerTurn > 0 ? trials.CallsPerTurn : BuildingsOf(site.Owner).Count(building => Content.Units.Values.Any(other => other.Role == UnitRole.Creature && other.Building == building));
+            return State.Players[site.Owner].Called < most;
+        }
+
+        return unit.Mana == 0 || trials.MostMages == 0
+            || State.Armies.Where(army => army.Owner == site.Owner).Sum(army => army.Squads.Count(squad => Content.Units[squad.Unit].Mana > 0)) < trials.MostMages;
+    }
 
     /// <summary>Whether a place has a follower who could join as this unit. Creatures that come by magic need none.</summary>
     public static bool HasFollowerFor(Site site, UnitDef unit) => !unit.TakesFollower || site.Followers > 0;
@@ -276,7 +298,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         }
 
         string race = PeopleOf(site).LeadingRace;
-        return [.. RecruitableTroops(site).Where(unit => unit.Race == race && unit.Building is not null && unit.TakesFollower)];
+        return [.. RecruitableTroops(site).Where(unit => unit.Race == race && unit.Building is not null && unit.Role != UnitRole.Creature)];
     }
 
     /// <summary>
@@ -308,11 +330,21 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         int training = BuildingsForRecruitsAt(site).Select(id => Content.Buildings[id]).Where(building => building.District == district).Sum(building => building.Training);
         bool isTaught = State.Armies.Exists(army => army.Owner == site.Owner && army.Position == site.Position
             && army.Squads.Exists(squad => Content.Units[squad.Unit].District == district));
-        return 1 + training + (isTaught ? Content.Rules.HeroTraining : 0);
+        return 1 + training + (isTaught && Content.Rules.Trials.HeroTeaches != 0 ? Content.Rules.HeroTraining : 0);
     }
 
     /// <summary>Gold that the owner of a place pays there for a squad.</summary>
-    public int PriceAt(Site site, UnitDef unit) => WithSurcharge(unit.Price, AttitudeAt(site, site.Owner));
+    public int PriceAt(Site site, UnitDef unit) => WithSurcharge(GoldFor(unit), AttitudeAt(site, site.Owner));
+
+    /// <summary>Trial: what somebody costs who joins, whatever they are worth.</summary>
+    public int GoldFor(UnitDef unit)
+    {
+        TrialRules trials = Content.Rules.Trials;
+        return unit.Role == UnitRole.Creature ? unit.Price * trials.CreatureGold / 10000
+            : unit.Id == "base:mage" && trials.MageGold > 0 ? trials.MageGold
+            : unit.Id == "base:warrior" && trials.WarriorGold > 0 ? trials.WarriorGold
+            : unit.Price;
+    }
 
     /// <summary>
     /// Gold that a player pays when a squad of their guards joins an army: what a recruit of the same troops costs, and for those
@@ -338,6 +370,11 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public int FullMana(int player, Squad squad)
     {
         int lent = player == Player.Nobody ? 0 : BuildingsOf(player).Sum(building => Content.Buildings[building].Mana);
+        if (Content.Rules.Trials.LentShared != 0 && Content.Units[squad.Unit].Mana > 0)
+        {
+            lent /= Math.Max(1, State.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count(other => Content.Units[other.Unit].Mana > 0)));
+        }
+
         int mana = Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, lent);
         return mana == 0 ? 0 : mana + BenefitsOf([squad]).Sum(benefit => benefit.Mana);
     }
