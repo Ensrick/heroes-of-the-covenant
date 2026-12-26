@@ -914,7 +914,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         _events.Add(new TurnBegan(State.Turn, active, isPaid));
     }
 
-    /// <returns>False when the gold was not enough. Then it is gone, nobody heals, and whoever has no food goes hungry.</returns>
+    /// <summary>The gold of a player pays for their realm, and every army rests that has got what it needs.</summary>
+    /// <returns>False when the gold was not enough for the realm. Then it is gone, nobody whom the realm supplies heals, and whoever has no food goes hungry.</returns>
     private bool PayAndRest(int active)
     {
         foreach (Site site in State.Sites.Where(site => site.Owner == active))
@@ -934,12 +935,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             GoHungry(active, hunger);
         }
 
-        if (!isPaid)
-        {
-            return false;
-        }
-
-        foreach (Army army in State.Armies.Where(army => army.Owner == active))
+        foreach (Army army in State.Armies.Where(army => army.Owner == active && HasBeenPaid(army)))
         {
             int shelter = SiteAt(army.Position) is { } site && site.Owner == active ? PlaceOf(site).Healing : 0;
             int gained = BenefitsOf(army.Squads).Sum(benefit => benefit.Healing);
@@ -949,7 +945,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             Tend(army, army.Squads.Sum(TendingOf));
         }
 
-        return true;
+        return isPaid;
+
+        bool HasBeenPaid(Army army) => SupplyOf(army) != Supply.Abroad && isPaid;
     }
 
     /// <summary>

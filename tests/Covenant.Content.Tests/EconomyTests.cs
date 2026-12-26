@@ -232,7 +232,7 @@ public class EconomyTests
         capital.Followers = Content.Units.Count;
         UnitDef infantry = campaign.TroopsReadyAt(capital)[0];
         Foresee(() => campaign.NetIncomeOf(capital, infantry), new RecruitSquad(capital.Id, infantry.Id));
-        Assert.True(campaign.IsAtHome(campaign.ArmyAt(capital.Position)!));
+        Assert.Equal(Supply.AtPlace, campaign.SupplyOf(campaign.ArmyAt(capital.Position)!));
         Pay();
         Squad guard = capital.Guards[0];
         Foresee(() => campaign.NetIncomeOf(capital, guard), new EnlistGuard(capital.Id, guard.Id));
