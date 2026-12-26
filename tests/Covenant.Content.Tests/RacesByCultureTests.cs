@@ -244,7 +244,7 @@ public sealed class RacesByCultureTests : IDisposable
         map = map with { Starts = [map.Starts[0] with { Faction = north, Squads = [new SquadSpec("base:heavy-infantry"), new SquadSpec("base:captain")] }, map.Starts[1]] };
         Campaign before = map.StartCampaign(Base, 1, humanStart: 0);
         before.State.Sites[0].Followers = 10;
-        before.State.Players[0].Gold = 1000;
+        before.GiveGold(0, 1000);
         string file = Path.Combine(_folder, "old.save.json");
         SaveFile.Write(file, map, before.State);
 
@@ -314,7 +314,7 @@ public sealed class RacesByCultureTests : IDisposable
             }
 
             // Gold for everything, and room for new squads all the time.
-            campaign.State.Players[0].Gold = 5000;
+            campaign.GiveGold(0, 5000);
             int left = 1 + (campaign.State.Turn % 9);
             campaign.State.Armies.Where(army => army.Owner == 0 && army.Squads.Count > left).ToList().ForEach(army => army.Squads.RemoveRange(left, army.Squads.Count - left));
             built.UnionWith(CampaignAi.PlayTurn(campaign).OfType<BuildingBegan>().Select(began => began.Building).OfType<string>());

@@ -793,7 +793,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(army.Squads.Count == squads + 1 && player.Gold == gold - cheapest.Price, "a new squad is paid for and joins the army at the capital");
         Check(ButtonNamed("Recruit").Disabled, "the capital recruits only once per turn");
 
-        player.Gold += 1000;
+        GiveGold(session, player.Gold + 1000);
         gold = player.Gold;
         await LookAt(capital);
         string[] stores = [.. main.Stores.Select(store => store.Text)];
@@ -810,13 +810,21 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         // Two thousand people eat far more than there is, and nobody can buy anything without gold.
         (int spent, int lived, int turn) = (player.Gold, capital.Followers, campaign.State.Turn);
-        Arrange(session, () => (player.Gold, capital.Followers) = (0, 2000));
+        Arrange(session, () =>
+        {
+            capital.Followers = 2000;
+            GiveGold(session, 0);
+        });
         await Press(Key.Space);
         Check(main.Dialog.Visible && WordsInDialog().Any(text => text.StartsWith("Your people need ", StringComparison.Ordinal)), "the game warns before anybody goes hungry");
         await Photograph("hunger");
         await Choose("Back");
         Check(!main.Dialog.Visible && campaign.State.Turn == turn, "and the turn goes on, so that the player can do something about it");
-        Arrange(session, () => (player.Gold, capital.Followers) = (spent, lived));
+        Arrange(session, () =>
+        {
+            capital.Followers = lived;
+            GiveGold(session, spent);
+        });
         await Choose("Enter town");
         Check(main.TownScreen.Town == capital && !main.World.Visible, "the town takes the place of the world");
 
@@ -1059,7 +1067,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         {
             temple.Owner = session.HumanPlayer;
             temple.Guards.Clear();
-            player.Gold += 1000;
+            GiveGold(session, player.Gold + 1000);
             FillTheRoom(session, capital);
         });
         int followers = capital.Followers;
@@ -1120,7 +1128,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Army army = session.HumanArmies.Single();
         Arrange(session, () =>
         {
-            player.Gold += 1000;
+            GiveGold(session, player.Gold + 1000);
             FillTheRoom(session, capital);
         });
         await LookAt(capital);
@@ -1242,7 +1250,11 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Campaign campaign = session.Truth;
         Player player = campaign.State.Players[session.HumanPlayer];
         Site capital = session.HumanPlaces.Single();
-        Arrange(session, () => (player.Gold, capital.Followers) = (1000, 20));
+        Arrange(session, () =>
+        {
+            capital.Followers = 20;
+            GiveGold(session, 1000);
+        });
         await LookAt(capital);
         await Choose("Enter town");
         Check(!main.TownScreen.Work.Fields.Any(), "without a building nobody finds work");
@@ -1379,7 +1391,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         GrowthDef growth = campaign.GrowthOf(village)!;
         Arrange(session, () =>
         {
-            (village.Owner, village.Followers, player.Gold) = (session.HumanPlayer, 14, 5000);
+            (village.Owner, village.Followers) = (session.HumanPlayer, 14);
+            GiveGold(session, 5000);
             LeaveUndefended(village);
         });
         await DoubleClickOn(village.Position);
@@ -1449,7 +1462,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Squad hired = Squad.Fresh(session.Content, campaign.State.TakeId(), "base:wolf-rider", level: 2);
         Arrange(session, () =>
         {
-            player.Gold += 2000;
+            GiveGold(session, player.Gold + 2000);
             (band.Host, band.Site, band.Goal, band.Position, band.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, leaves);
             band.Squads.Clear();
             band.Squads.AddRange([Squad.Fresh(session.Content, campaign.State.TakeId(), "base:bandit", level: 2), hired]);
@@ -3135,6 +3148,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         session.Truth.Begin();
         session.RenewView();
     }
+
+    /// <summary>Leaves the player with exactly this much gold, whatever they had. The windows learn of it with the next view, as in <see cref="Arrange"/>.</summary>
+    private static void GiveGold(GameSession session, int gold) => session.Truth.GiveGold(session.HumanPlayer, gold);
 
     /// <summary>Tiles nearby that an army could march to and that the player can click on, because nothing is drawn over them. The nearest come first.</summary>
     private async Task<List<GridPoint>> OpenTilesNear(Campaign campaign, GridPoint point)

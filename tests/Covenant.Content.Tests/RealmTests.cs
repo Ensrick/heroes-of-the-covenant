@@ -72,11 +72,11 @@ public class RealmTests
         Campaign campaign = CampaignTests.Start(CampaignTests.Map());
         List<int> health = campaign.State.Armies[0].Squads[0].FigureHealth;
         health[0] = 1;
-        campaign.State.Players[0].Gold = 1;
+        campaign.GiveGold(0, 1);
         Assert.Contains(new TurnBegan(2, 0, IsPaid: false), CampaignTests.PlayRound(campaign));
         Assert.Equal((0, 1), (campaign.State.Players[0].Gold, health[0]));
 
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
         Assert.Contains(new TurnBegan(3, 0, IsPaid: true), CampaignTests.PlayRound(campaign));
         Assert.True(health[0] > 1);
     }
@@ -131,9 +131,9 @@ public class RealmTests
         Refuse("refusal.no-building", Knights);
         Assert.Equal("refusal.not-your-place", campaign.Execute(new RecruitSquad("nowhere", Cheapest)).Refusal);
 
-        player.Gold = Content.Units[Cheapest].Price - 1;
+        campaign.GiveGold(0, Content.Units[Cheapest].Price - 1);
         Refuse("refusal.no-gold");
-        player.Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         Recruit(campaign);
         Refuse("refusal.no-recruits");
         campaign.Execute(new EndTurn());
@@ -153,7 +153,7 @@ public class RealmTests
     {
         Campaign campaign = WithTemple("base:captain");
         (Site temple, Site capital) = (campaign.State.Sites[0], campaign.State.Sites[1]);
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         UnitDef[] people = [.. campaign.RecruitsAt(capital).Where(unit => unit.TakesFollower)];
         Assert.Contains(people, unit => unit.Conventional);
         Assert.Contains(people, unit => unit.Role == UnitRole.Champion);
@@ -180,7 +180,7 @@ public class RealmTests
     public void Recruits_join_an_army_of_any_size_at_the_end_of_its_order()
     {
         Campaign campaign = WithVillage("base:captain");
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         Army army = campaign.State.Armies[0];
         army.Squads.AddRange(Enumerable.Range(0, 100).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), Cheapest, level: 1)));
         army.Squads.ForEach(squad => squad.Movement = 0);
@@ -369,7 +369,7 @@ public class RealmTests
             site.Owner = 1;
             site.Followers = 100;
         });
-        campaign.State.Players[1].Gold = 3000;
+        campaign.GiveGold(1, 3000);
         int recruited = 0;
         for (int turn = 0; turn < 20; turn++)
         {
@@ -403,7 +403,7 @@ public class RealmTests
             site.Followers = 100;
         });
         campaign.State.Sites[1].Buildings.AddRange(["base:mages-tower", "base:summoning-circle"]);
-        campaign.State.Players[1].Gold = 100_000;
+        campaign.GiveGold(1, 100_000);
 
         List<UnitDef> recruits = [];
         for (int turn = 0; turn < 3; turn++)
@@ -437,7 +437,7 @@ public class RealmTests
         };
         Campaign campaign = map.StartCampaign(TestContent.WithoutHomes, seed: 1, humanStart: 0);
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 11).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 5)));
-        campaign.State.Players[0].Gold = 100_000;
+        campaign.GiveGold(0, 100_000);
         for (int turn = 0; turn < 20; turn++)
         {
             campaign.Execute(new EndTurn());

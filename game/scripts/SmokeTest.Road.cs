@@ -29,7 +29,7 @@ internal sealed partial class SmokeTest
         GridPoint road = await FindARoad(session, army);
         Arrange(session, () =>
         {
-            player.Gold = 2000;
+            GiveGold(session, 2000);
             (band.Goal, band.Position, band.Until) = (null, road, state.Turn + 5);
             band.Squads.Clear();
             band.Squads.AddRange(((string[])["base:bandit", "base:goblin", "base:wolf-rider"]).Select(unit => Squad.Fresh(session.Content, state.TakeId(), unit, level: 2)));
@@ -68,13 +68,13 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "road-beside");
 
         // Whoever has too little gold reads why.
-        Arrange(session, () => player.Gold = 5);
+        Arrange(session, () => GiveGold(session, 5));
         await ClickOnTravellers(band.Position);
         Check(ButtonNamed("Bandit, level 2").Disabled && ButtonNamed("Goblin, level 2").Disabled, "nobody comes along without gold");
         await Photograph(pictures + "road-too-dear");
         await Press(Key.Escape);
         int before = army.Squads.Count;
-        Arrange(session, () => player.Gold = 2000);
+        Arrange(session, () => GiveGold(session, 2000));
 
         // Nobody is left of them in the end, and others come from far away.
         await Pick("Mercenaries on the road");

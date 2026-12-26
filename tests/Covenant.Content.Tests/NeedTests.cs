@@ -78,7 +78,7 @@ public sealed class NeedTests : IDisposable
             }
 
             CampaignTests.Raise(campaign, capital, offers[step % offers.Count].Id);
-            campaign.State.Players[0].Gold = 10_000;
+            campaign.GiveGold(0, 10_000);
         }
 
         Assert.Equal(campaign.BuildingsFor(capital).Select(building => building.Id).Order(StringComparer.Ordinal), capital.Buildings.Order(StringComparer.Ordinal));
@@ -89,15 +89,15 @@ public sealed class NeedTests : IDisposable
     {
         (Campaign campaign, Site capital, _) = WithVillage();
         Player player = campaign.State.Players[0];
-        player.Gold = 0;
+        campaign.GiveGold(0, 0);
         Refuse("refusal.stands-already", new ConstructBuilding(capital.Id, Barracks));
         Refuse("refusal.no-room-to-build", new ConstructBuilding("village", Barracks));
         Refuse("refusal.needs-building", new ConstructBuilding(capital.Id, Academy));
         Refuse("refusal.nothing-to-build", new ConstructBuilding(capital.Id, "test:nothing"));
         capital.Buildings.AddRange([Smithy, "base:light-armoury"]);
-        player.Gold = campaign.Content.Buildings[Academy].Price - 1;
+        campaign.GiveGold(0, campaign.Content.Buildings[Academy].Price - 1);
         Refuse("refusal.no-gold", new ConstructBuilding(capital.Id, Academy));
-        player.Gold++;
+        campaign.GiveGold(0, campaign.GoldOf(0) + 1);
         Assert.True(campaign.Execute(new ConstructBuilding(capital.Id, Academy)).IsDone);
         Refuse("refusal.stands-already", new ConstructBuilding(capital.Id, Academy));
 
@@ -126,7 +126,7 @@ public sealed class NeedTests : IDisposable
 
             while (campaign.State.Turn <= 25 && campaign.State.Winner is null)
             {
-                campaign.State.Players[0].Gold = Math.Max(campaign.State.Players[0].Gold, 300);
+                campaign.GiveGold(0, Math.Max(campaign.GoldOf(0), 300));
                 CampaignCommand order = campaign.State.ActivePlayer == 0 ? CampaignAi.Decide(campaign.ViewOf(0)) : new EndTurn();
                 CommandResult result = campaign.Execute(order);
                 Assert.True(result.IsDone || order is not ConstructBuilding, $"seed {seed}, turn {campaign.State.Turn}: {order} is refused with {result.Refusal}");
@@ -149,7 +149,7 @@ public sealed class NeedTests : IDisposable
     {
         (Campaign campaign, Site capital, _) = WithVillage();
         Player player = campaign.State.Players[0];
-        player.Gold = 0;
+        campaign.GiveGold(0, 0);
         ulong before = campaign.State.Hash();
         BuildingGoal goal = new(capital.Id, "base:great-library");
         Assert.Equal((true, 0), (campaign.Execute(new SetGoal(goal)).IsDone, campaign.State.Players[0].Gold));
@@ -277,7 +277,8 @@ public sealed class NeedTests : IDisposable
     {
         Campaign campaign = Map().StartCampaign(content ?? WithAcademy, seed: 1, humanStart: 0);
         (Site capital, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
-        (capital.Owner, village.Owner, campaign.State.Players[0].Gold) = (0, 0, 10_000);
+        (capital.Owner, village.Owner) = (0, 0);
+        campaign.GiveGold(0, 10_000);
 
         // After any order the player has looked around from there.
         Assert.True(campaign.Execute(new SetGoal(null)).IsDone);

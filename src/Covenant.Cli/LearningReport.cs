@@ -149,7 +149,7 @@ internal sealed class LearningReport(GameContent content, int games)
             }
             else if (state.ActivePlayer == 0)
             {
-                state.Players[0].Gold = Plenty;
+                campaign.GiveGold(0, Plenty);
                 if (company.IsHealed && healed < state.Turn)
                 {
                     healed = state.Turn;

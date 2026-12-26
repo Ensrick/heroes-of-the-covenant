@@ -121,7 +121,7 @@ public sealed class WareTests : IDisposable
         Refuse("refusal.not-for-sale", West.Id, -1);
         Assert.Equal(before, campaign.State.Hash());
 
-        campaign.State.Players[0].Gold = 24;
+        campaign.GiveGold(0, 24);
         Refuse("refusal.no-gold", West.Id, 0);
         army.Squads[1].Kit = new Kit(1, WeaponShape.Axe, Grip.Shield);
         Refuse("refusal.nobody-better-off", West.Id, 0);
@@ -156,7 +156,7 @@ public sealed class WareTests : IDisposable
         (Site west, Army army) = (campaign.State.Sites[0], campaign.State.Armies[1]);
         campaign.State.Armies[0].Position = new GridPoint(10, 4);
         (west.Owner, army.Position) = (1, west.Position);
-        campaign.State.Players[1].Gold = 100;
+        campaign.GiveGold(1, 100);
         Assert.Empty(campaign.ViewOf(0).State.Travellers.SelectMany(traveller => traveller.Sets));
         Assert.Equal("refusal.not-your-place", campaign.Execute(new BuySet(West.Id, 0)).Refusal);
 
@@ -240,7 +240,8 @@ public sealed class WareTests : IDisposable
             campaign.Execute(new EndTurn());
 
             // Nobody else can join, and nobody comes home.
-            (campaign.State.Players[1].Gold, east.Followers) = (1000, 0);
+            east.Followers = 0;
+            campaign.GiveGold(1, 1000);
             army.Squads.ForEach(squad => squad.Movement = 0);
             return CampaignAi.PlayTurn(campaign, _ => false).OfType<SetBought>();
         }
@@ -281,7 +282,7 @@ public sealed class WareTests : IDisposable
     private static Campaign Visited(IReadOnlyList<string> squads, params Kit[] sets)
     {
         Campaign campaign = Start(squads, Content);
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
         campaign.State.Travellers.RemoveAll(traveller => traveller.Kind != TravellerKind.Merchant || traveller.Host != 0);
         Traveller merchant = campaign.State.Travellers.Single();
         Site west = campaign.State.Sites[0];

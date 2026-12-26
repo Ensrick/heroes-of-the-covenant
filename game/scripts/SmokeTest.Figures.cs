@@ -40,7 +40,7 @@ internal sealed partial class SmokeTest
             first.Position = StepsFrom(session.Truth, capital.Position).First();
             state.Armies.Add(army);
             capital.Buildings.AddRange(["base:armourer", "base:armourer-2"]);
-            state.Players[session.HumanPlayer].Gold = 5000;
+            GiveGold(session, 5000);
         });
         await ClickOnArmy(capital.Position);
         Check(main.World.Selected?.Id == army.Id, "a click selects the squad that has just been recruited");

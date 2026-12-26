@@ -46,14 +46,14 @@ public sealed partial class Campaign
         {
             gold = StealableAt(site);
             lost = victim is null ? gold : Math.Min(gold, victim.Gold);
-            State.Players[player].Gold += gold;
+            Earn(player, gold, GoldReason.Theft, to: army);
             if (victim is null)
             {
                 (site.Loot, site.IsRobbed) = (site.Loot - lost, true);
             }
             else
             {
-                victim.Gold -= lost;
+                Earn(site.Owner, -lost, GoldReason.Theft, to: null);
             }
         }
         else

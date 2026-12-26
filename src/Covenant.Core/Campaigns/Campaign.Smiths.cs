@@ -35,12 +35,11 @@ public sealed partial class Campaign
         }
 
         Player player = State.Players[site.Owner];
-        if (player.Gold < offer.Price)
+        if (!Pay(site.Owner, offer.Price, at: site, by: army))
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= offer.Price;
         (squad.Movement, squad.StaysToday) = (0, true);
         _events.Add(work(offer, site));
 

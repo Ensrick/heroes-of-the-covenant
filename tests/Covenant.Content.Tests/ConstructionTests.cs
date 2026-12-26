@@ -388,7 +388,8 @@ public sealed class ConstructionTests : IDisposable
     public void The_computer_has_several_buildings_under_way_and_stays_fed()
     {
         (Campaign campaign, Site capital, _) = WithVillage(WithOpponent(rules => rules with { Payback = 15 }));
-        (capital.Followers, campaign.State.Players[0].Gold) = (60, 400);
+        capital.Followers = 60;
+        campaign.GiveGold(0, 400);
         CampaignAi.PlayTurn(campaign, building => building.Pays);
         Assert.InRange(capital.UnderWay.Count, 2, 4);
         Assert.Equal(capital.UnderWay.Count, capital.UnderWay.Select(work => Content.Buildings[work.Building!].District).Distinct().Count());
@@ -400,7 +401,8 @@ public sealed class ConstructionTests : IDisposable
     public void The_computer_does_not_begin_what_nobody_will_work_in()
     {
         (Campaign campaign, Site capital, Site village) = WithVillage();
-        (capital.Followers, village.Owner, campaign.State.Players[0].Gold) = (10, Player.Nobody, 10_000);
+        (capital.Followers, village.Owner) = (10, Player.Nobody);
+        campaign.GiveGold(0, 10_000);
         CampaignAi.PlayTurn(campaign, building => building is { Pays: true, Tier: 1 });
         Assert.InRange(capital.UnderWay.Count, 1, 2);
     }
@@ -410,7 +412,8 @@ public sealed class ConstructionTests : IDisposable
     public void The_computer_counts_followers_from_elsewhere_only_once()
     {
         (Campaign campaign, Site capital, Site village) = WithVillage();
-        (capital.Followers, village.Followers, campaign.State.Players[0].Gold) = (0, 10 + Content.Rules.Followers.VillageKeeps, 10_000);
+        (capital.Followers, village.Followers) = (0, 10 + Content.Rules.Followers.VillageKeeps);
+        campaign.GiveGold(0, 10_000);
         capital.Guards.AddRange(Enumerable.Range(0, campaign.FreeRoomAt(capital)).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:archer", level: 1)));
         BuildingDef house = Content.Buildings[House];
         int before = campaign.NetIncomeOnceBuilt(0);
@@ -429,7 +432,8 @@ public sealed class ConstructionTests : IDisposable
     {
         int squads = Content.Rules.Opponent.SquadsFirst - (isLarge ? 0 : 1);
         (Campaign campaign, Site capital, _) = WithVillage();
-        (capital.Followers, campaign.State.Players[0].Gold) = (60, 250);
+        capital.Followers = 60;
+        campaign.GiveGold(0, 250);
         capital.Buildings.AddRange(["base:counting-house", "base:vaults"]);
         Army army = campaign.State.Armies.Single(army => army.Owner == 0);
         army.Squads.AddRange(Enumerable.Range(army.Squads.Count, squads - army.Squads.Count).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:archer", level: 1)));
@@ -444,7 +448,8 @@ public sealed class ConstructionTests : IDisposable
     public void The_computer_with_a_small_army_keeps_the_gold_for_its_next_squad(int gold, bool isBuilt)
     {
         (Campaign campaign, Site capital, _) = WithVillage(WithOpponent(rules => rules with { CreatureOdds = 0, BuildingOdds = FixedMath.Whole }));
-        (capital.Followers, capital.Recruited, campaign.State.Players[0].Gold) = (10, campaign.PlaceOf(capital).Recruits, gold);
+        (capital.Followers, capital.Recruited) = (10, campaign.PlaceOf(capital).Recruits);
+        campaign.GiveGold(0, gold);
         campaign.State.Sites[1].Owner = Player.Nobody;
         CampaignAi.PlayTurn(campaign, building => building.Id == "base:practice-yard");
         Assert.Equal(isBuilt, capital.UnderWay.Count > 0);
@@ -485,7 +490,8 @@ public sealed class ConstructionTests : IDisposable
     {
         Campaign campaign = Map().StartCampaign(content ?? Content, seed: 1, humanStart: 0);
         (Site capital, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
-        (capital.Owner, village.Owner, campaign.State.Players[0].Gold) = (0, 0, 10_000);
+        (capital.Owner, village.Owner) = (0, 0);
+        campaign.GiveGold(0, 10_000);
         return (campaign, capital, village);
     }
 }

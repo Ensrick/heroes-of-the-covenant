@@ -409,12 +409,11 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
 
             if (state.ActivePlayer == handicapped && handicap.HasPoorVillages && state.Turn > 1)
             {
-                Player poor = state.Players[handicapped];
                 Site[] villages = [.. state.Sites.Where(site => site.Owner == handicapped && campaign.PlaceOf(site).Kind == PlaceKind.Village)];
                 Goods balance = campaign.YieldsOf(handicapped) - campaign.NeedsOf(handicapped);
                 TradeRules rules = campaign.TradeRulesOf(handicapped);
                 int traded = Trade.GoldFor(rules, balance) - Trade.GoldFor(rules, balance - Goods.Sum(villages.Select(campaign.YieldsOf)));
-                poor.Gold = Math.Max(0, poor.Gold - traded - villages.Sum(campaign.IncomeOf));
+                campaign.GiveGold(handicapped, Math.Max(0, campaign.GoldOf(handicapped) - traded - villages.Sum(campaign.IncomeOf)));
             }
 
             int turn = state.Turn;

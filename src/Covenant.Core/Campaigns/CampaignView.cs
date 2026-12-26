@@ -63,12 +63,13 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>
     /// Goods that a squad needs every turn, before its lord or a place of its own saves anything. Whoever comes from a town of
-    /// another faith can ask its ruler for more, and a lord asks for nothing.
+    /// another faith can ask its ruler for more, and a lord asks for nothing. Those who serve nobody have neither.
     /// </summary>
     public Goods NeedsOf(int player, Squad squad)
     {
-        Goods needs = squad.Id == State.Players[player].Lord ? default : Content.Units[squad.Unit].Needs;
-        return squad.Faith is { } faith ? WithSurcharge(needs, Content.AttitudeOf(faith, State.Players[player].Faction.Faith)) : needs;
+        Player? owner = player == Player.Nobody ? null : State.Players[player];
+        Goods needs = squad.Id == owner?.Lord ? default : Content.Units[squad.Unit].Needs;
+        return squad.Faith is { } faith && owner is not null ? WithSurcharge(needs, Content.AttitudeOf(faith, owner.Faction.Faith)) : needs;
     }
 
     /// <summary>Gold that a player has more or less after every turn, when everything left over or missing has been traded.</summary>
@@ -129,7 +130,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// How much of its food a player could not even buy if the next turn began now. Food comes first: only when all gold is gone
     /// does anyone go hungry.
     /// </summary>
-    public Hunger HungerOf(int player) => HungerOf(RealmOf(player), State.Players[player].Gold);
+    public Hunger HungerOf(int player) => HungerOf(RealmOf(player), GoldOf(player));
 
     /// <summary>All squads of a player who need food: in armies, and on guard.</summary>
     public IEnumerable<Squad> EatersOf(int player) =>
@@ -364,8 +365,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public bool CanHoldArtifact(Site site) => PlaceOf(site) is { Kind: PlaceKind.Lair } place && place.Tier >= Content.Rules.Wild.ArtifactTier;
 
     /// <summary>The army that a player's lord leads. Null when the player has none.</summary>
-    public Army? ArmyOfLord(int player) =>
-        State.Armies.Find(army => army.Owner == player && army.Squads.Exists(squad => squad.Id == State.Players[player].Lord));
+    public Army? ArmyOfLord(int player) => player == Player.Nobody ? null
+        : State.Armies.Find(army => army.Owner == player && army.Squads.Exists(squad => squad.Id == State.Players[player].Lord));
 
     /// <summary>All champions in the armies of a player. Each of them could be the lord.</summary>
     public IReadOnlyList<Squad> ChampionsOf(int player) =>
@@ -377,12 +378,6 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// </summary>
     public bool CanGoOn(int player) => State.Armies.Exists(army => army.Owner == player)
         || State.Sites.Exists(site => site.Owner == player && PlaceOf(site).Kind == PlaceKind.Town && AttitudeAt(site, player) != Attitude.Hostile);
-
-    /// <summary>
-    /// Whether an army stays at a place of its owner, where its squads need less. Only where it stands counts, not since when,
-    /// as for healing. Nobody lives in a lair, so it is no place to defend.
-    /// </summary>
-    public bool IsAtHome(Army army) => SiteAt(army.Position) is { } site && IsHomeOf(site, army.Owner);
 
     /// <summary>How far squads can march together in a turn. The slowest sets the pace.</summary>
     public int FullMovement(IReadOnlyCollection<Squad> squads) =>
@@ -615,7 +610,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <param name="recruit">What someone needs who would come on top.</param>
     /// <param name="place">Where they would come, if anyone would. They join the army there, or form a new one.</param>
     /// <param name="enlisted">A guard who would leave their place to be that someone.</param>
-    /// <param name="areAway">Whether to count every army as away from home, or none. Null when each counts as it stands.</param>
+    /// <param name="areAway">Whether to count every army as away from places of its own, or none. Null when each counts as it stands.</param>
     /// <param name="leaving">Followers who would become that someone.</param>
     private Goods NeedsOf(int player, Goods recruit, Site? place, Squad? enlisted = null, bool? areAway = null, int leaving = 0)
     {
@@ -627,12 +622,12 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         {
             Goods needs = Goods.Sum(army.Squads.Select(squad => NeedsOf(player, squad))) + (army == host ? recruit : default);
             needs = army == led ? needs.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief)) : needs;
-            (atHome, away) = areAway ?? !IsAtHome(army) ? (atHome, away + needs) : (atHome + needs, away);
+            (atHome, away) = areAway ?? SupplyOf(army) != Supply.AtPlace ? (atHome, away + needs) : (atHome + needs, away);
         }
 
         if (place is not null && host is null)
         {
-            (atHome, away) = IsHomeOf(place, player) ? (atHome + recruit, away) : (atHome, away + recruit);
+            (atHome, away) = SupplyAt(place, player) == Supply.AtPlace ? (atHome + recruit, away) : (atHome, away + recruit);
         }
 
         Site[] places = [.. State.Sites.Where(site => site.Owner == player)];
@@ -648,9 +643,6 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>What armies that stay at places of their own need of an amount. What they save is rounded down, against the player.</summary>
     private int NeededAtHome(int amount) => amount - (int)((long)amount * (FixedMath.Whole - Content.Rules.Garrisons.ArmyNeeds) / FixedMath.Whole);
-
-    /// <summary>Whether a place belongs to a player and is worth defending, see <see cref="IsAtHome"/>.</summary>
-    private bool IsHomeOf(Site site, int player) => site.Owner == player && PlaceOf(site).Kind != PlaceKind.Lair;
 
     private int WithSurcharge(int amount, Attitude attitude) => amount + FixedMath.ApplyBasisPoints(amount, Content.Rules.Surcharges.For(attitude) ?? 0);
 

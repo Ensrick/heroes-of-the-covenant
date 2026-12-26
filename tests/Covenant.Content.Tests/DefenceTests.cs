@@ -321,7 +321,7 @@ public class DefenceTests
     public void Nobody_joins_where_a_full_army_comes_for_an_artifact(int more, bool joins)
     {
         Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy + more), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(new GridPoint(8, 8)));
-        campaign.State.Players[0].Gold = 100_000;
+        campaign.GiveGold(0, 100_000);
         campaign.State.Artifacts.Add(new Artifact { Id = Content.Artifacts.Keys.Order(StringComparer.Ordinal).First(), Site = campaign.State.Sites[0].Id });
         campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);
         Assert.Equal(joins, CampaignAi.PlayTurn(campaign, _ => false).OfType<SquadRecruited>().Any());
@@ -373,7 +373,7 @@ public class DefenceTests
         Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: null);
         campaign.State.Sites[0].Owner = 0;
         Player player = campaign.State.Players[0];
-        player.Gold = 0;
+        campaign.GiveGold(0, 0);
         for (int tile = 0; tile < player.Knowledge.Seen.Length; tile += sizeof(ushort))
         {
             player.Knowledge.Seen[tile] = 1;

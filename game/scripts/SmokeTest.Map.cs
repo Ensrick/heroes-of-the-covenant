@@ -347,13 +347,17 @@ internal sealed partial class SmokeTest
         Check(main.World.Selected?.Id == army.Id, "a click on an army that can move selects it");
         await Press(Key.S);
         Check(!Has(Move), "an army that stays where it is has nothing left to do");
-        Arrange(session, () => session.Truth.State.Players[session.HumanPlayer].Gold = 0);
+        Arrange(session, () => GiveGold(session, 0));
         await Press(Key.S);
         await ClickOn(capital.Position);
         Check(!Has(build) && ButtonNamed("End turn (Space)").ThemeTypeVariation == Widgets.UsualButton, $"without gold and marches only the end of the turn is left, not \"{Listed()}\"");
 
         // News stays until the player puts it away.
-        Arrange(session, () => (session.Truth.State.Players[session.HumanPlayer].Gold, capital.Followers) = (1000, 40));
+        Arrange(session, () =>
+        {
+            capital.Followers = 40;
+            GiveGold(session, 1000);
+        });
         await Press(Key.Space);
         await WaitUntil(() => main.IsPlayersTurn);
         await ClickOn(capital.Position);

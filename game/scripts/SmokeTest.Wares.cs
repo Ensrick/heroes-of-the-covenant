@@ -25,7 +25,7 @@ internal sealed partial class SmokeTest
         Kit great = new(2, WeaponShape.Sword, Grip.BothHands);
         Arrange(session, () =>
         {
-            player.Gold = 500;
+            GiveGold(session, 500);
             capital.Buildings.AddRange(["base:warriors-hall-2", "base:weaponsmith"]);
             army.Squads.RemoveRange(1, army.Squads.Count - 1);
             army.Squads.AddRange(((string[])["base:light-infantry", "base:heavy-infantry", "base:heavy-cavalry", "base:archer"]).Select(unit => Squad.Fresh(session.Content, state.TakeId(), unit, level: 1)));
@@ -70,7 +70,7 @@ internal sealed partial class SmokeTest
         Check(main.World.Plates.All(plate => main.World.FreeArea().Encloses(plate)), "the line at the top has grown, and the plate over the town has made room for it");
 
         // The other one is still for the infantry, who do not have to change how they fight, and it is too dear by now.
-        player.Gold = 49;
+        GiveGold(session, 49);
         session.RenewView();
         await LookAt(capital);
         await Choose("Travellers");
@@ -84,7 +84,7 @@ internal sealed partial class SmokeTest
         {
             Arrange(session, () =>
             {
-                player.Gold = gold;
+                GiveGold(session, gold);
                 army.Squads.ForEach(squad => squad.Movement = 0);
             });
             await LookAt(capital);

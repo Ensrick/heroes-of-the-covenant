@@ -18,14 +18,11 @@ public sealed partial class Campaign
             return "refusal.no-mercenary";
         }
 
-        Player player = State.Players[army.Owner];
-        int price = WorthOf(squad);
-        if (player.Gold < price)
+        if (!Pay(army.Owner, WorthOf(squad), at: null, by: army))
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= price;
         army.Squads.Add(squad);
         LeaveBand(squad);
         _events.Add(new MercenaryHired(army.Owner, null, army.Id, army.Position, squad.Id, squad.Unit));
@@ -49,14 +46,11 @@ public sealed partial class Campaign
             return "refusal.no-champion-here";
         }
 
-        Player player = State.Players[army.Owner];
-        int price = Content.Artifacts[order.Artifact].Price;
-        if (player.Gold < price)
+        if (!Pay(army.Owner, Content.Artifacts[order.Artifact].Price, at: null, by: army))
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= price;
         seller.Artifact = null;
         Artifact bought = new() { Id = order.Artifact };
         State.Artifacts.Add(bought);
@@ -70,5 +64,5 @@ public sealed partial class Campaign
 
     private string? Deal(BuyTradeOnTheRoad order) => OwnArmy(order.Army) is not { } army ? "refusal.not-your-army"
         : MerchantsWith(army).Count == 0 ? "refusal.no-merchant"
-        : Deal(army.Owner, site: null);
+        : Deal(army.Owner, site: null, army);
 }

@@ -59,7 +59,8 @@ public sealed class CreatureGearTests : IDisposable
 
         // Only somebody with the choice can ask for the other way to fight, and keeps their kind of weapon.
         CampaignTests.PlayRound(campaign);
-        (squad.Kit, campaign.State.Players[0].Gold) = (null, 10_000);
+        squad.Kit = null;
+        campaign.GiveGold(0, 10_000);
         Assert.True(campaign.Execute(new ForgeKit("home", squad.Id, Grip.BothHands)).IsDone);
         Assert.Equal((unit == Shielded ? Grip.BothHands : null, null), (squad.Kit!.Grip, squad.Kit.Weapon));
     }
@@ -111,7 +112,7 @@ public sealed class CreatureGearTests : IDisposable
         away.Buildings.AddRange(Workshops.Of(1));
         campaign.State.Travellers.Clear();
         campaign.Execute(new EndTurn());
-        campaign.State.Players[1].Gold = 5000;
+        campaign.GiveGold(1, 5000);
         Army army = campaign.State.Armies[1];
         ForgeKit order = Assert.IsType<ForgeKit>(KitLots.Choose(campaign, 1, army));
         Assert.Equal(GearKinds.Weapon | GearKinds.Armour, order.Kinds & (GearKinds.Weapon | GearKinds.Armour));
@@ -242,7 +243,7 @@ public sealed class CreatureGearTests : IDisposable
     private static Campaign Start(string[] squads, string[]? rivals = null, string[]? guards = null)
     {
         Campaign campaign = MapWith(squads, rivals, guards).StartCampaign(Content, seed: 1, humanStart: 0);
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         campaign.State.Artifacts.Clear();
         return campaign;
     }

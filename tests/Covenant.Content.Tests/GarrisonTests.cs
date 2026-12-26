@@ -188,12 +188,12 @@ public class GarrisonTests
         army.Squads.AddRange(Enumerable.Range(0, 3).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
         Goods full = Goods.Sum(army.Squads.Select(squad => Content.Units[squad.Unit].Needs));
         Goods away = campaign.NeedsOf(0);
-        Assert.False(campaign.IsAtHome(army));
+        Assert.Equal(Supply.InLands, campaign.SupplyOf(army));
 
         // What they save is rounded down, against the player.
         army.Position = town.Position;
         Goods saved = full.Each(amount => amount * (FixedMath.Whole - Content.Rules.Garrisons.ArmyNeeds) / FixedMath.Whole);
-        Assert.True(campaign.IsAtHome(army));
+        Assert.Equal(Supply.AtPlace, campaign.SupplyOf(army));
         Assert.Equal(away - saved, campaign.NeedsOf(0));
         Assert.NotEqual(default(Goods), saved);
         Assert.InRange(Content.Rules.Garrisons.ArmyNeeds, 1, FixedMath.Whole - 1);
@@ -232,14 +232,14 @@ public class GarrisonTests
         foreach (GridPoint tile in (GridPoint[])[new(4, 23), lair.Position])
         {
             army.Position = tile;
-            Assert.False(campaign.IsAtHome(army));
+            Assert.Equal(Supply.InLands, campaign.SupplyOf(army));
             Assert.Equal(away, campaign.NeedsOf(0));
         }
 
         town.Owner = 1;
         away = campaign.NeedsOf(0);
         army.Position = town.Position;
-        Assert.False(campaign.IsAtHome(army));
+        Assert.Equal(Supply.InLands, campaign.SupplyOf(army));
         Assert.Equal(away, campaign.NeedsOf(0));
     }
 

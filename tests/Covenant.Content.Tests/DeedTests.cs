@@ -136,7 +136,8 @@ public sealed class DeedTests : IDisposable
     {
         Campaign campaign = Start(Lucky, new MapSite(Village, place, "Easton", 6, 5, 0, []));
         (Player us, Player them) = (campaign.State.Players[0], campaign.State.Players[1]);
-        (us.Gold, them.Gold) = (10, theirs);
+        campaign.GiveGold(0, 10);
+        campaign.GiveGold(1, theirs);
         Squad thief = campaign.State.Armies[0].Squads[0];
         int health = thief.FigureHealth[0];
         Assert.Equal(gold, Assert.Single(campaign.ViewOf(0).DeedsAt(SiteOf(campaign, Village), 0), offer => offer.Ability.Id == Steal).Gold);
@@ -167,7 +168,7 @@ public sealed class DeedTests : IDisposable
     {
         Campaign campaign = Start(Lucky, new MapSite(Lair, "base:bandit-camp", "Lair", 6, 5, 91, [new SquadSpec("base:bandit")]));
         Site lair = SiteOf(campaign, Lair);
-        campaign.State.Players[0].Gold = 0;
+        campaign.GiveGold(0, 0);
         DeedDone done = Do(campaign, Steal, Lair);
         Assert.Equal((30, 30, Player.Nobody), (done.Gold, done.Lost, done.Victim));
         Assert.Equal((61, 30, true), (lair.Loot, campaign.State.Players[0].Gold, lair.IsRobbed));
@@ -238,7 +239,7 @@ public sealed class DeedTests : IDisposable
         Site village = SiteOf(campaign, Village);
         PlaceDef place = Content.Places[village.Place];
         Player owner = campaign.State.Players[1];
-        owner.Gold = 1000;
+        campaign.GiveGold(1, 1000);
         Goods made = campaign.YieldsOf(village);
         Do(campaign, Sabotage, Village);
         Assert.Equal((0, new Goods(Food: made.Food), 2), (campaign.IncomeOf(village), campaign.YieldsOf(village), campaign.DamagedFor(village)));
@@ -332,7 +333,7 @@ public sealed class DeedTests : IDisposable
     public void The_computer_builds_where_nothing_is_damaged()
     {
         Campaign campaign = Start(Content, new MapSite(Village, "base:capital", "One", 6, 6, 0, []), new MapSite(Town, "base:capital", "Two", 12, 6, 0, []));
-        campaign.State.Players[1].Gold = 20_000;
+        campaign.GiveGold(1, 20_000);
         Assert.True(campaign.Execute(new EndTurn()).IsDone);
         (Site damaged, Site other) = (SiteOf(campaign, Village), SiteOf(campaign, Town));
         damaged.IsResting = true;
@@ -507,7 +508,8 @@ public sealed class DeedTests : IDisposable
             site.Owner = 1;
         }
 
-        campaign.State.Players.ForEach(player => player.Gold = 1000);
+        campaign.GiveGold(0, 1000);
+        campaign.GiveGold(1, 1000);
         campaign.Begin();
         return campaign;
     }

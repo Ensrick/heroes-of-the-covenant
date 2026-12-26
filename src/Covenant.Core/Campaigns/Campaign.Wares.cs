@@ -54,13 +54,13 @@ public sealed partial class Campaign
             return "refusal.not-your-place";
         }
 
-        return Buy(MerchantsAt(site), SetOffersAt(site), order.Number, ArmyFor(site), site.Id);
+        return Buy(MerchantsAt(site), SetOffersAt(site), order.Number, ArmyFor(site), site);
     }
 
     /// <param name="offers">All sets of these merchants.</param>
     /// <param name="army">Who would take it.</param>
     /// <param name="site">The place where the merchants stay, or null on the road.</param>
-    private string? Buy(IReadOnlyList<Traveller> merchants, IReadOnlyList<SetOffer> offers, int chosen, Army? army, string? site)
+    private string? Buy(IReadOnlyList<Traveller> merchants, IReadOnlyList<SetOffer> offers, int chosen, Army? army, Site? site)
     {
         if (offers.FirstOrDefault(offer => offer.Number == chosen) is not { } wanted)
         {
@@ -72,16 +72,14 @@ public sealed partial class Campaign
             return wanted.Refusal;
         }
 
-        Player player = State.Players[army.Owner];
-        if (player.Gold < wanted.Price)
+        if (!Pay(army.Owner, wanted.Price, at: site, by: army))
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= wanted.Price;
         (Traveller seller, int number) = merchants.SelectMany(merchant => Enumerable.Range(0, merchant.Sets.Count).Select(number => (merchant, number))).ElementAt(chosen);
         seller.Sets.RemoveAt(number);
-        _events.Add(new SetBought(army.Owner, site, Offer(wanted.Set, army)!.Id, wanted.Set));
+        _events.Add(new SetBought(army.Owner, site?.Id, Offer(wanted.Set, army)!.Id, wanted.Set));
         return null;
     }
 }

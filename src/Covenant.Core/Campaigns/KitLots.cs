@@ -136,7 +136,7 @@ internal static class KitLots
     {
         KitOffer[] offers = [.. all.Where(offer => offer.Refusal is null).OrderByDescending(offer => offer.Price).ThenBy(offer => offer.Squad.Id)];
         int perTurn = campaign.NetIncomeOf(player);
-        return staysAnyway || 2 * CampaignView.Affordable(offers, campaign.State.Players[player].Gold).Count >= offers.Length
+        return staysAnyway || 2 * CampaignView.Affordable(offers, campaign.GoldOf(player)).Count >= offers.Length
             ? Array.Find(offers, offer => CampaignAi.CanAfford(campaign, player, offer.Price, perTurn)) : null;
     }
 }

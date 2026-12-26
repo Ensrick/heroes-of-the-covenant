@@ -32,7 +32,7 @@ internal sealed partial class SmokeTest
         Site capital = session.HumanPlaces.Single();
         (BuildingDef tower, BuildingDef circle, BuildingDef tamers) = (content.Buildings["base:mages-tower"], content.Buildings["base:summoning-circle"], content.Buildings["base:tamers"]);
         (string build, string goal) = ($"Build: {capital.Name}", $"For the {tamers.Name}");
-        Arrange(session, () => player.Gold = 2000);
+        Arrange(session, () => GiveGold(session, 2000));
         await LookAt(capital);
         Check(player.Goal is null && RowOf(build) is not null, $"without a goal the list only says that something can be built: {RowsInTheList()}");
         await Choose("Enter town");
@@ -69,11 +69,11 @@ internal sealed partial class SmokeTest
         await Press(Key.Escape);
 
         // Without the gold it is nothing to do now, but it stays the goal.
-        Arrange(session, () => player.Gold = tower.Price - 5);
+        Arrange(session, () => GiveGold(session, tower.Price - 5));
         await LookAt(capital);
         await CheckNewsInTheList(goal, $"{tower.Name}: 5 gold missing");
         Check(RowOf(goal)!.Kind == TurnRowKind.Goal, "what costs too much is nothing to do in this turn");
-        Arrange(session, () => player.Gold = 2000);
+        Arrange(session, () => GiveGold(session, 2000));
         await LookAt(capital);
         await Choose("Enter town");
         await ShowGuildOf(tower);
@@ -133,7 +133,7 @@ internal sealed partial class SmokeTest
 
         // What could begin at once for more gold can be a goal as well, and a saved game keeps it.
         BuildingDef library = content.Buildings["base:library"];
-        Arrange(session, () => player.Gold = 0);
+        Arrange(session, () => GiveGold(session, 0));
         await LookAt(capital);
         await Choose("Enter town");
         await ShowGuildOf(library);
@@ -226,7 +226,7 @@ internal sealed partial class SmokeTest
         Player player = session.Truth.State.Players[session.HumanPlayer];
         Site capital = session.HumanPlaces.Single();
         (BuildingDef tower, BuildingDef circle, BuildingDef stables) = (content.Buildings["base:mages-tower"], content.Buildings["base:summoning-circle"], content.Buildings["base:stables"]);
-        Arrange(session, () => player.Gold = 2000);
+        Arrange(session, () => GiveGold(session, 2000));
         await LookAt(capital);
         await Choose("Enter town");
         await ShowGuildOf(tamers);

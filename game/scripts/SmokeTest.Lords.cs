@@ -123,7 +123,7 @@ internal sealed partial class SmokeTest
         Check(CardOf(heir).Still?.Texture == usual, "a captain does not look like a lord because there is none");
         Arrange(session, () =>
         {
-            player.Gold = 5000;
+            GiveGold(session, 5000);
             capital.Buildings.Add("base:town-temple");
         });
         await LookAt(capital);

@@ -258,7 +258,7 @@ public sealed class FactionTests : IDisposable
             (capital.Owner, capital.Followers) = (0, 10);
             capital.Buildings.Clear();
             capital.Buildings.AddRange([GuildContent.Hall, "base:barracks", "base:mages-tower", "base:summoning-circle"]);
-            campaign.State.Players[0].Gold = 10_000;
+            campaign.GiveGold(0, 10_000);
             return Content.Units[Assert.IsType<RecruitSquad>(CampaignAi.Decide(campaign.ViewOf(0), _ => false)).Unit];
         }
     }

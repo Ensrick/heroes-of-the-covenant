@@ -483,7 +483,7 @@ public sealed class ChronicleTests : IDisposable
     private static (Campaign Campaign, Site Capital) WithCapital(params MapSite[] others)
     {
         Campaign campaign = CampaignTests.Start(CampaignTests.Map([new MapSite("capital", "base:capital", "Capital", 4, 4, 0, []), .. others]));
-        campaign.State.Players[0].Gold = 100_000;
+        campaign.GiveGold(0, 100_000);
         return (campaign, campaign.State.Sites[0]);
     }
 }

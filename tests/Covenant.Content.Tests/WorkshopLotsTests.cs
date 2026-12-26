@@ -78,7 +78,7 @@ public sealed class WorkshopLotsTests
 
         WorkshopLots.Wish? WishWith(int gold)
         {
-            campaign.State.Players[1].Gold = gold;
+            campaign.GiveGold(1, gold);
             return WorkshopLots.Choose(campaign, 1, campaign.State.Armies[1], home, builds: null);
         }
     }
@@ -191,9 +191,10 @@ public sealed class WorkshopLotsTests
             .StartCampaign(Content, seed: 1, humanStart: 0);
         campaign.State.Travellers.Clear();
         campaign.State.Sites[1].Buildings.AddRange(standing.Split(' ', StringSplitOptions.RemoveEmptyEntries));
-        campaign.State.Players[1].Gold = 0;
+        campaign.GiveGold(1, 0);
         NextTurn(campaign);
-        (campaign.State.Players[1].Gold, campaign.State.Sites[1].Followers) = (gold, 0);
+        campaign.State.Sites[1].Followers = 0;
+        campaign.GiveGold(1, gold);
         return campaign;
     }
 }

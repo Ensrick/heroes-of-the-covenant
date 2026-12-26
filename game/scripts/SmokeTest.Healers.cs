@@ -27,7 +27,7 @@ internal sealed partial class SmokeTest
         Arrange(session, () =>
         {
             capital.Buildings.AddRange(["base:mages-tower", "base:weaponsmith"]);
-            player.Gold = 300;
+            GiveGold(session, 300);
         });
         await LookAt(capital);
         await Choose("Enter town");
@@ -45,7 +45,8 @@ internal sealed partial class SmokeTest
         // An army with half of its health comes home, and hears of the healers on the plate over the town.
         Arrange(session, () =>
         {
-            (player.Gold, army.Position) = (5000, StepsFrom(session.Truth, capital.Position).First());
+            army.Position = StepsFrom(session.Truth, capital.Position).First();
+            GiveGold(session, 5000);
             army.Squads.Clear();
             army.Squads.AddRange(ManySquads.Select(unit => Squad.Fresh(session.Content, state.TakeId(), unit, level: 1)));
             foreach (Squad squad in army.Squads)
@@ -66,14 +67,14 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "healers-place");
 
         // Whoever cannot pay for it reads what it costs.
-        Arrange(session, () => player.Gold = price - 1);
+        Arrange(session, () => GiveGold(session, price - 1));
         await LookAt(capital);
         await Choose("Healers");
         Check(WordsInDialog().Any(words => words.EndsWith($" need it now, for {EffectText.Gold(price)} gold.", StringComparison.Ordinal)) && !Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Heal ", StringComparison.Ordinal)),
             $"the window says what is missing to heal the army: \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "healers-too-dear");
         await Press(Key.Escape);
-        Arrange(session, () => player.Gold = 5000);
+        Arrange(session, () => GiveGold(session, 5000));
 
         // Where a rogue has damaged something, there are no healers today.
         Arrange(session, () => capital.IsResting = true);
@@ -117,7 +118,8 @@ internal sealed partial class SmokeTest
         Arrange(session, () =>
         {
             capital.Buildings.AddRange(["base:mages-tower", "base:healers", "base:town-temple", "base:weaponsmith", "base:armourer"]);
-            (player.Gold, army.Position) = (5000, capital.Position);
+            army.Position = capital.Position;
+            GiveGold(session, 5000);
             army.Squads.ForEach(squad => squad.FigureHealth.RemoveRange(1, squad.FigureHealth.Count - 1));
             Squad hero = Squad.Fresh(session.Content, state.TakeId(), "base:warrior", level: 3);
             hero.FigureHealth.Clear();

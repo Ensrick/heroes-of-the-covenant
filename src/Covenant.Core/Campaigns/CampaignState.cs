@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text.Json.Serialization;
 using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -312,7 +313,9 @@ public sealed class Player
     /// <summary>How many of those who defend their homes stand up for a computer player, in basis points, if its <see cref="DifficultyDef"/> says so.</summary>
     public int? Home { get; set; }
 
-    public int Gold { get; set; }
+    /// <summary>Only <see cref="Campaign.Pay"/> and <see cref="Campaign.Earn"/> change it, and <see cref="Campaign.GiveGold"/> before a game begins.</summary>
+    [JsonInclude]
+    public int Gold { get; internal set; }
 
     public bool IsDefeated { get; set; }
 

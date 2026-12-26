@@ -251,7 +251,6 @@ public sealed record MapFile(
                 Income = owner == humanStart ? FixedMath.Whole : difficulty?.Income ?? FixedMath.Whole,
                 RivalOdds = owner == humanStart ? null : difficulty?.RivalOdds,
                 Home = owner == humanStart ? null : difficulty?.Home,
-                Gold = content.Rules.StartingGold,
                 Knowledge = Knowledge.None(world.Grid.Count),
             });
         }
@@ -282,6 +281,11 @@ public sealed record MapFile(
         }
 
         Campaign campaign = new(content, world, state);
+        for (int player = 0; player < state.Players.Count; player++)
+        {
+            campaign.GiveGold(player, content.Rules.StartingGold);
+        }
+
         campaign.CallUpHomes();
         campaign.SendTravellers();
         campaign.HideArtifacts();

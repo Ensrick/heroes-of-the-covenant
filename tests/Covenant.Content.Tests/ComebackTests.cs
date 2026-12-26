@@ -60,7 +60,7 @@ public class ComebackTests
             capital.Buildings.Add(building.Id);
         }
 
-        campaign.State.Players[0].Gold = 100_000;
+        campaign.GiveGold(0, 100_000);
         return CampaignAi.PlayTurn(campaign).Where(happened => happened is BuildingBegan or SquadRecruited).ToArray();
     })];
 }

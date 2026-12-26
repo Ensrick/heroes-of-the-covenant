@@ -120,7 +120,7 @@ public sealed class RaceGiftTests : IDisposable
         Site town = campaign.State.Sites[0];
         Assert.Equal(Bell, town.People!.Races[0]);
         town.Owner = 0;
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         Assert.True(campaign.Execute(new RecruitSquad(town.Id, $"{Bell}-light-infantry")).IsDone);
         Army joined = campaign.State.Armies.Single(army => army.Squads.Exists(squad => squad.Unit == $"{Bell}-light-infantry"));
         Assert.Equal((0, "base:earth-fire"), (joined.Owner, joined.Squads[0].Faith));
