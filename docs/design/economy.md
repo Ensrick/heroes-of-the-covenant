@@ -231,7 +231,7 @@ drink, armaments and crystal out of nothing. **Of what follows, only this is bui
   of a good that nobody pays for more, both bring nothing.
 - To a realm with nothing left over or missing, fields are worth 7 gold per turn, a pasture or fishing huts 8, a vineyard
   9 and a mine 14. That is worth the way, and less than a village, which is worth 20.
-- It does not matter how many followers work there. They make their own goods on top of it.
+- It does not matter how many followers work in that settlement. They make their own goods on top of it.
 - The balance of the realm counts all of that, so what is left over brings less and less, as with any other good.
 - Weak guards hold a hamlet, and it has room for one squad of guards. Nobody lives there, recruits there or builds there,
   and no traveller stays. Whoever has only hamlets left, and no army, is out of the game.
