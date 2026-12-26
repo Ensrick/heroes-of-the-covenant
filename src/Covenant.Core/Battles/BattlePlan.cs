@@ -7,8 +7,15 @@ namespace Covenant.Core.Battles;
 /// </param>
 /// <param name="Together">How much more it counts to go for somebody whom others of the side go for already.</param>
 /// <param name="Patience">Whoever takes this long to reach counts half, in milliseconds.</param>
+/// <param name="Shooting">
+/// The same for archers. Whoever walks does not shoot, so they take somebody in range, and if nobody is, nearly always the closest.
+/// </param>
 /// <param name="Whim">By how much a captain likes or dislikes any single enemy squad at most, for no reason at all.</param>
 /// <param name="Stay">How much more it counts to go on with somebody than to begin with somebody else.</param>
+/// <param name="Open">
+/// The squads stay in line until an enemy is this close to one of them. Whoever keeps it longer still marches while the enemy rides at
+/// them and shoots, and whoever gives it up sooner arrives one by one.
+/// </param>
 /// <param name="Aside">How far to one side of the enemy the line goes. Dice decide to which one, or whether it goes straight at them.</param>
 /// <param name="GoesToMeet">Whether a defender goes to meet the enemy at once, and does not wait for them.</param>
 /// <param name="Care">
@@ -17,7 +24,7 @@ namespace Covenant.Core.Battles;
 /// <param name="Sure">What the others have to be worth for that, as a share of the enemy.</param>
 /// <param name="MindsSwings">Whether it knows what the wide swings of large creatures do, see <see cref="SwingSense"/>. Only the report asks what happens without.</param>
 public sealed record BattlePlan(
-    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Whim = 1_500, int Stay = 20_000, int Aside = 2 * BattlePoint.Tile, bool GoesToMeet = false, int Care = 3_333, int Sure = 11_000, bool MindsSwings = true)
+    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Shooting = 500, int Whim = 1_500, int Stay = 20_000, int Open = 11000, int Aside = 2 * BattlePoint.Tile, bool GoesToMeet = false, int Care = 3_333, int Sure = 11_000, bool MindsSwings = true)
 {
     /// <summary>The seed of a battle gives each side one of them. They are about equally good, so that nobody has luck with their captain.</summary>
     public static IReadOnlyList<BattlePlan> All { get; } =
