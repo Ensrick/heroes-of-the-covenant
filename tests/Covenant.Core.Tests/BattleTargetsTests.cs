@@ -128,10 +128,10 @@ public class BattleTargetsTests
         foreach (BattlePlan plan in BattlePlan.All)
         {
             SquadSetup[] enemies = [new(0, Foot, 1, [.. Enumerable.Repeat(Foot.Health, Foot.Figures)]), new(1, Foot, 1, [.. Enumerable.Repeat(Foot.Health / part, Foot.Figures)])];
-            Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([Bows]), enemies, new Rng(1));
-            LeadByHandTests.Send(battle, (0, At(12, 10)), (1, At(12 + way, 10)), (2, At(12, 10 + longerWay)));
+            Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([Bows, Foot]), enemies, new Rng(1));
+            LeadByHandTests.Send(battle, (0, At(12, 10)), (1, At(6, 10)), (2, At(12 + way, 10)), (3, At(12, 10 + longerWay)));
             new BattleAi(Battle.Attacker, plan: plan).Act(battle);
-            Assert.Equal(SquadOrder.AttackSquad(1), battle.Squads[0].Order);
+            Assert.Equal(SquadOrder.AttackSquad(2), battle.Squads[0].Order);
         }
     }
 
