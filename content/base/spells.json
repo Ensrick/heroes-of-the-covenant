@@ -408,7 +408,7 @@
     "castMs": 3000,
     "range": 5000,
     "target": "foe",
-    "damage": 2700,
+    "damage": 3000,
     "durationMs": 6000,
     "change": { "speed": -7000, "attack": -7000 }
   },
