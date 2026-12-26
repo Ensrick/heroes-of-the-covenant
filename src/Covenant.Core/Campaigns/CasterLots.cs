@@ -25,8 +25,9 @@ internal static class CasterLots
     /// building lends and that has to be paid for.
     /// </summary>
     /// <param name="places">Where squads could join, the closest to the leading army first.</param>
+    /// <param name="joins">See <see cref="CampaignAi.PlayTurn"/>.</param>
     /// <returns>Null while somebody casts already, while no building lends mana, and when nobody who casts can come, or for too much gold.</returns>
-    public static CampaignCommand? Hire(CampaignView campaign, int player, IEnumerable<Site> places)
+    public static CampaignCommand? Hire(CampaignView campaign, int player, IEnumerable<Site> places, Predicate<UnitDef>? joins)
     {
         if (campaign.HasCaster(player) || !campaign.LendsMana(player))
         {
@@ -34,7 +35,7 @@ internal static class CasterLots
         }
 
         return places.Where(site => campaign.RecruitsLeftAt(site) > 0)
-            .SelectMany(site => campaign.TroopsReadyAt(site).Where(unit => unit.Mana > 0), (site, unit) => (Site: site, Unit: unit, Price: campaign.PriceAt(site, unit)))
+            .SelectMany(site => campaign.TroopsReadyAt(site).Where(unit => unit.Mana > 0 && joins?.Invoke(unit) != false), (site, unit) => (Site: site, Unit: unit, Price: campaign.PriceAt(site, unit)))
             .Where(offer => CampaignAi.CanAfford(campaign, player, offer.Price, campaign.NetIncomeOnTheMarch(offer.Site, offer.Unit)))
             .OrderBy(offer => offer.Price)
             .Select(offer => new RecruitSquad(offer.Site.Id, offer.Unit.Id))
