@@ -26,7 +26,12 @@ set. Blows alone give the usual damage per second of those that land. On top of 
   as long as it has shots, if that hurts more than its blows. A shot that
   [bursts](battles.md#shots-of-an-element-and-shots-that-burst) counts for two others within one tile, with their share of
   the damage, and for more or fewer with a wider or a narrower burst. That is `burst` in the rules about prices. Nobody in
-  the open set has one, so it is a guess until somebody measures it with `covenant prices` for a pack that does.
+  the open set has one, so it is a guess until somebody measures it with `covenant prices` for a pack that does,
+- for a creature with a [breath](battles.md#the-breath-of-a-creature), everybody whom it meets. That is six enemies for
+  ten square tiles of its strip, which is `burnt` in the rules about prices. The first breath comes at once and the
+  others after their pause, and while it breathes it strikes no blows.
+
+Of [blows in turn](battles.md#blows-in-turn) only those that sweep count as swings.
 
 The estimate takes the enemies to have no defence, so offence adds nothing to it. Most enemies have none.
 
@@ -365,6 +370,45 @@ before. These are the lairs as they are now, from 1,000 battles each:
 | Giants' ring | 1 giant, 3 boars | 975 | 1%, -56 | always, 47 |
 | Sunken crypt | 3 restless dead, 2 cave trolls | 840 | never, -29 | always, 51 |
 | Sunken crypt | 2 ghosts, 1 restless dead, 1 cave troll | 835 | 24%, -14 | always, 65 |
+
+### A breath
+
+Nobody in the open set has a [breath](battles.md#the-breath-of-a-creature), so `covenant giants 800 breath` gives one to
+the giant: 800 damage, 4.5 tiles long and 1.5 wide, half a second to draw breath, more than a second of steam, and then
+a pause. All of that is **provisional**. The report compares the giant with it and without it, and says which of these
+limits it breaks. The numbers were chosen with one set of dice. The table gives the lowest and the highest of that set
+and three others:
+
+| | Limit | Giant with a pause of 40 s, for 340 gold |
+|---|---|---|
+| What it is worth in mixed armies, off its price by | 10% | 2 to 4%, and 1 to 4% without it |
+| Battles of 100 that it wins alone against an army of its price, and would not win without | 10 | 6 to 8.5, against shooters |
+| Percent more of its health that it keeps there | 10 | 4 to 6.5, against riders |
+| People without a scratch whom one breath kills, on the same level and not weak to its element | nobody | nobody |
+| Friends among those who are hurt | 10% | 8 to 9% |
+| People hurt by one breath | 16 | 14 to 16, and 4.3 on average |
+| Time that the computer takes for a tick, with three of them on each side | 5% more | no more |
+| Breaths in a battle, alone or in armies | at least 1 | 1.0 against infantry, 1.7 in armies |
+
+- The pause decides, and not the damage. With 20 seconds, for 345 gold, it wins 85 of 100 battles against shooters
+  instead of 56. That stays so with a damage of 500 or of 300 (200 battles each), probably because the blows that come
+  after the breath fell whoever it has hurt. With a pause of 60 seconds more than a tenth of those who are hurt are
+  friends, probably because most of its breaths come when the lines meet.
+- It does not help against everybody. Against riders the giant keeps a little more of its health with a breath, but wins
+  only 4 to 5 of 100 battles instead of 11. The army that it meets is as much stronger as its breath costs, and one
+  breath hurts only three of them.
+- Whoever is 20% weaker than others against its element can die of one with the highest roll without a scratch before,
+  if they are as light as light infantry. That happens once in 140 to 500 breaths of the giant, and once in 100 of the
+  toad below.
+- One of eleven breaths is stopped, by a heavy stagger, by the death of the creature or by an order to walk.
+- The first estimate counts six enemies for ten square tiles. In armies there are 4.3 people on the 6.75 of this breath,
+  and one of twelve is a friend.
+- What a breath adds depends on how somebody fights without it. The toad of the
+  [example](../procedures/make-a-pack.md#a-creature-with-a-breath) hits fewer people with its blows than the giant. It
+  is worth 295 with its breath and 268 without. Alone it wins 92 of 100 battles against shooters instead of 81, and
+  against infantry it keeps 11% more of its health. The report says that both are too much. No other numbers that were
+  tried keep to all limits (400 battles each). A damage of 500 to 700 changes little. With a pause of 50 seconds and a
+  damage of 700 both are fine, but then a little more than a tenth of those who are hurt are friends.
 
 ## Cultures and races
 

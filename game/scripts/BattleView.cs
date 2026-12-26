@@ -610,7 +610,7 @@ public partial class BattleView : Node2D
         _crowd.Move(_places, id => !IsInTheBattle(_actors[id]));
         foreach (BattleActor actor in _actors)
         {
-            actor.Move(Battle, _crowd, (float)passed);
+            actor.Move(Battle, _crowd, _turn, (float)passed);
             if (actor.HasJustLanded)
             {
                 _effects.Fall(actor.At);
@@ -831,6 +831,7 @@ public partial class BattleView : Node2D
             DrawUnder(mount);
         }
 
+        _effects.Breaths = [.. _actors.Where(actor => Breathes(actor.Figure) && IsInSight(actor.Squad)).Select(BreathOf)];
         _effects.DrawBelow();
 
         // The fallen lie flat, so everybody who stands covers them.
@@ -1592,7 +1593,7 @@ public partial class BattleView : Node2D
                     break;
                 case FigureHit hit:
                     _actors[hit.Figure].Suffer();
-                    if (hit.Kind != HitKind.Spell)
+                    if (hit.Kind is not (HitKind.Spell or HitKind.Breath))
                     {
                         _effects.Hurt(_actors[hit.Figure], PlaceOfBlow(hit.Figure, hit.ByFigure), _actors[hit.Figure].At - _actors[hit.ByFigure].At);
                         if (hit.IsCritical)
@@ -1604,7 +1605,7 @@ public partial class BattleView : Node2D
                         Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);
                     }
 
-                    if (hit.Kind is not (HitKind.Shot or HitKind.Burst or HitKind.Spell))
+                    if (hit.Kind is not (HitKind.Shot or HitKind.Burst or HitKind.Spell or HitKind.Breath))
                     {
                         _actors[hit.ByFigure].Strike();
                     }
@@ -1661,6 +1662,8 @@ public partial class BattleView : Node2D
                     break;
             }
         }
+
+        FollowBreaths(events);
 
         // Last, because that nobody of a squad is left matters more than what a spell has done to it.
         TellOfTheFallen(events, centres);

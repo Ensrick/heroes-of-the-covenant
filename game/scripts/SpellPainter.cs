@@ -6,7 +6,7 @@ namespace Covenant.Game;
 /// <summary>
 /// Shows a spell where it strikes, in the way of its element: flames, falling stones, ice and so on. What hurts strikes everybody
 /// whom it reaches, what helps rises from them, and what weakens sinks onto them. A shot of an element that bursts looks the same,
-/// but no larger than it is.
+/// but no larger than it is. So does the breath of a creature, for as long as it hurts.
 /// </summary>
 internal sealed class SpellPainter(Brush brush)
 {
@@ -18,6 +18,19 @@ internal sealed class SpellPainter(Brush brush)
 
     /// <summary>More would only hide each other. A spell can reach a hundred people.</summary>
     private const int MostStruck = 24;
+
+    /// <summary>The spells that show a breath begin this long before it and end this long after it, in seconds, so that they are never seen too weak while it hurts.</summary>
+    private const float BeforeABreath = 0.1f;
+    private const float AfterABreath = 0.2f;
+
+    /// <summary>The next of them begins at most this long after the one before.</summary>
+    private const float BetweenTwo = 0.35f;
+
+    /// <summary>With no more places than these, for example in front of a rock, each of them shows all of its spells.</summary>
+    private const int FewPlaces = 4;
+
+    /// <summary>How long a sign of the element takes from the mouth to the ground, in seconds.</summary>
+    private const float WayOfASign = 0.45f;
 
     private static readonly Color Edge = new("1c1814");
     private static readonly Color Night = new("150f1c");
@@ -38,13 +51,7 @@ internal sealed class SpellPainter(Brush brush)
     {
         float done = spell.Age / Seconds;
         Color glow = GlowOf(spell.Element);
-        Color ground = spell.Element.Look switch
-        {
-            SpellLook.Shadows => Night,
-            SpellLook.Stones => glow.Darkened(0.35f),
-            SpellLook.Thorns => Vine,
-            _ => glow,
-        };
+        Color ground = GroundOf(spell.Element);
         foreach (Vector2 middle in spell.Middles)
         {
             brush.Disc(middle, UsualRadius * spell.Size, new Color(ground, 0.6f * (1 - done)), new Color(ground, 0));
@@ -82,6 +89,90 @@ internal sealed class SpellPainter(Brush brush)
         }
     }
 
+    /// <summary>The ground below a breath, wherever it hurts. It is as bright all the time, because whoever steps into it is hurt until its end.</summary>
+    public void DrawBelow(Breathing breath)
+    {
+        if (breath.Drawn >= 1)
+        {
+            Color ground = GroundOf(breath.Element);
+            foreach (Vector2 place in breath.Places)
+            {
+                brush.Disc(place, 0.7f * breath.Apart, new Color(ground, 0.6f), new Color(ground, 0));
+            }
+        }
+    }
+
+    /// <summary>
+    /// A breath in the air: small signs of its element, which gather at the mouth while the creature draws breath and fly to where it
+    /// hurts afterwards. There it looks like a spell of the element that hurts, and like several of them in turn if it takes longer.
+    /// </summary>
+    public void DrawAbove(Breathing breath)
+    {
+        Color glow = GlowOf(breath.Element);
+        if (breath.Drawn < 1)
+        {
+            const int Signs = 9;
+            brush.Puff(breath.Mouth, 12 + (18 * breath.Drawn), new Color(glow.Lightened(0.3f), 0.75f * breath.Drawn));
+            for (int sign = 0; sign < Signs; sign++)
+            {
+                float way = (2 * breath.Drawn) + Part(breath.Seed, sign);
+                float own = way - MathF.Floor(way);
+                Vector2 far = Vector2.FromAngle((sign + Part(breath.Seed, sign + 20)) * Mathf.Tau / Signs) * (40 + (20 * Part(breath.Seed, sign + 40)));
+                Mote(breath.Element.Look, breath.Mouth + (far * (1 - (own * own))), breath.Seed + sign, own, MathF.Sin(own * Mathf.Pi), glow);
+            }
+
+            return;
+        }
+
+        foreach (Miracle spell in SpellsOf(breath))
+        {
+            DrawAbove(spell);
+        }
+
+        if (breath.Places.Length == 0)
+        {
+            return;
+        }
+
+        const int Flying = 14;
+        brush.Puff(breath.Mouth, 24, new Color(glow.Lightened(0.3f), 0.75f));
+        for (int sign = 0; sign < Flying; sign++)
+        {
+            float way = (breath.Passed / WayOfASign) - Part(breath.Seed, sign);
+            if (way >= 0)
+            {
+                // Each time it goes to another place.
+                float own = way - MathF.Floor(way);
+                Vector2 to = View(breath.Places[(int)(Part(breath.Seed + (int)way, sign + 60) * breath.Places.Length)], 0.3f);
+                Mote(breath.Element.Look, breath.Mouth.Lerp(to, own), breath.Seed + sign, own, MathF.Sin(own * Mathf.Pi), glow);
+            }
+        }
+    }
+
+    /// <summary>The spells that show a breath at this moment. Together they are seen from its beginning to its end, and not a moment longer.</summary>
+    internal static IEnumerable<Miracle> SpellsOf(Breathing breath)
+    {
+        float whole = BeforeABreath + breath.Lasts + AfterABreath;
+        float seen = breath.Element.Look switch { SpellLook.Storm => 0.62f, SpellLook.Flashes => 0.85f, SpellLook.Light => 0.88f, _ => Seconds };
+        int spells = 1 + Math.Max(0, Mathf.CeilToInt((whole - seen) / BetweenTwo));
+
+        // A light or a bolt comes down for every few places, and none of the others asks for a middle.
+        Vector2[] middles = [.. breath.Places.Where((_, number) => number % 8 == 0)];
+        for (int number = 0; number < spells && breath.Places.Length > 0; number++)
+        {
+            float begins = spells == 1 ? 0 : (whole - seen) * number / (spells - 1);
+
+            // One that is longer than the breath goes faster.
+            float age = (BeforeABreath + breath.Passed - begins) * Math.Max(1, seen / whole);
+            if (age is >= 0 and < Seconds)
+            {
+                // They take turns, because all of them everywhere would hide whoever stands there. The ground shows the whole strip.
+                Vector2[] places = spells == 1 || breath.Places.Length <= FewPlaces ? breath.Places : [.. breath.Places.Where((_, place) => (((place + 1) / 2) + number) % 2 == 0)];
+                yield return new Miracle(breath.Element, Hurts: true, Heals: false, Weakens: false, Size: 1, middles, places, breath.Seed + (number * 97), age);
+            }
+        }
+    }
+
     /// <summary>What an element looks like in small, for a button.</summary>
     /// <param name="half">About half as high as it becomes.</param>
     public void DrawSign(ElementDef element, Vector2 at, float half)
@@ -90,6 +181,14 @@ internal sealed class SpellPainter(Brush brush)
         Mote(element.Look, Vector2.Zero, 5, 0.16f, 1, GlowOf(element));
         brush.Move(Vector2.Zero, 1);
     }
+
+    private static Color GroundOf(ElementDef element) => element.Look switch
+    {
+        SpellLook.Shadows => Night,
+        SpellLook.Stones => GlowOf(element).Darkened(0.35f),
+        SpellLook.Thorns => Vine,
+        _ => GlowOf(element),
+    };
 
     /// <summary>Every how many of them something large is drawn.</summary>
     private static int StepOf(Miracle spell) => Math.Max(1, (spell.Feet.Length + MostStruck - 1) / MostStruck);
@@ -541,4 +640,13 @@ internal sealed class SpellPainter(Brush brush)
     /// <param name="Feet">Where everybody stands whom it reaches.</param>
     /// <param name="Age">In seconds.</param>
     internal readonly record struct Miracle(ElementDef Element, bool Hurts, bool Heals, bool Weakens, float Size, Vector2[] Middles, Vector2[] Feet, int Seed, float Age);
+
+    /// <summary>The breath of a creature at one moment.</summary>
+    /// <param name="Mouth">Where it comes from, in points of the view.</param>
+    /// <param name="Places">Points of the ground on which it hurts, spread evenly, in tiles.</param>
+    /// <param name="Apart">How far they are from each other, in tiles.</param>
+    /// <param name="Drawn">From 0 to 1, how far the creature is with drawing breath. It hurts nobody before it has reached 1.</param>
+    /// <param name="Passed">For how long it has hurt whoever stands there, in seconds.</param>
+    /// <param name="Lasts">For how long it does so in all, in seconds.</param>
+    internal readonly record struct Breathing(ElementDef Element, Vector2 Mouth, Vector2[] Places, float Apart, int Seed, float Drawn, float Passed, float Lasts);
 }

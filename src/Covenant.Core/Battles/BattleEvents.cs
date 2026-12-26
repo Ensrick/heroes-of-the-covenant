@@ -19,6 +19,9 @@ public enum HitKind
 
     /// <summary>Hit by a shot that burst beside them. It was meant for somebody else, or for nobody any more.</summary>
     Burst,
+
+    /// <summary>Hurt by the breath of a creature. It is the only kind that hurts friends as well.</summary>
+    Breath,
 }
 
 /// <param name="IsCritical">Whether it was a critical hit. If some of it carries over to the next figure of the squad, only the first one says so.</param>
@@ -39,6 +42,12 @@ public sealed record FigureStaggered(int Figure, int ByFigure, Stagger Stagger) 
 
 /// <summary>A large creature gathers itself, and will crash through those around it in a moment.</summary>
 public sealed record CrashBegun(int Figure) : BattleEvent;
+
+/// <summary>A creature draws breath, and will breathe at those in front of it in a moment. Its heading does not change any more.</summary>
+public sealed record BreathDrawn(int Figure) : BattleEvent;
+
+/// <summary>From now on whoever stands in front of a creature is hurt, see <see cref="Battle.IsInBreath"/>.</summary>
+public sealed record BreathBegun(int Figure) : BattleEvent;
 
 /// <param name="MountLives">Whether the mount of a rider goes on alone. It is only there to be seen: no rule ever asks for it.</param>
 public sealed record FigureDied(int Figure, int Squad, bool MountLives = false) : BattleEvent;

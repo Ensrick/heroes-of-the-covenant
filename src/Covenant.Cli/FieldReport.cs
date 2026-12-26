@@ -153,7 +153,7 @@ internal sealed class FieldReport(GameContent content, IReadOnlyList<UnitDef> tr
         BattleAi.PlayOut(battle, happened =>
         {
             shot ??= happened is ShotFired ? battle.Tick : null;
-            blow ??= happened is FigureHit { Kind: not (HitKind.Shot or HitKind.Burst or HitKind.Spell) } or BlowMissed or FigureAvoided { Kind: not HitKind.Shot } ? battle.Tick : null;
+            blow ??= happened is FigureHit { Kind: not (HitKind.Shot or HitKind.Burst or HitKind.Spell or HitKind.Breath) } or BlowMissed or FigureAvoided { Kind: not HitKind.Shot } ? battle.Tick : null;
         });
         return new Course(shot, blow, battle.Tick, battle.Outcome);
     }

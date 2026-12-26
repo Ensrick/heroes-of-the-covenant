@@ -239,6 +239,9 @@ public static class Appraiser
 
     private static UnitDef Better(UnitDef unit) => Change(unit, value => value * 11 / 10);
 
+    /// <summary>A unit that is worth what this one would be if it cost something else: as much more health and damage as gold, or as much less.</summary>
+    public static UnitDef For(UnitDef unit, int price) => Change(unit, value => FixedMath.MulDiv(value, price, unit.Price)) with { Price = price };
+
     /// <summary>The same unit with other health and other damage.</summary>
     private static UnitDef Change(UnitDef unit, Func<int, int> change) => unit with
     {
@@ -247,5 +250,6 @@ public static class Appraiser
         Ranged = unit.Ranged is { } ranged ? ranged with { Attack = change(ranged.Attack) } : null,
         Charge = unit.Charge is { } charge ? charge with { Impact = change(charge.Impact) } : null,
         Crash = unit.Crash is { } crash ? crash with { Impact = change(crash.Impact) } : null,
+        Breath = unit.Breath is { } breath ? breath with { Damage = change(breath.Damage) } : null,
     };
 }

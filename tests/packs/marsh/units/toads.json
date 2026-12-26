@@ -1,0 +1,32 @@
+[
+  {
+    "id": "marsh:steam-toad",
+    "like": "base:giant",
+    "name": "Steam Toad",
+    "glyph": "St",
+    "price": 295,
+    "mass": 1500,
+    "worstStagger": "heavy",
+    "melee": {
+      "force": 1700,
+      "sweep": { "arc": 100, "targets": 4 },
+      "blows": [
+        { "name": "right-foot", "attack": 8500 },
+        { "name": "left-foot", "attack": 8500 },
+        { "name": "bite", "attack": 13000, "force": 500, "sweeps": false }
+      ]
+    },
+    "breath": {
+      "name": "Hot steam",
+      "element": "base:fire",
+      "damage": 800,
+      "range": 4500,
+      "width": 1500,
+      "windUpMs": 600,
+      "lastsMs": 1200,
+      "pauseMs": 40000,
+      "enemies": 3
+    },
+    "look": { "body": "hound", "size": 18000, "girth": 20000, "skin": "8d6bb0", "snout": "muzzle" }
+  }
+]

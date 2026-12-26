@@ -17,19 +17,24 @@ public sealed partial class Battle
     /// Hits everybody else within the arc of a swing whose middle is the victim, the closest first. Friends are not hit: whoever
     /// fights beside a giant knows where to stand.
     /// </summary>
-    private void SwingAt(BattleSquad squad, BattleFigure figure, BattlePoint[] before)
+    /// <param name="blow">What the victim gets. The others get their share of it.</param>
+    private void SwingAt(BattleSquad squad, BattleFigure figure, PendingHit blow, BattlePoint[] before)
     {
         if (squad.Sweep is not { } sweep)
         {
             return;
         }
 
-        int attack = FixedMath.ApplyBasisPoints(squad.MeleeAttack, sweep.Share);
+        int attack = FixedMath.ApplyBasisPoints(blow.Attack, sweep.Share);
         foreach (int other in BesideVictim(squad, figure, sweep, before))
         {
-            _hits.Add(new PendingHit(figure.Id, other, attack, HitKind.Blow, sweep.Share, IsBeside: true));
+            _hits.Add(blow with { At = other, Attack = attack, Share = sweep.Share, IsBeside = true });
         }
     }
+
+    /// <summary>Which of its blows a figure strikes now. They come in turn, and one that misses counts as well. Null for whoever has only one.</summary>
+    private static BlowDef? NextBlow(BattleSquad squad, BattleFigure figure) =>
+        squad.Unit.Melee.Blows is { Count: > 0 } blows ? blows[figure.BlowsStruck++ % blows.Count] : null;
 
     /// <summary>
     /// How many a blow of a squad would hit beside those whom it strikes now, if it had such a swing, as far as its side can see. A

@@ -77,6 +77,11 @@ internal sealed class GiantReport(GameContent content, IReadOnlyList<UnitDef> tr
             PrintLairs(battles);
         }
 
+        if (IsWanted("breath"))
+        {
+            new BreathReport(content, troops, [.. parts.Where(part => part.Contains('=', StringComparison.Ordinal))]).Print(battles);
+        }
+
         if (IsWanted("time"))
         {
             PrintTime();

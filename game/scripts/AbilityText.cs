@@ -12,7 +12,7 @@ internal static class AbilityText
     private const int HighScreen = 1000;
 
     /// <summary>On a lower one, which has large text, it has room for hardly more than names.</summary>
-    private const int LowScreen = 600;
+    public const int LowScreen = 600;
 
     /// <summary>
     /// What somebody of this kind can do, for their explanation. Empty for whoever has no abilities. An explanation that is higher than

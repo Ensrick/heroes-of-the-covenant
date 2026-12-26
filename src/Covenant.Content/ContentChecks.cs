@@ -65,6 +65,7 @@ internal static class ContentChecks
             .Concat(content.Sprites.Values.Where(sprites => !sprites.FigureOnly).Select(sprites => sprites.Unit).Where(unit => content.ShownAs(unit) is null).Distinct().Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
             .Concat(content.Sprites.Keys.Select(key => key.Culture).OfType<string>().Where(culture => !content.Cultures.ContainsKey(culture)).Distinct().Order(StringComparer.Ordinal)
                 .Select(culture => $"sprites.json: unknown culture '{culture}'."))
+            .Concat(SpriteFiles.CheckUse(content))
             .Concat(content.Sprites.Keys.Where(key => key.Lord && content.ShownAs(key.Unit) is { Role: not UnitRole.Champion }).Select(SpriteFiles.NameOf).Order(StringComparer.Ordinal)
                 .Select(name => $"{name}: only champions can be lords, so there cannot be a 'lord'."))
             .Concat(content.Rules.Travellers.Bands > 0 && !content.Units.Values.Any(unit => unit.Mercenary)
@@ -373,6 +374,7 @@ internal static class ContentChecks
         .. InRange("rules", "pricing.skills", rules.Pricing.Skills, 0, 2 * FixedMath.Whole),
         .. InRange("rules", "pricing.abilities", rules.Pricing.Abilities, 0, 2 * FixedMath.Whole),
         .. InRange("rules", "pricing.burst", rules.Pricing.Burst, 0, 10 * FixedMath.Whole),
+        .. InRange("rules", "pricing.burnt", rules.Pricing.Burnt, 0, 2 * FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckPoise(PoiseRules poise) =>
@@ -655,7 +657,7 @@ internal static class ContentChecks
         .. InRange(unit.Id, "mass", unit.Mass, 1, 100_000),
         .. unit.Ranged is { } ranged ? CheckRanged(unit.Id, ranged, content) : [],
         .. unit.Charge is { } charge ? CheckCharge(unit.Id, charge) : [],
-        .. LargeCreatureChecks.Of(unit),
+        .. LargeCreatureChecks.Of(unit, content),
         .. InRange(unit.Id, "mana", unit.Mana, 0, 10_000),
         .. unit.Mana > 0 && unit.Figures > 1 ? (string[])[$"{unit.Id}: a caster fights alone, not in a squad of {unit.Figures}."] : [],
         .. unit.Glyph.Length is 1 or 2 ? (string[])[] : [$"{unit.Id}: glyph must be one or two letters."],

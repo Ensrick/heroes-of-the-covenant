@@ -264,6 +264,20 @@ internal sealed partial class FigureModel(Brush brush)
         BodyPart Between(Vector3 one, Vector3 other, float radius) => new(Place(one), Place(other), radius * _size * MathF.Sqrt(_girth));
     }
 
+    /// <summary>About where the mouth is, in tiles, for whatever comes out of it.</summary>
+    public Vector3 MouthOf(LookDef look, in FigurePose pose, Vector2 at)
+    {
+        BodyPart[] parts = PartsOf(look, pose, at);
+        if (look.Mount is null && look.Body != BodyShape.Person)
+        {
+            // The second part of an animal goes from its shoulders to its nose.
+            return parts[1].To;
+        }
+
+        _lean = LeanOf(pose, isRiding: look.Mount is not null);
+        return Place(new Vector3(0.16f, 0, 1.26f));
+    }
+
     private void Stand(LookDef look, in FigurePose pose, Vector2 at)
     {
         _pose = pose;
@@ -313,6 +327,10 @@ internal sealed partial class FigureModel(Brush brush)
     /// <summary>How far the body of an animal is ahead of its feet, because it strikes or because somebody has struck it.</summary>
     private static float LungeOf(in FigurePose pose) => (0.18f * Math.Max(0, pose.Strike)) - (0.1f * Math.Max(0, -pose.Strike)) - (0.12f * pose.Reel);
 
+    /// <summary>How far somebody leans forward, or back if it is less than nothing.</summary>
+    private static float LeanOf(in FigurePose pose, bool isRiding) =>
+        (0.14f * Math.Max(0, pose.Strike)) - (0.06f * Math.Max(0, -pose.Strike)) - (0.22f * pose.Reel) + (0.25f * pose.Lean) + (isRiding ? 0.08f * pose.Lowered : 0.05f * pose.Pace);
+
     private void Person(LookDef look, Color own, Color side, bool isRiding)
     {
         Color skin = new(look.Skin);
@@ -326,7 +344,7 @@ internal sealed partial class FigureModel(Brush brush)
         bool hasNoHips = look.Joined || (look.Legs == LegShape.Smoke && !isRiding);
         float swing = _pose.Pace * MathF.Sin(_pose.Stride);
         float bob = isRiding ? 0 : 0.03f * _pose.Pace * MathF.Abs(MathF.Cos(_pose.Stride));
-        _lean = (0.14f * Math.Max(0, _pose.Strike)) - (0.06f * Math.Max(0, -_pose.Strike)) - (0.22f * _pose.Reel) + (0.25f * _pose.Lean) + (isRiding ? 0.08f * _pose.Lowered : 0.05f * _pose.Pace);
+        _lean = LeanOf(_pose, isRiding);
         if (!hasOwnLegs)
         {
             OtherLegs(look.Legs, new Color(look.Hair), own, bob, swing);
