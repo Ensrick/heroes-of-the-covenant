@@ -31,7 +31,11 @@ internal sealed partial class SmokeTest
 
         // Without a workshop there is no button for it, and the list knows what to build. A third of the army are
         // archers, so better armour helps it the most, and that needs a larger hall first.
-        Arrange(session, () => (player.Gold, army.Position) = (5000, StepsFrom(session.Truth, capital.Position).First()));
+        Arrange(session, () =>
+        {
+            army.Position = StepsFrom(session.Truth, capital.Position).First();
+            GiveGold(session, 5000);
+        });
         await LookAt(capital);
         Check(!ButtonsNamed("Equip").Any() && !SmithRows().Any() && main.TurnList.Rows[^1].Text == ToBuild && main.TurnList.Rows[^1].Detail == $"Build: {Hall}",
             $"the last goal in the list is the hall that a workshop needs: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Detail}"))}\"");
@@ -102,7 +106,8 @@ internal sealed partial class SmokeTest
             capital.Buildings.Add("base:weaponsmith-2");
             Rest(army);
             Squad heavy = army.Squads.First(squad => squad.Unit == "base:heavy-infantry");
-            (player.Gold, infantry) = (3 * session.Truth.StepPriceOf(army.Squads[1], GearKind.Weapon), heavy.Id);
+            infantry = heavy.Id;
+            GiveGold(session, 3 * session.Truth.StepPriceOf(army.Squads[1], GearKind.Weapon));
         });
         await LookAt(capital);
         await ClickEquip();
@@ -115,7 +120,7 @@ internal sealed partial class SmokeTest
         Check(Find<Button>(main.Dialog.Panel).Any(button => button.Text.Contains("\nweapons +2: ", StringComparison.Ordinal)), "a card names what gets better, and nothing else");
 
         // One squad after the other, and with both hands instead of shields.
-        player.Gold = 5000;
+        GiveGold(session, 5000);
         session.RenewView();
         await Choose("Both hands");
         Squad chosen = session.Truth.FindSquad(infantry)!;

@@ -334,14 +334,11 @@ public sealed partial class Campaign
             return "refusal.no-mercenary";
         }
 
-        Player player = State.Players[site.Owner];
-        int price = WorthOf(squad);
-        if (player.Gold < price)
+        if (!Pay(site.Owner, WorthOf(squad), at: site, by: null))
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= price;
         LeaveBand(squad);
         Army army = Gather(site, squad);
         _events.Add(new MercenaryHired(site.Owner, site.Id, army.Id, army.Position, squad.Id, squad.Unit));
@@ -371,14 +368,11 @@ public sealed partial class Campaign
             return "refusal.not-for-sale";
         }
 
-        Player player = State.Players[site.Owner];
-        int price = Content.Artifacts[order.Artifact].Price;
-        if (player.Gold < price)
+        if (!Pay(site.Owner, Content.Artifacts[order.Artifact].Price, at: site, by: null))
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= price;
         seller.Artifact = null;
         State.Artifacts.Add(new Artifact { Id = order.Artifact, Site = site.Id });
         _events.Add(new ArtifactBought(site.Owner, site.Id, order.Artifact));
@@ -402,11 +396,12 @@ public sealed partial class Campaign
             return "refusal.no-merchant";
         }
 
-        return Deal(site.Owner, site.Id);
+        return Deal(site.Owner, site, army: null);
     }
 
     /// <param name="site">The place where the merchant stays, or null on the road.</param>
-    private string? Deal(int buyer, string? site)
+    /// <param name="army">Who deals with them on the road.</param>
+    private string? Deal(int buyer, Site? site, Army? army)
     {
         Player player = State.Players[buyer];
         if (player.TradeDeal > 0)
@@ -415,14 +410,13 @@ public sealed partial class Campaign
         }
 
         TravellerRules rules = Content.Rules.Travellers;
-        if (player.Gold < rules.TradePrice)
+        if (!Pay(buyer, rules.TradePrice, at: site, by: army))
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= rules.TradePrice;
         player.TradeDeal = rules.TradeTurns;
-        _events.Add(new TradeImproved(buyer, site, rules.TradeTurns));
+        _events.Add(new TradeImproved(buyer, site?.Id, rules.TradeTurns));
         return null;
     }
 }

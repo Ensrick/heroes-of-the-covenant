@@ -26,7 +26,8 @@ public sealed class FollowerTests : IDisposable
         Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital));
         Site capital = campaign.State.Sites[0];
         Assert.Equal(Content.Places[capital.Place].Followers, capital.Followers);
-        (capital.Followers, campaign.State.Players[0].Gold) = (2, 10_000);
+        capital.Followers = 2;
+        campaign.GiveGold(0, 10_000);
         Assert.True(campaign.Execute(new RecruitSquad(capital.Id, Infantry)).IsDone);
         Assert.Equal(1, capital.Followers);
         CampaignTests.PlayRound(campaign);
@@ -50,7 +51,8 @@ public sealed class FollowerTests : IDisposable
         Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital));
         Site capital = campaign.State.Sites[0];
         capital.Buildings.Add("base:summoning-circle");
-        (capital.Followers, campaign.State.Players[0].Gold) = (0, 10_000);
+        capital.Followers = 0;
+        campaign.GiveGold(0, 10_000);
         Assert.Equal(["base:lion"], campaign.TroopsReadyAt(capital).Select(unit => unit.Id));
         Assert.True(campaign.Execute(new RecruitSquad(capital.Id, "base:lion")).IsDone);
         Assert.Equal(0, capital.Followers);

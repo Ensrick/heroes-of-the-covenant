@@ -33,7 +33,28 @@ public static partial class ContentLoader
     public static GameContent Load(params IReadOnlyList<string> packFolders) => Load(packFolders, out _);
 
     /// <param name="kept">What each new record that is like another one has kept of it, a line for each.</param>
-    public static GameContent Load(IReadOnlyList<string> packFolders, out IReadOnlyList<string> kept)
+    public static GameContent Load(IReadOnlyList<string> packFolders, out IReadOnlyList<string> kept) => Load(packFolders, opensAll: true, out kept);
+
+    /// <summary>
+    /// The same for the game, where somebody waits for it. It does not open pressed sheets that are as long as they have to be, because
+    /// that can take a minute for ten thousand of them. So whoever shows one has to ask <see cref="SheetFile.ProblemOf"/> first.
+    /// </summary>
+    public static GameContent LoadToPlay(IReadOnlyList<string> packFolders) => Load(packFolders, opensAll: false, out _);
+
+    private static GameContent Load(IReadOnlyList<string> packFolders, bool opensAll, out IReadOnlyList<string> kept)
+    {
+        try
+        {
+            return LoadAll(packFolders, opensAll, out kept);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // A folder of a pack can lead to a disk that is not there any more, or nobody may look into it.
+            throw new ContentException([error.Message], error);
+        }
+    }
+
+    private static GameContent LoadAll(IReadOnlyList<string> packFolders, bool opensAll, out IReadOnlyList<string> kept)
     {
         List<string> problems = [];
         Likeness records = new();
@@ -81,7 +102,7 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "recruits.json"), records, recruits, words => words.Id, [], problems);
             PackFiles files = new(folder);
             CollectSounds(folder, files, sounds, problems);
-            SpriteFiles.Collect(folder, files, sprites, problems);
+            SpriteFiles.Collect(folder, files, opensAll, sprites, problems);
             string unitFolder = Path.Combine(folder, "units");
             if (Directory.Exists(unitFolder))
             {
@@ -242,7 +263,7 @@ public static partial class ContentLoader
             }
 
             problems.AddRange(sound.Files.Where(file => files.Find(file, ".ogg") is null).Select(file => $"{name}: '{file}' is not an .ogg file in this pack."));
-            into[sound.Cue] = sound with { Files = [.. sound.Files.Select(file => files.Find(file, ".ogg")).OfType<string>()] };
+            into[sound.Cue] = sound with { Files = [.. sound.Files.Select(file => files.Find(file, ".ogg")?.Path).OfType<string>()] };
         }
     }
 

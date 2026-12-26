@@ -146,7 +146,7 @@ public sealed class BurstInCampaignTests : IDisposable
         MapFile map = CampaignTests.Map(new MapSite("home", "base:capital", "Home", 4, 4, 0, []), new MapSite("away", "base:capital", "Away", 28, 28, 0, []));
         map = map with { Starts = [map.Starts[0] with { Squads = [.. units.Select(unit => new SquadSpec(unit))] }, map.Starts[1]] };
         Campaign campaign = map.StartCampaign(Content, seed: 1, humanStart: 0);
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         return campaign;
     }
 }

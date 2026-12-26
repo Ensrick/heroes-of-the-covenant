@@ -249,7 +249,7 @@ public class CampaignTests
     public void Wounds_count_when_the_computer_decides_about_an_attack()
     {
         Campaign campaign = Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 6).StartCampaign(TestContent.WithoutSkills, 1, humanStart: 0);
-        campaign.State.Players[1].Gold = 10_000;
+        campaign.GiveGold(1, 10_000);
         Squad lord = campaign.State.Armies[1].Squads[0];
         int full = lord.FigureHealth[0];
         lord.FigureHealth[0] = full * 2 / 5;

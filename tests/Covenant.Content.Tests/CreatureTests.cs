@@ -102,7 +102,7 @@ public class CreatureTests
 
             // Gold for everything, and hardly anybody left from the turn before, so that new squads are wanted all the time. How many
             // are left differs, because the computer draws lots by the number of its squads and buildings, and would draw the same ones.
-            campaign.State.Players[0].Gold = 5000;
+            campaign.GiveGold(0, 5000);
             int left = 1 + (campaign.State.Turn % 9);
             campaign.State.Armies.Where(army => army.Owner == 0 && army.Squads.Count > left).ToList().ForEach(army => army.Squads.RemoveRange(left, army.Squads.Count - left));
             called.UnionWith(CampaignAi.PlayTurn(campaign, building => building.District == Guild).OfType<SquadRecruited>()
@@ -171,7 +171,7 @@ public class CreatureTests
 
                 // Mercenaries on the road would join it, so nobody is out there.
                 campaign.State.Travellers.Clear();
-                campaign.State.Players[0].Gold = 1000;
+                campaign.GiveGold(0, 1000);
                 IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign);
                 built.AddRange(events.OfType<BuildingFinished>().Select(finished => finished.Building));
                 hasCalled = events.OfType<SquadRecruited>().Any();

@@ -154,7 +154,7 @@ public sealed class RaceFormTests : IDisposable
         // Whoever is recruited or trained in the town.
         UnitDef[] recruits = [.. campaign.RecruitsAt(town).Where(unit => unit.Race == Stilt)];
         Assert.Equal(["low", "low", heavy], recruits.Where(unit => unit.Form is not null).OrderBy(unit => unit.Price).Select(unit => unit.Form));
-        campaign.State.Players[0].Gold = 5000;
+        campaign.GiveGold(0, 5000);
         town.Followers = 20;
         Assert.Equal("refusal.not-for-hire", campaign.Execute(new RecruitSquad(town.Id, $"{Stilt}-light-infantry")).Refusal);
         Assert.True(campaign.Execute(new RecruitSquad(town.Id, forms[0])).IsDone);
@@ -266,7 +266,7 @@ public sealed class RaceFormTests : IDisposable
 
         static void Recruit(Campaign campaign, string unit)
         {
-            campaign.State.Players[0].Gold = 5000;
+            campaign.GiveGold(0, 5000);
             campaign.State.Sites[0].Followers = 20;
             Assert.Null(campaign.Execute(new RecruitSquad(campaign.State.Sites[0].Id, unit)).Refusal);
         }

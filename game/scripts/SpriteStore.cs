@@ -1,3 +1,5 @@
+using Covenant.Content;
+using Covenant.Core.Definitions;
 using Godot;
 
 namespace Covenant.Game;
@@ -31,16 +33,16 @@ internal sealed class SpriteStore(long room) : IDisposable
     public bool IsIdle => _reading.Count == 0 && !HasNext;
 
     /// <summary>Whether a sheet is there. Asking does not keep it there.</summary>
-    public bool Has(string file) => _sheets.TryGetValue(file, out Sheet? sheet) && sheet.Texture is not null;
+    public bool Has(SpriteSheet wanted) => _sheets.TryGetValue(wanted.File, out Sheet? sheet) && sheet.Texture is not null;
 
     private bool HasNext => _waiting.TryPeek(out _, out int order) && (order < 0 || _size < _roomToPrepare);
 
     /// <summary>The sheet, or null while it is not there. Then it is loaded before all those that somebody only might need.</summary>
-    public Texture2D? Find(string file)
+    public Texture2D? Find(SpriteSheet wanted)
     {
-        if (!_sheets.TryGetValue(file, out Sheet? sheet))
+        if (!_sheets.TryGetValue(wanted.File, out Sheet? sheet))
         {
-            Add(file, -++_asked);
+            Add(wanted, -++_asked);
             return null;
         }
 
@@ -48,18 +50,18 @@ internal sealed class SpriteStore(long room) : IDisposable
         if (sheet is { Texture: null, IsUrgent: false })
         {
             sheet.IsUrgent = true;
-            _waiting.Enqueue(file, -++_asked);
+            _waiting.Enqueue(wanted.File, -++_asked);
         }
 
         return sheet.Texture;
     }
 
     /// <summary>Loads a sheet that will be needed soon. Those that are asked for first come first.</summary>
-    public void Prepare(string file)
+    public void Prepare(SpriteSheet wanted)
     {
-        if (!_sheets.ContainsKey(file))
+        if (!_sheets.ContainsKey(wanted.File))
         {
-            Add(file, ++_asked);
+            Add(wanted, ++_asked);
         }
     }
 
@@ -87,7 +89,7 @@ internal sealed class SpriteStore(long room) : IDisposable
             if (_sheets.TryGetValue(next, out Sheet? sheet) && !sheet.IsRead)
             {
                 sheet.IsRead = true;
-                _reading.Add((next, Task.Run(() => Read(next))));
+                _reading.Add((next, Task.Run(() => Read(sheet.Wanted))));
             }
         }
 
@@ -118,18 +120,28 @@ internal sealed class SpriteStore(long room) : IDisposable
         _sheets.Clear();
     }
 
-    private void Add(string file, int order)
+    private void Add(SpriteSheet wanted, int order)
     {
-        _sheets[file] = new Sheet { Used = Time.GetTicksMsec(), IsUrgent = order < 0 };
-        _waiting.Enqueue(file, order);
+        _sheets[wanted.File] = new Sheet(wanted) { Used = Time.GetTicksMsec(), IsUrgent = order < 0 };
+        _waiting.Enqueue(wanted.File, order);
     }
 
-    /// <summary>Null for a file that is broken. The engine says so in the log. The colours are those times their opacity.</summary>
-    public static Image? Read(string file)
+    /// <summary>
+    /// Null for a file that is broken or has no room for its frames. The log says so, and nobody shows it then. At the start of the game
+    /// nobody has opened the pressed ones, see <see cref="ContentLoader.LoadToPlay"/>. The colours are those times their opacity.
+    /// </summary>
+    public static Image? Read(SpriteSheet sheet)
     {
+        byte[] file = Godot.FileAccess.GetFileAsBytes(sheet.File);
+        if (SheetFile.ProblemOf(sheet, file, file.Length) is { } problem)
+        {
+            GD.PushWarning($"{sheet.File} {problem} So nobody can see it.");
+            return null;
+        }
+
         Image image = new();
-        bool isPressed = file.EndsWith(".dds", StringComparison.Ordinal);
-        if ((isPressed ? image.LoadDdsFromBuffer(Godot.FileAccess.GetFileAsBytes(file)) : image.Load(file)) != Error.Ok)
+        bool isPressed = SheetFile.IsPressed(sheet.File);
+        if ((isPressed ? image.LoadDdsFromBuffer(file) : image.LoadPngFromBuffer(file)) != Error.Ok)
         {
             image.Dispose();
             return null;
@@ -143,8 +155,10 @@ internal sealed class SpriteStore(long room) : IDisposable
         return image;
     }
 
-    private sealed class Sheet
+    private sealed class Sheet(SpriteSheet wanted)
     {
+        public SpriteSheet Wanted => wanted;
+
         public ImageTexture? Texture { get; set; }
 
         /// <summary>In bytes.</summary>

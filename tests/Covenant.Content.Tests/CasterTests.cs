@@ -97,7 +97,7 @@ public sealed class CasterTests : IDisposable
         foreach (bool hasTower in (bool[])[true, false])
         {
             Campaign campaign = Start([new SquadSpec("base:captain"), new SquadSpec("base:heavy-infantry")]);
-            campaign.State.Players[0].Gold = 5000;
+            campaign.GiveGold(0, 5000);
             if (hasTower)
             {
                 campaign.State.Sites[0].Buildings.Add(Tower);
@@ -130,7 +130,7 @@ public sealed class CasterTests : IDisposable
                 continue;
             }
 
-            campaign.State.Players[0].Gold = 10_000;
+            campaign.GiveGold(0, 10_000);
             built.AddRange(CampaignAi.PlayTurn(campaign).OfType<BuildingBegan>().Select(began => began.Building).OfType<string>());
         }
 

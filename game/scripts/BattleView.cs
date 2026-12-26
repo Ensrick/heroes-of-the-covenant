@@ -1460,9 +1460,11 @@ public partial class BattleView : Node2D
 
     /// <summary>The lord of a side, one of its other champions, or neither.</summary>
     internal SquadRank RankOf(BattleSquad squad) =>
-        OwnerOf(squad.Side) is >= 0 and var owner && Session.View.State.Players[owner].Lord == squad.SquadId ? SquadRank.Lord
+        IsLord(squad.Side, squad.SquadId) ? SquadRank.Lord
         : squad.Unit.Role == UnitRole.Champion ? SquadRank.Champion
         : SquadRank.None;
+
+    private bool IsLord(int side, int squad) => OwnerOf(side) is >= 0 and var owner && Session.View.State.Players[owner].Lord == squad;
 
     /// <summary>The cloth is cut in the way of those who carry it. Nobody has one of their own.</summary>
     private HouseShape? CutOf(int side) => Session.FactionOf(OwnerOf(side)) is { } faction ? Session.Content.Cultures[faction.Culture].Houses : null;

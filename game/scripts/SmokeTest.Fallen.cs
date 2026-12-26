@@ -30,7 +30,11 @@ internal sealed partial class SmokeTest
         (Army army, Army rival) = (session.HumanArmies.Single(), RivalOf(session));
         Player loser = state.Players[rival.Owner];
         GridPoint field = (await OpenTilesNear(session.Truth, capital.Position)).First();
-        Arrange(session, () => (army.Position, player.Gold) = (field, 300));
+        Arrange(session, () =>
+        {
+            army.Position = field;
+            GiveGold(session, 300);
+        });
         Meet(session, strong: rival, weak: army);
         Arrange(session, () =>
         {
@@ -165,7 +169,7 @@ internal sealed partial class SmokeTest
         unwanted.FigureHealth.Clear();
         Arrange(session, () =>
         {
-            player.Gold = 699;
+            GiveGold(session, 699);
             player.Fallen.Add(new FallenHero(1, unwanted));
         });
         await LookAt(capital);
@@ -184,7 +188,11 @@ internal sealed partial class SmokeTest
         await Press(Key.Escape);
 
         // Two clicks bring the captain back, as a champion who can become the lord again.
-        Arrange(session, () => (player.Gold, army.Position) = (1000, capital.Position));
+        Arrange(session, () =>
+        {
+            army.Position = capital.Position;
+            GiveGold(session, 1000);
+        });
         await LookAt(capital);
         Check(main.TurnList.Rows.Single(row => row.Text == toBring) is { Kind: TurnRowKind.Order, Detail: "Level 5, for 700 gold" }, "the list leads to the temple that can bring somebody back");
         string[] rows = [.. main.TurnList.Rows.Select(row => row.Text)];
@@ -246,7 +254,7 @@ internal sealed partial class SmokeTest
         Arrange(session, () =>
         {
             town.Owner = session.HumanPlayer;
-            player.Gold = 5000;
+            GiveGold(session, 5000);
             player.Fallen.Clear();
             player.Fallen.Add(new FallenHero(1, stranger));
         });

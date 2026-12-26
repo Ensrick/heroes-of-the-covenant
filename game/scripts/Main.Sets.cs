@@ -93,7 +93,7 @@ public partial class Main
                 offer.Refusal is null && !isTooDear ? () => BuySet(meeting, offer) : null,
                 about + (taker is null ? Text(offer.Refusal!)
                     : $"{HintFor(offer.Taker!, offer.Set)}\nThey put them on when the turn ends. Until then you can give them to others, from the list at the left."),
-                taker is null ? null : PersonOf(taker, player, content.PutOn(offer.Taker!.Kit, offer.Set, taker), offer.Taker.Faith),
+                taker is null ? null : PersonOf(taker, player, content.PutOn(offer.Taker!.Kit, offer.Set, taker), offer.Taker.Faith, isLord: IsLord(offer.Taker, player)),
                 ChoiceState.NotNow,
                 isTooDear);
         });

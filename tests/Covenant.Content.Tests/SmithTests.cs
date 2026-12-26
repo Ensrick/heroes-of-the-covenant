@@ -127,11 +127,11 @@ public sealed class SmithTests : IDisposable
         int gold = campaign.State.Players[0].Gold;
         foreach (string needed in Workshops.Of(1).SelectMany(workshop => Content.NeededFor(Content.Buildings[workshop], capital.Buildings)).Select(step => step.Id).Distinct().ToArray())
         {
-            campaign.State.Players[0].Gold = 1000;
+            campaign.GiveGold(0, 1000);
             CampaignTests.Raise(campaign, capital, needed);
         }
 
-        campaign.State.Players[0].Gold = gold;
+        campaign.GiveGold(0, gold);
         IReadOnlyList<KitOffer> offers = campaign.SmithOffersAt(capital);
         Assert.Equal(army.Squads, offers.Select(offer => offer.Squad));
         int price = offers.Sum(offer => offer.Price);
@@ -177,7 +177,7 @@ public sealed class SmithTests : IDisposable
         Refuse("refusal.no-army-here", "home", campaign.State.Armies[1].Squads[0]);
         Assert.Equal(before, campaign.State.Hash());
 
-        campaign.State.Players[0].Gold = Workshops.StepFor(Content, Light) - 1;
+        campaign.GiveGold(0, Workshops.StepFor(Content, Light) - 1);
         Refuse("refusal.no-gold", "home", army.Squads[2]);
         army.Squads[2].Movement = 0;
         Refuse("refusal.too-tired", "home", army.Squads[2]);
@@ -241,7 +241,8 @@ public sealed class SmithTests : IDisposable
         Squad squad = campaign.State.Armies[0].Squads[1];
         for (int turn = 1; turn <= Draws; turn++)
         {
-            (campaign.State.Turn, campaign.State.Players[0].Gold, squad.Kit, squad.Movement) = (turn, 1000, null, 1000);
+            (campaign.State.Turn, squad.Kit, squad.Movement) = (turn, null, 1000);
+            campaign.GiveGold(0, 1000);
             Assert.True(campaign.Execute(new ForgeKit("home", squad.Id)).IsDone);
             string weapon = squad.Kit!.Weapon!.Value.ToString();
             drawn[weapon] = drawn.GetValueOrDefault(weapon) + 1;
@@ -414,7 +415,7 @@ public sealed class SmithTests : IDisposable
     {
         MapFile map = CampaignTests.Map(Home, Away);
         Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [.. squads.Select(unit => new SquadSpec(unit))] }, map.Starts[1]] }).StartCampaign(Content, seed: 1, humanStart: 0);
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
         campaign.State.Sites[0].Buildings.AddRange(Workshops.Of(smiths));
         campaign.State.Travellers.Clear();
         return campaign;
@@ -425,7 +426,7 @@ public sealed class SmithTests : IDisposable
     {
         Campaign campaign = Start(1, [Captain, Light]);
         campaign.State.Sites[1].Buildings.AddRange(Workshops.Of(1));
-        campaign.State.Players[1].Gold = 0;
+        campaign.GiveGold(1, 0);
         Army army = campaign.State.Armies[1];
         army.Squads.Clear();
         army.Squads.AddRange(Enumerable.Range(0, squads).Select(number => Squad.Fresh(Content, campaign.State.TakeId(), number == 0 ? Captain : Light, level: 1)));
@@ -433,7 +434,7 @@ public sealed class SmithTests : IDisposable
         Assert.Equal(campaign.State.Sites[1].Position, army.Position);
         campaign.Execute(new EndTurn());
         Assert.Equal(1, campaign.State.ActivePlayer);
-        campaign.State.Players[1].Gold = gold;
+        campaign.GiveGold(1, gold);
         return campaign;
     }
 }

@@ -98,7 +98,7 @@ internal sealed class BodyPictures : IDisposable
                     return;
                 }
 
-                using Image? whole = SpriteStore.Read(sheet.File);
+                using Image? whole = SpriteStore.Read(sheet);
                 _cut.Enqueue(((sheet.File, frame), whole is null ? null : SheetPress.Cut(whole, SheetPress.PlaceOf(sheet, frame))));
             }
         });

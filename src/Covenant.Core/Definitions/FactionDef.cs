@@ -123,7 +123,7 @@ public sealed record GiftDef(int Attack, int Worth)
 /// The race that this one has joined. Then it is no longer there, and this record only says whom everybody belongs to now who has it in a
 /// saved game, on a map or in a choice from before. See <see cref="GameContent.JoinedRaces"/>. Null for every race that there is.
 /// </param>
-/// <param name="Pictures">Whether its versions of a type borrow pictures when they have none, see <see cref="GameContent.PicturesOf"/>.</param>
+/// <param name="Pictures">Whether its versions of a type, and the captains of those whom it leads, borrow pictures when they have none, see <see cref="GameContent.PicturesOf"/>.</param>
 public sealed record RaceDef(
     string Id, string Name, RaceTraits? Traits = null, IReadOnlyList<SquadChange>? Deeper = null, RaceWeapons? Weapons = null, BranchDef? Branch = null,
     IReadOnlyList<RaceTypeDef>? Types = null, IReadOnlyList<KindDef>? Kinds = null, IReadOnlyDictionary<string, int>? Resistance = null,

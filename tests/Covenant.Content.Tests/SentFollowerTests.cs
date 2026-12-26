@@ -72,7 +72,7 @@ public class SentFollowerTests
         Assert.Equal(1, Assert.Single(campaign.State.Journeys, journey => journey.From == village.Id).Followers);
 
         // Whoever is recruited there takes those whom the player has sent last.
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         Assert.True(campaign.Execute(new RecruitSquad(village.Id, Infantry)).IsDone);
         Assert.Equal((5, 4), (village.Followers, village.Settled));
     }
@@ -164,7 +164,8 @@ public class SentFollowerTests
         Campaign campaign = CampaignTests.Start(CampaignTests.Map(Capital));
         (Site capital, Army army, Player player) = (campaign.State.Sites[0], campaign.State.Armies[0], campaign.State.Players[0]);
         Squad guard = capital.Guards[0];
-        (guard.Level, player.Gold) = (3, 10_000);
+        guard.Level = 3;
+        campaign.GiveGold(0, 10_000);
         guard.Movement = 0;
         UnitDef unit = Content.Units[guard.Unit];
         Assert.Equal(unit.Price, campaign.PriceOf(0, guard));
@@ -228,7 +229,7 @@ public class SentFollowerTests
             Assert.Equal(before, campaign.State.Hash());
         }
 
-        campaign.State.Players[0].Gold = 0;
+        campaign.GiveGold(0, 0);
         Assert.Equal("refusal.no-gold", campaign.Execute(new EnlistGuard("town", sites[0].Guards[0].Id)).Refusal);
         sites[0].Recruited = 1;
         Assert.Equal("refusal.no-recruits", campaign.Execute(new EnlistGuard("town", sites[0].Guards[0].Id)).Refusal);

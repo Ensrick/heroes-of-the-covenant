@@ -31,7 +31,7 @@ public partial class CampaignView
     public int NetIncomeOnceBuilt(Site town, BuildingDef building) => NetIncomeOnceManned(town.Owner, town, building);
 
     /// <summary>What <see cref="HungerOf(int)"/> of a player would be if they had already paid a price.</summary>
-    public Hunger HungerAfterPaying(int player, int price) => HungerOf(RealmOf(player), State.Players[player].Gold - price);
+    public Hunger HungerAfterPaying(int player, int price) => HungerOf(RealmOf(player), GoldOf(player) - price);
 
     /// <summary>What a player gets and needs every turn when everything stands that is under way.</summary>
     private Realm RealmOnceBuilt(int player) => RealmOf(player, TradeRulesOf(player), NeedsOf(player) + NeedsOfWorks(player), isBuilt: true);

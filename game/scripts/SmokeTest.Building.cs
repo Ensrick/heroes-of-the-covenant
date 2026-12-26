@@ -31,7 +31,7 @@ internal sealed partial class SmokeTest
         TownScreen town = main.TownScreen;
         (BuildingDef yard, BuildingDef house, BuildingDef tower, BuildingDef library) = (Building("practice-yard"), Building("counting-house"), Building("mages-tower"), Building("library"));
         (string build, string underWay) = ($"Build: {capital.Name}", $"Being built: {capital.Name}");
-        Arrange(session, () => player.Gold = 2000);
+        Arrange(session, () => GiveGold(session, 2000));
         await LookAt(capital);
         Check(Row(build) is not null && Row(underWay) is null, $"where nobody builds, the list says that somebody could: {Listed()}");
         await Choose("Enter town");
@@ -126,7 +126,7 @@ internal sealed partial class SmokeTest
         await Photograph($"{pictures}built-two");
 
         // Somebody with much gold begins everything at once. Every plot still says how long it takes, and the list tells the rest in its last line.
-        Arrange(session, () => player.Gold = 5000);
+        Arrange(session, () => GiveGold(session, 5000));
         BuildingDef[] all = [.. campaign.OffersAt(capital)];
         foreach (BuildingDef building in all)
         {

@@ -32,15 +32,8 @@ internal static class SheetPress
             return 1;
         }
 
-        try
+        if (!IsFine(pack))
         {
-            // The pack may already be one of those that the game loads.
-            string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(pack));
-            ContentLoader.Load([.. ContentLoader.PacksIn(GameSession.ContentFolder).Where(other => Path.GetFullPath(other) != folder), pack]);
-        }
-        catch (ContentException error)
-        {
-            GD.PrintErr(error.Message);
             return 1;
         }
 
@@ -72,7 +65,26 @@ internal static class SheetPress
             Motions = [.. unit.Motions.Select(motion => motion with { Views = [.. motion.Views.Select(view => view with { File = names[view.File] })] })],
         }), ContentJson.Options));
         GD.Print($"Pressed {count} of {names.Count} sheets.");
-        return 0;
+
+        // Those that were there before may be of pictures that had other measures. The game does not open them all when it starts.
+        return IsFine(pack) ? 0 : 1;
+    }
+
+    /// <summary>Opens every sheet of the pack. The log says what is wrong.</summary>
+    private static bool IsFine(string pack)
+    {
+        try
+        {
+            // The pack may already be one of those that the game loads.
+            string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(pack));
+            ContentLoader.Load([.. ContentLoader.PacksIn(GameSession.ContentFolder).Where(other => Path.GetFullPath(other) != folder), pack]);
+            return true;
+        }
+        catch (ContentException error)
+        {
+            GD.PrintErr(error.Message);
+            return false;
+        }
     }
 
     /// <summary>

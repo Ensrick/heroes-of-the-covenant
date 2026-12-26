@@ -1,18 +1,19 @@
-using System.Buffers.Binary;
-using System.Numerics;
 using System.Text.Json;
 using Covenant.Core.Definitions;
 
 namespace Covenant.Content;
 
-/// <summary>Reads which units have pictures, and checks them, so that the game never meets a sheet that it cannot show.</summary>
+/// <summary>Reads which units have pictures, and checks them, so that whoever makes a pack knows of every sheet that the game cannot show.</summary>
 internal static class SpriteFiles
 {
     /// <summary>One for every eighth of a turn.</summary>
     private const int Views = 8;
 
-    /// <summary>Not every graphics card can hold larger ones.</summary>
-    private const int LargestSheet = 8192;
+    /// <summary>
+    /// So many files are opened at once. The first time that can take several thousandths of a second for each, however little anybody
+    /// reads, and a pack can have ten thousands of them. Most of that is waiting.
+    /// </summary>
+    private const int AtOnce = 8;
 
     /// <summary>With these four, the game can stand in for everything else.</summary>
     private static readonly SpriteAction[] Needed = [SpriteAction.Idle, SpriteAction.Walk, SpriteAction.Attack, SpriteAction.Die];
@@ -20,22 +21,12 @@ internal static class SpriteFiles
     /// <summary>A mount without a rider does nothing else.</summary>
     private static readonly SpriteAction[] NeededOfMounts = [SpriteAction.Walk];
 
-    /// <summary>Four by four pixels of a .dds file are one block of 16 bytes.</summary>
-    private const int Block = 4;
-
-    /// <summary>Where the blocks of a .dds file begin.</summary>
-    private const int DdsHeader = 148;
-
-    /// <summary>The number of the only format that a .dds file may have, which is known as BC7.</summary>
-    private const int Bc7 = 98;
-
-    /// <summary>The signature of a .png file, and that its first part has the measures.</summary>
-    private static ReadOnlySpan<byte> PngStart => [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R'];
-
-    /// <summary>A pack replaces the pictures that packs before it have for the same people: the same unit, culture, way to fight, weapon and step of armour.</summary>
-    public static void Collect(string pack, PackFiles files, Dictionary<SpriteKey, SpriteDef> into, List<string> problems)
+    /// <summary>A pack replaces the pictures that packs before it have for the same people: the same unit, culture, way to fight, weapon and step of armour, and lords or everybody.</summary>
+    /// <param name="opensAll">Whether to open pressed sheets, too, that are as long as they have to be.</param>
+    public static void Collect(string pack, PackFiles files, bool opensAll, Dictionary<SpriteKey, SpriteDef> into, List<string> problems)
     {
         string list = Path.Combine(pack, "sprites.json");
+        Look look = new(files, opensAll, problems);
         HashSet<SpriteKey> seen = [];
         foreach (SpriteDef sprites in File.Exists(list) ? ContentLoader.Read<List<SpriteDef>>(list, problems) ?? [] : [])
         {
@@ -54,8 +45,10 @@ internal static class SpriteFiles
                 .. sprites.Motions.GroupBy(motion => motion.Action).Where(same => same.Key != SpriteAction.Attack && same.Count() > 1)
                     .Select(same => $"{name} has '{NameOf(same.Key)}' twice. Only 'attack' can have several."),
             ]);
-            into[key] = sprites with { Motions = [.. sprites.Motions.Select(motion => Check(name, motion, files, problems))] };
+            into[key] = sprites with { Motions = [.. sprites.Motions.Select(motion => Check(name, motion, look))] };
         }
+
+        look.OpenSheets();
     }
 
     /// <summary>Whom a record is for, as messages say it.</summary>
@@ -67,15 +60,15 @@ internal static class SpriteFiles
             .. new[] { key.Grip?.ToString(), key.Weapon?.ToString() }.OfType<string>().Select(JsonNamingPolicy.CamelCase.ConvertName),
             .. key.Armour is { } armour ? [$"armour {armour}"] : Array.Empty<string>(),
         ];
-        return $"sprites.json: {key.Unit}{culture}{(kit.Length == 0 ? string.Empty : $" with {string.Join(" and ", kit)}")}";
+        return $"sprites.json: {key.Unit}{(key.Lord ? " as lord" : string.Empty)}{culture}{(kit.Length == 0 ? string.Empty : $" with {string.Join(" and ", kit)}")}";
     }
 
     /// <summary>The motion with whole paths.</summary>
-    private static SpriteMotion Check(string unit, SpriteMotion motion, PackFiles files, List<string> problems)
+    private static SpriteMotion Check(string unit, SpriteMotion motion, Look look)
     {
         string name = $"{unit}: {NameOf(motion.Action)}";
         bool isOnTheWay = motion.Action is SpriteAction.Walk or SpriteAction.Run;
-        problems.AddRange(
+        look.Problems.AddRange(
         [
             .. ContentChecks.InRange(name, "frames", motion.Frames, 1, 1000),
             .. ContentChecks.InRange(name, "contact", motion.Contact, 0, Math.Max(1, motion.Frames) - 1),
@@ -89,7 +82,7 @@ internal static class SpriteFiles
                 : ContentChecks.InRange(name, "until", until, Math.Max(0, motion.Contact), Math.Max(1, motion.Frames) - 1),
             .. motion.Blow is not null && motion.Action != SpriteAction.Attack ? (string[])[$"{name}: 'blow' belongs to '{NameOf(SpriteAction.Attack)}'."] : [],
         ]);
-        return motion with { Views = [.. motion.Views.Select(sheet => Check(name, sheet, motion.Frames, files, problems))] };
+        return motion with { Views = [.. motion.Views.Select(sheet => Check(name, sheet, motion.Frames, look))] };
     }
 
     /// <summary>Whether a view says properly where a shot leaves or where the mouth is, if it does.</summary>
@@ -102,7 +95,7 @@ internal static class SpriteFiles
             : motion.Action == SpriteAction.Breathe && from.Count != 1 && from.Count != breathes
                 ? [$"{name} has 'from' with {from.Count} points. It needs one, or {breathes}: one for every frame from 'contact' to 'until'."]
             : from.FirstOrDefault(point => point.Count != 2) is { } odd ? [$"{name}: a point of 'from' has two numbers, not {odd.Count}."]
-            : from.SelectMany(point => ContentChecks.InRange(name, "from.x", point[0], -LargestSheet, LargestSheet).Concat(ContentChecks.InRange(name, "from.y", point[1], -LargestSheet, LargestSheet)));
+            : from.SelectMany(point => ContentChecks.InRange(name, "from.x", point[0], -SheetFile.Largest, SheetFile.Largest).Concat(ContentChecks.InRange(name, "from.y", point[1], -SheetFile.Largest, SheetFile.Largest)));
     }
 
     /// <summary>
@@ -111,8 +104,8 @@ internal static class SpriteFiles
     /// rules let them kick.
     /// </summary>
     public static IEnumerable<string> CheckUse(GameContent content) => content.Sprites
-        .Where(pair => content.Units.ContainsKey(pair.Key.Unit)).OrderBy(pair => NameOf(pair.Key), StringComparer.Ordinal)
-        .SelectMany(pair => CheckUse(NameOf(pair.Key), pair.Value, content.Units[pair.Key.Unit]));
+        .OrderBy(pair => NameOf(pair.Key), StringComparer.Ordinal)
+        .SelectMany(pair => content.ShownAs(pair.Key.Unit) is { } unit ? CheckUse(NameOf(pair.Key), pair.Value, unit) : []);
 
     private static IEnumerable<string> CheckUse(string name, SpriteDef sprites, UnitDef unit)
     {
@@ -129,97 +122,81 @@ internal static class SpriteFiles
         ];
     }
 
-    private static SpriteSheet Check(string motion, SpriteSheet sheet, int frames, PackFiles files, List<string> problems)
+    /// <summary>The sheet with its whole path and its rows.</summary>
+    private static SpriteSheet Check(string motion, SpriteSheet sheet, int frames, Look look)
     {
         string name = $"{motion}: '{sheet.File}'";
         string[] wrong =
         [
-            .. ContentChecks.InRange(name, "width", sheet.Width, 1, LargestSheet),
-            .. ContentChecks.InRange(name, "height", sheet.Height, 1, LargestSheet),
-            .. ContentChecks.InRange(name, "columns", sheet.Columns, 1, LargestSheet),
-            .. ContentChecks.InRange(name, "x", sheet.X, -LargestSheet, LargestSheet),
-            .. ContentChecks.InRange(name, "y", sheet.Y, -LargestSheet, LargestSheet),
+            .. ContentChecks.InRange(name, "width", sheet.Width, 1, SheetFile.Largest),
+            .. ContentChecks.InRange(name, "height", sheet.Height, 1, SheetFile.Largest),
+            .. ContentChecks.InRange(name, "columns", sheet.Columns, 1, SheetFile.Largest),
+            .. ContentChecks.InRange(name, "x", sheet.X, -SheetFile.Largest, SheetFile.Largest),
+            .. ContentChecks.InRange(name, "y", sheet.Y, -SheetFile.Largest, SheetFile.Largest),
         ];
-        problems.AddRange(wrong);
-        if ((files.Find(sheet.File, ".png") ?? files.Find(sheet.File, ".dds")) is not { } file)
+        look.Problems.AddRange(wrong);
+        if ((look.Files.Find(sheet.File, ".png") ?? look.Files.Find(sheet.File, ".dds")) is not { } file)
         {
-            problems.Add($"{name} is not a .png or .dds file in this pack.");
+            look.Problems.Add($"{name} is not a .png or .dds file in this pack.");
             return sheet;
         }
 
-        bool isPressed = file.EndsWith(".dds", StringComparison.Ordinal);
-
-        if (wrong.Length == 0 && frames is > 0 and <= 1000)
+        sheet = sheet with { File = file.Path };
+        if (wrong.Length > 0 || frames is < 1 or > 1000)
         {
-            (long width, long height) = ((long)sheet.Width * sheet.Columns, (long)sheet.Height * ((frames + sheet.Columns - 1) / sheet.Columns));
-            if (isPressed)
-            {
-                (width, height) = ((width + Block - 1) / Block * Block, (height + Block - 1) / Block * Block);
-            }
-
-            if ((isPressed ? SizeOfDds(file) : SizeOfPng(file)) is not { } size)
-            {
-                problems.Add(isPressed ? $"{name} is not a .dds file as the game makes them." : $"{name} is not a .png file.");
-            }
-            else if (size != (width, height) || Math.Max(width, height) > LargestSheet)
-            {
-                problems.Add($"{name} is {size.Width} x {size.Height} pixels. Its frames need {width} x {height}, and no more than {LargestSheet} each way.");
-            }
+            return sheet;
         }
 
-        return sheet with { File = file };
-    }
-
-    private static (long Width, long Height)? SizeOfPng(string file)
-    {
-        Span<byte> start = stackalloc byte[24];
-        return Begin(file, start) is not null && start.StartsWith(PngStart)
-            ? (BinaryPrimitives.ReadUInt32BigEndian(start[16..]), BinaryPrimitives.ReadUInt32BigEndian(start[20..]))
-            : null;
-    }
-
-    /// <summary>These files go to the graphics card as they are, so they have to be complete, with all smaller copies.</summary>
-    private static (long Width, long Height)? SizeOfDds(string file)
-    {
-        Span<byte> start = stackalloc byte[DdsHeader];
-        if (Begin(file, start) is not { } length || !start.StartsWith("DDS "u8) || !start[84..].StartsWith("DX10"u8) || Number(start, 128) != Bc7)
+        sheet = sheet with { Rows = (frames + sheet.Columns - 1) / sheet.Columns };
+        if (look.OpensAll || file.Length is not { } length || !SheetFile.HasRightLength(sheet, length))
         {
-            return null;
+            look.Open(name, sheet);
         }
 
-        (long height, long width, long copies) = (Number(start, 12), Number(start, 16), Number(start, 28));
-        if (Math.Max(width, height) is < 1 or > LargestSheet || Math.Min(width, height) < 1 || copies != 1 + BitOperations.Log2((uint)Math.Max(width, height)))
-        {
-            return null;
-        }
-
-        long size = DdsHeader;
-        for (int copy = 0; copy < copies; copy++)
-        {
-            size += Blocks(width >> copy) * Blocks(height >> copy) * Block * Block;
-        }
-
-        return size == length ? (width, height) : null;
-
-        static uint Number(ReadOnlySpan<byte> start, int at) => BinaryPrimitives.ReadUInt32LittleEndian(start[at..]);
-
-        static long Blocks(long pixels) => Math.Max(1, (pixels + Block - 1) / Block);
-    }
-
-    /// <summary>Reads how a file begins.</summary>
-    /// <returns>The length of the whole file, or null if it is too short or nobody can read it.</returns>
-    private static long? Begin(string file, Span<byte> start)
-    {
-        try
-        {
-            using FileStream stream = File.OpenRead(file);
-            return stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false) == start.Length ? stream.Length : null;
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
+        return sheet;
     }
 
     private static string NameOf(SpriteAction action) => JsonNamingPolicy.CamelCase.ConvertName(action.ToString());
+
+    /// <summary>What the checks of one pack work with, and what they find.</summary>
+    private sealed record Look(PackFiles Files, bool OpensAll, List<string> Problems)
+    {
+        /// <summary>The sheets that have to be opened, and where there is room among the problems for what is wrong with each.</summary>
+        private readonly List<(int At, string Name, SpriteSheet Sheet)> _sheets = [];
+
+        /// <summary>Opens this sheet later, together with others. Whatever is wrong with it is told in the same order as everything else.</summary>
+        public void Open(string name, SpriteSheet sheet)
+        {
+            _sheets.Add((Problems.Count, name, sheet));
+            Problems.Add(string.Empty);
+        }
+
+        public void OpenSheets()
+        {
+            string?[] found = new string?[_sheets.Count];
+            Parallel.For(0, found.Length, new ParallelOptions { MaxDegreeOfParallelism = AtOnce }, number => found[number] = ProblemOf(_sheets[number].Sheet));
+            foreach ((int number, (int at, string name, _)) in _sheets.Index())
+            {
+                Problems[at] = found[number] is { } problem ? $"{name} {problem}" : string.Empty;
+            }
+
+            Problems.RemoveAll(problem => problem.Length == 0);
+        }
+
+        private static string? ProblemOf(SpriteSheet sheet)
+        {
+            Span<byte> start = stackalloc byte[SheetFile.Header];
+            try
+            {
+                using FileStream file = File.OpenRead(sheet.File);
+                int read = file.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+                return SheetFile.ProblemOf(sheet, start[..read], file.Length);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // Whoever cannot read it cannot show it either.
+                return SheetFile.ProblemOf(sheet, [], length: 0);
+            }
+        }
+    }
 }

@@ -264,7 +264,7 @@ public partial class WorldView : TileView
             DrawArmy(
                 foot, Session.Content.LookOf(leader, Session.FactionOf(army.Owner), shown?.Kit, shown?.Faith), army.Squads.Count, Session.ColorOf(army.Owner), isWild ? Colors.Crimson : Colors.Black, hasLord: lord >= 0,
                 isSelected: army.Id == Selected?.Id, pose, isLit: tile == _hovered, GoalColorOf(tile),
-                Session.Content.PicturesOf(leader, Session.FactionOf(army.Owner), shown?.Kit) is { } pictures ? (army.Id, pictures) : null);
+                Session.Content.PicturesOf(leader, Session.FactionOf(army.Owner), shown?.Kit, isLord: lord >= 0) is { } pictures ? (army.Id, pictures) : null);
         }
 
         DrawTravellers(tile, centre);

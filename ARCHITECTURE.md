@@ -12,7 +12,8 @@ Dependencies only point to the right. Core knows nothing about files, engines or
 1. **Core is deterministic.** Integers only, its own random generator, no clock, no unordered iteration. Tests read the
    compiled code and fail on any floating-point instruction ([ADR 2](docs/adr/0002-deterministic-integer-simulation.md)).
 2. **State changes only through commands.** `Campaign.Execute` and `Battle.Give` are the only doors, for players and
-   computer opponents alike. They return events, which the interface turns into pictures and sound.
+   computer opponents alike. They return events, which the interface turns into pictures and sound. What a player has in
+   gold changes in `Campaign.Gold.cs` alone, and a test reads the compiled code for that too.
 3. **Nobody peeks.** `Campaign.ViewOf` gives a player the campaign as they know it, with everything else left out. The
    interface shows nothing but this view, and the computer player decides by it.
 4. **There is one battle simulation.** Played, watched and automatic battles run the same `Battle` class. Game speed
@@ -110,17 +111,20 @@ bodies that are neither those of people nor of horses, hounds and cats, and wing
 `Brush` draws all of them at once. In a large battle `FigurePainters` paints on several threads, each with a brush and a
 model of its own, so whatever paints a figure may change nothing else.
 
-A content pack can bring pictures for a unit instead, in `sprites.json`. The loader checks every sheet, so the game can
-show it without asking. `SpritePlayer` picks the frame: the battle says when a blow strikes or how long somebody lies on
-the ground, and the frames before and after fit in between. `SpriteStore` reads the sheets in the background and drops
-those that nobody has needed for a while, because all sheets of a unit can take more than a gigabyte. `SheetPress` makes
-them a quarter as large, in a format that graphics cards read as it is. Until a sheet is there, the last frame stays, or
-the figure of `FigureModel`. The dead must not depend on that. So `BodyPictures` cuts the last frame of every death out
-of its sheet when a battle begins, and these small pictures stay in memory until it ends. `BattleSprites` draws them and
-gives clear blue the colour of the side. `Stills` cuts a single frame out of the sheets for cards and buttons. On the
-world map `MapFigures` shows the leaders of armies with the same sheets, on a layer between the map and its signs. In a
-town the guards are single frames, and the people are figures. What somebody throws can have sheets too, and starts from
-the hand that the sheets of a throw name. `BattleEffects` moves it and asks `BattleSprites` to draw it.
+A content pack can bring pictures for a unit instead, in `sprites.json`. `ContentLoader.Load` opens every sheet, side by
+side, to see whether it fits. The game loads its packs with `LoadToPlay`, which only looks into the folders how long the
+pressed sheets are: the first time, opening a file can take several thousandths of a second, however little one reads.
+So `SpriteStore.Read` asks `SheetFile` once more before anything is shown, and whoever gets no picture does without.
+`SpritePlayer` picks the frame: the battle says when a blow strikes or how long somebody lies on the ground, and the
+frames before and after fit in between. `SpriteStore` reads the sheets in the background and drops those that nobody has
+needed for a while, because all sheets of a unit can take more than a gigabyte. `SheetPress` makes them a quarter as
+large, in a format that graphics cards read as it is. Until a sheet is there, the last frame stays, or the figure of
+`FigureModel`. The dead must not depend on that. So `BodyPictures` cuts the last frame of every death out of its sheet
+when a battle begins, and these small pictures stay in memory until it ends. `BattleSprites` draws them and gives clear
+blue the colour of the side. `Stills` cuts a single frame out of the sheets for cards and buttons. On the world map
+`MapFigures` shows the leaders of armies with the same sheets, on a layer between the map and its signs. In a town the
+guards are single frames, and the people are figures. What somebody throws can have sheets too, and starts from the hand
+that the sheets of a throw name. `BattleEffects` moves it and asks `BattleSprites` to draw it.
 
 A breath is not remembered like a spell, because something can stop it at any moment. So `BattleView.Breaths` asks the
 battle for every picture who breathes now, and which places of the strip it reaches. `SpellPainter` draws several spells

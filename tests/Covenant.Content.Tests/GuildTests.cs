@@ -39,7 +39,8 @@ public sealed class GuildTests
     public void Whole_guilds_can_be_built_without_any_industry()
     {
         (Campaign campaign, Site town) = InAnEmptyTown("base:capital");
-        (town.Followers, campaign.State.Players[0].Gold) = (0, 10_000);
+        town.Followers = 0;
+        campaign.GiveGold(0, 10_000);
         int before = campaign.NetIncomeOf(0);
         BuildingDef[] guilds = [.. Content.Buildings.Values.Where(building => Content.Districts[building.District].Main is not null).OrderByDescending(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal)];
         foreach (BuildingDef step in guilds.SelectMany(building => Content.NeededFor(building, town.Buildings)))
@@ -65,7 +66,8 @@ public sealed class GuildTests
         UnitDef elite = Content.Units["base:light-infantry"] with { Building = "test:academy" };
         GameContent content = WithAcademy with { Units = WithAcademy.Units.Values.Select(unit => unit.Id == elite.Id ? elite : unit).ToFrozenDictionary(unit => unit.Id) };
         (Campaign campaign, Site town) = InAnEmptyTown("base:capital", content: content);
-        (town.Followers, campaign.State.Players[0].Gold) = (5, 1000);
+        town.Followers = 5;
+        campaign.GiveGold(0, 1000);
         BuildingDef academy = content.Buildings["test:academy"];
         IReadOnlyList<BuildingDef> way = content.NeededFor(academy, []);
         foreach (BuildingDef step in way)
@@ -94,7 +96,8 @@ public sealed class GuildTests
         for (ulong seed = 1; seed <= 6; seed++)
         {
             (Campaign campaign, Site town) = InAnEmptyTown("base:village", seed, content);
-            (town.Followers, town.KeepsEveryone, campaign.State.Players[0].Gold) = (100, true, 1000);
+            (town.Followers, town.KeepsEveryone) = (100, true);
+            campaign.GiveGold(0, 1000);
             Assert.True(campaign.Execute(new GrowSettlement(town.Id)).IsDone);
             while (campaign.PlaceOf(town).Kind != PlaceKind.Town)
             {
@@ -105,7 +108,7 @@ public sealed class GuildTests
             while (campaign.State.Turn < 45 && campaign.RecruitableTroops(town).All(unit => unit.District is not null))
             {
                 // A hundred followers without work cost gold every turn, and the computer only buys what it can also pay for later.
-                campaign.State.Players[0].Gold = 1000;
+                campaign.GiveGold(0, 1000);
                 if (campaign.State.ActivePlayer == 0)
                 {
                     CampaignAi.PlayTurn(campaign);

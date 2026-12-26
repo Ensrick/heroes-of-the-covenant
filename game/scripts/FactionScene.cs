@@ -59,7 +59,8 @@ internal sealed partial class FactionScene : Control
         foreach ((int number, UnitDef unit) in squads.Concat(creatures).Index())
         {
             Control place = new() { TooltipText = EffectText.Explain(_content, faction, unit), MouseFilter = MouseFilterEnum.Pass, MouseDefaultCursorShape = CursorShape.Help };
-            Portrait portrait = new(new Person(_content.LookOf(unit, faction), _cloth, _stills.Of(_content.PicturesOf(unit, faction), _cloth)), number == 0 ? 1 : FactionScenePainter.UsualSize);
+            bool isLord = number == 0 && unit.Role == UnitRole.Champion;
+            Portrait portrait = new(new Person(_content.LookOf(unit, faction), _cloth, _stills.Of(_content.PicturesOf(unit, faction, isLord: isLord), _cloth)), number == 0 ? 1 : FactionScenePainter.UsualSize);
             place.AddChild(portrait);
             portrait.SetAnchorsPreset(LayoutPreset.FullRect);
             AddChild(place);

@@ -74,12 +74,12 @@ public sealed class WorkshopTests
         {
             foreach (BuildingDef needed in Content.NeededFor(workshop, home.Buildings))
             {
-                campaign.State.Players[0].Gold = 10_000;
+                campaign.GiveGold(0, 10_000);
                 CampaignTests.Raise(campaign, home, needed.Id);
             }
         }
 
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         Assert.True(campaign.Execute(new ForgeKit("home", campaign.State.Armies[0].Squads[1].Id)).IsDone);
         Assert.Equal(new Kit(3), campaign.State.Armies[0].Squads[1].Kit);
     }
@@ -178,7 +178,7 @@ public sealed class WorkshopTests
                 {
                     Campaign campaign = Start([Captain, .. squads]);
                     Site home = campaign.State.Sites[0];
-                    campaign.State.Players[0].Gold = 100_000;
+                    campaign.GiveGold(0, 100_000);
                     home.Buildings.AddRange([.. Workshops.Of(2, GearKinds.Weapon), .. Workshops.Of(1, GearKinds.Armour), .. Workshops.Of(3, GearKinds.Bow | GearKinds.Arrows)]);
                     foreach (Squad squad in campaign.State.Armies[0].Squads.Skip(1))
                     {
@@ -282,7 +282,7 @@ public sealed class WorkshopTests
         MapFile map = CampaignTests.Map(Home, Away);
         MapStart start = map.Starts[0] with { Squads = [.. squads.Select(unit => new SquadSpec(unit))], Faction = change is null ? map.Starts[0].Faction : change(map.Starts[0].Faction) };
         Campaign campaign = (map with { Starts = [start, map.Starts[1]] }).StartCampaign(content ?? Content, seed: 1, humanStart: 0);
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
         campaign.State.Travellers.Clear();
         return campaign;
     }

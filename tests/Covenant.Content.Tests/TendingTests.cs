@@ -104,11 +104,11 @@ public sealed class TendingTests
     public void Nobody_is_tended_without_pay()
     {
         (Campaign campaign, Army army) = Start(Healer, Troops);
-        campaign.State.Players[0].Gold = 0;
+        campaign.GiveGold(0, 0);
         army.Squads[1].FigureHealth[0] = 1;
         CampaignTests.PlayRound(campaign);
         Assert.Equal(1, army.Squads[1].FigureHealth[0]);
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         CampaignTests.PlayRound(campaign);
         Assert.True(army.Squads[1].FigureHealth[0] > 1);
     }
@@ -118,7 +118,7 @@ public sealed class TendingTests
     private static (Campaign Campaign, Army Army) Start(params string[] units)
     {
         Campaign campaign = CampaignTests.Duel([.. units.Select(unit => new SquadSpec(unit))], [new SquadSpec("base:goblin")], distance: 24).StartCampaign(Content, seed: 1, humanStart: 0);
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         return (campaign, campaign.State.Armies[0]);
     }
 }

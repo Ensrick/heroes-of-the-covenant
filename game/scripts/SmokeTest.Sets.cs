@@ -168,7 +168,7 @@ internal sealed partial class SmokeTest
         Arrange(session, () =>
         {
             Player player = session.Truth.State.Players[session.HumanPlayer];
-            player.Gold = 5000;
+            GiveGold(session, 5000);
             foreach (Army wild in session.Truth.State.Armies.Where(army => army.Owner == Player.Nobody).ToArray())
             {
                 session.Truth.State.Armies.Remove(wild);

@@ -379,6 +379,13 @@ and maps carry their own format versions.
   computers 7 of 100 games are still open on turn 60 instead of 17. How hard each level is has not changed.
 - After somebody had taken a town, the map could slide away behind the window about the battle without end. It shows the
   town beside the window now.
+- The game starts quickly with packs that have thousands of pictures, also when nobody has played for a while. Before,
+  that could take most of a minute. It opens a pressed picture only when it shows it. If the pictures of a pack lie on a
+  disk that is gone, it says so.
+- Where the leading race of a faction shows only pictures of its own, the game draws its champions too, as people of that
+  race. Before, they wore the pictures of others, only made larger or smaller. A pack can have pictures for the
+  champions of one race, like `base:dwarf-captain`. A `race` or `people` in the file of a unit, which never did
+  anything, is a mistake now.
 
 ### Added
 
@@ -773,3 +780,6 @@ and maps carry their own format versions.
   many have fallen or are hurt and how many of them were friends, and the card says what helps against it. Pictures of a
   pack can have a motion for the breath, with the place of the mouth, and one for each of the blows.
   `covenant giants 400 breath` measures it.
+- A pack can bring pictures that show only whoever leads a player, while other champions of the same kind beside them
+  look as usual. The game shows them wherever it shows a lord, and in the last picture of a game. That one now shows
+  everybody in the pictures of a pack.

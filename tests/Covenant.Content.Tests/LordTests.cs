@@ -45,7 +45,7 @@ public class LordTests
         Site last = campaign.State.Sites[0];
         last.Owner = 0;
         last.Guards.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:archer", level: 1));
-        campaign.State.Players[0].Gold = 0;
+        campaign.GiveGold(0, 0);
         IReadOnlyList<CampaignEvent> events = LoseTheLord(campaign);
         Assert.Equal(!goesOn, events.Contains(new PlayerDefeated(0)));
         Assert.Equal(!goesOn, campaign.State.Players[0].IsDefeated);
@@ -168,7 +168,7 @@ public class LordTests
     public void The_computer_without_an_army_recruits_one_before_anything_else()
     {
         Campaign campaign = WithLastTown(Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole } } });
-        campaign.State.Players[1].Gold = 10_000;
+        campaign.GiveGold(1, 10_000);
         campaign.Execute(new EndTurn());
         Assert.Equal(1, campaign.State.ActivePlayer);
         SquadRecruited recruited = Assert.IsType<SquadRecruited>(CampaignAi.Step(campaign)[0]);

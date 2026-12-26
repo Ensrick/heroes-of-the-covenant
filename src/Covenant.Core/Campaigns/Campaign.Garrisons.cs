@@ -116,14 +116,11 @@ public sealed partial class Campaign
             return "refusal.no-recruits";
         }
 
-        Player owner = State.Players[player];
-        int price = PriceOf(player, guard);
-        if (owner.Gold < price)
+        if (!Pay(player, PriceOf(player, guard), at: site, by: null))
         {
             return "refusal.no-gold";
         }
 
-        owner.Gold -= price;
         site.Recruited++;
         site.Guards.Remove(guard);
 

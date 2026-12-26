@@ -56,7 +56,7 @@ public sealed class SetTests : IDisposable
         Campaign campaign = Start(Cave, Always);
 
         // Nobody shall starve who has no town.
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         Site lair = campaign.State.Sites[0];
         Kit set = campaign.SetOf(lair)!;
         int squads = lair.Guards.Count;

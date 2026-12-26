@@ -52,7 +52,11 @@ public enum SpriteAction
 /// zero. For <see cref="SpriteAction.Shoot"/> one point, where the shot leaves the hand. For <see cref="SpriteAction.Breathe"/> the
 /// mouth: one point, or one for every frame in which the breath comes. Null if these pictures do not say it.
 /// </param>
-public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y, IReadOnlyList<IReadOnlyList<int>>? From = null);
+public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y, IReadOnlyList<IReadOnlyList<int>>? From = null)
+{
+    /// <summary>How many rows the frames of the motion fill. Whoever loads a pack counts them, and no file says it.</summary>
+    public int Rows { get; init; }
+}
 
 /// <param name="Views">Eight of them. The first looks or flies along the x-axis of the ground, down to the right, and every other one an eighth of a turn further clockwise.</param>
 /// <param name="Contact">The frame in which a blow strikes, a shot leaves, a spell works, a breath begins to hurt or a body hits the ground.</param>
@@ -69,7 +73,7 @@ public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList
 }
 
 /// <summary>Pictures of a unit in battles, instead of the figure that its <see cref="LookDef"/> describes. No rule asks for them.</summary>
-/// <param name="Unit">Id of a <see cref="UnitDef"/>, or of the version of one that a race has.</param>
+/// <param name="Unit">Id of a <see cref="UnitDef"/>, or of the version of one that a race has. That can be a captain, too, see <see cref="GameContent.ShownAs"/>.</param>
 /// <param name="Scale">How many pixels there are to a point of the view. A tile of the battlefield is 96 points wide and 48 high.</param>
 /// <param name="Dyed">Whether everything that is clearly blue takes the colour of the side.</param>
 /// <param name="Culture">Id of the <see cref="CultureDef"/> whose people look like that, or null for everybody who has no pictures of their own.</param>
@@ -78,22 +82,24 @@ public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList
 /// <param name="Armour">Only for squads whose armour is made at least so many steps better than plain armour. Null for everybody.</param>
 /// <param name="FigureOnly">Whether this shows no unit, but a mount that only the <paramref name="Riderless"/> of others name. It only walks.</param>
 /// <param name="Riderless">What shows a rider and their mount once they are parted. Null if the two always fall together.</param>
+/// <param name="Lord">Only for the lord of a player, and never for anybody else.</param>
 public sealed record SpriteDef(
     string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null,
-    int? Armour = null, bool FigureOnly = false, RiderlessDef? Riderless = null);
+    int? Armour = null, bool FigureOnly = false, RiderlessDef? Riderless = null, bool Lord = false);
 
 /// <summary>
 /// The pictures of a mount that has lost its rider, and of the rider who falls from it. Both are ids of a <see cref="SpriteDef"/> that
-/// is for no particular way to fight, no particular weapon and no better armour.
+/// is for no particular way to fight, no particular weapon, no better armour and not for lords alone.
 /// </summary>
 /// <param name="Mount">Who walks.</param>
-/// <param name="Rider">Who dies on foot. If the rider had better armour on, they do too, as far as there are pictures of it.</param>
+/// <param name="Rider">Who dies on foot. If the rider had better armour on or was a lord, they do and are too, as far as there are pictures of it.</param>
 public sealed record RiderlessDef(string Mount, string Rider);
 
 /// <summary>Whom the pictures of a <see cref="SpriteDef"/> show. Nobody asks for what is null.</summary>
-public readonly record struct SpriteKey(string Unit, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null, int? Armour = null)
+/// <param name="Lord">Whether they are only for lords. Others are for everybody, and lords are among them.</param>
+public readonly record struct SpriteKey(string Unit, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null, int? Armour = null, bool Lord = false)
 {
-    public static SpriteKey Of(SpriteDef sprites) => new(sprites.Unit, sprites.Culture, sprites.Grip, sprites.Weapon, sprites.Armour);
+    public static SpriteKey Of(SpriteDef sprites) => new(sprites.Unit, sprites.Culture, sprites.Grip, sprites.Weapon, sprites.Armour, sprites.Lord);
 }
 
 /// <summary>The pictures that show somebody.</summary>

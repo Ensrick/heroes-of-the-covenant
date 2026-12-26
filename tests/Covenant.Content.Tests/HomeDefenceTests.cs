@@ -269,7 +269,8 @@ public class HomeDefenceTests
 
         Assert.Equal(VillageHome.Length, village.Home.Count);
         GrowthDef grows = Content.Places[village.Place].Grows!;
-        (village.Followers, campaign.State.Players[0].Gold) = (grows.Followers, grows.Price);
+        village.Followers = grows.Followers;
+        campaign.GiveGold(0, grows.Price);
         Assert.Null(campaign.Execute(new GrowSettlement(village.Id)).Refusal);
         List<int> counts = [];
         for (int round = 0; round < grows.Turns + (Turns * TownHome.Length) + Turns; round++)
@@ -289,7 +290,7 @@ public class HomeDefenceTests
     {
         Campaign campaign = Start(CampaignTests.Map(Capital));
         Site capital = campaign.State.Sites[0];
-        campaign.State.Players[0].Gold = 0;
+        campaign.GiveGold(0, 0);
         campaign.State.Armies[0].Squads.AddRange(Enumerable.Range(0, 40).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", level: 1)));
         Assert.True(campaign.HungerOf(0).Missing > 0);
         Squad[] wounded = [capital.Guards[0], capital.Home[0]];

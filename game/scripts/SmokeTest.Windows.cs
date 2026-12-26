@@ -89,7 +89,7 @@ internal sealed partial class SmokeTest
         Settings.AsksBeforeEndTurn = true;
         Arrange(session, () =>
         {
-            state.Players[session.HumanPlayer].Gold = 5000;
+            GiveGold(session, 5000);
             foreach (Site village in state.Sites.Where(site => session.Truth.PlaceOf(site).Kind == PlaceKind.Village))
             {
                 (village.Owner, village.Followers) = (session.HumanPlayer, 5);
@@ -131,18 +131,19 @@ internal sealed partial class SmokeTest
     {
         Player player = session.Truth.State.Players[session.HumanPlayer];
         Site capital = session.HumanPlaces.Single();
-        (int gold, player.Gold) = (player.Gold, 1000);
+        int gold = player.Gold;
+        GiveGold(session, 1000);
         session.RenewView();
         await LookAt(capital);
         Check(Row() is { Kind: TurnRowKind.Order, Detail: "You have no lord" } && main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Order) == Row(), "the first thing to do is to recruit a champion");
         await Pick(Row().Text);
         Check(WordsInDialog().Contains($"Recruit: {capital.Name}") && ButtonNamed(NameOf("base:warrior")) is { Disabled: false }, "a click shows the champions who can join");
         await Press(Key.Escape);
-        player.Gold = 0;
+        GiveGold(session, 0);
         session.RenewView();
         await LookAt(capital);
         Check(Row().Kind == TurnRowKind.Goal && !main.TurnList.Rows.Any(row => row.Kind == TurnRowKind.Order), "without gold for one it is a goal, and nothing is left to do in this turn");
-        player.Gold = gold;
+        GiveGold(session, gold);
         session.RenewView();
         await LookAt(capital);
 

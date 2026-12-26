@@ -110,7 +110,7 @@ public sealed class GameSession
         {
             if (_read is not { } read || read.Folder != ContentFolder)
             {
-                _read = read = (ContentFolder, ContentLoader.Load(ContentLoader.PacksIn(ContentFolder)));
+                _read = read = (ContentFolder, ContentLoader.LoadToPlay(ContentLoader.PacksIn(ContentFolder)));
             }
 
             return read.Content;
