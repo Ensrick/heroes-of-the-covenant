@@ -116,6 +116,9 @@ public sealed record TrialRules
     /// <summary>0: no champion has any ability.</summary>
     public int Abilities { get; init; } = 1;
 
+    /// <summary>0: nobody has or learns any skill.</summary>
+    public int HeroSkills { get; init; } = 1;
+
     /// <summary>0: nobody knows any spell.</summary>
     public int Spells { get; init; } = 1;
 
@@ -140,6 +143,12 @@ public sealed record TrialRules
     /// <summary>A computer that can have a mage takes no lots before it has so many of them, and saves its gold for them.</summary>
     public int MageWish { get; init; }
 
+    /// <summary>The same for warriors.</summary>
+    public int WarriorWish { get; init; }
+
+    /// <summary>The same for rogues.</summary>
+    public int RogueWish { get; init; }
+
     /// <summary>Crystal that a mage needs every turn, or -1 for the usual.</summary>
     public int MageCrystal { get; init; } = -1;
 }
@@ -155,6 +164,7 @@ public sealed partial record GameContent
             Rules = trials.Resistances != 0 ? Rules : Rules with { Resistance = Rules.Resistance with { PerElement = 0 } },
             Units = Units.ToFrozenDictionary(unit => unit.Key, unit => Tried(unit.Value, trials)),
             Buildings = trials.TowerMana < 0 ? Buildings : Buildings.ToFrozenDictionary(building => building.Key, building => building.Value.Id == "base:mages-tower" ? building.Value with { Mana = trials.TowerMana } : building.Value),
+            Skills = trials.HeroSkills == 0 ? FrozenDictionary<string, SkillDef>.Empty : Skills,
             Spells = trials.Spells == 0 ? FrozenDictionary<string, SpellDef>.Empty
                 : trials.SpellMana == 10000 ? Spells : Spells.ToFrozenDictionary(spell => spell.Key, spell => spell.Value with { Mana = spell.Value.Mana * trials.SpellMana / 10000 }),
             Abilities = trials.Abilities == 0 ? FrozenDictionary<string, AbilityDef>.Empty
