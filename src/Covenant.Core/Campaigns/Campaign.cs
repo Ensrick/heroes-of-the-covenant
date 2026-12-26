@@ -897,7 +897,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
     private void BeginTurn(int active)
     {
-        State.Players[active].Knowledge.Armies.Clear();
+        State.Players[active].Knowledge.ForgetWhoPassed();
 
         // The game starts with everyone rested and paid. Otherwise those who move later would pay once more, and have
         // new followers first.
