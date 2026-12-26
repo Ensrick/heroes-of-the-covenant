@@ -65,6 +65,14 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
     /// </summary>
     private const int LeastLost = 3;
 
+    /// <summary>
+    /// Between these shares of the enemy, in basis points, two sides are about equal, and the one that is still in step when the other
+    /// one comes has lost. All others stay in line until somebody is near: whoever is far stronger wins together at the least cost, and
+    /// whoever is far weaker only loses more of those who could still get away.
+    /// </summary>
+    private const int FarWeaker = 6667;
+    private const int FarStronger = 15_000;
+
     public void Act(Battle battle)
     {
         if (battle.Tick % ThinkTicks != 0 || !IsAnyoneThere(battle))
@@ -80,7 +88,8 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
         int aside = dice.Between(-1, 1) * own.Aside;
         BattleTargets? targets = choice is null ? new(battle, side, own, ours, dice) : null;
         int staying = ours.Length;
-        BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, own.Open, targets is null ? 0 : aside, goesToMeet: targets is not null && own.GoesToMeet);
+        int open = ShareOf(battle) is > FarWeaker and < FarStronger ? own.Open : Battle.NearRadius;
+        BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, open, targets is null ? 0 : aside, goesToMeet: targets is not null && own.GoesToMeet);
         foreach (BattleSquad squad in battle.Squads)
         {
             if (squad.Side != side || !IsFighting(squad))

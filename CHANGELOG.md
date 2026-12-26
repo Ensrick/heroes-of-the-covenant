@@ -391,6 +391,9 @@ and maps carry their own format versions.
   per turn at first, a pasture 8, a vineyard 9 and a mine 14, and with the right building they are always worth more.
   The panel of a hamlet says both, also for one that you do not hold yet. In games that you play now, hamlets simply pay
   more from the next turn on.
+- The computer leads large battles better. Its archers shoot at whom they can reach instead of walking to somebody better,
+  its squads leave their line before they are shot at, and its rogues hide in time for the first blows. The same goes for
+  your captains.
 
 ### Added
 

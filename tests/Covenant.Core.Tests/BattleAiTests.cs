@@ -160,19 +160,26 @@ public class BattleAiTests
         Assert.DoesNotContain(battle.Figures, figure => figure.Victim >= 0);
     }
 
-    /// <summary>Whoever still marched in step when the others came for them at full speed lost more often.</summary>
+    /// <summary>
+    /// Whoever still marched in step when an equal enemy came for them at full speed lost more often. But whoever is twice as strong loses
+    /// less by staying together, and whoever is half as strong has nothing to win by going ahead.
+    /// </summary>
     [Theory]
-    [InlineData(13, false)]
-    [InlineData(11, true)]
-    public void Everybody_fights_once_an_enemy_is_within_twelve_tiles(int way, bool isOpen)
+    [InlineData(1, 1, 13, false)]
+    [InlineData(1, 1, 11, true)]
+    [InlineData(2, 2, 11, true)]
+    [InlineData(2, 1, 11, false)]
+    [InlineData(1, 2, 11, false)]
+    [InlineData(2, 1, 7, true)]
+    [InlineData(1, 2, 7, true)]
+    public void The_line_ends_sooner_between_equal_sides(int ours, int theirs, int way, bool isOpen)
     {
         foreach (BattlePlan plan in BattlePlan.All)
         {
-            Battle battle = Start([Heavy, BattleTests.Riders], [Heavy]);
-            LeadByHandTests.Send(battle, (0, At(10)), (1, new BattlePoint(9 * BattlePoint.Tile, 9 * BattlePoint.Tile)), (2, At(10 + way)));
+            Battle battle = Start([.. Enumerable.Repeat(Heavy, ours)], [.. Enumerable.Repeat(Heavy, theirs)]);
+            LeadByHandTests.Send(battle, [.. battle.Squads.Select(squad => (squad.Index, new BattlePoint((squad.Side == Battle.Attacker ? 10 : 10 + way) * BattlePoint.Tile, (squad.Index % ours * 4 + 9) * BattlePoint.Tile)))]);
             new BattleAi(Battle.Attacker, plan: plan).Act(battle);
-            Assert.Equal(isOpen, battle.Squads.Take(2).All(squad => squad.Order == SquadOrder.AttackSquad(2) && squad.Pace == 0));
-            Assert.Equal(isOpen, battle.Squads.Take(2).Any(squad => squad.Order.Kind == OrderKind.Attack));
+            Assert.All(battle.Squads.Take(ours), squad => Assert.Equal(isOpen, squad.Order.Kind == OrderKind.Attack));
         }
     }
 
