@@ -80,7 +80,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
         int aside = dice.Between(-1, 1) * own.Aside;
         BattleTargets? targets = choice is null ? new(battle, side, own, ours, dice) : null;
         int staying = ours.Length;
-        BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, targets is null ? 0 : aside, goesToMeet: targets is not null && own.GoesToMeet);
+        BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, own.Open, targets is null ? 0 : aside, goesToMeet: targets is not null && own.GoesToMeet);
         foreach (BattleSquad squad in battle.Squads)
         {
             if (squad.Side != side || !IsFighting(squad))
