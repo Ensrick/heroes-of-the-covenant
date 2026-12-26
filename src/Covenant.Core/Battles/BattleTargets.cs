@@ -185,8 +185,16 @@ internal sealed class BattleTargets
         int reach = own.Shoots ? squad.Range : squad.Unit.Melee.Reach;
         long way = Math.Max(0, FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(enemy.Centre)) - reach - squad.Unit.Radius - enemy.Unit.Radius) + longer;
         long time = way * 1000 / Math.Max(1, squad.Speed);
+        int patience = own.Shoots && _plan.XPatience > 0 ? _plan.XPatience : _plan.Patience;
+        long felt = time + (own.Shoots ? FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(enemy.Centre)) * 1000 / Math.Max(1, squad.Speed) * _plan.XClose / FixedMath.Whole : 0);
+        if (own.Shoots && _plan.XInRange && way > 0 && Array.Exists(_enemies, near => squad.Centre.SquaredDistanceTo(near.Centre) <= (long)(reach + squad.Unit.Radius + near.Unit.Radius) * (reach + squad.Unit.Radius + near.Unit.Radius)))
+        {
+            return 1;
+        }
 
-        long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Harm / other.Health * _plan.Patience / (_plan.Patience + time);
+
+        long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Harm / other.Health * patience / (patience + felt);
+        score = own.Shoots && other.IsBusy ? score * _plan.XBusy / FixedMath.Whole : score;
         score = other.KeepsDistance ? score * _plan.Shooters / FixedMath.Whole : score;
         if (!own.Shoots)
         {
@@ -198,7 +206,7 @@ internal sealed class BattleTargets
 
         // Whoever will have fallen before the squad arrives needs no more enemies, as long as there is anybody else.
         score = _blows[enemy.Index] * time / 1000 >= other.Health ? score / 100 : score;
-        score = IsAfter(squad.Order, enemy.Index) ? score * _plan.Stay / FixedMath.Whole : _after[enemy.Index] > (long)enemy.Strength * Enough ? score / 2 : score;
+        score = IsAfter(squad.Order, enemy.Index) ? score * (own.Shoots && _plan.XStay > 0 ? _plan.XStay : _plan.Stay) / FixedMath.Whole : _after[enemy.Index] > (long)enemy.Strength * Enough ? score / 2 : score;
         score = _after[enemy.Index] > 0 ? score * _plan.Together / FixedMath.Whole : score;
         return Math.Max(1, score * _whims[enemy.Index] / FixedMath.Whole);
     }
