@@ -169,6 +169,78 @@ public sealed class DressTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Captains are people of the leading race. Where that one would rather be drawn, nobody leads it who looks like somebody else, unless
+    /// a pack has pictures of just these captains.
+    /// </summary>
+    [Fact]
+    public void The_captains_of_a_race_that_is_drawn_are_drawn_as_well()
+    {
+        string[] usual = [Record(Captain), Record(Captain, "\"culture\": \"mod:delta\""), Record("base:mage")];
+        string[] led = [Captain, "base:mage"];
+        (string?, string?, int)?[] both = [(Captain, Delta, 13200), ("base:mage", null, 13200)];
+        Assert.Equal(both, Shown("any", Hornfolk, usual));
+        Assert.Equal([null, null], Shown("own", Hornfolk, usual));
+
+        // Whoever only has them among its people is led by others, and nobody has no people at all.
+        (string?, string?, int)?[] asEver = [(Captain, Delta, 10000), ("base:mage", null, 10000)];
+        Assert.Equal(asEver, Shown("any", Human, usual));
+        Assert.Equal(asEver, Shown("own", Human, usual));
+        Assert.Equal([(Captain, null, 10000), ("base:mage", null, 10000)], Shown("own", null, usual));
+
+        // What was made for them is as large as they are.
+        const string Horned = "mod:hornfolk-captain";
+        Assert.Equal([(Horned, null, 10000), ("base:mage", null, 13200)], Shown("any", Hornfolk, [.. usual, Record(Horned)]));
+        Assert.Equal([(Horned, null, 10000), null], Shown("own", Hornfolk, [.. usual, Record(Horned)]));
+        Assert.Equal([(Horned, Delta, 10000), null], Shown("own", Hornfolk, [.. usual, Record(Horned), Record(Horned, "\"culture\": \"mod:delta\"")]));
+        Assert.Equal(asEver, Shown("own", Human, [.. usual, Record(Horned)]));
+
+        // A branch asks its family before everybody else, like its troops.
+        Assert.Equal([("base:elf-captain", null, 12336), ("base:mage", null, 13200)], Shown("any", Hornfolk, [.. usual, Record("base:elf-captain")]));
+        Assert.Equal([null, null], Shown("own", Hornfolk, [.. usual, Record("base:elf-captain")]));
+
+        Refuse("sprites.json: unknown unit 'mod:hornfolk-wolf'.", Cultures, Horns("own"), sprites: [Record("mod:hornfolk-wolf")]);
+        Refuse($"{Horned} with bow: they neither shoot nor throw anything.", Cultures, Horns("own"), sprites: [Record(Horned, "\"weapon\": \"bow\"")]);
+
+        // Whom they show, for which culture, and how much higher than in the pictures.
+        (string?, string?, int)?[] Shown(string use, FactionDef? owner, string[] sprites)
+        {
+            GameContent content = Load(Cultures, Horns(use), sprites);
+            Assert.All(led, unit => Assert.Equal(owner?.LeadingRace == "mod:hornfolk" ? 13200 : 10000, content.LookOf(content.Units[unit], owner).Size * 10000L / (content.Units[unit].Look?.Size ?? 10000)));
+            return [.. led.Select(unit => content.PicturesOf(content.Units[unit], owner) is { } shown ? (shown.Sprites.Unit, shown.Sprites.Culture, shown.Height) : ((string?, string?, int)?)null)];
+        }
+    }
+
+    /// <summary>Whoever is drawn has a drawn mount, too. With pictures the two part as those say, and stay as large as they were together.</summary>
+    [Fact]
+    public void Captains_on_mounts_do_the_same()
+    {
+        const string Rider = "mod:rider";
+        const string Pony = "mod:pony";
+        const string Parted = "\"riderless\": { \"mount\": \"mod:pony\", \"rider\": \"base:light-infantry\" }";
+        GameContent content = Load(
+            Cultures, Horns("own"), [Record(Rider, Parted), Record("base:dwarf-rider", Parted), Record(Light), Record(Pony, "\"figureOnly\": true")],
+            """[{ "id": "mod:rider", "like": "base:captain", "glyph": "Ri", "look": { "weapon": "sword", "mount": "horse" } }]""");
+        Assert.Equal((Rider, 10700, 10700, 10700), SizesFor("base:elf"));
+        Assert.Equal(("base:dwarf-rider", 10000, 10000, 10000), SizesFor("base:dwarf"));
+        Assert.Null(SizesFor("mod:hornfolk"));
+        Assert.True(content.LookOf(content.Units[Rider], Hornfolk).LeavesMount);
+
+        // Who shows them, and how high they, the mount alone and the body are.
+        (string, int, int, int)? SizesFor(string race)
+        {
+            FactionDef owner = Human with { Races = [race, race, "base:human"] };
+            if (content.PicturesOf(content.Units[Rider], owner) is not { } shown)
+            {
+                return null;
+            }
+
+            (UnitPictures mount, UnitPictures body) = content.RiderlessOf(shown, owner)!.Value;
+            Assert.Equal((Pony, Light), (mount.Sprites.Unit, body.Sprites.Unit));
+            return (shown.Sprites.Unit, shown.Height, mount.Height, body.Height);
+        }
+    }
+
     [Theory]
     [InlineData("""{ "cap": {} }""", "dress.cap needs a 'top' or a 'rim'")]
     [InlineData("""{ "helmet": { "top": "none", "rim": "none", "height": 3000 } }""", "dress.helmet needs a 'top' or a 'rim'")]
@@ -212,6 +284,19 @@ public sealed class DressTests : IDisposable
         }]
         """);
 
+    /// <summary>The culture of the pack, led by humans who have the others among them, and by the others.</summary>
+    private static FactionDef Human => Of("base:order") with { Races = ["base:human", "mod:hornfolk", "base:dwarf"] };
+
+    private static FactionDef Hornfolk => Human with { Races = ["mod:hornfolk", "mod:hornfolk", "base:human"] };
+
+    /// <summary>A race that is larger than others, and shows any pictures or only its own ones.</summary>
+    private static string Horns(string use) => $$"""
+        [{
+          "id": "mod:hornfolk", "name": "Hornfolk", "pictures": "{{use}}", "branch": { "of": "base:elf", "cultures": ["mod:delta"] },
+          "traits": { "adjective": "Horn", "health": 10000, "blow": 10000, "interval": 10000, "shot": 10000, "range": 10000, "accuracy": 10000, "size": 13200, "features": { "horn": true } }
+        }]
+        """;
+
     private static FactionDef Of(string faith) => Base.Factions["base:order"] with { Culture = Delta, Faith = faith, Races = ["base:human", "base:elf", "base:dwarf"] };
 
     private static string Record(string unit, string? more = null)
@@ -221,9 +306,9 @@ public sealed class DressTests : IDisposable
         return $$"""{ "unit": "{{unit}}", {{(more is null ? string.Empty : $"{more}, ")}}"framesPerSecond": 24, "scale": 2, "motions": [{{motions}}] }""";
     }
 
-    private void Refuse(string expected, string? cultures = null, string? races = null, string? units = null)
+    private void Refuse(string expected, string? cultures = null, string? races = null, string? units = null, IReadOnlyList<string>? sprites = null)
     {
-        ContentException error = Assert.Throws<ContentException>(() => Load(cultures, races, units: units));
+        ContentException error = Assert.Throws<ContentException>(() => Load(cultures, races, sprites, units));
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
     }
 

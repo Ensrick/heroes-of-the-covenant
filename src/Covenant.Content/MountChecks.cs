@@ -36,7 +36,7 @@ internal static class MountChecks
         SpriteDef? rider = Find(riderless.Rider);
         return
         [
-            .. !content.Units.TryGetValue(key.Unit, out UnitDef? unit) || !LookOf(unit).LeavesMount
+            .. content.ShownAs(key.Unit) is not { } unit || !LookOf(unit).LeavesMount
                 ? (string[])[$"{name}: riderless is for riders whose mount can go on alone, and '{key.Unit}' has none."] : [],
             .. mount is null ? [Missing("mount", riderless.Mount)] : (string[])[],
             .. IsRider(riderless.Mount) ? (string[])[$"{name}: riderless.mount is '{riderless.Mount}', who has a rider too."] : [],
@@ -48,7 +48,7 @@ internal static class MountChecks
         // Whoever leads somebody of another culture finds the same there, or there is no picture for them.
         SpriteDef? Find(string id) => content.Sprites.GetValueOrDefault(new SpriteKey(id, key.Culture)) ?? content.Sprites.GetValueOrDefault(new SpriteKey(id));
 
-        bool IsRider(string id) => content.Units.TryGetValue(id, out UnitDef? found) && LookOf(found).Mount is not null;
+        bool IsRider(string id) => content.ShownAs(id) is { } found && LookOf(found).Mount is not null;
 
         string Missing(string field, string id) =>
             $"{name}: riderless.{field} is '{id}', and there is no record for it without 'grip', 'weapon' and 'armour'{(key.Culture is { } culture ? $", neither for '{culture}' nor" : string.Empty)} for every culture.";

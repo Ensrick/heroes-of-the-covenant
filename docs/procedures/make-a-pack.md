@@ -1127,7 +1127,13 @@ and the one without a culture shows everybody else.
 A people that dresses in its own way may rather have a drawn figure than the pictures of others. With `"pictures": "own"`
 in the record of a culture its conventional troops and its captains only show pictures that name this culture, or that
 were made for just their version of a race. In the record of a race it means that its versions and forms never borrow
-from others. Without it both have `"any"`.
+from others, and neither do the champions of a faction that this race leads. Without it both have `"any"`.
+
+**Champions.** Those who have no `race` in their own record, like `base:captain` and `base:mage`, look like people of
+the leading race of their faction. There is no version of them, because they are as strong in every race, but their
+pictures can be for one race all the same. Name them as if there were one: `base:dwarf-captain` is every captain in a
+faction that dwarves lead. Without such a record they borrow those of `base:captain` in the size of their race, or are
+drawn if their race has `"own"`. Whoever serves nobody has no leading race, and shows the usual pictures.
 
 **Shields, both hands, weapons and armour.** A record can also say for which `grip` it is, `shield` or `bothHands`, and
 for which `weapon`, one of those for hand to hand or for shots in the table above. What somebody shoots or throws comes
