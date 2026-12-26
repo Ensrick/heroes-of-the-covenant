@@ -9,8 +9,8 @@ public sealed partial record GameContent
     /// The pictures that show somebody: those that were made for their armour, their way to fight, their weapon and their culture,
     /// as far as there are any, or else those for everybody. The version of a race that has none borrows those of the type that it
     /// comes from, in its own size. Before that a form asks the usual version of its race, and a branch its family. The captains of a
-    /// faction have the size of its leading race. The game draws a figure for everyone who gets none, and a culture or a race can say
-    /// that it would rather have one than borrow. See <see cref="PictureUse"/>.
+    /// faction are of its leading race, so they do the same as if it had versions of them. The game draws a figure for everyone who gets
+    /// none, and a culture or a race can say that it would rather have one than borrow. See <see cref="PictureUse"/>.
     /// What somebody throws does not depend on their armour or on the way in which they fight. So a record without pictures of it, or
     /// without the place of the hand, leaves that to the next one that fits, and a pack says it once.
     /// </summary>
@@ -26,16 +26,16 @@ public sealed partial record GameContent
         LookDef look = LookOf(unit, owner, kit);
         Grip? grip = unit.GripFor(owner, kit) ?? (HasChoice(unit) ? owner?.Grip : null);
         (Grip? Holds, int? Armour)[] ways = [.. WaysToShow(grip, Uses(unit, GearKind.Armour) ? kit?.StepsOf(GearKind.Armour) ?? 0 : 0)];
-        bool borrows = owner is null || !(unit.Conventional || IsCaptainOf(owner, unit)) || !Cultures.TryGetValue(owner.Culture, out CultureDef? people) || people.Pictures == PictureUse.Any;
-        if (Find(unit.Id) is { } own)
+        bool isCaptain = IsCaptainOf(owner, unit);
+        bool borrows = owner is null || !(unit.Conventional || isCaptain) || !Cultures.TryGetValue(owner.Culture, out CultureDef? people) || people.Pictures == PictureUse.Any;
+        (string? race, string? type) = isCaptain ? (owner!.LeadingRace, unit.Id) : (unit.Race, unit.Type);
+        string version = isCaptain ? Races[race!].VersionOf(unit.Id) : unit.Id;
+        if (Find(version) is { } own)
         {
-            // A captain has no pictures of their race, so they are only drawn as large as its people are.
-            return IsCaptainOf(owner, unit) && Races[owner!.LeadingRace].Traits is { } traits
-                ? own with { Width = FixedMath.ApplyBasisPoints(traits.Size, traits.Girth), Height = traits.Size }
-                : own;
+            return own;
         }
 
-        if (unit is not { Race: { } race, Type: { } type } || type == unit.Id || Races[race].Pictures == PictureUse.Own)
+        if (race is null || type is null || type == version || Races[race].Pictures == PictureUse.Own)
         {
             return null;
         }
@@ -45,7 +45,8 @@ public sealed partial record GameContent
         {
             if (Find(lender) is { } borrowed)
             {
-                LookDef before = Units[lender].Look ?? LookDef.Of(Units[lender].Role);
+                // No unit is the version of a captain, so what one of the family looks like is not written down anywhere.
+                LookDef before = Units.TryGetValue(lender, out UnitDef? lent) ? lent.Look ?? LookDef.Of(lent.Role) : Races[Races[race].Branch!.Of].LookOf(unit);
                 return borrowed with { Width = Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Height = Part(look.Size, before.Size) };
             }
         }
@@ -67,8 +68,14 @@ public sealed partial record GameContent
         // they come from. A bow or a javelin comes before the dagger beside it, because it is what one sees of them most of the time.
         IEnumerable<SpriteDef> Fitting(string id)
         {
+            // Somebody else can really have the id that the version of a captain would have.
+            if (isCaptain && id != unit.Id && Units.ContainsKey(id))
+            {
+                yield break;
+            }
+
             // What was made for just this version of a race is no picture for everybody.
-            bool isForAll = borrows || (id == unit.Id && unit.Type is { } type && type != id);
+            bool isForAll = borrows || (id == version && type is not null && type != id);
             foreach ((Grip? holds, int? armour) in ways)
             {
                 foreach (WeaponShape? weapon in (WeaponShape?[])[look.Shot, look.Weapon, null])
@@ -86,6 +93,13 @@ public sealed partial record GameContent
 
         static int Part(long now, long before) => (int)(now * FixedMath.Whole / before);
     }
+
+    /// <summary>
+    /// Whom the pictures with an id show: a unit, or the captains of those whom one race leads, like <c>base:dwarf-captain</c>. That
+    /// is no unit, because captains are as strong in every race. A unit that has such an id is the only one whom they show. Null for nobody.
+    /// </summary>
+    public UnitDef? ShownAs(string id) => Units.GetValueOrDefault(id)
+        ?? Units.Values.Where(unit => IsCaptain(unit) && Races.Values.Any(race => race.VersionOf(unit.Id) == id)).MinBy(unit => unit.Id, StringComparer.Ordinal);
 
     /// <summary>
     /// For which way to fight and from which step of armour on somebody looks for pictures, the best first. Whoever has better armour

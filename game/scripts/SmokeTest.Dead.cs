@@ -119,7 +119,8 @@ internal sealed partial class SmokeTest
 
     /// <summary>
     /// A battle in which there is hardly any memory for sheets, so that each of them has to go as soon as nobody needs it. Whoever
-    /// looks away from the dead for a while and comes back still finds them in the very first picture.
+    /// looks away from the dead for a while and comes back still finds them in the very first picture. The sheets of all blows are
+    /// broken there. The start of the game does not find that in every case, and the battle has to go on without them.
     /// </summary>
     /// <param name="folder">Content with pictures of units in it.</param>
     private async Task LookBackAtTheDead(string folder)
@@ -127,15 +128,25 @@ internal sealed partial class SmokeTest
         string own = GameSession.ContentFolder;
         GameSession.ContentFolder = folder;
         BattleView.RoomForSheets = 0;
-        CheckTheCuts(GameSession.LoadContent());
+        GameContent content = GameSession.LoadContent();
+        CheckTheCuts(content);
+        SpriteSheet[] blows = [.. content.Sprites.Values.SelectMany(sprites => sprites.Motions).Where(motion => motion.Action == SpriteAction.Attack).SelectMany(motion => motion.Views).DistinctBy(sheet => sheet.File)];
+        byte[][] whole = [.. blows.Select(sheet => File.ReadAllBytes(sheet.File))];
+        Break(blows);
         await WalkIntoBattle("look-back-world");
         GameSession.ContentFolder = own;
         await Choose("Fight");
         BattleView.RoomForSheets = SpriteStore.UsualRoom;
         BattleView view = main.CurrentBattle!;
         await Choose("Automatic");
-        await RunUntil(view, () => view.Battle.IsOver || Bodies().Length >= 3);
+        bool isAnybodyStriking = false;
+        await RunUntil(view, () =>
+        {
+            isAnybodyStriking |= view.SpritePlayers.Any(player => player.Motion.Action == SpriteAction.Attack);
+            return view.Battle.IsOver || Bodies().Length >= 3;
+        });
         Check(!view.Battle.IsOver, "somebody falls before the battle is over");
+        Check(isAnybodyStriking && !Array.Exists(blows, view.HasSheet), "a battle goes on without the sheets that are broken");
         BattleActor[] bodies = Bodies();
         Appearance?[] before = Seen();
         Check(Array.TrueForAll(before, seen => seen?.Picture is not null), "the dead lie there in the pictures of the pack");
@@ -160,11 +171,29 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.CurrentBattle is null);
         await Choose("Continue");
         CheckTheDead();
+        foreach ((SpriteSheet sheet, byte[] file) in blows.Zip(whole))
+        {
+            File.WriteAllBytes(sheet.File, file);
+        }
 
         // Those who have come to rest, and not whoever still falls.
         BattleActor[] Bodies() => [.. view.Dead.Where(actor => actor is { LiesDead: true, Sprite: { } sprite } && view.AppearanceOf(actor.Figure)?.Picture?.Frame == sprite.Motion.Frames - 1)];
 
         Appearance?[] Seen() => [.. bodies.Select(body => view.AppearanceOf(body.Figure))];
+    }
+
+    /// <summary>Says in each file that it is wider than it is. A pressed one keeps its length, so that only whoever opens it can see that.</summary>
+    private static void Break(SpriteSheet[] sheets)
+    {
+        // Both kinds of files have their width here.
+        const int Width = 17;
+        foreach (SpriteSheet sheet in sheets)
+        {
+            byte[] file = File.ReadAllBytes(sheet.File);
+            file[Width] ^= 1;
+            File.WriteAllBytes(sheet.File, file);
+            Check(SpriteStore.Read(sheet) is null, $"{Path.GetFileName(sheet.File)} cannot be shown any more");
+        }
     }
 
     /// <summary>A single frame out of a sheet is the same picture as in the sheet, whether that is pressed or not.</summary>
@@ -174,7 +203,7 @@ internal sealed partial class SmokeTest
         {
             foreach (SpriteSheet sheet in death.Views)
             {
-                using Image whole = SpriteStore.Read(sheet.File)!;
+                using Image whole = SpriteStore.Read(sheet)!;
                 Rect2I place = SheetPress.PlaceOf(sheet, death.Frames - 1);
                 using Image cut = SheetPress.Cut(whole, place)!;
                 Check(!whole.IsCompressed() || whole.Decompress() == Error.Ok, $"{sheet.File} can be unpacked");

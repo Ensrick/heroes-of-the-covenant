@@ -50,7 +50,7 @@ internal sealed class BattleSprites : IDisposable
     public ShaderMaterial Material { get; }
 
     /// <summary>Whether a sheet is in memory.</summary>
-    public bool Has(SpriteSheet sheet) => _sheets.Has(sheet.File);
+    public bool Has(SpriteSheet sheet) => _sheets.Has(sheet);
 
     /// <summary>Whether every sheet that somebody asked for is there.</summary>
     public bool IsReady => _sheets.IsIdle;
@@ -69,19 +69,19 @@ internal sealed class BattleSprites : IDisposable
         {
             for (int aside = -1; aside <= 1; aside++)
             {
-                _sheets.Prepare(motion.Views[(player.View + aside + motion.Views.Count) % motion.Views.Count].File);
+                _sheets.Prepare(motion.Views[(player.View + aside + motion.Views.Count) % motion.Views.Count]);
             }
         }
 
         foreach (SpriteMotion motion in player.Sprites.Motions.Where(motion => motion.Action is not (SpriteAction.Idle or SpriteAction.Walk or SpriteAction.Run or SpriteAction.Shot)))
         {
-            _sheets.Prepare(motion.Views[player.View].File);
+            _sheets.Prepare(motion.Views[player.View]);
         }
 
         // Nobody knows yet where they will throw, and what flies is small.
         foreach (SpriteSheet sheet in player.Missile?.Motion.Views ?? [])
         {
-            _sheets.Prepare(sheet.File);
+            _sheets.Prepare(sheet);
         }
     }
 
@@ -92,7 +92,7 @@ internal sealed class BattleSprites : IDisposable
         {
             for (int aside = -1; aside <= 1; aside++)
             {
-                _sheets.Prepare(motion.Views[(figure.View + aside + motion.Views.Count) % motion.Views.Count].File);
+                _sheets.Prepare(motion.Views[(figure.View + aside + motion.Views.Count) % motion.Views.Count]);
             }
         }
     }
@@ -106,7 +106,7 @@ internal sealed class BattleSprites : IDisposable
         PrepareBodies(body.Sprites);
         foreach (SpriteSheet sheet in MountSprite.WalkOf(mount.Sprites).Views.Concat(FallOf(body.Sprites).Views))
         {
-            _sheets.Prepare(sheet.File);
+            _sheets.Prepare(sheet);
         }
     }
 
@@ -117,8 +117,8 @@ internal sealed class BattleSprites : IDisposable
     /// <param name="view">The side from which they are seen.</param>
     public bool CanPart(UnitPictures mount, UnitPictures body, int view)
     {
-        bool hasMount = _sheets.Find(MountSprite.WalkOf(mount.Sprites).Views[view].File) is not null;
-        return _sheets.Find(FallOf(body.Sprites).Views[view].File) is not null && hasMount;
+        bool hasMount = _sheets.Find(MountSprite.WalkOf(mount.Sprites).Views[view]) is not null;
+        return _sheets.Find(FallOf(body.Sprites).Views[view]) is not null && hasMount;
     }
 
     private static SpriteMotion FallOf(SpriteDef sprites) => sprites.Motions.First(motion => motion.Action == SpriteAction.Die);
@@ -149,16 +149,16 @@ internal sealed class BattleSprites : IDisposable
         int last = player.Motion.Frames - 1;
 
         // Whoever has reached the ground lies there as they come to rest, even if the sheet that shows how they get there is missing.
-        bool rests = player is SpritePlayer { HasFallen: true } && (player.Frame == last || !_sheets.Has(wanted.File) || player.Shown == (wanted, last));
+        bool rests = player is SpritePlayer { HasFallen: true } && (player.Frame == last || !_sheets.Has(wanted) || player.Shown == (wanted, last));
         Texture2D? body = rests ? _bodies.Find(wanted, last) : null;
-        Texture2D? texture = body ?? _sheets.Find(wanted.File);
+        Texture2D? texture = body ?? _sheets.Find(wanted);
         if (texture is not null)
         {
             player.Shown = (wanted, body is null ? player.Frame : last);
         }
         else if (player.Shown is { } before)
         {
-            texture = _sheets.Find(before.Sheet.File);
+            texture = _sheets.Find(before.Sheet);
         }
 
         if (texture is null || player.Shown is not { } shown)
@@ -178,7 +178,7 @@ internal sealed class BattleSprites : IDisposable
     public bool Draw(CanvasItem field, SpritePlayer thrower, Pictured missile, int view, double seconds, Vector2 at)
     {
         SpriteSheet sheet = missile.Motion.Views[view];
-        if (_sheets.Find(sheet.File) is not { } texture)
+        if (_sheets.Find(sheet) is not { } texture)
         {
             return false;
         }

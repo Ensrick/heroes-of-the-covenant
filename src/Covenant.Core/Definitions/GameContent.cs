@@ -93,7 +93,10 @@ public sealed partial record GameContent
         return look with { Shield = style.Shield ?? usual, Great = false };
     }
 
-    private static bool IsCaptainOf(FactionDef? owner, UnitDef unit) => owner is not null && unit is { Role: UnitRole.Champion, Race: null };
+    private static bool IsCaptainOf(FactionDef? owner, UnitDef unit) => owner is not null && IsCaptain(unit);
+
+    /// <summary>Whether somebody is of the leading race of whoever they serve.</summary>
+    private static bool IsCaptain(UnitDef unit) => unit is { Role: UnitRole.Champion, Race: null };
 
     /// <summary>The faith that joins these two elements, in any order. Null if there is none.</summary>
     public FaithDef? FaithOf(string one, string other) => Faiths.Values.FirstOrDefault(faith => faith.Joins(one, other));

@@ -51,13 +51,17 @@ public static class ContentJson
     }
 
     /// <summary>
-    /// What a unit only has from its race or its culture is no field of its own record, so whoever writes it there gets an error like for
-    /// any other unknown field. Without this it would be skipped without a word, because nothing can set it.
+    /// What a unit only has from its race or its culture, or what the loader counts, is no field of its own record, so whoever writes it
+    /// there gets an error like for any other unknown field. Without this it would be skipped without a word, because nothing can set it.
     /// </summary>
     private static void RefuseWhatOthersGive(JsonTypeInfo type)
     {
-        string[] given = type.Type == typeof(UnitDef) ? [nameof(UnitDef.NaturalArmour), nameof(UnitDef.Resistance), nameof(UnitDef.Gift), nameof(UnitDef.Learning), nameof(UnitDef.Type), nameof(UnitDef.Form)]
-            : type.Type == typeof(LookDef) ? [nameof(LookDef.Dress), nameof(LookDef.Headgear), nameof(LookDef.LeavesMount)] : [];
+        string[] given = type.Type == typeof(UnitDef)
+            ? [
+                nameof(UnitDef.NaturalArmour), nameof(UnitDef.Resistance), nameof(UnitDef.Gift), nameof(UnitDef.Learning), nameof(UnitDef.Race), nameof(UnitDef.People),
+                nameof(UnitDef.Type), nameof(UnitDef.Form),
+            ]
+            : type.Type == typeof(LookDef) ? [nameof(LookDef.Dress), nameof(LookDef.Headgear), nameof(LookDef.LeavesMount)] : type.Type == typeof(SpriteSheet) ? [nameof(SpriteSheet.Rows)] : [];
         given = [.. given.Select(JsonNamingPolicy.CamelCase.ConvertName)];
         foreach (JsonPropertyInfo property in type.Properties.Where(property => given.Contains(property.Name)).ToArray())
         {

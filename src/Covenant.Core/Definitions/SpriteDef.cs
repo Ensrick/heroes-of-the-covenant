@@ -48,7 +48,11 @@ public enum SpriteAction
 /// Only for <see cref="SpriteAction.Shoot"/>: where the shot leaves, in pixels to the right of X and below Y, so a hand above the
 /// ground is below zero. One point, or null if these pictures do not say it.
 /// </param>
-public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y, IReadOnlyList<IReadOnlyList<int>>? From = null);
+public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y, IReadOnlyList<IReadOnlyList<int>>? From = null)
+{
+    /// <summary>How many rows the frames of the motion fill. Whoever loads a pack counts them, and no file says it.</summary>
+    public int Rows { get; init; }
+}
 
 /// <param name="Views">Eight of them. The first looks or flies along the x-axis of the ground, down to the right, and every other one an eighth of a turn further clockwise.</param>
 /// <param name="Contact">The frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground.</param>
@@ -56,7 +60,7 @@ public sealed record SpriteSheet(string File, int Width, int Height, int Columns
 public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList<SpriteSheet> Views, int Contact = 0, int Stride = 0);
 
 /// <summary>Pictures of a unit in battles, instead of the figure that its <see cref="LookDef"/> describes. No rule asks for them.</summary>
-/// <param name="Unit">Id of a <see cref="UnitDef"/>, or of the version of one that a race has.</param>
+/// <param name="Unit">Id of a <see cref="UnitDef"/>, or of the version of one that a race has. That can be a captain, too, see <see cref="GameContent.ShownAs"/>.</param>
 /// <param name="Scale">How many pixels there are to a point of the view. A tile of the battlefield is 96 points wide and 48 high.</param>
 /// <param name="Dyed">Whether everything that is clearly blue takes the colour of the side.</param>
 /// <param name="Culture">Id of the <see cref="CultureDef"/> whose people look like that, or null for everybody who has no pictures of their own.</param>

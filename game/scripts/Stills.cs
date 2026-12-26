@@ -79,15 +79,14 @@ internal sealed class Stills : IDisposable
     /// <summary>The first frame, with colours that are not times their opacity.</summary>
     private static Image? Read(SpriteSheet sheet)
     {
-        using Image? whole = SpriteStore.Read(sheet.File);
-        if (whole is null || (whole.IsCompressed() && whole.Decompress() != Error.Ok))
+        using Image? whole = SpriteStore.Read(sheet);
+        using Image? frame = whole is null ? null : SheetPress.Cut(whole, SheetPress.PlaceOf(sheet, frame: 0));
+        if (frame is null)
         {
             return null;
         }
 
-        whole.ClearMipmaps();
-        whole.Convert(Image.Format.Rgba8);
-        using Image frame = whole.GetRegion(new Rect2I(0, 0, sheet.Width, sheet.Height));
+        frame.ClearMipmaps();
         byte[] pixels = frame.GetData();
         for (int at = 0; at < pixels.Length; at += 4)
         {
