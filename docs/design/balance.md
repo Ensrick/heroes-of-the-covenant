@@ -1509,19 +1509,19 @@ dotnet run --project src/Covenant.Cli -c Release -- starts 100 40 10
 ```
 
 lets five peoples that differ a lot begin on First Steps and in ten random worlds that no test looks at, and lets their
-first army attack everything within three turns, 100 times each. In all 55 of these starts at least nine places were
+first army attack everything within three turns, 100 times each. In all 55 of these starts at least eight places were
 cheap: even in the worst battle that captains play ahead 70% of the army is left. It was ten before
-[villages](#villages-and-towns) were hard to take. One to ten cost more, and at most three would be a defeat, the
+[villages](#villages-and-towns) were hard to take. Two to ten cost more, and at most three would be a defeat, the
 smaller town among them. The temple is always less than a turn away. The dangerous lair is the one worth 55 to 75% that
 costs most:
 
 | People | temple: captains lose | the careless lose | dangerous lair: captains lose, and win | the careless lose, and win |
 |---|---|---|---|---|
-| Chaos, Norse humans | 21% | 41% | 42%, 100% | 65%, 81% |
-| Order, medieval humans | 19% | 38% | 39%, 100% | 61%, 92% |
-| Air, Celtic dwarves | 18% | 39% | 39%, 100% | 63%, 88% |
-| Death, medieval elves | 20% | 37% | 39%, 100% | 62%, 90% |
-| Earth, Norse humans | 19% | 38% | 39%, 100% | 62%, 90% |
+| Chaos, Norse humans | 22% | 41% | 44%, 100% | 64%, 80% |
+| Order, medieval humans | 19% | 38% | 41%, 100% | 61%, 92% |
+| Air, Celtic dwarves | 19% | 39% | 42%, 100% | 63%, 90% |
+| Death, medieval elves | 20% | 37% | 42%, 100% | 63%, 88% |
+| Earth, Norse humans | 19% | 38% | 41%, 100% | 62%, 90% |
 
 So nobody is stuck, and no people suffers much more than the others. Before the guards grew stronger, the temple cost
 captains 13 to 16% and the careless 21 to 23%.
@@ -1532,12 +1532,16 @@ beside them:
 
 | | turn 5 | turn 10 | turn 20 | the lord fell |
 |---|---|---|---|---|
-| captains lead | 1483 | 1842 | 2418 | 11% |
-| nobody takes care | 1262 | 1625 | 1829 | 24% |
-| the computer player | 1532 | 2141 | 3432 | 13% |
+| captains lead | 1513 | 1889 | 2480 | 19% |
+| nobody takes care | 1298 | 1620 | 1755 | 61% |
+| the computer player | 1556 | 2148 | 3281 | 14% |
 
-- Without care an army is a seventh smaller after five turns, and a quarter by turn 20. Before armies began
+- Without care an army is a seventh smaller after five turns, and more than a quarter by turn 20. Before armies began
   [closer to each other](#how-battles-begin) it was a fifth and a third, and the lord fell in 31% and 49% of the games.
+- Captains who [end their line in time](battles.md#how-the-computer-leads-squads) and mages for 450 gold changed little of that. Right before
+  both, in the same games and as many on First Steps, the lord fell in 16% with captains and in 47% without care. Now it is
+  18% and 52%. All armies stay within a twentieth of what they were. When this was first measured, the lord fell less
+  often, in 11% and 24% of the games in random worlds.
 - Since people [defend their homes](#villages-and-towns), nobody grows slower. In 500 games in random worlds, right
   before and right after, the armies of whoever lets captains lead were worth 1347 and 1346 on turn 5, 1764 and 1748 on
   turn 10, and 2372 and 2507 on turn 20. The rival had 1380 and 1373, 1970 and 1949, and 2711 and 3395. On First Steps
@@ -2930,14 +2934,14 @@ But the mana is back every turn, a game has about 45 battles, and spells win fro
 hardly lost anybody. Points are games won and half of those that are open on turn 60, of 100, between two computers in
 random worlds:
 
-| Against somebody who plays as usual, one of the two | before | now |
-|---|---|---|
-| plays as usual, too | 52 | 52 |
-| begins with the mages' tower and only recruits there | 83 | 59 |
-| begins with the stables and only recruits there | 58 | 58 |
-| begins with the archery range and only recruits there | 54 | 55 |
-| begins with the barracks and only recruits there | 47 | 46 |
-| builds nothing new | 47 | 55 |
+| Against somebody who plays as usual, one of the two | before | with dearer mages | since captains aim better, too |
+|---|---|---|---|
+| plays as usual, too | 52 | 52 | 50 |
+| begins with the mages' tower and only recruits there | 83 | 59 | 60 |
+| begins with the stables and only recruits there | 58 | 58 | 56 |
+| begins with the archery range and only recruits there | 54 | 55 | 48 |
+| begins with the barracks and only recruits there | 47 | 46 | 41 |
+| builds nothing new | 47 | 55 | 55 |
 
 These are 400 games for each number, all with the same worlds from number 0 on (`handicaps 400`). Two equal players would
 stand at 50, and chance alone is good for 5 points up or down.
@@ -2946,11 +2950,11 @@ An army of nothing but heroes should not win more than that, because it lacks ev
 change, with other worlds from number 6000 on, one of the two recruited one kind of hero before everybody else whenever
 the gold was there. In the last column one of the two pays for nobody else at all (`handicaps 400 only=pays`):
 
-| One of the two | recruits them first, before | recruits them first, now | pays for nobody else, now |
+| One of the two | recruits them first, before | recruits them first, with dearer mages | pays for nobody else, now |
 |---|---|---|---|
 | mages | 96 | 74 | 74 |
-| warriors | 84 | 85 | 86 |
-| rogues | 80 | not measured | 83 |
+| warriors | 84 | 85 | 87 |
+| rogues | 80 | not measured | 84 |
 
 - It is the mages and not the creatures: without any mage in the game, the same opening with the tower and its creatures
   stood at 43, and without any spells at 49.
