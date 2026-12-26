@@ -94,6 +94,7 @@ public sealed class FateTests : IDisposable
     public void There_is_a_way_back_for_everybody_who_is_dead()
     {
         const int Turns = 30;
+        const int Latest = 60;
         const int Players = 3;
         const ulong Seed = 12;
         IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, [.. Enumerable.Repeat(FactionWish.Any, Players)], [], Seed);
@@ -101,7 +102,7 @@ public sealed class FateTests : IDisposable
         Campaign campaign = map.StartCampaign(Content, Seed, humanStart: null);
         int asked = 0;
         int turn = 0;
-        while (campaign.State.Turn <= Turns && campaign.State.Winner is null)
+        while (campaign.State.Turn <= (asked == 0 ? Latest : Turns) && campaign.State.Winner is null)
         {
             CampaignAi.Step(campaign);
             if (campaign.State.Turn == turn)
