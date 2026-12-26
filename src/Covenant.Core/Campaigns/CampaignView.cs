@@ -464,6 +464,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Armies of others that the player has seen since their last turn began, but no longer sees. The campaign itself has no secrets.</summary>
     public virtual IEnumerable<Army> OutOfSight => [];
 
+    /// <summary>The army that stood here, at a place of its own, when the player last saw that place. Null while somebody sees it. The campaign itself has no secrets.</summary>
+    public virtual Army? LastSeenAt(GridPoint point) => null;
+
     /// <summary>Whether the land here is known. It never changes, so seeing it once is enough.</summary>
     public bool IsExplored(GridPoint point) => SeenOn(point) > 0;
 

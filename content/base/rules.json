@@ -125,7 +125,8 @@
     "workshopWorth": 25000,
     "siegeOdds": 12000,
     "siegeHaste": 200,
-    "scoutAfter": 6
+    "scoutAfter": 6,
+    "remembers": 10
   },
   "difficulties": [
     {

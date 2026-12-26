@@ -300,7 +300,8 @@ public static class CampaignAi
         // As long as many more squads fit into the leading army, another one makes it stronger than a building, if somebody can join.
         // Whoever wants creatures first builds what calls them, if none can come yet. As long as it is under way, others can join.
         bool lacksCreatures = wantsCreatures && !Array.Exists(underWay, LeadsToCreatures) && !places.SelectMany(campaign.RecruitableTroops).Any(IsCreature);
-        bool needsSquads = !lacksCreatures && leading?.Squads.Count < rules.SquadsFirst && (place is not null || mercenaries.Length > 0);
+        bool needsSquads = !lacksCreatures && leading is not null && (leading.Squads.Count < rules.SquadsFirst || (rules.TrialGold > 0 && leading.Squads.Count < Math.Max(rules.FullArmy, rules.SiegeArmy) && IsTooWeak(campaign, leading)))
+            && (place is not null || mercenaries.Length > 0);
 
         if (leading is not null && home is not null && HealerLots.ChooseBuilding(campaign, player, home, needsSquads, builds) is { } healers)
         {
@@ -513,7 +514,7 @@ public static class CampaignAi
     /// <summary>Whether an army may end a move on this tile: nobody is there, somebody else, or a friend who wants all of it.</summary>
     private static bool CanEnter(CampaignView campaign, Army army, GridPoint tile) =>
         campaign.ArmyAt(tile) is not { } other || other == army || other.Owner != army.Owner
-            || other.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.FullArmy;
+            || HasRoomFor(campaign, army.Squads.Count > other.Squads.Count ? army : other, army.Squads.Count + other.Squads.Count);
 
     /// <summary>
     /// The way to the best goal, unless the army would end its turn where a much stronger enemy can attack it. An army that
@@ -555,7 +556,24 @@ public static class CampaignAi
 
     /// <summary>The leading army, if this is another one that could still join it.</summary>
     private static Army? LeaderOf(CampaignView campaign, Army army) => LeadingArmyOf(campaign, army.Owner) is { } lead && lead != army
-        && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.FullArmy ? lead : null;
+        && HasRoomFor(campaign, lead, lead.Squads.Count + army.Squads.Count) ? lead : null;
+
+    /// <summary>
+    /// Whether an army wants to have so many squads. A full one needs nobody else, unless it hunts and knows where its rivals live, but
+    /// is not strong enough for any of their towns: then it takes everybody along whom it can get.
+    /// </summary>
+    private static bool HasRoomFor(CampaignView campaign, Army army, int squads)
+    {
+        OpponentRules rules = campaign.Content.Rules.Opponent;
+        return squads <= rules.FullArmy || (squads <= rules.SiegeArmy && IsTooWeak(campaign, army));
+    }
+
+    /// <summary>Whether an army hunts and knows towns of rivals, but is not strong enough for any of them.</summary>
+    private static bool IsTooWeak(CampaignView campaign, Army army) => IsHunting(campaign, army)
+        && TownsOfRivals(campaign, army.Owner).ToArray() is { Length: > 0 } towns && !Array.Exists(towns, town => Dares(campaign, army, town));
+
+    private static IEnumerable<Site> TownsOfRivals(CampaignView campaign, int player) =>
+        campaign.State.Sites.Where(site => site.Owner != player && site.Owner != Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town);
 
     /// <summary>Whether an army goes for its rivals before anything else. A full one has nothing left to wait for, and in the end everybody does.</summary>
     private static bool IsHunting(CampaignView campaign, Army army) =>
@@ -568,7 +586,7 @@ public static class CampaignAi
     /// <returns>Null for nobody.</returns>
     private static Army? ScoutOf(CampaignView campaign, int player) => LeadingArmyOf(campaign, player) is { } lead
         && (IsHunting(campaign, lead) || lead.Squads.Count >= campaign.Content.Rules.Opponent.ScoutAfter)
-        && !campaign.State.Sites.Exists(site => site.Owner != player && site.Owner != Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town)
+        && !TownsOfRivals(campaign, player).Any()
             ? campaign.State.Armies.Where(army => army.Owner == player && army != lead).OrderBy(army => army.Squads.Count).ThenBy(army => army.Id).FirstOrDefault() : null;
 
     /// <summary>
@@ -687,7 +705,9 @@ public static class CampaignAi
             yield return goal;
         }
 
-        foreach (Goal goal in Closest(targets[true]).Concat(isHunting ? [] : others))
+        // Whoever hunts and does not know where to go looks around first. If they know it, but are too weak, creatures teach them more.
+        bool isSearching = isHunting && (rules.Opponent.TrialTrain == 0 || !TownsOfRivals(campaign, army.Owner).Any());
+        foreach (Goal goal in Closest(targets[true]).Concat(isSearching ? [] : others))
         {
             yield return goal;
         }
@@ -697,7 +717,7 @@ public static class CampaignAi
             yield return new Goal(lookout, Aim.Look);
         }
 
-        foreach (Goal goal in isHunting ? others : [])
+        foreach (Goal goal in isSearching ? others : [])
         {
             yield return goal;
         }
@@ -729,14 +749,22 @@ public static class CampaignAi
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
-            yield return TargetAt(campaign, owner, site.Position, site.Owner, site.Defenders(), OddsAt(campaign, site));
+            yield return TargetAt(campaign, owner, site.Position, site.Owner, ExpectedAt(campaign, site), OddsAt(campaign, site));
         }
     }
 
     /// <summary>Whether an army is as strong as a computer player wants to be before it attacks a place.</summary>
     public static bool Dares(CampaignView campaign, Army army, Site site) => IsEnough(
         campaign, campaign.StrengthOf(army.Squads), army.Squads.Count,
-        TargetAt(campaign, army.Owner, site.Position, site.Owner, campaign.DefendersAt(site.Position), OddsAt(campaign, site)));
+        TargetAt(campaign, army.Owner, site.Position, site.Owner, ExpectedAt(campaign, site), OddsAt(campaign, site)));
+
+    /// <summary>
+    /// Everybody whom a computer player expects at a place. An army that it saw there counts for some turns, although it may have left. Otherwise
+    /// an army would forget whoever is too strong for it as soon as it turned away, and come back at once, again and again.
+    /// </summary>
+    public static List<Squad> ExpectedAt(CampaignView campaign, Site site) =>
+        campaign.LastSeenAt(site.Position) is { } army && campaign.State.Turn - campaign.SeenOn(site.Position) <= campaign.Content.Rules.Opponent.Remembers
+            ? [.. army.Squads, .. site.Defenders()] : campaign.DefendersAt(site.Position);
 
     private static bool IsEnough(CampaignView campaign, int strength, int squads, Target target) =>
         Combat.StrengthWithSlots(strength, squads, campaign.SlotsAt(target.Position)) * (long)FixedMath.Whole >= target.Needed;
