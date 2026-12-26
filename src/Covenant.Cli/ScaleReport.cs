@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Diagnostics;
 using Covenant.Content;
 using Covenant.Core.Campaigns;
@@ -22,7 +23,26 @@ internal sealed class ScaleReport(GameContent content, int turns)
         Play(2, seed: 0);
         foreach (int players in sizes)
         {
-            Console.WriteLine(Play(players, seed: 1));
+            GameContent before = content with
+            {
+                Rules = content.Rules with
+                {
+                    Trade = content.Rules.Trade with { RawPrice = 0 },
+                    Travellers = content.Rules.Travellers with { Trade = content.Rules.Travellers.Trade with { RawPrice = 0 } },
+                },
+                Places = content.Places.ToFrozenDictionary(place => place.Key, place => place.Value.Kind != PlaceKind.Hamlet ? place.Value : place.Value with
+                {
+                    Yields = place.Value.Yields.Each(amount => amount / 2),
+                    Raw = place.Value.Raw is { } raw ? raw with { Income = raw.Income / 2, Yields = raw.Yields.Each(amount => amount / 2) } : null,
+                }),
+            };
+            ScaleReport old = new(before, turns);
+            for (ulong seed = 1; seed <= 12; seed++)
+            {
+                Console.WriteLine($"world {seed} before {(seed % 2 == 0 ? old.Play(players, seed) : "")}");
+                Console.WriteLine($"world {seed} after  {Play(players, seed)}");
+                Console.WriteLine($"world {seed} before {(seed % 2 == 1 ? old.Play(players, seed) : "")}");
+            }
         }
     }
 
@@ -78,7 +98,7 @@ internal sealed class ScaleReport(GameContent content, int turns)
         return $"{players,7}{size,7}{Seconds(making),12}{Seconds(playing / spent.Count),10}{Seconds(spent.Max()),10}{Seconds(longestStep),10}{Seconds(playing / (campaign.State.Turn - 1)),10}"
             + $"{Megabytes(length),10}{Seconds(saving),10}{Seconds(loading),10}{Megabytes(memory),10}";
 
-        static string Seconds(TimeSpan time) => $"{time.TotalSeconds:F2} s";
+        static string Seconds(TimeSpan time) => $"{time.TotalSeconds:F3} s";
         static string Megabytes(long bytes) => $"{bytes / 1048576.0:F1} MB";
     }
 }

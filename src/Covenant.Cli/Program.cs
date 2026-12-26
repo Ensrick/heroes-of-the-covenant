@@ -47,8 +47,9 @@ const string Usage = """
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures, their races or
                                                  whether their infantry has shields.
     covenant buildings [games] [packs]           Report what computer players build, when they first have new troops, spells
-                                                 and more, how much gold they do not use, and whether whoever is ahead
-                                                 early wins. "only=random" plays only that world.
+                                                 and more, how much gold they do not use, whether whoever is ahead
+                                                 early wins, and how soon a building for raw goods pays back.
+                                                 "only=random" plays only that world.
     covenant opponents <games> <change> ...      Let computer players who decide by other numbers play against the usual
                                                  ones. A change is like patience=20 or patience=20,rivalOdds=8000,
                                                  or base:town=10 for smaller towns that ten squads of their people defend.
