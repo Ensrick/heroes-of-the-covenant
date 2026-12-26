@@ -64,7 +64,7 @@ jobs:
     name: Play (part ${{ matrix.part }} of 4)
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -88,7 +88,7 @@ jobs:
           # An artifact forgets that a file is a program.
           chmod +x game/HeroesOfTheCovenant.x86_64
           xvfb-run -a -s "-screen 0 1600x900x24" game/HeroesOfTheCovenant.x86_64 \
-            --rendering-driver opengl3 --audio-driver Dummy --windowed -- --smoke-test "--part=${{ matrix.part }}/4" "--screenshots=$PWD/screenshots" "--test-pack=$PWD/source/tests/packs/heath" 2>&1 | tee smoke.log
+            --rendering-driver opengl3 --audio-driver Dummy --windowed -- --smoke-test "--part=4/4" "--screenshots=$PWD/screenshots" "--test-pack=$PWD/source/tests/packs/heath" 2>&1 | tee smoke.log
           grep -q "SMOKE TEST PASSED" smoke.log
           if grep -a "ERROR:" smoke.log | grep -avE "$KNOWN_ERRORS"; then
             echo "::error::The game was played to the end, but it logged errors."

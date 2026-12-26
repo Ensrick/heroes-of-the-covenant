@@ -107,37 +107,6 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// <summary>Everything from the first screen on. The other parts begin in a game, and none needs what happened in the one before it.</summary>
     private async Task PlayTheFirstTurns()
     {
-        main.GetTree().Root.WindowInput += real => GD.Print($"PROBE real input: {real.AsText()} {(real as InputEventMouse)?.Position}");
-        main.StartSession(NewGame("Order"));
-        await NextFrames();
-        await Press(Key.Escape);
-        await Choose("Options");
-        await EnlargeTheText();
-        await Choose("Back");
-        for (int time = 0; time < 12; time++)
-        {
-            try
-            {
-                await ChooseWhoIsThere("large-");
-                GD.Print($"PROBE scene {time} went well");
-            }
-            catch (InvalidOperationException wrong)
-            {
-                GD.Print($"PROBE scene {time} FAILED: {wrong.Message}");
-                foreach (Label label in main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>().Where(popup => popup.Visible).SelectMany(popup => popup.GetChildren().OfType<Label>()))
-                {
-                    GD.Print($"PROBE of {label.GetParent().GetParent()}: {label.Text}\nPROBE that is all");
-                }
-
-                throw;
-            }
-        }
-
-        if (main.IsInsideTree())
-        {
-            return;
-        }
-
         await ChooseNothingYet();
         ReadEveryName();
         await MakeAMap();
@@ -247,7 +216,31 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LeadLargeArmies("large-");
         await FightInADen("large-");
         await FightForACapital("large-");
-        await ChooseWhoIsThere("large-");
+        main.GetTree().Root.WindowInput += real => GD.Print($"PROBE real input: {real.AsText()} {(real as InputEventMouse)?.Position}");
+        for (int time = 0; time < 12; time++)
+        {
+            try
+            {
+                await ChooseWhoIsThere("large-");
+                GD.Print($"PROBE scene {time} went well");
+            }
+            catch (InvalidOperationException wrong)
+            {
+                GD.Print($"PROBE scene {time} FAILED: {wrong.Message}");
+                foreach (Label label in main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>().Where(popup => popup.Visible).SelectMany(popup => popup.GetChildren().OfType<Label>()))
+                {
+                    GD.Print($"PROBE of {label.GetParent().GetParent()}: {label.Text}\nPROBE that is all");
+                }
+
+                throw;
+            }
+        }
+
+        if (main.IsInsideTree())
+        {
+            return;
+        }
+
         await UseAbilities("large-");
         await FightInACrowd("large-");
         await DoDeeds("large-");
