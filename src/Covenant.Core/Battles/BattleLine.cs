@@ -52,15 +52,16 @@ internal sealed class BattleLine
     /// <param name="line">All of the side who go on fighting.</param>
     /// <param name="teases">Whether an enemy rides around before them without coming to fight. Nobody gives up the line for that.</param>
     /// <param name="open">See <see cref="BattlePlan"/>.</param>
+    /// <param name="areEqual">Whether both sides are about equal. If not, everybody waits until an enemy is near. Nobody asks before it matters.</param>
     /// <param name="aside">How far beside the enemy they go, to have more squads on one wing than the enemy.</param>
     /// <param name="goesToMeet">See <see cref="BattlePlan"/>.</param>
-    public BattleLine(Battle battle, int side, BattleSquad[] line, Predicate<BattleSquad> teases, int open, int aside, bool goesToMeet)
+    public BattleLine(Battle battle, int side, BattleSquad[] line, Predicate<BattleSquad> teases, int open, Func<bool> areEqual, int aside, bool goesToMeet)
     {
         _line = line;
         BattleSquad[] enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive && Battle.CanSee(side, squad))];
         _teasers = Array.FindAll(enemies, teases);
         _enemies = _teasers.Length == enemies.Length ? enemies : [.. enemies.Except(_teasers)];
-        IsOpen = _enemies.Length == 0 || line.Length == 0 || Array.Exists(line, squad => WayToEnemy(squad) < open);
+        IsOpen = _enemies.Length == 0 || line.Length == 0 || IsWithin(Battle.NearRadius) || (IsWithin(open) && areEqual());
         if (IsOpen)
         {
             return;
@@ -74,6 +75,8 @@ internal sealed class BattleLine
         _slowest = line.Where(squad => !Battle.KeepsItsDistance(squad)).OrderBy(squad => squad.Speed).ThenByDescending(WayToEnemy).FirstOrDefault();
         _wayOfSlowest = _slowest is null ? 0 : WayToEnemy(_slowest);
         _isApart = IsFarAhead(first);
+
+        bool IsWithin(int distance) => Array.Exists(line, squad => WayToEnemy(squad) < distance);
     }
 
     /// <summary>Whether an enemy is near one of them. Then everybody fights.</summary>
