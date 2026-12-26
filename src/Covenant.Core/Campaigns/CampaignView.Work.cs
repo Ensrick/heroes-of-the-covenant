@@ -127,13 +127,14 @@ public partial class CampaignView
 
         // Nobody else takes up work while the player sends all followers on their own.
         Industry[] open = State.Players[player].DirectsFollowers ? [] : [.. industries.Where(industry => industry.Wanted is null)];
-        while (ChooseWork(rules, share, yields.Each(Shared) - needs, forSale, open.Where(industry =>
+        GainsOfWork gains = new(rules, share, forSale);
+        while (ChooseWork(gains, yields.Each(Shared) - needs, open.Where(industry =>
             industry.Workers < industry.Places && idle[industry.Site.Id] > 0)) is { } next)
         {
             Employ(next, 1);
         }
 
-        while (sendTo?.Invoke(OffersOf(rules, share, yields.Each(Shared) - needs, forSale, open.Where(industry => industry.Workers < industry.Places))) is { } next)
+        while (sendTo?.Invoke(OffersOf(gains, yields.Each(Shared) - needs, open.Where(industry => industry.Workers < industry.Places))) is { } next)
         {
             idle[next.Site.Id]++;
             Employ(next, 1);
@@ -161,13 +162,11 @@ public partial class CampaignView
     /// wherever they bring the most gold. What they could bring elsewhere in their town counts against it, so a shortage is
     /// ended in the town that loses the least by it. The first of several that are as good wins.
     /// </summary>
-    /// <param name="share">What the difficulty leaves the player of what is made, in basis points.</param>
     /// <param name="balance">What is left over of every good, or missing.</param>
-    /// <param name="raw">What is sold raw after that, for less if somebody makes more of the same.</param>
     /// <returns>Null when nobody is left, there is no room, or nobody would bring at least one gold any more.</returns>
-    private static Industry? ChooseWork(TradeRules rules, int share, Goods balance, Goods raw, IEnumerable<Industry> open)
+    private static Industry? ChooseWork(GainsOfWork gains, Goods balance, IEnumerable<Industry> open)
     {
-        WorkOffer[] offers = OffersOf(rules, share, balance, raw, open);
+        WorkOffer[] offers = OffersOf(gains, balance, open);
         return offers.Length == 0 ? null : offers.MaxBy(offer => (offer.Urgency, offer.Gain - ElsewhereOf(offer.Industry)))!.Industry;
 
         long ElsewhereOf(Industry industry)
@@ -183,15 +182,15 @@ public partial class CampaignView
     }
 
     /// <summary>What one more follower would do in each of these industries, wherever that ends a shortage or brings at least one gold.</summary>
-    private static WorkOffer[] OffersOf(TradeRules rules, int share, Goods balance, Goods raw, IEnumerable<Industry> open)
+    private static WorkOffer[] OffersOf(GainsOfWork gains, Goods balance, IEnumerable<Industry> open)
     {
         return
         [
-            .. open.Select(industry => new WorkOffer(industry, UrgencyOf(industry.Yields), ((long)industry.Income * share) + Trade.GainOf(rules, balance, raw, industry.Yields, share)))
+            .. open.Select(industry => new WorkOffer(industry, UrgencyOf(industry.Yields), gains.Of(industry, balance)))
                 .Where(offer => offer.Urgency > 0 || offer.Gain >= FixedMath.Whole),
         ];
 
-        int UrgencyOf(Goods more) => share == 0 ? 0 : balance.Food < 0 && more.Food > 0 ? 2
+        int UrgencyOf(Goods more) => gains.Share == 0 ? 0 : balance.Food < 0 && more.Food > 0 ? 2
             : (balance.Drink < 0 && more.Drink > 0) || (balance.Armaments < 0 && more.Armaments > 0) || (balance.Crystal < 0 && more.Crystal > 0) ? 1 : 0;
     }
 
@@ -210,6 +209,32 @@ public partial class CampaignView
     /// <param name="Urgency">2 if it ends a shortage of food, 1 for one of another good, and 0 otherwise.</param>
     /// <param name="Gain">What another follower would bring there, in basis points of a gold piece.</param>
     private sealed record WorkOffer(Industry Industry, int Urgency, long Gain);
+
+    /// <summary>
+    /// What one more follower adds in every kind of industry. That only changes with the balance of what they make themselves, so most of it stays
+    /// as it is from one follower to the next. Computer players ask for it so often that this saves more time than anything else.
+    /// </summary>
+    /// <param name="Rules">For trade.</param>
+    /// <param name="Share">What the difficulty leaves the player of what is made, in basis points.</param>
+    /// <param name="Raw">What is sold raw after everything else, for less if somebody makes more of the same.</param>
+    private sealed record GainsOfWork(TradeRules Rules, int Share, Goods Raw)
+    {
+        private readonly Dictionary<Goods, (Goods Balance, long Gain)> _known = [];
+
+        /// <summary>In basis points of a gold piece.</summary>
+        public long Of(Industry industry, Goods balance)
+        {
+            Goods made = industry.Yields;
+            Goods concerned = new(made.Drink == 0 ? 0 : balance.Drink, made.Armaments == 0 ? 0 : balance.Armaments, made.Crystal == 0 ? 0 : balance.Crystal, made.Food == 0 ? 0 : balance.Food);
+            if (!_known.TryGetValue(made, out (Goods Balance, long Gain) known) || known.Balance != concerned)
+            {
+                known = (concerned, Trade.GainOf(Rules, concerned, Raw, made, Share));
+                _known[made] = known;
+            }
+
+            return ((long)industry.Income * Share) + known.Gain;
+        }
+    }
 
     /// <summary>What a player gets and needs every turn, and who works for it.</summary>
     /// <param name="Income">Gold that the places pay, with what raw goods bring that nobody works up.</param>
