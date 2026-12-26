@@ -1896,9 +1896,12 @@ above, from number 2000 on, and the same ones in each column. Still open on turn
 | a careful beginner | 400 | 154 | 153 | **147** |
 | a bold one | 400 | 126 | 102 | **94** |
 
-- The careful and the bold beginner together won 201 of their 800 games before, and win 203 now.
+- The careful and the bold beginner together won 201 of their 800 games before, and win 203 now. In 800 more, from number
+  3000 on, it was 183 and is 173. It comes for
+  one that never leaves home on turn 35 in the middle instead of 32, and ends that game two turns earlier than before.
 - Between two computers Chaos wins 727 of the games that end and Order 760. Before it was 557 and 761.
-- Armies come to somebody who only ends the turn on turn 30 and 28 in the middle, and it was 26 and 27.
+- Armies come to somebody who only ends the turn on turn 30 and 28 in the middle, and it was 26 and 27. In the usual
+  worlds of `campaigns 100` that player has always lost by turn 60, too, in 400 of 400 games and not in 393.
 - Two more things did not help. Armies of up to 20 squads for whoever is too weak for a town, and squads before all
   buildings that do not pay for whoever hunts and is too weak: with both, 56 of 800 games between two computers stay open
   in worlds from number 3000 on. Without them it is 53, and it was 55 with the four steps alone.
