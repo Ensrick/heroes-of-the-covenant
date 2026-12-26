@@ -288,7 +288,7 @@
     "slots": 6,
     "terrains": ["base:grass"],
     "income": 2,
-    "raw": { "name": "flour", "yields": { "food": 24 } },
+    "raw": { "name": "flour", "yields": { "food": 28 } },
     "healing": 1500,
     "sight": 500,
     "room": 1,
