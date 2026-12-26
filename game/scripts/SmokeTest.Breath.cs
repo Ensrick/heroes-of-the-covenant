@@ -281,13 +281,16 @@ internal sealed partial class SmokeTest
         Check(screen.Encloses(explanation), $"what a card says about a toad fits the screen {screen}, not at {explanation}");
         string words = string.Join(' ', main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
             .Where(popup => popup.Visible).SelectMany(popup => popup.GetChildren().OfType<Label>()).Select(label => label.Text)).Replace('\n', ' ');
+
+        // Large text has no room for what matters less.
+        bool isLow = screen.Size.Y < 600;
         foreach (string part in (string[])
-            ["Steam Toad: hot steam, hits several, breaks out", "Strike in turn: right foot, left foot, bite", "Hot steam when 3 enemies stand in front", "friends too", "Against it: come from several sides"])
+            ["Steam Toad: hot steam, hits several, breaks out", "Hot steam when 3 enemies stand in front", "friends too", "To avoid it: spread out, step aside", .. isLow ? (string[])[] : ["Strike in turn: right foot, left foot, bite"]])
         {
             Check(words.Contains(part, StringComparison.Ordinal), $"the card says \"{part}\", and not only \"{words}\"");
         }
 
-        await Photograph($"breath-card{(screen.Size.Y < 600 ? "-large" : string.Empty)}");
+        await Photograph($"breath-card{(isLow ? "-large" : string.Empty)}");
 
         // With larger text the screen has fewer points, so the card would lie at its edge, and there the mouse moves the view.
         await MoveMouse(new Vector2(60, 60), by: Vector2.One, held: 0);

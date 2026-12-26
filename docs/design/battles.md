@@ -610,8 +610,10 @@ can, like a toad of a marsh that breathes hot steam.
   long as it hurts, and not behind a rock. If something stops the creature, it is gone at once.
 - When it is over, a text above those of whom it has hurt the most says how many have fallen and how many are hurt, and
   how many of them were on the side of the creature.
-- The card names the breath before anything else, and its explanation says what helps against it: to come from several
-  sides, to stand behind rocks, to leave the way while it draws breath, and a push that stops it.
+- The card names the breath before anything else, and its explanation says how to avoid it: to spread out, to step
+  aside while it draws breath, or to stay behind rocks. It also says that a heavy push stops it and that a ward and
+  resistance help. With large text, the explanation leaves out how such a creature swings, breaks out and strikes in
+  turn, because all of it has to fit the screen.
 
 **Open**: if a breath hurts friends in full, as it does now, or less. If the player says when a creature breathes. If a
 mount can outlive a rider who died of a breath. If a sign on the ground shows where it will burn while the creature still

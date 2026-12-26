@@ -32,6 +32,9 @@ internal static class EffectText
         string introduction = UnitText.Introduce(content, unit);
         PeopleWords? who = content.PeopleOf(unit, faith ?? owner?.Faith);
         string nature = string.Join(", and ", ((string[])[RaceText.GiftOf(content, owner, unit), RaceText.ResistanceOf(content, unit.Resistance)]).Where(text => text.Length > 0));
+
+        // Whoever has a breath has more to say than fits a low screen, which has large text. So the numbers of what they do besides it are left out.
+        bool isShort = unit.Breath is not null && Widgets.ScreenHeight < AbilityText.LowScreen;
         (bool IsPresent, string Text)[] lines =
         [
             (true, introduction),
@@ -43,11 +46,11 @@ internal static class EffectText
                 + (unit.Defence > 0 ? $", {RaceText.ArmourOf(unit)}{(unit.NaturalArmour > 0 ? "," : string.Empty)} and {unit.Defence} defence" : unit.Armour > 0 ? $" and {RaceText.ArmourOf(unit)}" : " and no armour")),
             (true, $"Hand to hand: {AtLevel(unit.Melee.Attack)} damage{each} every {Tenths(unit.Melee.IntervalMs)} s"
                 + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty) + Offence(unit.Melee.Offence)),
-            (unit.Melee.Sweep is not null, $"One swing hits up to {unit.Melee.Sweep?.Targets} in front of them, all but the first for {unit.Melee.Sweep?.Share / 100}% of the damage"),
+            (unit.Melee.Sweep is not null && !isShort, $"One swing hits up to {unit.Melee.Sweep?.Targets} in front of them, all but the first for {unit.Melee.Sweep?.Share / 100}% of the damage"),
             (unit.Ranged is not null, unit.Ranged is { } ranged ? Shots(ranged) : string.Empty),
             (unit.Charge is not null, $"Charge: {AtLevel(unit.Charge?.Impact ?? 0)} damage{each} to everyone in the way"),
-            (unit.Crash is not null, $"Break out when much lighter enemies hem them in: {AtLevel(unit.Crash?.Impact ?? 0)} damage{each} to everyone in the way"),
-            (unit.Melee.Blows is not null, $"Strike in turn: {string.Join(", ", (unit.Melee.Blows ?? []).Select(blow => blow.Name.Replace('-', ' ')))}"),
+            (unit.Crash is not null && !isShort, $"Break out when much lighter enemies hem them in: {AtLevel(unit.Crash?.Impact ?? 0)} damage{each} to everyone in the way"),
+            (unit.Melee.Blows is not null && !isShort, $"Strike in turn: {string.Join(", ", (unit.Melee.Blows ?? []).Select(blow => blow.Name.Replace('-', ' ')))}"),
             (unit.Breath is not null, unit.Breath is { } breath ? Breathes(breath) : string.Empty),
             (unit.Braces, "Stop a charge if they stand still"),
             (true, $"{Combat.CriticalChanceOf(rules, unit) / 100}% of {(isOne ? "the" : "their")} hits are critical, for {Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage"),
@@ -72,9 +75,9 @@ internal static class EffectText
         // Whoever reads that about an enemy wants to know what to do. There is time for it while it draws breath.
         string Breathes(BreathDef breath) =>
             $"{breath.Name} when {(breath.Enemies > 1 ? $"{breath.Enemies} enemies stand" : "an enemy stands")} in front{(isOne ? string.Empty : " of one of them")}, at most every {Tenths(breath.PauseMs)} s: "
-            + $"{AtLevel(breath.Damage)} damage to everyone there, friends too, up to {Tenths(breath.Range)} tiles away and {Tenths(breath.Width)} wide\n"
-            + $"Against it: come from several sides, stay behind rocks, or get out of the way in the {Tenths(breath.WindUpMs)} s of drawing breath. "
-            + $"{(unit.WorstStagger < Stagger.Heavy ? string.Empty : "A heavy push stops it. ")}Armour does not help, but a ward and resistance to {content.Elements[breath.Element].Name} do";
+            + $"{AtLevel(breath.Damage)} damage to everyone in a strip {Tenths(breath.Range)} tiles long and {Tenths(breath.Width)} wide, friends too\n"
+            + $"To avoid it: spread out, step aside in the {Tenths(breath.WindUpMs)} s before it, or stay behind rocks. "
+            + $"{(unit.WorstStagger < Stagger.Heavy ? string.Empty : "A heavy push stops it. ")}A ward and resistance to {content.Elements[breath.Element].Name} help, armour does not";
 
         // Whoever throws an element or hits a whole crowd says so. Of all others there is nothing more to say than how many shots they have.
         string Shots(RangedDef ranged)
