@@ -185,8 +185,9 @@ internal sealed class BattleTargets
         int reach = own.Shoots ? squad.Range : squad.Unit.Melee.Reach;
         long way = Math.Max(0, FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(enemy.Centre)) - reach - squad.Unit.Radius - enemy.Unit.Radius) + longer;
         long time = way * 1000 / Math.Max(1, squad.Speed);
+        int patience = own.KeepsDistance ? _plan.Shooting : _plan.Patience;
 
-        long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Harm / other.Health * _plan.Patience / (_plan.Patience + time);
+        long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Harm / other.Health * patience / (patience + time);
         score = other.KeepsDistance ? score * _plan.Shooters / FixedMath.Whole : score;
         if (!own.Shoots)
         {
