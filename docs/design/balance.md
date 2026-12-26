@@ -1397,9 +1397,12 @@ whoever compares the two sides only does it while the closest enemy is between 8
 | two computers are not done by turn 60, First Steps | 34 of 400 | 24 of 400 |
 | the same in random worlds | 25 of 400 | 25 of 400 |
 | whoever is stronger wins a close battle, with everything that counts | 80.2% | 80.4% |
+| three picks of one race against one of each, 1,200 games: won, lost, open | 623, 514, 63 | 660, 482, 58 |
 
 - So the careful beginner loses 78 of 100 games that somebody has won on the normal level, and it was 80, which is the
   most that it should be.
+- Three picks of one race were ahead of a [mix](#cultures-and-races) before, too, with 55 of 100 decided games. Now it
+  is 58. Chance moves the difference between the two by 2, so it is not certain that the captains did that.
 - Units, races, shields and gear stay within their limits. The closest to one is heavy cavalry, worth 437 gold for a price
   of 400, and it was 414. Some [spells](#spells) do not stay within theirs.
 
