@@ -65,6 +65,7 @@ internal static class ContentChecks
             .Concat(content.Sprites.Values.Where(sprites => !sprites.FigureOnly).Select(sprites => sprites.Unit).Where(unit => !content.Units.ContainsKey(unit)).Distinct().Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
             .Concat(content.Sprites.Keys.Select(key => key.Culture).OfType<string>().Where(culture => !content.Cultures.ContainsKey(culture)).Distinct().Order(StringComparer.Ordinal)
                 .Select(culture => $"sprites.json: unknown culture '{culture}'."))
+            .Concat(SpriteFiles.CheckUse(content))
             .Concat(content.Rules.Travellers.Bands > 0 && !content.Units.Values.Any(unit => unit.Mercenary)
                 ? (string[])["rules: travellers.bands needs units that travel as mercenaries."] : [])
             .Concat(content.Landscapes.Count == 0 ? (string[])["Random worlds need a landscape."] : [])

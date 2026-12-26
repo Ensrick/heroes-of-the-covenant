@@ -156,7 +156,9 @@ A `breath` needs all nine fields. Only a creature can have one, and nobody who c
 - What it is worth is a guess until you have measured it.
   `giants 400 breath content/base folder/of/your/pack` plays battles with your creature and without its breath. It says
   what price would fit, and if the breath is too strong. See [Balance](../design/balance.md#a-breath).
-- So far the game shows a breath only as a creature that draws back as for a blow, and what it does to others.
+- It needs no pictures. The game draws the breath like a spell of its element, wherever it hurts somebody who stands
+  there, and for as long. The creature draws back as for a blow before it. With [pictures](#pictures-for-a-unit) it can
+  have a motion of its own for that, and one for each of its blows.
 
 ### Names in any language
 
@@ -1121,17 +1123,18 @@ map while it leads an army. In the editor and until the pictures are loaded the 
   how far the blue of a pixel is above both its red and its green, as a part of the brightest of the three: up to 20%
   nothing changes, and from 40% on all of it does. Steel and sky blue stay as they are, but navy does not, so paint dark
   cloth nearly grey. With `"dyed": false` nothing changes.
-- **`contact`** is the frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground. The game
-  plays a motion so that this frame comes in time. The first frame is number 0, and without a `contact` nobody draws
-  back their arm before a blow. A body without one is on the ground with the last frame of `die`, and that frame is the
-  one that stays until the battle ends.
+- **`contact`** is the frame in which a blow strikes, a shot leaves, a spell works, a breath begins to hurt or a body
+  hits the ground. The game plays a motion so that this frame comes in time. The first frame is number 0, and without a
+  `contact` nobody draws back their arm before a blow. A body without one is on the ground with the last frame of `die`,
+  and that frame is the one that stays until the battle ends.
 - **`stride`** is how far one round of walking or running goes, in thousandths of a tile. A tile is about 1.2 metres.
 
 | `action` | When it is seen |
 |---|---|
-| `idle`, `walk`, `attack`, `die` | Every unit needs these. With several motions for `attack`, they take turns |
+| `idle`, `walk`, `attack`, `die` | Every unit needs these. With several motions for `attack`, they take turns, or each shows a blow of its own |
 | `run` | Whoever is fast enough. Without it they walk faster |
 | `shoot`, `cast` | A shot, a spell. Without the first they strike, and without the second they stand |
+| `breathe` | Draws breath and breathes at everybody in front. Without it they cast, and without `cast` they draw back as for a blow |
 | `shot` | Not them but what flies when they shoot or throw. Without it the game draws an arrow, a javelin or an axe |
 | `block`, `flinch`, `stagger` | Wards off a blow, is pushed a little, reels and can do nothing |
 | `thrown`, `land`, `lie`, `rise` | Is thrown down, hits the ground, lies there, gets up. Without them `die` stands in |
@@ -1149,6 +1152,28 @@ has several records, as described below, it is enough that the usual one has bot
 { "action": "shot", "frames": 1, "views": [
   { "file": "kettle/pot-0.png", "width": 60, "height": 48, "columns": 1, "x": 30, "y": 24 }
 ] }
+```
+
+**A breath, and blows in turn.** A [creature with a breath](#a-creature-with-a-breath) can have one motion `breathe`.
+The frames up to `contact` show how it draws breath, and take as long as `windUpMs` says. Those from `contact` to
+`until` show the breath itself, and take as long as `lastsMs` says, however many they are. The rest follows at the usual
+speed. Without `until` it breathes up to the last frame.
+
+With `from` a view says where the mouth is, counted as for `shoot`: one point for all of the breath, or one for each
+frame from `contact` to `until`. Small signs of the element gather there while it draws breath and fly from there to the
+ground in front of it. Do not paint the fire itself, because the game draws it where it hurts, and not behind a rock.
+Without `from` it comes from about where the figure of the game has its mouth.
+
+A motion for `attack` with a `blow` shows only the blow with that name. The unit has to have it in its `blows`. All other
+blows share the motions without a `blow`, so either there is one of those, or every blow has its own:
+
+```json
+{ "action": "breathe", "frames": 40, "contact": 14, "until": 32, "views": [
+  { "file": "toad/breathe-0.png", "width": 420, "height": 360, "columns": 8, "x": 200, "y": 300, "from": [[96, -120]] }
+] },
+{ "action": "attack", "frames": 30, "contact": 13, "blow": "right-foot", "views": [] },
+{ "action": "attack", "frames": 30, "contact": 13, "blow": "left-foot", "views": [] },
+{ "action": "attack", "frames": 26, "contact": 11, "blow": "bite", "views": [] }
 ```
 
 Sheets need much memory, more than five bytes for every pixel with their smaller copies. Leave three or four empty
