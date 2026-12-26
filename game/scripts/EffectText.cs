@@ -131,7 +131,10 @@ internal static class EffectText
     };
 
     /// <summary>Like "A Rogue", for the beginning of a sentence.</summary>
-    public static string One(UnitDef unit) => $"{("AEIOU".Contains(unit.Name[0]) ? "An" : "A")} {unit.Name}";
+    public static string One(UnitDef unit) => $"A{A(unit.Name)[1..]}";
+
+    /// <summary>Like "a Market", for the middle of a sentence.</summary>
+    public static string A(string name) => $"{("AEIOU".Contains(name[0]) ? "an" : "a")} {name}";
 
     public static string Rooms(int squads) => squads == 1 ? "1 squad" : $"{squads} squads";
 
@@ -141,7 +144,7 @@ internal static class EffectText
         (bool IsPresent, string Text)[] lines =
         [
             (place.Income > 0 || place.Yields != default, $"Pays {Amounts(place.Income, place.Yields)} per turn"),
-            (place.Raw is not null, place.Raw is { } raw ? $"A settlement of its owner makes up to {Amounts(raw.Income, raw.Yields)} of its {raw.Name}" : string.Empty),
+            (place.Raw is not null, place.Raw is { } raw ? $"Its {raw.Name} sells cheaply, until a settlement of its owner has the buildings to make {Amounts(raw.Income, raw.Yields)} of it" : string.Empty),
             (place.Recruits > 0, "Raises new squads"),
             (place.Followers > 0, $"{place.Followers} followers live here"),
             (place.Fame > 0, $"Brings {place.Fame} fame"),

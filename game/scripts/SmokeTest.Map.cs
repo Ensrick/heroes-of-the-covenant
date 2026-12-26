@@ -456,16 +456,21 @@ internal sealed partial class SmokeTest
 
         Site mine = hamlets.Single(site => campaign.PlaceOf(site).Appearance == PlaceShape.Mine);
         await LookAt(mine);
-        Check(main.PlacePanel.Words.Contains($"{capital.Name} gets its ore. Still to build there: ", StringComparison.Ordinal), $"the panel says what the ore needs, not \"{main.PlacePanel.Words}\"");
+        string sold = $"+{campaign.RawGoodsOf(mine, session.HumanPlayer).Sold} gold for raw ore. With buildings in {capital.Name}: 8 gold";
+        Check(main.PlacePanel.Words.Contains(sold, StringComparison.Ordinal), $"the panel says what the ore brings and needs, not \"{main.PlacePanel.Words}\"");
+        Check(main.PlacePanel.GoldSign == $"+{campaign.IncomeOf(mine)}", $"the raw ore counts at the top of the panel, not {main.PlacePanel.GoldSign}");
         Arrange(session, () => mine.Owner = Player.Nobody);
         await LookAt(mine.Position);
         await ClickOn(mine.Position);
-        Check(main.PlacePanel.Words.Contains("This place yields ore. ", StringComparison.Ordinal), $"the panel says what others could make of the ore, not \"{main.PlacePanel.Words}\"");
+        Check(main.PlacePanel.Words.Contains($"If it were yours: {sold}", StringComparison.Ordinal), $"the panel says what the player could make of the ore, not \"{main.PlacePanel.Words}\"");
         await Photograph("hamlet-of-others");
         Arrange(session, () => mine.Owner = session.HumanPlayer);
         int armaments = campaign.YieldsOf(session.HumanPlayer).Armaments;
         Arrange(session, () => capital.Buildings.Add("base:smithy"));
         Check(campaign.YieldsOf(session.HumanPlayer).Armaments > armaments, "a smithy makes armaments of the ore, even if nobody works there");
+        Arrange(session, () => capital.Buildings.AddRange(["base:counting-house", "base:town-temple"]));
+        await LookAt(mine);
+        Check(main.PlacePanel.Words.Contains($"{capital.Name} makes 8 gold, 8 armaments, 8 crystal of its ore.", StringComparison.Ordinal), $"nothing is left to build for the ore, not \"{main.PlacePanel.Words}\"");
     }
 
     /// <summary>The occupied temple that is closest to the capital of the player.</summary>
