@@ -3391,8 +3391,13 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// <summary>Shows a part of the town in the strip below the picture.</summary>
     private Task Open(TownPart part) => Choose(main.TownScreen.TabOf(part).Text);
 
+    /// <remarks>
+    /// The mouse goes there first, as that of a player does, and that closes any explanation. On a slow computer one can have opened
+    /// since the last click. With the largest text it covers half the screen, and takes a click on whatever is below it.
+    /// </remarks>
     private async Task Click(Vector2 at, MouseButton with = MouseButton.Left, bool release = true, bool withCtrl = false)
     {
+        main.GetTree().Root.Push(new InputEventMouseMotion { Position = at, GlobalPosition = at, Relative = Vector2.One }, inLocalCoords: true);
         foreach (bool isDown in release ? (bool[])[true, false] : [true])
         {
             main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = with, Pressed = isDown, CtrlPressed = withCtrl, Position = at, GlobalPosition = at }, inLocalCoords: true);
