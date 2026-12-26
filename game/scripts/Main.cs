@@ -1119,11 +1119,12 @@ public partial class Main : Node
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
     /// <param name="faith">Theirs, or null if it is that of the owner.</param>
     /// <param name="then">What the pictures of a pack show it with, if that is not the same.</param>
-    private Person PersonOf(UnitDef unit, int owner, Kit? kit = null, string? faith = null, Kit? then = null)
+    /// <param name="isLord">Whether it leads the owner. A pack can have pictures only for lords.</param>
+    private Person PersonOf(UnitDef unit, int owner, Kit? kit = null, string? faith = null, Kit? then = null, bool isLord = false)
     {
         Color side = _session.ColorOf(owner);
         FactionDef? faction = _session.FactionOf(owner);
-        return new Person(_session.Content.LookOf(unit, faction, kit, faith), side, _stills.Of(_session.Content.PicturesOf(unit, faction, then ?? kit), side));
+        return new Person(_session.Content.LookOf(unit, faction, kit, faith), side, _stills.Of(_session.Content.PicturesOf(unit, faction, then ?? kit, isLord), side));
     }
 
     private void Recruit(Site place, UnitDef unit)
@@ -2692,7 +2693,7 @@ public partial class Main : Node
         StateOf(_session.Content.Units[squad.Unit], SquadLeft.Of(squad), owner, _session.View.FullMana(owner, squad), IsLord(squad, owner), squad.Kit, squad.Faith);
 
     private SquadState StateOf(UnitDef unit, SquadLeft now, int owner, int fullMana, bool isLord, Kit? kit, string? faith) => new(
-        PersonOf(unit, owner, kit, faith),
+        PersonOf(unit, owner, kit, faith, isLord: isLord),
         now.Level,
         unit.Figures > 1 ? now.Figures : 0,
         now.Health / (float)FullHealth(unit, now.Level),

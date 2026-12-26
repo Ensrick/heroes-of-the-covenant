@@ -69,22 +69,24 @@ public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList
 /// <param name="Armour">Only for squads whose armour is made at least so many steps better than plain armour. Null for everybody.</param>
 /// <param name="FigureOnly">Whether this shows no unit, but a mount that only the <paramref name="Riderless"/> of others name. It only walks.</param>
 /// <param name="Riderless">What shows a rider and their mount once they are parted. Null if the two always fall together.</param>
+/// <param name="Lord">Only for the lord of a player, and never for anybody else.</param>
 public sealed record SpriteDef(
     string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null,
-    int? Armour = null, bool FigureOnly = false, RiderlessDef? Riderless = null);
+    int? Armour = null, bool FigureOnly = false, RiderlessDef? Riderless = null, bool Lord = false);
 
 /// <summary>
 /// The pictures of a mount that has lost its rider, and of the rider who falls from it. Both are ids of a <see cref="SpriteDef"/> that
-/// is for no particular way to fight, no particular weapon and no better armour.
+/// is for no particular way to fight, no particular weapon, no better armour and not for lords alone.
 /// </summary>
 /// <param name="Mount">Who walks.</param>
-/// <param name="Rider">Who dies on foot. If the rider had better armour on, they do too, as far as there are pictures of it.</param>
+/// <param name="Rider">Who dies on foot. If the rider had better armour on or was a lord, they do and are too, as far as there are pictures of it.</param>
 public sealed record RiderlessDef(string Mount, string Rider);
 
 /// <summary>Whom the pictures of a <see cref="SpriteDef"/> show. Nobody asks for what is null.</summary>
-public readonly record struct SpriteKey(string Unit, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null, int? Armour = null)
+/// <param name="Lord">Whether they are only for lords. Others are for everybody, and lords are among them.</param>
+public readonly record struct SpriteKey(string Unit, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null, int? Armour = null, bool Lord = false)
 {
-    public static SpriteKey Of(SpriteDef sprites) => new(sprites.Unit, sprites.Culture, sprites.Grip, sprites.Weapon, sprites.Armour);
+    public static SpriteKey Of(SpriteDef sprites) => new(sprites.Unit, sprites.Culture, sprites.Grip, sprites.Weapon, sprites.Armour, sprites.Lord);
 }
 
 /// <summary>The pictures that show somebody.</summary>
