@@ -3362,6 +3362,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await NextFrames();
     }
 
+    /// <summary>All explanations that show, of which there should never be two.</summary>
+    private IEnumerable<PopupPanel> Explanations => main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
+        .Where(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel");
+
     /// <summary>Waits until the explanation shows.</summary>
     private async Task RestMouseOn(Control control)
     {
@@ -3377,8 +3381,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         await MoveMouse(mouse, by: Vector2.One, held: 0);
         await main.ToSignal(main.GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
-        PopupPanel[] open = [.. main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
-            .Where(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel")];
+        PopupPanel[] open = [.. Explanations];
         Check(open.Length == 1, $"one explanation opens for '{what}', not {open.Length}");
         Rect2 explanation = new(open[0].Position, open[0].Size);
         string words = string.Concat(open[0].GetChildren().OfType<Label>().Select(label => label.Text));
@@ -3391,8 +3394,20 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// <summary>Shows a part of the town in the strip below the picture.</summary>
     private Task Open(TownPart part) => Choose(main.TownScreen.TabOf(part).Text);
 
+    /// <remarks>
+    /// The mouse goes there first, as that of a player does, and that closes any explanation. On a slow computer one can have opened
+    /// since the last click. With the largest text it covers half the screen, and takes a click on whatever is below it. The engine
+    /// only removes it at the end of the frame.
+    /// </remarks>
     private async Task Click(Vector2 at, MouseButton with = MouseButton.Left, bool release = true, bool withCtrl = false)
     {
+        bool isCovered = Explanations.Any();
+        main.GetTree().Root.Push(new InputEventMouseMotion { Position = at, GlobalPosition = at, Relative = Vector2.One }, inLocalCoords: true);
+        if (isCovered)
+        {
+            await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
         foreach (bool isDown in release ? (bool[])[true, false] : [true])
         {
             main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = with, Pressed = isDown, CtrlPressed = withCtrl, Position = at, GlobalPosition = at }, inLocalCoords: true);
