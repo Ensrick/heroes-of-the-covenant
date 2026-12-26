@@ -49,8 +49,17 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
     /// <summary>Gold of each player at the end of their turn, buildings that they have built until then, and how many are not ready yet. Null once the game is over for them.</summary>
     public (int Gold, int Built, int UnderWay)?[,] States { get; } = new (int, int, int)?[Moments.Length, campaign.State.Players.Count];
 
-    /// <summary>What everybody has on these turns: the strength of all armies and guards, and the gold that they earn before upkeep.</summary>
-    public (int Strength, int Income)[,] Standing { get; } = new (int, int)[Moments.Length, campaign.State.Players.Count];
+    /// <summary>What everybody has on these turns: the strength of all armies and guards, the gold that they earn before upkeep, and their hamlets.</summary>
+    public (int Strength, int Income, int Hamlets)[,] Standing { get; } = new (int, int, int)[Moments.Length, campaign.State.Players.Count];
+
+    /// <summary>
+    /// The first building with which each player could have worked up raw goods that nobody worked up yet, on the first turn on which they
+    /// could have begun one. Of several it is the one that pays back first. Null for whoever never could.
+    /// </summary>
+    public Investment?[] FirstForRawGoods { get; } = new Investment?[campaign.State.Players.Count];
+
+    /// <summary>The first such building that each player did begin.</summary>
+    public Investment?[] FirstBegunForRawGoods { get; } = new Investment?[campaign.State.Players.Count];
 
     /// <summary>All the gold that lay around at the end of a turn, and in how many turns.</summary>
     public (long Gold, int Turns)[] Unused { get; } = new (long, int)[campaign.State.Players.Count];
@@ -59,6 +68,16 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
 
     /// <summary>The most buildings that each player had under way at once.</summary>
     public int[] MostUnderWay { get; } = new int[campaign.State.Players.Count];
+
+    /// <summary>What can be made out of raw goods, and by those who work somewhere.</summary>
+    private static readonly Func<int, Goods, int>[] Products = [(gold, _) => gold, (_, goods) => goods.Food, (_, goods) => goods.Drink, (_, goods) => goods.Armaments, (_, goods) => goods.Crystal];
+
+    /// <summary>A building, and what its owner has more every turn once it stands, with whoever would come to work there.</summary>
+    public sealed record Investment(int Turn, int Price, int Gain)
+    {
+        /// <summary>For how many turns it has to stand until it has earned its price. Null when it never does.</summary>
+        public int? PaysBackIn => Gain <= 0 ? null : (Price + Gain - 1) / Gain;
+    }
 
     /// <param name="turn">When these events happened.</param>
     /// <param name="mover">Who has just had their turn.</param>
@@ -119,6 +138,7 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
             Note(First.Spells, mover);
         }
 
+        WatchRawGoods(turn, mover, events);
         int gold = campaign.State.Players[mover].Gold;
         Unused[mover] = (Unused[mover].Gold + gold, Unused[mover].Turns + 1);
         int underWay = campaign.State.Sites.Where(site => site.Owner == mover).Sum(site => site.UnderWay.Count);
@@ -134,9 +154,44 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
         {
             Standing[moment, player] = (
                 campaign.State.Armies.Where(army => army.Owner == player).Sum(army => campaign.StrengthOf(army.Squads)) + campaign.State.Sites.Where(site => site.Owner == player).Sum(site => campaign.StrengthOf(site.Guards)),
-                campaign.IncomeOf(player));
+                campaign.IncomeOf(player),
+                campaign.State.Sites.Count(site => site.Owner == player && campaign.PlaceOf(site).Kind == PlaceKind.Hamlet));
         }
 
         void Note(First first, int player, int? when = null) => Firsts[first][player] = Firsts[first][player] == 0 ? when ?? turn : Firsts[first][player];
+    }
+
+    private void WatchRawGoods(int turn, int player, IEnumerable<CampaignEvent> events)
+    {
+        foreach (BuildingBegan began in FirstBegunForRawGoods[player] is null ? events.OfType<BuildingBegan>().Where(began => began.Player == player && began.Building is not null) : [])
+        {
+            Site town = campaign.State.Sites.Single(site => site.Id == began.Site);
+            BuildingDef building = content.Buildings[began.Building!];
+            int place = town.UnderWay.FindIndex(work => work.Building == building.Id);
+            if (town.Owner == player && place >= 0 && WorksUpMore(town, building))
+            {
+                // What it adds is what there would be without it, less what there is.
+                Construction work = town.UnderWay[place];
+                town.UnderWay.RemoveAt(place);
+                FirstBegunForRawGoods[player] ??= ValueOf(town, building);
+                town.UnderWay.Insert(place, work);
+            }
+        }
+
+        FirstForRawGoods[player] ??= FirstBegunForRawGoods[player] ?? campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).Ceiling > 0)
+            .SelectMany(town => campaign.OffersAt(town).Where(building => WorksUpMore(town, building)), ValueOf).MinBy(offer => offer.PaysBackIn ?? int.MaxValue);
+
+        Investment ValueOf(Site town, BuildingDef building) => new(turn, building.Price, campaign.NetIncomeOnceBuilt(town, building) - campaign.NetIncomeOnceBuilt(player));
+    }
+
+    /// <summary>Whether raw goods come to a town out of which this building makes something that nothing else makes of them there, not even what is under way.</summary>
+    private bool WorksUpMore(Site town, BuildingDef building)
+    {
+        BuildingDef[] others = [.. campaign.BuildingsAt(town).Concat(campaign.UnderWayAt(town)).Where(other => other != building)];
+        Func<int, Goods, int>[] made = [.. Products.Where(product => Makes(building, product) && !Array.Exists(others, other => Makes(other, product)))];
+        return made.Length > 0 && campaign.State.Sites.Exists(hamlet => hamlet.Owner == town.Owner && campaign.PlaceOf(hamlet).Raw is { } raw
+            && Array.Exists(made, product => product(raw.Income, raw.Yields) > 0) && campaign.MarketOf(hamlet) == town);
+
+        static bool Makes(BuildingDef building, Func<int, Goods, int> product) => product(building.IncomePerWorker, building.YieldsPerWorker) > 0;
     }
 }

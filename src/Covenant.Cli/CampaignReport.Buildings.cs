@@ -45,6 +45,7 @@ internal sealed partial class CampaignReport
 
         PrintHealers(results);
         PrintWorkshops(results);
+        PrintRawGoods(records);
         for (int moment = 0; moment < BuildRecord.Moments.Length; moment++)
         {
             (int Gold, int Built, int UnderWay)[] states = [.. records.SelectMany(record => Enumerable.Range(0, record.Built.Length).Select(player => record.States[moment, player])).OfType<(int, int, int)>()];
@@ -56,13 +57,34 @@ internal sealed partial class CampaignReport
             // Whoever is ahead then, in games that somebody has won. Equal ones say nothing.
             (int Leader, int Winner)[] strong = [.. Leaders(standing => standing.Strength)];
             (int Leader, int Winner)[] rich = [.. Leaders(standing => standing.Income)];
+            (int Leader, int Winner)[] rural = [.. Leaders(standing => standing.Hamlets)];
             Console.WriteLine($"  turn {BuildRecord.Moments[moment],2}: gold {Spread(states.Select(state => state.Gold), ""),-14}built {states.Average(state => state.Built),4:F1}, under way {states.Average(state => state.UnderWay):F2}, "
-                + $"whoever is stronger then wins {strong.Count(game => game.Leader == game.Winner)} of {strong.Length}, whoever earns more {rich.Count(game => game.Leader == game.Winner)} of {rich.Length}");
+                + $"whoever is stronger then wins {strong.Count(game => game.Leader == game.Winner)} of {strong.Length}, whoever earns more {rich.Count(game => game.Leader == game.Winner)} of {rich.Length}, "
+                + $"whoever has more hamlets {rural.Count(game => game.Leader == game.Winner)} of {rural.Length}");
 
-            IEnumerable<(int Leader, int Winner)> Leaders(Func<(int Strength, int Income), int> worth) => results
+            IEnumerable<(int Leader, int Winner)> Leaders(Func<(int Strength, int Income, int Hamlets), int> worth) => results
                 .Where(result => result.Winner is >= 0 && result.End >= BuildRecord.Moments[moment])
                 .Select(result => (One: worth(result.Buildings.Standing[moment, 0]), Other: worth(result.Buildings.Standing[moment, 1]), Winner: result.Winner!.Value))
                 .Where(game => game.One != game.Other).Select(game => (game.One > game.Other ? 0 : 1, game.Winner));
+        }
+    }
+
+    /// <summary>
+    /// When players can first work up raw goods of their hamlets, when they begin to build for it, and how long a building has to stand until
+    /// it has earned its price. A computer player only begins what pays back soon, so the first of both says more about what it is worth.
+    /// </summary>
+    private static void PrintRawGoods(BuildRecord[] records)
+    {
+        Print("could work up more raw goods", record => record.FirstForRawGoods);
+        Print("began a building for it", record => record.FirstBegunForRawGoods);
+
+        void Print(string what, Func<BuildRecord, BuildRecord.Investment?[]> firstOf)
+        {
+            BuildRecord.Investment?[] all = [.. records.SelectMany(firstOf)];
+            BuildRecord.Investment[] first = [.. all.OfType<BuildRecord.Investment>()];
+            int[] turns = [.. first.Select(building => building.PaysBackIn).OfType<int>()];
+            Console.WriteLine($"  {what,-30}{first.Length * 100.0 / Math.Max(1, all.Length),4:F0}% of players, first on turn {Spread(first.Select(building => building.Turn), "")}. "
+                + $"Such a building pays back in {Spread(turns, "")} turns, in under 4 for {turns.Count(turn => turn < 4)}, in over 12 for {turns.Count(turn => turn > 12)}, never for {first.Length - turns.Length} of {first.Length}");
         }
     }
 
