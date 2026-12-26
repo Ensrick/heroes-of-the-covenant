@@ -719,6 +719,10 @@ public sealed class ContentTests : IDisposable
         IReadOnlyList<string> problems = Assert.Throws<ContentException>(() => ContentLoader.LoadToPlay([Folders.BaseContent, _folder])).Problems;
         Assert.Contains("sheets", problems[0], StringComparison.Ordinal);
         Assert.Equal(problems, Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder)).Problems);
+
+        // The disk is back, and trying again is enough.
+        Directory.Move($"{far}-away", far);
+        Assert.Single(ContentLoader.LoadToPlay([Folders.BaseContent, _folder]).Sprites);
         Directory.Delete(sheets);
     }
 
