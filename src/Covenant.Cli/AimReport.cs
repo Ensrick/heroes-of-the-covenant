@@ -62,12 +62,10 @@ internal sealed class AimReport(GameContent content, IReadOnlyList<UnitDef> troo
         Way[] ways =
         [
             new("left to the captains"),
-            new("free archers at the closest", ShootAtTheClosest),
-            new("X whose target is out of range, one is in", side => ShootIf(side, (inRange, closest) => !inRange && closest)),
-            new("X nobody is in range", side => ShootIf(side, (inRange, closest) => !closest)),
-            new("X whose target is in range", side => ShootIf(side, (inRange, closest) => inRange)),
+            new("free archers at the closest", side => ShootAtTheClosest(side, _ => true)),
+            new("the same before the armies meet", side => ShootAtTheClosest(side, battle => !HaveMet(battle))),
+            new("the same afterwards", side => ShootAtTheClosest(side, HaveMet)),
             .. changes.Select(change => new Way(change, Change: change)),
-            .. changes.Select(change => new Way($"corrected, {change}", ShootAtTheClosest, change)),
         ];
         Console.WriteLine($"Somebody leaves a battle to the captains but sends archers without an enemy close by at the closest one. From {battles} battles for each number.");
         Console.WriteLine("In percent: won, how much more of its strength that side keeps, and of the time in which its archers have shots left and somebody could");
@@ -206,9 +204,9 @@ internal sealed class AimReport(GameContent content, IReadOnlyList<UnitDef> troo
     }
 
     /// <summary>Everybody who still shoots and has nobody close goes for whoever is closest, and shoots at once if they are in range.</summary>
-    private static Action<Battle> ShootAtTheClosest(int side) => battle =>
+    private static Action<Battle> ShootAtTheClosest(int side, Predicate<Battle> isTime) => battle =>
     {
-        if (battle.Tick % LookTicks != 0)
+        if (battle.Tick % LookTicks != 0 || !isTime(battle))
         {
             return;
         }
@@ -222,28 +220,7 @@ internal sealed class AimReport(GameContent content, IReadOnlyList<UnitDef> troo
         }
     };
 
-    private static Action<Battle> ShootIf(int side, Func<bool, bool, bool> isMeant) => battle =>
-    {
-        if (battle.Tick % LookTicks != 0)
-        {
-            return;
-        }
-
-        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side && squad.IsActive && squad.HasShotsLeft && squad.Order.Kind is not OrderKind.Retreat and not OrderKind.Cast).ToArray())
-        {
-            if (Closest(battle, squad) is { } enemy && enemy.Centre.SquaredDistanceTo(squad.Centre) >= (long)Close * Close
-                && isMeant(squad.Order.Kind == OrderKind.Attack && IsIn(battle.Squads[squad.Order.TargetSquad]), IsIn(enemy)))
-            {
-                battle.Give(new BattleCommand(side, squad.Index, SquadOrder.AttackSquad(enemy.Index)));
-            }
-
-            bool IsIn(BattleSquad other)
-            {
-                long far = squad.Range + squad.Unit.Radius + other.Unit.Radius;
-                return other.Centre.SquaredDistanceTo(squad.Centre) <= far * far;
-            }
-        }
-    };
+    private static bool HaveMet(Battle battle) => battle.Squads.Any(squad => squad.IsActive && battle.IsNear(squad));
 
     /// <param name="likes">Whom the rogue likes best. Of several it is the closest. Without it they never hide.</param>
     /// <param name="isEarly">Whether they hide before the armies meet, or as soon as anybody of the side has an enemy near.</param>

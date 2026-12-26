@@ -187,13 +187,14 @@ internal sealed class BattleTargets
         long time = way * 1000 / Math.Max(1, squad.Speed);
         int patience = own.Shoots && _plan.XPatience > 0 ? _plan.XPatience : _plan.Patience;
         long felt = time + (own.Shoots ? FixedMath.Sqrt(squad.Centre.SquaredDistanceTo(enemy.Centre)) * 1000 / Math.Max(1, squad.Speed) * _plan.XClose / FixedMath.Whole : 0);
-        if (own.Shoots && _plan.XInRange && way > 0 && Array.Exists(_enemies, near => squad.Centre.SquaredDistanceTo(near.Centre) <= (long)(reach + squad.Unit.Radius + near.Unit.Radius) * (reach + squad.Unit.Radius + near.Unit.Radius)))
+        bool isTooFar = own.Shoots && (_plan.XInRange || _plan.XFar < FixedMath.Whole) && way > 0 && Array.Exists(_enemies, near => squad.Centre.SquaredDistanceTo(near.Centre) <= (long)(reach + squad.Unit.Radius + near.Unit.Radius) * (reach + squad.Unit.Radius + near.Unit.Radius));
+        if (isTooFar && _plan.XInRange)
         {
             return 1;
         }
 
-
         long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Harm / other.Health * patience / (patience + felt);
+        score = isTooFar ? score * _plan.XFar / FixedMath.Whole : score;
         score = own.Shoots && other.IsBusy ? score * _plan.XBusy / FixedMath.Whole : score;
         score = other.KeepsDistance ? score * _plan.Shooters / FixedMath.Whole : score;
         if (!own.Shoots)
