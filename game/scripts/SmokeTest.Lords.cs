@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Covenant.Content;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -36,6 +37,7 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.IsPlayersTurn);
         CampaignState state = session.Truth.State;
         Player player = state.Players[session.HumanPlayer];
+        Site capital = session.HumanPlaces.Single();
         Army ours = session.HumanArmies.Single();
         Army rival = RivalOf(session);
         Player other = state.Players[rival.Owner];
@@ -110,7 +112,6 @@ internal sealed partial class SmokeTest
         await ClickOnArmy(ours.Position);
         await WaitUntil(() => OnTheMap(isLord: true) == 0 && OnTheMap(isLord: false) == 1);
         Check(CardOf(heir, ours).Still?.Texture == usual, "a captain does not look like a lord because there is none");
-        Site capital = session.HumanPlaces.First();
         Arrange(session, () => capital.Buildings.Add("base:town-temple"));
         await LookAt(capital);
         await Choose("Bring back");

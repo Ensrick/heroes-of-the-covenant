@@ -25,7 +25,7 @@ internal sealed partial class EndPicture : Control
     public EndPicture(PlayerView view, Stills stills, int? first, bool isBright)
     {
         GameContent content = view.Content;
-        IReadOnlyList<Player> players = view.State.Players;
+        List<Player> players = view.State.Players;
         _isBright = isBright;
         _first = first is { } ruler ? LordOf(ruler) : null;
         _people = first is null ? [] : [.. content.StartingArmyOf(players[first.Value].Faction)
