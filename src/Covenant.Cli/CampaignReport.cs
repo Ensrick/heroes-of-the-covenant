@@ -22,6 +22,9 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
 
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
+    /// <summary>Only a trial: every row begins with this game, and so in other worlds. Always a multiple of 8, so that everybody takes the same turns.</summary>
+    public static int From { get; set; }
+
     private readonly GameContent _content = numbers is null ? ContentLoader.Load(packs) : Changes.Apply(ContentLoader.Load(packs), numbers);
 
     /// <summary>Nobody waits in any lair for a player with it.</summary>
@@ -53,11 +56,23 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Specialization">The skill that is the first lord's own, or null for any.</param>
     /// <param name="World">The content of the whole game, or null for the usual one.</param>
     /// <param name="Home">The share of the home defence that the player's places have, or null for all of it.</param>
+    /// <param name="Present">Only a trial, see <see cref="Gift"/>.</param>
     /// <param name="Battles">The content of the battles in the player's own turns, or null for the usual one: they are the same for both, whatever one of them thinks about them.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
-        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null);
+        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null, Gift? Present = null);
+
+    /// <summary>Only a trial: squads, or gold, that the player gets for nothing at the beginning of a turn. They join the leading army.</summary>
+    private sealed record Gift(string What, int Many, int Turn)
+    {
+        /// <param name="line">Like "base:goblin*4@5" or "gold*600@5".</param>
+        public static Gift Read(string line)
+        {
+            string[] parts = line.Split('*', '@');
+            return new Gift(parts[0], int.Parse(parts[1]), int.Parse(parts[2]));
+        }
+    }
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -85,7 +100,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Healers">Whose champions have fallen, and what healers have done.</param>
     private readonly record struct Result(
         int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless, int[] Freed, int Strong, int[] Sets, int[] EarlySets,
-        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers);
+        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers, Tally Tally);
 
     public void Print()
     {
@@ -155,7 +170,8 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Console.WriteLine($"{games} games for every row, in which one of two computer players decides by other numbers. They take turns in that.");
         foreach (string change in changes)
         {
-            Handicap other = new(Content: Changes.Apply(_content, change));
+            const string Present = "gift=";
+            Handicap other = change.StartsWith(Present, StringComparison.Ordinal) ? new(Present: Gift.Read(change[Present.Length..])) : new(Content: Changes.Apply(_content, change));
             foreach (MapFile map in MapFile.LoadAll(_content, packs))
             {
                 PrintDuels($"{change}, {map.Name}", Mirrored(map), other);
@@ -186,6 +202,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             bool areSwapped = game / 2 % 2 == 1;
             int world = areSwapped ? game - 2 : game;
             FactionDef people = factions[world % factions.Count];
+            people = _content.Rules.Opponent.TrialFaiths == 0 ? people : people with { Faith = _content.Faiths.Keys.Order(StringComparer.Ordinal).ElementAt(game / 4 % _content.Faiths.Count) };
             FactionDef[] both = [one(people), other(people)];
             return MapGenerator.Generate(_content, new MapSettings(MapSettings.SizeFor(players: 2), areSwapped ? [.. both.Reverse()] : both), (ulong)world);
         };
@@ -284,6 +301,8 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         (WarRecord.Defeat Defeat, bool IsOurs)[] defeats = [.. results.Index().SelectMany(result => result.Item.Defeats.Select(defeat => (defeat, defeat.Player == result.Index / 2 % 2)))];
         Console.WriteLine($"{"",-46}{clashes:F1} battles between them, {uneven:F1} with a side of one squad, {alone:F1} with an army of one squad, attacks of single squads {AttacksAlone(isOurs: true)} and {AttacksAlone(isOurs: false)}, "
             + $"came back after a great defeat {Returned(isOurs: true)} and {Returned(isOurs: false)}");
+        Tally.Print(_content, "ours", [.. results.Index().Select(result => (result.Item.Tally, result.Index / 2 % 2))]);
+        Tally.Print(_content, "theirs", [.. results.Index().Select(result => (result.Item.Tally, 1 - (result.Index / 2 % 2)))]);
 
         double Forged(bool isOurs) => results.Index().Average(result => result.Item.Gear.Forged[isOurs ? result.Index / 2 % 2 : 1 - (result.Index / 2 % 2)]);
 
@@ -340,8 +359,8 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Result[] results = new Result[games];
         Parallel.For(0, games, Threads, game =>
         {
-            MapFile map = worldOf(game);
-            results[game] = Play(map, (ulong)game, handicap, handicapped(map, game));
+            MapFile map = worldOf(From + game);
+            results[game] = Play(map, (ulong)(From + game), handicap, handicapped(map, game));
         });
         return results;
     }
@@ -399,8 +418,24 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         GearRecord gear = new(_content, state.Players.Count);
         BuildRecord buildings = new(_content, campaign);
         HealerRecord healers = new(_content, state.Players.Count);
+        Tally tally = new(state.Players.Count);
+        bool hasPresent = false;
         while (state.Winner is null && state.Turn <= LastTurn)
         {
+            if (!hasPresent && handicap.Present is { } gift && state.ActivePlayer == handicapped && state.Turn >= gift.Turn)
+            {
+                hasPresent = true;
+                Army? leading = campaign.ArmyOfLord(handicapped) ?? state.Armies.Where(army => army.Owner == handicapped).MaxBy(army => campaign.StrengthOf(army.Squads));
+                if (gift.What == "gold")
+                {
+                    state.Players[handicapped].Gold += gift.Many;
+                }
+                else
+                {
+                    leading?.Squads.AddRange(Enumerable.Range(0, gift.Many).Select(_ => Squad.Fresh(_content, state.TakeId(), gift.What, level: 1)));
+                }
+            }
+
             if (state.ActivePlayer == handicapped && handicap.IsIdle)
             {
                 campaign.Execute(new EndTurn());
@@ -424,6 +459,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             while (state.Winner is null && state.ActivePlayer == mover)
             {
                 war.Watch(campaign);
+                tally.Watch(campaign);
                 events.AddRange(mover != handicapped ? CampaignAi.Step(campaign) : state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(fought));
             }
 
@@ -445,6 +481,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
                     && !_content.Places.Values.Any(start => start.Buildings?.Contains(building) == true));
             }
 
+            tally.Count(turn, events);
             gear.Watch(state, turn, mover, events);
             buildings.Watch(turn, mover, events);
             healers.Watch(state, events);
@@ -477,7 +514,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         }
 
         string? faction = state.Winner is { } winner and not Player.Nobody ? state.Players[winner].Faction.Name : null;
-        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn, Clashes = war.Clashes, Defeats = [.. war.Defeats()], Gear = gear, Buildings = buildings, Healers = healers };
+        return result with { Winner = state.Winner, Faction = faction, Battles = state.BattleCount, End = state.Turn, Clashes = war.Clashes, Defeats = [.. war.Defeats()], Gear = gear, Buildings = buildings, Healers = healers, Tally = tally };
     }
 
     /// <summary>

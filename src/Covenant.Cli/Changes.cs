@@ -54,7 +54,57 @@ internal static class Changes
                 continue;
             }
 
+            if (pair[0] == "creatures")
+            {
+                // Only a trial. Every culture has the creatures of this one.
+                content = content with
+                {
+                    Units = content.Units.ToFrozenDictionary(unit => unit.Key, unit => unit.Value.Follows is not { } follows ? unit.Value : unit.Value with
+                    {
+                        Follows = [.. follows.Where(whom => whom.Culture is null || whom.Culture == pair[1]).Select(whom => whom with { Culture = null })],
+                    }),
+                };
+                continue;
+            }
+
             string[] names = pair[0].Split('.');
+            if (content.Cultures.TryGetValue(names[0], out CultureDef? culture))
+            {
+                // Only a trial. With 0 it has no customs, with 1 they are for the same troops but change nothing, and with a culture it has those of that one.
+                IReadOnlyList<CustomDef> customs = pair[1] switch
+                {
+                    "0" => [],
+                    "1" => [.. (culture.Customs ?? []).Select(custom => custom with { Change = new SquadChange() })],
+                    _ => content.Cultures[pair[1]].Customs ?? [],
+                };
+                CultureDef without = culture with { Customs = customs };
+                content = content with { Cultures = content.Cultures.ToFrozenDictionary(entry => entry.Key, entry => entry.Key == culture.Id ? without : entry.Value) };
+                continue;
+            }
+
+            if (content.Units.TryGetValue(names[0], out UnitDef? unit))
+            {
+                // Only a trial.
+                int number = int.Parse(pair[1]);
+                UnitDef changed = names[1] switch
+                {
+                    "price" => unit with { Price = number },
+                    "figures" => unit with { Figures = number },
+                    "health" => unit with { Health = number },
+                    "attack" => unit with { Melee = unit.Melee with { Attack = number } },
+                    "critical" => unit with { CriticalChance = number },
+                    "follower" => unit with { TakesFollower = number > 0 },
+                    "food" => unit with { Needs = unit.Needs with { Food = number } },
+                    "drink" => unit with { Needs = unit.Needs with { Drink = number } },
+                    "crystal" => unit with { Needs = unit.Needs with { Crystal = number } },
+                    "armaments" => unit with { Needs = unit.Needs with { Armaments = number } },
+                    "march" => unit with { March = number },
+                    _ => throw new ContentException([$"Nothing about a unit is called {names[1]}."]),
+                };
+                content = content with { Units = content.Units.ToFrozenDictionary(entry => entry.Key, entry => entry.Key == unit.Id ? changed : entry.Value) };
+                continue;
+            }
+
             JsonObject numbers = all.Select(numbers => Find(numbers, names)).FirstOrDefault(numbers => numbers is not null)
                 ?? throw new ContentException([$"There is no number \"{pair[0]}\", only {string.Join(", ", all.SelectMany(numbers => NamesIn(numbers, string.Empty)))}."]);
             numbers[names[^1]] = int.Parse(pair[1]);

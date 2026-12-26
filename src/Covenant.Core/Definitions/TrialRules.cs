@@ -86,6 +86,18 @@ public sealed record TrialRules
     /// <summary>Gold for a warrior who joins or comes back, or 0 for the price.</summary>
     public int WarriorGold { get; init; }
 
+    /// <summary>Gold for a rogue who joins or comes back, or 0 for the price.</summary>
+    public int RogueGold { get; init; }
+
+    /// <summary>
+    /// Every champion who joins or comes back costs this share of what a new one adds to the strength of an army, in basis points: the
+    /// price with the abilities and the own mana. 0 for the price alone. It changes no strength.
+    /// </summary>
+    public int StrengthGold { get; init; }
+
+    /// <summary>Crystal that every champion needs in a turn, or -1 for the usual.</summary>
+    public int HeroCrystal { get; init; } = -1;
+
     /// <summary>The mana that the tower lends, or -1 for the usual.</summary>
     public int TowerMana { get; init; } = -1;
 
@@ -161,8 +173,13 @@ public sealed partial record GameContent
                 Mana = trials.MageMana < 0 ? unit.Mana : trials.MageMana,
                 TakesFollower = trials.FreeHeroes == 0,
                 Price = trials.MagePrice > 0 ? trials.MagePrice : unit.Price,
-                Needs = trials.MageCrystal < 0 ? unit.Needs : new Goods(Crystal: trials.MageCrystal),
+                Needs = trials.MageCrystal >= 0 ? new Goods(Crystal: trials.MageCrystal) : trials.HeroCrystal >= 0 ? new Goods(Crystal: trials.HeroCrystal) : unit.Needs,
             };
+        }
+
+        if (unit.Role == UnitRole.Champion && trials.HeroCrystal >= 0)
+        {
+            unit = unit with { Needs = new Goods(Crystal: trials.HeroCrystal) };
         }
 
         unit = unit.Id == "base:warrior" && trials.WarriorPrice > 0 ? unit with { Price = trials.WarriorPrice }

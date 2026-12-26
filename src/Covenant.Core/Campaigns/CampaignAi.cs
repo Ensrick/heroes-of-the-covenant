@@ -309,7 +309,7 @@ public static class CampaignAi
         }
 
         // Without a lord it wants a hero, who can become one.
-        IReadOnlyList<UnitDef> ready = place is null ? [] : campaign.TroopsReadyAt(place);
+        IReadOnlyList<UnitDef> ready = place is null ? [] : [.. campaign.TroopsReadyAt(place).Where(unit => !unit.Mercenary || rules.TrialNever == 0)];
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
         UnitDef[] creatures = wantsCreatures ? [.. ready.Where(IsCreature)] : [];
 
@@ -363,7 +363,24 @@ public static class CampaignAi
                 troops = [.. troops.Where(unit => IsHero(unit) == wantsHero)];
             }
 
-            UnitDef unit = troops[dice.Next(troops.Count)];
+            if (rules.TrialLeast > 0 && troops.Any(unit => unit.Price >= rules.TrialLeast))
+            {
+                troops = [.. troops.Where(unit => unit.Price >= rules.TrialLeast)];
+            }
+
+            if (rules.TrialHeroes != 1 && heroes.Length == 0 && troops.Any(one => one.Role != UnitRole.Champion))
+            {
+                troops = [.. troops.SelectMany(one => Enumerable.Repeat(one, one.Role == UnitRole.Champion ? rules.TrialHeroes : 1))];
+            }
+
+            UnitDef unit = rules.TrialDraw switch
+            {
+                1 => troops.SelectMany(one => Enumerable.Repeat(one, one.Price / 10)).ElementAt(dice.Next(troops.Sum(one => one.Price / 10))),
+                2 => troops.Where(one => campaign.PriceAt(place, one) <= state.Players[player].Gold).MaxBy(one => one.Price) ?? troops.MinBy(one => one.Price)!,
+                3 when troops.Any(one => !one.Mercenary) => DrawnByBuilding(troops),
+                4 or 5 when troops.Any(one => !one.Mercenary) => DrawnInStead(troops, ofHeroes: rules.TrialDraw == 5),
+                _ => troops[dice.Next(troops.Count)],
+            };
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);
@@ -384,12 +401,36 @@ public static class CampaignAi
             return [.. troops.Where(unit => unit.Race is null || unit.Race == drawn)];
         }
 
+        UnitDef DrawnByBuilding(IReadOnlyList<UnitDef> troops)
+        {
+            UnitDef[] usual = [.. troops.Where(one => !one.Mercenary)];
+            UnitDef drawn = usual[dice.Next(usual.Length)];
+            UnitDef[] same = [drawn, .. troops.Where(one => one.Mercenary && one.Building == drawn.Building)];
+            return same[dice.Next(same.Length)];
+        }
+
+        // Whom an outsider comes instead of: always of a hero, or never.
+        UnitDef DrawnInStead(IReadOnlyList<UnitDef> troops, bool ofHeroes)
+        {
+            UnitDef[] usual = [.. troops.Where(one => !one.Mercenary)];
+            UnitDef[] outsiders = [.. troops.Where(one => one.Mercenary)];
+            UnitDef drawn = usual[dice.Next(usual.Length)];
+            if (outsiders.Length == 0 || drawn.Role == UnitRole.Champion != ofHeroes)
+            {
+                return drawn;
+            }
+
+            int same = usual.Count(one => one.Role == UnitRole.Champion == ofHeroes);
+            int lot = dice.Next(same + outsiders.Length);
+            return lot < same ? drawn : outsiders[lot - same];
+        }
+
         bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && branch.Contains(last)
             && !content.Places.Values.Any(start => start.Buildings?.Contains(last) == true);
 
         static bool IsHero(UnitDef unit) => unit.Role == UnitRole.Champion;
 
-        static bool IsCreature(UnitDef unit) => !unit.Conventional && unit.Role != UnitRole.Champion;
+        bool IsCreature(UnitDef unit) => !unit.Conventional && unit.Role != UnitRole.Champion && !(unit.Mercenary && (rules.TrialMagic > 0 || rules.TrialNever > 0));
 
         bool LeadsToCreatures(Project project) => creatureWays.Contain(project);
 

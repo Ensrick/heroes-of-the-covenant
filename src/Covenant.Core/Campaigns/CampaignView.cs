@@ -343,6 +343,8 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         return unit.Role == UnitRole.Creature ? unit.Price * trials.CreatureGold / 10000
             : unit.Id == "base:mage" && trials.MageGold > 0 ? trials.MageGold
             : unit.Id == "base:warrior" && trials.WarriorGold > 0 ? trials.WarriorGold
+            : unit.Id == "base:rogue" && trials.RogueGold > 0 ? trials.RogueGold
+            : unit.Role == UnitRole.Champion && trials.StrengthGold > 0 ? FixedMath.ApplyBasisPoints(StrengthOf([Squad.Fresh(Content, 0, unit.Id, 1)]), trials.StrengthGold)
             : unit.Price;
     }
 

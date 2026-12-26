@@ -275,12 +275,24 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="SiegeHaste">So much of <paramref name="SiegeOdds"/> it gives up in every turn after its patience has ended, until only <paramref name="RivalOdds"/> are left.</param>
 /// <param name="ScoutAfter">Somebody looks for the towns of rivals once the leading army has this many squads, as long as the player knows none.</param>
 /// <param name="Remembers">For so many turns it expects an army at a place of a rival where it has seen it.</param>
+/// <param name="TrialMagic">Only a trial. With 1 only those count as creatures who come by magic, no outsiders like goblins.</param>
+/// <param name="TrialNever">Only a trial. With 1 no computer ever recruits an outsider.</param>
+/// <param name="TrialLeast">Only a trial. Nobody draws a squad cheaper than this as long as somebody dearer is ready.</param>
+/// <param name="TrialDraw">
+/// Only a trial. With 1 the chance to be drawn grows with the price, with 2 the dearest whom the gold is enough for comes, and with 3
+/// outsiders only take the place of the troops who come out of the same building, so that everybody else is drawn as often as without them.
+/// With 4 only heroes are drawn as often as without them, and with 5 only everybody else but heroes loses nothing.
+/// </param>
+/// <param name="TrialHeroes">Only a trial. How many lots a hero has in the draw, where everybody else has one. With 0 no hero comes as long as somebody else can.</param>
+/// <param name="TrialTurn">Only a trial. With 1 outsiders do not count for how many squads a place recruits in a turn.</param>
+/// <param name="TrialFaiths">Only a trial. With 1 the report "peoples" goes through all faiths.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
-    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000, int SiegeOdds = 0, int SiegeHaste = 0, int ScoutAfter = 6, int Remembers = 10);
+    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000, int SiegeOdds = 0, int SiegeHaste = 0, int ScoutAfter = 6, int Remembers = 10,
+    int TrialMagic = 0, int TrialNever = 0, int TrialLeast = 0, int TrialDraw = 0, int TrialTurn = 0, int TrialFaiths = 0, int TrialHeroes = 1);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

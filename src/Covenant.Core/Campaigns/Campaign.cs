@@ -452,7 +452,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         player.Gold -= price;
-        site.Recruited++;
+        site.Recruited += unit.Mercenary && Content.Rules.Opponent.TrialTurn > 0 ? 0 : 1;
         TakeFollowers(site, FollowersFor(site, unit));
         player.Called += unit.Role == UnitRole.Creature ? 1 : 0;
         FactionDef people = PeopleOf(site);
