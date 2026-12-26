@@ -50,10 +50,10 @@ public sealed class BurstInCampaignTests : IDisposable
 
     /// <summary>Everything that a pot does, who falls from it, and what the captains expect before.</summary>
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
     public void A_battle_that_waits_in_a_save_goes_as_it_would_have(int seed)
     {
         MapFile map = CampaignTests.Duel(
@@ -130,7 +130,7 @@ public sealed class BurstInCampaignTests : IDisposable
             UnitDef pots = Content.Units[PotThrower];
             UnitDef light = Content.Units["base:light-infantry"];
             SquadSetup mage = Duels.Setups([Content.Units["base:mage"]])[0] with { Mana = 0, Spells = null, Abilities = abilities };
-            return new Encounter(Content.Rules, Duels.Setups([pots, pots, pots, light]), [mage with { SquadId = 100 }, .. Duels.Setups([.. Enumerable.Repeat(light, 5)]).Select(squad => squad with { SquadId = squad.SquadId + 101 })])
+            return new Encounter(Content.Rules, Duels.Setups([pots, pots, pots]), [mage with { SquadId = 100 }, .. Duels.Setups([.. Enumerable.Repeat(light, 4)]).Select(squad => squad with { SquadId = squad.SquadId + 101 })])
                 .Foresee(Battle.Attacker, lord: null, seed: 1, Battles);
         }
     }

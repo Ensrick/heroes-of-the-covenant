@@ -490,7 +490,7 @@ public class BurstTests
             Assert.Equal(one.Hash(), other.Hash());
         }
 
-        Assert.Equal(8873424982270647280UL, one.Hash());
+        Assert.Equal(2603820661769361821UL, one.Hash());
 
         static BattleAi[] Captains() => [new(Battle.Attacker), new(Battle.Defender)];
         static Battle Begin()

@@ -297,13 +297,13 @@ public class LeadByHandTests
     [Fact]
     public void The_computer_finds_somebody_who_only_stands_aside()
     {
-        Battle battle = Start([Wall, Heavy], [Wall], At(20, 2), At(4, 24), At(30, 2));
+        Battle battle = Start([Wall, Heavy], [Wall], At(16, 2), At(4, 24), At(30, 2));
         Give(battle, 2, SquadOrder.Hold);
         BattleAi computer = new(Battle.Attacker);
         RunWhile(battle, 40, () =>
         {
             computer.Act(battle);
-            return !battle.Squads.Take(2).All(squad => squad.Quarry == 2);
+            return !battle.Squads.Take(2).All(squad => squad.Quarry == 2 && squad.Figures.Any(figure => figure.Victim >= 0));
         });
         Assert.All(battle.Squads.Take(2), squad => Assert.Equal(2, squad.Quarry));
         Assert.InRange(battle.Squads[1].Centre.Y, 0, 13 * BattlePoint.Tile);
