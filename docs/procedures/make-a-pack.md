@@ -1135,6 +1135,28 @@ pictures can be for one race all the same. Name them as if there were one: `base
 faction that dwarves lead. Without such a record they borrow those of `base:captain` in the size of their race, or are
 drawn if their race has `"own"`. Whoever serves nobody has no leading race, and shows the usual pictures.
 
+**Lords.** `"lord": true` makes a record only for the champion who leads a player. All other champions of the same unit
+go on showing the usual record, so a lord stands out beside them:
+
+```json
+{ "unit": "base:captain", "lord": true, ... },
+{ "unit": "base:captain", "lord": true, "culture": "base:norse", ... }
+```
+
+A lord shows the first of these that there is: a record for lords of the culture of the faction, one for lords of every
+culture, and then what every other champion of this unit would show. A record for lords can also have a `grip`, a
+`weapon` or an `armour`. Whatever these are, any record for lords that fits comes before all others. So a lord in better
+armour goes on showing the usual record for lords, unless there is one for lords with this `armour`. Pictures of the
+race's own version still come first: if there is a record for `base:dwarf-captain`, a dwarf who leads looks like that one
+and not like the lord of `base:captain`. Write `"lord": true` for `base:dwarf-captain` as well if dwarves should have a
+lord of their own.
+
+The game shows it wherever it shows the lord: in the window before a game, on the map, on cards, in windows with an
+offer for them, in battles and in the last picture of a game. Whoever is chosen as the new lord looks like one from then
+on. Whoever only could be chosen, or lies dead until a temple brings them back, does not. It is a picture and nothing
+else, and no rule asks for it. A record for lords needs the same motions as every other one, and only champions can have
+one.
+
 **Shields, both hands, weapons and armour.** A record can also say for which `grip` it is, `shield` or `bothHands`, and
 for which `weapon`, one of those for hand to hand or for shots in the table above. What somebody shoots or throws comes
 before what they fight with hand to hand. A record is only used for squads that have all that it names. If several fit,
@@ -1154,7 +1176,8 @@ their look as soon as they get it, and also in the window that offers it to them
 
 Of several, the highest step that a squad reaches is shown. Better armour comes before the right grip, weapon and
 culture, except that whoever fights with both hands gets a record for `bothHands` before any other, so that nobody
-shows a shield who has none. If you have records for both ways to fight, give each of them one for better armour.
+shows a shield who has none. If you have records for both ways to fight, give each of them one for better armour. A lord
+looks among the records for lords in the same order, before any of the others.
 
 | Records of a unit | A squad has | It is shown with |
 |---|---|---|
@@ -1201,12 +1224,12 @@ no unit of its own, say so with `"figureOnly": true`:
 ]
 ```
 
-Both need a record without a `grip`, a `weapon` and an `armour`. That of the culture of the squad comes first, and then
-the one for everybody. If you have records of the riders for better `armour`, write `riderless` into each of them, or
-those riders fall together with their mounts. If their `rider` has records for better armour too, the body shows it. A
-race that borrows the pictures of a rider borrows these two as well, and draws them as much smaller or larger as the
-rider. An animal that is a unit already, like `base:wolf`, can be a mount too. Take somebody on foot of the same people
-as `rider`, because that is who lies there afterwards.
+Both need a record without a `grip`, a `weapon`, an `armour` and `lord`. That of the culture of the squad comes first,
+and then the one for everybody. If you have records of the riders for better `armour`, write `riderless` into each of
+them, or those riders fall together with their mounts. If their `rider` has records for better armour or for lords too,
+the body shows it. A race that borrows the pictures of a rider borrows these two as well, and draws them as much smaller
+or larger as the rider. An animal that is a unit already, like `base:wolf`, can be a mount too. Take somebody on foot of
+the same people as `rider`, because that is who lies there afterwards.
 
 ### What land, places and districts look like
 

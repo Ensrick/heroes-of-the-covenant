@@ -325,8 +325,8 @@ and maps carry their own format versions.
 - For packs: `crafts` in a building says how much better things of each kind are made there, instead of `craft`, and
   every kind has its own `price` under `steps` in `rules.json`, instead of one `stepPrice`. A pack with the older words
   is refused.
-- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since battles
-  have reserves, that player got them all the same.
+- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since
+  battles have reserves, that player got them all the same.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 - The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
   three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
@@ -761,3 +761,6 @@ and maps carry their own format versions.
   a few of them throws until somebody has reached it, and then fights hand to hand. A pack can also have pictures of
   what flies, which leaves the hand that throws it. Pictures for better armour need none of their own for that. Nobody
   in the open set does any of this. `covenant giants` takes the folders of packs too, to measure them.
+- A pack can bring pictures that show only whoever leads a player, while other champions of the same kind beside them
+  look as usual. The game shows them wherever it shows a lord, and in the last picture of a game. That one now shows
+  everybody in the pictures of a pack.

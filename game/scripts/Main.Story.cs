@@ -70,7 +70,7 @@ public partial class Main
             { } winner => winner,
             _ => state.Players.FindIndex(player => !player.IsDefeated) is >= 0 and int standing ? standing : null,
         };
-        EndPicture picture = new(_session.Content, state.Players, ruler, isBright: isWon);
+        EndPicture picture = new(_session.View, _stills, ruler, isBright: isWon);
         _dialog.Ask(
             title,
             decided is null ? text : $"{text}\nIt was decided on turn {decided.Turn}: {ChronicleText.Sum(_session, decided)}",
