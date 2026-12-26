@@ -223,8 +223,8 @@ public class SightTests
     public void Players_remember_who_stood_at_a_place_of_their_own(int owner, bool isRemembered)
     {
         GridPoint place = new(4 + Sight, 4);
-        Campaign campaign = CampaignTests.Start(CampaignTests.Duel([new SquadSpec("base:light-cavalry")], [.. Crowd.Select(unit => new SquadSpec(unit))], Sight)
-            with { Sites = [new MapSite("temple", "base:temple", "Temple", place.X, place.Y, 0, [])] });
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:light-cavalry")], [.. Crowd.Select(unit => new SquadSpec(unit))], Sight);
+        Campaign campaign = CampaignTests.Start(map with { Sites = [new MapSite("temple", "base:temple", "Temple", place.X, place.Y, 0, [])] });
         (Army army, Army other) = (campaign.State.Armies[0], campaign.State.Armies[1]);
         campaign.State.Sites[0].Owner = owner;
         campaign.Execute(new MoveArmy(army.Id, new GridPoint(6, 4)));
