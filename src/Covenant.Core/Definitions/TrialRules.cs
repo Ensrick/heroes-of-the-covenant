@@ -98,6 +98,12 @@ public sealed record TrialRules
     /// <summary>Crystal that every champion needs in a turn, or -1 for the usual.</summary>
     public int HeroCrystal { get; init; } = -1;
 
+    /// <summary>
+    /// Crystal that every champion needs in a turn as a share of the price, in basis points, or -1 for the usual. Everybody else needs
+    /// about 500, see the page about the economy.
+    /// </summary>
+    public int HeroNeeds { get; init; } = -1;
+
     /// <summary>The mana that the tower lends, or -1 for the usual.</summary>
     public int TowerMana { get; init; } = -1;
 
@@ -157,6 +163,12 @@ public sealed partial record GameContent
     }
 
     private static UnitDef Tried(UnitDef unit, TrialRules trials)
+    {
+        UnitDef tried = Priced(unit, trials);
+        return unit.Role == UnitRole.Champion && trials.HeroNeeds >= 0 ? tried with { Needs = new Goods(Crystal: ((tried.Price * trials.HeroNeeds) + 5000) / 10000) } : tried;
+    }
+
+    private static UnitDef Priced(UnitDef unit, TrialRules trials)
     {
         if (unit.Role == UnitRole.Creature)
         {
