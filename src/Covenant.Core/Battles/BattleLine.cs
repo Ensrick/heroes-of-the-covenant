@@ -35,6 +35,7 @@ internal sealed class BattleLine
     private readonly BattleSquad[] _teasers;
     private readonly BattleSquad[] _line;
     private readonly bool _letsThemCome;
+    private readonly int _ahead;
 
     /// <summary>
     /// Whether somebody waits for the slowest. Until those who are behind have caught up, they go straight to the enemy, because
@@ -53,8 +54,9 @@ internal sealed class BattleLine
     /// <param name="teases">Whether an enemy rides around before them without coming to fight. Nobody gives up the line for that.</param>
     /// <param name="aside">How far beside the enemy they go, to have more squads on one wing than the enemy.</param>
     /// <param name="goesToMeet">See <see cref="BattlePlan"/>.</param>
-    public BattleLine(Battle battle, int side, BattleSquad[] line, Predicate<BattleSquad> teases, int aside, bool goesToMeet, int open = 0)
+    public BattleLine(Battle battle, int side, BattleSquad[] line, Predicate<BattleSquad> teases, int aside, bool goesToMeet, int open = 0, int ahead = 0)
     {
+        _ahead = ahead;
         _line = line;
         BattleSquad[] enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive && Battle.CanSee(side, squad))];
         _teasers = Array.FindAll(enemies, teases);
@@ -84,6 +86,11 @@ internal sealed class BattleLine
         if (IsOpen)
         {
             return null;
+        }
+
+        if (_ahead > 0 && Battle.KeepsItsDistance(squad) && WayToEnemy(squad) < _ahead)
+        {
+            return SquadOrder.AttackSquad(ClosestTo(squad).Index);
         }
 
         bool waits = _letsThemCome || IsFarAhead(squad);

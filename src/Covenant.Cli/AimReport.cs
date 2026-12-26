@@ -22,6 +22,8 @@ internal sealed class AimReport(GameContent content, IReadOnlyList<UnitDef> troo
     /// <summary>A rogue who is led by hand hides once an enemy is this close.</summary>
     private const int Hiding = 14 * BattlePoint.Tile;
 
+    private string? _everybody;
+
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
     /// <param name="Correct">What somebody does right after the captains of a side have given their orders. Null for nothing.</param>
@@ -41,7 +43,8 @@ internal sealed class AimReport(GameContent content, IReadOnlyList<UnitDef> troo
     {
         Stopwatch watch = Stopwatch.StartNew();
         string[] parts = [.. options.Where(option => !option.Contains('='))];
-        string[] changes = [.. options.Where(option => option.Contains('='))];
+        _everybody = options.FirstOrDefault(option => option.StartsWith("all:", StringComparison.Ordinal))?[4..];
+        string[] changes = [.. options.Where(option => option.Contains('=') && !option.StartsWith("all:", StringComparison.Ordinal))];
         battles = Math.Max(2, battles / 2 * 2);
         if (parts.Length == 0 || parts.Contains("archers"))
         {
@@ -145,8 +148,9 @@ internal sealed class AimReport(GameContent content, IReadOnlyList<UnitDef> troo
             Battle battle = new Encounter(content.Rules, army, army, pair % 2 == 0 ? FieldLayout.Sides : FieldLayout.Corners, slots).Begin(seed: 8, pair);
 
             // Whoever is different has the same captain otherwise. Without any difference the captains are those of the battle.
-            BattlePlan? usual = way.Change is null ? null : BattlePlan.All[pair % BattlePlan.All.Count];
-            BattleAi ours = new(side, plan: usual is null ? null : Changed(usual, way.Change!));
+            BattlePlan? usual = way.Change is null && _everybody is null ? null : BattlePlan.All[pair % BattlePlan.All.Count];
+            usual = usual is null || _everybody is null ? usual : Changed(usual, _everybody);
+            BattleAi ours = new(side, plan: usual is null || way.Change is null ? usual : Changed(usual, way.Change));
             BattleAi theirs = new(1 - side, plan: usual);
             Action<Battle>? correct = way.Correct?.Invoke(side);
             while (!battle.IsOver)
