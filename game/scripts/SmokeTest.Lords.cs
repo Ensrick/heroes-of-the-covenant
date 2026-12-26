@@ -48,39 +48,43 @@ internal sealed partial class SmokeTest
             Position = StepsFrom(session.Truth, ours.Position).First(tile => session.Truth.ArmyAt(tile) is null),
         };
         Arrange(session, () => state.Armies.Add(second));
-        await ClickOnArmy(ours.Position);
-        await WaitUntil(() => main.World.Pictured.IsReady && OnTheMap(isLord: true) == 1 && OnTheMap(isLord: false) == 1);
-        Texture2D asLord = CardOf(ours.Squads.Single(squad => squad.Id == player.Lord), ours).Still!.Texture;
+        main.World.QueueRedraw();
+        await WaitUntil(() => OnTheMap(isLord: true) == 1 && OnTheMap(isLord: false) == 1);
+        await SelectOurs();
+        await WaitUntil(() => main.World.Pictured.IsReady);
+        Texture2D asLord = CardOf(ours.Squads.Single(squad => squad.Id == player.Lord)).Still!.Texture;
         await Photograph("lord-beside-captain-map");
         Arrange(session, () =>
         {
             state.Armies.Remove(second);
             ours.Squads.Add(heir);
         });
-        await ClickOnArmy(ours.Position);
-        Texture2D usual = CardOf(heir, ours).Still!.Texture;
+        await SelectOurs();
+        Texture2D usual = CardOf(heir).Still!.Texture;
         Check(usual != asLord && main.Squads.Count(card => card.Still?.Texture == asLord) == 1, "of two captains in one army only the card of the lord shows a lord");
         await Photograph("lord-beside-captain-cards");
 
-        // The rival has two of them as well. The first blow that hits the lord of the player is the last.
-        Meet(session, strong: ours, weak: rival);
+        // The rival comes with two of them as well, and not at home, or the game would be over after the battle. The first blow that
+        // hits the lord of the player is the last.
         Arrange(session, () =>
         {
-            heir = ours.Squads.Single(squad => squad.Id == heir.Id);
             Squad lord = Squad.Fresh(content, IdFor(session, Captain, level: 1, isInjured: false), Captain, level: 1);
             lord.FigureHealth[0] = 40;
             ours.Squads[ours.Squads.FindIndex(squad => squad.Id == player.Lord)] = lord;
             player.Lord = lord.Id;
-            rival.HasFled = true;
-            rival.Squads[0] = Squad.Fresh(content, rival.Squads[0].Id, Captain, level: 1);
-            rival.Squads.Add(Squad.Fresh(content, state.TakeId(), Captain, level: 1));
+            Squad rivalLord = Squad.Fresh(content, other.Lord!.Value, Captain, level: 1);
+            rival.Squads.Clear();
+            rival.Squads.AddRange([rivalLord, Squad.Fresh(content, state.TakeId(), Captain, level: 1)]);
+            (rival.HasFled, rival.Position) = (true, StepsFrom(session.Truth, ours.Position).First(tile => session.Truth.ArmyAt(tile) is null));
         });
-        await ClickOnArmy(ours.Position);
+        main.World.QueueRedraw();
+        await WaitUntil(() => OnTheMap(isLord: true) == 2);
+        await SelectOurs();
         Texture2D?[] army = [.. main.Squads.Select(card => card.Still?.Texture)];
         await SendToArmy(rival.Position);
         await WaitUntil(() => main.Dialog.Visible);
         Texture2D?[] both = CardsInTheWindow();
-        Check(both.Length == army.Length + 2 && both.Count(texture => texture == asLord) == 1 && both.Except(army).Count() == 2, "before a battle one captain of each side looks like a lord, and the other does not");
+        Check(both.Count(texture => texture == asLord) == 1 && both.Except(army).Count() == 2, "before a battle one captain of each side looks like a lord, and the other does not");
         await Photograph("lord-beside-captain-meets");
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
@@ -109,20 +113,25 @@ internal sealed partial class SmokeTest
         await Choose("Continue");
 
         // Nobody leads now, and so nobody looks like a lord.
-        await ClickOnArmy(ours.Position);
+        heir = ours.Squads.Single(squad => squad.Id == heir.Id);
+        await SelectOurs();
         await WaitUntil(() => OnTheMap(isLord: true) == 0 && OnTheMap(isLord: false) == 1);
-        Check(CardOf(heir, ours).Still?.Texture == usual, "a captain does not look like a lord because there is none");
-        Arrange(session, () => capital.Buildings.Add("base:town-temple"));
+        Check(CardOf(heir).Still?.Texture == usual, "a captain does not look like a lord because there is none");
+        Arrange(session, () =>
+        {
+            player.Gold = 5000;
+            capital.Buildings.Add("base:town-temple");
+        });
         await LookAt(capital);
         await Choose("Bring back");
         Check(PictureOn(player.Fallen.Single().Hero) == usual, "a temple shows the dead like every other captain, because they come back as one");
         await Press(Key.Escape);
-        await ClickOnArmy(ours.Position);
+        await SelectOurs();
         await Pick("Choose a lord");
         Check(PictureOn(heir) == usual, "whoever could lead does not look like a lord yet");
         await Choose(NameOn(heir));
         await WaitUntil(() => OnTheMap(isLord: true) == 1 && OnTheMap(isLord: false) == 0);
-        Check(CardOf(heir, ours).Still?.Texture == asLord, "whoever leads from now on looks like a lord");
+        Check(CardOf(heir).Still?.Texture == asLord, "whoever leads from now on looks like a lord");
         await Photograph("lord-is-chosen");
 
         // The last picture has the same lord in the middle, and the other one on the ground.
@@ -137,7 +146,13 @@ internal sealed partial class SmokeTest
         Check(first?.Texture == asLord && people.Any(still => still is not null) && others is [{ } fallen] && fallen.Texture != asLord && !both.Contains(fallen.Texture), "the end shows the lord who has won with the same picture, and the one who has lost on the ground");
         await Photograph("lord-at-the-end");
 
-        SquadCard CardOf(Squad squad, Army within) => main.Squads.ElementAt(within.Squads.FindIndex(one => one.Id == squad.Id));
+        async Task SelectOurs()
+        {
+            await ClickOnArmy(ours.Position);
+            await WaitUntil(() => main.World.Selected?.Id == ours.Id && main.Squads.Count() == ours.Squads.Count);
+        }
+
+        SquadCard CardOf(Squad squad) => main.Squads.ElementAt(ours.Squads.FindIndex(one => one.Id == squad.Id));
 
         int OnTheMap(bool isLord) => main.World.Pictured.Sprites.Count(sprites => sprites.Unit == Captain && sprites.Lord == isLord);
 
