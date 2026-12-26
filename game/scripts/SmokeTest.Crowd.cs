@@ -126,6 +126,9 @@ internal sealed partial class SmokeTest
         await NextFrames();
         Check(!view.Numbers.Any(number => view.Written.Any(room => room.Intersects(number))),
             $"a number makes room when words get to it, and none is cut: numbers at {string.Join(", ", view.Numbers)}, words at {string.Join(", ", view.Written)}");
+
+        // It was never dealt, so no picture shows it.
+        view.Effects.Forget(spike => spike.Damage == above.Damage);
         foreach ((BattleSquad squad, string text) in view.Sayings.Where(saying => !saying.Squad.IsActive))
         {
             Check(view.ReadAt(squad, text) is not null, $"\"{text}\" can be read where the {squad.Unit.Name} went down");
