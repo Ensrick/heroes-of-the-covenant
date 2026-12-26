@@ -198,6 +198,49 @@ internal sealed partial class SmokeTest
         await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
         if (size.Length > 0)
         {
+            for (int round = 0; round < 8; round++)
+            {
+                int number = round;
+                await WithTheLargestText(async () =>
+                {
+                    string old = ButtonNamed("Mud Light Infantry").TooltipText;
+                    await Choose("Back");
+                    bool isGone = !main.Dialog.Visible;
+                    await Choose("Recruit");
+                    Button card = ButtonNamed("Mud Light Infantry");
+                    if (number == 0)
+                    {
+                        foreach (ChoiceButton other in Find<Button>(main.Dialog).OfType<ChoiceButton>())
+                        {
+                            string[] lines = ExplanationMover.Broken(other.TooltipText, isNarrow: true, room: 16).Split('\n');
+                            GD.Print($"PROBE card {other.Text.Split('\n')[0]} at {other.GetGlobalRect()}: {lines.Length} lines, longest {lines.Max(line => line.Length)}");
+                        }
+
+                        string[] before = ExplanationMover.Broken(old, isNarrow: true, room: 16).Split('\n');
+                        GD.Print($"PROBE card of the old window: {before.Length} lines, longest {before.Max(line => line.Length)}");
+                    }
+
+                    await ScrollTo(card);
+                    Rect2 at = card.GetGlobalRect();
+                    await MoveMouse(at.GetCenter(), by: Vector2.One, held: 0);
+                    await main.ToSignal(main.GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
+                    PopupPanel[] open = [.. main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
+                        .Where(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel")];
+                    string words = string.Join("+", open.SelectMany(popup => popup.GetChildren().OfType<Label>()).Select(label => label.Text));
+                    bool isRight = isGone && open.Length == 1 && open[0].GetParent() == card && words.Split('\n').All(line => line.Length <= 60);
+                    GD.Print($"PROBE {(isRight ? "right" : "WRONG")} round {number}: gone {isGone}, crowded {main.Dialog.IsCrowded}, window {main.Dialog.Size}, open {open.Length} of {string.Join(", ", open.Select(popup => (popup.GetParent() as Button)?.Text.Split('\n')[0]))}, "
+                        + $"longest {words.Split('\n').Max(line => line.Length)}, card {at} then {card.GetGlobalRect()}, fps {Engine.GetFramesPerSecond()}");
+                    if (!isRight)
+                    {
+                        GD.Print($"PROBE card says {card.TooltipText}\nPROBE and shows {words}\nPROBE that is all");
+                    }
+                });
+                await NextFrames();
+                await Choose("Back");
+                await Choose("Recruit");
+                await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
+            }
+
             await WithTheLargestText(() => ReadLongExplanations(faction));
         }
 
