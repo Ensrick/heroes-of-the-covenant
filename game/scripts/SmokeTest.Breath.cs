@@ -45,6 +45,9 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => view.HasSprites);
         await ReadAboutAToad(view);
         await WithTheLargestText(() => ReadAboutAToad(view));
+
+        // Away from the middle, where the name of whoever comes by would stand above them.
+        await MoveMouse(new Vector2(200, 700), by: Vector2.One, held: 0);
         Battle battle = view.Battle;
         BattleFigure toad = ToadIn(battle);
         BattleSquad friends = battle.Squads.Single(squad => squad.Side == view.Side && squad.Unit.Id == "base:light-infantry");
@@ -317,7 +320,7 @@ internal sealed partial class SmokeTest
                   "name": "Hot steam", "element": "base:fire", "damage": 800, "range": 4500, "width": 1500,
                   "windUpMs": 600, "lastsMs": 1200, "pauseMs": 5000, "enemies": 3
                 },
-                "look": { "weapon": "none", "size": 20000, "girth": 14000, "skin": "6f8a5a", "cloth": "6f8a5a" }
+                "look": { "body": "hound", "size": 18000, "girth": 20000, "skin": "8d6bb0", "snout": "muzzle" }
               }
             ]
             """);

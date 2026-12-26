@@ -77,7 +77,7 @@ internal static class EffectText
             $"{breath.Name} when {(breath.Enemies > 1 ? $"{breath.Enemies} enemies stand" : "an enemy stands")} in front{(isOne ? string.Empty : " of one of them")}, at most every {Tenths(breath.PauseMs)} s: "
             + $"{AtLevel(breath.Damage)} damage to everyone in a strip {Tenths(breath.Range)} tiles long and {Tenths(breath.Width)} wide, friends too\n"
             + $"To avoid it: spread out, step aside in the {Tenths(breath.WindUpMs)} s before it, or stay behind rocks. "
-            + $"{(unit.WorstStagger < Stagger.Heavy ? string.Empty : "A heavy push stops it. ")}A ward and resistance to {content.Elements[breath.Element].Name} help, armour does not";
+            + $"{(unit.WorstStagger < Stagger.Heavy ? string.Empty : "A very heavy blow stops it. ")}A ward and resistance to {content.Elements[breath.Element].Name} help, armour does not";
 
         // Whoever throws an element or hits a whole crowd says so. Of all others there is nothing more to say than how many shots they have.
         string Shots(RangedDef ranged)

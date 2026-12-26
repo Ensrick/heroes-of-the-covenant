@@ -26,6 +26,9 @@ internal sealed class SpellPainter(Brush brush)
     /// <summary>The next of them begins at most this long after the one before.</summary>
     private const float BetweenTwo = 0.35f;
 
+    /// <summary>With no more places than these, for example in front of a rock, each of them shows all of its spells.</summary>
+    private const int FewPlaces = 4;
+
     /// <summary>How long a sign of the element takes from the mouth to the ground, in seconds.</summary>
     private const float WayOfASign = 0.45f;
 
@@ -163,7 +166,9 @@ internal sealed class SpellPainter(Brush brush)
             float age = (BeforeABreath + breath.Passed - begins) * Math.Max(1, seen / whole);
             if (age is >= 0 and < Seconds)
             {
-                yield return new Miracle(breath.Element, Hurts: true, Heals: false, Weakens: false, Size: 1, middles, breath.Places, breath.Seed + (number * 97), age);
+                // They take turns, because all of them everywhere would hide whoever stands there. The ground shows the whole strip.
+                Vector2[] places = spells == 1 || breath.Places.Length <= FewPlaces ? breath.Places : [.. breath.Places.Where((_, place) => (((place + 1) / 2) + number) % 2 == 0)];
+                yield return new Miracle(breath.Element, Hurts: true, Heals: false, Weakens: false, Size: 1, middles, places, breath.Seed + (number * 97), age);
             }
         }
     }

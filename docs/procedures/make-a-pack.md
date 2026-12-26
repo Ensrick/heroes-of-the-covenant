@@ -1164,6 +1164,9 @@ frame from `contact` to `until`. Small signs of the element gather there while i
 ground in front of it. Do not paint the fire itself, because the game draws it where it hurts, and not behind a rock.
 Without `from` it comes from about where the figure of the game has its mouth.
 
+The game does not measure pictures. How high a banner hangs above somebody and where blows and shots meet them comes from
+their `look`, so give a creature with pictures a `body` and a `size` as well that are about as high as it is painted.
+
 A motion for `attack` with a `blow` shows only the blow with that name. The unit has to have it in its `blows`. All other
 blows share the motions without a `blow`, so either there is one of those, or every blow has its own:
 

@@ -611,7 +611,7 @@ can, like a toad of a marsh that breathes hot steam.
 - When it is over, a text above those of whom it has hurt the most says how many have fallen and how many are hurt, and
   how many of them were on the side of the creature.
 - The card names the breath before anything else, and its explanation says how to avoid it: to spread out, to step
-  aside while it draws breath, or to stay behind rocks. It also says that a heavy push stops it and that a ward and
+  aside while it draws breath, or to stay behind rocks. It also says that a very heavy blow stops it and that a ward and
   resistance help. With large text, the explanation leaves out how such a creature swings, breaks out and strikes in
   turn, because all of it has to fit the screen.
 

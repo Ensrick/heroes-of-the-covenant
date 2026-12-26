@@ -27,6 +27,6 @@
       "pauseMs": 40000,
       "enemies": 3
     },
-    "look": { "weapon": "none", "size": 20000, "girth": 14000, "skin": "6f8a5a", "cloth": "6f8a5a" }
+    "look": { "body": "hound", "size": 18000, "girth": 20000, "skin": "8d6bb0", "snout": "muzzle" }
   }
 ]

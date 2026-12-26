@@ -6,8 +6,9 @@ using System.Text.Json;
 namespace Covenant.Game;
 
 /// <content>
-/// Paints a large green toad that swells while it draws breath, opens a red mouth to breathe, kicks with either foot and bites. So a
-/// photograph shows at once which motion is played, and that what it breathes comes out of its mouth.
+/// Paints a large violet toad, which one can tell from grass and from black sand. It swells while it draws breath, opens a red mouth to
+/// breathe, kicks with either foot and bites. So a photograph shows at once which motion is played, and that what it breathes comes out
+/// of its mouth.
 /// </content>
 internal static partial class TestSheets
 {
@@ -15,12 +16,15 @@ internal static partial class TestSheets
     public const int BreathBegins = 4;
     public const int BreathEnds = 7;
 
-    private const int ToadWidth = 260;
-    private const int ToadHeight = 200;
+    private const int ToadWidth = 325;
+    private const int ToadHeight = 250;
+
+    /// <summary>How much larger it is than the numbers below say, so that it is as high as its look.</summary>
+    private const float ToadSize = 1.25f;
     private const int FramesOfABreath = 10;
-    private static readonly Vector2 ToadFeet = new(130, 140);
-    private static readonly Color Warts = new("5f7d48");
-    private static readonly Color Belly = new("b9c08a");
+    private static readonly Vector2 ToadFeet = new(162, 175);
+    private static readonly Color Warts = new("8d6bb0");
+    private static readonly Color Belly = new("dccfa8");
     private static readonly Color Gullet = new("8c2f2a");
 
     /// <param name="unit">Who gets these pictures.</param>
@@ -116,13 +120,13 @@ internal static partial class TestSheets
         foreach ((Vector3 at, float radius, Color color) in balls.OrderBy(ball => Ground.Nearness(ball.At)))
         {
             Vector2 middle = feet + Ground.ToView(at);
-            Disc(image, middle, radius + 1.5f, color.Darkened(0.45f));
-            Disc(image, middle, radius, color);
+            Disc(image, middle, (radius * ToadSize) + 1.5f, color.Darkened(0.45f));
+            Disc(image, middle, radius * ToadSize, color);
         }
 
         return mouth;
 
-        Vector3 At(float along, float across, float up) => new((ahead.X * along) + (right.X * across), (ahead.Y * along) + (right.Y * across), up * flat);
+        Vector3 At(float along, float across, float up) => ToadSize * new Vector3((ahead.X * along) + (right.X * across), (ahead.Y * along) + (right.Y * across), up * flat);
 
         Color Hue(Color color) => action == SpriteAction.Die ? color.Darkened(0.3f * part) : color;
     }

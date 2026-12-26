@@ -91,7 +91,7 @@ internal sealed partial class SmokeTest
             "Giant: hot steam, hits several, breaks out",
             "Strike in turn: right foot, bite",
             "Hot steam when 3 enemies stand in front, at most every 40 s: 800 damage to everyone in a strip 4.5 tiles long and 1.5 wide, friends too",
-            "To avoid it: spread out, step aside in the 0.6 s before it, or stay behind rocks. A heavy push stops it. A ward and resistance to Fire help, armour does not",
+            "To avoid it: spread out, step aside in the 0.6 s before it, or stay behind rocks. A very heavy blow stops it. A ward and resistance to Fire help, armour does not",
             "Nothing throws them back or down",
         ];
         Check(more.SequenceEqual(expected), $"a card tells about a breath and about blows in turn, not \"{string.Join('\n', more)}\"");
