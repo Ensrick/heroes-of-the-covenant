@@ -59,11 +59,12 @@
 - The dead are a fifth darker than the living and have no ring, so one can tell them apart and still see who they were.
   They lie flat, so whoever stands or walks there covers them for that long.
 - A mount can outlive its rider whether a blow, a shot or a spell has killed them, as long as it did not come from a
-  large creature. A rider counts as thrown if they lay on the ground or were in the air, or if the force of that hit
-  would have thrown them. `mountsLive` in the rules is the chance. A pack can say with `mountFalls` that a mount never
-  goes on alone. It walks to the closest edge at an easy pace, in wide bends that no other mount takes, around rocks and
-  through everybody, with a shadow and no ring. It wears the colours of its side for as long as it can be seen. Where a
-  pack has pictures of a rider and none of the mount alone, the two fall together.
+  large creature. The breath of a creature burns both of them. A rider counts as thrown if they lay on the ground or
+  were in the air, or if the force of that hit would have thrown them. `mountsLive` in the rules is the chance. A pack
+  can say with `mountFalls` that a mount never goes on alone. It walks to the closest edge at an easy pace, in wide
+  bends that no other mount takes, around rocks and through everybody, with a shadow and no ring. It wears the colours
+  of its side for as long as it can be seen. Where a pack has pictures of a rider and none of the mount alone, the two
+  fall together.
 - Every squad has a small banner above it in the colour of its side. Each culture cuts the cloth in its own way, and
   whoever belongs to nobody has a torn one. A crown stands on that of a lord, and a star on that of every other champion.
   The banner of a selected squad has a white edge, and a click on a banner means its squad. Below it is one bar if the
@@ -351,7 +352,7 @@
   spells can be neither parried nor dodged. The most is `mostAvoidance` in `content/base/rules.json`, and `avoidance` of
   each unit says how much it has.
 - Troops of human size reach 0.45 tiles, measured edge to edge. The spears of light infantry and of valkyries reach 0.7,
-  and as long as every unit has only one blow, all of its blows do. Later only its spears against a charge will.
+  and all of their blows do, because they have only one. Later only their spears against a charge will.
 - Defence and offence are counted in points, from 0 to 100, like armour. So defence alone never takes away more than
   half of the damage either, and each point that a weapon does not go through makes a figure last 1% longer against it.
   `defence` of each unit and `offence` of its `melee` and `ranged` hold them. Nobody has any who is not said to.
@@ -413,7 +414,6 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 
 **Decided, not built yet**
 
-- The swipe of a dragon can throw farther than its bite, which hurts more. So far every unit has only one blow.
 - A light stagger shows in a part of the body. So far the whole figure leans back for a moment.
 
 **Provisional**. The numbers are in `poise` in `content/base/rules.json`, and in `mass`, `melee.force` and
@@ -549,6 +549,75 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   run past the place, and for less than half a run it walks. An advance is different: on it, as always, it fights
   whoever is near.
 - It strikes as soon as it is through, so a crash costs it one blow at the most.
+
+### Blows in turn
+
+Everybody in the open set has one blow. A creature of a [content
+pack](../procedures/make-a-pack.md#a-creature-with-a-breath) can have several.
+
+**Decided**
+
+- The swipe of a dragon can throw farther than its bite, which hurts more.
+
+**Provisional**
+
+- There are two to six of them. They come in turn, always in the same order, and one that misses counts as well. All of
+  them take as long as `intervalMs` says.
+- Each has its share of the damage of the unit, a force of its own, and sweeps or hits one. The shares are the whole on
+  average, so the damage on the card is right, and so is the price.
+- Captains and prices only count those that sweep as swings.
+
+### The breath of a creature
+
+Nobody in the open set has one, but a creature of a [content pack](../procedures/make-a-pack.md#a-creature-with-a-breath)
+can, like a toad of a marsh that breathes hot steam.
+
+**Decided**: it hurts friends as well.
+
+**Provisional**. The numbers are the nine fields of `breath` of the unit. `covenant giants` tries them, see
+[Balance](balance.md#a-breath).
+
+- It decides by itself when to breathe, as large creatures do about their swings and runs. When its pause is over, it
+  looks in five directions: towards the one that it is after, or else the closest enemy, and 22.5 and 45 degrees to both
+  sides of that.
+- It needs three enemies in the way, or as many as `enemies` says, or everybody whom it can see on the field if they are
+  fewer. A friend counts against two enemies, and it never begins with a champion of its own side in the way. Of two
+  directions that are as good it takes the one that is closer to the middle.
+- First it draws breath, which everybody can see. It stands still, strikes nobody and does not turn any more. Whoever
+  leaves the strip in that time is not hurt.
+- Then everybody whom the breath touches is hurt once: at once, or in the moment in which they step into it. The strip
+  begins at its body and is as wide at the end as at the beginning. Nobody is hurt behind a rock.
+- Friends are hurt as much as enemies. Nobody warns them, so they can still run into it, but they do not turn against
+  the creature for it.
+- It cannot miss, be avoided or be critical. Armour and defence do not help. [Resistance](#resistance) to its element and
+  a [ward](#abilities) do, as against a spell. The usual roll stays, and it grows with the level of the creature. What is
+  left of it after a kill hurts nobody else, and consecrated weapons add nothing to it.
+- It comes out over a long strip in front of the creature, and it takes longer than a blow. It pushes nobody and
+  interrupts nobody. Whoever hides in the strip is hurt and seen, but the creature did not count them.
+- Whoever goes down from it is dead or [injured](#the-fallen) in that moment, like from everything else. A mount falls
+  together with a rider whom it kills.
+- A heavy stagger or worse ends it. After every breath, also one that was stopped, comes the pause.
+- An order to walk or to retreat ends it as well, and nobody breathes on the way. Everybody else does, also whoever holds
+  a place. All other orders wait until it is over.
+- Nobody breathes and crashes through a crowd at the same time. Whatever has begun first goes on. When the breath is over,
+  the next blow comes no sooner than it would have come without it.
+
+**What one sees and reads** is plain and provisional as well, until somebody designs it:
+
+- A creature that draws breath looks where it will breathe, and does not turn any more. Small signs of the element gather
+  at its mouth, and the words above it say what will come in a moment.
+- Then it burns, like after a spell of that element, on the ground of the strip and only there. It is seen for just as
+  long as it hurts, and not behind a rock. If something stops the creature, it is gone at once.
+- When it is over, a text above those of whom it has hurt the most says how many have fallen and how many are hurt, and
+  how many of them were on the side of the creature.
+- The card names the breath before anything else, and its explanation says how to avoid it: to spread out, to step
+  aside while it draws breath, or to stay behind rocks. It also says that a very heavy blow stops it and that a ward and
+  resistance help. With large text, the explanation leaves out how such a creature swings, breaks out and strikes in
+  turn, because all of it has to fit the screen.
+
+**Open**: if a breath hurts friends in full, as it does now, or less. If the player says when a creature breathes. If a
+mount can outlive a rider who died of a breath. If a sign on the ground shows where it will burn while the creature still
+draws breath.
 
 ### Shots of an element, and shots that burst
 
@@ -719,7 +788,8 @@ nobody is immune.
 - Resistance takes its share away from the damage of a spell, and from the time that a spell which weakens lasts. A
   squad with 20% against Order takes 80% of the damage of a spell of Order, and one with -20% takes 120%. Healing and
   what helps the own side are never resisted. All the damage of a shot of
-  [an element](#shots-of-an-element-and-shots-that-burst) counts like that of a spell.
+  [an element](#shots-of-an-element-and-shots-that-burst) counts like that of a spell, and so does that of
+  [a breath](#the-breath-of-a-creature).
 - Everyone resists what the faction that they fight for resists, whoever they are: also creatures that joined. Wild
   creatures resist nothing. For recruits of another people, such as those of a captured town, that is decided: they take
   the faith of the faction that they serve, see [Equipment](equipment.md).
@@ -761,7 +831,7 @@ nobody is immune.
   | Stand Together | warriors | once, for 15 s | The champion and all own squads within 8 tiles have 40 more armour and are half as fast, and nothing throws them back or knocks them down |
   | Leads From the Front | warriors | by itself | While they fight hand to hand, and 3 s longer, all other own squads within 4 tiles do 40% more damage, with blows and with shots |
   | Hide | rogues | once, for up to 12 s | No enemy sees them, and the blows out of hiding are critical |
-  | Ward | mages | by itself | They and all own squads within 5 tiles take 30% less damage from shots and spells |
+  | Ward | mages | by itself | They and all own squads within 5 tiles take 30% less damage from shots, spells and the breath of creatures |
 
 - Two champions with the same ability do not add up. The second one only makes it last longer.
 - Stand Together belongs to those who are there when it is called, wherever they go afterwards. It ends for whoever

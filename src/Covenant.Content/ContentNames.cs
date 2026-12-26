@@ -17,7 +17,7 @@ public static class ContentNames
         .. All(content.Races.Values, race => race.Id, race =>
             [race.Name, race.Adjective, .. ((string?[])[.. (race.Types ?? []).SelectMany(own => (string?[])[own.People, own.Adjective]), .. (race.Kinds ?? []).Select(kind => kind.Word)]).OfType<string>()]),
         .. All(content.Factions.Values, faction => faction.Id, faction => [faction.Name]),
-        .. All(content.Units.Values.Where(unit => unit.Race is null || content.Races[unit.Race].Traits is null), unit => unit.Id, unit => [unit.Name]),
+        .. All(content.Units.Values.Where(unit => unit.Race is null || content.Races[unit.Race].Traits is null), unit => unit.Id, unit => [unit.Name, .. unit.Breath is { } breath ? (string[])[breath.Name] : []]),
         .. All(content.Terrains.Values, terrain => terrain.Id, terrain => [terrain.Name]),
         .. All(content.Landscapes.Values, landscape => landscape.Id, landscape => [landscape.Name]),
         .. All(content.Places.Values, place => place.Id, place => [place.Name, .. place.Raw is { } raw ? (string[])[raw.Name] : []]),

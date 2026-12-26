@@ -112,16 +112,20 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
     }
 
     /// <param name="crowd">Where everybody is now.</param>
+    /// <param name="turn">How the field lies on the screen.</param>
     /// <param name="seconds">Time that has passed in the battle.</param>
-    public void Move(Battle battle, Crowd crowd, float seconds)
+    public void Move(Battle battle, Crowd crowd, FieldTurn turn, float seconds)
     {
         Vector2 step = crowd.StepOf(figure.Id);
         At = crowd.PlaceOf(figure.Id);
         BattleFigure? victim = figure.IsAlive && figure.Victim >= 0 && !battle.IsOver ? battle.Figures[figure.Victim] : null;
-        bool gathersItself = figure is { IsAlive: true, Crash.IsLeaning: true } && !battle.IsOver;
+        bool breathes = Battle.IsBreathing(figure) && !figure.IsInterrupted && !battle.IsOver;
+        bool hurtsWithBreath = breathes && figure.Breath!.IsBurning;
+        bool gathersItself = breathes || (figure is { IsAlive: true, Crash.IsLeaning: true } && !battle.IsOver);
 
         // Shooters fight hand to hand with whoever has come close. Whoever falls keeps in hand what was there. A large creature draws
-        // back for a crash through a crowd as for a blow, so it needs no movement of its own for that.
+        // back for a crash through a crowd or for its breath as for a blow, and leans forward for as long as either of them hurts. So it
+        // needs no movement of its own for that.
         bool isClose = gathersItself || (victim is not null && IsInReach(victim, battle.SquadOf(victim.Id)));
         if (figure.IsAlive && !figure.IsInterrupted)
         {
@@ -139,7 +143,7 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
 
         // Whoever fights does not walk. If they move, others push them.
         float speed = step.Length() / seconds;
-        Vector2 ahead = gathersItself ? new Vector2(figure.Heading.X, figure.Heading.Y) : victim is not null ? crowd.PlaceOf(victim.Id) - At : speed > SlowestWalk ? step : Vector2.Zero;
+        Vector2 ahead = gathersItself ? turn.WayOf(figure.Heading) : victim is not null ? crowd.PlaceOf(victim.Id) - At : speed > SlowestWalk ? step : Vector2.Zero;
         if (figure.IsAlive && !figure.IsInterrupted && ahead != Vector2.Zero)
         {
             _pose.Facing = Mathf.RotateToward(_pose.Facing, ahead.Angle(), seconds * 9);
@@ -154,12 +158,13 @@ internal sealed class BattleActor(BattleFigure figure, BattleSquad squad, Vector
         _pose.Strike = !figure.IsAlive ? 0
             : _sinceStrike < StrikeSeconds ? Mathf.Lerp(-1, 1, _sinceStrike / StrikeSeconds)
             : _sinceStrike < RecoverSeconds ? 1 - ((_sinceStrike - StrikeSeconds) / (RecoverSeconds - StrikeSeconds))
-            : isClose && !figure.IsInterrupted ? -Math.Clamp(1 - (figure.Cooldown / WindUpMs), 0, 1)
+            : hurtsWithBreath ? Mathf.MoveToward(_pose.Strike, 0, seconds / StrikeSeconds)
+            : isClose && !figure.IsInterrupted ? -Math.Clamp(1 - ((breathes ? figure.Breath!.WindUpMs : figure.Cooldown) / WindUpMs), 0, 1)
             : 0;
         bool isAiming = _pose.Shoots && victim is not null && _sinceShot > 0.25f && !figure.IsInterrupted;
         Approach(ref _pose.Aim, isAiming ? Math.Clamp(1 - (figure.Cooldown / AimMs), 0, 1) : 0, 6);
         Approach(ref _pose.Lowered, figure.IsAlive && (figure.IsBraced || battle.IsCharging(figure)) ? 1 : 0, 6);
-        Approach(ref _pose.Lean, figure is { IsAlive: true, Crash.Left: > 0 } && !battle.IsOver ? 1 : 0, 4);
+        Approach(ref _pose.Lean, hurtsWithBreath || (figure is { IsAlive: true, Crash.Left: > 0 } && !battle.IsOver) ? 1 : 0, 4);
         Approach(ref _pose.Cast, figure.IsAlive && squad.Order.Kind == OrderKind.Cast && squad.CastingMs > 0 && !battle.IsOver ? 1 : 0, 5);
         if (figure.IsAlive && battle.Outcome == (squad.Side == Battle.Attacker ? BattleOutcome.AttackerWins : BattleOutcome.DefenderWins))
         {

@@ -218,7 +218,7 @@ internal sealed partial class BattleCards : Control
         private readonly Func<SquadLeft, (SquadState State, string Hint)> _describe;
         private readonly SquadCard _card = new(isChoice: false, isLarge: false) { IsGrowing = true, MouseFilter = MouseFilterEnum.Ignore };
         private readonly Control _over = new() { MouseFilter = MouseFilterEnum.Ignore };
-        private (SquadLeft Left, bool HasEscaped, bool IsInSight, string Helping)? _shown;
+        private (SquadLeft Left, bool HasEscaped, bool IsInSight, string Helping, float Height)? _shown;
         private (Color? Frame, OrderKind Order) _marks;
 
         public Card(BattleView view, BattleSquad squad, Func<SquadLeft, (SquadState State, string Hint)> describe)
@@ -258,9 +258,12 @@ internal sealed partial class BattleCards : Control
             SquadLeft left = new(Squad.SquadId, Squad.Level, alive.Length, alive.Sum(figure => figure.Health), Squad.Mana, Squad.IsInjured);
             bool isInSight = _view.IsInSight(Squad);
             string helping = AbilityText.Helping(Squad);
-            if (_shown != (left, Squad.HasEscaped, isInSight, helping))
+
+            // How much an explanation says depends on the room for it, and that changes with the size of the text.
+            float height = Widgets.ScreenHeight;
+            if (_shown != (left, Squad.HasEscaped, isInSight, helping, height))
             {
-                _shown = (left, Squad.HasEscaped, isInSight, helping);
+                _shown = (left, Squad.HasEscaped, isInSight, helping, height);
                 (SquadState state, string hint) = _describe(left);
                 _card.Show(state with { IsDead = Squad.IsDown && !Squad.IsInjured });
                 TooltipText = Squad.HasEscaped ? $"{hint}\nHas left the field."

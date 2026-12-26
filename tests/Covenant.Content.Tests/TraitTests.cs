@@ -64,6 +64,24 @@ public class TraitTests
         Assert.Equal([UnitTrait.HitsSeveral, UnitTrait.Tough, UnitTrait.Slow], Content.TraitsOf(sweeping with { Health = plain.Health * 2, Speed = plain.Speed / 2 }));
     }
 
+    /// <summary>Nothing about a creature matters as much as its breath. Three are the most that a card has room for.</summary>
+    [Fact]
+    public void A_breath_comes_before_everything_else()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent, Folders.Throwers);
+        UnitDef toad = content.Units["marsh:steam-toad"];
+        Assert.Equal([UnitTrait.Breathes, UnitTrait.HitsSeveral, UnitTrait.BreaksOut], content.TraitsOf(toad));
+        Assert.Equal([UnitTrait.Breathes, UnitTrait.HitsSeveral, UnitTrait.Slow], content.TraitsOf(toad with { Speed = toad.Speed / 4 }));
+        Assert.Equal([UnitTrait.Breathes, UnitTrait.OftenCritical], content.TraitsOf(toad with { CriticalChance = 9000 }));
+
+        // One that strikes only one at a time says what else it is good for, and nothing if that is nothing.
+        UnitDef light = content.Units["base:light-infantry"];
+        UnitDef plain = light with { Braces = false, StrongAgainst = [], Melee = light.Melee with { Attack = light.Melee.Attack * 9 / 10 }, Breath = toad.Breath };
+        Assert.Equal([UnitTrait.Breathes], content.TraitsOf(plain));
+        Assert.Equal([UnitTrait.Breathes, UnitTrait.Slow], content.TraitsOf(plain with { Speed = plain.Speed / 2 }));
+        Assert.Equal([UnitTrait.Breathes, UnitTrait.Tough], content.TraitsOf(plain with { Health = plain.Health * 2 }));
+    }
+
     /// <summary>However strange they are and however many: what the cards of troops say does not depend on who lives in lairs.</summary>
     [Fact]
     public void Creatures_that_nobody_can_have_change_no_word_about_others()

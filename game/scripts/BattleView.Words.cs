@@ -23,7 +23,7 @@ public partial class BattleView
         Selected,
         Champion,
 
-        /// <summary>What has just been done to somebody. It is gone in a moment.</summary>
+        /// <summary>What has just been done to somebody, or that somebody breathes at others. It is gone in a moment.</summary>
         JustDone,
         Other,
     }
@@ -152,7 +152,7 @@ public partial class BattleView
         : _down.Exists(down => down.Squad == squad) ? WordRank.Fate
         : _selected.Contains(squad.Index) ? WordRank.Selected
         : squad.Unit.Role == UnitRole.Champion ? WordRank.Champion
-        : isTold ? WordRank.JustDone
+        : isTold || squad.Figures.Any(Breathes) ? WordRank.JustDone
         : WordRank.Other;
 
     /// <summary>A line of text right above or beside the banner of a squad, so that nobody takes it for that of another one. It never leaves the free area.</summary>
@@ -187,8 +187,9 @@ public partial class BattleView
     }
 
     /// <summary>
-    /// What everybody can see about a squad: the spells and abilities that change it, and the order to fight hand to hand while it could
-    /// shoot. That one of the player hides is only a word above them, which stands in until somebody designs how it looks.
+    /// What everybody can see about a squad: the spells and abilities that change it, the order to fight hand to hand while it could shoot,
+    /// and that a creature breathes at others or will in a moment. That one of the player hides is only a word above them, which stands in
+    /// until somebody designs how it looks.
     /// </summary>
     private List<(string Text, Color Color)> NotesOf(BattleSquad squad)
     {
@@ -210,6 +211,11 @@ public partial class BattleView
         if (squad.ChoosesBlows && squad.HasShotsLeft)
         {
             notes.Add(("Hand to hand", Colors.White));
+        }
+
+        if (squad.Unit.Breath is { } breath && squad.Figures.FirstOrDefault(Breathes) is { } figure)
+        {
+            notes.Add((figure.Breath!.IsDrawing ? $"{breath.Name} in a moment" : breath.Name, SpellPainter.GlowOf(Session.Content.Elements[breath.Element]).Lightened(0.35f)));
         }
 
         return notes;

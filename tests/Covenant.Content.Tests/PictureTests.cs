@@ -10,6 +10,7 @@ public sealed class PictureTests : IDisposable
     private const string Light = "base:light-infantry";
     private const string Dwarf = "base:dwarf-light-infantry";
     private const string Captain = "base:captain";
+    private const string Toad = "marsh:steam-toad";
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
@@ -478,7 +479,7 @@ public sealed class PictureTests : IDisposable
             [
                 "sprites.json: base:archer: shoot: 'any.png' has 'from' with 2 points. A shot leaves from one.",
                 "sprites.json: base:archer: shot: what flies has no 'contact'. The motion of whoever throws is 'shoot'.",
-                "sprites.json: base:dwarf-archer: cast: 'from' belongs to 'shoot'.",
+                "sprites.json: base:dwarf-archer: cast: 'from' belongs to 'shoot' and 'breathe'.",
                 "sprites.json: base:dwarf-archer: shoot: 'any.png': a point of 'from' has two numbers, not 1.",
                 "sprites.json: base:light-infantry with armour 2: they neither shoot nor throw anything, so there cannot be a 'shot'.",
                 "sprites.json: base:light-infantry: shot: stride is 5, outside 0 to 0.",
@@ -488,6 +489,100 @@ public sealed class PictureTests : IDisposable
                 "sprites.json: base:skirmisher: shot needs 8 views, not 7.",
             ],
             error.Problems.Distinct().Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>One point for all frames in which it breathes, or one for each of them. Without any of it the whole motion after the contact is the breath.</summary>
+    [Theory]
+    [InlineData("\"contact\": 2", 4, "\"from\": [[3, -9]]", 1)]
+    [InlineData("\"contact\": 2, \"until\": 3", 3, "\"from\": [[3, -9], [4, -8]]", 2)]
+    [InlineData("\"contact\": 0", 4, null, 0)]
+    [InlineData("\"contact\": 4, \"until\": 4", 4, "\"from\": [[3, -9]]", 1)]
+    public void A_breath_says_where_its_mouth_is(string more, int last, string? from, int points)
+    {
+        Write(Record(Toad, motions: [Motion("breathe", more, from)]));
+        SpriteMotion breathe = ContentLoader.Load(Folders.BaseContent, Folders.Throwers, _folder).Sprites[new SpriteKey(Toad)].Motions.Single(motion => motion.Action == SpriteAction.Breathe);
+        Assert.Equal((last, points), (breathe.LastOfBreath(), breathe.Views[7].From?.Count ?? 0));
+
+        // Whoever presses the sheets of a pack writes the list anew. Nothing of it may be lost, and what nobody has said stays unsaid.
+        string again = JsonSerializer.Serialize(breathe, ContentJson.Options);
+        Assert.Equal(more.Contains("until", StringComparison.Ordinal), again.Contains("until", StringComparison.Ordinal));
+        Assert.Equal(from is not null, again.Contains("from", StringComparison.Ordinal));
+        Assert.DoesNotContain("blow", again, StringComparison.Ordinal);
+        Assert.DoesNotContain("last", again, StringComparison.OrdinalIgnoreCase);
+        SpriteMotion read = JsonSerializer.Deserialize<SpriteMotion>(again, ContentJson.Options)!;
+        Assert.Equal((breathe.Contact, breathe.Until), (read.Contact, read.Until));
+        Assert.Equal(breathe.Views[7].From?.Select(point => (point[0], point[1])), read.Views[7].From?.Select(point => (point[0], point[1])));
+    }
+
+    [Fact]
+    public void Mistakes_in_a_breath_are_named()
+    {
+        Assert.Equal(
+            [
+                "breathe: 'any.png' has 'from' with 2 points. It needs one, or 3: one for every frame from 'contact' to 'until'.",
+                "breathe: 'any.png': a point of 'from' has two numbers, not 3.",
+                "breathe: 'any.png': from.x is 9000, outside -8192 to 8192.",
+                "breathe: contact is 5, outside 0 to 4.",
+                "breathe: until is 1, outside 2 to 4.",
+                "breathe: until is 5, outside 2 to 4.",
+                "cast: 'blow' belongs to 'attack'.",
+                "walk: 'until' belongs to 'breathe'.",
+                "has 'breathe' twice. Only 'attack' can have several.",
+            ],
+            ((string[])
+            [
+                .. ProblemsWith(Motion("breathe", "\"contact\": 2", "\"from\": [[1, 2], [3, 4]]")),
+                .. ProblemsWith(Motion("breathe", "\"contact\": 4", "\"from\": [[1, 2, 3]]")),
+                .. ProblemsWith(Motion("breathe", "\"contact\": 3", "\"from\": [[9000, 1], [1, 1]]")),
+                .. ProblemsWith(Motion("breathe", "\"contact\": 5")),
+                .. ProblemsWith(Motion("breathe", "\"contact\": 2, \"until\": 1")),
+                .. ProblemsWith(Motion("breathe", "\"contact\": 2, \"until\": 5")),
+                .. ProblemsWith(Motion("cast", "\"blow\": \"bite\"")),
+                .. ProblemsWith(Motion("breathe"), Motion("breathe")),
+                .. ProblemsWith(Motion("run", "\"stride\": 900, \"until\": 2")).Select(problem => problem.Replace("run", "walk", StringComparison.Ordinal)),
+            ]).Order(StringComparer.Ordinal).OrderBy(problem => problem.StartsWith("has", StringComparison.Ordinal)));
+
+        Write(Record("base:giant", motions: [Motion("breathe")]));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Equal(["sprites.json: base:giant: they have no breath, so there cannot be a 'breathe'."], error.Problems);
+    }
+
+    /// <summary>The four that every record has are there already, so all of them have an attack for whatever blow has none of its own.</summary>
+    [Fact]
+    public void Pictures_of_a_blow_need_a_unit_that_has_it()
+    {
+        Assert.Equal([], ProblemsWith(Motion("attack", "\"blow\": \"bite\""), Motion("attack", "\"blow\": \"bite\"")));
+        Assert.Equal(["attack: 'marsh:steam-toad' has no blow 'horn'."], ProblemsWith(Motion("attack", "\"blow\": \"horn\"")));
+
+        // Without that one, a blow that nothing shows is named.
+        string usual = Motion("attack");
+        string whole = Record(Toad, motions: [Motion("attack", "\"blow\": \"bite\""), Motion("attack", "\"blow\": \"right-foot\"")]);
+        string part = whole.Replace($"{usual}, ", string.Empty, StringComparison.Ordinal);
+        Assert.NotEqual(whole, part);
+        Write(part);
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, Folders.Throwers, _folder));
+        Assert.Equal(["sprites.json: marsh:steam-toad: attack: nothing shows the blow 'left-foot'. A motion without 'blow' shows all that have none of their own."], error.Problems);
+
+        Write(Record("base:giant", motions: [Motion("attack", "\"blow\": \"bite\"")]));
+        error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Equal(["sprites.json: base:giant: attack: 'base:giant' has no blow 'bite'."], error.Problems);
+    }
+
+    /// <summary>What is wrong with a toad that has these motions, without the beginning that all of it has.</summary>
+    private string[] ProblemsWith(params string[] motions)
+    {
+        const string Name = "sprites.json: marsh:steam-toad";
+        Write(Record(Toad, motions: motions));
+        try
+        {
+            ContentLoader.Load(Folders.BaseContent, Folders.Throwers, _folder);
+            return [];
+        }
+        catch (ContentException error)
+        {
+            Assert.All(error.Problems, problem => Assert.StartsWith(Name, problem, StringComparison.Ordinal));
+            return [.. error.Problems.Select(problem => problem[Name.Length..].TrimStart(':', ' ')).Distinct()];
+        }
     }
 
     private static GameContent With(params SpriteKey[] keys) => Content with

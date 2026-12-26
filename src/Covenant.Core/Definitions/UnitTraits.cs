@@ -24,6 +24,9 @@ public enum UnitTrait
     ChargesHard,
     Charges,
 
+    /// <summary>It breathes at everybody in front of it, see <see cref="UnitDef.Breath"/>.</summary>
+    Breathes,
+
     /// <summary>One swing hits everybody in front of it.</summary>
     HitsSeveral,
 
@@ -88,6 +91,13 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
     public IReadOnlyList<UnitTrait> Of(UnitDef unit)
     {
         IReadOnlyList<UnitTrait> traits = Without(unit);
+        if (unit.Breath is not null)
+        {
+            // Nothing else about it matters as much to those who meet it. That it is slow is worth more than the last of the others,
+            // because whoever knows it can walk around it.
+            UnitTrait[] others = [.. traits.Where(trait => trait is not (UnitTrait.HandToHand or UnitTrait.Slow))];
+            traits = [UnitTrait.Breathes, .. others.Take(1), .. traits.Contains(UnitTrait.Slow) ? [UnitTrait.Slow] : others.Skip(1).Take(1)];
+        }
 
         // Whoever lives by them is known for that before all but the first of the others. A card has no room for one more.
         return rules.CriticalChance > 0 && Combat.CriticalChanceOf(rules, unit) >= Often * rules.CriticalChance ? [traits[0], UnitTrait.OftenCritical] : traits;

@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Battles;
@@ -34,7 +35,8 @@ internal static class SwingSense
         if (!shoots && squad.Unit.Melee.Sweep is { } sweep)
         {
             int others = CloseTo(battle, enemy, close => Battle.IsMuchHeavier(squad, close));
-            score = score * (FixedMath.Whole + (Math.Clamp(others - 1, 0, sweep.Targets - 1) * sweep.Share / Neighbours)) / FixedMath.Whole;
+            int share = FixedMath.ApplyBasisPoints(sweep.Share, PointValue.ShareOfSwings(squad.Unit.Melee));
+            score = score * (FixedMath.Whole + (Math.Clamp(others - 1, 0, sweep.Targets - 1) * share / Neighbours)) / FixedMath.Whole;
         }
         else if (shoots && squad.Unit.Ranged?.Burst is { } burst)
         {

@@ -75,20 +75,51 @@ internal static class SpriteFiles
             .. ContentChecks.InRange(name, "stride", motion.Stride, isOnTheWay ? 1 : 0, isOnTheWay ? 100_000 : 0),
             .. motion.Views.Count == Views ? (string[])[] : [$"{name} needs {Views} views, not {motion.Views.Count}."],
             .. motion.Action == SpriteAction.Shot && motion.Contact != 0 ? (string[])[$"{name}: what flies has no 'contact'. The motion of whoever throws is '{NameOf(SpriteAction.Shoot)}'."] : [],
-            .. motion.Action == SpriteAction.Shoot ? motion.Views.SelectMany(sheet => CheckFrom(name, sheet))
-                : motion.Views.Any(sheet => sheet.From is not null) ? [$"{name}: 'from' belongs to '{NameOf(SpriteAction.Shoot)}'."] : [],
+            .. motion.Action is SpriteAction.Shoot or SpriteAction.Breathe ? motion.Views.SelectMany(sheet => CheckFrom(name, motion, sheet))
+                : motion.Views.Any(sheet => sheet.From is not null) ? [$"{name}: 'from' belongs to '{NameOf(SpriteAction.Shoot)}' and '{NameOf(SpriteAction.Breathe)}'."] : [],
+            .. motion.Until is not { } until ? (IEnumerable<string>)[]
+                : motion.Action != SpriteAction.Breathe ? [$"{name}: 'until' belongs to '{NameOf(SpriteAction.Breathe)}'."]
+                : ContentChecks.InRange(name, "until", until, Math.Max(0, motion.Contact), Math.Max(1, motion.Frames) - 1),
+            .. motion.Blow is not null && motion.Action != SpriteAction.Attack ? (string[])[$"{name}: 'blow' belongs to '{NameOf(SpriteAction.Attack)}'."] : [],
         ]);
         return motion with { Views = [.. motion.Views.Select(sheet => Check(name, sheet, motion.Frames, look))] };
     }
 
-    /// <summary>Whether a view says properly where the shot leaves, if it does.</summary>
-    private static IEnumerable<string> CheckFrom(string motion, SpriteSheet sheet)
+    /// <summary>Whether a view says properly where a shot leaves or where the mouth is, if it does.</summary>
+    private static IEnumerable<string> CheckFrom(string name, SpriteMotion motion, SpriteSheet sheet)
     {
-        string name = $"{motion}: '{sheet.File}'";
+        name = $"{name}: '{sheet.File}'";
+        int breathes = motion.LastOfBreath() - motion.Contact + 1;
         return sheet.From is not { } from ? []
-            : from.Count != 1 ? [$"{name} has 'from' with {from.Count} points. A shot leaves from one."]
-            : from[0] is not [int x, int y] ? [$"{name}: a point of 'from' has two numbers, not {from[0].Count}."]
-            : ContentChecks.InRange(name, "from.x", x, -SheetFile.Largest, SheetFile.Largest).Concat(ContentChecks.InRange(name, "from.y", y, -SheetFile.Largest, SheetFile.Largest));
+            : motion.Action == SpriteAction.Shoot && from.Count != 1 ? [$"{name} has 'from' with {from.Count} points. A shot leaves from one."]
+            : motion.Action == SpriteAction.Breathe && from.Count != 1 && from.Count != breathes
+                ? [$"{name} has 'from' with {from.Count} points. It needs one, or {breathes}: one for every frame from 'contact' to 'until'."]
+            : from.FirstOrDefault(point => point.Count != 2) is { } odd ? [$"{name}: a point of 'from' has two numbers, not {odd.Count}."]
+            : from.SelectMany(point => ContentChecks.InRange(name, "from.x", point[0], -SheetFile.Largest, SheetFile.Largest).Concat(ContentChecks.InRange(name, "from.y", point[1], -SheetFile.Largest, SheetFile.Largest)));
+    }
+
+    /// <summary>
+    /// Whether the units do what their pictures show: whether they have a breath, and whether every blow of those with several of them
+    /// has a motion, and every motion for only one blow a unit that strikes it. Otherwise somebody would be seen to bite while the
+    /// rules let them kick.
+    /// </summary>
+    public static IEnumerable<string> CheckUse(GameContent content) => content.Sprites
+        .OrderBy(pair => NameOf(pair.Key), StringComparer.Ordinal)
+        .SelectMany(pair => content.ShownAs(pair.Key.Unit) is { } unit ? CheckUse(NameOf(pair.Key), pair.Value, unit) : []);
+
+    private static IEnumerable<string> CheckUse(string name, SpriteDef sprites, UnitDef unit)
+    {
+        SpriteMotion[] attacks = [.. sprites.Motions.Where(motion => motion.Action == SpriteAction.Attack)];
+        string[] shown = [.. attacks.Select(motion => motion.Blow).OfType<string>().Distinct()];
+        string[] struck = [.. (unit.Melee.Blows ?? []).Select(blow => blow.Name)];
+        return
+        [
+            .. unit.Breath is null && sprites.Motions.Any(motion => motion.Action == SpriteAction.Breathe)
+                ? (string[])[$"{name}: they have no breath, so there cannot be a '{NameOf(SpriteAction.Breathe)}'."] : [],
+            .. shown.Except(struck).Select(blow => $"{name}: {NameOf(SpriteAction.Attack)}: '{unit.Id}' has no blow '{blow}'."),
+            .. shown.Length == 0 || Array.Exists(attacks, motion => motion.Blow is null) ? []
+                : struck.Except(shown).Select(blow => $"{name}: {NameOf(SpriteAction.Attack)}: nothing shows the blow '{blow}'. A motion without 'blow' shows all that have none of their own."),
+        ];
     }
 
     /// <summary>The sheet with its whole path and its rows.</summary>

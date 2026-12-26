@@ -777,6 +777,14 @@ and maps carry their own format versions.
   a few of them throws until somebody has reached it, and then fights hand to hand. A pack can also have pictures of
   what flies, which leaves the hand that throws it. Pictures for better armour need none of their own for that. Nobody
   in the open set does any of this. `covenant giants` takes the folders of packs too, to measure them.
+- Content packs can have creatures with a breath, which hurts everybody in a long strip in front of them once, friends
+  too. They draw breath first, so others can get away or stop them, and they need a long pause after it. Armour does not
+  help, but resistance and the ward of a mage do. A large creature can also have several blows that come in turn, like
+  two wide swipes that throw people and a bite that hurts more. Nobody in the open set does any of this. One sees
+  such a creature draw breath, and then it burns wherever it hurts somebody and for as long as it does. A text says how
+  many have fallen or are hurt and how many of them were friends, and the card says what helps against it. Pictures of a
+  pack can have a motion for the breath, with the place of the mouth, and one for each of the blows.
+  `covenant giants 400 breath` measures it.
 - A pack can bring pictures that show only whoever leads a player, while other champions of the same kind beside them
   look as usual. The game shows them wherever it shows a lord, and in the last picture of a game. That one now shows
   everybody in the pictures of a pack.

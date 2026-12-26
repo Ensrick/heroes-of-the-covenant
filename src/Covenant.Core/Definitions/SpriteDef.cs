@@ -34,6 +34,9 @@ public enum SpriteAction
 
     /// <summary>What flies when somebody shoots or throws, and not the one who does.</summary>
     Shot,
+
+    /// <summary>Draws breath and breathes at everybody in front, see <see cref="BreathDef"/>.</summary>
+    Breathe,
 }
 
 /// <summary>A picture with all frames of a motion side by side in rows, as seen from one direction.</summary>
@@ -45,8 +48,9 @@ public enum SpriteAction
 /// follows its path.
 /// </param>
 /// <param name="From">
-/// Only for <see cref="SpriteAction.Shoot"/>: where the shot leaves, in pixels to the right of X and below Y, so a hand above the
-/// ground is below zero. One point, or null if these pictures do not say it.
+/// The place on the body from which something comes, in pixels to the right of X and below Y, so whatever is above the ground is below
+/// zero. For <see cref="SpriteAction.Shoot"/> one point, where the shot leaves the hand. For <see cref="SpriteAction.Breathe"/> the
+/// mouth: one point, or one for every frame in which the breath comes. Null if these pictures do not say it.
 /// </param>
 public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y, IReadOnlyList<IReadOnlyList<int>>? From = null)
 {
@@ -55,9 +59,18 @@ public sealed record SpriteSheet(string File, int Width, int Height, int Columns
 }
 
 /// <param name="Views">Eight of them. The first looks or flies along the x-axis of the ground, down to the right, and every other one an eighth of a turn further clockwise.</param>
-/// <param name="Contact">The frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground.</param>
+/// <param name="Contact">The frame in which a blow strikes, a shot leaves, a spell works, a breath begins to hurt or a body hits the ground.</param>
 /// <param name="Stride">How far one round of walking or running goes, in thousandths of a tile of the battlefield.</param>
-public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList<SpriteSheet> Views, int Contact = 0, int Stride = 0);
+/// <param name="Until">Only for <see cref="SpriteAction.Breathe"/>: the last frame in which the breath still hurts. Null for the last one of all.</param>
+/// <param name="Blow">
+/// Only for <see cref="SpriteAction.Attack"/>: the <see cref="BlowDef.Name"/> of the only blow that this shows. Null for all blows that
+/// have no motion of their own.
+/// </param>
+public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList<SpriteSheet> Views, int Contact = 0, int Stride = 0, int? Until = null, string? Blow = null)
+{
+    /// <summary>The last frame in which a breath hurts.</summary>
+    public int LastOfBreath() => Until ?? Frames - 1;
+}
 
 /// <summary>Pictures of a unit in battles, instead of the figure that its <see cref="LookDef"/> describes. No rule asks for them.</summary>
 /// <param name="Unit">Id of a <see cref="UnitDef"/>, or of the version of one that a race has. That can be a captain, too, see <see cref="GameContent.ShownAs"/>.</param>

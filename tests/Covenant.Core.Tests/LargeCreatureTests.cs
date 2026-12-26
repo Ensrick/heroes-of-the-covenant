@@ -1,3 +1,4 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Battles;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -25,6 +26,12 @@ public class LargeCreatureTests
     };
 
     private static readonly UnitDef Runner = Giant with { Melee = Giant.Melee with { Sweep = null }, Crash = Crash };
+
+    /// <summary>Two claws that sweep and push, and a bite between them that does neither.</summary>
+    private static readonly BlowDef[] ClawsAndBite = [new("right-claw", 8500), new("left-claw", 8500), new("bite", 13_000, Force: 500, Sweeps: false)];
+
+    private static readonly UnitDef Clawed = Giant with { Mass = 1500, Melee = new MeleeDef(40, 2800, 900, Force: 1700, Sweep: new(Arc: 100, Targets: 4, Share: 5000), Blows: ClawsAndBite) };
+
     private static readonly UnitDef Footmen = BattleTests.Unit("footmen", 6, 100_000, 0, 5, 1200) with { Melee = new MeleeDef(5, 1200, 700) };
     private static readonly UnitDef Boulders = Footmen with { Id = "test:boulders", Mass = 1500 };
 
@@ -73,6 +80,87 @@ public class LargeCreatureTests
     {
         Battle battle = Surround(Giant with { Melee = Giant.Melee with { Sweep = null } }, Footmen, Footmen);
         Assert.All(Watch(battle, seconds: 20), swing => Assert.Single(swing.Hits));
+    }
+
+    /// <summary>One that misses counts, too.</summary>
+    [Theory]
+    [InlineData(FixedMath.Whole)]
+    [InlineData(5000)]
+    public void Blows_come_in_turn(int accuracy)
+    {
+        List<Strike> strikes = WatchBlows(Surround(Clawed with { Melee = Clawed.Melee with { Accuracy = accuracy } }, Footmen, Footmen, Footmen), seconds: 60);
+        Assert.True(strikes.Count > 15, $"{strikes.Count} blows");
+        Assert.All(strikes.Zip(strikes.Skip(1)), pair => Assert.Equal((pair.First.Number + 1) % 3, pair.Second.Number));
+        Assert.Equal(accuracy < FixedMath.Whole, strikes.Exists(strike => strike.Hits.Length == 0));
+        foreach (Strike strike in strikes.Where(strike => strike.Hits.Length > 0))
+        {
+            // The one that it aims at gets the share of this blow, and everybody else half of that.
+            int damage = strike.Number == 2 ? 52 : 34;
+            Assert.All(strike.Hits, hit => Assert.Equal(hit.Figure == strike.Aim ? damage : damage / 2, hit.Damage));
+        }
+    }
+
+    [Fact]
+    public void A_blow_that_does_not_sweep_hits_one()
+    {
+        ILookup<bool, int> hits = WatchBlows(Surround(Clawed, Footmen, Footmen, Footmen), seconds: 60).ToLookup(strike => strike.Number == 2, strike => strike.Hits.Length);
+        Assert.All(hits[true], one => Assert.Equal(1, one));
+        Assert.True(hits[false].Max() > 2, $"{hits[false].Max()} at most");
+
+        // Captains and prices know that as well. Two of three sweep, with 17 of the 30 parts of all damage.
+        Assert.Equal(5667, PointValue.ShareOfSwings(Clawed.Melee));
+        GameRules rules = Rules with { Pricing = Rules.Pricing with { Swept = 5000 } };
+        Assert.Equal(FixedMath.Whole + (3 * 1417), PointValue.WhomASwingHits(rules, Clawed));
+        Assert.Equal(FixedMath.Whole + (3 * 2500), PointValue.WhomASwingHits(rules, Clawed with { Melee = Clawed.Melee with { Blows = null } }));
+    }
+
+    /// <summary>Every claw throws somebody ordinary back or farther, and they stay on their feet when it bites.</summary>
+    [Fact]
+    public void A_bite_hurts_more_and_pushes_less_than_a_claw()
+    {
+        UnitDef person = BattleTests.Unit("person", 1, 1000, 0, 5, 1200);
+        Assert.Equal(800_000, Combat.Poise(Rules, person, person.Health));
+        List<Strike> strikes = [.. Enumerable.Range(1, 10).SelectMany(seed => WatchBlows(Duel(person, seed), seconds: 60))];
+        ILookup<bool, Strike> isBite = strikes.ToLookup(strike => strike.Number == 2);
+        Assert.True(isBite[true].Count() > 20);
+        Assert.All(isBite[true], strike => Assert.Equal((52, true), (strike.Hits.Single().Damage, strike.Worst is Stagger.Light or Stagger.Heavy)));
+        Assert.All(isBite[false], strike => Assert.Equal((34, true), (strike.Hits.Single().Damage, strike.Worst >= Stagger.ThrownBack)));
+        Assert.Contains(isBite[false], strike => strike.Worst == Stagger.Flung);
+    }
+
+    [Fact]
+    public void A_tough_dwarf_goes_down_from_a_claw_and_keeps_standing_after_a_bite()
+    {
+        UnitDef dwarf = BattleTests.Unit("dwarf", 1, 3000, 50, 5, 1200) with { Mass = 100 };
+        Assert.InRange(Combat.Poise(Rules, dwarf, dwarf.Health), 1_000_000, 1_050_000);
+        List<Stagger> claws = [];
+        List<Stagger> bites = [];
+        for (int seed = 1; seed <= 40; seed++)
+        {
+            // Whoever has just been thrown resists for a moment, so only the first claw is the test.
+            List<Strike> strikes = WatchBlows(Duel(dwarf, seed), seconds: 20);
+            claws.Add(strikes[0].Worst);
+            bites.AddRange(strikes.Where(strike => strike.Number == 2).Select(strike => strike.Worst));
+        }
+
+        Assert.All(claws, stagger => Assert.True(stagger >= Stagger.KnockedDown, $"{stagger}"));
+        Assert.Contains(Stagger.Flung, claws);
+        Assert.All(bites, stagger => Assert.True(stagger <= Stagger.Heavy, $"{stagger}"));
+        Assert.True(bites.Count >= claws.Count);
+    }
+
+    [Fact]
+    public void Without_a_list_every_blow_is_the_same()
+    {
+        Assert.Equal(Play(null), Play([new("chop"), new("sweep")]));
+
+        static List<BattleEvent> Play(BlowDef[]? blows)
+        {
+            Battle battle = Surround(Giant with { Melee = Giant.Melee with { Blows = blows } }, Footmen, Boulders);
+            List<BattleEvent> events = Run(battle, 30);
+            Assert.Equal(blows is not null, battle.Figures[0].BlowsStruck > 10);
+            return events;
+        }
     }
 
     [Fact]
@@ -456,6 +544,40 @@ public class LargeCreatureTests
         }
 
         return swings;
+    }
+
+    /// <summary>One blow of the first figure, whether it hits or not.</summary>
+    /// <param name="Number">Which one of its list, from 0.</param>
+    /// <param name="Worst">The worst that it did to anybody's balance.</param>
+    private sealed record Strike(int Number, int Aim, FigureHit[] Hits, Stagger Worst);
+
+    private static List<Strike> WatchBlows(Battle battle, int seconds)
+    {
+        BattleFigure figure = battle.Figures[0];
+        List<Strike> strikes = [];
+        for (int tick = 0; tick < seconds * Battle.TicksPerSecond && !battle.IsOver; tick++)
+        {
+            int before = figure.BlowsStruck;
+            IReadOnlyList<BattleEvent> events = battle.Step();
+            FigureHit[] hits = [.. events.OfType<FigureHit>().Where(hit => hit is { ByFigure: 0, Kind: HitKind.Blow })];
+            Assert.True(hits.Length == 0 || figure.BlowsStruck == before + 1);
+            if (figure.BlowsStruck > before)
+            {
+                strikes.Add(new Strike(before % battle.Squads[0].Unit.Melee.Blows!.Count, figure.Victim, hits,
+                    events.OfType<FigureStaggered>().Where(one => one.ByFigure == 0).Select(one => one.Stagger).DefaultIfEmpty().Max()));
+            }
+        }
+
+        return strikes;
+    }
+
+    /// <summary>The creature with the claws against one enemy, with other dice for every seed.</summary>
+    private static Battle Duel(UnitDef enemy, int seed)
+    {
+        Battle battle = new(Rules, BattleTests.Open(), BattleTests.Setups([Clawed]), BattleTests.Setups([enemy]), new Rng((ulong)seed));
+        LeadByHandTests.Give(battle, 0, SquadOrder.AttackSquad(1));
+        LeadByHandTests.Give(battle, 1, SquadOrder.AttackSquad(0));
+        return battle;
     }
 
     /// <summary>The creature stands in the middle of the field, and up to three squads come for it until they are all around it.</summary>
