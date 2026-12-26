@@ -25,10 +25,11 @@ internal sealed partial class SmokeTest
         GameSession.ContentFolder = folder;
         GameContent content = GameSession.LoadContent();
 
-        // Lords are as grey as steel here.
-        SpriteDef ofLords = content.Sprites[new SpriteKey("base:light-infantry", Armour: TestSheets.BetterArmour)] with { Unit = Captain, Armour = null, Lord = true };
-        content = content with { Sprites = content.Sprites.Values.Append(ofLords).ToFrozenDictionary(SpriteKey.Of) };
+        // Lords are as grey as steel here. The rival begins with another champion, and is remembered with that one at the end.
+        SpriteDef ofLords = content.Sprites[new SpriteKey("base:light-infantry", Armour: TestSheets.BetterArmour)] with { Armour = null, Lord = true };
         MapFile map = GameSession.LoadMaps(content)[0];
+        string[] leaders = [.. map.Starts.Select(start => content.StartingArmyOf(start.Faction).First(squad => content.Units[squad.Unit].Role == UnitRole.Champion).Unit).Append(Captain).Distinct()];
+        content = content with { Sprites = content.Sprites.Values.Concat(leaders.Select(unit => ofLords with { Unit = unit })).ToFrozenDictionary(SpriteKey.Of) };
         GameSession.ContentFolder = own;
         Check(LooksOtherThanASecondCaptain(map.Starts.Single(start => start.Faction.Name == "Order").Faction), "the window before a game shows who will lead, and another captain beside them looks different");
 
@@ -143,7 +144,8 @@ internal sealed partial class SmokeTest
         await Press(Key.Space);
         await WaitUntil(() => Find<Control>(main.Dialog).OfType<EndPicture>().Any());
         (Still? first, IReadOnlyList<Still?> people, IReadOnlyList<Still?> others) = Find<Control>(main.Dialog).OfType<EndPicture>().Single().Stills;
-        Check(first?.Texture == asLord && people.Any(still => still is not null) && others is [{ } fallen] && fallen.Texture != asLord && !both.Contains(fallen.Texture), "the end shows the lord who has won with the same picture, and the one who has lost on the ground");
+        Check(first?.Texture == asLord && people.Any(still => still is not null), "the end shows the lord who has won with the same picture as before, and their people in pictures, too");
+        Check(others is [{ } fallen] && !both.Contains(fallen.Texture), "and the lord who has lost on the ground");
         await Photograph("lord-at-the-end");
 
         async Task SelectOurs()
