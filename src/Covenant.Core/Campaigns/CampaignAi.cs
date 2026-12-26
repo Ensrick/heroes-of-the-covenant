@@ -341,7 +341,7 @@ public static class CampaignAi
                 troops = [.. troops.Where(IsOwn)];
             }
 
-            UnitDef unit = troops[dice.Next(troops.Count)];
+            UnitDef unit = DrawOne(troops);
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);
@@ -360,6 +360,18 @@ public static class CampaignAi
             string[] picks = [.. people.Races.Where(race => troops.Any(unit => unit.Race == race))];
             string? drawn = picks.Length == 0 ? null : picks[Rng.ForPurpose(state.Seed, $"race-{player}", owned).Next(picks.Length)];
             return [.. troops.Where(unit => unit.Race is null || unit.Race == drawn)];
+        }
+
+        // Outsiders only come instead of troops of the same building. With lots of their own they would cost their people heroes, who
+        // win more than they cost.
+        UnitDef DrawOne(IReadOnlyList<UnitDef> troops)
+        {
+            UnitDef[] usual = [.. troops.Where(unit => !IsInstead(unit))];
+            UnitDef drawn = usual[dice.Next(usual.Length)];
+            UnitDef[] same = [drawn, .. troops.Where(unit => IsInstead(unit) && unit.Building == drawn.Building)];
+            return same.Length == 1 ? drawn : same[dice.Next(same.Length)];
+
+            bool IsInstead(UnitDef unit) => unit.Mercenary && troops.Any(other => !other.Mercenary && other.Building == unit.Building);
         }
 
         bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && branch.Contains(last)
