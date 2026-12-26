@@ -943,6 +943,8 @@ one of the player. Captains give this order too, in automatic battles and agains
   stop its line nor break it, not even when somebody strikes at them as they pass. Archers shoot at them, and riders of
   its own drive them away. Whoever can catch nobody goes for shooters all the same, because those cannot shoot while
   they ride away, and otherwise waits.
+- Archers cannot shoot while they walk. So they take somebody whom they already reach, even when somebody farther away
+  would be better, and if they reach nobody, nearly always the closest. Everybody else walks farther for a better one.
 - Several squads go for the same enemy together, but not everybody after the same one. Nobody sets out for an enemy who
   will have fallen before they arrive, as long as there is anybody else.
 - Fast squads ride around whoever stands in the way of somebody better, when there is room. Slow ones fight what is
@@ -959,7 +961,10 @@ one of the player. Captains give this order too, in automatic battles and agains
   instead of waiting. It also says whether the line goes straight at the enemy or 2 tiles to one side, and which enemies
   a captain likes a little more or less than others. All sorts are about equally good, and the same battle always has
   the same captains. A forecast is made of battles with all sorts of them.
-- It keeps its squads together until one of them has an enemy within 8 tiles. Then everybody fights. Until then they go
+- It keeps its squads together until one of them has an enemy within 12 tiles, or within 8 if one side is worth more than
+  one and a half times as much as the other. Then everybody fights. Most archers shoot 7 to 10 tiles far, so whoever stays
+  in line for longer against an equal enemy is shot at and ridden down on the march. But whoever is far stronger wins
+  together at the least cost, and whoever is far weaker would only lose those who could still get away. Until then they go
   side by side as they stand, as fast as the slowest of those who fight hand to hand, and whoever is more than 4 tiles
   closer to the enemy than that squad waits for it. As long as somebody waits, those behind take the shortest way to the
   enemy, because beside a squad that stands still they would march past them. Archers go with the others, on foot and
@@ -974,11 +979,11 @@ one of the player. Captains give this order too, in automatic battles and agains
   a change adds to the damage that the squad deals at that moment, or spares it, as far as the limits of a change let
   it. It keeps its mana when nothing is worth it.
 - Champions use an [ability](#abilities) once it is worth half as much as it is on average, also counted in gold, and
-  never before anybody fights. For that the captain looks at whom it would help, how hard they fight and are hit at that
-  moment, and how many enemies a heavy blow would reach. That nobody is thrown down any more is not counted. A rogue hides
-  once the lines have met, for the enemy whom the blows out of hiding hurt most among those whom they can reach in time,
-  mostly somebody dear and soft like a champion or an archer. In a battle that a player leads, a rogue only hides without
-  being told to on the way to somebody whom the player has chosen.
+  never before the squads leave their line. For that the captain looks at whom it would help, how hard they fight and
+  are hit at that moment, and how many enemies a heavy blow would reach. That nobody is thrown down any more is not
+  counted. A rogue hides as soon as the squads leave their line, for the enemy whom the blows out of hiding hurt most
+  among those whom they can reach in time, mostly somebody dear and soft like a champion or an archer. In a battle that
+  a player leads, a rogue only hides without being told to on the way to somebody whom the player has chosen.
 - A change of speed only counts for squads on their way: what they gain or lose in time, as a part of what they are
   worth. So the computer hurries its own before they meet the enemy, slows those who come, and leaves those who stand or
   fight.

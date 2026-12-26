@@ -18,30 +18,32 @@ public class AbilityUseTests
 
     /// <summary>
     /// In battles between equal armies captains use everything that champions can do, but nothing before two squads are close to each
-    /// other, and nobody is told to go for somebody whom nobody sees.
+    /// other, and nobody is told to go for somebody whom nobody sees. Whoever hides does it a little sooner, to be there in time.
     /// </summary>
     [Fact]
     public void Captains_use_every_ability_once_the_lines_are_close()
     {
         const int Battles = 10;
         const int Close = 9 * BattlePoint.Tile;
+        int closeToHide = BattlePlan.All[0].Open;
         string[] army = [Captain, Rogue, "base:mage", "base:heavy-infantry", "base:light-infantry", "base:light-cavalry", "base:archer"];
         Encounter encounter = new(Content.Rules, Setups(army), Setups(army));
         Dictionary<string, int> uses = [];
         for (int number = 0; number < Battles; number++)
         {
-            bool isClose = false;
+            long closest = long.MaxValue;
             Battle battle = encounter.Begin(seed: 1, number);
             BattleAi[] captains = [new(Battle.Attacker), new(Battle.Defender)];
             while (!battle.IsOver)
             {
-                isClose |= battle.Squads.Any(squad => battle.Squads.Any(other => other.Side != squad.Side && other.Centre.SquaredDistanceTo(squad.Centre) < (long)Close * Close));
+                closest = Math.Min(closest, battle.Squads.Where(squad => squad.Side == Battle.Attacker).Min(squad => battle.Squads.Where(other => other.Side == Battle.Defender).Min(other => other.Centre.SquaredDistanceTo(squad.Centre))));
                 Array.ForEach(captains, captain => captain.Act(battle));
                 foreach (BattleEvent happened in battle.Step())
                 {
                     if (happened is AbilityUsed used)
                     {
-                        Assert.True(isClose, $"nobody uses {used.Ability.Name} while everybody is far away");
+                        long close = used.Ability.Hide is null ? Close : closeToHide;
+                        Assert.True(closest < close * close, $"nobody uses {used.Ability.Name} while everybody is far away");
                         uses[used.Ability.Id] = uses.GetValueOrDefault(used.Ability.Id) + 1;
                     }
                 }

@@ -122,7 +122,7 @@ public class BattleAiTests
         Battle battle = Start([BattleTests.Riders, Heavy, BattleTests.Riders], [Heavy, Heavy]);
         PlayWhile(battle, () =>
         {
-            if (battle.Squads.Take(3).Any(battle.IsNear))
+            if (HaveMet(battle))
             {
                 return false;
             }
@@ -158,6 +158,29 @@ public class BattleAiTests
         // They go to meet them before the first blow, and not when it is too late.
         PlayWhile(battle, () => battle.Squads.Skip(2).Any(squad => squad.Order.Kind == OrderKind.Guard), Patient);
         Assert.DoesNotContain(battle.Figures, figure => figure.Victim >= 0);
+    }
+
+    /// <summary>
+    /// Whoever still marched in step when an equal enemy came for them at full speed lost more often. But whoever is twice as strong loses
+    /// less by staying together, and whoever is half as strong has nothing to win by going ahead.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 1, 13, false)]
+    [InlineData(1, 1, 11, true)]
+    [InlineData(2, 2, 11, true)]
+    [InlineData(2, 1, 11, false)]
+    [InlineData(1, 2, 11, false)]
+    [InlineData(2, 1, 7, true)]
+    [InlineData(1, 2, 7, true)]
+    public void The_line_ends_sooner_between_equal_sides(int ours, int theirs, int way, bool isOpen)
+    {
+        foreach (BattlePlan plan in BattlePlan.All)
+        {
+            Battle battle = Start([.. Enumerable.Repeat(Heavy, ours)], [.. Enumerable.Repeat(Heavy, theirs)]);
+            LeadByHandTests.Send(battle, [.. battle.Squads.Select(squad => (squad.Index, new BattlePoint((squad.Side == Battle.Attacker ? 10 : 10 + way) * BattlePoint.Tile, (squad.Index % ours * 4 + 9) * BattlePoint.Tile)))]);
+            new BattleAi(Battle.Attacker, plan: plan).Act(battle);
+            Assert.All(battle.Squads.Take(ours), squad => Assert.Equal(isOpen, squad.Order.Kind == OrderKind.Attack));
+        }
     }
 
     /// <summary>The player cannot know whether they come.</summary>
@@ -196,7 +219,7 @@ public class BattleAiTests
         PlayWhile(battle, () =>
         {
             Assert.True(battle.Squads[0].Centre.X <= battle.Squads[1].Centre.X + BattlePoint.Tile);
-            return !battle.Squads.Take(2).Any(battle.IsNear);
+            return !HaveMet(battle);
         });
         Assert.False(battle.IsOver);
 
@@ -300,6 +323,10 @@ public class BattleAiTests
         Assert.Equal(drawsBack, hasDrawnBack);
         Assert.Equal((drawsBack, drawsBack), (wasBehind, hurt.IsActive));
     }
+
+    /// <summary>Whether an enemy is so close to an attacker that the captain gives up the line.</summary>
+    private static bool HaveMet(Battle battle) => battle.Squads.Any(squad => squad.Side == Battle.Attacker
+        && battle.Squads.Any(enemy => enemy.Side == Battle.Defender && enemy.Centre.SquaredDistanceTo(squad.Centre) < (long)BattlePlan.All[0].Open * BattlePlan.All[0].Open));
 
     private static BattlePoint At(int x) => new(x * BattlePoint.Tile, 13 * BattlePoint.Tile);
 

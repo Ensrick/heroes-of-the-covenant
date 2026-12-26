@@ -116,6 +116,25 @@ public class BattleTargetsTests
         static SquadSetup Hurt(int id, int part) => new(id, Foot, 1, [.. Enumerable.Repeat(Foot.Health / part, Foot.Figures)]);
     }
 
+    /// <summary>
+    /// Nobody shoots on the way to somebody. In large battles there is always a better target somewhere, and archers walked from one
+    /// to the next while others stood in range.
+    /// </summary>
+    [Theory]
+    [InlineData(6, 10, 3)]
+    [InlineData(8, 13, 2)]
+    public void Archers_rather_shoot_than_walk_to_somebody_better(int way, int longerWay, int part)
+    {
+        foreach (BattlePlan plan in BattlePlan.All)
+        {
+            SquadSetup[] enemies = [new(0, Foot, 1, [.. Enumerable.Repeat(Foot.Health, Foot.Figures)]), new(1, Foot, 1, [.. Enumerable.Repeat(Foot.Health / part, Foot.Figures)])];
+            Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([Bows, Foot]), enemies, new Rng(1));
+            LeadByHandTests.Send(battle, (0, At(12, 10)), (1, At(6, 10)), (2, At(12 + way, 10)), (3, At(12, 10 + longerWay)));
+            new BattleAi(Battle.Attacker, plan: plan).Act(battle);
+            Assert.Equal(SquadOrder.AttackSquad(2), battle.Squads[0].Order);
+        }
+    }
+
     [Fact]
     public void Of_two_at_the_same_distance_the_one_without_cover_comes_first()
     {
@@ -167,7 +186,7 @@ public class BattleTargetsTests
         List<string> turns = [];
         for (int seed = 1; seed <= Battles; seed++)
         {
-            Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([.. Enumerable.Repeat(BattleTests.Riders, 6)]), BattleTests.Setups([men, men]), new Rng((ulong)seed));
+            Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([.. Enumerable.Repeat(BattleTests.Riders, 6)]), BattleTests.Setups([men, men, BattleTests.Archers]), new Rng((ulong)seed));
             BattleAi[] captains = [new(Battle.Attacker), new(Battle.Defender)];
             Dictionary<int, (int Tick, SquadOrder Order, SquadOrder Before)> last = [];
             while (!battle.IsOver)
@@ -198,7 +217,7 @@ public class BattleTargetsTests
         }
 
         Assert.True(ways > Battles / 4, $"Only {ways} ways around somebody.");
-        Assert.True(turns.Count <= Battles / 10, $"{turns.Count} turns on {ways} ways around somebody:\n" + string.Join('\n', turns));
+        Assert.True(turns.Count <= ways / 10, $"{turns.Count} turns on {ways} ways around somebody:\n" + string.Join('\n', turns));
 
         static bool IsBehind(BattlePoint from, BattlePoint before, BattlePoint now) =>
             ((before.X - from.X) * (long)(now.X - from.X)) + ((before.Y - from.Y) * (long)(now.Y - from.Y)) < 0;

@@ -704,17 +704,7 @@ public sealed class ContentTests : IDisposable
         WritePressed(Dds(width: 40, height: 32, blocks: 80 + 20 + 6 + 2 + 1 + 1));
         (string sheets, string far) = (Path.Combine(_folder, "sheets"), Path.Combine(_folder, "far"));
         Directory.Move(sheets, far);
-        if (OperatingSystem.IsWindows())
-        {
-            // Not everybody may make a symbolic link there, but everybody a junction.
-            using Process link = Process.Start(new ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", sheets, far]) { RedirectStandardOutput = true })!;
-            link.WaitForExit();
-        }
-        else
-        {
-            Directory.CreateSymbolicLink(sheets, far);
-        }
-
+        LinkFolder(sheets, far);
         Assert.Single(ContentLoader.LoadToPlay([Folders.BaseContent, _folder]).Sprites);
         Assert.Single(ContentLoader.Load(Folders.BaseContent, _folder).Sprites);
         Directory.Move(far, $"{far}-away");
@@ -726,6 +716,41 @@ public sealed class ContentTests : IDisposable
         Directory.Move($"{far}-away", far);
         Assert.Single(ContentLoader.LoadToPlay([Folders.BaseContent, _folder]).Sprites);
         Directory.Delete(sheets);
+    }
+
+    /// <summary>The same goes for the maps of a pack, which are read later than everything else.</summary>
+    [Fact]
+    public void The_folder_of_the_maps_can_be_gone()
+    {
+        WritePack();
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        int maps = MapFile.LoadAll(content, Folders.BaseContent).Count;
+        (string near, string far) = (Path.Combine(_folder, "maps"), Path.Combine(_folder, "far"));
+        Directory.CreateDirectory(far);
+        LinkFolder(near, far);
+        Assert.Equal(maps, MapFile.LoadAll(content, Folders.BaseContent, _folder).Count);
+        Directory.Move(far, $"{far}-away");
+        IReadOnlyList<string> problems = Assert.Throws<ContentException>(() => MapFile.LoadAll(content, Folders.BaseContent, _folder)).Problems;
+        Assert.Contains("maps", Assert.Single(problems), StringComparison.Ordinal);
+
+        // The disk is back, and trying again is enough.
+        Directory.Move($"{far}-away", far);
+        Assert.Equal(maps, MapFile.LoadAll(content, Folders.BaseContent, _folder).Count);
+        Directory.Delete(near);
+    }
+
+    private static void LinkFolder(string folder, string target)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            // Not everybody may make a symbolic link there, but everybody a junction.
+            using Process link = Process.Start(new ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", folder, target]) { RedirectStandardOutput = true })!;
+            link.WaitForExit();
+        }
+        else
+        {
+            Directory.CreateSymbolicLink(folder, target);
+        }
     }
 
     /// <summary>The game draws a map by what its lands and places say, and does not know any of them by name.</summary>

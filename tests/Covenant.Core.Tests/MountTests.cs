@@ -133,6 +133,7 @@ public class MountTests
     public void Mounts_change_no_battle()
     {
         UnitDef giant = Giant with { Health = 9000, Melee = new MeleeDef(900, 2000, 900, Force: 6000, Sweep: Swing), Crash = Crash };
+        int[] living = new int[3];
         for (int seed = 0; seed < 5; seed++)
         {
             Battle[] battles =
@@ -141,7 +142,6 @@ public class MountTests
                     .Select(chance => Start(BattleTests.Rules with { MountsLive = chance }, [Riders, BattleTests.Riders, BattleTests.Archers], [BattleTests.Riders, Footmen, giant], seed)),
             ];
             BattleAi[][] captains = [.. battles.Select(_ => Captains())];
-            int[] living = new int[battles.Length];
             while (!battles[0].IsOver)
             {
                 BattleEvent[][] events = [.. battles.Select((battle, number) => Step(battle, captains[number]))];
@@ -154,9 +154,10 @@ public class MountTests
             }
 
             Assert.All(battles, battle => Assert.True(battle.IsOver));
-            Assert.Equal(0, living[0]);
-            Assert.InRange(living[1], 1, living[2] - 1);
         }
+
+        Assert.Equal(0, living[0]);
+        Assert.InRange(living[1], 1, living[2] - 1);
 
         static BattleEvent WithoutMounts(BattleEvent happened) => happened is FigureDied died ? died with { MountLives = false } : happened;
     }

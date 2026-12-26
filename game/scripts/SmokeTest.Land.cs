@@ -10,7 +10,7 @@ namespace Covenant.Game;
 internal sealed partial class SmokeTest
 {
     /// <summary>A dark colour that a pack could give to open ground.</summary>
-    private const string BlackSand = "5e4a3e";
+    private const string BlackSand = "584638";
 
     /// <summary>
     /// The open set has none of its own, so this takes what the test pack says: first all lands side by side, and then a world for two

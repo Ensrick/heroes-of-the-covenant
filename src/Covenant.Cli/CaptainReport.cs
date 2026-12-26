@@ -48,7 +48,7 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
     {
         Stopwatch watch = Stopwatch.StartNew();
         string[] parts = [.. options.Where(option => !option.Contains('='))];
-        BattlePlan?[] plans = [.. options.Where(option => option.Contains('=')).Select(Changed).DefaultIfEmpty(null)];
+        BattlePlan?[] plans = [.. options.Where(option => option.Contains('=')).Select(change => Changed(new BattlePlan(change), change)).DefaultIfEmpty(null)];
         if (IsWanted("against"))
         {
             foreach (BattlePlan? plan in plans)
@@ -88,15 +88,15 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
     private static BattleAi Present(int side) => new(side);
 
     /// <summary>A plan with other numbers, like "risk=0,soft=12000".</summary>
-    private static BattlePlan Changed(string change)
+    internal static BattlePlan Changed(BattlePlan plan, string change)
     {
-        JsonObject plan = JsonSerializer.SerializeToNode(new BattlePlan(change), JsonSerializerOptions.Web)!.AsObject();
+        JsonObject numbers = JsonSerializer.SerializeToNode(plan, JsonSerializerOptions.Web)!.AsObject();
         foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
         {
-            plan[pair[0]] = bool.TryParse(pair[1], out bool isOn) ? isOn : int.Parse(pair[1]);
+            numbers[pair[0]] = bool.TryParse(pair[1], out bool isOn) ? isOn : int.Parse(pair[1]);
         }
 
-        return plan.Deserialize<BattlePlan>(JsonSerializerOptions.Web)!;
+        return numbers.Deserialize<BattlePlan>(JsonSerializerOptions.Web)!;
     }
 
     private void PrintAgainst(int battles, BattlePlan? plan)
