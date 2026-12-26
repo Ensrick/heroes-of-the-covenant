@@ -56,7 +56,11 @@ public static class ContentJson
     /// </summary>
     private static void RefuseWhatOthersGive(JsonTypeInfo type)
     {
-        string[] given = type.Type == typeof(UnitDef) ? [nameof(UnitDef.NaturalArmour), nameof(UnitDef.Resistance), nameof(UnitDef.Gift), nameof(UnitDef.Learning), nameof(UnitDef.Type), nameof(UnitDef.Form)]
+        string[] given = type.Type == typeof(UnitDef)
+            ? [
+                nameof(UnitDef.NaturalArmour), nameof(UnitDef.Resistance), nameof(UnitDef.Gift), nameof(UnitDef.Learning), nameof(UnitDef.Race), nameof(UnitDef.People),
+                nameof(UnitDef.Type), nameof(UnitDef.Form),
+            ]
             : type.Type == typeof(LookDef) ? [nameof(LookDef.Dress), nameof(LookDef.Headgear), nameof(LookDef.LeavesMount)] : type.Type == typeof(SpriteSheet) ? [nameof(SpriteSheet.Rows)] : [];
         given = [.. given.Select(JsonNamingPolicy.CamelCase.ConvertName)];
         foreach (JsonPropertyInfo property in type.Properties.Where(property => given.Contains(property.Name)).ToArray())

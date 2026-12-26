@@ -45,7 +45,7 @@ public sealed partial record GameContent
         {
             if (Find(lender) is { } borrowed)
             {
-                // Only pictures know the versions of a captain, and what one of the family looks like is not written down anywhere.
+                // No unit is the version of a captain, so what one of the family looks like is not written down anywhere.
                 LookDef before = Units.TryGetValue(lender, out UnitDef? lent) ? lent.Look ?? LookDef.Of(lent.Role) : Races[Races[race].Branch!.Of].LookOf(unit);
                 return borrowed with { Width = Part(look.Size * (long)look.Girth, before.Size * (long)before.Girth), Height = Part(look.Size, before.Size) };
             }
@@ -68,6 +68,12 @@ public sealed partial record GameContent
         // they come from. A bow or a javelin comes before the dagger beside it, because it is what one sees of them most of the time.
         IEnumerable<SpriteDef> Fitting(string id)
         {
+            // Somebody else can really have the id that the version of a captain would have.
+            if (isCaptain && id != unit.Id && Units.ContainsKey(id))
+            {
+                yield break;
+            }
+
             // What was made for just this version of a race is no picture for everybody.
             bool isForAll = borrows || (id == version && type is not null && type != id);
             foreach ((Grip? holds, int? armour) in ways)
@@ -90,7 +96,7 @@ public sealed partial record GameContent
 
     /// <summary>
     /// Whom the pictures with an id show: a unit, or the captains of those whom one race leads, like <c>base:dwarf-captain</c>. That
-    /// is no unit, because captains are as strong in every race. Null for nobody.
+    /// is no unit, because captains are as strong in every race. A unit that has such an id is the only one whom they show. Null for nobody.
     /// </summary>
     public UnitDef? ShownAs(string id) => Units.GetValueOrDefault(id)
         ?? Units.Values.Where(unit => IsCaptain(unit) && Races.Values.Any(race => race.VersionOf(unit.Id) == id)).MinBy(unit => unit.Id, StringComparer.Ordinal);

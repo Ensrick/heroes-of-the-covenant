@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using Covenant.Core.Definitions;
 
 namespace Covenant.Content.Tests;
@@ -140,7 +141,7 @@ public sealed class DressTests : IDisposable
 
         string?[] Shown(string use, params string[] sprites)
         {
-            GameContent content = Load(Cultures.Replace("\"dress\": { \"cap\"", $"\"pictures\": \"{use}\", \"dress\": {{ \"cap\"", StringComparison.Ordinal), sprites: sprites);
+            GameContent content = Load(Drawn(use), sprites: sprites);
             return [.. units.Select(unit => content.PicturesOf(content.Units[unit], own)?.Sprites.Unit)];
         }
     }
@@ -210,6 +211,72 @@ public sealed class DressTests : IDisposable
             return [.. led.Select(unit => content.PicturesOf(content.Units[unit], owner) is { } shown ? (shown.Sprites.Unit, shown.Sprites.Culture, shown.Height) : ((string?, string?, int)?)null)];
         }
     }
+
+    /// <summary>
+    /// Whatever a pack has pictures of, captains look for theirs as the troops of the leading race do, and are as large in them. That goes
+    /// for every race that somebody can lead with, and whatever the race and the culture say about the pictures of others.
+    /// </summary>
+    [Theory]
+    [InlineData("any", "any")]
+    [InlineData("any", "own")]
+    [InlineData("own", "any")]
+    [InlineData("own", "own")]
+    public void Captains_look_for_pictures_as_troops_do(string race, string culture)
+    {
+        GameContent content = Load(Drawn(culture), Horns(race), [Record(Light)]);
+        SpriteDef some = Assert.Single(content.Sprites).Value;
+        (string Of, string? Culture)[] all =
+            [("base", null), ("base", Delta), ("base:elf", null), ("base:elf", Delta), ("base:dwarf", null), ("mod:hornfolk", null), ("mod:hornfolk", Delta), ("mod:hornfolk", "base:norse")];
+        HashSet<(string?, string?, int, int)> seen = [];
+        for (int made = 0; made < 1 << all.Length; made++)
+        {
+            (string Of, string? Culture)[] there = [.. all.Where((_, number) => (made >> number & 1) == 1)];
+            GameContent with = content with
+            {
+                Sprites = there.SelectMany(one => (string[])["light-infantry", "captain"], (one, unit) => some with { Unit = one.Of == "base" ? $"base:{unit}" : $"{one.Of}-{unit}", Culture = one.Culture })
+                    .ToFrozenDictionary(SpriteKey.Of),
+            };
+            foreach (string leading in (string[])["base:human", "base:elf", "base:dwarf", "mod:hornfolk"])
+            {
+                FactionDef owner = Of("base:order") with { Races = [leading, leading, leading] };
+                (string?, string?, int, int) troop = Shown(with, Light, owner);
+                Assert.Equal(troop, Shown(with, Captain, owner));
+                seen.Add(troop);
+            }
+        }
+
+        // Otherwise it would be easy for them to agree.
+        Assert.True(seen.Count >= 6, $"{seen.Count} ways to look");
+
+        static (string? Of, string? Culture, int Width, int Height) Shown(GameContent content, string type, FactionDef owner) =>
+            content.PicturesOf(content.Units[content.VersionFor(owner, type)], owner) is not { } shown ? default
+                : (shown.Sprites.Unit.Replace("light-infantry", "captain", StringComparison.Ordinal), shown.Sprites.Culture, shown.Width, shown.Height);
+    }
+
+    /// <summary>A pack can have somebody whose id is what the captain of a race would be called. Their pictures are those of nobody else.</summary>
+    [Fact]
+    public void Nobody_leads_in_the_pictures_of_somebody_with_a_similar_name()
+    {
+        const string Hero = "mod:hornfolk-captain";
+        const string Units = """[{ "id": "mod:hornfolk-captain", "like": "base:captain", "glyph": "He" }]""";
+        Assert.Equal((Hero, Captain), Shown("any", Hornfolk));
+        Assert.Equal((null, null), Shown("own", Hornfolk));
+        Assert.Equal((Hero, Captain), Shown("own", Human));
+
+        (string? Hero, string? Captain) Shown(string use, FactionDef owner)
+        {
+            GameContent content = Load(Cultures, Horns(use), [Record(Captain), Record(Hero)], Units);
+            Assert.Equal(Hero, content.ShownAs(Hero)?.Id);
+            return (content.PicturesOf(content.Units[Hero], owner)?.Sprites.Unit, content.PicturesOf(content.Units[Captain], owner)?.Sprites.Unit);
+        }
+    }
+
+    /// <summary>A unit file cannot say of which race somebody is. Nobody should believe that it does.</summary>
+    [Theory]
+    [InlineData("\"race\": \"base:dwarf\"")]
+    [InlineData("\"people\": \"Dwarves\"")]
+    public void No_unit_file_says_whose_people_somebody_is(string field) =>
+        Refuse(field.Split('"')[1], units: $$"""[{ "id": "mod:hero", "like": "base:captain", "glyph": "He", {{field}} }]""");
 
     /// <summary>Whoever is drawn has a drawn mount, too. With pictures the two part as those say, and stay as large as they were together.</summary>
     [Fact]
@@ -288,6 +355,9 @@ public sealed class DressTests : IDisposable
     private static FactionDef Human => Of("base:order") with { Races = ["base:human", "mod:hornfolk", "base:dwarf"] };
 
     private static FactionDef Hornfolk => Human with { Races = ["mod:hornfolk", "mod:hornfolk", "base:human"] };
+
+    /// <summary>The same cultures, if theirs shows any pictures or only its own ones.</summary>
+    private static string Drawn(string use) => Cultures.Replace("\"dress\": { \"cap\"", $"\"pictures\": \"{use}\", \"dress\": {{ \"cap\"", StringComparison.Ordinal);
 
     /// <summary>A race that is larger than others, and shows any pictures or only its own ones.</summary>
     private static string Horns(string use) => $$"""
