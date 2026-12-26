@@ -1538,10 +1538,10 @@ beside them:
 
 - Without care an army is a seventh smaller after five turns, and more than a quarter by turn 20. Before armies began
   [closer to each other](#how-battles-begin) it was a fifth and a third, and the lord fell in 31% and 49% of the games.
-- Captains who [end their line in time](battles.md#how-the-computer-leads-squads) and mages for 450 gold changed little of that. Right before
-  both, in the same games and as many on First Steps, the lord fell in 16% with captains and in 47% without care. Now it is
-  18% and 52%. All armies stay within a twentieth of what they were. When this was first measured, the lord fell less
-  often, in 11% and 24% of the games in random worlds.
+- Captains who [end their line in time](battles.md#how-the-computer-leads-squads) and mages for 450 gold changed little of
+  that. Right before both, in the same games and as many on First Steps, the lord fell in 16% with captains and in 47%
+  without care. Now it is 18% and 52%. All armies stay within a twentieth of what they were. When this was first
+  measured, the lord fell less often, in 11% and 24% of the games in random worlds.
 - Since people [defend their homes](#villages-and-towns), nobody grows slower. In 500 games in random worlds, right
   before and right after, the armies of whoever lets captains lead were worth 1347 and 1346 on turn 5, 1764 and 1748 on
   turn 10, and 2372 and 2507 on turn 20. The rival had 1380 and 1373, 1970 and 1949, and 2711 and 3395. On First Steps
