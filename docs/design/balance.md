@@ -1857,7 +1857,7 @@ one after the other, and each row has all of those above it. 400 games on each w
 | | open on First Steps | in random worlds | half of the games end by turn | Order wins, Chaos wins, of all |
 |---|---|---|---|---|
 | before | 84 | 53 | 43, 36 | 393, 270 |
-| goes only for armies that it can reach on the same day | 54 | 44 | 43, 37 | 409, 293 |
+| goes for towns before armies that it cannot reach on the same day | 54 | 44 | 43, 37 | 409, 293 |
 | comes to towns, villages and temples of rivals with 1.2 times what they have there, and with a little less in every turn after its patience has ended | 57 | 36 | 43, 36 | 408, 299 |
 | its smallest army looks for their towns once the leading one has six squads | 32 | 22 | 39, 34 | 414, 332 |
 | **attacks armies only when it is at least as strong** | **38** | **23** | **39, 35** | **378, 361** |
@@ -1874,9 +1874,9 @@ one after the other, and each row has all of those above it. 400 games on each w
 - In most games that are still open the leading armies take the towns of each other in turns, while hardly anybody is at
   home. In 46 of the last 53 that happened four times or more after turn 30.
 - What makes one of two computers stronger decides more, because more games end. In 100 random worlds for each row of
-  `handicaps 100` a computer on the easy level wins 1 and loses 98, it was 3 and 94. On the normal level it is 16 and 81
-  instead of 22 and 67, and on the hard one 82 and 15 instead of 69 and 25. In all 28 rows 158 of 2,800 games stay open
-  instead of 324.
+  `handicaps 100` a computer on the easy level wins 1 and loses 97, it was 3 and 94. On the normal level it is 17 and 81
+  instead of 22 and 67, and on the hard one 82 and 16 instead of 69 and 25. In all 28 rows 124 of 2,800 games stay open
+  instead of 324. These numbers are with the last two steps below as well.
 - In worlds of sixteen players a turn of the computer takes 0.19 seconds and not 0.15, because scouts look at the whole
   world. With up to eight it is 0.02 to 0.11, and was 0.02 to 0.09.
 
@@ -1921,7 +1921,7 @@ These were tried and left out, before those last two steps. Luck alone moves eac
 | that, and the search begins with four squads, not six | 38 | 28 |
 | that, but armies are only attacked by whoever is a tenth stronger | 44 | 35 |
 | that, but at towns it is enough to be as strong, too | 37 | 24 |
-| that, but armies that nobody can reach are still followed | 52 | 37 |
+| that, but armies that nobody can reach are still followed as before | 52 | 37 |
 | that, but armies that nobody can reach come after everything else, creatures too | 42 | 33 |
 | that, and a leading army that hunts fetches an artifact only on the same day | 31 | 18 |
 
