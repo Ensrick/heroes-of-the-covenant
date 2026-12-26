@@ -92,7 +92,7 @@
     "castMs": 1000,
     "range": 8000,
     "target": "foe",
-    "damage": 2600,
+    "damage": 2300,
     "durationMs": 20000,
     "change": { "attack": -3500 }
   },
@@ -328,7 +328,7 @@
     "castMs": 300,
     "range": 13000,
     "target": "foe",
-    "damage": 3160
+    "damage": 2800
   },
   {
     "id": "base:swift-wind",
@@ -408,7 +408,7 @@
     "castMs": 3000,
     "range": 5000,
     "target": "foe",
-    "damage": 2700,
+    "damage": 2950,
     "durationMs": 6000,
     "change": { "speed": -7000, "attack": -7000 }
   },
