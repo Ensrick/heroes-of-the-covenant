@@ -14,6 +14,9 @@ internal sealed class BattleEffects(Brush brush)
     private const int MostBursts = 150;
     private const int MostShotsInTheGround = 80;
 
+    /// <summary>A crowd that throws can have more shots burst at once than anyone can see. Nobody casts that many spells.</summary>
+    private const int MostSpells = 40;
+
     /// <summary>In a faster battle, effects still pass only this many times as fast as at its usual speed, or nobody could see them.</summary>
     private const float FastestEffects = 3;
 
@@ -42,6 +45,7 @@ internal sealed class BattleEffects(Brush brush)
     private const float ShotTo = 0.8f;
 
     private static readonly Color Edge = new("1c1814");
+    private static readonly Color Trail = new(1, 0.97f, 0.86f);
     private static readonly Color Shaft = new("d8c79a");
     private static readonly Color Feather = new("f6f1e3");
     private static readonly Color Steel = new("c3cad2");
@@ -67,6 +71,13 @@ internal sealed class BattleEffects(Brush brush)
         Fall,
     }
 
+    /// <summary>Draws a picture of what somebody has thrown.</summary>
+    /// <param name="view">Number of the direction in which it flies.</param>
+    /// <param name="seconds">For how long it has been flying.</param>
+    /// <param name="at">Where it is, in points of the view.</param>
+    /// <returns>Whether there is one. Otherwise the game draws what flies.</returns>
+    internal delegate bool MissilePainter(SpritePlayer thrower, Pictured missile, int view, double seconds, Vector2 at);
+
     /// <summary>Colour of the dust of this ground.</summary>
     public Color Dust { get; set; }
 
@@ -77,6 +88,8 @@ internal sealed class BattleEffects(Brush brush)
     public int Bursts => _bursts.Count;
 
     public int ShotsInTheAir => _shots.Count;
+
+    public IReadOnlyList<Shot> Shots => _shots;
 
     public int ShotsInTheGround => _inTheGround.Count;
 
@@ -123,15 +136,39 @@ internal sealed class BattleEffects(Brush brush)
     /// <summary>Somebody hits the ground.</summary>
     public void Fall(Vector2 at) => Add(BurstKind.Fall, new Vector3(at.X, at.Y, 0), default);
 
+    /// <param name="by">Its weapon and its pictures say what flies, and its pictures also from where.</param>
     /// <param name="victim">Who will be hit, wherever they go until then. Null for a shot that misses.</param>
     /// <param name="to">Where it goes, in tiles.</param>
-    /// <param name="weapon">What it comes from, or what is thrown.</param>
-    public void Shoot(Vector2 from, Vector2 to, BattleActor? victim, double seconds, WeaponShape weapon) => _shots.Add(new Shot(from, to, victim, 0, seconds, weapon));
+    /// <param name="element">Of the shot, or null if it is only of wood and steel.</param>
+    public void Shoot(BattleActor by, BattleActor? victim, Vector2 from, Vector2 to, double seconds, ElementDef? element)
+    {
+        // What the pictures say about the hand counts only where they show.
+        SpritePlayer? thrower = by.Sprite is { Shown: not null } sprite ? sprite : null;
+        Vector2? start = thrower?.Hand is { } hand ? View(from, 0) + hand : null;
+        bool stays = element is null && by.Squad.Unit.Ranged?.Burst is null && by.Sprite?.Missile is null;
+        _shots.Add(new Shot(from, to, victim, 0, seconds, by.Look.Shot, start, element is null ? null : SpellPainter.GlowOf(element), by.Sprite?.Missile is null ? null : by.Sprite, stays));
+    }
 
     /// <param name="middles">Of the squads that it reaches, in tiles.</param>
     /// <param name="feet">Where everybody stands whom it reaches.</param>
     public void Cast(SpellDef spell, ElementDef element, Vector2[] middles, Vector2[] feet) =>
-        _spells.Add(new SpellPainter.Miracle(spell, element, middles, feet, _seed++, 0));
+        Add(new SpellPainter.Miracle(element, spell.Damage > 0, spell.Healing > 0, spell.Target == SpellTarget.Foe && spell.Damage == 0, Size: 1, middles, feet, _seed++, 0));
+
+    /// <summary>A shot that bursts has come down. With an element it looks like a spell of that element that hurts, and otherwise like a fall.</summary>
+    /// <param name="at">Where, in tiles.</param>
+    /// <param name="radius">How far it reaches, in tiles.</param>
+    /// <param name="feet">Where everybody stands whom it hits.</param>
+    public void ComeDown(ElementDef? element, Vector2 at, float radius, Vector2[] feet)
+    {
+        if (element is null)
+        {
+            Throw(at);
+            return;
+        }
+
+        // With nobody there it strikes the ground.
+        Add(new SpellPainter.Miracle(element, Hurts: true, Heals: false, Weakens: false, radius / SpellPainter.UsualRadius, [at], feet.Length > 0 ? feet : [at], _seed++, 0));
+    }
 
     /// <summary>Says above a squad what has happened to it.</summary>
     /// <param name="at">Where it was, if nobody of it is left.</param>
@@ -158,7 +195,7 @@ internal sealed class BattleEffects(Brush brush)
             if (shot.Age >= shot.Life)
             {
                 _shots.RemoveAt(index);
-                if (shot.Victim is null)
+                if (shot.Victim is null && shot.Stays)
                 {
                     _inTheGround.Add((shot.To, (shot.To - shot.From).Normalized(), shot.Weapon));
                 }
@@ -221,11 +258,11 @@ internal sealed class BattleEffects(Brush brush)
             if (weapon == WeaponShape.ThrowingAxe)
             {
                 Vector2 haft = (View(back, 0.4f) - View(tip, 0)).Normalized();
-                Axe(View(tip, 0.06f) + (haft * 9), -haft, way.X - way.Y < 0 ? 1 : -1);
+                Axe(View(tip, 0.06f) + (haft * 9), -haft, way.X - way.Y < 0 ? 1 : -1, Shaft);
                 continue;
             }
 
-            Arrow(View(back, isJavelin ? 0.62f : 0.42f), View(tip, 0), isJavelin, isInTheGround: true);
+            Arrow(View(back, isJavelin ? 0.62f : 0.42f), View(tip, 0), isJavelin, isInTheGround: true, Shaft);
         }
 
         foreach (Burst burst in _bursts.Where(burst => burst.Kind is BurstKind.Throw or BurstKind.Fall))
@@ -240,11 +277,16 @@ internal sealed class BattleEffects(Brush brush)
     }
 
     /// <summary>What is in the air, on top of everybody.</summary>
-    public void DrawAbove()
+    public void DrawAbove(MissilePainter paint)
     {
         foreach (Shot shot in _shots)
         {
-            Draw(shot);
+            // It shows the way that it flies over the ground, and has whatever else belongs to it in its picture.
+            if (shot.Thrower is not { Missile: { } missile } thrower
+                || !paint(thrower, missile, SpritePlayer.ViewOf((shot.To - shot.From).Angle()), shot.Age, shot.At((float)(shot.Age / shot.Life))))
+            {
+                Draw(shot);
+            }
         }
 
         foreach (Burst burst in _bursts)
@@ -280,6 +322,16 @@ internal sealed class BattleEffects(Brush brush)
         BurstKind.Fall => 0.5f,
         _ => 0.24f,
     };
+
+    private void Add(SpellPainter.Miracle spell)
+    {
+        if (_spells.Count >= MostSpells)
+        {
+            _spells.RemoveAt(0);
+        }
+
+        _spells.Add(spell);
+    }
 
     private void Add(BurstKind kind, Vector3 at, Vector2 way, BattleActor? victim = null)
     {
@@ -333,8 +385,7 @@ internal sealed class BattleEffects(Brush brush)
     /// <summary>Whatever is shot or thrown flies in an arc, with its shadow below it and a trail behind it.</summary>
     private void Draw(Shot shot)
     {
-        float distance = Math.Max(0.1f, shot.From.DistanceTo(shot.To));
-        float end = shot.Victim is null ? 0 : ShotTo;
+        float distance = shot.Distance;
         float part = (float)(shot.Age / shot.Life);
         float length = shot.Weapon switch
         {
@@ -351,34 +402,27 @@ internal sealed class BattleEffects(Brush brush)
         float trail = TrailLength / distance / Steps;
         for (int step = 0; step < Steps; step++)
         {
-            (Vector2 near, Vector2 far) = (At(part - (length * 0.8f) - (step * trail)), At(part - (length * 0.8f) - ((step + 1) * trail)));
+            (Vector2 near, Vector2 far) = (shot.At(part - (length * 0.8f) - (step * trail)), shot.At(part - (length * 0.8f) - ((step + 1) * trail)));
             Vector2 wide = (near - far).Normalized().Orthogonal() * half * 1.2f;
             brush.Quad(near - wide, near + wide, far + wide, far - wide, Pale(step), Pale(step + 1));
         }
 
         if (shot.Weapon == WeaponShape.ThrowingAxe)
         {
-            int side = At(1).X < At(0).X ? -1 : 1;
-            Axe(At(part - (length / 2)), Vector2.Up.Rotated((float)shot.Age * TurnsOfAnAxe * Mathf.Tau * side), side);
+            int side = shot.At(1).X < shot.At(0).X ? -1 : 1;
+            Axe(shot.At(part - (length / 2)), Vector2.Up.Rotated((float)shot.Age * TurnsOfAnAxe * Mathf.Tau * side), side, shot.Glow ?? Shaft);
             return;
         }
 
-        Arrow(At(part - length), At(part), shot.Weapon == WeaponShape.Javelin, isInTheGround: false);
+        Arrow(shot.At(part - length), shot.At(part), shot.Weapon == WeaponShape.Javelin, isInTheGround: false, shot.Glow ?? Shaft);
 
         Vector2 OnTheGround(float along) => View(shot.From.Lerp(shot.To, Math.Clamp(along, 0, 1)), 0);
 
-        Vector2 At(float along)
-        {
-            // Nothing of it is seen behind the shooter.
-            along = Math.Max(along, 0);
-            return View(shot.From.Lerp(shot.To, along), Mathf.Lerp(ShotFrom, end, along) + (distance * 0.5f * along * (1 - along)));
-        }
-
-        static Color Pale(int step) => new(1, 0.97f, 0.86f, 0.5f * (1 - ((float)step / Steps)));
+        Color Pale(int step) => new(shot.Glow ?? Trail, 0.5f * (1 - ((float)step / Steps)));
     }
 
     /// <summary>A light shaft with a dark edge, so that it can be seen on any ground.</summary>
-    private void Arrow(Vector2 tail, Vector2 head, bool isJavelin, bool isInTheGround)
+    private void Arrow(Vector2 tail, Vector2 head, bool isJavelin, bool isInTheGround, Color shaft)
     {
         Vector2 way = head - tail;
         if (way.LengthSquared() < 1)
@@ -390,7 +434,7 @@ internal sealed class BattleEffects(Brush brush)
         float half = Math.Max(1, 0.8f * Pixel) * (isJavelin ? 1.25f : 1);
         Vector2 aside = ahead.Orthogonal();
         Stripe(tail - ahead, head + ahead, half + Math.Max(0.9f, 0.8f * Pixel), Edge);
-        Stripe(tail, head, half, Shaft);
+        Stripe(tail, head, half, shaft);
         if (!isInTheGround)
         {
             Vector2 neck = head - (ahead * (isJavelin ? 11 : 7));
@@ -417,14 +461,14 @@ internal sealed class BattleEffects(Brush brush)
     /// <summary>A small axe for throwing.</summary>
     /// <param name="up">From the end of the haft to the head.</param>
     /// <param name="side">On which side of it the edge is: 1 or -1.</param>
-    private void Axe(Vector2 middle, Vector2 up, int side)
+    private void Axe(Vector2 middle, Vector2 up, int side, Color shaft)
     {
         Vector2 aside = up.Orthogonal() * -side;
         float dark = Math.Max(0.9f, 0.8f * Pixel);
         Vector2 head = middle + (up * 9);
         brush.Ray(middle - (up * (13 + dark)), middle + (up * (13 + dark)), 1.6f + dark, 1.6f + dark, Edge, Edge);
         Head(dark, Edge);
-        brush.Ray(middle - (up * 13), middle + (up * 13), 1.6f, 1.6f, Shaft, Shaft);
+        brush.Ray(middle - (up * 13), middle + (up * 13), 1.6f, 1.6f, shaft, shaft);
         Head(0, Steel);
 
         void Head(float wider, Color paint) => brush.Quad(
@@ -448,5 +492,25 @@ internal sealed class BattleEffects(Brush brush)
     /// <param name="At">In tiles, from the feet of the victim if there is one.</param>
     private readonly record struct Burst(BurstKind Kind, Vector3 At, Vector2 Way, BattleActor? Victim, int Seed, float Age);
 
-    private readonly record struct Shot(Vector2 From, Vector2 To, BattleActor? Victim, double Age, double Life, WeaponShape Weapon);
+    /// <param name="Start">Where it leaves the hand, in points of the view. Null if nobody says it.</param>
+    /// <param name="Glow">Colour of its element, or null if it has none.</param>
+    /// <param name="Thrower">Who has pictures of it, or null if nobody has.</param>
+    /// <param name="Stays">Whether it sticks in the ground if it hits nobody.</param>
+    internal readonly record struct Shot(
+        Vector2 From, Vector2 To, BattleActor? Victim, double Age, double Life, WeaponShape Weapon, Vector2? Start = null, Color? Glow = null, SpritePlayer? Thrower = null, bool Stays = true)
+    {
+        /// <summary>Over the ground, in tiles.</summary>
+        public float Distance => Math.Max(0.1f, From.DistanceTo(To));
+
+        /// <summary>Where it is after a part of its way, from 0 to 1, in points of the view.</summary>
+        public Vector2 At(float along)
+        {
+            // Nothing of it is seen behind the shooter.
+            along = Math.Max(along, 0);
+            Vector2 usual = View(From.Lerp(To, along), Mathf.Lerp(ShotFrom, Victim is null ? 0 : ShotTo, along) + (Distance * 0.5f * along * (1 - along)));
+
+            // Wherever the hand is, it comes down at the same place.
+            return Start is { } start ? usual + ((start - View(From, ShotFrom)) * (1 - along)) : usual;
+        }
+    }
 }

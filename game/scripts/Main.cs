@@ -98,6 +98,9 @@ public partial class Main : Node
     private Button _stay = null!;
     private Button _nextPlace = null!;
     private Control _placeBar = null!;
+
+    /// <summary>What the open question keeps in view, and the part of the screen beside it. Null when it keeps nothing.</summary>
+    private (GridPoint Place, Rect2 Beside)? _kept;
     private PlacePanel _placePanel = null!;
     private Button _recruit = null!;
     private Button _build = null!;
@@ -563,7 +566,9 @@ public partial class Main : Node
         {
             Session = session,
             Captains = _captains,
-            Marching = () => Marching,
+
+            // This map may be drawn once more after another game has begun. It must not ask about those who march in that one.
+            Marching = () => _session == session ? Marching : [],
             FreeArea = AreaBelowTopBar,
             IsCrowded = () => _dialog.IsCrowded,
             Panels = () => new Control[] { _worldBar, _placeBar, _overview, _turnList, _dialog.Panel }.Where(panel => panel.IsVisibleInTree()).Select(panel => panel.GetGlobalRect()),
@@ -736,12 +741,27 @@ public partial class Main : Node
         float across = _world.ToScreen(place).X;
         _dialog.StandAside(isOnTheLeft: !isAlone && across > screen.X * 0.55f && across < screen.X, () => _topBar.Size.Y, beside =>
         {
-            Rect2[] bars = [.. new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree()).Select(bar => bar.GetGlobalRect()).Where(bar => beside.Intersects(bar))];
-            float top = _topBar.Size.Y;
-            float bottom = bars.Select(bar => bar.Position.Y).DefaultIfEmpty(beside.End.Y).Min();
-            _world.Show(place, new Vector2(beside.GetCenter().X, (top + bottom) / 2) - (GetViewport().GetVisibleRect().Size / 2));
-            _world.QueueRedraw();
+            _kept = (place, beside);
+            ShowWhatIsKept();
         });
+    }
+
+    /// <summary>
+    /// Again whenever a bar gets another size. The panel of a place that has just changed is far too high until its lines are wrapped,
+    /// and the middle of what it leaves free would be outside of the screen then. The view would look for it for ever.
+    /// </summary>
+    private void ShowWhatIsKept()
+    {
+        if (_kept is not (GridPoint place, Rect2 beside))
+        {
+            return;
+        }
+
+        Rect2[] bars = [.. new[] { _worldBar, _placeBar }.Where(bar => bar.IsVisibleInTree()).Select(bar => bar.GetGlobalRect()).Where(bar => beside.Intersects(bar))];
+        float top = _topBar.Size.Y;
+        float bottom = bars.Select(bar => bar.Position.Y).DefaultIfEmpty(beside.End.Y).Min();
+        _world.Show(place, new Vector2(beside.GetCenter().X, (top + bottom) / 2) - (GetViewport().GetVisibleRect().Size / 2));
+        _world.QueueRedraw();
     }
 
     /// <summary>Every order can set off what the maker of the map has planned. That can even end the game.</summary>
@@ -1001,8 +1021,8 @@ public partial class Main : Node
             return new Choice(
                 $"{unit.Name}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}{(skills.Length > 0 ? $"\n{skills}" : string.Empty)}",
                 () => Promote(champion),
-                Explain(unit, champion.Level, _session.HumanPlayer, skills: SkillText.About(_session.View, champion)),
-                PersonOf(unit, champion.Faith));
+                Explain(unit, champion.Level, _session.HumanPlayer, skills: SkillText.About(_session.View, champion), kit: champion.Kit),
+                PersonOf(unit, _session.HumanPlayer, champion.Kit, champion.Faith));
         }
     }
 
@@ -1114,11 +1134,12 @@ public partial class Main : Node
 
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
     /// <param name="faith">Theirs, or null if it is that of the owner.</param>
-    private Person PersonOf(UnitDef unit, int owner, Kit? kit = null, string? faith = null)
+    /// <param name="then">What the pictures of a pack show it with, if that is not the same.</param>
+    private Person PersonOf(UnitDef unit, int owner, Kit? kit = null, string? faith = null, Kit? then = null)
     {
         Color side = _session.ColorOf(owner);
         FactionDef? faction = _session.FactionOf(owner);
-        return new Person(_session.Content.LookOf(unit, faction, kit, faith), side, _stills.Of(_session.Content.PicturesOf(unit, faction, kit), side));
+        return new Person(_session.Content.LookOf(unit, faction, kit, faith), side, _stills.Of(_session.Content.PicturesOf(unit, faction, then ?? kit), side));
     }
 
     private void Recruit(Site place, UnitDef unit)
@@ -1187,10 +1208,11 @@ public partial class Main : Node
             UnitDef unit = _session.Content.Units[guard.Unit];
             int price = campaign.PriceOf(player, guard);
             int change = ChangeOnTheMarch(campaign.NetIncomeOnTheMarch(place, guard));
-            string hint = Explain(unit, guard.Level, player, campaign.NeedsOf(player, guard), faith: guard.Faith) + "\nCan join the army here instead of a recruit" + AboutUpkeep(change, campaign.NetIncomeOf(place, guard));
+            string hint = Explain(unit, guard.Level, player, campaign.NeedsOf(player, guard), kit: guard.Kit, faith: guard.Faith) + "\nCan join the army here instead of a recruit" + AboutUpkeep(change, campaign.NetIncomeOf(place, guard));
             string name = $"{unit.Name}, level {guard.Level}";
-            return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\njoins next turn: {price} gold", null, hint, PersonOf(unit, guard.Faith))
-                : new Choice($"{name}\njoins the army: {PriceAndUpkeep(price, change)}", price > gold ? null : () => Enlist(place, guard), hint, PersonOf(unit, guard.Faith), IsTooDear: price > gold);
+            Person person = PersonOf(unit, player, guard.Kit, guard.Faith);
+            return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\njoins next turn: {price} gold", null, hint, person)
+                : new Choice($"{name}\njoins the army: {PriceAndUpkeep(price, change)}", price > gold ? null : () => Enlist(place, guard), hint, person, IsTooDear: price > gold);
         }
     }
 
@@ -1360,10 +1382,10 @@ public partial class Main : Node
                 $"{unit.Name}, level {squad.Level}\n{PriceAndUpkeep(price, change)}\n{UnitText.GoodForInLines(_session.Content, unit)}",
                 price > gold ? null : () => HireMercenary(meeting, squad),
                 ThemeText.Below(
-                    Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad), faith: squad.Faith) + $"\nTakes no follower. {meeting.Joins.Squad}" + AboutUpkeep(change, now),
+                    Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad), kit: squad.Kit, faith: squad.Faith) + $"\nTakes no follower. {meeting.Joins.Squad}" + AboutUpkeep(change, now),
                     ThemeText.OfMercenary(campaign, squad),
                     _dialog.IsCrowded),
-                PersonOf(unit, squad.Faith),
+                PersonOf(unit, player, squad.Kit, squad.Faith),
                 IsTooDear: price > gold);
         }
 
@@ -2969,6 +2991,8 @@ public partial class Main : Node
 
         _placeBar = AddBar(Control.LayoutPreset.BottomLeft);
         _placeBar.AddToGroup(ExplanationMover.OnTheRight);
+        _worldBar.Resized += ShowWhatIsKept;
+        _placeBar.Resized += ShowWhatIsKept;
         VBoxContainer placeColumn = new();
         _placePanel = new PlacePanel();
         placeColumn.AddChild(_placePanel);
@@ -3052,7 +3076,7 @@ public partial class Main : Node
         _townScreen = new TownScreen
         {
             FreeArea = AreaBelowTopBar,
-            PersonOf = (unit, owner, faith) => PersonOf(unit, owner, faith: faith),
+            PersonOf = (unit, owner, kit, faith) => PersonOf(unit, owner, kit, faith),
             Build = Build,
             Aim = AimAt,
             Grow = Grow,

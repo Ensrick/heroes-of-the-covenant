@@ -83,7 +83,7 @@ internal sealed class TownPainter
     public Brush Under => _ground;
 
     /// <summary>For the test.</summary>
-    internal int Stills => _stills.Count;
+    internal IEnumerable<Still> Stills => _stills.Select(one => one.Still);
 
     /// <summary>What stands on it.</summary>
     public void DrawOver(CanvasItem item)

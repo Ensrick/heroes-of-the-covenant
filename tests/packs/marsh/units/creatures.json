@@ -1,0 +1,28 @@
+[
+  {
+    "id": "marsh:kettle-ogre",
+    "like": "base:ogre",
+    "name": "Kettle Ogre",
+    "glyph": "Ko",
+    "price": 240,
+    "ranged": {
+      "attack": 400,
+      "intervalMs": 3000,
+      "range": 6000,
+      "shots": 3,
+      "projectileSpeed": 10000,
+      "accuracy": 8000,
+      "force": 2000,
+      "element": "base:water",
+      "burst": { "radius": 1000, "share": 5000 }
+    },
+    "look": { "shot": "javelin" }
+  },
+  {
+    "id": "marsh:pot-thrower",
+    "like": "base:skirmisher",
+    "name": "Pot Thrower",
+    "glyph": "Pt",
+    "ranged": { "attack": 120, "element": "base:water", "burst": { "radius": 800, "share": 5000 } }
+  }
+]

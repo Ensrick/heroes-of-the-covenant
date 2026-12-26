@@ -5,12 +5,16 @@ namespace Covenant.Game;
 
 /// <summary>
 /// Shows a spell where it strikes, in the way of its element: flames, falling stones, ice and so on. What hurts strikes everybody
-/// whom it reaches, what helps rises from them, and what weakens sinks onto them.
+/// whom it reaches, what helps rises from them, and what weakens sinks onto them. A shot of an element that bursts looks the same,
+/// but no larger than it is.
 /// </summary>
 internal sealed class SpellPainter(Brush brush)
 {
     /// <summary>How long a spell is seen, in seconds.</summary>
     public const float Seconds = 1;
+
+    /// <summary>How far around the middle of a squad a spell shows on the ground, in tiles.</summary>
+    public const float UsualRadius = 1.9f;
 
     /// <summary>More would only hide each other. A spell can reach a hundred people.</summary>
     private const int MostStruck = 24;
@@ -43,14 +47,14 @@ internal sealed class SpellPainter(Brush brush)
         };
         foreach (Vector2 middle in spell.Middles)
         {
-            brush.Disc(middle, 1.9f, new Color(ground, 0.6f * (1 - done)), new Color(ground, 0));
-            if (spell.Spell.Damage > 0 && spell.Element.Look is SpellLook.Light or SpellLook.Flashes or SpellLook.Storm)
+            brush.Disc(middle, UsualRadius * spell.Size, new Color(ground, 0.6f * (1 - done)), new Color(ground, 0));
+            if (spell.Hurts && spell.Element.Look is SpellLook.Light or SpellLook.Flashes or SpellLook.Storm)
             {
-                brush.Disc(middle, 1.5f, new Color(1, 1, 1, Math.Max(0, 0.9f - (3 * done))), new Color(glow, 0));
+                brush.Disc(middle, 1.5f * spell.Size, new Color(1, 1, 1, Math.Max(0, 0.9f - (3 * done))), new Color(glow, 0));
             }
 
             // What helps or hurts spreads, and what weakens closes in.
-            float radius = 1.9f * (IsWeakening(spell.Spell) ? 1 - done : MathF.Sqrt(done));
+            float radius = UsualRadius * spell.Size * (spell.Weakens ? 1 - done : MathF.Sqrt(done));
             brush.Ring(middle, radius, radius + 0.12f, new Color(glow, 1 - done));
         }
     }
@@ -58,7 +62,7 @@ internal sealed class SpellPainter(Brush brush)
     /// <summary>What is in the air, on top of everybody.</summary>
     public void DrawAbove(Miracle spell)
     {
-        if (spell.Spell.Damage > 0)
+        if (spell.Hurts)
         {
             Strike(spell);
             return;
@@ -71,7 +75,7 @@ internal sealed class SpellPainter(Brush brush)
         {
             if (spell.Element.Look == SpellLook.Storm && number % (2 * step) == 0)
             {
-                Wind(spell.Feet[number], done, spell.Seed + (number * 7), IsWeakening(spell.Spell), glow);
+                Wind(spell.Feet[number], done, spell.Seed + (number * 7), spell.Weakens, glow);
             }
 
             Motes(spell, spell.Feet[number], done, spell.Seed + (number * 7), glow);
@@ -89,8 +93,6 @@ internal sealed class SpellPainter(Brush brush)
 
     /// <summary>Every how many of them something large is drawn.</summary>
     private static int StepOf(Miracle spell) => Math.Max(1, (spell.Feet.Length + MostStruck - 1) / MostStruck);
-
-    private static bool IsWeakening(SpellDef spell) => spell.Target == SpellTarget.Foe && spell.Damage == 0;
 
     private void Strike(Miracle spell)
     {
@@ -370,7 +372,7 @@ internal sealed class SpellPainter(Brush brush)
     /// <summary>Little things of the element around somebody whom a spell changes or heals.</summary>
     private void Motes(Miracle spell, Vector2 foot, float done, int seed, Color glow)
     {
-        bool sinks = IsWeakening(spell.Spell);
+        bool sinks = spell.Weakens;
         for (int mote = 0; mote < (spell.Feet.Length > MostStruck ? 2 : 4); mote++)
         {
             float own = Math.Clamp((done * 1.5f) - (0.5f * Part(seed, mote)), 0, 1);
@@ -382,7 +384,7 @@ internal sealed class SpellPainter(Brush brush)
             (Vector2 here, Vector2 behind) = (View(at, height), View(at, Math.Max(0, height + (sinks ? 0.6f : -0.6f))));
             Color light = glow.Lightened(0.35f);
             brush.Ray(here, behind, 1.8f, 0.8f, new Color(light, 0.8f * strength), new Color(light, 0));
-            if (spell.Spell.Healing > 0)
+            if (spell.Heals)
             {
                 Cross(here, 6, new Color(light, strength), new Color(Edge, 0.6f * strength));
             }
@@ -532,9 +534,11 @@ internal sealed class SpellPainter(Brush brush)
     /// <summary>From 0 to almost 1, and always the same for the same numbers.</summary>
     private static float Part(int seed, int number) => LandPainter.HashOf(seed, number) % 997 / 997f;
 
-    /// <summary>A spell that has just been cast.</summary>
+    /// <summary>A spell that has just been cast, or a shot of an element that has just burst.</summary>
+    /// <param name="Weakens">Whether it is for enemies and does not hurt them.</param>
+    /// <param name="Size">How large its circles on the ground are. 1 for a spell.</param>
     /// <param name="Middles">Of the squads that it reaches, in tiles.</param>
     /// <param name="Feet">Where everybody stands whom it reaches.</param>
     /// <param name="Age">In seconds.</param>
-    internal readonly record struct Miracle(SpellDef Spell, ElementDef Element, Vector2[] Middles, Vector2[] Feet, int Seed, float Age);
+    internal readonly record struct Miracle(ElementDef Element, bool Hurts, bool Heals, bool Weakens, float Size, Vector2[] Middles, Vector2[] Feet, int Seed, float Age);
 }

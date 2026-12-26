@@ -852,7 +852,7 @@ public partial class BattleView : Node2D
 
         _order.Sort();
         DrawAll();
-        _effects.DrawAbove();
+        _effects.DrawAbove(DrawMissile);
         foreach (BattleActor actor in _actors.Where(actor => actor.Squad == Pointed && IsInTheBattle(actor)))
         {
             DrawHealth(actor);
@@ -934,6 +934,18 @@ public partial class BattleView : Node2D
 
         _seen[actor.Figure.Id] = new Appearance(null, feet, light);
         model.Draw(actor.Look, actor.Pose, actor.At, color);
+    }
+
+    private bool DrawMissile(SpritePlayer thrower, Pictured missile, int view, double seconds, Vector2 at)
+    {
+        if (_sprites is null)
+        {
+            return false;
+        }
+
+        _brush.DrawOn(_field);
+        _brush.Clear();
+        return _sprites.Draw(_field, thrower, missile, view, seconds, at);
     }
 
     private Color ColorOf(BattleSquad squad) => ColorOf(squad.Side);
@@ -1624,14 +1636,10 @@ public partial class BattleView : Node2D
             switch (happened)
             {
                 case ShotFired shot:
-                    Vector2 from = _crowd.PlaceOf(shot.ByFigure);
-                    Vector2 to = _crowd.PlaceOf(shot.AtFigure);
-                    Vector2 aside = (to - from).Normalized().Orthogonal() * (shot.ByFigure % 2 == 0 ? 1 : -1);
-                    _effects.Shoot(
-                        from, shot.WillHit ? to : to + aside, shot.WillHit ? _actors[shot.AtFigure] : null, (double)shot.FlightTicks / Battle.TicksPerSecond,
-                        _actors[shot.ByFigure].Look.Shot);
-                    _actors[shot.ByFigure].Shoot();
-                    Sound(SoundCue.Shot, shot.ByFigure);
+                    ShowShot(shot);
+                    break;
+                case ShotBurst burst:
+                    ShowBurst(burst, events);
                     break;
                 case SpellCast cast:
                     foreach (BattleActor caster in _actors.Where(actor => actor.Squad.Index == cast.BySquad))
@@ -1671,7 +1679,7 @@ public partial class BattleView : Node2D
                         Sound(hit.Kind == HitKind.Impact ? SoundCue.RideDown : _actors[hit.Figure].Look.Armoured ? SoundCue.BlowOnArmour : SoundCue.Blow, hit.Figure);
                     }
 
-                    if (hit.Kind is not (HitKind.Shot or HitKind.Spell))
+                    if (hit.Kind is not (HitKind.Shot or HitKind.Burst or HitKind.Spell))
                     {
                         _actors[hit.ByFigure].Strike();
                     }
@@ -1740,6 +1748,38 @@ public partial class BattleView : Node2D
         Vector2 at = (_actors[byFigure].At - actor.At).Normalized() * actor.Squad.Unit.Radius * 0.7f / BattlePoint.Tile;
         return new Vector3(at.X, at.Y, FigureModel.HeightOf(actor.Look) * 0.62f);
     }
+
+    private void ShowShot(ShotFired shot)
+    {
+        BattleActor shooter = _actors[shot.ByFigure];
+        Vector2 from = _crowd.PlaceOf(shot.ByFigure);
+        Vector2 to = _crowd.PlaceOf(shot.AtFigure);
+        if (!shot.WillHit)
+        {
+            // Only where a shot bursts does it matter to anybody where it comes down.
+            to = shot.Place is { } place ? _turn.TileOf(place) : to + ((to - from).Normalized().Orthogonal() * (shot.ByFigure % 2 == 0 ? 1 : -1));
+        }
+
+        _effects.Shoot(shooter, shot.WillHit ? _actors[shot.AtFigure] : null, from, to, (double)shot.FlightTicks / Battle.TicksPerSecond, ElementOf(shooter));
+        shooter.Shoot();
+        Sound(SoundCue.Shot, shot.ByFigure);
+    }
+
+    /// <param name="events">Everything that happened together with it.</param>
+    private void ShowBurst(ShotBurst burst, IReadOnlyList<BattleEvent> events)
+    {
+        BattleActor shooter = _actors[burst.ByFigure];
+        ElementDef? element = ElementOf(shooter);
+        Vector2[] feet = [.. events.OfType<FigureHit>().Where(hit => hit.ByFigure == burst.ByFigure && hit.Kind is HitKind.Shot or HitKind.Burst).Select(hit => _actors[hit.Figure].At)];
+        _effects.ComeDown(element, _turn.TileOf(burst.At), (float)shooter.Squad.Unit.Ranged!.Burst!.Radius / BattlePoint.Tile, feet);
+        if (element is not null)
+        {
+            Heard?.Invoke(SoundCue.Spell, ToScreen(burst.At));
+        }
+    }
+
+    /// <summary>Of the shots of somebody, or null if they are only of wood and steel.</summary>
+    private ElementDef? ElementOf(BattleActor shooter) => shooter.Squad.Unit.Ranged?.Element is { } element ? Session.Content.Elements[element] : null;
 
     /// <summary>Lights up everybody whom a spell reaches, and says what it has done.</summary>
     /// <param name="events">Everything that happened together with it.</param>

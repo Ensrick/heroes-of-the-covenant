@@ -93,8 +93,8 @@ internal sealed partial class TownPicture : Control
     /// <summary>What each building covers of the screen.</summary>
     internal IEnumerable<Rect2> Buildings => _painter.Buildings.Select(building => new Rect2(GlobalPosition + building.Place.Position, building.Place.Size));
 
-    /// <summary>How many of the guards show in pictures of a content pack.</summary>
-    internal int Stills => _painter.Stills;
+    /// <summary>The pictures of a content pack that show guards.</summary>
+    internal IEnumerable<Still> Stills => _painter.Stills;
 
     /// <summary>The names of all districts, in the order of their numbers.</summary>
     internal IReadOnlyList<Button> Names => _names;

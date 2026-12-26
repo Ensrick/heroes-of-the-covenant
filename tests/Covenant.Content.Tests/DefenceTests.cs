@@ -99,14 +99,7 @@ public class DefenceTests
         (GridPoint home, GridPoint den) = (new(8, 8), new(24, 8));
         Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(home), Den(den));
         campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);
-        Army others = new()
-        {
-            Id = campaign.State.TakeId(),
-            Owner = 0,
-            Position = new GridPoint(18, 8),
-            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1))],
-        };
-        campaign.State.Armies.Add(others);
+        Army others = Follow(campaign, new GridPoint(18, 8), squads);
         IReadOnlyList<CampaignEvent> happened = CampaignAi.PlayTurn(campaign);
         Assert.True(isEnough == happened.OfType<BattleResolved>().Any(battle => battle.Target == den), string.Join("\n", happened));
         if (!isEnough)
@@ -123,13 +116,7 @@ public class DefenceTests
         Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), new GridPoint(4, 20), Weak, new GridPoint(28, 20), Capital(new GridPoint(8, 8)),
             new MapSite("village", "base:village", "Village", village.X, village.Y, 0, []));
         campaign.State.Armies[0].Squads.ForEach(squad => squad.Movement = 0);
-        campaign.State.Armies.Add(new Army
-        {
-            Id = campaign.State.TakeId(),
-            Owner = 0,
-            Position = new GridPoint(18, 8),
-            Squads = [Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1)],
-        });
+        Follow(campaign, new GridPoint(18, 8), 1);
         Assert.Contains(CampaignAi.PlayTurn(campaign).OfType<SiteTaken>(), taken => taken is { Site: "village", To: 0 });
     }
 
@@ -179,6 +166,95 @@ public class DefenceTests
         Assert.Equal("town", CampaignAi.PlayTurn(campaign).OfType<SiteTaken>().First().Site);
     }
 
+    /// <summary>They would need luck to win with nine tenths of the strength of the others, and an army more or less decides a war.</summary>
+    [Theory]
+    [InlineData(10, false)]
+    [InlineData(11, true)]
+    public void Nobody_attacks_an_army_that_is_a_little_stronger(int squads, bool dares)
+    {
+        GridPoint enemy = new(14, 8);
+        Campaign campaign = Start(Full(squads), new GridPoint(8, 8), Full(11), enemy, Temple(8, 8));
+        Assert.InRange(campaign.StrengthOf(campaign.State.Armies[0].Squads) * 100 / campaign.StrengthOf(campaign.State.Armies[1].Squads), 90, 100);
+        Assert.Equal(dares, CampaignAi.PlayTurn(campaign).OfType<BattleResolved>().Any(battle => battle.Target == enemy));
+    }
+
+    /// <summary>
+    /// A small army and the guards of a village are as strong as each other. An army in the open is worth that risk at once, but a village only
+    /// after somebody has waited for it for long. On an easy level nobody ever takes the risk.
+    /// </summary>
+    [Fact]
+    public void Who_attacks_the_places_of_a_rival_comes_with_more_until_they_have_waited_for_long()
+    {
+        OpponentRules rules = Content.Rules.Opponent;
+        Assert.True(rules.SiegeOdds > FixedMath.Whole && FixedMath.Whole >= rules.RivalOdds);
+        int waits = rules.LatestPatience + ((rules.SiegeOdds - FixedMath.Whole) / rules.SiegeHaste);
+        Assert.False(Dares(turn: 1, squads: 4));
+        Assert.True(Dares(turn: 1, squads: 6));
+        Assert.True(Dares(turn: waits, squads: 4));
+        Assert.False(Dares(turn: waits, squads: 4, DifficultyOdds()));
+
+        // Nobody is so impatient that they attack somebody who is clearly stronger.
+        Assert.False(Dares(turn: 10 * waits, squads: 2));
+
+        static int DifficultyOdds() => Content.Rules.Difficulties.Max(level => level.RivalOdds ?? 0);
+
+        static bool Dares(int turn, int squads, int? rivalOdds = null)
+        {
+            SquadSpec infantry = new("base:heavy-infantry");
+            Campaign campaign = Start([.. Enumerable.Repeat(infantry, squads)], new GridPoint(8, 8), Weak, new GridPoint(40, 40), Temple(8, 8),
+                new MapSite("village", "base:village", "Village", 13, 8, 0, []));
+            Site village = campaign.State.Sites[1];
+            village.Owner = 1;
+            village.Guards.AddRange(Enumerable.Range(0, 4).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), infantry.Unit, 1)));
+            campaign.State.Turn = turn;
+            campaign.State.Players[0].RivalOdds = rivalOdds;
+            See(campaign, village);
+            return CampaignAi.Dares(campaign.ViewOf(0), campaign.State.Armies[0], village);
+        }
+    }
+
+    /// <summary>The lord of the rival is much closer than their town. But whoever cannot reach them today would only follow them for ever.</summary>
+    [Theory]
+    [InlineData(1600, true)]
+    [InlineData(100, false)]
+    public void Who_hunts_only_goes_for_armies_that_they_can_reach_today(int march, bool isWithinReach)
+    {
+        (GridPoint start, GridPoint enemy, GridPoint town) = (new(8, 8), new(11, 8), new(8, 40));
+        Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), start, Weak, enemy, Temple(40, 24), new MapSite("town", "base:town", "Town", town.X, town.Y, 0, []));
+        campaign.State.Sites[1].Owner = 1;
+        See(campaign, campaign.State.Sites[1]);
+        Army army = campaign.State.Armies[0];
+        army.Squads.ForEach(squad => squad.Movement = march);
+        PlayerView view = campaign.ViewOf(0);
+        Assert.Contains(view.State.Armies, other => other.Position == enemy);
+        Assert.Equal(isWithinReach, campaign.TravelCosts(army).IsWithin(enemy, CampaignView.MovementLeft(army.Squads)));
+        Assert.Equal(isWithinReach ? enemy : town, CampaignAi.Explain(view, army).Next?.Place);
+    }
+
+    /// <summary>
+    /// Once the leading army has some squads, the smallest one no longer joins it, but finds out where a rival lives. The town belonged to nobody when somebody
+    /// last looked, and that was long ago. Whoever knows a town of a rival looks for no other.
+    /// </summary>
+    [Theory]
+    [InlineData(-1, 10, false, CampaignAi.Aim.Join)]
+    [InlineData(0, 10, false, CampaignAi.Aim.Seek)]
+    [InlineData(0, 3, false, CampaignAi.Aim.Join)]
+    [InlineData(0, 10, true, CampaignAi.Aim.Join)]
+    public void The_smallest_army_looks_for_the_towns_of_rivals(int more, int turn, bool isKnown, CampaignAi.Aim aim)
+    {
+        GridPoint town = new(30, 8);
+        Campaign campaign = Start(Full(Content.Rules.Opponent.ScoutAfter + more), new GridPoint(4, 20), Weak, new GridPoint(40, 40), Capital(new GridPoint(8, 8)),
+            new MapSite("town", "base:town", "Town", town.X, town.Y, 0, []));
+        (campaign.State.Turn, campaign.State.Sites[1].Owner) = (turn, isKnown ? 1 : Player.Nobody);
+        See(campaign, campaign.State.Sites[1]);
+        (Army large, Army small) = (Follow(campaign, new GridPoint(16, 10), 2), Follow(campaign, new GridPoint(16, 8), 1));
+        PlayerView view = campaign.ViewOf(0);
+        Assert.Equal(CampaignAi.Aim.Join, CampaignAi.Explain(view, large).Next?.Aim);
+        CampaignAi.Goal? next = CampaignAi.Explain(view, small).Next;
+        Assert.Equal(aim, next?.Aim);
+        Assert.Equal(aim == CampaignAi.Aim.Seek, campaign.Map.Grid.Distance(next!.Value.Place, town) <= Content.Rules.Sight.Army);
+    }
+
     /// <summary>Their lord wants them, but stands on an island. The lair is easy prey for them, and still they leave it alone.</summary>
     [Theory]
     [InlineData(1, false)]
@@ -196,14 +272,7 @@ public class DefenceTests
             Starts = [new MapStart(map.Starts[0].Faction, island.X, island.Y, Weak), map.Starts[1] with { X = 40, Y = 40 }],
         };
         Campaign campaign = Begin(map);
-        Army others = new()
-        {
-            Id = campaign.State.TakeId(),
-            Owner = 0,
-            Position = new GridPoint(18, 8),
-            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1))],
-        };
-        campaign.State.Armies.Add(others);
+        Army others = Follow(campaign, new GridPoint(18, 8), squads);
         Assert.Equal(Pathfinder.Unreachable, campaign.TravelCosts(others).CostOf(campaign.State.Armies[0].Position));
         IReadOnlyList<CampaignEvent> happened = CampaignAi.PlayTurn(campaign);
         Assert.True(isEnough == happened.OfType<BattleResolved>().Any(battle => battle.Target == den), string.Join("\n", happened));
@@ -242,6 +311,28 @@ public class DefenceTests
         Campaign campaign = Begin(map);
         campaign.State.Armies[0].Position = position;
         return campaign;
+    }
+
+    /// <summary>Another army of the first player.</summary>
+    private static Army Follow(Campaign campaign, GridPoint position, int squads)
+    {
+        Army army = new()
+        {
+            Id = campaign.State.TakeId(),
+            Owner = 0,
+            Position = position,
+            Squads = [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 1))],
+        };
+        campaign.State.Armies.Add(army);
+        return army;
+    }
+
+    /// <summary>The first player hears how a place is now, whether anybody of theirs is close to it or not.</summary>
+    private static void See(Campaign campaign, Site site)
+    {
+        List<SeenSite> known = campaign.State.Players[0].Knowledge.Sites;
+        known.RemoveAll(seen => seen.Site.Id == site.Id);
+        known.Add(new SeenSite(campaign.State.Turn, site));
     }
 
     /// <summary>The first player has the first site, but no gold. Nobody has anything left to explore.</summary>
