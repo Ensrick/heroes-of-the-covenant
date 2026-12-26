@@ -418,8 +418,9 @@ end. How sieges work, with walls to fight on.
   have the same three until the designer gives each its own. Only the mage casts the spells of their faith, and all three
   have [abilities](battles.md#abilities) for battles. The warrior fights best and helps the troops around, and the rogue
   shoots, is hard to notice in an army and can hide in battle. The warrior costs 300 gold like the champions who begin a
-  campaign, the rogue 250 and the mage 225, because they fight less well. See
-  [How far levels reach](balance.md#how-far-levels-reach).
+  campaign, and the rogue 250, because they fight less well. The mage fights worst of all and costs 450, because the
+  spells come to every battle for nothing. See [How far levels reach](balance.md#how-far-levels-reach) and
+  [What heroes are worth in a campaign](balance.md#what-heroes-are-worth-in-a-campaign).
 - What a guild says about buildings for casters, like a library, says as well when nobody of the player casts yet.
 - A hero who stays in a town, in an army that stands there, gives the recruits of their guild one more level. The number
   is `heroTraining` in `content/base/rules.json`.

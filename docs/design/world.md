@@ -688,6 +688,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   them, so armies of rivals differ. Otherwise it still recruits whoever else it can. Once three
   buildings of that branch stand, it wants nothing but the creatures of its people in four of five purchases, and
   builds what calls them. Then they come before mercenaries, too.
+- Whom it recruits at a place is drawn by lot, first the race and then the squad or hero. Outsiders of its people, like the
+  goblins of Chaos, have no lots of their own. They come instead of troops of the same building every other time, so they
+  [never cost a hero](balance.md#what-heroes-are-worth-in-a-campaign).
 - It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys
   a building instead, unless mercenaries stay at one of its places. It goes where recruits cost the least, and then to
   the place closest to its leading army. Temples come after all other places that cost as much, because only creatures

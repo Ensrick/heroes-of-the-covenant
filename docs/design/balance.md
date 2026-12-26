@@ -1809,9 +1809,9 @@ wins 69 and loses 25, with the easy level 3 and 94, and with all artifacts 69 an
 and loses 52, and whoever leaves out one district wins 35 to 48. Whoever begins with two buildings that belong together
 wins 47 with the barracks, 55 with the archery range and 56 with the stables.
 
-**Open**: with the mages' tower and the summoning circle it is 88, and 10 lost. It has been 74 since only mages cast and
-others have abilities, and 84 since champions can be dead. Workshops hardly change it. So between two computers whoever
-has a mage and creatures from the first turn on is far ahead of everybody else. Nothing has been changed yet.
+With the mages' tower and the summoning circle it was 88, and 10 lost. It had been 74 since only mages cast and others
+have abilities, and 84 since champions can be dead. The mages were the reason, not the creatures, and
+[they cost more now](#what-heroes-are-worth-in-a-campaign): in 400 games such players win 228 and lose 155.
 
 Nor does it change much that only mages cast, and that all others have [abilities](#champions-with-abilities) instead. The
 same 400 games on each world, right before that and since:
@@ -1892,8 +1892,9 @@ Then one of the two begins with two other buildings that belong together, instea
 and their guildhalls. The hall of the guild in which it builds stands as well, and its troops only ever come from there:
 from the barracks and the light armoury, from the stables and the coursers, from the archery range and its armoury, or
 from the mages' tower and the summoning circle. If each of them wins about half of the games, there is more than one
-good way to begin. Three of them did, 41 to 47 of 100, but the archery range won 59. Now it is [the mages'
-tower](#whole-campaigns) that wins far too often. The stables won 68 before mercenaries came. With 200 games per row
+good way to begin. Three of them did, 41 to 47 of 100, but the archery range won 59. Then it was the mages' tower that
+won far too often, until [mages cost more](#what-heroes-are-worth-in-a-campaign). The stables won 68 before mercenaries
+came. With 200 games per row
 they won 123 of 200 then and 98 now. Keeping to one branch helps by itself, and a head start in it helps too, which is
 why the computer now buys its buildings for troops in one branch only.
 
@@ -2902,12 +2903,60 @@ Since [crowds do not push anybody around](battles.md#bodies-and-weight), champio
 of 12.0, and rogues 9.9 instead of 11.4, most likely because the crowd gets around them. Up to level 10 hardly anything
 has changed.
 
-The warrior of the warriors' guild fights like the champions of today. The rogue costs 250 and the mage 225 instead of
-300: what they lack in a fight is worth about 70 gold for the rogue, whose bow and stealth do not count here, and for
-the mage about 100. No price counts what [spells](#spells) and [abilities](#champions-with-abilities) are worth beyond
-that: about 135 gold and 40 for a mage without any library, 128 for a warrior and 40 for a rogue. Now that champions learn
-[skills](#skills), too, the designer may want to look at that again: five of the six help an army just as much whoever
-knows them, and only Fighting depends on how well the champion fights.
+The warrior of the warriors' guild fights like the champions of today. The rogue costs 250 instead of 300, and as a
+fighter alone the mage would cost 225: what they lack in a fight is worth about 70 gold for the rogue, whose bow and
+stealth do not count here, and for the mage about 100. What [spells](#spells) and
+[abilities](#champions-with-abilities) are worth beyond that only counts in the price of the mage: about 135 gold and 40
+for a mage without any library. It is 128 for a warrior and 40 for a rogue. Now that champions learn [skills](#skills),
+too, the designer may want to look at that again: five of the six help an army just as much whoever knows them, and only
+Fighting depends on how well the champion fights. The next part says what all of them bring in a campaign.
+
+## What heroes are worth in a campaign
+
+**Provisional**. A mage costs 450 gold since December 2026, and cost 225 before. In one battle a mage is worth about 400.
+But the mana is back every turn, a game has about 45 battles, and spells win from a distance, so whoever had mages early
+hardly lost anybody. Points are games won and half of those that are open on turn 60, of 100, between two computers in
+random worlds:
+
+| Against somebody who plays as usual, one of the two | before | now |
+|---|---|---|
+| plays as usual, too | 52 | 52 |
+| begins with the mages' tower and only recruits there | 83 | 59 |
+| begins with the stables and only recruits there | 58 | 58 |
+| begins with the archery range and only recruits there | 54 | 55 |
+| begins with the barracks and only recruits there | 47 | 46 |
+| builds nothing new | 47 | 55 |
+
+These are 400 games for each number, all with the same worlds from number 0 on (`handicaps 400`). Two equal players would
+stand at 50, and chance alone is good for 5 points up or down. The next numbers come from a trial right before that, with
+other worlds from number 6000 on, in which one of the two recruits one kind of hero before everybody else whenever the
+gold is there:
+
+| Recruits before all others | before | now |
+|---|---|---|
+| mages | 96 | 74 |
+| warriors | 84 | 85 |
+| rogues | 80 | not measured |
+
+- It is the mages and not the creatures: without any mage in the game, the same opening with the tower and its creatures
+  stood at 43, and without any spells at 49.
+- 600 gold would be too much. The tower stood at 52 then, but the usual computer had a third as many mages.
+- **Open**: every hero is worth much more than the price. The main reason is that a hurt hero rests and is healthy again,
+  while a beaten squad is gone. When nobody healed by resting, whoever recruited warriors before all others stood at 63
+  instead of 86. With twice the price for all heroes it was 66, and many more games of beginners never ended. The best
+  that was tried is a price that grows by half with every hero in the realm: 65 for warriors and 63 for mages. That is a
+  new rule, so it waits for the designer.
+- **Open**: whoever builds nothing new does better than before, because the cheap mages were what paid most for building.
+  About 40 was wanted there.
+- On the normal level a careful beginner loses 78 of 100 games that somebody wins, instead of 80, in 1,200 worlds. The
+  easy level stays as it is, with 264 games won and 33 lost of 400 instead of 265 and 30.
+- The [strength](#strength) of an army tells as much as before: whoever is stronger wins 91% of the battles. It does not
+  matter there how much the mana counts on top of the new price.
+
+Computers of a people with outsiders lost more often than others, although each outsider is worth the price. A computer
+draws by lot whom it recruits, and goblins had lots of their own, so they came instead of heroes. Now they only come
+instead of troops of the same building. Of 1,200 games between Chaos and Fire, Chaos won 43 of 100 that somebody won
+before, and 50 since. Against Order it was 42 and is 50.
 
 ## How fast armies learn
 
