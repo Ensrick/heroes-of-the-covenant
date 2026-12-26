@@ -11,6 +11,11 @@ namespace Covenant.Content.Tests;
 
 public sealed class ContentTests : IDisposable
 {
+    /// <summary>What is said about a pressed sheet, see <see cref="WritePressed"/>.</summary>
+    private const string Broken = "'sheets/any.dds' is not a .dds file as the game makes them.";
+    private const string Small = "'sheets/any.dds' is 40 x 28 pixels. Its frames need 40 x 32, and no more than 8192 each way.";
+    private const string Turned = "'sheets/any.dds' is 32 x 40 pixels. Its frames need 40 x 32, and no more than 8192 each way.";
+
     private readonly string _folder = Directory.CreateTempSubdirectory("covenant-tests-").FullName;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
@@ -536,7 +541,7 @@ public sealed class ContentTests : IDisposable
         Assert.Equal(["sprites.json: unknown culture 'base:nobody'."], Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder)).Problems);
     }
 
-    /// <summary>The game shows a picture without asking whether it can, so every mistake has to be found before.</summary>
+    /// <summary>Whoever makes a pack gets to know every mistake at once, and not when somebody plays with it.</summary>
     [Fact]
     public void Pictures_that_cannot_be_shown_are_named()
     {
@@ -586,20 +591,103 @@ public sealed class ContentTests : IDisposable
 
         string[] Problems(byte[] file)
         {
-            const string Name = "sprites.json: base:light-infantry: idle: ";
-            Write("sheets/any.dds", string.Empty);
-            File.WriteAllBytes(Path.Combine(_folder, "sheets/any.dds"), file);
-            Write("sprites.json", Sprites("base:light-infantry", [.. FourMotions().Select(motion => motion.Replace(".png", ".dds"))]));
-            try
-            {
-                ContentLoader.Load(Folders.BaseContent, _folder);
-                return [];
-            }
-            catch (ContentException error)
-            {
-                return [.. error.Problems.Where(problem => problem.StartsWith(Name, StringComparison.Ordinal)).Select(problem => problem[Name.Length..]).Distinct()];
-            }
+            WritePressed(file);
+            return ProblemsOfIdle(() => ContentLoader.Load(Folders.BaseContent, _folder));
         }
+    }
+
+    /// <summary>
+    /// The start of the game only looks how long the pressed sheets are, which finds nearly everything, with the same words. What it does
+    /// not find is found when the sheet is shown.
+    /// </summary>
+    [Fact]
+    public void The_start_of_the_game_opens_no_sheet_that_is_as_long_as_it_has_to_be()
+    {
+        WritePack();
+        byte[] sheet = Dds(width: 40, height: 32, blocks: 80 + 20 + 6 + 2 + 1 + 1);
+        byte[] turned = Dds(width: 32, height: 40, blocks: 80 + 20 + 6 + 2 + 1 + 1);
+        byte[] stranger = [.. sheet];
+        stranger[128] = 77;
+        Assert.Equal((null, null, null), Problems(sheet));
+        Assert.Equal((null, Turned, Turned), Problems(turned));
+        Assert.Equal((null, Broken, Broken), Problems(stranger));
+        Assert.Equal((Broken, Broken, null), Problems(sheet[..^16]));
+        Assert.Equal((Broken, Broken, null), Problems([.. sheet, 0]));
+        Assert.Equal((Broken, Broken, null), Problems([]));
+        Assert.Equal((Small, Small, null), Problems(Dds(width: 40, height: 28, blocks: 70 + 20 + 6 + 2 + 1 + 1)));
+
+        // What the start says, what a whole check says, and what whoever shows the sheet hears if there was a start.
+        (string? Start, string? Check, string? Show) Problems(byte[] file)
+        {
+            WritePressed(file);
+            GameContent? content = null;
+            string? start = ProblemsOfIdle(() => content = ContentLoader.LoadToPlay([Folders.BaseContent, _folder])).SingleOrDefault();
+            string? check = ProblemsOfIdle(() => ContentLoader.Load(Folders.BaseContent, _folder)).SingleOrDefault();
+            SpriteSheet? shown = content is null ? null : Assert.Single(content.Sprites).Value.Motions[0].Views[0];
+            Assert.True(shown is null or { Rows: 2 });
+            return (start, check, shown is null || SheetFile.ProblemOf(shown, file, file.Length) is not { } problem ? null : $"'sheets/any.dds' {problem}");
+        }
+    }
+
+    /// <summary>Sheets are opened side by side, and a list of mistakes that changes from one run to the next would be hard to work with.</summary>
+    [Fact]
+    public void Mistakes_in_many_sheets_come_in_the_order_of_the_file()
+    {
+        const int Sheets = 240;
+        WritePack();
+        for (int number = 0; number < Sheets; number++)
+        {
+            WritePng($"sheets/{number}.png", width: 40, height: (byte)(number % 3 == 0 ? 30 : 31 + (number % 100)));
+        }
+
+        string[] motions = [.. Enumerable.Range(0, Sheets / 8).Select(motion => Motion("attack", contact: motion % 2 == 0 ? 2 : 7, files: Enumerable.Range(motion * 8, 8).Select(number => $"sheets/{number}.png")))];
+        Write("sprites.json", Sprites("base:light-infantry", [.. motions, Motion("idle", file: "sheets/0.png"), Motion("walk", stride: 900, file: "sheets/0.png"), Motion("die", file: "sheets/0.png")]));
+        string[] expected =
+        [
+            .. Enumerable.Range(0, Sheets / 8).SelectMany(motion => Enumerable.Range(motion * 8, 8).Where(number => number % 3 != 0)
+                .Select(number => $"sprites.json: base:light-infantry: attack: 'sheets/{number}.png' is 40 x {31 + (number % 100)} pixels. Its frames need 40 x 30, and no more than 8192 each way.")
+                .Prepend(motion % 2 == 0 ? string.Empty : "sprites.json: base:light-infantry: attack: contact is 7, outside 0 to 4.")).Where(problem => problem.Length > 0),
+        ];
+        for (int time = 0; time < 5; time++)
+        {
+            Assert.Equal(expected, Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder)).Problems);
+            Assert.Equal(expected, Assert.Throws<ContentException>(() => ContentLoader.LoadToPlay([Folders.BaseContent, _folder])).Problems);
+        }
+    }
+
+    /// <summary>The loader counts them. Whoever wrote another number would wonder why nothing changes.</summary>
+    [Fact]
+    public void Nobody_says_how_many_rows_a_sheet_has()
+    {
+        WritePack();
+        WritePng("sheets/any.png", width: 40, height: 30);
+        Write("sprites.json", Sprites("base:light-infantry", [.. FourMotions().Select(motion => motion.Replace("\"columns\": 4", "\"columns\": 4, \"rows\": 2", StringComparison.Ordinal))]));
+        Assert.Contains("rows", Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder)).Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>The folder does not know how long the file is that a link leads to, so that one is opened.</summary>
+    [Fact]
+    public void A_sheet_can_be_a_link()
+    {
+        WritePack();
+        WritePressed(Dds(width: 40, height: 32, blocks: 80 + 20 + 6 + 2 + 1 + 1));
+        string sheet = Path.Combine(_folder, "sheets", "any.dds");
+        string elsewhere = Path.Combine(_folder, "elsewhere.dds");
+        File.Move(sheet, elsewhere);
+        try
+        {
+            File.CreateSymbolicLink(sheet, elsewhere);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Assert.Skip("Windows does not let everybody make links.");
+        }
+
+        Assert.Empty(ProblemsOfIdle(() => ContentLoader.LoadToPlay([Folders.BaseContent, _folder])));
+        File.WriteAllBytes(elsewhere, Dds(width: 32, height: 40, blocks: 80 + 20 + 6 + 2 + 1 + 1));
+        Assert.Equal([Turned], ProblemsOfIdle(() => ContentLoader.LoadToPlay([Folders.BaseContent, _folder])));
+        File.Delete(elsewhere);
+        Assert.Single(ProblemsOfIdle(() => ContentLoader.LoadToPlay([Folders.BaseContent, _folder])));
     }
 
     /// <summary>The game draws a map by what its lands and places say, and does not know any of them by name.</summary>
@@ -1176,11 +1264,34 @@ public sealed class ContentTests : IDisposable
         $$"""[{ "unit": "{{unit}}", "framesPerSecond": 24, "scale": 2, "motions": [{{string.Join(", ", motions)}}] }]""";
 
     /// <summary>Five frames of 10 x 15 pixels, four of them in the first row.</summary>
-    private static string Motion(string action, int contact = 0, int stride = 0, int views = 8, string file = "sheets/any.png") =>
+    private static string Motion(string action, int contact = 0, int stride = 0, int views = 8, string file = "sheets/any.png", IEnumerable<string>? files = null) =>
         $$"""
         { "action": "{{action}}", "frames": 5, "contact": {{contact}}, "stride": {{stride}}, "views": [
-          {{string.Join(", ", Enumerable.Repeat($$"""{ "file": "{{file}}", "width": 10, "height": 15, "columns": 4, "x": 5, "y": 14 }""", views))}}] }
+          {{string.Join(", ", (files ?? Enumerable.Repeat(file, views)).Select(sheet => $$"""{ "file": "{{sheet}}", "width": 10, "height": 15, "columns": 4, "x": 5, "y": 14 }"""))}}] }
         """;
+
+    /// <summary>A pack whose light infantry has only one pressed sheet, for every motion and every view.</summary>
+    private void WritePressed(byte[] sheet)
+    {
+        Write("sheets/any.dds", string.Empty);
+        File.WriteAllBytes(Path.Combine(_folder, "sheets/any.dds"), sheet);
+        Write("sprites.json", Sprites("base:light-infantry", [.. FourMotions().Select(motion => motion.Replace(".png", ".dds"))]));
+    }
+
+    /// <summary>What is wrong with the first motion of the light infantry, each thing once.</summary>
+    private static string[] ProblemsOfIdle(Func<GameContent> load)
+    {
+        const string Name = "sprites.json: base:light-infantry: idle: ";
+        try
+        {
+            load();
+            return [];
+        }
+        catch (ContentException error)
+        {
+            return [.. error.Problems.Where(problem => problem.StartsWith(Name, StringComparison.Ordinal)).Select(problem => problem[Name.Length..]).Distinct()];
+        }
+    }
 
     /// <summary>The beginning of a picture, which is all that the checks read.</summary>
     private void WritePng(string file, byte width, byte height)

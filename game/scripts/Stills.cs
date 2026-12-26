@@ -79,7 +79,7 @@ internal sealed class Stills : IDisposable
     /// <summary>The first frame, with colours that are not times their opacity.</summary>
     private static Image? Read(SpriteSheet sheet)
     {
-        using Image? whole = SpriteStore.Read(sheet.File);
+        using Image? whole = SpriteStore.Read(sheet);
         if (whole is null || (whole.IsCompressed() && whole.Decompress() != Error.Ok))
         {
             return null;

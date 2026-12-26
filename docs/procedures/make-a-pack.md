@@ -1109,6 +1109,13 @@ After that the game needs only the `.dds` files, so leave the others out of the 
 yourself: change those, and press again. Only sheets that are newer than their `.dds` file take time then. If you have
 pressed pictures already and give them another size, write the names with `.png` again before that.
 
+`validate` opens every sheet of a pack and names all that do not fit their record, and pressing ends with the same
+check. When the game starts, it opens only the `.png` files, and looks how long the `.dds` files are, because opening
+ten thousand of them can take a minute. That finds nearly every mistake, but not one like other `columns` with as many
+pixels as before. The game checks such a sheet when it shows it, writes what is wrong into its log, and does without:
+one sees the figure that the game draws, or somebody stays as they were in the motion before. So use `validate` before
+you give your pack to others.
+
 Cards and buttons show the first frame of the second view of `idle`.
 
 **Races and cultures.** The version of a troop that a race has is a unit of its own, like `base:dwarf-light-infantry`.

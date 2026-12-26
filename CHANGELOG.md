@@ -372,6 +372,8 @@ and maps carry their own format versions.
 - With large text, the open list at the left has more room beside the card of a town, and all of its lines are there at
   once. Before, one saw two of them and had to click for the rest. The card leaves out the pictures of the defenders as
   long as the list needs their room.
+- The game starts quickly with packs that have thousands of pictures, also when nobody has played for a while. Before,
+  that could take most of a minute. It opens a pressed picture only when it shows it.
 
 ### Added
 

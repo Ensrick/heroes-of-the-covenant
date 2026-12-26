@@ -48,7 +48,11 @@ public enum SpriteAction
 /// Only for <see cref="SpriteAction.Shoot"/>: where the shot leaves, in pixels to the right of X and below Y, so a hand above the
 /// ground is below zero. One point, or null if these pictures do not say it.
 /// </param>
-public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y, IReadOnlyList<IReadOnlyList<int>>? From = null);
+public sealed record SpriteSheet(string File, int Width, int Height, int Columns, int X, int Y, IReadOnlyList<IReadOnlyList<int>>? From = null)
+{
+    /// <summary>How many rows the frames of the motion fill. Whoever loads a pack counts them, and no file says it.</summary>
+    public int Rows { get; init; }
+}
 
 /// <param name="Views">Eight of them. The first looks or flies along the x-axis of the ground, down to the right, and every other one an eighth of a turn further clockwise.</param>
 /// <param name="Contact">The frame in which a blow strikes, a shot leaves, a spell works or a body hits the ground.</param>
