@@ -871,7 +871,7 @@
         "holdsAny": "hamlet"
       },
       "then": {
-        "message": "You have a hamlet now. Click it with the left button to read what it brings, and whether you have to build something for that. Let the mouse rest on the gold at the top to see where it goes: troops need less while they stay at a place of yours."
+        "message": "You have a hamlet now. Click it with the left button to read what it brings, and what you can build to get more out of it. Let the mouse rest on the gold at the top to see where it goes: troops need less while they stay at a place of yours."
       },
       "isLesson": true
     },
@@ -968,7 +968,7 @@
         "holdsAny": "hamlet"
       },
       "then": {
-        "message": "You have a hamlet now. Click it with the left button to read what it brings, and whether you have to build something for that. Let the mouse rest on the gold at the top to see where it goes: troops need less while they stay at a place of yours."
+        "message": "You have a hamlet now. Click it with the left button to read what it brings, and what you can build to get more out of it. Let the mouse rest on the gold at the top to see where it goes: troops need less while they stay at a place of yours."
       },
       "isLesson": true
     },

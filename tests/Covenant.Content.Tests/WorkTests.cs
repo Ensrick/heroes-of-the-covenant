@@ -137,7 +137,7 @@ public class WorkTests
         Assert.Equal((room, 40 - room), (campaign.GuardsComingTo(capital).Count, capital.Followers));
         Assert.Equal((brewing.Workers, idle - room), (campaign.WorkAt(capital)[0].Workers, campaign.IdleAt(capital)));
 
-        long GainOfOneMore() => Trade.GainOf(campaign.TradeRulesOf(0), campaign.YieldsOf(0) - campaign.NeedsOf(0), brewing.Yields, share);
+        long GainOfOneMore() => Trade.GainOf(campaign.TradeRulesOf(0), campaign.YieldsOf(0) - campaign.NeedsOf(0), raw: default, brewing.Yields, share);
     }
 
     /// <summary>Ten who make one unit each for a player who gets seven of ten bring what seven units are worth.</summary>
@@ -151,9 +151,14 @@ public class WorkTests
         TradeRules rules = Content.Rules.Trade;
         Goods balance = new(Drink: drink, Food: 5);
         long worth = Trade.WorthOf(rules, balance);
-        Assert.Equal(Trade.WorthOf(rules, balance with { Drink = drink + 7 }) - worth, Trade.GainOf(rules, balance, new Goods(Drink: 10), 7000));
-        Assert.Equal(Trade.WorthOf(rules, balance with { Drink = drink + 1 }) - worth, 2 * Trade.GainOf(rules, balance, new Goods(Drink: 1), 5000));
-        Assert.Equal(0, Trade.GainOf(rules, balance, default, 7000));
+        Assert.Equal(Trade.WorthOf(rules, balance with { Drink = drink + 7 }) - worth, Trade.GainOf(rules, balance, raw: default, new Goods(Drink: 10), 7000));
+        Assert.Equal(Trade.WorthOf(rules, balance with { Drink = drink + 1 }) - worth, 2 * Trade.GainOf(rules, balance, raw: default, new Goods(Drink: 1), 5000));
+        Assert.Equal(0, Trade.GainOf(rules, balance, raw: default, default, 7000));
+
+        // Raw goods are sold after all others, so whoever makes more of the same takes a part of their price away.
+        Goods raw = new(Drink: 16);
+        long all = Trade.WorthOf(rules, balance with { Drink = drink + 7 }) + Trade.RawWorthOf(rules, balance with { Drink = drink + 7 }, raw);
+        Assert.Equal(all - worth - Trade.RawWorthOf(rules, balance, raw), Trade.GainOf(rules, balance, raw, new Goods(Drink: 10), 7000));
     }
 
     /// <summary>Work comes before the defence, so nobody leaves it at the end of the turn to stand guard.</summary>

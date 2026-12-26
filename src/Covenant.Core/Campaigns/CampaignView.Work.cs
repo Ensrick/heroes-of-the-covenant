@@ -92,26 +92,32 @@ public partial class CampaignView
     /// their way, until it is null.
     /// </param>
     /// <param name="isBuilt">Whether everything that is under way counts as if it stood already.</param>
+    /// <param name="taken">A hamlet of somebody else that would belong to the player as well.</param>
     private Realm RealmOf(
         int player, TradeRules rules, Goods needs, Site? place = null, BuildingDef? added = null, int leaving = 0,
-        Func<IReadOnlyList<WorkOffer>, Industry?>? sendTo = null, bool isBuilt = false)
+        Func<IReadOnlyList<WorkOffer>, Industry?>? sendTo = null, bool isBuilt = false, Site? taken = null)
     {
-        Site[] places = [.. State.Sites.Where(site => site.Owner == player)];
+        Site[] places = [.. State.Sites.Where(site => site.Owner == player), .. taken is null ? [] : new[] { taken }];
         Industry[] industries = [.. places.SelectMany(site => IndustriesAt(site, StandingAt(site)))];
         Dictionary<string, int> idle = industries.Select(industry => industry.Site).Distinct()
             .ToDictionary(site => site.Id, site => site.Followers - (site == place ? leaving : 0) + (sendTo is null ? 0 : ArrivingAt(site)), StringComparer.Ordinal);
         int share = State.Players[player].Income;
         int income = places.Sum(site => MadeBy(site).Income);
         Goods yields = Goods.Sum(places.Select(site => MadeBy(site).Yields));
-        foreach (Site hamlet in places.Where(site => PlaceOf(site).Raw is not null))
+        List<(RawGoods Goods, int Income, Goods Yields)> unworked = [];
+        foreach (Site hamlet in places)
         {
-            if (MarketOf(hamlet, places) is { } market)
+            if (PlaceOf(hamlet).Raw is { } raw)
             {
-                (int gold, Goods goods) = LeftAt(market, WorkedUp(PlaceOf(hamlet).Raw, StandingAt(market)));
+                Site? market = MarketOf(hamlet, places);
+                (int gold, Goods goods) = market is null ? default : LeftAt(market, WorkedUp(raw, StandingAt(market)));
                 income += gold;
                 yields += goods;
+                unworked.Add((new RawGoods(hamlet, market, gold, goods, Sold: 0), raw.Income - gold, raw.Yields - goods));
             }
         }
+
+        Goods forSale = Goods.Sum(unworked.Select(left => left.Yields.Each(Shared)));
 
         // Whatever the player has decided stays as it is.
         foreach (Industry industry in industries.Where(industry => industry.Wanted is not null))
@@ -121,19 +127,20 @@ public partial class CampaignView
 
         // Nobody else takes up work while the player sends all followers on their own.
         Industry[] open = State.Players[player].DirectsFollowers ? [] : [.. industries.Where(industry => industry.Wanted is null)];
-        while (ChooseWork(rules, share, yields.Each(Shared) - needs, open.Where(industry =>
+        while (ChooseWork(rules, share, yields.Each(Shared) - needs, forSale, open.Where(industry =>
             industry.Workers < industry.Places && idle[industry.Site.Id] > 0)) is { } next)
         {
             Employ(next, 1);
         }
 
-        while (sendTo?.Invoke(OffersOf(rules, share, yields.Each(Shared) - needs, open.Where(industry => industry.Workers < industry.Places))) is { } next)
+        while (sendTo?.Invoke(OffersOf(rules, share, yields.Each(Shared) - needs, forSale, open.Where(industry => industry.Workers < industry.Places))) is { } next)
         {
             idle[next.Site.Id]++;
             Employ(next, 1);
         }
 
-        return new Realm(Shared(income), yields.Each(Shared), needs, rules, industries);
+        RawGoods[] rawGoods = SellRaw(rules, yields.Each(Shared) - needs, unworked, Shared);
+        return new Realm(Shared(income) + rawGoods.Sum(goods => goods.Sold), yields.Each(Shared), needs, rules, industries, rawGoods);
 
         BuildingDef[] StandingAt(Site site) => [.. BuildingsAt(site), .. isBuilt ? UnderWayAt(site) : [], .. added is not null && site == place ? [added] : Array.Empty<BuildingDef>()];
 
@@ -156,10 +163,11 @@ public partial class CampaignView
     /// </summary>
     /// <param name="share">What the difficulty leaves the player of what is made, in basis points.</param>
     /// <param name="balance">What is left over of every good, or missing.</param>
+    /// <param name="raw">What is sold raw after that, for less if somebody makes more of the same.</param>
     /// <returns>Null when nobody is left, there is no room, or nobody would bring at least one gold any more.</returns>
-    private static Industry? ChooseWork(TradeRules rules, int share, Goods balance, IEnumerable<Industry> open)
+    private static Industry? ChooseWork(TradeRules rules, int share, Goods balance, Goods raw, IEnumerable<Industry> open)
     {
-        WorkOffer[] offers = OffersOf(rules, share, balance, open);
+        WorkOffer[] offers = OffersOf(rules, share, balance, raw, open);
         return offers.Length == 0 ? null : offers.MaxBy(offer => (offer.Urgency, offer.Gain - ElsewhereOf(offer.Industry)))!.Industry;
 
         long ElsewhereOf(Industry industry)
@@ -175,11 +183,11 @@ public partial class CampaignView
     }
 
     /// <summary>What one more follower would do in each of these industries, wherever that ends a shortage or brings at least one gold.</summary>
-    private static WorkOffer[] OffersOf(TradeRules rules, int share, Goods balance, IEnumerable<Industry> open)
+    private static WorkOffer[] OffersOf(TradeRules rules, int share, Goods balance, Goods raw, IEnumerable<Industry> open)
     {
         return
         [
-            .. open.Select(industry => new WorkOffer(industry, UrgencyOf(industry.Yields), ((long)industry.Income * share) + Trade.GainOf(rules, balance, industry.Yields, share)))
+            .. open.Select(industry => new WorkOffer(industry, UrgencyOf(industry.Yields), ((long)industry.Income * share) + Trade.GainOf(rules, balance, raw, industry.Yields, share)))
                 .Where(offer => offer.Urgency > 0 || offer.Gain >= FixedMath.Whole),
         ];
 
@@ -204,7 +212,9 @@ public partial class CampaignView
     private sealed record WorkOffer(Industry Industry, int Urgency, long Gain);
 
     /// <summary>What a player gets and needs every turn, and who works for it.</summary>
-    private protected sealed record Realm(int Income, Goods Yields, Goods Needs, TradeRules Rules, IReadOnlyList<Industry> Industries)
+    /// <param name="Income">Gold that the places pay, with what raw goods bring that nobody works up.</param>
+    /// <param name="RawGoods">What becomes of the raw goods of every hamlet that has any.</param>
+    private protected sealed record Realm(int Income, Goods Yields, Goods Needs, TradeRules Rules, IReadOnlyList<Industry> Industries, IReadOnlyList<RawGoods> RawGoods)
     {
         /// <summary>Gold that the player has more or less after every turn, when everything left over or missing has been traded.</summary>
         public int Net => Income + Trade.GoldFor(Rules, Yields - Needs);

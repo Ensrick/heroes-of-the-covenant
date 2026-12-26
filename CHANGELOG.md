@@ -386,6 +386,11 @@ and maps carry their own format versions.
   race. Before, they wore the pictures of others, only made larger or smaller. A pack can have pictures for the
   champions of one race, like `base:dwarf-captain`. A `race` or `people` in the file of a unit, which never did
   anything, is a mistake now.
+- Hamlets pay from the moment you hold them. Flour, grapes and ore that nobody can work up yet are sold raw, for half of
+  what the goods made of them would bring, and all hamlets make about twice as much as before. So fields bring 7 gold
+  per turn at first, a pasture 8, a vineyard 9 and a mine 14, and with the right building they are always worth more.
+  The panel of a hamlet says both, also for one that you do not hold yet. In games that you play now, hamlets simply pay
+  more from the next turn on.
 
 ### Added
 

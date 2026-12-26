@@ -23,7 +23,7 @@ public class BattleTests
         MostAvoidance = 6000,
         HeroTraining = 1,
         StartingGold = 0,
-        Trade = new TradeRules(10, 2000, 5, 4000, 5000),
+        Trade = new TradeRules(10, 2000, 5, 4000, 5000, 5000),
         Food = new FoodRules(10, 2000, 1000, 2000),
         Surcharges = new SurchargeRules(Wary: 2500, Distant: 5000),
         Lord = new LordRules(Experience: 2500, Relief: 1500),
@@ -37,7 +37,7 @@ public class BattleTests
         Resistance = new ResistanceRules(1000, 8000),
         Followers = new FollowerRules(3, 2, 700, 2500, 7500),
         Garrisons = new GarrisonRules(5000, 5000),
-        Travellers = new TravellerRules(0, 0, 5, 3, 4, 10, 700, 3, 10, 50, new TradeRules(20, 2000, 10, 4000, 5000)),
+        Travellers = new TravellerRules(0, 0, 5, 3, 4, 10, 700, 3, 10, 50, new TradeRules(20, 2000, 10, 4000, 5000, 5000)),
         Difficulties = [],
     };
 

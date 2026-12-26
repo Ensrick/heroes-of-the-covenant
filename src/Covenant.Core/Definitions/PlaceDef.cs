@@ -18,7 +18,8 @@ public enum PlaceKind
 
 /// <summary>
 /// What a hamlet gets out of the land. The player never deals with it: it goes to a settlement of the same side, which makes
-/// gold and goods out of it, each of them as soon as a building stands there that lets followers make the same.
+/// gold and goods out of it, each of them as soon as a building stands there that lets followers make the same. Until then it is
+/// sold cheaply, see <see cref="TradeRules.RawPrice"/>.
 /// </summary>
 /// <param name="Name">What it is called in the middle of a sentence.</param>
 /// <param name="Income">Gold that can be made out of it every turn.</param>

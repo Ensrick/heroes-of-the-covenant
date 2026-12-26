@@ -49,6 +49,22 @@ public class EconomyTests
         Assert.Equal(gold, Trade.GoldFor(Rules, new Goods(Food: balance)));
     }
 
+    /// <summary>Half of what the goods made of them would bring on top of what is left over. What is missing changes nothing.</summary>
+    [Theory]
+    [InlineData(0, 16, 74_000)]
+    [InlineData(10, 16, 58_000)]
+    [InlineData(-30, 16, 74_000)]
+    [InlineData(45, 16, 5000)]
+    [InlineData(50, 16, 0)]
+    [InlineData(-3, 0, 0)]
+    public void Raw_goods_sell_for_half_and_end_no_shortage(int balance, int raw, long worth)
+    {
+        Assert.Equal(worth, Trade.RawWorthOf(Rules, new Goods(Drink: balance), new Goods(Drink: raw)));
+
+        // Twice as much food is worth as much as any other good.
+        Assert.Equal(worth, Trade.RawWorthOf(Rules, new Goods(Food: 2 * balance), new Goods(Food: 2 * raw)));
+    }
+
     /// <summary>Everyone who lives somewhere or travels eats, and those who fight eat by what their squad needs.</summary>
     [Theory]
     [InlineData(0, 0)]

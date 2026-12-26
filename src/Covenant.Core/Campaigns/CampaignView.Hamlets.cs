@@ -1,4 +1,6 @@
+using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Campaigns;
 
@@ -18,6 +20,39 @@ public partial class CampaignView
     /// <summary>What a settlement makes out of the raw goods of a hamlet every turn, unless the difficulty changes it for its owner.</summary>
     /// <param name="market">See <see cref="MarketOf(Site)"/>. Without one nothing comes of them.</param>
     public (int Income, Goods Yields) WorkedUp(Site hamlet, Site? market) => market is null ? default : LeftAt(market, WorkedUp(PlaceOf(hamlet).Raw, [.. BuildingsAt(market)]));
+
+    /// <summary>
+    /// What becomes of the raw goods of a hamlet every turn for a player who holds it: its owner, or somebody who thinks about taking it. For
+    /// that one it comes last, on top of all that they have.
+    /// </summary>
+    public RawGoods RawGoodsOf(Site hamlet, int player)
+    {
+        Realm realm = hamlet.Owner == player ? RealmOf(player) : RealmOf(player, TradeRulesOf(player), NeedsOf(player), taken: hamlet);
+        return realm.RawGoods.FirstOrDefault(goods => goods.Hamlet == hamlet) ?? new RawGoods(hamlet, null, 0, default, 0);
+    }
+
+    /// <summary>What the raw goods of a hamlet bring its owner now that nobody works up.</summary>
+    private int SoldRawAt(Site site) => site.Owner == Player.Nobody || PlaceOf(site).Raw is null ? 0 : RawGoodsOf(site, site.Owner).Sold;
+
+    /// <summary>
+    /// Sells what nobody has worked up, hamlet by hamlet, after all goods that are left over. So a second hamlet with the same raw goods
+    /// brings less than the first one, and all of them together what each of them says.
+    /// </summary>
+    /// <param name="balance">What is left over of every good, or missing.</param>
+    /// <param name="shared">What the difficulty leaves the player of what is made.</param>
+    private static RawGoods[] SellRaw(TradeRules rules, Goods balance, IEnumerable<(RawGoods Goods, int Income, Goods Yields)> unworked, Func<int, int> shared)
+    {
+        Goods left = balance.Each(amount => Math.Max(0, amount));
+        List<RawGoods> sold = [];
+        foreach ((RawGoods goods, int income, Goods yields) in unworked)
+        {
+            Goods raw = yields.Each(shared);
+            sold.Add(goods with { Sold = (int)((((long)shared(income) * rules.RawPrice) + Trade.RawWorthOf(rules, left, raw)) / FixedMath.Whole) });
+            left += raw;
+        }
+
+        return [.. sold];
+    }
 
     /// <param name="own">All places of the owner.</param>
     private Site? MarketOf(Site hamlet, IEnumerable<Site> own)
@@ -39,3 +74,10 @@ public partial class CampaignView
         int Made(int amount, Func<BuildingDef, int> perWorker) => amount > 0 && Array.Exists(buildings, building => perWorker(building) > 0) ? amount : 0;
     }
 }
+
+/// <summary>What becomes of the raw goods of a hamlet every turn.</summary>
+/// <param name="Market">The settlement that gets them. Null when the player has none.</param>
+/// <param name="Income">Gold that it makes out of them.</param>
+/// <param name="Yields">Goods that it makes out of them.</param>
+/// <param name="Sold">Gold for what nobody can work up, and so is sold as it is.</param>
+public sealed record RawGoods(Site Hamlet, Site? Market, int Income, Goods Yields, int Sold);

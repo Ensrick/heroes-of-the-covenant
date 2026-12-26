@@ -410,8 +410,8 @@ much each is worth is told under [Balance](balance.md#skills).
 - A place that they damage makes nothing but food for the next two turns of its owner, whoever works there. Nobody joins
   there and nothing begins to be built. Healers and temples there help nobody, and nobody is equipped or gets anything
   consecrated there. What is under way there stands still, so it is done two turns later, and the town says so at once.
-  What its workers would make out of the goods of hamlets is lost, too. People who have fallen for their homes come back
-  all the same. Whoever takes the place begins anew, and goes on building at once.
+  Its workers make nothing but food out of the raw goods of hamlets either, so the rest is sold raw. People who have
+  fallen for their homes come back all the same. Whoever takes the place begins anew, and goes on building at once.
 - Whoever is caught loses half of their full health, and nothing happens to the place. Nobody ever dies of it, and nobody
   learns anything from a deed.
 - Afterwards everybody in that realm is on watch for three turns, whether it worked or not: until then nobody can do

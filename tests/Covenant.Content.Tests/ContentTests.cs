@@ -391,6 +391,7 @@ public sealed class ContentTests : IDisposable
     [InlineData("food.followers", 0, "rules: food.followers is 0, outside")]
     [InlineData("trade.foodPrice", 12000, "rules: trade.foodPrice is 12000, outside")]
     [InlineData("trade.foodPrice", 0, "rules: trade.foodPrice is 0, outside")]
+    [InlineData("trade.rawPrice", 12000, "rules: trade.rawPrice is 12000, outside")]
     [InlineData("skills.ranks", 0, "rules: skills.ranks is 0, outside")]
     [InlineData("skills.ownRanks", 1, "rules: skills.ownRanks is 1, outside")]
     [InlineData("sharing.absent", -1, "rules: sharing.absent is -1, outside")]
@@ -400,6 +401,7 @@ public sealed class ContentTests : IDisposable
     [InlineData("garrisons.homeTurns", 0, "rules: garrisons.homeTurns is 0, outside")]
     [InlineData("garrisons.homeNewOwner", 0, "rules: garrisons.homeNewOwner is 0, outside")]
     [InlineData("travellers.trade.foodPrice", 2500, "rules: travellers.trade.foodPrice has to be the same as trade.foodPrice.")]
+    [InlineData("travellers.trade.rawPrice", 2500, "rules: travellers.trade.rawPrice has to be the same as trade.rawPrice.")]
     public void Rules_with_a_number_that_makes_no_sense_are_refused(string number, int value, string expected)
     {
         JsonNode rules = JsonNode.Parse(File.ReadAllText(Path.Combine(Folders.BaseContent, "rules.json")))!;
