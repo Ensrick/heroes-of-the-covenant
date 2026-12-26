@@ -157,7 +157,8 @@ public sealed class GrowthTests : IDisposable
     public void A_step_that_nobody_can_take_is_refused(string place, int followers, int gold, bool isGrowing, string reason)
     {
         (Campaign campaign, Site village, Site capital) = WithVillage(followers);
-        (capital.Followers, campaign.State.Players[0].Gold) = (followers, gold);
+        capital.Followers = followers;
+        campaign.GiveGold(0, gold);
         if (isGrowing)
         {
             village.UnderWay.Add(new Construction(null, 1, 13, 1000));
@@ -208,7 +209,8 @@ public sealed class GrowthTests : IDisposable
     {
         Campaign campaign = (map ?? Map()).StartCampaign(Content, seed: 1, humanStart: 0);
         (Site village, Site capital) = (campaign.State.Sites[0], campaign.State.Sites[1]);
-        (village.Owner, village.Followers, capital.Owner, campaign.State.Players[0].Gold) = (0, followers, 0, 100_000);
+        (village.Owner, village.Followers, capital.Owner) = (0, followers, 0);
+        campaign.GiveGold(0, 100_000);
         capital.Followers = 0;
         return (campaign, village, capital);
     }

@@ -420,13 +420,13 @@ public static class CampaignAi
     /// <param name="payback">Within how many turns from now it has to earn its price.</param>
     private static ConstructBuilding? ChooseInvestment(CampaignView campaign, int player, IEnumerable<Project> projects, int payback)
     {
-        Project[] offers = [.. projects.Where(project => project.Building.Price <= campaign.State.Players[player].Gold)];
+        Project[] offers = [.. projects.Where(project => campaign.CanPay(player, project.Building.Price, at: project.Town, by: null))];
         if (offers.Length == 0)
         {
             return null;
         }
 
-        int gold = campaign.State.Players[player].Gold;
+        int gold = campaign.GoldOf(player);
         int perTurn = Math.Min(0, campaign.NetIncomeOf(player));
         int hungry = campaign.HungerOf(player).Missing;
         int before = campaign.NetIncomeOnceBuilt(player);
@@ -446,8 +446,7 @@ public static class CampaignAi
     private static CampaignCommand? ChooseDeal(CampaignView campaign, int player, Site[] places)
     {
         TravellerRules rules = campaign.Content.Rules.Travellers;
-        Player buyer = campaign.State.Players[player];
-        if (buyer.TradeDeal > 0 || buyer.Gold < rules.TradePrice
+        if (campaign.State.Players[player].TradeDeal > 0 || campaign.GoldOf(player) < rules.TradePrice
             || (Array.Find(places, site => campaign.MerchantsAt(site).Count > 0) is { } market ? new BuyTrade(market.Id) : RoadLots.Deal(campaign, player)) is not { } deal)
         {
             return null;
@@ -484,7 +483,7 @@ public static class CampaignAi
     /// <param name="perTurn">What the player would have more or less after every turn then.</param>
     internal static bool CanAfford(CampaignView campaign, int player, int price, int perTurn)
     {
-        int left = campaign.State.Players[player].Gold - price;
+        int left = campaign.GoldOf(player) - price;
         return left >= 0 && left + ((long)perTurn * campaign.Content.Rules.Opponent.PlannedTurns) >= 0;
     }
 
@@ -681,7 +680,7 @@ public static class CampaignAi
 
         // Whoever runs out of gold looks for places that pay first. Whoever does not hunt yet takes what they know of before
         // they look around.
-        bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
+        bool isShort = campaign.GoldOf(army.Owner) + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
         bool isHunting = IsHunting(campaign, army);
         ILookup<bool, Target> targets = Targets(campaign, army.Owner)
             .Where(target => IsEnough(campaign, strength, army.Squads.Count, target)).ToLookup(IsFirstChoice);

@@ -226,7 +226,8 @@ public sealed class JoinedRaceTests : IDisposable
         CampaignState state = campaign.State;
         Site town = state.Sites[1];
         state.Armies[1].Position = new GridPoint(30, 12);
-        (town.Owner, state.Players[0].Gold) = (0, 10_000);
+        town.Owner = 0;
+        campaign.GiveGold(0, 10_000);
         Assert.True(campaign.Execute(new RecruitSquad(town.Id, $"{Bell}-light-infantry")).IsDone);
 
         // Like recruits, guards of a town with another faith than its ruler remember that.

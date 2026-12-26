@@ -35,9 +35,9 @@ public sealed class TempleTests : IDisposable
         Campaign campaign = Start([Captain]);
         Squad hero = Fall(campaign, Warrior, level);
         Assert.Equal(price, campaign.PriceOfReturn(hero));
-        campaign.State.Players[0].Gold = price - 1;
+        campaign.GiveGold(0, price - 1);
         Assert.Equal("refusal.no-gold", campaign.Execute(new BringBackHero("home", hero.Id)).Refusal);
-        campaign.State.Players[0].Gold = price;
+        campaign.GiveGold(0, price);
         Assert.True(campaign.Execute(new BringBackHero("home", hero.Id)).IsDone);
         Assert.Equal(0, campaign.State.Players[0].Gold);
     }
@@ -311,7 +311,7 @@ public sealed class TempleTests : IDisposable
         SaveFile.Write(file, CampaignTests.Map([Home, Away]), campaign.State);
         Campaign loaded = SaveFile.Load(file, content).Campaign;
         Assert.Equal(campaign.State.Hash(), loaded.State.Hash());
-        loaded.State.Players[0].Gold = 1000;
+        loaded.GiveGold(0, 1000);
         Assert.True(loaded.Execute(new BringBackHero("home", hero.Id)).IsDone);
         Assert.Equal(kit, loaded.FindSquad(hero.Id)!.Kit);
         Assert.Equal("refusal.nothing-better", loaded.SmithOfferFor(loaded.FindSquad(hero.Id)!, loaded.State.Sites[0]).Refusal);
@@ -371,7 +371,7 @@ public sealed class TempleTests : IDisposable
         Assert.Equal(builds ? 1 : 0, home.UnderWay.Count);
         CampaignTests.PlayRound(campaign);
         campaign.Execute(new EndTurn());
-        campaign.State.Players[1].Gold = builds ? 500 : 0;
+        campaign.GiveGold(1, builds ? 500 : 0);
         Assert.DoesNotContain(CampaignAi.PlayTurn(campaign, building => building.Id == Temple), happened => happened is BuildingBegan);
     }
 
@@ -427,7 +427,7 @@ public sealed class TempleTests : IDisposable
     {
         MapFile map = CampaignTests.Map([Home, Away, .. more is null ? (MapSite[])[] : [more]]);
         Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [.. squads.Select(unit => new SquadSpec(unit))] }, map.Starts[1]] }).StartCampaign(content ?? Content, seed: 1, humanStart: 0);
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
         campaign.State.Sites[0].Buildings.Add(Temple);
         campaign.State.Travellers.Clear();
         return campaign;
@@ -438,14 +438,14 @@ public sealed class TempleTests : IDisposable
     {
         Campaign campaign = Start([Captain, Light], content: content);
         campaign.State.Sites[1].Buildings.Add(Temple);
-        campaign.State.Players[1].Gold = 0;
+        campaign.GiveGold(1, 0);
         Army army = campaign.State.Armies[1];
         army.Squads.Clear();
         army.Squads.AddRange(Enumerable.Range(0, squads).Select(number => Squad.Fresh(Content, campaign.State.TakeId(), number == 0 ? Captain : Light, level: 1)));
         campaign.State.Players[1].Lord = army.Squads[0].Id;
         campaign.Execute(new EndTurn());
         Assert.Equal(1, campaign.State.ActivePlayer);
-        campaign.State.Players[1].Gold = gold;
+        campaign.GiveGold(1, gold);
         return campaign;
     }
 

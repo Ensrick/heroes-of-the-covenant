@@ -390,7 +390,8 @@ public class WorkTests
         MapFile map = MapWithCapital();
         Campaign campaign = (map with { Sites = [map.Sites[0], new MapSite("village", "base:village", "Village", 14, 16, 0, [])] }).StartCampaign(Content, seed: 1, humanStart: 0);
         (Site capital, Site village) = (campaign.State.Sites[0], campaign.State.Sites[1]);
-        (capital.Owner, village.Owner, capital.Followers, village.Followers, campaign.State.Players[0].Gold) = (0, 0, 10, 0, 0);
+        (capital.Owner, village.Owner, capital.Followers, village.Followers) = (0, 0, 10, 0);
+        campaign.GiveGold(0, 0);
         capital.Buildings.Add("base:counting-house");
         capital.Guards.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", level: 1));
         capital.Home.Clear();
@@ -497,7 +498,8 @@ public class WorkTests
         MapSite[] villages = [new("near", "base:village", "Near", 14, 16, 0, []), new("far", "base:village", "Far", 8, 28, 0, [])];
         Campaign campaign = (map with { Sites = [map.Sites[0], .. villages] }).StartCampaign(Content, seed: 1, humanStart: 0);
         (Site capital, Site near, Site far) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
-        (capital.Owner, near.Owner, far.Owner, campaign.State.Players[0].Gold) = (0, 0, 0, 100_000);
+        (capital.Owner, near.Owner, far.Owner) = (0, 0, 0);
+        campaign.GiveGold(0, 100_000);
         (capital.Followers, near.Followers, far.Followers) = (followers, 0, 0);
         return (campaign, capital, near, far);
     }
@@ -507,7 +509,8 @@ public class WorkTests
     {
         Campaign campaign = MapWithCapital().StartCampaign(Content, seed: 1, humanStart: 0);
         Site capital = campaign.State.Sites[0];
-        (capital.Owner, capital.Followers, campaign.State.Players[0].Gold) = (0, followers, 100_000);
+        (capital.Owner, capital.Followers) = (0, followers);
+        campaign.GiveGold(0, 100_000);
         capital.Buildings.AddRange(buildings);
         return (campaign, capital);
     }

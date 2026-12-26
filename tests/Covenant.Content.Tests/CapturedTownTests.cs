@@ -251,7 +251,7 @@ public class CapturedTownTests
         }
 
         campaign.State.Armies[0].Position = new GridPoint(28, 20);
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         return campaign;
     }
 }

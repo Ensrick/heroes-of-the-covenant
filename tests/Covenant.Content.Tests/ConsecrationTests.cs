@@ -90,7 +90,7 @@ public sealed class ConsecrationTests : IDisposable
         Refuse("refusal.no-army-here", "home", campaign.State.Armies[1].Squads[0]);
         Assert.Equal(before, campaign.State.Hash());
 
-        campaign.State.Players[0].Gold = 1;
+        campaign.GiveGold(0, 1);
         Refuse("refusal.no-gold", "home", army.Squads[2]);
         army.Squads[2].Movement = 0;
         Refuse("refusal.too-tired", "home", army.Squads[2]);
@@ -447,7 +447,7 @@ public sealed class ConsecrationTests : IDisposable
     {
         MapFile map = CampaignTests.Map(Home, Away);
         Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [.. squads.Select(unit => new SquadSpec(unit))] }, map.Starts[1]] }).StartCampaign(Content, seed: 1, humanStart: 0);
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
         Furnish(campaign.State.Sites[0], smiths, temples);
         campaign.State.Travellers.Clear();
         return campaign;
@@ -458,14 +458,14 @@ public sealed class ConsecrationTests : IDisposable
     {
         Campaign campaign = Start(0, [Captain, Light]);
         Furnish(campaign.State.Sites[1], smiths, temples);
-        campaign.State.Players[1].Gold = 0;
+        campaign.GiveGold(1, 0);
         Army army = campaign.State.Armies[1];
         army.Squads.Clear();
         army.Squads.AddRange(Enumerable.Range(0, squads).Select(number => Squad.Fresh(Content, campaign.State.TakeId(), number == 0 ? Captain : Light, level: 1)));
         campaign.State.Players[1].Lord = army.Squads[0].Id;
         campaign.Execute(new EndTurn());
         Assert.Equal(1, campaign.State.ActivePlayer);
-        campaign.State.Players[1].Gold = gold;
+        campaign.GiveGold(1, gold);
         return campaign;
     }
 

@@ -86,13 +86,13 @@ public sealed class HealerTests : IDisposable
         Assert.Equal(before, campaign.State.Hash());
 
         army.Squads.ForEach(squad => Wound(squad, 5000));
-        campaign.State.Players[0].Gold = 1;
+        campaign.GiveGold(0, 1);
         Refuse("refusal.no-gold", "home");
         army.Squads.ForEach(squad => squad.Movement = 0);
         Refuse("refusal.too-tired", "home");
 
         // Whoever has stayed for the smiths has time for them, too.
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
         army.Squads[1].StaysToday = true;
         Assert.Equal([army.Squads[1]], campaign.HealingOfferAt(home).Squads);
         home.Buildings.Remove(Healers);
@@ -217,7 +217,7 @@ public sealed class HealerTests : IDisposable
         home.Buildings.Add(Healers);
         CampaignTests.PlayRound(campaign);
         campaign.Execute(new EndTurn());
-        campaign.State.Players[1].Gold = gold;
+        campaign.GiveGold(1, gold);
         Assert.DoesNotContain(CampaignAi.PlayTurn(campaign, building => building.Id == Healers), happened => happened is BuildingBegan);
     }
 
@@ -255,7 +255,7 @@ public sealed class HealerTests : IDisposable
     {
         MapFile map = CampaignTests.Map(Home, Away);
         Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [.. squads.Select(unit => new SquadSpec(unit))] }, map.Starts[1]] }).StartCampaign(content ?? Content, seed: 1, humanStart: 0);
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
         campaign.State.Sites[0].Buildings.AddRange([Tower, Healers]);
         campaign.State.Travellers.Clear();
         return campaign;
@@ -266,14 +266,14 @@ public sealed class HealerTests : IDisposable
     {
         Campaign campaign = Start([Captain, Light], content);
         campaign.State.Sites[1].Buildings.AddRange([Tower, Healers]);
-        campaign.State.Players[1].Gold = 0;
+        campaign.GiveGold(1, 0);
         Army army = campaign.State.Armies[1];
         army.Squads.Clear();
         army.Squads.AddRange(Enumerable.Range(0, squads).Select(number => Squad.Fresh(Content, campaign.State.TakeId(), number == 0 ? Captain : Light, level: 1)));
         campaign.State.Players[1].Lord = army.Squads[0].Id;
         campaign.Execute(new EndTurn());
         Assert.Equal(1, campaign.State.ActivePlayer);
-        campaign.State.Players[1].Gold = gold;
+        campaign.GiveGold(1, gold);
         return campaign;
     }
 

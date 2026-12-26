@@ -382,7 +382,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         int loot = site.Loot + FixedMath.ApplyBasisPoints(site.Loot, BenefitsOf(army.Squads).Sum(benefit => benefit.Loot));
-        State.Players[army.Owner].Gold += loot;
+        Earn(army.Owner, loot, GoldReason.Loot, to: army);
         site.Loot = 0;
         site.EmptyUntil = isLair ? site.EmptyUntil ?? (State.Turn + Wild.DrawRefillTurns(this, site)) : null;
         site.Folk = isLair ? site.Folk : null;
@@ -444,18 +444,15 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             return "refusal.no-followers";
         }
 
-        Player player = State.Players[site.Owner];
-        int price = PriceAt(site, unit);
-        if (player.Gold < price)
+        if (!Pay(site.Owner, PriceAt(site, unit), at: site, by: null))
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= price;
         site.Recruited++;
         TakeFollowers(site, unit.TakesFollower ? 1 : 0);
         FactionDef people = PeopleOf(site);
-        Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == player.Faction.Faith ? null : people.Faith);
+        Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == State.Players[site.Owner].Faction.Faith ? null : people.Faith);
         Army army = Gather(site, squad);
         _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, army.Position, squad.Id, unit.Id));
         return null;
@@ -928,16 +925,16 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         Player player = State.Players[active];
         Hunger hunger = HungerOf(active);
-        int gold = player.Gold + NetIncomeOf(active);
+        int perTurn = NetIncomeOf(active);
         Repair(active);
-        player.Gold = Math.Max(0, gold);
+        bool isPaid = Earn(active, perTurn, GoldReason.Upkeep, to: null) == 0;
         player.TradeDeal = Math.Max(0, player.TradeDeal - 1);
         if (hunger.Missing > 0)
         {
             GoHungry(active, hunger);
         }
 
-        if (gold < 0)
+        if (!isPaid)
         {
             return false;
         }

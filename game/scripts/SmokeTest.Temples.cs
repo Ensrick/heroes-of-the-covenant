@@ -22,7 +22,8 @@ internal sealed partial class SmokeTest
         Player player = session.Truth.State.Players[session.HumanPlayer];
         Arrange(session, () =>
         {
-            (player.Gold, army.Position) = (5000, StepsFrom(session.Truth, capital.Position).First());
+            army.Position = StepsFrom(session.Truth, capital.Position).First();
+            GiveGold(session, 5000);
             army.Squads.RemoveRange(1, army.Squads.Count - 1);
             army.Squads.AddRange(ManySquads.Select((unit, number) => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1 + (number % 3))));
         });
@@ -92,7 +93,7 @@ internal sealed partial class SmokeTest
 
         // Most players take what the window offers first: everybody gets both with one click, and one line tells of it.
         Arrange(session, () => army.Squads.ForEach(squad => (squad.Kit, squad.StaysToday, squad.Movement) = (null, false, 700)));
-        Arrange(session, () => player.Gold = 5000);
+        Arrange(session, () => GiveGold(session, 5000));
         await LookAt(capital);
         await ClickEquip();
         await Click(CenterOf(ButtonNamed(all)));
@@ -110,7 +111,7 @@ internal sealed partial class SmokeTest
         Check(main.Dialog.Visible && main.Message == "Archer: weapons and armour, well made +1, consecrated +1.", $"one squad can have both, too: \"{main.Message}\"");
         await Press(Key.Escape);
         int little = session.View.SmithOffersAt(capital, kinds: GearKinds.Weapon).Where(offer => offer.Refusal is null).Min(offer => offer.Price);
-        Arrange(session, () => player.Gold = little);
+        Arrange(session, () => GiveGold(session, little));
         await LookAt(capital);
         await ClickEquip();
         Check(ButtonNamed("Weaponsmith").ButtonPressed && !AllWorkshops.Skip(1).Append("Temple").Any(name => ButtonNamed(name).ButtonPressed) && ButtonsNamed($"Equip 1 of 9 squads: {little} gold").Any(), "the window begins with what the player can pay");

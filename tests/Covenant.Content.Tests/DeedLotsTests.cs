@@ -109,7 +109,7 @@ public sealed class DeedLotsTests
         int end = campaign.State.Turn + 2;
         while (campaign.State.Turn < end)
         {
-            campaign.State.Players[0].Gold = 0;
+            campaign.GiveGold(0, 0);
             CampaignAi.PlayTurn(campaign);
         }
 
@@ -139,7 +139,7 @@ public sealed class DeedLotsTests
         List<CampaignEvent> events = [];
         while (campaign.State.Turn < end)
         {
-            campaign.State.Players[0].Gold = 0;
+            campaign.GiveGold(0, 0);
             events.AddRange(CampaignAi.PlayTurn(campaign));
         }
 
@@ -205,7 +205,11 @@ public sealed class DeedLotsTests
         }
 
         campaign.State.Sites[0].Guards.AddRange(Enumerable.Range(0, guards).Select(_ => Fresh(campaign, "base:heavy-infantry")));
-        campaign.State.Players.ForEach(player => (player.Gold, player.Lord) = (0, null));
+        for (int player = 0; player < campaign.State.Players.Count; player++)
+        {
+            campaign.State.Players[player].Lord = null;
+            campaign.GiveGold(player, 0);
+        }
 
         // Nobody else becomes a lord.
         campaign.State.Players[0].Lord = -1;

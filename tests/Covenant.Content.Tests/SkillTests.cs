@@ -251,7 +251,7 @@ public class SkillTests
         MapEvent help = new("help", "Help", 4, 5, new EventCause(Player: 0, Turn: 2), new EventEffect("Here we are.", Troops: [new SquadSpec("base:mage", 4)]));
         MapFile map = CampaignTests.Map(new MapSite("town", "base:capital", "Town", 4, 4, 0, [])) with { Events = [help] };
         Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [new SquadSpec(Captain)] }, map.Starts[1]] }).StartCampaign(Content, 1, humanStart: 0);
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         Site town = campaign.State.Sites[0];
         UnitDef hero = campaign.RecruitsAt(town).First(unit => unit.District is not null && unit.Id != "base:mage");
         town.Buildings.AddRange(Content.Buildings.Values.Where(building => building.District == hero.District).Select(building => building.Id).Except(town.Buildings));

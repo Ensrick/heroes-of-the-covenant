@@ -192,7 +192,7 @@ public sealed class TravellerTests : IDisposable
         Campaign campaign = Start();
         PlayUntil(campaign, Rules.First);
         Player player = campaign.State.Players[0];
-        player.Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         Site west = campaign.State.Sites.Single(site => site.Id == West.Id);
         Army army = campaign.ArmyAt(west.Position)!;
         Squad squad = campaign.MercenariesAt(west)[0];
@@ -223,7 +223,7 @@ public sealed class TravellerTests : IDisposable
             Campaign campaign = Start(map with { Starts = [map.Starts[0] with { Squads = squads }, map.Starts[1]] });
             PlayUntil(campaign, Rules.First);
             Player player = campaign.State.Players[0];
-            player.Gold = 10_000;
+            campaign.GiveGold(0, 10_000);
             Site west = campaign.State.Sites.Single(site => site.Id == West.Id);
             Traveller merchant = Assert.Single(campaign.MerchantsAt(west));
             string sold = merchant.Artifact!;
@@ -257,7 +257,8 @@ public sealed class TravellerTests : IDisposable
         Site hamlet = campaign.State.Sites.Single(site => site.Id == "hamlet");
         hamlet.Owner = 0;
         Player buyer = campaign.State.Players[0];
-        (buyer.Gold, buyer.DirectsFollowers) = (10_000, true);
+        buyer.DirectsFollowers = true;
+        campaign.GiveGold(0, 10_000);
         Traveller merchant = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Merchant && traveller.Host == 0);
         (merchant.Site, merchant.Goal, merchant.Position) = (hamlet.Id, null, hamlet.Position);
         string sold = merchant.Artifact!;
@@ -283,7 +284,7 @@ public sealed class TravellerTests : IDisposable
         Campaign campaign = Start(map with { Starts = [map.Starts[0] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:heavy-cavalry"), 6)] }, map.Starts[1]] });
         PlayUntil(campaign, Rules.First);
         Player player = campaign.State.Players[0];
-        player.Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         (int usual, int better) = (campaign.NetIncomeOf(0), campaign.NetIncomeWithDeal(0));
         Assert.True(better > usual, $"Better trade brings {better} instead of {usual}.");
 
@@ -312,12 +313,12 @@ public sealed class TravellerTests : IDisposable
         string artifact = Assert.Single(campaign.MerchantsAt(west)).Artifact!;
         string elsewhere = campaign.State.Travellers.Select(traveller => traveller.Artifact).OfType<string>().First(other => other != artifact);
         Squad theirs = campaign.MercenariesAt(campaign.State.Sites.Single(site => site.Id == East.Id))[0];
-        campaign.State.Players[0].Gold = 0;
+        campaign.GiveGold(0, 0);
         Refused(new HireMercenary(west.Id, mercenary.Id), "refusal.no-gold");
         Refused(new BuyArtifact(west.Id, artifact), "refusal.no-gold");
         Refused(new BuyTrade(west.Id), "refusal.no-gold");
 
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         Refused(new HireMercenary(East.Id, theirs.Id), "refusal.not-your-place");
         Refused(new HireMercenary(west.Id, theirs.Id), "refusal.no-mercenary");
         Refused(new HireMercenary("nowhere", mercenary.Id), "refusal.not-your-place");
@@ -588,7 +589,7 @@ public sealed class TravellerTests : IDisposable
         MapFile map = Map();
         Campaign campaign = Start(map);
         PlayUntil(campaign, Rules.First);
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         Assert.True(campaign.Execute(new BuyTrade(West.Id)).IsDone);
         Assert.True(campaign.Execute(new HireMercenary(West.Id, campaign.MercenariesAt(campaign.State.Sites[0])[0].Id)).IsDone);
 
@@ -616,7 +617,7 @@ public sealed class TravellerTests : IDisposable
         PlayUntil(campaign, Rules.First);
         Site east = campaign.State.Sites.Single(site => site.Id == East.Id);
         east.Followers = 0;
-        campaign.State.Players[1].Gold = 5000;
+        campaign.GiveGold(1, 5000);
         campaign.Execute(new EndTurn());
         IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, _ => false);
         Assert.NotEmpty(events.OfType<MercenaryHired>());
@@ -630,7 +631,7 @@ public sealed class TravellerTests : IDisposable
         MapFile map = Map();
         Campaign campaign = Start(map with { Starts = [map.Starts[0], map.Starts[1] with { Squads = [.. Enumerable.Repeat(new SquadSpec("base:wolf-rider"), 8)] }] });
         PlayUntil(campaign, Rules.First);
-        campaign.State.Players[1].Gold = 1000;
+        campaign.GiveGold(1, 1000);
         campaign.State.Armies[1].Position = new GridPoint(28, 22);
         Assert.True((campaign.NetIncomeWithDeal(1) - campaign.NetIncomeOf(1)) * Content.Rules.Opponent.Payback >= Rules.TradePrice);
         campaign.Execute(new EndTurn());
@@ -649,7 +650,7 @@ public sealed class TravellerTests : IDisposable
         Site village = campaign.State.Sites.Single(site => site.Id == "village");
         village.Owner = 1;
         campaign.State.Sites.Single(site => site.Id == East.Id).Buildings.Clear();
-        campaign.State.Players[1].Gold = 5000;
+        campaign.GiveGold(1, 5000);
         Traveller merchant = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Merchant && traveller.Host == 1);
         (merchant.Site, merchant.Goal, merchant.Position, merchant.Until) = (village.Id, null, village.Position, 100);
         string artifact = merchant.Artifact!;

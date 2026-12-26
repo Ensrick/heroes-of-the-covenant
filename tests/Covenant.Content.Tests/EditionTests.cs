@@ -293,7 +293,8 @@ public sealed class EditionTests : IDisposable
     {
         Campaign campaign = Map().StartCampaign(Content, seed: 1, humanStart: 0);
         (Site capital, Site town, Site away) = (campaign.State.Sites[0], campaign.State.Sites[1], campaign.State.Sites[2]);
-        (capital.Owner, town.Owner, away.Owner, campaign.State.Players[0].Gold) = (0, 0, 1, 1000);
+        (capital.Owner, town.Owner, away.Owner) = (0, 0, 1);
+        campaign.GiveGold(0, 1000);
         campaign.State.Sites.ForEach(site => site.Buildings.RemoveAll(building => building is Hall or Lodge));
         town.Buildings.Clear();
         town.Buildings.AddRange([House, Stables]);

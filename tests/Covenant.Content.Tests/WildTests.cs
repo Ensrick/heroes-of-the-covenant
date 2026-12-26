@@ -220,7 +220,7 @@ public class WildTests
             Sites = [new MapSite("den", Den.Id, "Den", 16, 10, 500, [new SquadSpec("base:wolf")])],
         };
         Campaign campaign = CampaignTests.Start(map);
-        campaign.State.Players[1].Gold = 10_000;
+        campaign.GiveGold(1, 10_000);
         campaign.Execute(new EndTurn());
         CampaignAi.PlayTurn(campaign);
         Assert.Equal((0, 4), (campaign.State.BattleCount, campaign.State.Armies[1].Position.Y));

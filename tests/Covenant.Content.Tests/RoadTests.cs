@@ -102,10 +102,10 @@ public sealed class RoadTests : IDisposable
         army.Squads[0].Kit = new Kit(1, WeaponShape.Axe, Grip.Shield);
         Refused(new BuySetOnTheRoad(army.Id, 0), "refusal.nobody-better-off");
 
-        campaign.State.Players[0].Gold = 0;
+        campaign.GiveGold(0, 0);
         Refused(new HireOnTheRoad(army.Id, squad), "refusal.no-gold");
         Refused(new BuyTradeOnTheRoad(army.Id), "refusal.no-gold");
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
 
         // Two tiles away is too far.
         army.Position = new GridPoint(Road.X + 2, Road.Y);
@@ -142,7 +142,7 @@ public sealed class RoadTests : IDisposable
     {
         (Campaign campaign, Traveller band, Army army) = Met(TravellerKind.Mercenaries, [Captain]);
         band.Host = host;
-        campaign.State.Players[0].Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         if (!isOnTheRoad)
         {
             (band.Site, band.Goal, band.Position) = (West.Id, null, new GridPoint(West.X, West.Y));
@@ -172,7 +172,7 @@ public sealed class RoadTests : IDisposable
     {
         (Campaign campaign, Traveller merchant, Army army) = Met(TravellerKind.Merchant, [Captain, Heavy, Riders]);
         Player player = campaign.State.Players[0];
-        player.Gold = 10_000;
+        campaign.GiveGold(0, 10_000);
         merchant.Sets.Clear();
         merchant.Sets.Add(Axes);
         string artifact = merchant.Artifact!;
@@ -237,7 +237,8 @@ public sealed class RoadTests : IDisposable
         army.Squads.Clear();
         army.Squads.AddRange(((string[])[Captain, Riders]).Select(unit => Squad.Fresh(Content, campaign.State.TakeId(), unit, level: 1)));
         army.Position = new GridPoint(28, 20);
-        (campaign.State.Players[1].Lord, campaign.State.Players[1].Gold, campaign.State.Sites[1].Followers) = (army.Squads[0].Id, 5000, 0);
+        (campaign.State.Players[1].Lord, campaign.State.Sites[1].Followers) = (army.Squads[0].Id, 0);
+        campaign.GiveGold(1, 5000);
         foreach (Traveller traveller in (Traveller[])[band, merchant])
         {
             (traveller.Goal, traveller.Position, traveller.Until) = (null, new GridPoint(28, 21), 100);
@@ -291,7 +292,7 @@ public sealed class RoadTests : IDisposable
     private static (Campaign Campaign, Traveller Traveller, Army Army) Met(TravellerKind kind, IReadOnlyList<string> squads)
     {
         Campaign campaign = Start(squads);
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
         Traveller met = campaign.State.Travellers.First(traveller => traveller.Kind == kind && traveller.Host == 0);
         met.Position = Road;
         Army army = campaign.State.Armies[0];

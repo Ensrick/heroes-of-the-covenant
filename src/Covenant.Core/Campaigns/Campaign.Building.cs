@@ -94,13 +94,11 @@ public sealed partial class Campaign
     /// <param name="building">See <see cref="Construction.Building"/>.</param>
     private string? Begin(Site site, string? building, int price, int turns)
     {
-        Player player = State.Players[site.Owner];
-        if (player.Gold < price)
+        if (!Pay(site.Owner, price, at: site, by: null))
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= price;
         Construction work = new(building, State.Turn, State.Turn + turns, price);
         site.UnderWay.Add(work);
         _events.Add(new BuildingBegan(site.Owner, site.Id, building, work.Stands));
@@ -120,7 +118,7 @@ public sealed partial class Campaign
         }
 
         int refund = RefundFor(called);
-        State.Players[site.Owner].Gold += refund;
+        Earn(site.Owner, refund, GoldReason.Refund, to: null);
         site.UnderWay.Remove(called);
         _events.Add(new BuildingCalledOff(site.Owner, site.Id, called.Building, refund));
         return null;

@@ -31,7 +31,7 @@ internal sealed partial class SmokeTest
             (lord.Level, lord.Specialization, mage.Specialization) = (3, "base:logistics", "base:healing");
             squads.Insert(squads.IndexOf(lord) + 1, mage);
             squads.Add(Squad.Fresh(session.Content, session.Truth.State.TakeId(), "base:archer", level: 1));
-            player.Gold = 0;
+            GiveGold(session, 0);
         });
         await Press(Key.S);
         await NextFrames();
@@ -76,7 +76,7 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "champion");
 
         // Ending the turn asks nothing about it. The last choice is still open afterwards, and in a saved game too.
-        Arrange(session, () => player.Gold = 1000);
+        Arrange(session, () => GiveGold(session, 1000));
         await Press(Key.Space);
         await WaitUntil(() => main.IsPlayersTurn);
         await SaveAndLoad();
@@ -115,7 +115,7 @@ internal sealed partial class SmokeTest
         UnitDef hero = session.Content.Units["base:warrior"];
         Arrange(session, () =>
         {
-            player.Gold = 5000;
+            GiveGold(session, 5000);
             capital.Buildings.AddRange(session.Content.Buildings.Values.Where(building => building.District == hero.District).Select(building => building.Id).Except(capital.Buildings).ToArray());
         });
         await LookAt(capital);

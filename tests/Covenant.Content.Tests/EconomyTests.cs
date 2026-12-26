@@ -77,7 +77,7 @@ public class EconomyTests
         Assert.Equal(followers, campaign.State.Sites[0].Followers);
 
         // Without gold, nearly all that is missing stays missing. The little that the capital pays buys some of it.
-        campaign.State.Players[0].Gold = 0;
+        campaign.GiveGold(0, 0);
         Hunger hunger = campaign.HungerOf(0);
         Goods balance = campaign.YieldsOf(0) - campaign.NeedsOf(0);
         Assert.InRange(hunger.Missing, 1, -balance.Food);
@@ -150,7 +150,7 @@ public class EconomyTests
     public void The_computer_never_goes_hungry_for_a_building()
     {
         Campaign campaign = WithCapital(Content);
-        campaign.State.Players[0].Gold = 75;
+        campaign.GiveGold(0, 75);
         string[] riders = [.. Enumerable.Repeat("base:light-cavalry", 4), .. Enumerable.Repeat("base:heavy-cavalry", 3)];
         campaign.State.Armies[0].Squads.AddRange(riders.Select(unit => Squad.Fresh(Content, campaign.State.TakeId(), unit, level: 1)));
         campaign.State.Armies[0].Position = new GridPoint(20, 16);
@@ -307,7 +307,7 @@ public class EconomyTests
     private static Campaign Starving(int gold)
     {
         Campaign campaign = WithCapital(Content);
-        campaign.State.Players[0].Gold = gold;
+        campaign.GiveGold(0, gold);
         campaign.State.Players[0].DirectsFollowers = true;
         campaign.State.Sites[0].Followers = 1000;
         campaign.State.Armies[0].Squads.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:light-infantry", level: 1));
@@ -351,7 +351,7 @@ public class EconomyTests
         MapFile map = CampaignTests.Duel([new SquadSpec("base:captain")], [new SquadSpec("base:warlord")], distance: 28);
         Campaign campaign = (map with { Sites = [new MapSite("capital", "base:capital", "Capital", 8, 16, 0, [])] }).StartCampaign(content, seed: 1, humanStart: null);
         campaign.State.Sites[0].Owner = 0;
-        campaign.State.Players[0].Gold = 100_000;
+        campaign.GiveGold(0, 100_000);
         return campaign;
     }
 }

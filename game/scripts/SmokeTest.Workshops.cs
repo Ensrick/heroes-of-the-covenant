@@ -240,7 +240,7 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.IsPlayersTurn);
         Player player = session.Truth.State.Players[session.HumanPlayer];
         Site capital = session.HumanPlaces.Single();
-        Arrange(session, () => player.Gold = gold);
+        Arrange(session, () => GiveGold(session, gold));
         await LookAt(capital);
         return (session, player, capital);
     }

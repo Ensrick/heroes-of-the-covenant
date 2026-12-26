@@ -12,7 +12,8 @@ Dependencies only point to the right. Core knows nothing about files, engines or
 1. **Core is deterministic.** Integers only, its own random generator, no clock, no unordered iteration. Tests read the
    compiled code and fail on any floating-point instruction ([ADR 2](docs/adr/0002-deterministic-integer-simulation.md)).
 2. **State changes only through commands.** `Campaign.Execute` and `Battle.Give` are the only doors, for players and
-   computer opponents alike. They return events, which the interface turns into pictures and sound.
+   computer opponents alike. They return events, which the interface turns into pictures and sound. What a player has in
+   gold changes in `Campaign.Gold.cs` alone, and a test reads the compiled code for that too.
 3. **Nobody peeks.** `Campaign.ViewOf` gives a player the campaign as they know it, with everything else left out. The
    interface shows nothing but this view, and the computer player decides by it.
 4. **There is one battle simulation.** Played, watched and automatic battles run the same `Battle` class. Game speed

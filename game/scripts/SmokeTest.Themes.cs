@@ -241,7 +241,7 @@ internal sealed partial class SmokeTest
         {
             GameSession game = (await BeginWithBands()).Session;
             Site capital = game.HumanPlaces.First();
-            Arrange(game, () => game.Truth.State.Players[game.HumanPlayer].Gold += 2000);
+            Arrange(game, () => GiveGold(game, game.Truth.GoldOf(game.HumanPlayer) + 2000));
             UnitDef unit = game.View.RecruitableTroops(capital).First(troop => troop.Role == role);
             await LookAt(capital);
             await Choose("Recruit");

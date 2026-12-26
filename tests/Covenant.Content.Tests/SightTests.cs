@@ -304,7 +304,7 @@ public class SightTests
 
         state.NextId += 100;
         state.BattleCount += 7;
-        state.Players[1].Gold += 1000;
+        campaign.GiveGold(1, campaign.GoldOf(1) + 1000);
         Army[] hidden = [.. state.Armies.Except(view.State.Armies)];
         Assert.NotEmpty(hidden);
         Assert.All(hidden, army => army.Squads[0].Level++);

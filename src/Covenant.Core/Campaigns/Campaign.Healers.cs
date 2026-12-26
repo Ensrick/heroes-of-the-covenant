@@ -18,20 +18,19 @@ public sealed partial class Campaign
             return offer.Refusal;
         }
 
-        Player player = State.Players[site.Owner];
-        if (player.Gold < offer.Price)
+        Army army = ArmyFor(site)!;
+        if (!Pay(site.Owner, offer.Price, at: site, by: army))
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= offer.Price;
         foreach (Squad squad in offer.Squads)
         {
             Heal(squad, HealingAt(site));
             (squad.Movement, squad.StaysToday, squad.HealedToday) = (0, true, true);
         }
 
-        _events.Add(new ArmyHealed(site.Owner, site.Id, ArmyFor(site)!.Id, offer.Squads.Count));
+        _events.Add(new ArmyHealed(site.Owner, site.Id, army.Id, offer.Squads.Count));
         return null;
     }
 
@@ -67,13 +66,11 @@ public sealed partial class Campaign
             return "refusal.other-faith";
         }
 
-        int price = PriceOfReturn(hero);
-        if (player.Gold < price)
+        if (!Pay(site.Owner, PriceOfReturn(hero), at: site, by: null))
         {
             return "refusal.no-gold";
         }
 
-        player.Gold -= price;
         player.Fallen.Remove(remembered);
 
         // They have no strength left for anything else today.

@@ -63,9 +63,9 @@ public class BuildingTests
         Refuse(campaign, "refusal.nothing-to-build", "test:nothing");
         Refuse(campaign, "refusal.no-room-to-build", "base:barracks", site: "village");
         Refuse(campaign, "refusal.not-your-place", House, site: "nowhere");
-        campaign.State.Players[0].Gold = Content.Buildings[House].Price - 1;
+        campaign.GiveGold(0, Content.Buildings[House].Price - 1);
         Refuse(campaign, "refusal.no-gold", House);
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
         campaign.State.Sites[0].Owner = 1;
         Refuse(campaign, "refusal.not-your-place", House);
     }
@@ -78,7 +78,8 @@ public class BuildingTests
         CampaignTests.Raise(campaign, site, House);
         (int ours, int theirs) = (campaign.IncomeOf(0) - campaign.IncomeOf(site), campaign.IncomeOf(1));
         campaign.Execute(new EndTurn());
-        (campaign.State.Players[1].Gold, campaign.State.Armies[1].Position) = (1000, new GridPoint(4, 14));
+        campaign.State.Armies[1].Position = new GridPoint(4, 14);
+        campaign.GiveGold(1, 1000);
         site.Home.Clear();
         Assert.Contains(new SiteTaken(site.Id, 0, 1), campaign.Execute(new MoveArmy(campaign.State.Armies[1].Id, site.Position)).Events);
 
@@ -262,7 +263,7 @@ public class BuildingTests
                         continue;
                     }
 
-                    campaign.State.Players[0].Gold = 5000;
+                    campaign.GiveGold(0, 5000);
                     foreach (string building in CampaignAi.PlayTurn(campaign).OfType<SquadRecruited>().Select(recruited => Content.Units[recruited.Unit])
                         .Where(unit => unit is { Conventional: true, Building: not null }).Select(unit => unit.Building!))
                     {
@@ -310,7 +311,7 @@ public class BuildingTests
                 continue;
             }
 
-            campaign.State.Players[0].Gold = 10_000;
+            campaign.GiveGold(0, 10_000);
             foreach (BuildingFinished finished in CampaignAi.PlayTurn(campaign).OfType<BuildingFinished>().Where(finished => finished.Player == 0))
             {
                 built++;
@@ -339,7 +340,7 @@ public class BuildingTests
         campaign.State.Sites.ForEach(site => site.Buildings.RemoveAll(building => building is not (GuildContent.Hall or "base:barracks")));
 
         // A small army keeps gold for its next squad, so there has to be enough for that and for a building.
-        campaign.State.Players[0].Gold = 3000;
+        campaign.GiveGold(0, 3000);
         IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, building => building.Training > 0);
         Assert.Equal(["base:drill-ground"], events.OfType<BuildingBegan>().Select(built => built.Building));
     }
@@ -388,7 +389,7 @@ public class BuildingTests
         map = map with { Starts = [map.Starts[0] with { Faction = people ?? map.Starts[0].Faction }, map.Starts[1]] };
         Campaign campaign = map.StartCampaign(content ?? Content, seed, humanStart: 0);
         campaign.State.Sites.ForEach(site => site.Owner = 0);
-        campaign.State.Players[0].Gold = 1000;
+        campaign.GiveGold(0, 1000);
         return campaign;
     }
 

@@ -149,7 +149,11 @@ internal sealed partial class SmokeTest
         Check(free.Hint.Contains($"It pays {EffectText.Amounts(place.Income, place.Yields)} per turn.", StringComparison.Ordinal) && free.Hint.Contains("Summoning circle", StringComparison.Ordinal),
             $"the list says what the temple pays and what creatures need, not \"{free.Hint}\"");
 
-        Arrange(session, () => (temple.Owner, session.Truth.State.Players[session.HumanPlayer].Gold) = (session.HumanPlayer, 1000));
+        Arrange(session, () =>
+        {
+            temple.Owner = session.HumanPlayer;
+            GiveGold(session, 1000);
+        });
         await LookAt(capital);
         TurnRow call = main.TurnList.Rows.Single(row => row.Text == Creatures);
         Check(call.Detail == "Mages' tower, then Summoning circle" && call.Hint.Contains("It costs 75 gold and takes 4 turns.", StringComparison.Ordinal) && main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Goal) == call, $"the temple leads to what creatures need: \"{call.Detail}\"");

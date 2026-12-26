@@ -15,7 +15,7 @@ internal static class HealerLots
     /// <returns>Null for none.</returns>
     public static HealArmy? ChooseHealing(CampaignView campaign, int player)
     {
-        int gold = campaign.State.Players[player].Gold;
+        int gold = campaign.GoldOf(player);
         return campaign.HealersOf(player)
             .Where(site => campaign.ArmyFor(site) is { } army && (IsWounded(campaign, army) || CampaignView.MovementLeft(army.Squads) == 0)
                 && campaign.HealingOfferAt(site) is { Refusal: null } offer && gold - offer.Price + Math.Min(0, campaign.NetIncomeOf(player)) >= 0)

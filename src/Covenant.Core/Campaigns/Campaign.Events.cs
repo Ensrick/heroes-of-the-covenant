@@ -56,7 +56,7 @@ public sealed partial class Campaign
         who.Journal.Add(new JournalEntry(State.Turn, planned.Id));
         _events.Add(new EventHappened(player, planned.Id));
 
-        who.Gold = Math.Max(0, who.Gold + then.Gold);
+        Earn(player, then.Gold, GoldReason.Event, to: null);
         List<GridPoint> free = FreeTilesAt(planned.Position);
         if (then.Troops is { Count: > 0 } troops)
         {

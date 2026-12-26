@@ -129,7 +129,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// How much of its food a player could not even buy if the next turn began now. Food comes first: only when all gold is gone
     /// does anyone go hungry.
     /// </summary>
-    public Hunger HungerOf(int player) => HungerOf(RealmOf(player), State.Players[player].Gold);
+    public Hunger HungerOf(int player) => HungerOf(RealmOf(player), GoldOf(player));
 
     /// <summary>All squads of a player who need food: in armies, and on guard.</summary>
     public IEnumerable<Squad> EatersOf(int player) =>
