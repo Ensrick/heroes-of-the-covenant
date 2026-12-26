@@ -89,7 +89,8 @@ internal sealed partial class SmokeTest
         string[] expected =
         [
             "Strike in turn: right foot, bite",
-            "Hot steam, at most every 40 s: 800 damage to everyone in front, friends too, up to 4.5 tiles away and 1.5 wide. Armour does not help. Resistance to Fire and a ward do, as against spells",
+            "Hot steam when 3 enemies stand in front, at most every 40 s: 800 damage to everyone there, friends too, up to 4.5 tiles away and 1.5 wide",
+            "Against it: come from several sides, stay behind rocks, or get out of the way in the 0.6 s of drawing breath. A heavy push stops it. Armour does not help, but a ward and resistance to Fire do",
             "Nothing throws them back or down",
         ];
         Check(more.SequenceEqual(expected), $"a card tells about a breath and about blows in turn, not \"{string.Join('\n', more)}\"");

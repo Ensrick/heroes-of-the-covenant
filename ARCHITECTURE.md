@@ -122,6 +122,10 @@ world map `MapFigures` shows the leaders of armies with the same sheets, on a la
 town the guards are single frames, and the people are figures. What somebody throws can have sheets too, and starts from
 the hand that the sheets of a throw name. `BattleEffects` moves it and asks `BattleSprites` to draw it.
 
+A breath is not remembered like a spell, because something can stop it at any moment. So `BattleView.Breaths` asks the
+battle for every picture who breathes now, and which places of the strip it reaches. `SpellPainter` draws several spells
+one after the other there, so that it burns from the first moment to the last, however long it takes.
+
 ## How it sounds
 
 `SoundCue` lists everything that can be heard, and `sounds.json` in a content pack says which files belong to each. Only

@@ -67,7 +67,9 @@ internal sealed class SpritePlayer : ISpriteState
 
     /// <summary>The first motion for every action.</summary>
     private readonly SpriteMotion?[] _motions = new SpriteMotion?[Enum.GetValues<SpriteAction>().Length];
-    private readonly SpriteMotion[] _blows;
+
+    /// <summary>For each of the blows that somebody strikes in turn, what can show it. Whoever has only one blow has one entry.</summary>
+    private readonly SpriteMotion[][] _blows;
 
     /// <summary>How somebody is thrown down: first through the air, then on the ground.</summary>
     private readonly Part[] _fall;
@@ -81,6 +83,7 @@ internal sealed class SpritePlayer : ISpriteState
     private float _sinceBlow = float.MaxValue;
     private float _sinceShot = float.MaxValue;
     private float _sinceSpell = float.MaxValue;
+    private float _sinceBreath = float.MaxValue;
     private float _sincePush = float.MaxValue;
     private float _sinceBusy = float.MaxValue;
     private int _blowsStruck;
@@ -104,7 +107,8 @@ internal sealed class SpritePlayer : ISpriteState
             _motions[(int)motion.Action] = motion;
         }
 
-        _blows = [.. sprites.Motions.Where(motion => motion.Action == SpriteAction.Attack)];
+        SpriteMotion[] blows = [.. sprites.Motions.Where(motion => motion.Action == SpriteAction.Attack)];
+        _blows = squad.Unit.Melee.Blows is { Count: > 0 } named && Array.Exists(blows, motion => motion.Blow is not null) ? [.. named.Select(blow => MotionsOf(blow.Name))] : [blows];
         SpriteMotion die = Always(SpriteAction.Die);
         _fall =
         [
@@ -118,6 +122,11 @@ internal sealed class SpritePlayer : ISpriteState
         Motion = Always(SpriteAction.Idle);
         View = ViewOf(facing);
         Stand();
+
+        // The motions for just this blow, or else those for every blow that has none of its own. What a pack has is checked, and that
+        // there is a picture at all matters more than that it is the right one.
+        SpriteMotion[] MotionsOf(string name) =>
+            Array.FindAll(blows, motion => motion.Blow == name) is { Length: > 0 } own ? own : Array.FindAll(blows, motion => motion.Blow is null) is { Length: > 0 } usual ? usual : blows;
     }
 
     public SpriteDef Sprites => _sprites;
@@ -139,6 +148,13 @@ internal sealed class SpritePlayer : ISpriteState
 
     /// <summary>From where its shots leave, from its feet and in points of the view. Null if no pictures say it.</summary>
     public Vector2? Hand => _throw is { } made && made.Motion.Views[View].From is [[int x, int y]] ? new Vector2(x, y) * Size / made.Sprites.Scale : null;
+
+    /// <summary>
+    /// Where the mouth is in this frame, from its feet and in points of the view. Null if it does not breathe at others, or if no
+    /// pictures say it.
+    /// </summary>
+    public Vector2? Mouth => Motion is { Action: SpriteAction.Breathe } motion && motion.Views[View].From is { } from
+        && from[Math.Clamp(Frame - motion.Contact, 0, from.Count - 1)] is [int x, int y] ? new Vector2(x, y) * Size / _sprites.Scale : null;
 
     /// <summary>Whether it is alive and has been thrown down.</summary>
     public bool IsDown => _downMs > 0;
@@ -203,6 +219,7 @@ internal sealed class SpritePlayer : ISpriteState
         _sinceBlow += seconds;
         _sinceShot += seconds;
         _sinceSpell += seconds;
+        _sinceBreath += seconds;
         _sincePush += seconds;
         _sinceBusy += seconds;
         if (speed < BattleActor.SlowestWalk && Math.Min(_sinceBlow, _sinceShot) <= seconds)
@@ -239,21 +256,27 @@ internal sealed class SpritePlayer : ISpriteState
         float cooldown = Math.Max(0, _figure.Cooldown) / 1000f;
         float halfABlow = _squad.MeleeInterval / 2000f;
         float halfAShot = _squad.RangedInterval / 2000f;
-        SpriteMotion shot = Find(SpriteAction.Shoot) ?? _blows[0];
-        if (IsOnTheWay(isInReach))
+        SpriteMotion shot = Find(SpriteAction.Shoot) ?? _blows[0][0];
+        if (!isOver && DrawBreath())
+        {
+            // Whoever breathes stands still and strikes nobody, and a light push does not stop it.
+            (_sinceBusy, _sincePush, _sinceBlow) = (0, float.MaxValue, float.MaxValue);
+        }
+        else if (IsOnTheWay(isInReach))
         {
             // Whoever walks on does not finish a blow, or the feet would slide over the ground.
             Go(isStopping: speed < StandingStill, seconds);
             Forget();
         }
-        else if (Blow(_blows[(_figure.Id + _blowsStruck) % _blows.Length], _sinceBlow, halfABlow)
+        else if (Blow(BlowOf(isNext: false), _sinceBlow, halfABlow)
             || Blow(shot, _sinceShot, halfAShot)
-            || (Find(SpriteAction.Cast) is { Contact: > 0 } spell && Blow(spell, _sinceSpell, LongestAfterASpell)))
+            || (Find(SpriteAction.Cast) is { Contact: > 0 } spell && Blow(spell, _sinceSpell, LongestAfterASpell))
+            || CloseMouth())
         {
             (_sinceBusy, _sincePush) = (0, float.MaxValue);
         }
         else if (Flinch()
-            || (isInReach && Blow(_blows[(_figure.Id + _blowsStruck + 1) % _blows.Length], -cooldown, halfABlow))
+            || (isInReach && Blow(BlowOf(isNext: true), -cooldown, halfABlow))
             || (isShooting && Blow(shot, -cooldown, halfAShot))
             || (!isOver && Cast()))
         {
@@ -266,7 +289,15 @@ internal sealed class SpritePlayer : ISpriteState
     }
 
     /// <summary>Whatever it was in the middle of does not go on later.</summary>
-    private void Forget() => _sinceBlow = _sinceShot = _sinceSpell = _sincePush = float.MaxValue;
+    private void Forget() => _sinceBlow = _sinceShot = _sinceSpell = _sinceBreath = _sincePush = float.MaxValue;
+
+    /// <summary>What shows the blow that it has struck last, or the next one. The battle counts those that come in turn.</summary>
+    private SpriteMotion BlowOf(bool isNext)
+    {
+        int ahead = isNext ? 1 : 0;
+        SpriteMotion[] those = _blows[Math.Max(0, _figure.BlowsStruck - 1 + ahead) % _blows.Length];
+        return those[(_figure.Id + _blowsStruck + ahead) % those.Length];
+    }
 
     /// <summary>Whether it goes somewhere. In a fight others push it around, so only faster steps count there.</summary>
     private bool IsOnTheWay(bool isInReach)
@@ -289,6 +320,48 @@ internal sealed class SpritePlayer : ISpriteState
 
         Show(motion, motion.Contact + (frames * time / length));
         return true;
+    }
+
+    /// <summary>
+    /// Draws breath and breathes for exactly as long as the battle does, however many frames there are. Without a motion for that, a
+    /// spell shows it. Without either it draws back as for a blow.
+    /// </summary>
+    private bool DrawBreath()
+    {
+        if (!Battle.IsBreathing(_figure) || _squad.Unit.Breath is not { } def || MotionOfBreath() is not var (motion, begins, ends))
+        {
+            return false;
+        }
+
+        _sinceBreath = 0;
+        BattleBreath breath = _figure.Breath!;
+        float frame = breath.IsDrawing ? begins * (1 - ((float)breath.WindUpMs / def.WindUpMs)) : begins + ((ends + 1 - begins) * (1 - ((float)breath.LastsMs / def.LastsMs)));
+        Show(motion, Math.Min(frame, ends));
+        return true;
+    }
+
+    /// <summary>What the motion still shows after a breath.</summary>
+    private bool CloseMouth()
+    {
+        if (MotionOfBreath() is not var (motion, _, ends) || ends + 1 + (_sinceBreath * _sprites.FramesPerSecond) is var frame && frame >= motion.Frames)
+        {
+            return false;
+        }
+
+        Show(motion, frame);
+        return true;
+    }
+
+    /// <summary>What shows a breath, and the first and the last frame in which it hurts.</summary>
+    private (SpriteMotion Motion, int Begins, int Ends)? MotionOfBreath()
+    {
+        if (Find(SpriteAction.Breathe) is { } breathe)
+        {
+            return (breathe, breathe.Contact, breathe.LastOfBreath());
+        }
+
+        // The arms stay where they are when a spell goes off.
+        return Find(SpriteAction.Cast) is not { } cast ? null : cast.Contact > 0 ? (cast, cast.Contact, cast.Contact) : (cast, cast.Frames - 1, cast.Frames - 1);
     }
 
     private bool Flinch()

@@ -610,7 +610,7 @@ public partial class BattleView : Node2D
         _crowd.Move(_places, id => !IsInTheBattle(_actors[id]));
         foreach (BattleActor actor in _actors)
         {
-            actor.Move(Battle, _crowd, (float)passed);
+            actor.Move(Battle, _crowd, _turn, (float)passed);
             if (actor.HasJustLanded)
             {
                 _effects.Fall(actor.At);
@@ -831,6 +831,7 @@ public partial class BattleView : Node2D
             DrawUnder(mount);
         }
 
+        _effects.Breaths = [.. _actors.Where(actor => Breathes(actor.Figure) && IsInSight(actor.Squad)).Select(BreathOf)];
         _effects.DrawBelow();
 
         // The fallen lie flat, so everybody who stands covers them.
@@ -1403,10 +1404,10 @@ public partial class BattleView : Node2D
     }
 
     /// <summary>
-    /// What everybody can see about a squad: the spells and abilities that change it, and the order to fight hand to hand while it could
-    /// shoot. That one of the player hides is only a word above them, which stands in until somebody designs how it looks.
+    /// What everybody can see about a squad: the spells and abilities that change it, the order to fight hand to hand while it could
+    /// shoot, and that a creature is about to breathe at those in front of it. That one of the player hides is only a word above them, which stands in until somebody designs how it looks.
     /// </summary>
-    private static List<(string Text, Color Color)> NotesOf(BattleSquad squad)
+    private List<(string Text, Color Color)> NotesOf(BattleSquad squad)
     {
         List<(string Text, Color Color)> notes = [];
         if (squad.Changes.Count + squad.Voices.Count > 0)
@@ -1422,6 +1423,11 @@ public partial class BattleView : Node2D
         if (squad.ChoosesBlows && squad.HasShotsLeft)
         {
             notes.Add(("Hand to hand", Colors.White));
+        }
+
+        if (squad.Unit.Breath is { } breath && squad.Figures.FirstOrDefault(Breathes) is { } figure)
+        {
+            notes.Add((figure.Breath!.IsDrawing ? $"{breath.Name} in a moment" : breath.Name, SpellPainter.GlowOf(Session.Content.Elements[breath.Element]).Lightened(0.35f)));
         }
 
         return notes;
@@ -1736,6 +1742,8 @@ public partial class BattleView : Node2D
                     break;
             }
         }
+
+        FollowBreaths(events);
 
         // Last, because that nobody of a squad is left matters more than what a spell has done to it.
         TellOfTheFallen(events, centres);

@@ -93,6 +93,12 @@ internal sealed class BattleEffects(Brush brush)
 
     public int ShotsInTheGround => _inTheGround.Count;
 
+    /// <summary>
+    /// Creatures that breathe at others in this moment. Whoever shows the battle says it anew for every picture, because a breath ends
+    /// as soon as something stops the creature.
+    /// </summary>
+    public IReadOnlyList<SpellPainter.Breathing> Breaths { get; set; } = [];
+
     /// <summary>From 0 to 1, how much of the last spell has been seen. 0 if there is none now.</summary>
     public float SpellSeen => _spells.Count > 0 ? _spells[^1].Age / SpellPainter.Seconds : 0;
 
@@ -274,6 +280,11 @@ internal sealed class BattleEffects(Brush brush)
         {
             _painter.DrawBelow(spell);
         }
+
+        foreach (SpellPainter.Breathing breath in Breaths)
+        {
+            _painter.DrawBelow(breath);
+        }
     }
 
     /// <summary>What is in the air, on top of everybody.</summary>
@@ -313,6 +324,11 @@ internal sealed class BattleEffects(Brush brush)
         foreach (SpellPainter.Miracle spell in _spells)
         {
             _painter.DrawAbove(spell);
+        }
+
+        foreach (SpellPainter.Breathing breath in Breaths)
+        {
+            _painter.DrawAbove(breath);
         }
     }
 

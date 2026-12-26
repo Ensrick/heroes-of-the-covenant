@@ -747,5 +747,8 @@ and maps carry their own format versions.
 - Content packs can have creatures with a breath, which hurts everybody in a long strip in front of them once, friends
   too. They draw breath first, so others can get away or stop them, and they need a long pause after it. Armour does not
   help, but resistance and the ward of a mage do. A large creature can also have several blows that come in turn, like
-  two wide swipes that throw people and a bite that hurts more. Nobody in the open set does any of this. For now such a
-  creature only draws back as for a blow while it breathes. `covenant giants 400 breath` measures it.
+  two wide swipes that throw people and a bite that hurts more. Nobody in the open set does any of this. One sees
+  such a creature draw breath, and then it burns wherever it hurts somebody and for as long as it does. A text says how
+  many have fallen or are hurt and how many of them were friends, and the card says what helps against it. Pictures of a
+  pack can have a motion for the breath, with the place of the mouth, and one for each of the blows.
+  `covenant giants 400 breath` measures it.

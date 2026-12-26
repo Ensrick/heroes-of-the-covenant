@@ -12,7 +12,7 @@ namespace Covenant.Game;
 /// which can go on alone. So the test needs no art, and its photographs still show whether everything is where it should be.
 /// Every second view is a pressed sheet, in which four by four pixels have one colour.
 /// </summary>
-internal static class TestSheets
+internal static partial class TestSheets
 {
     /// <summary>From this step on better armour can be seen.</summary>
     public const int BetterArmour = 2;

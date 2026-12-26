@@ -49,6 +49,15 @@ internal sealed class FieldTurn
         };
     }
 
+    /// <summary>Which way somebody goes or looks on the screen, in tiles. A battle knows it as a pair of numbers of any length.</summary>
+    public Vector2 WayOf((int X, int Y) heading) => _quarters switch
+    {
+        0 => new Vector2(heading.X, heading.Y),
+        1 => new Vector2(-heading.Y, heading.X),
+        2 => new Vector2(-heading.X, -heading.Y),
+        _ => new Vector2(heading.Y, -heading.X),
+    };
+
     /// <summary>The point of the battle that is shown there.</summary>
     public BattlePoint PointAt(Vector2 tile)
     {

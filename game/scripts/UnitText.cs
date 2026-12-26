@@ -10,7 +10,7 @@ internal static class UnitText
     {
         IReadOnlyList<UnitTrait> traits = content.TraitsOf(unit);
         return traits is [UnitTrait.HandToHand] ? "A good fighter all round"
-            : string.Join(", ", traits.Skip(1).Select(trait => Also(trait, unit, isShooter: unit.Ranged is not null, breaksOut: traits.Contains(UnitTrait.BreaksOut))).Prepend(First(traits[0])));
+            : string.Join(", ", traits.Skip(1).Select(trait => Also(trait, unit, isShooter: unit.Ranged is not null, breaksOut: traits.Contains(UnitTrait.BreaksOut))).Prepend(First(traits[0], unit)));
     }
 
     /// <summary>The same in two lines, for a window with many cards beside each other.</summary>
@@ -28,8 +28,9 @@ internal static class UnitText
         return $"{unit.Name}: {char.ToLowerInvariant(words[0])}{words[1..]}";
     }
 
-    private static string First(UnitTrait trait) => trait switch
+    private static string First(UnitTrait trait, UnitDef unit) => trait switch
     {
+        UnitTrait.Breathes => unit.Breath!.Name,
         UnitTrait.ShootsVeryFar => "Shoots very far",
         UnitTrait.ShootsFar => "Shoots far",
         UnitTrait.Shoots => "Shoots",
@@ -65,6 +66,6 @@ internal static class UnitText
         UnitTrait.ShootsVeryFar => "shoots very far",
         UnitTrait.ShootsFar => "shoots far",
         UnitTrait.Shoots => "shoots",
-        _ => First(trait).ToLowerInvariant(),
+        _ => First(trait, unit).ToLowerInvariant(),
     };
 }

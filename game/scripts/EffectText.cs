@@ -69,9 +69,12 @@ internal static class EffectText
 
         int AtLevel(int value) => Combat.AtLevel(rules, unit, value, level);
 
+        // Whoever reads that about an enemy wants to know what to do. There is time for it while it draws breath.
         string Breathes(BreathDef breath) =>
-            $"{breath.Name}, at most every {Tenths(breath.PauseMs)} s: {AtLevel(breath.Damage)} damage to everyone in front{(isOne ? string.Empty : " of each")}, friends too, up to {Tenths(breath.Range)} tiles away and "
-            + $"{Tenths(breath.Width)} wide. Armour does not help. Resistance to {content.Elements[breath.Element].Name} and a ward do, as against spells";
+            $"{breath.Name} when {(breath.Enemies > 1 ? $"{breath.Enemies} enemies stand" : "an enemy stands")} in front{(isOne ? string.Empty : " of one of them")}, at most every {Tenths(breath.PauseMs)} s: "
+            + $"{AtLevel(breath.Damage)} damage to everyone there, friends too, up to {Tenths(breath.Range)} tiles away and {Tenths(breath.Width)} wide\n"
+            + $"Against it: come from several sides, stay behind rocks, or get out of the way in the {Tenths(breath.WindUpMs)} s of drawing breath. "
+            + $"{(unit.WorstStagger < Stagger.Heavy ? string.Empty : "A heavy push stops it. ")}Armour does not help, but a ward and resistance to {content.Elements[breath.Element].Name} do";
 
         // Whoever throws an element or hits a whole crowd says so. Of all others there is nothing more to say than how many shots they have.
         string Shots(RangedDef ranged)
@@ -351,6 +354,21 @@ internal static class EffectText
         }
 
         return effects.Count == 0 ? $"{spell.Name}: no effect" : $"{spell.Name}: {string.Join(", ", effects)}";
+    }
+
+    /// <summary>What a breath has done from its beginning to its end, like "Hot steam: 2 fallen, 5 hurt, 1 of them a friend".</summary>
+    /// <param name="friends">How many of all those are on the side of the creature.</param>
+    /// <param name="isOurs">Whether that is the side of the reader.</param>
+    public static string Burnt(BreathDef breath, int fallen, int hurt, int friends, bool isOurs)
+    {
+        string whose = isOurs ? friends == 1 ? "a friend" : "friends" : "on its own side";
+        string[] effects =
+        [
+            .. fallen > 0 ? [$"{fallen} fallen"] : Array.Empty<string>(),
+            .. hurt > 0 ? [$"{hurt} hurt"] : Array.Empty<string>(),
+            .. friends == 0 ? Array.Empty<string>() : [friends < fallen + hurt ? $"{friends} of them {whose}" : friends == 1 ? whose : $"all of them {whose}"],
+        ];
+        return $"{breath.Name}: {(effects.Length == 0 ? "nobody hurt" : string.Join(", ", effects))}";
     }
 
     public static string Describe(ArtifactDef artifact) => $"{artifact.Name}: {EffectOf(artifact)}";
