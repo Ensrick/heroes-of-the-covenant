@@ -1485,7 +1485,7 @@ dotnet run --project src/Covenant.Cli -c Release -- handicaps 200
 
 The first lets the computer play whole campaigns on every world and sums up how often the players meet, when, at what
 odds, and who wins. It also plays against someone who only ends the turn. The computer should come for them in nearly
-every game, but not in the first turns. It does in 95 to 100 of 100, around turn 32.
+every game, but not in the first turns. It does in 92 to 97 of 100, around turn 30.
 
 Since then the grid of the world became twice as fine, and everybody has half as much health again. Distances, travel
 times and sight stayed the same, but no single game is the same as before, so the other numbers on this page are still
@@ -1610,11 +1610,11 @@ So games lasted a turn or two longer. With home defence they last longer still. 
 | Order wins, Chaos wins | 186, 172 | 186, 150 | 159, 157 | 201, 180 | 213, 156 | 190, 158 |
 | still open on turn 60 | 42 | 64 | 84 | 19 | 31 | 52 |
 
-So 17 of 100 games have no winner by turn 60 now. It was 12 with abilities alone, 8 with home defence alone and 6 before
-that, and the fallen alone [hardly changed it](#the-fallen). Mostly it is because champions die in victories: when all
-of them live and no whole squad does, as before, 76 and 24 games stay open. That a computer pays more for champions than
-they are worth changes nothing, 85 and 53 without it. These are more than the 5 of 100 games that people who defend
-their homes were allowed to add, and nothing has been tried yet that brings them down.
+So 17 of 100 games had no winner by turn 60 then, and since [rivals finish](#rivals-who-finish) it is 7. It was 12 with
+abilities alone, 8 with home defence alone and 6 before that, and the fallen alone [hardly changed it](#the-fallen).
+Mostly it is because champions die in victories: when all of them live and no whole squad does, as before, 76 and 24
+games stay open. That a computer pays more for champions than they are worth changes nothing, 85 and 53 without it.
+These are more than the 5 of 100 games that people who defend their homes were allowed to add.
 
 That was right before [workshops](#workshops), which change nothing about it. With them the same games have 51.3 and 48.1
 battles, a player recruits 33.7 and 32.6 squads, half of the games end by turn 43 and 36, and 84 and 53 stay open.
@@ -1625,8 +1625,9 @@ What abilities add to it alone is not because of deeds, and other numbers for th
 games stay open when it fills its army up to 17 squads instead of 14, 70 and 33 with 20, 61 and 21 when it only attacks
 rivals who are no stronger than itself, and 66 and 36 when they have to be a tenth weaker.
 
-A turn of the computer takes as long as before: 0.03 to 0.05 seconds in worlds of two
-to eight players, and 0.08 instead of 0.11 with sixteen (`scale 30 2 4 8 16`, on one thread of a computer of GitHub).
+All of that was before [rivals learned to finish](#rivals-who-finish). A turn of the computer took as long as before:
+0.03 to 0.05 seconds in worlds of two to eight players, and 0.08 instead of 0.11 with sixteen (`scale 30 2 4 8 16`, on
+one thread of a computer of GitHub).
 
 The numbers below come from the report of the rules with mercenaries and merchants, armies that need half at their own
 places, guards who are followers, defence and offence, force and poise, blows that miss, and one reach for all troops of
@@ -1832,6 +1833,103 @@ every player, in 200 games on each world:
 - Computers beat as many places of nobody as before, and more of them between turns 10 and 30, because villages and towns
   have to wait until an army is large enough.
 - After turn 40, 118 of 400 games still go on.
+
+### Rivals who finish
+
+**Provisional**
+
+In 17 of 100 games between two computers nobody had won by turn 60, though one of them was often far ahead. The report
+`wars 400 from=1000` plays 400 other games on each world and tells the story of every one that stays open. Three things
+stood out. Armies followed others that marched as fast as they did. The stronger one often knew no town of its rival any
+more and wandered around. And armies were thrown away, because a computer attacked with nine tenths of the strength of
+the others. This is how its attacks on towns of its rival ended in all 800 games, before and now:
+
+| strength of the attacker, of that of the defenders | 90% | 100% | 110% | 120% | 130% |
+|---|---|---|---|---|---|
+| attacks, before | 190 | 181 | 142 | 109 | 137 |
+| won | 15% | 41% | 67% | 79% | 94% |
+| attacks, now | 30 | 99 | 94 | 173 | 163 |
+| won | 17% | 56% | 74% | 87% | 97% |
+
+So a computer does [four things](world.md#the-computer-player) in another way now, and two more follow below. They came
+one after the other, and each row has all of those above it. 400 games on each world, always the same ones:
+
+| | open on First Steps | in random worlds | half of the games end by turn | Order wins, Chaos wins, of all |
+|---|---|---|---|---|
+| before | 84 | 53 | 43, 36 | 393, 270 |
+| goes for towns before armies that it cannot reach on the same day | 54 | 44 | 43, 37 | 409, 293 |
+| comes to towns, villages and temples of rivals with 1.2 times what they have there, and with a little less in every turn after its patience has ended | 57 | 36 | 43, 36 | 408, 299 |
+| its smallest army looks for their towns once the leading one has six squads | 32 | 22 | 39, 34 | 414, 332 |
+| **attacks armies only when it is at least as strong** | **38** | **23** | **39, 35** | **378, 361** |
+
+- In the 800 other games it is 30 and 23 instead of 70 and 47. So of all 1,600 games 7 of 100 are still open, and it was
+  16: 8 or 9 of 100 on First Steps and 6 in random worlds.
+- Order wins 51 of 100 games that end now, and it was 59. Luck moves that by about 2.
+- Wars begin earlier, because somebody finds out where the others live. Half of the players have met by turn 15 on both
+  worlds, and it was 18 and 20. A player recruits 22 and 25 squads instead of 34 and 33 in a game, both together fight 48
+  and 47 battles instead of 51 and 48, and workshops equip 4.5 and 3.5 squads of a player instead of 7.3 and 4.9.
+- The second step alone does not end more games. It is there so that nobody throws an army away. Why it asks for less
+  with time: when it always wanted 1.2 times as much, somebody who never leaves home lost only 226 of 400 games on the
+  normal level instead of 328, because nobody ever came for them.
+- In most games that are still open the leading armies take the towns of each other in turns, while hardly anybody is at
+  home. In 46 of the last 53 that happened four times or more after turn 30.
+- What makes one of two computers stronger decides more, because more games end. In 100 random worlds for each row of
+  `handicaps 100` a computer on the easy level wins 1 and loses 97, it was 3 and 94. On the normal level it is 17 and 81
+  instead of 22 and 67, and on the hard one 82 and 16 instead of 69 and 25. In all 28 rows 124 of 2,800 games stay open
+  instead of 324. These numbers are with the last two steps below as well.
+- In worlds of sixteen players a turn of the computer takes 0.19 seconds and not 0.15, because scouts look at the whole
+  world. With up to eight it is 0.02 to 0.11, and was 0.02 to 0.09.
+
+Whoever only stayed at home was harder to beat after these four steps. A full army went to the town that it knew, saw
+that the army there was too strong, turned away, forgot that army at once and came back, in some games for thirty turns,
+and took nothing else meanwhile. So a computer now remembers for ten turns whom it saw at a place of a rival, and
+whoever is too weak for the towns that they know goes for creatures and free places first. These are other worlds than
+above, from number 2000 on, and the same ones in each column. Still open on turn 60:
+
+| | games | before | four steps | **with these two as well** |
+|---|---|---|---|---|
+| two computers on First Steps | 800 | 182 | 63 | **71** |
+| two computers in random worlds | 800 | 100 | 36 | **42** |
+| somebody only ends the turn, on First Steps | 200 | 1 | 6 | **0** |
+| the same in random worlds | 200 | 4 | 11 | **0** |
+| a beginner on the normal level never leaves their capital | 400 | 68 | 93 | **19** |
+| a careful beginner | 400 | 154 | 153 | **147** |
+| a bold one | 400 | 126 | 102 | **94** |
+
+- The careful and the bold beginner together won 201 of their 800 games before, and win 203 now. In 800 more, from number
+  3000 on, it was 183 and is 173. The first army comes to the one who never leaves home on turn 35 in the middle instead
+  of 32, and half of those games end by turn 36 instead of 38.
+- Between two computers Chaos wins 727 of the games that end and Order 760. Before it was 557 and 761.
+- Armies come to somebody who only ends the turn on turn 30 and 28 in the middle, and it was 26 and 27. In the usual
+  worlds of `campaigns 100` that player has always lost by turn 60, too, in 400 of 400 games and not in 393.
+- Two more things did not help. Armies of up to 20 squads for whoever is too weak for a town, and squads before all
+  buildings that do not pay for whoever hunts and is too weak: with both, 56 of 800 games between two computers stay open
+  in worlds from number 3000 on. Without them it is 53, and it was 55 with the four steps alone.
+- A computer that leads 40 squads thinks 0.41 seconds in a whole turn instead of 0.34, and 0.85 instead of 0.83 with 100
+  squads. The longest that it thinks about one order is 0.04 seconds instead of 0.03. That is on one core, without
+  battles.
+
+These were tried and left out, before those last two steps. Luck alone moves each number by about 6:
+
+| With the first two steps, and everybody for whom the leading army has no room looks for towns, not only the smallest army | open on First Steps | in random worlds |
+|---|---|---|
+| nothing else | 35 | 31 |
+| three squads guard each place, not one. Order won 423 games then and Chaos 319 | 31 | 27 |
+| whoever has lost their last town first takes a weaker one of a rival close by | 38 | 31 |
+| squads who wait for others wait in a town with few defenders | 34 | 33 |
+| armies are only attacked by whoever is at least as strong, as now | 32 | 20 |
+| that, and the search begins with four squads, not six | 38 | 28 |
+| that, but armies are only attacked by whoever is a tenth stronger | 44 | 35 |
+| that, but at towns it is enough to be as strong, too | 37 | 24 |
+| that, but armies that nobody can reach are still followed as before | 52 | 37 |
+| that, but armies that nobody can reach come after everything else, creatures too | 42 | 33 |
+| that, and a leading army that hunts fetches an artifact only on the same day | 31 | 18 |
+
+Before anybody looked for towns, others were tried as well: three squads stay in a town that was taken, a second large
+army, armies of up to 24 squads, small armies that meet the others before they hunt, and a leading army that stays in a
+town until others hold it. None of them ended more games than luck can do, and with the last one 147 stayed open instead
+of 93. A computer that buys the dearer one of two recruits is harder for [beginners](#a-beginner-on-every-level), who won
+157 of 800 games instead of 179, and still left 117 games open.
 
 ## The computer player
 
@@ -2463,6 +2561,21 @@ temple brings them back. The same 400 worlds with both rules, before there were 
 - Nothing has been changed because of that. With 50% beginners would win a little more than the 191 that are wanted, and
   with 55% a little less.
 
+Then rivals learned [to finish what they begin](#rivals-who-finish). The same 400 worlds as they play now:
+
+| Level | careful: won, lost, open | bold: won, lost, open | at home: won, lost, open |
+|---|---|---|---|
+| Easy | 276, 29, 95 | 300, 13, 87 | 12, 45, 343 |
+| **Normal, places pay a rival 55%** | **60, 189, 151** | **139, 156, 105** | **0, 288, 112** |
+| Even | 0, 348, 52 | 36, 298, 66 | 0, 334, 66 |
+| Hard | 0, 394, 6 | 1, 391, 8 | 0, 287, 113 |
+
+- On the normal level the careful and the bold one win 199 of 800 games together and lose 345, instead of 179 and 343.
+  That is what they should win, so nothing had to be changed there, and the other levels are as hard as before. The
+  first attack comes when it came before, on turn 24 or 25 in half of the games.
+- Somebody who never leaves home still never wins from the normal level on. But they lose 72 of 100 games there and on the
+  hard level, and it was 82 and 91, because nobody comes any more with an army that is only as strong as a full town.
+
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
 
@@ -2662,8 +2775,8 @@ homes](#villages-and-towns). The same report in 200 worlds with all of that:
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
 - In 2 or 7 of 400 random worlds, and in 2 or 3 of 400 games on First Steps, the computer has not beaten a rival by turn
   60 who does nothing at all.
-- In 42 of 400 games between computer players on First Steps, and in 19 of 400 in random worlds, nobody has won by turn
-  60.
+- In 38 of 400 games between computer players on First Steps, and in 23 of 400 in random worlds, nobody has won by turn
+  60. Mostly they take each other's towns in turns, see [Rivals who finish](#rivals-who-finish).
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.
 - A worth holds for armies of the other types. Against an enemy who brings only riders, spears are worth more.

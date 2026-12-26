@@ -195,14 +195,14 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>Makes an army or its enemies as large as this. Whoever leads it stays.</summary>
-    private static void Gather(GameSession session, List<Squad> squads, int wanted)
+    private static void Gather(GameSession session, List<Squad> squads, int wanted, int? level = null)
     {
         string[] units = ["base:light-infantry", "base:archer", "base:light-cavalry", "base:bandit"];
         string[] known = [.. units.Where(session.Content.Units.ContainsKey)];
         squads.RemoveRange(Math.Min(wanted, squads.Count), Math.Max(0, squads.Count - wanted));
         while (squads.Count < wanted)
         {
-            squads.Add(Squad.Fresh(session.Content, session.Truth.State.TakeId(), known[squads.Count % known.Length], level: 1 + (squads.Count % 3)));
+            squads.Add(Squad.Fresh(session.Content, session.Truth.State.TakeId(), known[squads.Count % known.Length], level: level ?? (1 + (squads.Count % 3))));
         }
     }
 }

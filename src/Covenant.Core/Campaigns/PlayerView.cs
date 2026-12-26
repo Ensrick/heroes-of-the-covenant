@@ -44,7 +44,10 @@ public sealed class PlayerView : CampaignView
     /// <summary>Everybody only knows their own.</summary>
     public override GridPoint? StartOf(int player) => player == Viewer ? _start : null;
 
-    public override IEnumerable<Army> OutOfSight => _isRevealed ? [] : _knowledge.Armies.Where(seen => FindArmy(seen.Id) is null);
+    public override IEnumerable<Army> OutOfSight => _isRevealed ? [] : _knowledge.Armies.Where(seen => SeenOn(seen.Position) == State.Turn && FindArmy(seen.Id) is null);
+
+    public override Army? LastSeenAt(GridPoint point) =>
+        _isRevealed ? null : _knowledge.Armies.Find(seen => seen.Position == point && FindArmy(seen.Id) is null && SiteAt(point)?.Owner == seen.Owner);
 
     /// <summary>Whether the player sees the land here right now. A small army could still go unnoticed.</summary>
     public bool IsInSight(GridPoint point) => _inSight.Value[Map.Grid.IndexOf(point)];

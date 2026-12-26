@@ -515,6 +515,10 @@ public static class CampaignAi
         campaign.ArmyAt(tile) is not { } other || other == army || other.Owner != army.Owner
             || other.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.FullArmy;
 
+    /// <summary>Whether a player knows any town of a rival, as it was when they last saw it.</summary>
+    private static bool KnowsTownOfRival(CampaignView campaign, int player) =>
+        campaign.State.Sites.Exists(site => site.Owner != player && site.Owner != Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town);
+
     /// <summary>
     /// The way to the best goal, unless the army would end its turn where a much stronger enemy can attack it. An army that
     /// is in such danger already withdraws to its own places, where the guards help it, and to a safe one if it can. Without
@@ -524,7 +528,7 @@ public static class CampaignAi
     private static TravelPlan? ChoosePlan(CampaignView campaign, Army army, Threats threats, TravelField costs)
     {
         // Whoever follows others waits until the way is safe, and does not look for something else meanwhile.
-        IEnumerable<TravelPlan> plans = PlansFor(campaign, army, GoalsOf(campaign, army, threats, costs), costs);
+        IEnumerable<TravelPlan> plans = PlansFor(campaign, army, GoalsOf(campaign, army, threats, costs).Select(goal => goal.Place), costs);
         bool risksEverything = LastGoals(campaign, army, costs).Any();
         TravelPlan? best = plans.Take(LeaderOf(campaign, army) is null ? MostPlans : 1).FirstOrDefault(plan =>
             risksEverything || !threats.IsDangerous(plan.ReachableSteps > 0 ? plan.Path.Steps[plan.ReachableSteps - 1].Point : army.Position, army));
@@ -557,6 +561,20 @@ public static class CampaignAi
     private static Army? LeaderOf(CampaignView campaign, Army army) => LeadingArmyOf(campaign, army.Owner) is { } lead && lead != army
         && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.FullArmy ? lead : null;
 
+    /// <summary>Whether an army goes for its rivals before anything else. A full one has nothing left to wait for, and in the end everybody does.</summary>
+    private static bool IsHunting(CampaignView campaign, Army army) =>
+        army.Squads.Count >= campaign.Content.Rules.Opponent.FullArmy || campaign.State.Turn > PatienceOf(campaign, army.Owner);
+
+    /// <summary>
+    /// Who looks for the towns of rivals while the player knows none, so that the leading army knows where to go once it hunts: the smallest army besides that one, as
+    /// soon as it has some squads.
+    /// </summary>
+    /// <returns>Null for nobody.</returns>
+    private static Army? ScoutOf(CampaignView campaign, int player) => LeadingArmyOf(campaign, player) is { } lead
+        && (IsHunting(campaign, lead) || lead.Squads.Count >= campaign.Content.Rules.Opponent.ScoutAfter)
+        && !KnowsTownOfRival(campaign, player)
+            ? campaign.State.Armies.Where(army => army.Owner == player && army != lead).OrderBy(army => army.Squads.Count).ThenBy(army => army.Id).FirstOrDefault() : null;
+
     /// <summary>
     /// For somebody who has lost the town where they began, and every other whose people would join them: all towns that they
     /// could live in again, and after those whatever keeps their rivals in the game. Nobody grows any more without a town, so
@@ -586,15 +604,30 @@ public static class CampaignAi
     private static bool KeepsAlive(CampaignView campaign, Target target) => target.Owner != Player.Nobody
         && ((campaign.SiteAt(target.Position) is { } place && campaign.PlaceOf(place).Kind == PlaceKind.Town) || LeadingArmyOf(campaign, target.Owner)?.Position == target.Position);
 
+    /// <summary>
+    /// What an army of a computer player would do next, and why. It decides nothing: reports ask, to say what a player does all the time.
+    /// </summary>
+    /// <returns>Where it goes, and everything that it would like better but does not dare to go for. Null for whoever stays where they are.</returns>
+    public static (Goal? Next, IReadOnlyList<Goal> Feared) Explain(CampaignView campaign, Army army)
+    {
+        Threats threats = new(campaign, army.Owner);
+        TravelField costs = campaign.TravelCosts(army);
+        TravelPlan? plan = ChoosePlan(campaign, army, threats, costs);
+        GridPoint? last = plan is { Path.Steps: [.., var step] } ? step.Point : null;
+        Goal[] goals = [.. GoalsOf(campaign, army, threats, costs).Take(MostPlans)];
+        int next = Array.FindIndex(goals, goal => goal.Place == last);
+        return (last is not { } place ? null : next < 0 ? new Goal(place, Aim.Refuge) : goals[next], next < 0 ? goals : goals[..next]);
+    }
+
     /// <summary>Where an army would like to go, the best first. It heals on the way, so it never waits for that.</summary>
-    private static IEnumerable<GridPoint> GoalsOf(CampaignView campaign, Army army, Threats threats, TravelField costs)
+    private static IEnumerable<Goal> GoalsOf(CampaignView campaign, Army army, Threats threats, TravelField costs)
     {
         GameRules rules = campaign.Content.Rules;
         if (LeaderOf(campaign, army) is null)
         {
             foreach (GridPoint goal in LastGoals(campaign, army, costs))
             {
-                yield return goal;
+                yield return new Goal(goal, Aim.LastStand);
             }
         }
 
@@ -606,23 +639,28 @@ public static class CampaignAi
         {
             foreach ((Site place, int _) in costs.Closest(waiting, site => site.Position))
             {
-                yield return place.Position;
+                yield return new Goal(place.Position, Aim.Artifact);
             }
         }
 
         if (army == LeadingArmyOf(campaign, army.Owner) && KitLots.FindSmiths(campaign, army, costs) is { } smiths)
         {
-            yield return smiths.Position;
+            yield return new Goal(smiths.Position, Aim.Smiths);
         }
 
         if (HealerLots.FindHealers(campaign, army, costs) is { } healers)
         {
-            yield return healers.Position;
+            yield return new Goal(healers.Position, Aim.Healers);
+        }
+
+        if (army == ScoutOf(campaign, army.Owner) && Scout.FindTowns(campaign, army.Owner, costs) is { } hidden)
+        {
+            yield return new Goal(hidden, Aim.Seek);
         }
 
         if (LeaderOf(campaign, army) is { } leader)
         {
-            yield return leader.Position;
+            yield return new Goal(leader.Position, Aim.Join);
         }
 
         if (army.Squads.Count < rules.Opponent.Reserve && army != LeadingArmyOf(campaign, army.Owner)
@@ -631,45 +669,50 @@ public static class CampaignAi
             // Alone they would only die one by one, so they wait for others at home. Until then they take what nobody defends.
             foreach ((Target free, int _) in costs.Closest(Targets(campaign, army.Owner).Where(target => target.Needed == 0), target => target.Position))
             {
-                yield return free.Position;
+                yield return new Goal(free.Position, Aim.Empty);
             }
 
-            yield return home.Position;
+            yield return new Goal(home.Position, Aim.Gather);
             yield break;
         }
 
         int strength = campaign.StrengthOf(army.Squads);
         int perTurn = campaign.NetIncomeOf(army.Owner);
 
-        // Whoever runs out of gold looks for places that pay first. A full army has nothing left to wait for, so it
-        // goes for its rivals, wherever they are, and so does everybody in the end. Until then they take what they know of
-        // before they look around.
+        // Whoever runs out of gold looks for places that pay first. Whoever does not hunt yet takes what they know of before
+        // they look around.
         bool isShort = campaign.State.Players[army.Owner].Gold + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
-        bool isHunting = army.Squads.Count >= rules.Opponent.FullArmy || campaign.State.Turn > PatienceOf(campaign, army.Owner);
+        bool isHunting = IsHunting(campaign, army);
         ILookup<bool, Target> targets = Targets(campaign, army.Owner)
             .Where(target => IsEnough(campaign, strength, army.Squads.Count, target)).ToLookup(IsFirstChoice);
-        IEnumerable<GridPoint> others = Closest(targets[false]);
-        foreach (GridPoint goal in isHunting ? Closest(targets[true].Where(target => threats.IsAlarming(target.Position) || KeepsAlive(campaign, target))) : [])
+        IEnumerable<Goal> others = Closest(targets[false]);
+        foreach (Goal goal in isHunting ? Closest(targets[true].Where(target => (threats.IsAlarming(target.Position) || KeepsAlive(campaign, target)) && CanCatch(target))) : [])
         {
             yield return goal;
         }
 
-        foreach (GridPoint goal in Closest(targets[true]).Concat(isHunting ? [] : others))
+        // Whoever hunts, but does not know where, looks around first. Whoever knows it and is too weak grows stronger with creatures and free places.
+        bool isSearching = isHunting && !KnowsTownOfRival(campaign, army.Owner);
+        foreach (Goal goal in Closest(targets[true]).Concat(isSearching ? [] : others))
         {
             yield return goal;
         }
 
         if (!campaign.State.Armies.Exists(IsCatchingUp) && Scout.FindLookout(campaign, costs) is { } lookout)
         {
-            yield return lookout;
+            yield return new Goal(lookout, Aim.Look);
         }
 
-        foreach (GridPoint goal in isHunting ? others : [])
+        foreach (Goal goal in isSearching ? others : [])
         {
             yield return goal;
         }
 
-        IEnumerable<GridPoint> Closest(IEnumerable<Target> all) => costs.Closest(all, target => target.Position).Select(target => target.Item.Position);
+        IEnumerable<Goal> Closest(IEnumerable<Target> all) => costs.Closest(all, target => target.Position)
+            .Select(target => new Goal(target.Item.Position, threats.IsAlarming(target.Item.Position) ? Aim.Alarm : target.Item.Owner == Player.Nobody ? Aim.Nobody : Aim.Rival));
+
+        // An army marches as far as whoever hunts it, so one out of reach would run ahead of them for ever. Places cannot run.
+        bool CanCatch(Target target) => campaign.SiteAt(target.Position) is not null || costs.IsWithin(target.Position, CampaignView.MovementLeft(army.Squads));
 
         // Those who follow the leading army would never reach it if it only looked around all the time.
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
@@ -692,14 +735,22 @@ public static class CampaignAi
         foreach (Site site in campaign.State.Sites.Where(site => site.Owner != owner && campaign.ArmyAt(site.Position) is null
             && (site.EmptyUntil is null || campaign.PlaceOf(site).Kind != PlaceKind.Lair)))
         {
-            yield return TargetAt(campaign, owner, site.Position, site.Owner, site.Defenders(), OddsAt(campaign, site));
+            yield return TargetAt(campaign, owner, site.Position, site.Owner, ExpectedAt(campaign, site), OddsAt(campaign, site));
         }
     }
 
     /// <summary>Whether an army is as strong as a computer player wants to be before it attacks a place.</summary>
     public static bool Dares(CampaignView campaign, Army army, Site site) => IsEnough(
         campaign, campaign.StrengthOf(army.Squads), army.Squads.Count,
-        TargetAt(campaign, army.Owner, site.Position, site.Owner, campaign.DefendersAt(site.Position), OddsAt(campaign, site)));
+        TargetAt(campaign, army.Owner, site.Position, site.Owner, ExpectedAt(campaign, site), OddsAt(campaign, site)));
+
+    /// <summary>
+    /// Everybody whom a computer player expects at a place. An army that it saw there counts for some turns, although it may have left. If
+    /// not, it would forget whoever is too strong for it as soon as it turned away, and come back at once, again and again.
+    /// </summary>
+    public static List<Squad> ExpectedAt(CampaignView campaign, Site site) =>
+        campaign.LastSeenAt(site.Position) is { } army && campaign.State.Turn - campaign.SeenOn(site.Position) <= campaign.Content.Rules.Opponent.Remembers
+            ? [.. army.Squads, .. site.Defenders()] : campaign.DefendersAt(site.Position);
 
     private static bool IsEnough(CampaignView campaign, int strength, int squads, Target target) =>
         Combat.StrengthWithSlots(strength, squads, campaign.SlotsAt(target.Position)) * (long)FixedMath.Whole >= target.Needed;
@@ -709,7 +760,18 @@ public static class CampaignAi
     /// beaten in any case. All who defend a place count, also those who have to wait until there is room for them.
     /// </summary>
     private static Target TargetAt(CampaignView campaign, int owner, GridPoint position, int other, List<Squad> defenders, int odds) =>
-        new(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? odds : campaign.State.Players[owner].RivalOdds ?? campaign.Content.Rules.Opponent.RivalOdds));
+        new(position, other, campaign.StrengthAt(position, defenders) * (long)(other == Player.Nobody ? odds : campaign.State.Players[owner].RivalOdds ?? RivalOddsAt(campaign, owner, position)));
+
+    /// <summary>
+    /// Whoever attacks a town and loses gives the war away, so an army comes with enough for that. But a rival who only stays at home
+    /// gets no weaker by itself, so whoever has waited for long enough risks a little more in every turn.
+    /// </summary>
+    private static int RivalOddsAt(CampaignView campaign, int owner, GridPoint position)
+    {
+        OpponentRules rules = campaign.Content.Rules.Opponent;
+        return campaign.SiteAt(position) is { } site && campaign.PlaceOf(site).IsSettled
+            ? Math.Max(rules.RivalOdds, rules.SiegeOdds - (rules.SiegeHaste * Math.Max(0, campaign.State.Turn - PatienceOf(campaign, owner)))) : rules.RivalOdds;
+    }
 
     /// <summary>For a place that nobody owns.</summary>
     private static int OddsAt(CampaignView campaign, Site site) =>
@@ -721,6 +783,48 @@ public static class CampaignAi
         OpponentRules rules = campaign.Content.Rules.Opponent;
         return Rng.ForPurpose(campaign.State.Seed, $"patience-{player}", 0).Between(rules.Patience, Math.Max(rules.Patience, rules.LatestPatience));
     }
+
+    /// <summary>Why a computer player sends an army somewhere.</summary>
+    public enum Aim
+    {
+        /// <summary>It has lost all of its towns and risks everything.</summary>
+        LastStand,
+
+        /// <summary>An artifact waits at a place of its own.</summary>
+        Artifact,
+        Smiths,
+        Healers,
+
+        /// <summary>To the leading army.</summary>
+        Join,
+
+        /// <summary>A place that nobody defends, for squads that wait for others.</summary>
+        Empty,
+
+        /// <summary>Home, to wait for others there.</summary>
+        Gather,
+
+        /// <summary>An enemy who could be at one of its places next.</summary>
+        Alarm,
+
+        /// <summary>A place or an army of a rival.</summary>
+        Rival,
+
+        /// <summary>Creatures, or a place that belongs to nobody.</summary>
+        Nobody,
+
+        /// <summary>To see what is there.</summary>
+        Look,
+
+        /// <summary>To find a town of a rival.</summary>
+        Seek,
+
+        /// <summary>A place of its own, away from somebody stronger.</summary>
+        Refuge,
+    }
+
+    /// <summary>Where an army of a computer player would like to go, and why.</summary>
+    public readonly record struct Goal(GridPoint Place, Aim Aim);
 
     private readonly record struct Project(Site Town, BuildingDef Building);
 
