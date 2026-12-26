@@ -50,7 +50,7 @@ public sealed record MapFile(
     public static IReadOnlyList<MapFile> LoadAll(GameContent content, params IReadOnlyList<string> packFolders)
     {
         OrderedDictionary<string, MapFile> maps = [];
-        foreach (string file in packFolders.Select(pack => Path.Combine(pack, "maps")).Where(Directory.Exists).SelectMany(MapsIn))
+        foreach (string file in packFolders.Select(pack => Path.Combine(pack, "maps")).Where(IsThere).SelectMany(MapsIn))
         {
             // Players can write the names of their own maps as they like, but a pack is checked before others get it.
             MapFile map = Load(file, content, read => [.. read.Check(content), .. ContentChecks.CheckNames(ContentNames.Of(read))]);
@@ -59,6 +59,9 @@ public sealed record MapFile(
 
         return [.. maps.Values];
     }
+
+    /// <summary>Also a link to a folder that is gone. Not every system says that such a link is there.</summary>
+    private static bool IsThere(string folder) => Directory.Exists(folder) || new DirectoryInfo(folder).LinkTarget is not null;
 
     private static IEnumerable<string> MapsIn(string folder)
     {
