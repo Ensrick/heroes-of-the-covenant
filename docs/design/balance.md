@@ -188,7 +188,8 @@ equal price. CI prints it for every pull request and fails unless
 Creatures come by magic and take no follower. Their price does not count that, only what they are worth in a fight. All
 whom somebody can recruit are within 10% of their price. The check leaves out those whom nobody recruits: outlaw archers,
 who can only be hired, are worth 7% less than their price, and restless dead 6% more. The closest to a limit are heavy
-cavalry, who are worth 437 gold and cost 400, and living armours, who are worth 259 and cost 285.
+cavalry, who are worth 437 gold and cost 400, and living armours, who are worth 259 and cost 285. So there is little room
+left for both: whatever makes the ones a little better still, or the others a little worse, is too much.
 
 Prices hold for the way in which the computer leads, so they moved when it began to keep
 [its line](battles.md#how-the-computer-leads-squads). Whoever shoots is worth less, because the enemy no longer arrives
@@ -708,9 +709,9 @@ nothing. It measures them once without spells, and once with a champion on both 
 
 | Everybody has | Counts for the strength | An army that much better leads by | They lead by | They lead by, with spells |
 |---|---|---|---|---|
-| +1 | 1.3% | 2.5% | 2.3% | 2.6% |
-| +2 | 2.6% | 4.1% | 4.4% | 4.4% |
-| +3 | 3.9% | 5.5% | 6.2% | 6.1% |
+| +1 | 1.3% | 2.2% | 2.5% | 2.6% |
+| +2 | 2.6% | 4.0% | 4.6% | 4.6% |
+| +3 | 3.9% | 5.3% | 6.5% | 6.6% |
 
 CI fails when both are more than 2% away from what they count for. It did when a step counted for 2.25% and cost a
 twentieth of the squad: an army that much better than +2 leads by 6.7%. So a step costs only 3% of the squad now. The 1.3%
@@ -748,9 +749,9 @@ the champion of one side has the mana for one spell. The margin says what that i
 - all that the faiths know with the same library is worth the same, give or take 20%.
 
 The second spell of a battle is worth about two thirds of the first, because the fight is half decided by then, and it
-goes on like that. So all the mana of a mage is worth less than the spells that it pays for: about 135 gold without
-any library, and 155, 172 and 189 gold with the library, the larger and the great one. The faith that gets the least is
-15 to 20% below the one that gets the most.
+goes on like that. So all the mana of a mage is worth less than the spells that it pays for: about 131 gold without
+any library, and 153, 173 and 191 gold with the library, the larger and the great one. The faith that gets the least is
+14 to 20% below the one that gets the most.
 
 Most spells cost 60 mana, those of the great library 90 or more. That is on purpose: a mage has 180 mana, and 60 more
 from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the others.
@@ -790,23 +791,33 @@ four fifths. So the first three cost 55 mana now, and Storm 105. More damage ins
 more out of all its mana than Life and Earth, which it nearly gets already: 171 and 138 gold with the first library.
 Whole campaigns, beginners and the fallen were measured right before that.
 
-**Not settled.** Since captains [end their line sooner](#what-captains-miss), some spells are worth less than four
-fifths of their mana, and the reports `spells` and `balance` fail. Nothing was changed to hide that, because what a
-spell does is up to the designer. From 400 battles for each spell with `spells 400`, give or take 3 gold, and from fewer
-with `balance`, give or take 4:
+**Since captains [end their line sooner](#what-captains-miss)**, one cast of five spells was worth 20 to 27% less than its
+mana. Seven spells changed for that. What one cast is worth comes from 400 battles with `spells 400`, give or take 3 gold,
+and in the last column from 300 with `balance`, give or take 4:
 
-| | mana | `spells`, before | now | `balance`, before | now |
-|---|---|---|---|---|---|
-| Sky Bolt | 55 | 45 | 40 | 45 | 42 |
-| Swift Wind | 60 | 52 | 46 | 50 | 48 |
-| Fair Wind | 60 | 54 | 46 | 54 | 45 |
-| Rush | 75 | 64 | 59 | 64 | 60 |
-| Kindle | 60 | 57 | 48 | 58 | 47 |
+| | does now | did | mana | worth before | with those captains | now | now, `balance` |
+|---|---|---|---|---|---|---|---|
+| Sky Bolt | 3,800 damage | 3,160 | 65, was 55 | 45 | 40 | 57 | 59 |
+| Swift Wind | 60% more damage | 45% | 60 | 52 | 46 | 61 | 64 |
+| Fair Wind | 20 armour | 17 | 60 | 54 | 46 | 58 | 57 |
+| Rush | 30% more damage | 26% | 75 | 64 | 59 | 73 | 77 |
+| Kindle | 80% more damage | 70% | 60 | 57 | 48 | 59 | 59 |
+| Boulder | 3,000 damage | 2,700 | 60 | 57 | 50 | 53 | 51 |
+| Fire Burst | 3,000 damage | 3,200 | 55 | 45 | 57 | 52 | 53 |
 
-All but Kindle were at the lower end before. Three of them belong to Air. With the first library Life and Earth get 20.6%
-less out of their mana than Fire and Water with `spells`, and it was 19.9%. With `balance` that is 22% instead of 19%.
-Everything else is within its limits. If the line ends at 10 tiles, two spells are outside, at 11 four, and at 8, with
-only the archers changed, three others.
+- Sky Bolt could not simply hurt more. One alone is worth 40 gold, but three in one battle 143. So Air already got the
+  most out of its mana. With 3,400 damage for 55 mana, Air and Earth got 23% less than Air with the larger library, and
+  with 50 mana 27% less, because 300 mana then pay for six bolts instead of five. One heavy bolt is worth more than its
+  share, so now there are fewer and heavier ones: two without a library and not three. There Air gets 122 now, the least
+  of all faiths, and got 143.
+- With the first library Life and Earth got 139 gold out of their mana, and Fire and Water 175. Neither of them knows any
+  of the first five. The new captains had made a cast of Boulder worth less and one of Fire Burst worth more. So Boulder
+  hurts more now and Fire Burst less, and it is 143 and 172.
+- To strengthen Swift Wind and Fair Wind moves no faith, because the computer hardly ever casts them while it has a bolt.
+- The faith that gets the least is now 14, 17, 17 and 19% below the one that gets the most, without a library and with
+  each of the three. With `balance` it is 15, 18, 17 and 20%. So there is no room left with the great library, where Air
+  gets 213 and Earth 172.
+- Four spells that did not change are worth 18 to 20% less than their mana: Wild Bolt, Smite, Tremor and Bind.
 
 To stay within a few minutes, the report leaves out some things:
 
@@ -1396,26 +1407,27 @@ which took turns on the same machine, and of 4 for the armies in the open:
 A single step takes as long as before, give or take 3%, but with 3 and 8 squads the battles themselves last 1 and 3
 seconds longer. Whoever compares the two sides only does it while the closest enemy is between 8 and 12 tiles away.
 
-**What else moved.** These are from the same worlds right before and after:
+**What else moved.** These are from the same worlds, first with the captains alone, and then with [dearer
+mages](#what-heroes-are-worth-in-a-campaign) and [seven other spells](#spells), too:
 
-| | before | now |
-|---|---|---|
-| a careful beginner on the normal level, 1,200 games: won, lost, open | 159, 630, 411 | 171, 593, 436 |
-| a bold one | 357, 501, 342 | 386, 475, 339 |
-| a careful one on the easy level, 400 games | 265, 30, 105 | 275, 25, 100 |
-| a bold one | 309, 17, 74 | 306, 26, 68 |
-| the computer beats a rival who only ends the turn | 1,598 of 1,600 | 1,596 of 1,600 |
-| two computers are not done by turn 60, First Steps | 34 of 400 | 24 of 400 |
-| the same in random worlds | 25 of 400 | 25 of 400 |
-| whoever is stronger wins a close battle, with everything that counts | 80.2% | 80.4% |
-| three picks of one race against one of each, 1,200 games: won, lost, open | 623, 514, 63 | 660, 482, 58 |
+| | before | captains | and mages and spells |
+|---|---|---|---|
+| a careful beginner on the normal level, 1,200 games: won, lost, open | 159, 630, 411 | 171, 593, 436 | 177, 557, 466 |
+| a bold one | 357, 501, 342 | 386, 475, 339 | 416, 421, 363 |
+| a careful one on the easy level, 400 games | 265, 30, 105 | 275, 25, 100 | 274, 29, 97 |
+| a bold one | 309, 17, 74 | 306, 26, 68 | 305, 22, 73 |
+| the computer beats a rival who only ends the turn | 1,598 of 1,600 | 1,596 of 1,600 | 1,597 of 1,600 |
+| two computers are not done by turn 60, First Steps | 34 of 400 | 24 of 400 | 32 of 400 |
+| the same in random worlds | 25 of 400 | 25 of 400 | 24 of 400 |
+| whoever is stronger wins a close battle, with everything that counts | 80.2% | 80.4% | 80.0% |
+| three picks of one race against one of each, 1,200 games: won, lost, open | 623, 514, 63 | 660, 482, 58 | not measured |
 
-- So the careful beginner loses 78 of 100 games that somebody has won on the normal level, and it was 80, which is the
-  most that it should be.
-- Three picks of one race were ahead of a [mix](#cultures-and-races) before, too, with 55 of 100 decided games. Now it
-  is 58. Chance moves the difference between the two by 2, so it is not certain that the captains did that.
+- So the careful beginner loses 76 of 100 games that somebody has won on the normal level, and it was 80, which is the
+  most that it should be. With dearer mages alone it was 78.
+- Three picks of one race were ahead of a [mix](#cultures-and-races) before, too, with 55 of 100 decided games. With the
+  new captains it is 58. Chance moves the difference between the two by 2, so it is not certain that they did that.
 - Units, races, shields and gear stay within their limits. The closest to one is heavy cavalry, worth 437 gold for a price
-  of 400, and it was 414. Some [spells](#spells) do not stay within theirs.
+  of 400, and it was 414. Seven [spells](#spells) had to change to stay within theirs.
 
 ## First fights
 
@@ -1641,7 +1653,7 @@ dotnet run --project src/Covenant.Cli -c Release -- beginner 400
 
   Of the games on the normal level that somebody has won, the careful one loses 80 of 100 now and lost 78 before. It
   should not be more than 80, so there was no room left there for anything else that makes rivals richer. Since captains
-  [miss less](#what-captains-miss) it is 78.
+  [miss less](#what-captains-miss) and mages cost more it is 76.
 - The computer thinks about as fast as before. In 12 random worlds with five players, played up to turn 30 with the
   numbers from before and from now on the same machine, a round took 0.49 seconds before and takes 0.47 now. Single worlds
   take up to 45% less or 28% more, because they become other games, so a difference of a tenth could still hide there. The
@@ -3048,9 +3060,9 @@ homes](#villages-and-towns). The same report in 200 worlds with all of that:
   all their armies together, and want no more than 14 in one, so larger armies have hardly been put to the test.
 - Which faction wins more often between the computer players changes with every new unit or rule, because an edge of one
   percent in battle is enough for that. The newest numbers are under [Whole campaigns](#whole-campaigns).
-- In 0 or 1 of 400 random worlds, and in 0 or 3 of 400 games on First Steps, the computer has not beaten a rival by turn
+- In 0 or 2 of 400 random worlds, and in 0 or 1 of 400 games on First Steps, the computer has not beaten a rival by turn
   60 who does nothing at all.
-- In 24 of 400 games between computer players on First Steps, and in 25 of 400 in random worlds, nobody has won by turn
+- In 32 of 400 games between computer players on First Steps, and in 24 of 400 in random worlds, nobody has won by turn
   60. Mostly they take each other's towns in turns, see [Rivals who finish](#rivals-who-finish).
 - What a building is worth also depends on who builds. The computer knows what pays for itself, but draws everything else
   by lot.
