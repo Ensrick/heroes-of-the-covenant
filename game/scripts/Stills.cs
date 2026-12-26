@@ -3,7 +3,7 @@ using Godot;
 
 namespace Covenant.Game;
 
-/// <summary>Somebody who stands still, cut out of the sheets of a battle.</summary>
+/// <summary>Somebody who does not move, cut out of the sheets of a battle.</summary>
 /// <param name="Size">In points of the view.</param>
 /// <param name="Feet">Where they stand in it, from the upper left corner.</param>
 public sealed record Still(Texture2D Texture, Vector2 Size, Vector2 Feet);
@@ -16,32 +16,37 @@ internal sealed class Stills : IDisposable
 {
     /// <summary>They look at whoever looks at them, so that their weapons and shields show.</summary>
     private const int View = 1;
-    private readonly Dictionary<string, Task<Image?>> _cut = [];
-    private readonly Dictionary<(string File, Color Side), Texture2D?> _dyed = [];
+
+    /// <summary>Whoever is dead lies across the picture. From their feet they would look as if they stood there.</summary>
+    private const int ViewOfTheDead = 3;
+    private readonly Dictionary<(string File, int Frame), Task<Image?>> _cut = [];
+    private readonly Dictionary<(string File, int Frame, Color Side), Texture2D?> _dyed = [];
 
     /// <param name="units">All pictures of the content. A mount without a rider is on no card, and does not stand still.</param>
     public void Prepare(IEnumerable<SpriteDef> units)
     {
         foreach (SpriteDef unit in units.Where(unit => !unit.FigureOnly))
         {
-            _ = Cut(SheetOf(unit));
+            _ = Cut(SheetOf(unit), frame: 0);
         }
     }
 
     /// <summary>Null for a unit without pictures, and for one whose file is broken.</summary>
-    public Still? Of(UnitPictures? pictures, Color side)
+    /// <param name="isDead">Whether they lie on the ground, as at the end of their fall. That is so rare that it is not cut out before.</param>
+    public Still? Of(UnitPictures? pictures, Color side, bool isDead = false)
     {
         if (pictures is not { } unit)
         {
             return null;
         }
 
-        SpriteSheet sheet = SheetOf(unit.Sprites);
+        SpriteMotion? death = isDead ? unit.Sprites.Motions.First(motion => motion.Action == SpriteAction.Die) : null;
+        (SpriteSheet sheet, int frame) = death is null ? (SheetOf(unit.Sprites), 0) : (death.Views[ViewOfTheDead], death.Frames - 1);
         Color paint = unit.Sprites.Dyed ? side : Colors.Black;
-        if (!_dyed.TryGetValue((sheet.File, paint), out Texture2D? texture))
+        if (!_dyed.TryGetValue((sheet.File, frame, paint), out Texture2D? texture))
         {
-            texture = Cut(sheet).Result is { } image ? Dye(image, paint) : null;
-            _dyed[(sheet.File, paint)] = texture;
+            texture = Cut(sheet, frame).Result is { } image ? Dye(image, paint) : null;
+            _dyed[(sheet.File, frame, paint)] = texture;
         }
 
         Vector2 scale = SpritePlayer.SizeOf(unit) / unit.Sprites.Scale;
@@ -66,21 +71,21 @@ internal sealed class Stills : IDisposable
 
     private static SpriteSheet SheetOf(SpriteDef unit) => unit.Motions.First(motion => motion.Action == SpriteAction.Idle).Views[View];
 
-    private Task<Image?> Cut(SpriteSheet sheet)
+    private Task<Image?> Cut(SpriteSheet sheet, int frame)
     {
-        if (!_cut.TryGetValue(sheet.File, out Task<Image?>? cut))
+        if (!_cut.TryGetValue((sheet.File, frame), out Task<Image?>? cut))
         {
-            _cut[sheet.File] = cut = Task.Run(() => Read(sheet));
+            _cut[(sheet.File, frame)] = cut = Task.Run(() => Read(sheet, frame));
         }
 
         return cut;
     }
 
-    /// <summary>The first frame, with colours that are not times their opacity.</summary>
-    private static Image? Read(SpriteSheet sheet)
+    /// <summary>One frame, with colours that are not times their opacity.</summary>
+    private static Image? Read(SpriteSheet sheet, int number)
     {
         using Image? whole = SpriteStore.Read(sheet);
-        using Image? frame = whole is null ? null : SheetPress.Cut(whole, SheetPress.PlaceOf(sheet, frame: 0));
+        using Image? frame = whole is null ? null : SheetPress.Cut(whole, SheetPress.PlaceOf(sheet, number));
         if (frame is null)
         {
             return null;

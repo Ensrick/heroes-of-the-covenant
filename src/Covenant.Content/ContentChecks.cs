@@ -65,6 +65,8 @@ internal static class ContentChecks
             .Concat(content.Sprites.Values.Where(sprites => !sprites.FigureOnly).Select(sprites => sprites.Unit).Where(unit => content.ShownAs(unit) is null).Distinct().Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
             .Concat(content.Sprites.Keys.Select(key => key.Culture).OfType<string>().Where(culture => !content.Cultures.ContainsKey(culture)).Distinct().Order(StringComparer.Ordinal)
                 .Select(culture => $"sprites.json: unknown culture '{culture}'."))
+            .Concat(content.Sprites.Keys.Where(key => key.Lord && content.ShownAs(key.Unit) is { Role: not UnitRole.Champion }).Select(SpriteFiles.NameOf).Order(StringComparer.Ordinal)
+                .Select(name => $"{name}: only champions can be lords, so there cannot be a 'lord'."))
             .Concat(content.Rules.Travellers.Bands > 0 && !content.Units.Values.Any(unit => unit.Mercenary)
                 ? (string[])["rules: travellers.bands needs units that travel as mercenaries."] : [])
             .Concat(content.Landscapes.Count == 0 ? (string[])["Random worlds need a landscape."] : [])

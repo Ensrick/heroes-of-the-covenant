@@ -772,3 +772,6 @@ and maps carry their own format versions.
   a few of them throws until somebody has reached it, and then fights hand to hand. A pack can also have pictures of
   what flies, which leaves the hand that throws it. Pictures for better armour need none of their own for that. Nobody
   in the open set does any of this. `covenant giants` takes the folders of packs too, to measure them.
+- A pack can bring pictures that show only whoever leads a player, while other champions of the same kind beside them
+  look as usual. The game shows them wherever it shows a lord, and in the last picture of a game. That one now shows
+  everybody in the pictures of a pack.

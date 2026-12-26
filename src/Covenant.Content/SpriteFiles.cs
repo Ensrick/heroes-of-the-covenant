@@ -21,7 +21,7 @@ internal static class SpriteFiles
     /// <summary>A mount without a rider does nothing else.</summary>
     private static readonly SpriteAction[] NeededOfMounts = [SpriteAction.Walk];
 
-    /// <summary>A pack replaces the pictures that packs before it have for the same people: the same unit, culture, way to fight, weapon and step of armour.</summary>
+    /// <summary>A pack replaces the pictures that packs before it have for the same people: the same unit, culture, way to fight, weapon and step of armour, and lords or everybody.</summary>
     /// <param name="opensAll">Whether to open pressed sheets, too, that are as long as they have to be.</param>
     public static void Collect(string pack, PackFiles files, bool opensAll, Dictionary<SpriteKey, SpriteDef> into, List<string> problems)
     {
@@ -60,7 +60,7 @@ internal static class SpriteFiles
             .. new[] { key.Grip?.ToString(), key.Weapon?.ToString() }.OfType<string>().Select(JsonNamingPolicy.CamelCase.ConvertName),
             .. key.Armour is { } armour ? [$"armour {armour}"] : Array.Empty<string>(),
         ];
-        return $"sprites.json: {key.Unit}{culture}{(kit.Length == 0 ? string.Empty : $" with {string.Join(" and ", kit)}")}";
+        return $"sprites.json: {key.Unit}{(key.Lord ? " as lord" : string.Empty)}{culture}{(kit.Length == 0 ? string.Empty : $" with {string.Join(" and ", kit)}")}";
     }
 
     /// <summary>The motion with whole paths.</summary>

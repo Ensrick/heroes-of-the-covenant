@@ -174,6 +174,133 @@ public sealed class PictureTests : IDisposable
         Assert.Equal(new SpriteKey(Dwarf), Shown(With([.. keys, new SpriteKey(Dwarf)]), Dwarf, dwarves, new Kit(3)));
     }
 
+    /// <summary>
+    /// A pack has the records on the left, and "lord" is for lords alone. Whoever leads a realm shows that before anything else, and nobody
+    /// else ever looks like a lord. What fits best among several records for lords is the same as among all others.
+    /// </summary>
+    [Theory]
+    [InlineData("all, lord", Grip.Shield, 0, "lord", "all")]
+    [InlineData("lord", Grip.Shield, 3, "lord", null)]
+    [InlineData("all, lord, lord norse", Grip.Shield, 0, "lord norse", "all")]
+    [InlineData("norse, lord", Grip.Shield, 0, "lord", "norse")]
+    [InlineData("all, shield sword norse 3, lord", Grip.Shield, 3, "lord", "shield sword norse 3")]
+    [InlineData("bothHands sword 3, lord", Grip.BothHands, 3, "lord", "bothHands sword 3")]
+    [InlineData("all, 2, lord, lord 2", Grip.Shield, 2, "lord 2", "2")]
+    [InlineData("all, 2, lord, lord 2", Grip.Shield, 1, "lord", "all")]
+    [InlineData("all, lord norse, lord 2", Grip.Shield, 2, "lord 2", "all")]
+    [InlineData("all, lord bothHands, lord 2", Grip.BothHands, 2, "lord bothHands", "all")]
+    [InlineData("all, 1, lord 2", Grip.Shield, 1, "1", "1")]
+    [InlineData("all, lord shield", Grip.BothHands, 0, "all", "all")]
+    [InlineData("all, lord axe", Grip.Shield, 0, "all", "all")]
+    public void Only_a_lord_shows_what_was_made_for_lords(string pack, Grip grip, int armour, string? lord, string? other)
+    {
+        UnitDef armed = Content.Units[Captain] with { Arms = new ArmsDef(Hands: true) };
+        GameContent content = With([.. pack.Split(", ").Select(record => KeyFrom(Captain, record))]) with
+        {
+            Units = Content.Units.Values.Select(unit => unit.Id == Captain ? armed : unit).ToFrozenDictionary(unit => unit.Id),
+        };
+        FactionDef owner = Norse with { Grip = grip };
+        Kit kit = new(0, Armour: armour);
+        Assert.Equal((KeyOf(lord), KeyOf(other)), (Shown(content, Captain, owner, kit, isLord: true), Shown(content, Captain, owner, kit)));
+
+        static SpriteKey? KeyOf(string? words) => words is null ? null : KeyFrom(Captain, words);
+    }
+
+    /// <summary>Without a record for lords it makes no difference who leads.</summary>
+    [Fact]
+    public void Packs_without_pictures_for_lords_show_them_like_everybody_else()
+    {
+        SpriteKey[] keys = [.. ((string[])["all", "norse", "shield", "bothHands norse", "sword", "2"]).Select(record => KeyFrom(Captain, record))];
+        for (int pack = 0; pack < 1 << keys.Length; pack++)
+        {
+            GameContent content = With([.. keys.Where((_, number) => (pack >> number & 1) > 0)]);
+            foreach (FactionDef? owner in (FactionDef?[])[Norse, Norse with { Grip = Grip.Shield }, Norse with { Culture = "base:celtic" }, null])
+            {
+                Assert.Equal(content.PicturesOf(content.Units[Captain], owner), content.PicturesOf(content.Units[Captain], owner, isLord: true));
+            }
+        }
+    }
+
+    /// <summary>
+    /// The lord of a people is one of them before anything else. So pictures of their own champions come before those of a lord of the
+    /// type, which are as large as they are when they borrow them.
+    /// </summary>
+    [Fact]
+    public void A_lord_looks_like_the_people_whom_they_lead()
+    {
+        const string OfDwarves = "base:dwarf-captain";
+        FactionDef dwarves = Norse with { Races = ["base:dwarf", "base:dwarf", "base:dwarf"] };
+        SpriteKey lord = new(Captain, Lord: true);
+        UnitPictures borrowed = With(new(Captain), lord).PicturesOf(Content.Units[Captain], dwarves, isLord: true)!.Value;
+        Assert.Equal((lord, 7800), (SpriteKey.Of(borrowed.Sprites), borrowed.Height));
+        Assert.Equal(new SpriteKey(OfDwarves), Shown(With(new(Captain), lord, new(OfDwarves)), Captain, dwarves, isLord: true));
+        Assert.Equal(new SpriteKey(OfDwarves, Lord: true), Shown(With(new(Captain), lord, new(OfDwarves), new(OfDwarves, Lord: true)), Captain, dwarves, isLord: true));
+
+        // Whoever would rather be drawn than borrow is drawn as a lord as well, unless the pictures are of their culture.
+        GameContent own = With(new(Captain), lord) with { Cultures = Changed(Content.Cultures, culture => culture with { Pictures = PictureUse.Own }) };
+        Assert.Null(Shown(own, Captain, Norse, isLord: true));
+        own = own with { Sprites = With(new(Captain), lord, lord with { Culture = Norse.Culture }).Sprites };
+        Assert.Equal((lord with { Culture = Norse.Culture }, null), (Shown(own, Captain, Norse, isLord: true), Shown(own, Captain, Norse)));
+        own = With(new(Captain), lord) with { Races = Changed(Content.Races, race => race with { Pictures = PictureUse.Own }) };
+        Assert.Null(Shown(own, Captain, dwarves, isLord: true));
+
+        static FrozenDictionary<string, T> Changed<T>(FrozenDictionary<string, T> all, Func<T, T> change) => all.ToFrozenDictionary(entry => entry.Key, entry => change(entry.Value));
+    }
+
+    /// <summary>What a record for lords lacks of a shot comes from the usual one.</summary>
+    [Fact]
+    public void A_lord_shoots_like_every_other_champion_of_their_kind()
+    {
+        const string Rogue = "base:rogue";
+        GameContent content = WithShots(Rogue, "all shot from, lord");
+        UnitPictures lord = content.PicturesOf(content.Units[Rogue], Norse, isLord: true)!.Value;
+        SpriteKey usual = new(Rogue);
+        Assert.Equal((usual with { Lord = true }, usual, usual), (Key(lord.Sprites), Key(lord.Shot), Key(lord.Hand)));
+        content = WithShots(Rogue, "all shot from, lord shot from");
+        lord = content.PicturesOf(content.Units[Rogue], Norse, isLord: true)!.Value;
+        Assert.Equal((lord.Sprites, lord.Sprites), (lord.Shot, lord.Hand));
+        UnitPictures other = content.PicturesOf(content.Units[Rogue], Norse)!.Value;
+        Assert.Equal((usual, usual, usual), (Key(other.Sprites), Key(other.Shot), Key(other.Hand)));
+    }
+
+    [Fact]
+    public void A_pack_names_pictures_for_lords()
+    {
+        const string OfDwarves = "base:dwarf-captain";
+        Write(Record(Captain), Record(Captain, "\"lord\": true"), Record(Captain, "\"culture\": \"base:norse\", \"lord\": true"), Record(OfDwarves, "\"lord\": true"), Record("base:mage", "\"lord\": false"));
+        GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
+        Assert.Equal(
+            new HashSet<SpriteKey> { new(Captain), new(Captain, Lord: true), new(Captain, "base:norse", Lord: true), new(OfDwarves, Lord: true), new("base:mage") },
+            content.Sprites.Keys.ToHashSet());
+        Assert.All(content.Sprites, made => Assert.Equal(made.Key, SpriteKey.Of(made.Value)));
+        Assert.Equal((new SpriteKey(Captain, "base:norse", Lord: true), new SpriteKey(Captain)), (Shown(content, Captain, Norse, isLord: true), Shown(content, Captain, Norse)));
+
+        // Whoever presses the sheets writes the list anew.
+        Assert.Contains("\"lord\": true", JsonSerializer.Serialize(content.Sprites[new SpriteKey(Captain, Lord: true)], ContentJson.Options), StringComparison.Ordinal);
+        Assert.DoesNotContain("lord", JsonSerializer.Serialize(content.Sprites[new SpriteKey(Captain)], ContentJson.Options), StringComparison.Ordinal);
+    }
+
+    /// <summary>Only champions can lead, and a lord has to stand, walk, strike and die like everybody else.</summary>
+    [Fact]
+    public void Mistakes_in_pictures_for_lords_are_named()
+    {
+        Write(
+            Record(Captain, "\"lord\": true, \"culture\": \"base:norse\""), Record(Captain, "\"culture\": \"base:norse\", \"lord\": true"), Record(Light, "\"lord\": true, \"grip\": \"shield\""),
+            Record(Dwarf, "\"lord\": true"), Record("base:wolf", "\"lord\": true"), Record("mod:nobody", "\"lord\": true"),
+            Record("base:mage", "\"lord\": true").Replace("\"action\": \"die\"", "\"action\": \"rise\"", StringComparison.Ordinal));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Equal(
+            [
+                "sprites.json: base:captain as lord of base:norse appears twice in this pack.",
+                "sprites.json: base:dwarf-light-infantry as lord: only champions can be lords, so there cannot be a 'lord'.",
+                "sprites.json: base:light-infantry as lord with shield: only champions can be lords, so there cannot be a 'lord'.",
+                "sprites.json: base:mage as lord needs 'die'.",
+                "sprites.json: base:wolf as lord: only champions can be lords, so there cannot be a 'lord'.",
+                "sprites.json: unknown unit 'mod:nobody'.",
+            ],
+            error.Problems.Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public void A_pack_names_pictures_for_better_armour()
     {
@@ -365,7 +492,7 @@ public sealed class PictureTests : IDisposable
 
     private static GameContent With(params SpriteKey[] keys) => Content with
     {
-        Sprites = keys.ToFrozenDictionary(key => key, key => new SpriteDef(key.Unit, FramesPerSecond: 10, Scale: 1, [], Dyed: true, key.Culture, key.Grip, key.Weapon, key.Armour)),
+        Sprites = keys.ToFrozenDictionary(key => key, key => new SpriteDef(key.Unit, FramesPerSecond: 10, Scale: 1, [], Dyed: true, key.Culture, key.Grip, key.Weapon, key.Armour, Lord: key.Lord)),
     };
 
     /// <summary>Records of one unit, separated by commas. Those with the words "shot" and "from" have pictures of what flies and of a throw that says where the hand is.</summary>
@@ -383,10 +510,11 @@ public sealed class PictureTests : IDisposable
         };
     }
 
-    /// <summary>Whom a record is for, in words like "shield 2" or "norse".</summary>
+    /// <summary>Whom a record is for, in words like "shield 2", "norse" or "lord".</summary>
     private static SpriteKey KeyFrom(string unit, string words) => words.Split(' ').Aggregate(new SpriteKey(unit), (key, word) =>
         word is "all" or "shot" or "from" ? key
         : word == "norse" ? key with { Culture = "base:norse" }
+        : word == "lord" ? key with { Lord = true }
         : int.TryParse(word, out int steps) ? key with { Armour = steps }
         : Enum.TryParse(word, ignoreCase: true, out Grip holds) ? key with { Grip = holds }
         : key with { Weapon = Enum.Parse<WeaponShape>(word, ignoreCase: true) });
@@ -394,7 +522,8 @@ public sealed class PictureTests : IDisposable
     private static SpriteKey? Key(SpriteDef? made) => made is null ? null : SpriteKey.Of(made);
 
     /// <summary>Which record shows somebody, or null if the game draws them.</summary>
-    private static SpriteKey? Shown(GameContent content, string unit, FactionDef? owner, Kit? kit = null) => Key(content.PicturesOf(content.Units[unit], owner, kit)?.Sprites);
+    private static SpriteKey? Shown(GameContent content, string unit, FactionDef? owner, Kit? kit = null, bool isLord = false) =>
+        Key(content.PicturesOf(content.Units[unit], owner, kit, isLord)?.Sprites);
 
     /// <param name="motions">What it has beside the four that no pictures go without.</param>
     private static string Record(string unit, string? more = null, string[]? motions = null)

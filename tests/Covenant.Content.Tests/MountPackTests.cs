@@ -131,13 +131,33 @@ public sealed class MountPackTests : IDisposable
                 : null;
     }
 
+    /// <summary>A lord who rides is still one when they fall, if a pack shows it, and nobody else falls like a lord.</summary>
+    [Fact]
+    public void A_lord_who_rides_falls_as_one()
+    {
+        const string Marshal = "marsh:marshal";
+        Directory.CreateDirectory(Path.Combine(_folder, "units"));
+        Write(Path.Combine("units", "marshal.json"), $$"""[{ "id": "{{Marshal}}", "glyph": "Ma", "like": "base:captain", "look": { "mount": "horse", "mountFalls": false } }]""");
+        WritePictures(
+            Record(Pony, OnlyAFigure, "walk"), Record(Marshal, Parted.Replace(Infantry, "base:captain", StringComparison.Ordinal)),
+            Record(Marshal, $"\"lord\": true, {Parted.Replace(Infantry, "base:captain", StringComparison.Ordinal)}"),
+            Record("base:captain"), Record("base:captain", "\"lord\": true"), Record("base:captain", $"\"lord\": true, {OfTheNorth}"));
+        GameContent content = Load();
+        FactionDef north = content.Factions["base:order"] with { Culture = Norse, Races = ["base:human", "base:human", "base:human"] };
+        Assert.Equal((new SpriteKey("base:captain", Lord: true), new SpriteKey("base:captain")), (Fallen(north with { Culture = "base:celtic" }, isLord: true), Fallen(north, isLord: false)));
+        Assert.Equal(new SpriteKey("base:captain", Norse, Lord: true), Fallen(north, isLord: true));
+
+        SpriteKey? Fallen(FactionDef owner, bool isLord) =>
+            content.RiderlessOf(content.PicturesOf(content.Units[Marshal], owner, isLord: isLord)!.Value, owner) is { } parted ? SpriteKey.Of(parted.Body.Sprites) : null;
+    }
+
     [Fact]
     public void Every_mistake_about_riderless_mounts_is_named()
     {
         WriteLook("mountFalls", true, id: "marsh:lancer");
         WritePictures(
             Record(Pony, OnlyAFigure, "walk"), Record(Pony, $"{OnlyAFigure}, \"grip\": \"shield\"", "walk"), Record("marsh:goat", OnlyAFigure, "walk"),
-            Record(Pony, $"{OnlyAFigure}, \"armour\": 1", "walk"), Record(Infantry, "\"armour\": 1"),
+            Record(Pony, $"{OnlyAFigure}, \"armour\": 1", "walk"), Record(Pony, $"{OnlyAFigure}, \"lord\": true", "walk"), Record(Infantry, "\"armour\": 1"),
             Record("base:wolf", OnlyAFigure, "walk"), Record("marsh:nobody"), Record(Infantry, Parted), Record("marsh:lancer", Parted),
             Record(LightCavalry, "\"riderless\": { \"mount\": \"base:wolf\", \"rider\": \"marsh:pony\" }"),
             Record("base:heavy-cavalry", "\"riderless\": { \"mount\": \"base:light-cavalry\", \"rider\": \"base:light-cavalry\" }"),
@@ -145,18 +165,19 @@ public sealed class MountPackTests : IDisposable
             Record("base:mounted-archer", "\"riderless\": { \"mount\": \"marsh:mule\", \"rider\": \"base:light-infantry\" }"));
         Assert.Equal(
             [
-                "sprites.json: base:heavy-cavalry of base:norse: riderless.mount is 'marsh:mule', and there is no record for it without 'grip', 'weapon' and 'armour', neither for 'base:norse' nor for every culture.",
-                "sprites.json: base:heavy-cavalry of base:norse: riderless.rider is 'base:archer', and there is no record for it without 'grip', 'weapon' and 'armour', neither for 'base:norse' nor for every culture.",
+                "sprites.json: base:heavy-cavalry of base:norse: riderless.mount is 'marsh:mule', and there is no record for it without 'grip', 'weapon', 'armour' and 'lord', neither for 'base:norse' nor for every culture.",
+                "sprites.json: base:heavy-cavalry of base:norse: riderless.rider is 'base:archer', and there is no record for it without 'grip', 'weapon', 'armour' and 'lord', neither for 'base:norse' nor for every culture.",
                 "sprites.json: base:heavy-cavalry: riderless.mount is 'base:light-cavalry', who has a rider too.",
                 "sprites.json: base:heavy-cavalry: riderless.rider is 'base:light-cavalry', who falls with a mount too. It has to be somebody on foot.",
                 "sprites.json: base:light-cavalry: riderless.rider is 'marsh:pony', a mount that only walks, so nothing shows how it falls.",
                 "sprites.json: base:light-infantry: riderless is for riders whose mount can go on alone, and 'base:light-infantry' has none.",
-                "sprites.json: base:mounted-archer: riderless.mount is 'marsh:mule', and there is no record for it without 'grip', 'weapon' and 'armour' for every culture.",
+                "sprites.json: base:mounted-archer: riderless.mount is 'marsh:mule', and there is no record for it without 'grip', 'weapon', 'armour' and 'lord' for every culture.",
                 "sprites.json: base:wolf: figureOnly is for somebody who is no unit, and 'base:wolf' is one.",
                 "sprites.json: marsh:goat: figureOnly is for a mount, and nobody names this one in 'riderless'.",
                 "sprites.json: marsh:lancer: riderless is for riders whose mount can go on alone, and 'marsh:lancer' has none.",
-                "sprites.json: marsh:pony with armour 1: a mount without a rider has no 'grip', no 'weapon' and no 'armour'.",
-                "sprites.json: marsh:pony with shield: a mount without a rider has no 'grip', no 'weapon' and no 'armour'.",
+                "sprites.json: marsh:pony as lord: a mount without a rider has no 'grip', no 'weapon', no 'armour' and no 'lord'.",
+                "sprites.json: marsh:pony with armour 1: a mount without a rider has no 'grip', no 'weapon', no 'armour' and no 'lord'.",
+                "sprites.json: marsh:pony with shield: a mount without a rider has no 'grip', no 'weapon', no 'armour' and no 'lord'.",
                 "sprites.json: unknown unit 'marsh:nobody'.",
             ],
             Problems());

@@ -72,5 +72,7 @@ public partial class BattleView
         };
     }
 
-    private UnitPictures? PicturesOf(UnitDef unit, int side, int squad) => Session.Content.PicturesOf(unit, Session.FactionOf(OwnerOf(side)), Known.GetValueOrDefault(squad)?.Kit);
+    /// <summary>Everybody keeps them until the battle ends. So whoever led a side when it began falls as its lord.</summary>
+    private UnitPictures? PicturesOf(UnitDef unit, int side, int squad) =>
+        Session.Content.PicturesOf(unit, Session.FactionOf(OwnerOf(side)), Known.GetValueOrDefault(squad)?.Kit, IsLord(side, squad));
 }

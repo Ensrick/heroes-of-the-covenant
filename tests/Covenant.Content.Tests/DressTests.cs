@@ -253,7 +253,10 @@ public sealed class DressTests : IDisposable
                 : (shown.Sprites.Unit.Replace("light-infantry", "captain", StringComparison.Ordinal), shown.Sprites.Culture, shown.Width, shown.Height);
     }
 
-    /// <summary>A pack can have somebody whose id is what the captain of a race would be called. Their pictures are those of nobody else.</summary>
+    /// <summary>
+    /// A pack can have somebody whose id is what the captain of a race would be called. Their pictures are those of nobody else, and those
+    /// that they have as a lord show no other lord.
+    /// </summary>
     [Fact]
     public void Nobody_leads_in_the_pictures_of_somebody_with_a_similar_name()
     {
@@ -265,9 +268,11 @@ public sealed class DressTests : IDisposable
 
         (string? Hero, string? Captain) Shown(string use, FactionDef owner)
         {
-            GameContent content = Load(Cultures, Horns(use), [Record(Captain), Record(Hero)], Units);
+            GameContent content = Load(Cultures, Horns(use), [Record(Captain), Record(Hero), Record(Hero, "\"lord\": true")], Units);
             Assert.Equal(Hero, content.ShownAs(Hero)?.Id);
-            return (content.PicturesOf(content.Units[Hero], owner)?.Sprites.Unit, content.PicturesOf(content.Units[Captain], owner)?.Sprites.Unit);
+            SpriteDef? captain = content.PicturesOf(content.Units[Captain], owner)?.Sprites;
+            Assert.Equal(captain, content.PicturesOf(content.Units[Captain], owner, isLord: true)?.Sprites);
+            return (content.PicturesOf(content.Units[Hero], owner)?.Sprites.Unit, captain?.Unit);
         }
     }
 
