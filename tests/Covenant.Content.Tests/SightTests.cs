@@ -213,6 +213,38 @@ public class SightTests
         Assert.Empty(campaign.ViewOf(0).OutOfSight);
     }
 
+    /// <summary>
+    /// Whoever stands at a place of their own is most likely still there later. The player only finds out that it is gone when they see the place
+    /// again, and it is no news of this turn any more. Nobody remembers an army for longer that stood at a place of somebody else.
+    /// </summary>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(Player.Nobody, false)]
+    public void Players_remember_who_stood_at_a_place_of_their_own(int owner, bool isRemembered)
+    {
+        GridPoint place = new(4 + Sight, 4);
+        Campaign campaign = CampaignTests.Start(CampaignTests.Duel([new SquadSpec("base:light-cavalry")], [.. Crowd.Select(unit => new SquadSpec(unit))], Sight)
+            with { Sites = [new MapSite("temple", "base:temple", "Temple", place.X, place.Y, 0, [])] });
+        (Army army, Army other) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        campaign.State.Sites[0].Owner = owner;
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(6, 4)));
+        Assert.Equal(other, campaign.ArmyAt(place));
+        Assert.Null(campaign.ViewOf(0).LastSeenAt(place));
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 12)));
+        CampaignTests.PlayRound(campaign);
+        other.Position = new GridPoint(28, 28);
+
+        PlayerView view = campaign.ViewOf(0);
+        Assert.Empty(view.OutOfSight);
+        Assert.Equal(isRemembered ? other.Id : null, view.LastSeenAt(place)?.Id);
+        Assert.Null(campaign.LastSeenAt(place));
+        Assert.Equal(isRemembered ? Crowd.Length : 0, campaign.State.Players[0].Knowledge.Armies.Sum(seen => seen.Squads.Count));
+
+        campaign.Execute(new MoveArmy(army.Id, new GridPoint(4, 4)));
+        Assert.Null(campaign.ViewOf(0).LastSeenAt(place));
+        Assert.Empty(campaign.State.Players[0].Knowledge.Armies);
+    }
+
     [Fact]
     public void Players_forget_an_army_where_they_see_that_it_is_gone()
     {

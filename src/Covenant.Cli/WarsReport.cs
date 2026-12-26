@@ -304,7 +304,7 @@ internal sealed class WarsReport(GameContent content, IReadOnlyList<string> pack
         {
             TravelField costs = view.TravelCosts(leading);
             best = view.State.Sites.Where(site => site.Owner != player && site.Owner != Player.Nobody && view.PlaceOf(site).Kind == PlaceKind.Town)
-                .Select(site => (Known: Share(view, site.Position), True: Share(campaign, site.Position), Days: DaysTo(costs.CostOf(site.Position)), Name: site.Id))
+                .Select(site => (Known: Share(view, site), True: Share(campaign, campaign.SiteAt(site.Position)!), Days: DaysTo(costs.CostOf(site.Position)), Name: site.Id))
                 .OrderByDescending(town => town.Known).Select(town => ((int, int, int, string)?)town).FirstOrDefault();
         }
 
@@ -334,7 +334,7 @@ internal sealed class WarsReport(GameContent content, IReadOnlyList<string> pack
 
         int DaysTo(int cost) => cost == Pathfinder.Unreachable ? 99 : cost / Math.Max(1, view.FullMovement(leading!.Squads));
 
-        int Share(CampaignView seen, GridPoint place) => (int)(seen.StrengthAt(place, leading!.Squads) * 100L / Math.Max(1, seen.StrengthAt(place, seen.DefendersAt(place))));
+        int Share(CampaignView seen, Site site) => (int)(seen.StrengthAt(site.Position, leading!.Squads) * 100L / Math.Max(1, seen.StrengthAt(site.Position, CampaignAi.ExpectedAt(seen, site))));
     }
 
     /// <summary>The whole story of a game, one line for each turn of a player and for each of their battles.</summary>

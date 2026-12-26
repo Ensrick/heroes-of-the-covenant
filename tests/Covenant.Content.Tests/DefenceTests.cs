@@ -232,6 +232,38 @@ public class DefenceTests
     }
 
     /// <summary>
+    /// A strong army stood in the town of a rival when somebody last saw it. Whoever hunts does not come back for the town alone, but beats
+    /// creatures until they are stronger. After some turns they no longer count on it that the army is still there.
+    /// </summary>
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(0, false)]
+    [InlineData(-1, true)]
+    public void Who_is_too_weak_for_a_town_grows_stronger_before_they_come_back(int turnsLeft, bool comesBack)
+    {
+        (GridPoint town, GridPoint den, GridPoint enemy) = (new(30, 8), new(4, 24), new(44, 44));
+        Campaign campaign = Start(Full(Content.Rules.Opponent.FullArmy), new GridPoint(8, 8), Weak, enemy, Temple(8, 8),
+            new MapSite("town", "base:town", "Town", town.X, town.Y, 0, []), Den(den));
+        campaign.State.Sites[1].Owner = 1;
+        See(campaign, campaign.State.Sites[1]);
+        Knowledge known = campaign.State.Players[0].Knowledge;
+        known.Armies.Add(new Army
+        {
+            Id = campaign.State.Armies[1].Id,
+            Owner = 1,
+            Position = town,
+            Squads = [.. Enumerable.Range(0, 14).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-cavalry", 5))],
+        });
+        campaign.State.Turn += Content.Rules.Opponent.Remembers - turnsLeft;
+        PlayerView view = campaign.ViewOf(0);
+        Site place = view.SiteAt(town)!;
+        Assert.Empty(view.DefendersAt(town));
+        Assert.Equal(comesBack ? 0 : 14, CampaignAi.ExpectedAt(view, place).Count);
+        Assert.Equal(comesBack, CampaignAi.Dares(view, campaign.State.Armies[0], place));
+        Assert.Equal(comesBack ? town : den, CampaignAi.Explain(view, campaign.State.Armies[0]).Next?.Place);
+    }
+
+    /// <summary>
     /// Once the leading army has some squads, the smallest one no longer joins it, but finds out where a rival lives. The town belonged to nobody when somebody
     /// last looked, and that was long ago. Whoever knows a town of a rival looks for no other.
     /// </summary>
