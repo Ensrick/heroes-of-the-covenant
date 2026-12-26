@@ -449,7 +449,10 @@ public class RealmTests
 
         // Its followers guard its places too, the way they guard those of a human.
         Assert.All(campaign.State.Sites, site => Assert.NotEmpty(site.Guards));
-        Assert.InRange(campaign.State.Armies.Count(army => army.Owner == 1), 1, 2);
+
+        // All others are single squads on their way to the lord.
+        Assert.All(campaign.State.Armies.Where(army => army.Owner == 1 && army != campaign.ArmyOfLord(1)), army => Assert.Single(army.Squads));
+        Assert.InRange(campaign.State.Armies.Count(army => army.Owner == 1), 1, 3);
     }
 
     private static MapSite TempleWith(params SquadSpec[] guards) => new("temple", "base:temple", "Temple", PlacePosition.X, PlacePosition.Y, 0, guards);

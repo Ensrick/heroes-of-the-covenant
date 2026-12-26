@@ -386,6 +386,10 @@ and maps carry their own format versions.
   race. Before, they wore the pictures of others, only made larger or smaller. A pack can have pictures for the
   champions of one race, like `base:dwarf-captain`. A `race` or `people` in the file of a unit, which never did
   anything, is a mistake now.
+- A mage costs 450 gold instead of 225. The spells come to every battle for nothing, so whoever began with the mages'
+  tower won about 80 of 100 games between computers. Now it is about 60, like the stables.
+- Computers of a people with outsiders, like the goblins of Chaos, call as many heroes as others do. Goblins used to come
+  instead of them, which cost those peoples 7 of 100 games.
 - Hamlets pay from the moment you hold them. Flour, grapes and ore that nobody can work up yet are sold raw, for half of
   what the goods made of them would bring, and all hamlets make about twice as much as before. So fields bring 7 gold
   per turn at first, a pasture 8, a vineyard 9 and a mine 14, and with the right building they are always worth more.
