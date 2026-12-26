@@ -41,7 +41,8 @@
     "discount": 2000,
     "shortageStep": 5,
     "surcharge": 4000,
-    "foodPrice": 5000
+    "foodPrice": 5000,
+    "rawPrice": 5000
   },
   "food": {
     "followers": 10,
@@ -235,7 +236,8 @@
       "discount": 2000,
       "shortageStep": 10,
       "surcharge": 4000,
-      "foodPrice": 5000
+      "foodPrice": 5000,
+      "rawPrice": 5000
     },
     "sets": 2,
     "setPrice": 25,

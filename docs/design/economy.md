@@ -204,33 +204,48 @@ drink, armaments and crystal out of nothing. **Of what follows, only this is bui
 
 **Provisional**: a first step towards local economies, on top of what the towns and villages make.
 
-| Hamlet | Stands | Gold | Right away | With its building |
-|---|---|---|---|---|
-| Fields and mill | on grass | 2 | | 12 food from flour |
-| Pasture | on grass or hills | 2 | 6 food | |
-| Fishing huts | beside the sea | 2 | 6 food | |
-| Vineyard | in hills | 2 | | 8 drink from grapes |
-| Mine | beside mountains | 2 | | 4 gold, 4 armaments and 4 crystal from ore |
+| Hamlet | Stands | Gold | Right away | Raw | With its building |
+|---|---|---|---|---|---|
+| Fields and mill | on grass | 2 | | 5 gold for flour | 24 food |
+| Pasture | on grass or hills | 2 | 12 food | | |
+| Fishing huts | beside the sea | 2 | 12 food | | |
+| Vineyard | in hills | 2 | | 7 gold for grapes | 16 drink |
+| Mine | beside mountains | 2 | | 12 gold for ore | 8 gold, 8 armaments and 8 crystal |
 
 - Raw goods go to the settlement of their owner that pulls the strongest: the distance divided by the pull is the lowest
   there. A village pulls with 1, and a town or a capital with 3. So a village gets only what is made in the quarter of
   the way that lies closest to it.
 - What a building of that settlement can work up becomes goods: flour needs the first building of the provisions, and
   grapes that of the brewing district. A mine shares its ore between treasury, smithing and temple, and each of the three
-  gets its part once the first building of its district stands. Whoever has no such building still gets the gold.
-- It does not matter how many followers work there. They make their own goods on top of it.
+  gets its part once the first building of its district stands.
+- Whatever no building works up yet is sold raw, for half of what the goods made of it would bring. It is sold after
+  everything that the realm has left over, in the same steps, so it brings less the more there is. The column "Raw" is for
+  a realm with nothing left over. Raw goods never make up for what is missing, because nobody can eat flour.
+- Hamlets sell their raw goods one after another. So a second vineyard brings less than the first, and takes nothing away
+  from it. What each of them brings is a whole number, rounded down, and all of them together bring the sum.
+- An example: a realm holds fields, and has no food left over or missing. The fields pay 2 gold, and their flour sells for
+  5. A market makes 24 food of the flour, which sells for 11 gold. So it brings 6 gold more every turn, even if nobody
+  works there. If the realm lacks 24 food, that costs 16 gold every turn. The flour still sells for 5 and ends no
+  shortage, and a market would save those 16.
+- So goods are always worth more than what they are made of, whatever is left over or missing. Only when there is so much
+  of a good that nobody pays for more, both bring nothing.
+- To a realm with nothing left over or missing, fields are worth 7 gold per turn, a pasture or fishing huts 8, a vineyard
+  9 and a mine 14. That is worth the way, and less than a village, which is worth 20.
+- It does not matter how many followers work in that settlement. They make their own goods on top of it.
 - The balance of the realm counts all of that, so what is left over brings less and less, as with any other good.
 - Weak guards hold a hamlet, and it has room for one squad of guards. Nobody lives there, recruits there or builds there,
   and no traveller stays. Whoever has only hamlets left, and no army, is out of the game.
-- The panel of a hamlet tells where its raw goods go and what is still missing there. The names of raw goods show only
-  there.
+- The panel of a hamlet tells what it brings, what its raw goods sell for, and what a building would make of them instead,
+  like "+5 gold for raw flour. With a Market in Capital: 24 food instead." For a hamlet of somebody else it tells what it
+  would bring the player. The names of raw goods show only there.
 - In random worlds, all starts find the same hamlets at the same distances, on land that suits them: up to five each.
   Where one start has no such land, the others do not get that hamlet either.
 
 **Not built yet**: that whoever flees can go to a hamlet, razing them, several producers in one hamlet, logging camps and
 quarries, and everything else that the list above says about regions, networks and caravans.
 
-The numbers are in `content/base/places.json`: `raw`, `beside` and `pull`.
+The numbers are in `content/base/places.json`: `raw`, `beside` and `pull`. What raw goods sell for is `rawPrice` in
+`trade` of `content/base/rules.json`.
 
 ## Plunder
 

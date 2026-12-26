@@ -42,11 +42,11 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>The army on a tile, side by side with the guards of the site there and those who defend their homes. Empty when nobody would defend it.</summary>
     public List<Squad> DefendersAt(GridPoint point) => [.. ArmyAt(point)?.Squads ?? [], .. SiteAt(point)?.Defenders() ?? []];
 
-    /// <summary>Gold that the places of a player pay every turn, with what the followers who work there make.</summary>
+    /// <summary>Gold that the places of a player pay every turn, with what the followers who work there make and what raw goods bring that nobody works up.</summary>
     public int IncomeOf(int player) => RealmOf(player).Income;
 
-    /// <summary>Gold that a place pays every turn, unless the difficulty changes it for its owner. What a settlement makes out of raw goods counts for the hamlet.</summary>
-    public int IncomeOf(Site site) => MadeBy(site).Income + WorkAt(site).Sum(industry => industry.Workers * industry.Income) + WorkedUp(site, MarketOf(site)).Income;
+    /// <summary>Gold that a place pays every turn, unless the difficulty changes it for its owner. What a settlement makes out of raw goods counts for the hamlet, and so does what the others are sold for.</summary>
+    public int IncomeOf(Site site) => MadeBy(site).Income + WorkAt(site).Sum(industry => industry.Workers * industry.Income) + WorkedUp(site, MarketOf(site)).Income + SoldRawAt(site);
 
     /// <summary>Goods that the places of a player make every turn, with what the followers who work there make.</summary>
     public Goods YieldsOf(int player) => RealmOf(player).Yields;

@@ -352,6 +352,13 @@ Since there is food, a pack from before needs a few more numbers:
 
 Nothing warns you when you forget the last two. Then nobody makes food there, or nobody needs any.
 
+### What raw goods sell for
+
+A pack with a `rules.json` of its own needs `rawPrice` in both `trade` and `travellers.trade`, where it has to be the
+same. It says which part of the price of finished goods raw goods bring that no building works up: 5000 is half of it, and
+with 0 they bring nothing, as before. Without it the pack does not load. The hamlets of the open set make twice as much
+as they did, so a hamlet with the old numbers brings less than its neighbours.
+
 ## Who works
 
 Buildings no longer make anything by themselves: followers do who work in their district. A pack with buildings or towns
@@ -421,15 +428,16 @@ of the numbers for that.
 ```json
 {
   "id": "marsh:reed-beds", "name": "Reed beds", "kind": "hamlet", "tier": 1, "slots": 6, "terrains": ["base:marsh"],
-  "beside": ["base:sea", "base:shallows"], "income": 2, "raw": { "name": "reed", "yields": { "drink": 6 } },
+  "beside": ["base:sea", "base:shallows"], "income": 2, "raw": { "name": "reed", "yields": { "drink": 12 } },
   "healing": 1500, "sight": 500, "room": 1, "lootMinimum": 0, "lootMaximum": 0,
   "guards": [{ "unit": "base:bandit" }], "garrison": []
 }
 ```
 
 - `raw` is what becomes of its raw goods in the settlement that they go to: `income` for gold and `yields` for goods. Each
-  of them needs a building there with `incomePerWorker` or `yieldsPerWorker` for the same. What `yields` of the hamlet
-  itself says comes at once.
+  of them needs a building there with `incomePerWorker` or `yieldsPerWorker` for the same. Until it stands, the raw goods
+  are sold for `rawPrice` in `trade` of the rules, 5000 for half of what the goods would bring. What `yields` of the
+  hamlet itself says comes at once.
 - `beside` lists the terrains of which one has to be next to it, and `terrains` those that it can stand on.
 - `pull` belongs to settlements: how far they draw raw goods, 3 for towns and 1 for villages. Everything goes where the
   distance divided by that number is the lowest.

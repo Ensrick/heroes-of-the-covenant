@@ -94,7 +94,7 @@ public partial class Main
             (PlaceKind.Temple, "Free a temple", "Look for a temple", WhoJoinsAtTemples()),
 
             // Not every world has them, so nobody has to look for one. They have fewer defenders than villages, so they come first.
-            (PlaceKind.Hamlet, "Take a hamlet", null, "Fields, vineyards and mines supply your settlements, which make food and other goods out of it."),
+            (PlaceKind.Hamlet, "Take a hamlet", null, "Hamlets bring gold at once, and more once your settlements have the buildings to make food and other goods of what comes from there."),
             (PlaceKind.Village, "Take a village", "Look for a village", "New followers come to your villages. They become recruits, workers and guards."),
         ])
         {
@@ -150,13 +150,13 @@ public partial class Main
             : others.Where(site => view.PlaceOf(site).Kind == PlaceKind.Village).MinBy(site => view.StrengthOf(view.DefendersAt(site.Position)));
     }
 
-    /// <summary>What a place gives to its owner by itself, and what a hamlet gives to a settlement on top of that.</summary>
+    /// <summary>What a place gives to its owner by itself, and what becomes of the raw goods of a hamlet on top of that.</summary>
     private string Pays(Site site)
     {
         PlaceDef place = _session.View.PlaceOf(site);
         string pays = EffectText.Amounts(place.Income, place.Yields);
         return (pays.Length > 0 ? $"It pays {pays} per turn." : "It pays nothing by itself.")
-            + (place.Raw is { } raw ? $" With the right buildings, a settlement of yours makes up to {EffectText.Amounts(raw.Income, raw.Yields)} more out of what it brings." : string.Empty);
+            + (place.Raw is null ? string.Empty : $" {HamletText.Describe(_session.View, site)}");
     }
 
     /// <summary>The magical creatures among the people of the player, those who need the lowest building first. They are the only ones who join at a temple.</summary>

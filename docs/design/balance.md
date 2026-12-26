@@ -1465,6 +1465,57 @@ times its strength. Ten and twelve are still many more than before, and [beginne
 - Everybody gets their first village later, but does not grow slower for it, because a capital begins with 14 followers
   now: see [A beginner on every level](#a-beginner-on-every-level).
 
+## Hamlets that sell raw goods
+
+**Provisional**. Hamlets with raw goods used to bring 2 gold per turn and nothing else until a building worked those up.
+Now [those are sold](economy.md#hamlets) for half of what the goods made of them would bring, and all hamlets make about
+twice as much. This is from 400 games for each number, on the same worlds right before and after, with
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- campaigns 400 only=none,idle
+dotnet run --project src/Covenant.Cli -c Release -- buildings 400
+dotnet run --project src/Covenant.Cli -c Release -- beginner 400
+```
+
+| | First Steps, before | after | random worlds, before | after |
+|---|---|---|---|---|
+| half of the games end by turn | 39 | 38 | 35 | 35 |
+| nobody has won by turn 60 | 31 | 34 | 22 | 25 |
+| the computer beats a rival who only ends the turn, on both sides | 799 of 800 | 800 of 800 | 798 of 800 | 798 of 800 |
+| buildings that a player builds in a game | 17.7 | 19.7 | 20.3 | 21.0 |
+| squads recruited by one player, by the end | 11.3 | 12.4 | 12.5 | 13.3 |
+| whoever is stronger on turn 20 wins, of 100 games | 86 | 86 | 78 | 81 |
+| whoever has more hamlets on turn 20 wins, of 100 games | 73 | 74 | 61 | 61 |
+| the first building for raw goods that a player begins pays back in, turns | 7 | 7 | 9 | 9 |
+| the best one on the first turn on which there is any | 13 | 11 | 13 | 13 |
+
+- So players are a little richer, and the games stay the same. Nobody starves more often, and no more games stay open than
+  chance allows.
+- Whoever has more hamlets on turn 20 wins 67 of 100 games of both worlds together, and it was 67 before, when raw
+  goods brought nothing. So what hamlets pay does not seem to decide who wins. Probably whoever is stronger takes more.
+- A building pays back once it has earned its price of 75 gold, not counting the turns until it stands. The computer
+  begins what pays back soon, so its first one is better than the best one that there is on the first turn. If nothing is
+  left over or missing and nobody works there, a market makes 11 gold of flour that sells for 5, so it takes 13 turns. A
+  brewery takes 11 then, and each of the three buildings for ore 19. Whatever ends a shortage pays back much sooner. With
+  28 food from flour in place of 24 the best one on the first turn takes 11 turns in both worlds, and the rest of this
+  table stays the same within what chance allows.
+- Beginners do a little worse on the normal level, although the armies of both sides are about 4% stronger there on turn
+  20. These are games won, lost and open. Those of the normal level are from the worlds from number 0, 1000 and 2000 on:
+
+  | Level | careful, before | after | bold, before | after |
+  |---|---|---|---|---|
+  | Easy | 269, 29, 102 | 265, 30, 105 | 310, 17, 73 | 309, 17, 74 |
+  | Normal, 1,200 games | 172, 605, 423 | 159, 630, 411 | 408, 481, 311 | 357, 501, 342 |
+  | Even | 0, 354, 46 | 2, 366, 32 | 38, 303, 59 | 29, 324, 47 |
+  | Hard | 0, 398, 2 | 0, 399, 1 | 3, 396, 1 | 2, 394, 4 |
+
+  Of the games on the normal level that somebody has won, the careful one loses 80 of 100 now and lost 78 before. It
+  should not be more than 80, so there is no room left there for anything else that makes rivals richer.
+- The computer thinks about as fast as before. In 12 random worlds with five players, played up to turn 30 with the
+  numbers from before and from now on the same machine, a round took 0.49 seconds before and takes 0.47 now. Single worlds
+  take up to 45% less or 28% more, because they become other games, so a difference of a tenth could still hide there. The
+  only world that `scale` plays takes 21% more.
+
 ## Critical hits
 
 Before, one hit in twenty was critical for everybody and did 175%. Now every unit has [its own

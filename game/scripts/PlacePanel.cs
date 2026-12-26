@@ -83,6 +83,9 @@ internal sealed partial class PlacePanel : VBoxContainer
     /// <summary>Everything that it says in words.</summary>
     public string Words => _words.Text;
 
+    /// <summary>The gold that the place brings, as the panel shows it.</summary>
+    public string GoldSign => _gold.Text;
+
     /// <param name="attack">The strength of the army that would attack it. Null for a place of the player, or without an army.</param>
     /// <param name="expected">What the captains expect of that attack.</param>
     /// <param name="stateOf">What the card of a guard shows.</param>
@@ -104,8 +107,11 @@ internal sealed partial class PlacePanel : VBoxContainer
             isTight ? folk : string.Empty,
         ];
         _name.TooltipText = string.Join('\n', explanation.Where(part => part.Length > 0));
-        Goods yields = campaign.YieldsOf(site);
-        ShowPay(_gold, campaign.IncomeOf(site), "gold");
+
+        // A hamlet of somebody else says what it would bring the player. That depends on their own settlements.
+        bool wouldPay = place.Kind == PlaceKind.Hamlet && !isOurs;
+        (int income, Goods yields) = wouldPay ? HamletText.Brings(campaign, site) : (campaign.IncomeOf(site), campaign.YieldsOf(site));
+        ShowPay(_gold, income, "gold");
         ShowPay(_food, yields.Food, "food");
         ShowPay(_drink, yields.Drink, "drink");
         ShowPay(_armaments, yields.Armaments, "armaments");
@@ -118,7 +124,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         ShowFollowers(campaign, site, isOurs && place.IsSettled, recruits, lines);
         if (place.Kind == PlaceKind.Hamlet)
         {
-            lines.Add(DescribeHamlet(campaign, site, isOurs));
+            lines.Add(HamletText.Describe(campaign, site));
         }
 
         AddNews(campaign, site, isOurs, isCrowded, lines);
@@ -137,50 +143,8 @@ internal sealed partial class PlacePanel : VBoxContainer
         {
             sign.Visible = amount != 0 && !isLair;
             sign.Text = $"{amount:+0;-0}";
-            sign.TooltipText = $"Pays {amount} {name} per turn.";
+            sign.TooltipText = $"{(wouldPay ? "Would pay you" : "Pays")} {amount} {name} per turn.";
         }
-    }
-
-    /// <summary>Where its goods go, and what is still missing there to make more of them. The raw goods have a name, but nobody has to count them.</summary>
-    private static string DescribeHamlet(PlayerView campaign, Site site, bool isOurs)
-    {
-        PlaceDef place = campaign.PlaceOf(site);
-        if (place.Raw is not { } raw)
-        {
-            return "What they make here needs no more work. It comes to its owner every turn.";
-        }
-
-        (string Name, int Amount, Func<BuildingDef, int> PerWorker)[] parts =
-        [
-            .. ((string, int, Func<BuildingDef, int>)[])
-            [
-                ("gold", raw.Income, building => building.IncomePerWorker),
-                ("food", raw.Yields.Food, building => building.YieldsPerWorker.Food),
-                ("drink", raw.Yields.Drink, building => building.YieldsPerWorker.Drink),
-                ("armaments", raw.Yields.Armaments, building => building.YieldsPerWorker.Armaments),
-                ("crystal", raw.Yields.Crystal, building => building.YieldsPerWorker.Crystal),
-            ],
-        ];
-        parts = [.. parts.Where(part => part.Amount > 0)];
-        if (!isOurs)
-        {
-            return $"This place yields {raw.Name}. A settlement of its owner makes up to {EffectText.Listed([.. parts.Select(part => $"{part.Amount} {part.Name}")])} of it per turn.";
-        }
-
-        if (campaign.MarketOf(site) is not { } market)
-        {
-            return $"This place yields {raw.Name}, but you have no village or town that could make anything of it.";
-        }
-
-        BuildingDef[] standing = [.. campaign.BuildingsAt(market)];
-        string[] missing =
-        [
-            .. parts.Where(part => !Array.Exists(standing, building => part.PerWorker(building) > 0))
-                .Select(part => (Part: part, Building: campaign.Content.Buildings.Values.Where(building => part.PerWorker(building) > 0).OrderBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal).FirstOrDefault()))
-                .Where(gap => gap.Building is not null)
-                .Select(gap => $"{gap.Building!.Name} for {gap.Part.Amount} {gap.Part.Name}" + (ConstructionText.LeftOf(campaign, market, gap.Building) is { } left ? $" ({left})" : string.Empty)),
-        ];
-        return $"{market.Name} gets its {raw.Name}." + (missing.Length == 0 ? string.Empty : $" Still to build there: {EffectText.Listed(missing)}.");
     }
 
     private void ShowGuards(PlayerView campaign, Site site, int? attack, string expected, Func<Squad, SquadState> stateOf, bool isCrowded)

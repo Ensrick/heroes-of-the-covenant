@@ -130,7 +130,8 @@ public sealed record SkillRules(int Ranks = 2, int OwnRanks = 3);
 /// <param name="ShortageStep">After each of these many units that are missing, the next ones cost more.</param>
 /// <param name="Surcharge">How much more.</param>
 /// <param name="FoodPrice">What food is worth, to buy and to sell, as a share of the other goods. Its steps are as much longer.</param>
-public sealed record TradeRules(int SurplusStep, int Discount, int ShortageStep, int Surcharge, int FoodPrice);
+/// <param name="RawPrice">What raw goods bring that nobody works up, as a share of what the goods made of them would bring.</param>
+public sealed record TradeRules(int SurplusStep, int Discount, int ShortageStep, int Surcharge, int FoodPrice, int RawPrice);
 
 /// <summary>How much followers eat, and what happens when there is neither food nor gold to buy it. Shares are in basis points.</summary>
 /// <param name="Followers">So many of them eat one food per turn.</param>
