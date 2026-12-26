@@ -80,7 +80,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
         int aside = dice.Between(-1, 1) * own.Aside;
         BattleTargets? targets = choice is null ? new(battle, side, own, ours, dice) : null;
         int staying = ours.Length;
-        BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, targets is null ? 0 : aside, goesToMeet: targets is not null && own.GoesToMeet);
+        BattleLine line = new(battle, side, own.XAlone ? Array.FindAll(ours, squad => !squad.IsHidden) : ours, enemy => targets?.Teases(enemy) == true, targets is null ? 0 : aside, goesToMeet: targets is not null && own.GoesToMeet, own.XOpen);
         foreach (BattleSquad squad in battle.Squads)
         {
             if (squad.Side != side || !IsFighting(squad))
@@ -178,6 +178,8 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
         return theirs == 0 ? long.MaxValue : ours * FixedMath.Whole / theirs;
     }
 
+    private static bool IsWithin(Battle battle, BattleSquad squad, int distance) => battle.Squads.Any(enemy => enemy.Side != squad.Side && enemy.IsActive && Battle.CanSee(squad.Side, enemy) && enemy.Centre.SquaredDistanceTo(squad.Centre) < (long)distance * distance);
+
     private static bool IsFighting(BattleSquad squad) => squad.IsActive && squad.Order.Kind != OrderKind.Retreat;
 
     private SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line, BattleTargets? targets, BattlePlan own)
@@ -192,7 +194,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
         BattlePoint? shelter = choice is null ? ShelterOf(battle, squad, own) : null;
 
         // Nobody hides before the battle has come close to them.
-        BattleSquad? victim = UseAbility(battle, squad, line.IsOpen && shelter is null ? battle.Squads : [], isForOthers: shelter is not null);
+        BattleSquad? victim = UseAbility(battle, squad, (line.IsOpen || IsWithin(battle, squad, own.XHide)) && shelter is null ? battle.Squads : [], isForOthers: shelter is not null);
         if (shelter is null && Ambush(battle, squad, victim) is { } ambush)
         {
             return ambush;
