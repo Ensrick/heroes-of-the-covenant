@@ -53,7 +53,7 @@ internal sealed class SquadBanners(Brush brush)
     public Shown? Of(int squad) => _banners.TryGetValue(squad, out Banner? banner) ? banner.Place : null;
 
     /// <summary>The squads whose banners are seen. Each one is drawn over those before it.</summary>
-    public IEnumerable<int> InOrder => _banners.OrderBy(pair => pair.Value.Head.Y).Select(pair => pair.Key);
+    public IEnumerable<int> InOrder => _banners.OrderBy(pair => pair.Value.Head.Y).ThenBy(pair => pair.Key).Select(pair => pair.Key);
 
     /// <summary>Whose banner is seen at a point of the screen, or null.</summary>
     /// <param name="near">A point so close beside it counts too.</param>

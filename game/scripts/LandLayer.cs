@@ -94,12 +94,23 @@ internal sealed partial class LandLayer : Node2D
         }
     }
 
-    /// <summary>Nearer patches are drawn later.</summary>
+    /// <summary>
+    /// When a patch is drawn: nearer ones later, and those on the same height of the screen from left to right, as the tiles in them.
+    /// No two have the same number, or the one that came into view first would be drawn first, and that depends on where the camera
+    /// came from.
+    /// </summary>
+    internal static int PlaceOf(Vector2I patch)
+    {
+        // More than there are beside each other on any screen.
+        const int Row = 1024;
+        return ((patch.X + patch.Y) * Row) + patch.X;
+    }
+
     private static Rid ItemOf(Brush brush, Node2D parent, Vector2I patch)
     {
         Rid item = RenderingServer.CanvasItemCreate();
         RenderingServer.CanvasItemSetParent(item, parent.GetCanvasItem());
-        RenderingServer.CanvasItemSetDrawIndex(item, patch.X + patch.Y);
+        RenderingServer.CanvasItemSetDrawIndex(item, PlaceOf(patch));
         brush.DrawOn(item);
         return item;
     }

@@ -274,7 +274,7 @@ public abstract partial class TileView : Node2D
         _boxes.Clear();
         seen = seen.Grow(Outside);
         foreach ((GridPoint tile, Vector2 centre) in Occupied.Distinct().Select(tile => (tile, Centre: NearestCentreOf(tile))).Where(tile => seen.HasPoint(tile.Centre))
-            .OrderBy(tile => tile.Centre.Y))
+            .OrderBy(tile => tile.Centre.Y).ThenBy(tile => tile.Centre.X))
         {
             (int places, int front, int boxes) = (_places.Mark, _front.Mark, _boxes.Count);
             DrawOn(tile, centre);

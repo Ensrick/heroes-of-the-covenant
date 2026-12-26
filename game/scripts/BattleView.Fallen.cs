@@ -65,30 +65,30 @@ public partial class BattleView
 
     /// <summary>
     /// Where somebody lies who can still live, a word says so until the end, and for a champion also that they are dead. Of all the
-    /// other dead their cards tell, because so many words would hide the field. Everything else that is written there comes first.
+    /// other dead their cards tell, because so many words would hide the field.
     /// </summary>
-    private void DrawFates()
+    /// <returns>Null while there is nothing to write, because it was just said or lies outside of the screen.</returns>
+    private Words? FateOf(BattleSquad squad, Vector2 at)
     {
-        foreach ((BattleSquad squad, Vector2 at) in _down)
+        if ((!squad.IsInjured && squad.Unit.Role != UnitRole.Champion) || _effects.Tellings.Any(telling => telling.Squad == squad))
         {
-            if ((!squad.IsInjured && squad.Unit.Role != UnitRole.Champion) || _effects.Tellings.Any(telling => telling.Squad == squad))
-            {
-                continue;
-            }
-
-            string word = squad.IsInjured ? FallenText.Injured : FallenText.Dead;
-            float half = WidthOf(word, FateSize) / 2;
-            Vector2 place = ToScreen(at) + new Vector2(0, 16);
-            if (!Stage().HasPoint(place))
-            {
-                continue;
-            }
-
-            Vector2 left = KeepInside(place, half) - new Vector2(half, 0);
-            left += MakeRoom(Captions.PlateOf(left, 2 * half, FateSize), squad, word);
-            Write(word, left, FateSize, ColorOfFate(squad), 0.9f);
+            return null;
         }
+
+        return Stage().HasPoint(PlaceOfFate(at)) ? ShortFateOf(squad, at) : null;
     }
+
+    private Words ShortFateOf(BattleSquad squad, Vector2 at)
+    {
+        string word = ShortFateOf(squad);
+        float half = WidthOf(word, FateSize) / 2;
+        Vector2 left = KeepInside(PlaceOfFate(at), half) - new Vector2(half, 0);
+        return new Words(squad, word, WordRank.Fate, Captions.PlateOf(left, 2 * half, FateSize), away => Write(word, left + away, FateSize, ColorOfFate(squad), 0.9f));
+    }
+
+    private static string ShortFateOf(BattleSquad squad) => squad.IsInjured ? FallenText.Injured : FallenText.Dead;
+
+    private Vector2 PlaceOfFate(Vector2 at) => ToScreen(at) + new Vector2(0, 16);
 
     private static Color ColorOfFate(BattleSquad squad) => squad.IsInjured ? InjuredColor : DeadColor;
 }

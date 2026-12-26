@@ -71,6 +71,12 @@
   where squads stand close together, the poles of those behind are longer, and at the upper edge of the field they lean.
 - Whatever is written above a squad stands on a dark plate, so that it can be read on any ground. Where it would lie on
   other words or on the banner of another squad, it moves up a few lines, or down at the upper edge.
+- No words ever lie on others. In a crowd there is not room for all of them, so these come first: the squad under the
+  mouse, who is dead or injured, the selected squads, the champions, and what was just done to somebody. Squads of one
+  side that stand right beside each other share a word that says the same about them. Whatever finds no place after that
+  is not written until there is room or the mouse rests on that squad. That somebody is dead or injured is always
+  written, if need be in one small word and a little farther away. Only where the field is full of such words do some of
+  them share one or wait. The damage of a critical hit stands beside all words, and moves aside when they get there.
 - People who fight each other are drawn a little farther apart than they stand, mostly sideways, so that one does not
   hide the other. Nobody is drawn more than half a tile from where they are. That only shifts while they walk, so whoever
   stands still never slides, and no rule knows about it.
@@ -94,6 +100,9 @@
 - Every order is answered where it was given: four wedges close in on that point or on the squad, and it can be heard.
   Rest the mouse on an enemy while squads are selected, and that whole squad lights up red. When nobody is selected, a
   right-click says so.
+- What lights up is what the click means. While squads are selected, the mouse means the enemy whom a right-click attacks,
+  also where one of your own stands in front of them. A left-click at the same spot selects your own squad. While nobody
+  is selected, the mouse means the squad that a left-click selects.
 - While the battle is paused, there is a frame around the field and a line at its top that says so. Another one says when
   the battle has stopped by itself.
 - You command whole squads. Each figure moves, fights and dies on its own.
@@ -786,7 +795,7 @@ What the screen shows:
 - While the mouse rests on the button of an ability that helps others, a ring shows how far it reaches, and those whom it
   would help now light up. The explanation counts them.
 - Above a champion a line says for two seconds what they have done, and above everybody whom it helps stands its name as
-  long as it lasts.
+  long as it lasts. In a crowd, squads beside each other share that name.
 - The card of a squad says what helps it now because somebody is near.
 - All of that, and the name on the button, only stands in for pictures and signs that the designer makes.
 

@@ -52,7 +52,8 @@ internal sealed record TurnRow(TurnRowKind Kind, string Text, string Hint, Actio
 
 /// <summary>
 /// What has happened, what is left to do in this turn, and what to do next, one row each. A click shows what a row is about. In a
-/// small window, or with large text, it is a single button with only the most important rows below it until the player opens it.
+/// small window, or with large text, it is a single button with only the most important rows below it until the player opens it. Then
+/// all rows are there, and those for which there is no room scroll.
 /// </summary>
 internal sealed partial class TurnList : PanelContainer
 {
@@ -76,6 +77,9 @@ internal sealed partial class TurnList : PanelContainer
     private readonly Button _title;
     private IReadOnlyList<TurnRow> _rows = [];
     private bool _isOpen;
+
+    /// <summary>Whether there is so little room that the player sees the whole list only after a click on the button above it.</summary>
+    private bool _isFolded;
     private bool _showsAll;
     private bool _isAway;
     private Rect2 _area;
@@ -85,6 +89,7 @@ internal sealed partial class TurnList : PanelContainer
         this.SetBox("panel", new PanelFrame());
         _title = Widgets.Toggle(string.Empty, () =>
         {
+            // Whether there is little room has nothing to do with it. The panels only make some for the open list a moment later.
             _isOpen = !_isOpen;
             Fill();
         });
@@ -101,6 +106,15 @@ internal sealed partial class TurnList : PanelContainer
     /// <summary>The part of the screen that no other panel needs.</summary>
     public required Func<Rect2> FreeArea { get; init; }
 
+    /// <summary>How much of the height of that part is only free because somebody has made room for the open list.</summary>
+    public required Func<float> RoomMade { get; init; }
+
+    /// <summary>
+    /// Whether the player has opened the list where it does not fit, so that it needs as much height as it can have. Once somebody has made
+    /// room it has to fit by a trace more, or the two could take turns for ever.
+    /// </summary>
+    public bool NeedsRoom => IsUnfolded && RoomMade() is var made && _rows.Sum(HeightOf) > RoomWithin(_area.Size.Y - made) - (made > 0 ? 2 : 0);
+
     /// <summary>How wide it is at least.</summary>
     public float LeastWidth => RowWidth + GetThemeStylebox("panel").GetMinimumSize().X;
 
@@ -113,7 +127,7 @@ internal sealed partial class TurnList : PanelContainer
             _isAway = value;
             if (_rows.Count > 0)
             {
-                _area = FreeArea();
+                Measure();
                 Fill();
             }
         }
@@ -122,11 +136,14 @@ internal sealed partial class TurnList : PanelContainer
     /// <summary>What there is to read right now, also what does not fit or is folded away.</summary>
     internal IReadOnlyList<TurnRow> Rows => _rows;
 
+    /// <summary>Whether the player has opened the list where there is little room for it.</summary>
+    private bool IsUnfolded => _isFolded && _isOpen;
+
     public override void _Process(double delta)
     {
-        if (_rows.Count > 0 && FreeArea() is var area && area != _area)
+        if (_rows.Count > 0 && FreeArea() != _area)
         {
-            _area = area;
+            Measure();
             Fill();
         }
     }
@@ -149,10 +166,16 @@ internal sealed partial class TurnList : PanelContainer
             return;
         }
 
-        _area = FreeArea();
+        Measure();
         Fill();
 
         static (TurnRowKind Kind, string Text, string Detail, string Hint, bool IsButton) Words(TurnRow row) => (row.Kind, row.Text, row.Detail, row.Hint, row.Pressed is not null);
+    }
+
+    private void Measure()
+    {
+        _area = FreeArea();
+        _isFolded = _area.Size.X < Roomy.X || _area.Size.Y - RoomMade() < Roomy.Y;
     }
 
     private void Fill()
@@ -163,15 +186,12 @@ internal sealed partial class TurnList : PanelContainer
             line.QueueFree();
         }
 
-        bool isFolded = _area.Size.X < Roomy.X || _area.Size.Y < Roomy.Y;
-        _title.Visible = isFolded;
+        _title.Visible = _isFolded;
         _title.Text = $"To do: {_rows.Count}";
         _title.SetPressedNoSignal(_isOpen);
 
-        // Around the rows are the frame, and the title above them if there is one. With large text the area ends between two points, and rows
-        // that filled it to the last bit could come out a trace too high for it.
-        float room = MathF.Floor(_area.Size.Y - GetThemeStylebox("panel").GetMinimumSize().Y - (isFolded ? _title.GetCombinedMinimumSize().Y : 0));
-        bool isClosed = isFolded && !_isOpen;
+        float room = RoomWithin(_area.Size.Y);
+        bool isClosed = _isFolded && !_isOpen;
 
         // An army in sight and how to win can need more room than there is. Then their second lines go first.
         bool isShort = isClosed && _rows.Where(row => row.IsPinned).Sum(HeightOf) > room;
@@ -199,12 +219,21 @@ internal sealed partial class TurnList : PanelContainer
         Visible = !_isAway && size.X <= _area.Size.X && size.Y <= _area.Size.Y;
     }
 
+    /// <summary>
+    /// How high the rows can be. Around them are the frame, and the title above them if there is one. With large text the area ends between
+    /// two points, and rows that filled it to the last bit could come out a trace too high for it.
+    /// </summary>
+    private float RoomWithin(float height) => MathF.Floor(height - GetThemeStylebox("panel").GetMinimumSize().Y - (_isFolded ? _title.GetCombinedMinimumSize().Y : 0));
+
     private static int HeightOf(TurnRow row) => RowHeight + (row.Detail.Length > 0 ? DetailHeight * row.Detail.Split('\n').Length : 0);
 
-    /// <summary>The numbers of the rows to show, the first ones and what is pinned. The last line then says how many more there are.</summary>
+    /// <summary>
+    /// The numbers of the rows to show, the first ones and what is pinned. The last line then says how many more there are. Where the list
+    /// was folded away that line would take the room of another one, and whoever has opened it wants to read all of it.
+    /// </summary>
     private IEnumerable<int> RowsWithin(float room)
     {
-        if (_showsAll || (_rows.Count <= MostRows && _rows.Sum(HeightOf) <= room))
+        if (_showsAll || IsUnfolded || (_rows.Count <= MostRows && _rows.Sum(HeightOf) <= room))
         {
             return Enumerable.Range(0, _rows.Count);
         }
