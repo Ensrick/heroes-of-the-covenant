@@ -43,11 +43,11 @@ public static class Trade
         GainOf(rules, balance.Drink, raw.Drink, more.Drink, share, FixedMath.Whole) + GainOf(rules, balance.Armaments, raw.Armaments, more.Armaments, share, FixedMath.Whole)
             + GainOf(rules, balance.Crystal, raw.Crystal, more.Crystal, share, FixedMath.Whole) + GainOf(rules, balance.Food, raw.Food, more.Food, share, rules.FoodPrice);
 
-    private static long RawWorthOf(TradeRules rules, int balance, int raw, int price)
-    {
-        int left = Math.Max(0, balance);
-        return raw == 0 ? 0 : (WorthOf(rules, left + raw, price) - WorthOf(rules, left, price)) * rules.RawPrice / FixedMath.Whole;
-    }
+    private static long RawWorthOf(TradeRules rules, int balance, int raw, int price) => raw == 0 ? 0 : RawWorthOf(rules, balance, WorthOf(rules, balance, price), raw, price);
+
+    /// <param name="worth">What the balance is worth. Whoever asks for the raw goods has it already, and a computer player asks very often.</param>
+    private static long RawWorthOf(TradeRules rules, int balance, long worth, int raw, int price) =>
+        raw == 0 ? 0 : (WorthOf(rules, Math.Max(0, balance) + raw, price) - Math.Max(0, worth)) * rules.RawPrice / FixedMath.Whole;
 
     private static long GainOf(TradeRules rules, int balance, int raw, int more, int share, int price)
     {
@@ -62,7 +62,11 @@ public static class Trade
         long part = rest == 0 ? 0 : (WorthWithRaw(reached + 1) - worth) * rest / FixedMath.Whole;
         return worth + part - WorthWithRaw(balance);
 
-        long WorthWithRaw(int balance) => WorthOf(rules, balance, price) + RawWorthOf(rules, balance, raw, price);
+        long WorthWithRaw(int balance)
+        {
+            long worth = WorthOf(rules, balance, price);
+            return worth + RawWorthOf(rules, balance, worth, raw, price);
+        }
     }
 
     /// <param name="share">Part of the usual price, in basis points. The price changes after as many more units.</param>
