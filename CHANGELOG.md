@@ -395,6 +395,8 @@ and maps carry their own format versions.
   per turn at first, a pasture 8, a vineyard 9 and a mine 14, and with the right building they are always worth more.
   The panel of a hamlet says both, also for one that you do not hold yet. In games that you play now, hamlets simply pay
   more from the next turn on.
+- If the maps of a pack lie on a disk that is not there any more, the game names the folder and lets you try again. Before,
+  it failed without a word about why.
 
 ### Added
 

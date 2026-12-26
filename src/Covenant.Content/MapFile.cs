@@ -50,8 +50,7 @@ public sealed record MapFile(
     public static IReadOnlyList<MapFile> LoadAll(GameContent content, params IReadOnlyList<string> packFolders)
     {
         OrderedDictionary<string, MapFile> maps = [];
-        foreach (string file in packFolders.Select(pack => Path.Combine(pack, "maps")).Where(Directory.Exists)
-            .SelectMany(folder => Directory.GetFiles(folder, "*.map.json").Order(StringComparer.Ordinal)))
+        foreach (string file in packFolders.Select(pack => Path.Combine(pack, "maps")).Where(Directory.Exists).SelectMany(MapsIn))
         {
             // Players can write the names of their own maps as they like, but a pack is checked before others get it.
             MapFile map = Load(file, content, read => [.. read.Check(content), .. ContentChecks.CheckNames(ContentNames.Of(read))]);
@@ -59,6 +58,19 @@ public sealed record MapFile(
         }
 
         return [.. maps.Values];
+    }
+
+    private static IEnumerable<string> MapsIn(string folder)
+    {
+        try
+        {
+            return Directory.GetFiles(folder, "*.map.json").Order(StringComparer.Ordinal);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Like the folders of a pack, it can lead to a disk that is not there any more, or nobody may look into it.
+            throw new ContentException([error.Message], error);
+        }
     }
 
     /// <returns>The same file.</returns>
