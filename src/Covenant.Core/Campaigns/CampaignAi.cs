@@ -566,7 +566,7 @@ public static class CampaignAi
     /// soon as it has some squads.
     /// </summary>
     /// <returns>Null for nobody.</returns>
-    private static Army? ScoutOf(CampaignView campaign, int player) => LeadingArmyOf(campaign, player) is { } lead
+    private static Army? ScoutOf(CampaignView campaign, int player) => campaign.Content.Rules.Opponent.ScoutAfter < 1000 && LeadingArmyOf(campaign, player) is { } lead
         && (IsHunting(campaign, lead) || lead.Squads.Count >= campaign.Content.Rules.Opponent.ScoutAfter)
         && !campaign.State.Sites.Exists(site => site.Owner != player && site.Owner != Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town)
             ? campaign.State.Armies.Where(army => army.Owner == player && army != lead).OrderBy(army => army.Squads.Count).ThenBy(army => army.Id).FirstOrDefault() : null;
@@ -706,7 +706,7 @@ public static class CampaignAi
             .Select(target => new Goal(target.Item.Position, threats.IsAlarming(target.Item.Position) ? Aim.Alarm : target.Item.Owner == Player.Nobody ? Aim.Nobody : Aim.Rival));
 
         // An army marches as far as whoever hunts it, so one out of reach would run ahead of them for ever. Places cannot run.
-        bool CanCatch(Target target) => campaign.SiteAt(target.Position) is not null || costs.IsWithin(target.Position, CampaignView.MovementLeft(army.Squads));
+        bool CanCatch(Target target) => target.Needed >= 0;
 
         // Those who follow the leading army would never reach it if it only looked around all the time.
         bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
