@@ -32,10 +32,10 @@ public class SameDiceTests
         Assert.Equal(4171364523775671519UL, hash.Value);
     }
 
-    /// <summary>The computer leads four peoples of mixed races. Captives are freed in one of the worlds, and merchants offer weapons in both.</summary>
+    /// <summary>The computer leads four peoples of mixed races. Captives are freed and merchants offer weapons in both worlds.</summary>
     [Theory]
-    [InlineData(2, 11239998425596380066UL)]
-    [InlineData(3, 8906701526225721778UL)]
+    [InlineData(2, 4761599776231674934UL)]
+    [InlineData(3, 7475679294292485341UL)]
     public void Every_machine_plays_the_same_campaign(int seed, ulong expected)
     {
         const int Turns = 25;

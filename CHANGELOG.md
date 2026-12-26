@@ -325,8 +325,8 @@ and maps carry their own format versions.
 - For packs: `crafts` in a building says how much better things of each kind are made there, instead of `craft`, and
   every kind has its own `price` under `steps` in `rules.json`, instead of one `stepPrice`. A pack with the older words
   is refused.
-- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since battles
-  have reserves, that player got them all the same.
+- In the report about handicaps, the player who finds no sets, or frees no captives, really finds none again. Since
+  battles have reserves, that player got them all the same.
 - Before a game the explanations of the lists of races say which forms one gets with the chosen faith and culture.
 - The temples of the three cultures look different from each other: a large tree in a ring of stones, a wooden hall with
   three roofs above each other, and a house in front of a tall tower. The houses of medieval Europeans show their beams.
@@ -372,6 +372,13 @@ and maps carry their own format versions.
 - With large text, the open list at the left has more room beside the card of a town, and all of its lines are there at
   once. Before, one saw two of them and had to click for the rest. The card leaves out the pictures of the defenders as
   long as the list needs their room.
+- Your rivals finish what they begin. A small army of theirs finds out early where others live. They come to a town, a
+  village or a temple with more than stands there, and attack an army only when they are at least as strong. They go for a
+  town before they follow an army that they cannot catch. The longer they have waited, the less it takes for them to
+  come. Whoever finds your town too well defended remembers it, grows stronger elsewhere and comes back. Between two
+  computers 7 of 100 games are still open on turn 60 instead of 17. How hard each level is has not changed.
+- After somebody had taken a town, the map could slide away behind the window about the battle without end. It shows the
+  town beside the window now.
 
 ### Added
 
@@ -646,6 +653,8 @@ and maps carry their own format versions.
 - `covenant match` lets two peoples of your choice play whole games against each other, twice in every world with
   swapped places, and reports how they do in short, middling and long games. `covenant match every` lets every faith
   play once in every culture, saves and loads each game on the way, and fails when anything goes wrong.
+- `covenant wars` watches games between two computers, or between a beginner and a computer, turn by turn. It lists those
+  that nobody has won by turn 60, and writes down what both sides had, wanted and did in them.
 - Open the list of cultures before a game and rest the mouse on one of them: it says what that culture is good at.
 - For packs: names can have letters of any language. Every list that you read has them beside the plain letters, so
   Öremarsh comes where Oremarsh would. The explanation of the list of cultures stays short with many of them, because

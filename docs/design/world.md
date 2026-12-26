@@ -657,7 +657,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   | Even | as much | all |
   | Hard | twice as much | all |
 
-  When it is easy, rivals also only attack who is clearly weaker, with 1.4 times their strength instead of nine tenths.
+  When it is easy, rivals also only attack who is clearly weaker, with 1.4 times their strength, wherever they are.
   "Even" is a working title. On it everybody has the same, so it is the measure for everything else.
 - First it builds what earns its price within ten turns, in any town: counting houses, markets, breweries, smithies,
   temples and what extends them, the best bargain before the others. The turns until it stands count, so of these ten a
@@ -745,17 +745,30 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   one, and promotes them.
 - An army goes for the closest fight worth taking: creatures and the guards of free places when it is 1.6 times as
   strong, villages and towns of nobody when it is 1.25 times as strong, because they are worth more than what a fight
-  costs, and armies and places of rivals when it has at least 90% of their strength. Closer fights with creatures cost
-  more squads than they bring. Whoever waited until it was twice as strong lost more games.
+  costs, and armies and hamlets of rivals when it is at least as strong. Closer fights with creatures cost more squads
+  than they bring. Whoever waited until it was twice as strong lost more games.
   [Strength](balance.md#strength) is what squads are worth with their wounds, and what the mana that they have left and
   the artifacts of their champions add to that. Of others the computer only counts what it has seen, like the player. It
   counts all who defend a place, also those who come in only when others have fallen. But it knows how many squads
   [fight at once](battles.md#battlefields) there, so those who would have to wait count for less, on both sides. In its
   own armies the strongest squads stand first.
+- To the towns, villages and temples of rivals it comes with more than they have there, 1.2 times their strength, because
+  whoever loses that battle gives the war away. But somebody who only stays at home gets no weaker by themselves. So once
+  its patience has ended, see below, it asks for 2% less in every turn, until it only has to be as strong.
 - When its gold would not last for ten more turns, it looks for places that pay first. A full army looks for its rivals
   first, and some time every army does. It goes for their towns and the army of their lord before their villages and
   hamlets, because only those keep them in the game. Each player has a patience of their own for that, from 20 to 35
-  turns.
+  turns. An army that it cannot reach on the same day has to wait until it knows no such town that it could take, because
+  others march as far as it does, and it would follow them for ever.
+- It remembers for ten turns which army stood in a town, a village or a temple of a rival when it last saw that place,
+  and counts it with those who defend it. As long as it is too weak for all the towns that it knows, it goes for
+  creatures and free places first, and comes back when it is stronger. Only when it knows no town at all does it look
+  around before that.
+- It finds out early where its rivals live. Once its leading army has six squads, and as long as it knows no town of any
+  rival, the smallest of its other armies does not join the leading one but looks for such a town. It goes where it sees
+  the most land that nobody has seen yet, close to whatever is known of rivals and not too far away. A town that belonged
+  to nobody when somebody last looked, more than five turns ago, is worth a look as well. When the player has taken that
+  town, the search begins again.
 - No army ends its turn where an enemy could attack it who is at least a tenth stronger, as long as it has seen them
   since its turn began. Guards and friends on the same tile count for its own strength. The enemy counts with all of its
   mana, because it is back when that enemy moves, while its own army defends itself with what it has left. If it is in

@@ -223,7 +223,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 
 /// <summary>How a computer player weighs a fight on the world map.</summary>
 /// <param name="SiteOdds">How strong it wants to be, as a share of the strength of creatures and of the guards of a place that nobody owns.</param>
-/// <param name="RivalOdds">The same against the armies and places of other players.</param>
+/// <param name="RivalOdds">The same against the armies and hamlets of other players.</param>
 /// <param name="PlannedTurns">It spends gold only when the rest lasts for this many turns.</param>
 /// <param name="Payback">
 /// A building that pays comes first when it has earned its price within this many turns from the one in which it begins, the turns
@@ -270,12 +270,16 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// What better squads are worth to it for every gold that they are worth more, in basis points. They need no more followers and no
 /// more goods than others, so they are worth more than new squads for the same gold.
 /// </param>
+/// <param name="SiegeOdds">The same as <paramref name="RivalOdds"/> for the towns, villages and temples of other players, if this is more.</param>
+/// <param name="SiegeHaste">So much of <paramref name="SiegeOdds"/> it gives up in every turn after its patience has ended, until only <paramref name="RivalOdds"/> are left.</param>
+/// <param name="ScoutAfter">Somebody looks for the towns of rivals once the leading army has this many squads, as long as the player knows none.</param>
+/// <param name="Remembers">For so many turns it expects an army at a place of a rival where it has seen it.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
-    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000);
+    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000, int SiegeOdds = 0, int SiegeHaste = 0, int ScoutAfter = 6, int Remembers = 10);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>
