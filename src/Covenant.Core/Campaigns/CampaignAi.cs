@@ -31,13 +31,15 @@ public static class CampaignAi
     /// </summary>
     /// <param name="builds">What the player is willing to build, or null for everything. Reports find out with it what a building is worth.</param>
     /// <param name="learns">What its champions are willing to learn, or null for everything.</param>
-    public static IReadOnlyList<CampaignEvent> PlayTurn(Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null)
+    /// <param name="joins">Whom the player is willing to pay for, or null for everybody. Whoever is there from the start stays.</param>
+    public static IReadOnlyList<CampaignEvent> PlayTurn(
+        Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null, Predicate<UnitDef>? joins = null)
     {
         List<CampaignEvent> events = [];
         int player = campaign.State.ActivePlayer;
         while (campaign.State.Winner is null && campaign.State.ActivePlayer == player && !campaign.IsHumanAttacked)
         {
-            events.AddRange(Step(campaign, builds, learns));
+            events.AddRange(Step(campaign, builds, learns, joins));
         }
 
         return events;
@@ -46,10 +48,12 @@ public static class CampaignAi
     /// <summary>Carries out one command of the active player, or of the roaming creatures.</summary>
     /// <param name="builds">See <see cref="PlayTurn"/>.</param>
     /// <param name="learns">See <see cref="PlayTurn"/>.</param>
-    public static IReadOnlyList<CampaignEvent> Step(Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null)
+    /// <param name="joins">See <see cref="PlayTurn"/>.</param>
+    public static IReadOnlyList<CampaignEvent> Step(
+        Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null, Predicate<UnitDef>? joins = null)
     {
         int player = campaign.State.ActivePlayer;
-        CommandResult result = campaign.Execute(Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player), builds, learns));
+        CommandResult result = campaign.Execute(Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player), builds, learns, joins));
 
         // A command that was refused once would be refused for ever.
         return result.IsDone ? result.Events : campaign.Execute(new EndTurn()).Events;
@@ -61,7 +65,9 @@ public static class CampaignAi
     /// <param name="campaign">The view of the active player. Only the creatures may know everything, because they do not use it.</param>
     /// <param name="builds">See <see cref="PlayTurn"/>.</param>
     /// <param name="learns">See <see cref="PlayTurn"/>.</param>
-    public static CampaignCommand Decide(CampaignView campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null)
+    /// <param name="joins">See <see cref="PlayTurn"/>.</param>
+    public static CampaignCommand Decide(
+        CampaignView campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null, Predicate<UnitDef>? joins = null)
     {
         if (campaign.State.Pending is not null)
         {
@@ -88,7 +94,7 @@ public static class CampaignAi
                 return order;
             }
 
-            if (ChoosePurchase(campaign, player, builds) is { } purchase)
+            if (ChoosePurchase(campaign, player, builds, joins) is { } purchase)
             {
                 return purchase;
             }
@@ -152,14 +158,14 @@ public static class CampaignAi
     /// are mercenaries, who come first unless it wants creatures. What is only for those who cast waits for one, see <see cref="CasterLots"/>.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
-    private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds)
+    private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds, Predicate<UnitDef>? joins)
     {
         CampaignState state = campaign.State;
         OpponentRules rules = campaign.Content.Rules.Opponent;
         Army? leading = LeadingArmyOf(campaign, player);
         Site[] places = [.. state.Sites.Where(site => site.Owner == player).OrderBy(site => leading is null ? 0 : campaign.Map.Grid.Distance(leading.Position, site.Position))];
         Site[] towns = [.. places.Where(site => campaign.PlaceOf(site).Ceiling > 0)];
-        bool hasTroops = Array.Exists(places, site => campaign.RecruitableTroops(site).Count > 0);
+        bool hasTroops = Array.Exists(places, site => TroopsAt(site).Count > 0);
         GameContent content = campaign.Content;
         string? focus = FocusOf(campaign, player);
 
@@ -180,7 +186,7 @@ public static class CampaignAi
         bool hasCaster = campaign.HasCaster(player);
 
         // Where the people of a town join nobody, its buildings only bring those who come to villages and temples.
-        Lazy<UnitDef[]> elsewhere = new(() => [.. places.Where(site => !campaign.PlaceOf(site).HasGuilds).SelectMany(campaign.RecruitsAt).Distinct()]);
+        Lazy<UnitDef[]> elsewhere = new(() => [.. places.Where(site => !campaign.PlaceOf(site).HasGuilds).SelectMany(campaign.RecruitsAt).Distinct().Where(Joins)]);
 
         // Whatever has to stand before a building of its branch counts as part of it, like the hall of a guild. Nobody buys the hall
         // of another one, because it does nothing by itself.
@@ -233,7 +239,7 @@ public static class CampaignAi
             {
                 projects = Array.FindAll(projects, LeadsToCreatures);
             }
-            else if (wantsOwn && !towns.SelectMany(campaign.RecruitableTroops).Any(IsOwn) && !Array.Exists(underWay, BringsTroops) && Array.Exists(projects, BringsTroops))
+            else if (wantsOwn && !towns.SelectMany(TroopsAt).Any(IsOwn) && !Array.Exists(underWay, BringsTroops) && Array.Exists(projects, BringsTroops))
             {
                 projects = Array.FindAll(projects, BringsTroops);
             }
@@ -247,16 +253,20 @@ public static class CampaignAi
 
         // Wherever it costs the least, and there as close to the leading army as possible. Only creatures come to a temple, so
         // one of those comes after all other places that cost as much. Otherwise a temple nearby would keep it from any soldiers.
-        Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && !KeepsRoom(site) && campaign.TroopsReadyAt(site).Count > 0)
+        Site? place = places.Where(site => campaign.RecruitsLeftAt(site) > 0 && !KeepsRoom(site) && ReadyAt(site).Count > 0)
             .MinBy(site => (campaign.AttitudeAt(site, player), campaign.PlaceOf(site).Kind == PlaceKind.Temple));
 
         // Without followers the troops that a place could have are of no use, so the gold goes into buildings, unless there are mercenaries.
-        bool lacksFollowers = place is null && Array.Exists(places, site => campaign.RecruitsLeftAt(site) > 0 && campaign.RecruitableTroops(site).Count > 0);
+        bool lacksFollowers = place is null && Array.Exists(places, site => campaign.RecruitsLeftAt(site) > 0 && TroopsAt(site).Count > 0);
         (CampaignCommand Order, Squad Squad)[] mercenaries =
         [
             .. places.Where(site => !KeepsRoom(site)).SelectMany(site => campaign.MercenariesAt(site), (site, squad) => (new HireMercenary(site.Id, squad.Id), squad)),
             .. RoadLots.Mercenaries(campaign, player),
         ];
+        if (joins is not null)
+        {
+            mercenaries = Array.FindAll(mercenaries, offer => joins(content.Units[offer.Squad.Unit]));
+        }
 
         bool nobodyJoins = (!hasTroops || lacksFollowers) && mercenaries.Length == 0;
         if (leading is not null && (leading.Squads.Count >= rules.GearAfter || nobodyJoins) && KitLots.Choose(campaign, player, leading) is { } gear)
@@ -275,7 +285,7 @@ public static class CampaignAi
             return hero;
         }
 
-        if (leading is not null && CasterLots.Hire(campaign, player, places.Where(site => !KeepsRoom(site))) is { } caster)
+        if (leading is not null && CasterLots.Hire(campaign, player, places.Where(site => !KeepsRoom(site)), joins) is { } caster)
         {
             return caster;
         }
@@ -293,13 +303,13 @@ public static class CampaignAi
         }
 
         // Without a lord it wants a hero, who can become one.
-        IReadOnlyList<UnitDef> ready = place is null ? [] : campaign.TroopsReadyAt(place);
+        IReadOnlyList<UnitDef> ready = place is null ? [] : ReadyAt(place);
         UnitDef[] heroes = state.Players[player].Lord is null ? [.. ready.Where(unit => unit.Role == UnitRole.Champion)] : [];
         UnitDef[] creatures = wantsCreatures ? [.. ready.Where(IsCreature)] : [];
 
         // As long as many more squads fit into the leading army, another one makes it stronger than a building, if somebody can join.
         // Whoever wants creatures first builds what calls them, if none can come yet. As long as it is under way, others can join.
-        bool lacksCreatures = wantsCreatures && !Array.Exists(underWay, LeadsToCreatures) && !places.SelectMany(campaign.RecruitableTroops).Any(IsCreature);
+        bool lacksCreatures = wantsCreatures && !Array.Exists(underWay, LeadsToCreatures) && !places.SelectMany(TroopsAt).Any(IsCreature);
         bool needsSquads = !lacksCreatures && leading?.Squads.Count < rules.SquadsFirst && (place is not null || mercenaries.Length > 0);
 
         if (leading is not null && home is not null && HealerLots.ChooseBuilding(campaign, player, home, needsSquads, builds) is { } healers)
@@ -317,7 +327,7 @@ public static class CampaignAi
 
             // As long as the army is small, there has to be enough left for whoever can join in the next turn.
             int saved = lacksCreatures || leading?.Squads.Count >= rules.SquadsFirst ? 0
-                : places.Where(site => campaign.RecruitsLeftAt(site) == 0).SelectMany(site => campaign.TroopsReadyAt(site).Where(unit => unit.Role != UnitRole.Champion).Select(unit => campaign.PriceAt(site, unit))).DefaultIfEmpty().Max();
+                : places.Where(site => campaign.RecruitsLeftAt(site) == 0).SelectMany(site => ReadyAt(site).Where(unit => unit.Role != UnitRole.Champion).Select(unit => campaign.PriceAt(site, unit))).DefaultIfEmpty().Max();
             price = project.Building.Price + saved;
 
             // Whatever is under way only pays once it stands, and until then nobody should count on it.
@@ -353,6 +363,14 @@ public static class CampaignAi
 
         return CanAfford(campaign, player, price, perTurn) ? purchase : null;
 
+        bool Joins(UnitDef unit) => joins is null || joins(unit);
+
+        IReadOnlyList<UnitDef> TroopsAt(Site site) => Willing(campaign.RecruitableTroops(site));
+
+        IReadOnlyList<UnitDef> ReadyAt(Site site) => Willing(campaign.TroopsReadyAt(site));
+
+        IReadOnlyList<UnitDef> Willing(IReadOnlyList<UnitDef> troops) => joins is null ? troops : [.. troops.Where(Joins)];
+
         // Draws a race first, as often as its people have picked it. With the versions of all of them at once, those who mix
         // races would hardly ever call a creature or a hero. Whoever belongs to no race can always be drawn.
         IReadOnlyList<UnitDef> OfOneRace(IReadOnlyList<UnitDef> troops, FactionDef people)
@@ -377,11 +395,11 @@ public static class CampaignAi
         bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && branch.Contains(last)
             && !content.Places.Values.Any(start => start.Buildings?.Contains(last) == true);
 
-        static bool IsCreature(UnitDef unit) => !unit.Conventional && unit.Role != UnitRole.Champion;
+        bool IsCreature(UnitDef unit) => Joins(unit) && !unit.Conventional && unit.Role != UnitRole.Champion;
 
         bool LeadsToCreatures(Project project) => creatureWays.Contain(project);
 
-        IReadOnlyList<UnitDef> TroopsFor(Site town) => campaign.AttitudeAt(town, player) == Attitude.Hostile ? elsewhere.Value : campaign.RecruitsAt(town);
+        IReadOnlyList<UnitDef> TroopsFor(Site town) => campaign.AttitudeAt(town, player) == Attitude.Hostile ? elsewhere.Value : Willing(campaign.RecruitsAt(town));
 
         bool BringsTroops(Project project) => TroopsFor(project.Town).Any(unit => unit.Building == project.Building.Id);
 
@@ -395,7 +413,7 @@ public static class CampaignAi
 
         // Nobody needs training for troops that do not come yet, or more room as long as there is some for guards.
         bool IsWorthIt(Project project) => (project.Building.Room == 0 || campaign.FreeRoomAt(project.Town) == 0)
-            && (project.Building.Training == 0 || campaign.RecruitableTroops(project.Town)
+            && (project.Building.Training == 0 || TroopsAt(project.Town)
                 .Any(unit => unit.Building is { } own && content.Buildings[own].District == project.Building.District));
     }
 

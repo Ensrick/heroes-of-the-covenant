@@ -54,10 +54,11 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="World">The content of the whole game, or null for the usual one.</param>
     /// <param name="Home">The share of the home defence that the player's places have, or null for all of it.</param>
     /// <param name="Battles">The content of the battles in the player's own turns, or null for the usual one: they are the same for both, whatever one of them thinks about them.</param>
+    /// <param name="Joins">Whom the player is willing to pay for, or null for everybody.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
-        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null);
+        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null, Predicate<UnitDef>? Joins = null);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -248,6 +249,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             }
         }
 
+        Console.WriteLine("One player only ever pays for heroes of one kind. An army needs more than that, so such players should not win more than half of the games.");
+        foreach (UnitDef hero in _content.Units.Values.Where(unit => unit is { Role: UnitRole.Champion, District: not null }).OrderBy(unit => unit.Id, StringComparer.Ordinal))
+        {
+            PrintDuels($"pays for {hero.Name}", RandomWorld, new Handicap(Joins: unit => unit.Id == hero.Id));
+        }
+
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
@@ -423,7 +430,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             while (state.Winner is null && state.ActivePlayer == mover)
             {
                 war.Watch(campaign);
-                events.AddRange(mover != handicapped ? CampaignAi.Step(campaign) : state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns) : CampaignAi.Step(fought));
+                events.AddRange(mover != handicapped ? CampaignAi.Step(campaign) : state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns, handicap.Joins) : CampaignAi.Step(fought));
             }
 
             result = result with
