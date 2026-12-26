@@ -112,9 +112,9 @@ const string Usage = """
                                                  turn 60 and how strong the attacks on towns of rivals were. "folder=stories"
                                                  writes down in that folder what both sides of every open game had, wanted and
                                                  did, "tell=3,17" writes down those games instead, "only=random" plays only that
-                                                 world, "only=careful" and "only=bold" play beginners against a computer on the
-                                                 normal level, "from=1000" begins with other worlds, and "with:rivalOdds=8000"
-                                                 lets computers decide by other numbers.
+                                                 world, "only=careful", "only=bold" and "only=home" play beginners against a computer
+                                                 on the normal level, "only=idle" somebody who only ends the turn, "from=1000" begins
+                                                 with other worlds, and "with:rivalOdds=8000" lets computers decide by other numbers.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
     covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
                                                  how often each unit stands close to a start of a random world. Fails when a

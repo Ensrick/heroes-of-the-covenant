@@ -11,7 +11,7 @@ namespace Covenant.Cli;
 /// <summary>
 /// Says why whole campaigns between two computer players do not end. It plays the same games as <see cref="CampaignReport"/> without
 /// a handicap, writes down what both have, want and do on every turn, and tells it like somebody who watches. It can watch the games
-/// of <see cref="BeginnerReport"/> on the normal level, too.
+/// of <see cref="BeginnerReport"/> on the normal level, too, and those against somebody who only ends the turn.
 /// </summary>
 internal sealed class WarsReport(GameContent content, IReadOnlyList<string> packs, int games)
 {
@@ -99,7 +99,10 @@ internal sealed class WarsReport(GameContent content, IReadOnlyList<string> pack
         public Day? At(int player, int turn) => Days[player].Find(day => day.Turn == turn);
     }
 
-    /// <param name="only">"first" or "random" for one of the worlds, "careful" or "bold" for a beginner against a computer, or null for both worlds.</param>
+    /// <param name="only">
+    /// "first" or "random" for one of the worlds, "careful", "bold" or "home" for a beginner against a computer, "idle" for both worlds with somebody who only
+    /// ends the turn, or null for both worlds.
+    /// </param>
     /// <param name="traced">Numbers of the games that are told turn by turn. Null for all that stay open.</param>
     /// <param name="folder">Where these stories go. Null for nowhere.</param>
     public void Print(ulong first, string? only, IReadOnlyCollection<ulong>? traced, string? folder)
@@ -107,19 +110,20 @@ internal sealed class WarsReport(GameContent content, IReadOnlyList<string> pack
         Stopwatch watch = Stopwatch.StartNew();
         IReadOnlyList<FactionDef> factions = content.ReadyMadeFactions();
         DifficultyDef level = content.Rules.Difficulties.First(level => level.Id == "normal");
-        List<(string Name, Beginner.Habits? Habits, Func<ulong, Campaign> Begin)> worlds =
+        (string Name, Beginner.Habits? Habits, Func<ulong, Campaign> Begin)[] worlds =
         [
             .. MapFile.LoadAll(content, packs).Select(map => (map.Name, (Beginner.Habits?)null, (Func<ulong, Campaign>)(game =>
                 (game % 2 == 0 ? map : map with { Starts = [.. map.Starts.Reverse()] }).StartCampaign(content, game, humanStart: null)))),
             ("Random", null, game => MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players: 2), game % 2 == 0 ? factions : [.. factions.Reverse()]), game)
                 .StartCampaign(content, game, humanStart: null)),
-            .. BeginnerReport.Kinds.Where(kind => only is not null && !kind.StaysHome).Select(kind => (kind.Name, (Beginner.Habits?)kind, (Func<ulong, Campaign>)(game => BeginnerReport.Begin(content, level, game)))),
+            .. BeginnerReport.Kinds.Where(_ => only is not null).Select(kind => (kind.Name, (Beginner.Habits?)kind, (Func<ulong, Campaign>)(game => BeginnerReport.Begin(content, level, game)))),
         ];
-        foreach ((string name, Beginner.Habits? habits, Func<ulong, Campaign> begin) in worlds.Where(world => only is null || world.Name.Contains(only, StringComparison.OrdinalIgnoreCase)))
+        bool hasIdle = only == "idle";
+        foreach ((string name, Beginner.Habits? habits, Func<ulong, Campaign> begin) in worlds.Where(world => hasIdle ? world.Habits is null : only is null || world.Name.Contains(only, StringComparison.OrdinalIgnoreCase)))
         {
             Game[] played = new Game[games];
-            Parallel.For(0, games, Threads, game => played[game] = Play(name, begin(first + (ulong)game), first + (ulong)game, habits));
-            Sum(name, played);
+            Parallel.For(0, games, Threads, game => played[game] = Play(name, begin(first + (ulong)game), first + (ulong)game, habits, idle: hasIdle ? game / 2 % 2 : null));
+            Sum(hasIdle ? $"{name}, one only ends the turn" : name, played);
             foreach (Game game in played.Where(game => folder is not null && (traced?.Contains(game.Seed) ?? game.Winner is null)))
             {
                 File.WriteAllText(Path.Combine(folder!, $"{name.Replace(' ', '-').ToLowerInvariant()}-{game.Seed}.txt"), Tell(game));
@@ -129,10 +133,11 @@ internal sealed class WarsReport(GameContent content, IReadOnlyList<string> pack
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
     }
 
-    private static Game Play(string world, Campaign campaign, ulong seed, Beginner.Habits? habits)
+    /// <param name="idle">Number of the player who only ends the turn, or null for nobody.</param>
+    private static Game Play(string world, Campaign campaign, ulong seed, Beginner.Habits? habits, int? idle)
     {
         CampaignState state = campaign.State;
-        string[] names = habits is null ? [.. state.Players.Select(player => player.Faction.Name)] : ["Human", "Rival"];
+        string[] names = habits is null ? [.. state.Players.Select((player, number) => number == idle ? "Idle" : player.Faction.Name)] : ["Human", "Rival"];
         List<Day>[] days = [.. state.Players.Select(_ => new List<Day>())];
         List<Fight> fights = [];
         Beginner? beginner = habits is null ? null : new Beginner(campaign, player: 0, habits, Resolve);
@@ -157,7 +162,7 @@ internal sealed class WarsReport(GameContent content, IReadOnlyList<string> pack
             string stays = string.Empty;
             while (state.Winner is null && state.ActivePlayer == mover)
             {
-                CampaignCommand command = CampaignAi.Decide(mover == Player.Nobody ? campaign : campaign.ViewOf(mover));
+                CampaignCommand command = mover == idle ? new EndTurn() : CampaignAi.Decide(mover == Player.Nobody ? campaign : campaign.ViewOf(mover));
                 if (mover != Player.Nobody)
                 {
                     PlayerView view = campaign.ViewOf(mover);
@@ -364,8 +369,12 @@ internal sealed class WarsReport(GameContent content, IReadOnlyList<string> pack
     private static void Sum(string world, Game[] played)
     {
         Game[] open = [.. played.Where(game => game.Winner is null)];
-        Console.WriteLine($"{world}: {played.Length} games, {open.Length} open on turn {LastTurn}: {string.Join(' ', open.Select(game => game.Seed))}");
-        Fight[] towns = [.. played.SelectMany(game => game.Fights).Where(fight => fight.Attacker != Player.Nobody && fight.Defender != Player.Nobody && fight.IsTown)];
+        Fight[] wars = [.. played.SelectMany(game => game.Fights).Where(fight => fight.Attacker != Player.Nobody && fight.Defender != Player.Nobody)];
+        int[] meetings = [.. played.Select(game => game.Fights.Find(fight => fight.Attacker != Player.Nobody && fight.Defender != Player.Nobody)?.Turn).OfType<int>()];
+        Console.WriteLine($"{world}: {played.Length} games, {string.Join(", ", played.SelectMany(game => game.Names).Distinct().Order(StringComparer.Ordinal).Select(name => $"{name} wins {played.Count(game => game.Winner is { } winner && game.Names[winner] == name)}"))}, "
+            + $"whoever moves first {played.Count(game => game.Winner == 0)}, {open.Length} open on turn {LastTurn}: {string.Join(' ', open.Select(game => game.Seed))}");
+        Console.WriteLine($"  ends on turn {Middle(played.Select(game => game.End))} (tenth, middle and nine tenths of the games), first battle between the two in {meetings.Length} games on turn {Middle(meetings)}, {wars.Length / (double)played.Length:F1} battles between them in a game");
+        Fight[] towns = [.. wars.Where(fight => fight.IsTown)];
         foreach (bool hasArmy in (bool[])[false, true])
         {
             foreach (IGrouping<int, Fight> row in towns.Where(fight => fight.HasArmy == hasArmy).GroupBy(fight => Math.Min(20, fight.Percent / 10)).OrderBy(row => row.Key))
@@ -373,5 +382,7 @@ internal sealed class WarsReport(GameContent content, IReadOnlyList<string> pack
                 Console.WriteLine($"  attacks on a town of a rival {(hasArmy ? "with" : "without")} an army in it, {row.Key * 10}% as strong: {row.Count()}, won {row.Count(fight => fight.Outcome == BattleOutcome.AttackerWins)}");
             }
         }
+
+        static string Middle(IEnumerable<int> values) => values.Order().ToArray() is { Length: > 0 } sorted ? $"{sorted[sorted.Length / 10]}, {sorted[sorted.Length / 2]}, {sorted[sorted.Length * 9 / 10]}" : "-";
     }
 }
