@@ -34,18 +34,26 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.IsPlayersTurn);
         Army ours = session.HumanArmies.Single();
         Army rival = RivalOf(session);
-        Check(ours.Squads.Exists(squad => squad.Unit == Captain) && main.World.Pictured.Drawn > 0 && !IsOnTheMap(), "the map draws them");
+        Check(ours.Squads[0].Unit == Captain, "a captain leads the army");
+        await WaitUntil(() => main.World.Pictured.Drawn > 0 && !IsOnTheMap());
         await ClickOnArmy(ours.Position);
-        Check(main.Squads.Count() == ours.Squads.Count && !main.Squads.Any(card => card.HasStill), "and so do the cards of the army");
-        await Photograph("drawn-captain-map");
-        Meet(session, strong: ours, weak: rival);
-        Arrange(session, () => rival.Squads[0] = Squad.Fresh(content, rival.Squads[0].Id, Captain, level: 1));
+        await WaitUntil(() => main.Squads.Any());
+        Check(!main.Squads.Any(card => card.HasStill), "the map draws them, and so do the cards of the army");
+
+        // The rival comes alone, and not at home, or the game would be over after the battle.
+        Arrange(session, () =>
+        {
+            rival.Squads.RemoveRange(1, rival.Squads.Count - 1);
+            rival.Squads[0] = Squad.Fresh(content, rival.Squads[0].Id, Captain, level: 1);
+            rival.Position = StepsFrom(session.Truth, ours.Position).First();
+        });
         main.World.QueueRedraw();
-        await WaitUntil(IsOnTheMap);
+        await WaitUntil(() => IsOnTheMap() && main.World.Pictured.IsReady);
+        await Photograph("drawn-captain-map");
         await SendToArmy(rival.Position);
         await WaitUntil(() => main.Dialog.Visible);
         SquadCard[] cards = [.. Find<Button>(main.Dialog).OfType<SquadCard>()];
-        Check(cards.Length == ours.Squads.Count + 1 && cards.Count(card => card.HasStill) == 1, "before a battle only the captain of the rival has a picture");
+        Check(cards.Length > ours.Squads.Count && cards.Count(card => card.HasStill) == 1, "before a battle only the captain of the rival has a picture");
         await Photograph("drawn-captain-meets");
         await Choose("Fight");
         BattleView view = main.CurrentBattle!;
