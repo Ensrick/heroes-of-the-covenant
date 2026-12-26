@@ -263,6 +263,38 @@ public sealed class FactionTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Chaos has goblins beside the light infantry of the barracks. They come instead of some of the infantry, so half of all recruits are still
+    /// the two heroes and a quarter are the creature.
+    /// </summary>
+    [Fact]
+    public void Outsiders_cost_the_computer_no_heroes()
+    {
+        const int Games = 400;
+        MapFile map = CampaignTests.Duel([new SquadSpec("base:mage")], [new SquadSpec("base:captain")], distance: 28) with
+        {
+            Sites = [new MapSite("capital", "base:capital", "Capital", 6, 4, 0, [])],
+        };
+        map = map with { Starts = [map.Starts[0] with { Faction = Order with { Faith = "base:chaos" } }, map.Starts[1]] };
+        GameContent content = Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { CreatureOdds = 0, OwnOdds = 0 } } };
+        UnitDef[] recruits = [.. Enumerable.Range(0, Games).Select(RecruitOf)];
+
+        Assert.InRange(recruits.Count(unit => unit.Role == UnitRole.Champion), Games * 9 / 20, Games * 11 / 20);
+        Assert.InRange(recruits.Count(unit => unit.Building == "base:barracks"), Games / 5, Games * 3 / 10);
+        Assert.InRange(recruits.Count(unit => unit.Id == "base:goblin"), Games / 12, Games / 6);
+
+        UnitDef RecruitOf(int seed)
+        {
+            Campaign campaign = map.StartCampaign(content, (ulong)seed, humanStart: null);
+            Site capital = campaign.State.Sites[0];
+            (capital.Owner, capital.Followers) = (0, 10);
+            capital.Buildings.Clear();
+            capital.Buildings.AddRange([GuildContent.Hall, "base:barracks", "base:mages-tower", "base:summoning-circle"]);
+            campaign.GiveGold(0, 10_000);
+            return Content.Units[Assert.IsType<RecruitSquad>(CampaignAi.Decide(campaign.ViewOf(0), _ => false)).Unit];
+        }
+    }
+
     private static CommandResult Finish(Campaign campaign, bool isPlayed)
     {
         if (!isPlayed)
