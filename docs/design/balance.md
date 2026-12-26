@@ -2796,15 +2796,17 @@ random worlds:
 | builds nothing new | 47 | 55 |
 
 These are 400 games for each number, all with the same worlds from number 0 on (`handicaps 400`). Two equal players would
-stand at 50, and chance alone is good for 5 points up or down. The next numbers come from a trial right before that, with
-other worlds from number 6000 on, in which one of the two recruits one kind of hero before everybody else whenever the
-gold is there:
+stand at 50, and chance alone is good for 5 points up or down.
 
-| Recruits before all others | before | now |
-|---|---|---|
-| mages | 96 | 74 |
-| warriors | 84 | 85 |
-| rogues | 80 | not measured |
+An army of nothing but heroes should not win more than that, because it lacks everything else. In a trial right before the
+change, with other worlds from number 6000 on, one of the two recruited one kind of hero before everybody else whenever
+the gold was there. In the last column one of the two pays for nobody else at all (`handicaps 400 only=pays`):
+
+| One of the two | recruits them first, before | recruits them first, now | pays for nobody else, now |
+|---|---|---|---|
+| mages | 96 | 74 | 74 |
+| warriors | 84 | 85 | 86 |
+| rogues | 80 | not measured | 83 |
 
 - It is the mages and not the creatures: without any mage in the game, the same opening with the tower and its creatures
   stood at 43, and without any spells at 49.
