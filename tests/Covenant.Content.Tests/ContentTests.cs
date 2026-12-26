@@ -732,6 +732,10 @@ public sealed class ContentTests : IDisposable
         Directory.Move(far, $"{far}-away");
         IReadOnlyList<string> problems = Assert.Throws<ContentException>(() => MapFile.LoadAll(content, Folders.BaseContent, _folder)).Problems;
         Assert.Contains("maps", Assert.Single(problems), StringComparison.Ordinal);
+
+        // The disk is back, and trying again is enough.
+        Directory.Move($"{far}-away", far);
+        Assert.Equal(maps, MapFile.LoadAll(content, Folders.BaseContent, _folder).Count);
         Directory.Delete(near);
     }
 
