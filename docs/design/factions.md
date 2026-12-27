@@ -338,8 +338,9 @@ Nothing stands in for either, see [Settlements](settlements.md).
 
 - Every faith has six spells, as many as the others from each library. Faiths differ in what their spells do. How
   [casters](battles.md#spells) use them is the same for all.
-- One spell needs no library at all. Each library of the mages' guild teaches more to every caster of the realm, wherever
-  it stands: two, two more, and the last one.
+- One spell needs no library at all. Each library of the mages' guild teaches more to
+  [the casters who come from its town](settlements.md#who-learns-in-a-library), wherever they are: two, two more, and the
+  last one.
 - A spell names every faith that knows it. Nobody knows one just because it belongs to an element of their faith.
 - A pure faith has six spells of its own element. A blend takes three from each of its two, chosen for what both of them
   mean together, so no two faiths know the same six.

@@ -649,7 +649,8 @@ A spell names every faith that knows it, in `spells.json`:
 
 - `element` has to be an element of every faith in `faiths`. It decides who [resists](../design/battles.md#resistance)
   the spell. No faith knows a spell just because it has this element.
-- `building` teaches it. Without one, everybody of these faiths knows it from the start.
+- `building` teaches it to [those who come from its town](../design/settlements.md#who-learns-in-a-library). Without one,
+  everybody of these faiths knows it from the start. The `mana` of a building goes to the same people.
 - `target` is `foe` or `friend`. With a `radius` it also reaches all others of that side who are this close to the
   target.
 - `damage` and `healing` work at once, and `change` for `durationMs`. A spell can do several of them.
