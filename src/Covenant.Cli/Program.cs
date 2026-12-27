@@ -136,8 +136,10 @@ const string Usage = """
                                                  "answers" looks for the best answer to each of them among 495 armies, and
                                                  "search" for the mixture that none of those beats. Both take an hour.
                                                  "riders=4" tries captains to whom shooters count four times as much for riders who
-                                                 fight hand to hand, "mounted=4" for all who ride and "all=4" for everybody, and with
-                                                 "free:" in front of it only if no enemy can catch those riders.
+                                                 fight hand to hand, "mounted=4" for all who ride and "all=4" for everybody, and
+                                                 "around=4" those who send riders around the wings. With "free:" in front of it they
+                                                 only do it if no enemy can catch those riders, and with "wall:" if besides that there
+                                                 is a wall and enough others of the own side.
     covenant plans [battles] [options]           Report whether the captains or the numbers make an army of that table so good. One side
                                                  follows its captain, but simple rules lead its riders, around the wings for example.
                                                  "ours=EF" and "theirs=A" are letters of the table, the words for sizes and
@@ -145,7 +147,7 @@ const string Usage = """
     covenant flanks [battles] [options]          Report when it pays to send the riders around the wings at the archers of the enemy, and
                                                  what a rule is worth that decides it at the start of a battle. Words for sizes and
                                                  "champions" as in the table, "wings" for ways around, "weights" for captains to whom
-                                                 archers are worth more.
+                                                 archers are worth more, and "together" for both.
     covenant riders [battles] [options]          Report why riders who are led by captains do not reach the archers of the enemy. IA is
                                                  a pair of letters of the table.
     covenant leaders [battles] [options]         Report what changes in that table when both sides have a champion: their strength, their

@@ -22,6 +22,7 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
 
     private const string Wings = "wings";
     private const string Weights = "weights";
+    private const string Together = "together";
 
     /// <summary>All ways to lead some squads that the report knows, and the captain first.</summary>
     /// <param name="Kind">The word with which somebody asks for it.</param>
@@ -34,6 +35,8 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
         new(string.Empty, "captain", null, _ => true),
         new(Wings, "both wings", Flanking.AroundBothWings, seen => seen is { Shooters: > 0, Riders: > 0 }),
         new(Wings, "one wing", Flanking.AroundOneWing, seen => seen is { Shooters: > 0, Riders: > 0 }),
+        new(Together, "wings, x4", Flanking.AroundWithArchers(4), seen => seen is { AllShooters: > 0, Mounted: > 0 }),
+        new(Together, "wings, x16", Flanking.AroundWithArchers(16), seen => seen is { AllShooters: > 0, Mounted: > 0 }),
         new(Weights, "riders x4", Flanking.IfShootersCount(4), seen => seen is { AllShooters: > 0, Riders: > 0 }),
         new(Weights, "riders x16", Flanking.IfShootersCount(16), seen => seen is { AllShooters: > 0, Riders: > 0 }),
         new(Weights, "mounted x4", Flanking.IfShootersCount(4, Flanking.IsMounted), seen => seen is { AllShooters: > 0, Mounted: > 0 }),
@@ -56,7 +59,7 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
     private sealed record Condition(int Shooters, int Wall, int Catchers, int Riders, int Speed)
     {
         public bool IsMet(Flanking.View seen) =>
-            seen.AllShooters >= Shooters && 100 - seen.AllShooters >= Wall && seen.Catchers <= Catchers && seen.Mounted <= Riders && seen.Speed >= Speed;
+            seen.AllShooters >= Shooters && 100 - seen.AllShooters >= Wall && seen.Catchers <= Catchers && seen.Riders <= Riders && seen.Speed >= Speed;
 
         public override string ToString() => $"shooters >= {Shooters}, others >= {Wall}, catchers <= {Catchers}, own riders <= {Riders}, speed >= {Speed}";
     }
@@ -66,9 +69,9 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
     {
         Stopwatch watch = Stopwatch.StartNew();
         battles = Math.Max(4, battles / 4 * 4);
-        _ways = [.. AllWays.Where(way => way == AllWays[0] || options.Contains(way.Kind) || !(options.Contains(Wings) || options.Contains(Weights)))];
+        _ways = [.. AllWays.Where(way => way == AllWays[0] || options.Contains(way.Kind) || !AllWays.Any(other => options.Contains(other.Kind)))];
         Champions champions = options.Contains("champions") ? Champions.WithBoth : Champions.None;
-        Console.WriteLine($"When does it pay to send the riders around the wings? One side is led by its captain, or somebody leads its riders and the captain the rest: around the wings, or to whom the captain himself would send them if shooters counted 4 or 16 times as much for riders, for all who are mounted or for everybody. The other side has its captain alone. {battles} battles for each meeting and way.");
+        Console.WriteLine($"When does it pay to send the riders around the wings? One side is led by its captain, or somebody leads its riders and the captain the rest: around the wings, around the wings while mounted archers shoot at whom the captain would choose if shooters counted 4 or 16 times as much, or to whom the captain himself would send them if shooters counted 4 or 16 times as much for riders, for all who are mounted or for everybody. The other side has its captain alone. {battles} battles for each meeting and way.");
         foreach (Muster.Size size in Muster.Sizes.Where(size => options.Contains(size.Word)).DefaultIfEmpty(Muster.Sizes[1]))
         {
             Muster.Entry[] ours = [.. _muster.Armies.Where(army => army == _muster.Armies[^1] || army.Draw(2400, new(1)).Any(unit => unit.Role == UnitRole.Cavalry))];

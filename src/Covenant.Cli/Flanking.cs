@@ -171,6 +171,10 @@ internal static class Flanking
         static bool IsAfterSomebody(SquadOrder order) => order.Kind is OrderKind.Attack or OrderKind.Move && order.TargetSquad >= 0;
     };
 
+    /// <summary>Riders who fight hand to hand ride around both wings, and mounted archers shoot as if shooters counted so many times as much.</summary>
+    public static Func<int, Action<Battle>> AroundWithArchers(int times) =>
+        side => AroundBothWings(side) + IfShootersCount(times, squad => IsMounted(squad) && squad.Unit.Ranged is not null)(side);
+
     /// <summary>One way only for a battle that looks like it at the start, and otherwise nothing.</summary>
     public static Func<int, Action<Battle>> When(Predicate<View> isMeant, Func<int, Action<Battle>> way) => side =>
     {
@@ -189,14 +193,15 @@ internal static class Flanking
 
     /// <summary>
     /// A captain whom somebody asks for: "riders=4" for one to whom shooters count four times as much for riders who fight hand to hand,
-    /// "mounted=4" for all who ride, and "all=4" for everybody. With "free:" in front of it only when no enemy can catch those riders at the
-    /// start. Null for whoever nobody knows.
+    /// "mounted=4" for all who ride, "all=4" for everybody, and "around=4" for one who sends riders around both wings and has mounted
+    /// archers shoot like that. With "free:" in front of it only when no enemy can catch those riders at the start, and with "wall:" only
+    /// when besides that a quarter of the enemies are no shooters, and three fifths of the own side at most are such riders. Null for
+    /// whoever nobody knows.
     /// </summary>
     public static Func<int, Action<Battle>>? Named(string word)
     {
-        const string Free = "free:";
-        bool isFree = word.StartsWith(Free, StringComparison.Ordinal);
-        if ((isFree ? word[Free.Length..] : word).Split('=') is not [var whom, var number] || !int.TryParse(number, out int times))
+        string[] parts = word.Split(':');
+        if (parts.Length > 2 || parts[^1].Split('=') is not [var whom, var number] || !int.TryParse(number, out int times))
         {
             return null;
         }
@@ -206,9 +211,15 @@ internal static class Flanking
             "riders" => IfShootersCount(times),
             "mounted" => IfShootersCount(times, IsMounted),
             "all" => IfShootersCount(times, _ => true),
+            "around" => AroundWithArchers(times),
             _ => null,
         };
-        return isFree && way is not null ? When(seen => seen.Catchers == 0, way) : way;
+        return way is null || parts.Length == 1 ? way : parts[0] switch
+        {
+            "free" => When(seen => seen.Catchers == 0, way),
+            "wall" => When(seen => seen is { Catchers: 0, AllShooters: > 0 and <= 75, Riders: <= 60 }, way),
+            _ => null,
+        };
     }
 
     /// <summary>
