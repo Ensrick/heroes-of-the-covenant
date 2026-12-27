@@ -277,7 +277,8 @@ The [page about packs](../procedures/make-a-pack.md#a-race-that-stands-in-for-an
   Heavy infantry still has the most armour of its faction, as has been decided. So whoever takes more than it does has
   more health and not more armour. Elves have no axes and hammers, and carry great swords instead. The weapons of the
   riders and the shooters shine in the colour of the first element of their faith, which only shows whom they serve.
-  No elite shooter walks so fast that infantry gives up on it, as it does on rangers.
+  Feathers in the colour of its side stand up behind the helmet of the Elite Archer, so that one can tell it from an
+  ordinary archer from afar. No elite shooter walks so fast that infantry gives up on it, as it does on rangers.
 - A pack can give some factions a squad of their own in the place of another one, see [Whom a unit
   follows](../procedures/make-a-pack.md#in-the-place-of-another-one).
 - Light infantry stops a charge. It carries spears where its race uses them, see
