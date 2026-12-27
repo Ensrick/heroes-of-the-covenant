@@ -2576,9 +2576,9 @@ numbers on this page and later runs do not fit to these:
 - No report can say what Intelligence is worth to a person, because the simple rules of the beginner do nothing with a
   warning. Nobody has measured it.
 
-**Beginners win more with a tavern because of what travellers tell, and not because of whom they hire.** The beginner of
-the report builds whatever is cheapest once nothing pays any more, so half of them have the tavern by turn 7. The same
-400 games for each row, with the options behind `beginner 400 income=5500,home=8000`:
+**Beginners win more with a tavern, mostly because of what travellers tell.** The beginner
+of the report builds whatever is cheapest once nothing pays any more, so half of them have the tavern by turn 7. The
+same 400 games for each row, with the options behind `beginner 400 income=5500,home=8000`:
 
 | | careful: won, lost, open | bold: won, lost, open | knows the capital of the rival by turn 20 |
 |---|---|---|---|
@@ -2593,18 +2593,19 @@ the report builds whatever is cheapest once nothing pays any more, so half of th
 - With two players every traveller comes straight from the other one, so nearly always the first visit tells where the
   rival lives, in the middle on turn 13. Without a tavern this beginner finds that capital in 191 and 230 of 400 games
   by turn 60, because they only go to places that they know and look around when nothing is left to do.
-- By turn 20 the careful one has hired 4.4 squads for 637 gold without a tavern and 4.5 for 650 with one, and the bold one
-  4.9 for 711 and 4.8 for 700. On turns 5, 10 and 20 their armies are within 3 of 100 as strong as without it, and they
-  earn the same but for 2 gold. So it is not the hiring. The price does not matter much either: for 100 gold a tavern
-  that is built at once still brings 276 victories in both columns together, and 281 for 50.
-- Whoever knows where their rival lives anyway wins 16 and 14 games more with a tavern, which is what chance makes as
-  well. It is nearly the same if they only know what stood there on the first turn (`knows=60`): 75 and 185 without one,
-  91 and 199 with one. So a tavern saves somebody the scouting, and hardly gives anything to whoever scouts themselves.
-- That leaves a rest. Without old news a tavern still brought 11 and 35 victories more. By turn 60 these beginners have
-  hired 0.8 and 0.4 squads more, and nothing says yet if that is all of it, or chance.
-- A computer gains nothing from rumours because it looks for its rivals itself. Once its leading army has six squads,
-  its smallest other army [goes and looks](world.md#the-computer-player) until it has seen a town of one. It only knows
-  what a player in its place would know.
+- By turn 20 the careful one has hired 4.4 squads for 637 gold without a tavern and 4.5 for 650 with one, and the bold
+  one 4.9 for 711 and 4.8 for 700. On turns 5, 10 and 20 their armies are within 3 of 100 as strong as without it, and
+  they earn the same but for 2 gold. So up to then it is not the hiring. The price does not matter much either: for 100
+  gold a tavern that is built at once still brings 276 victories in both columns together, and 281 for 50.
+- Knowing where the rival lives from the first turn on brings 16 and 47 victories without any tavern. That is half of
+  what a tavern gives the careful one, and three quarters of what it gives the bold one.
+- Whoever knows it anyway wins 16 and 14 games more with a tavern, which chance alone could make as well. It is nearly
+  the same if they only know what stood there on the first turn (`knows=60`): 75 and 185 without one, 91 and 199 with one.
+- So there may be a second reason. Without old news a tavern still brought 11 and 35 victories more, and by turn 60 these
+  beginners have hired 0.8 and 0.4 squads more. No run has told that apart from chance.
+- A computer gains nothing by a tavern, probably because it looks for its rivals itself. Once its leading army has six
+  squads, its smallest other army [goes and looks](world.md#the-computer-player) until it has seen a town of one. It
+  only knows what a player in its place would know.
 - A careful beginner loses 63 of 100 games that somebody has won on the normal level, instead of 76. No more than 80 are
   meant to be.
 
