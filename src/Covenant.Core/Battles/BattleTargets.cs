@@ -49,7 +49,9 @@ internal sealed class BattleTargets
     private readonly Battle _battle;
     private readonly BattlePlan _plan;
     private readonly bool _ridesAround;
-    private readonly bool _expectsRide;
+
+    /// <summary>Enemies who are on the way around the side at its archers.</summary>
+    private readonly List<BattleSquad> _comers;
     private readonly BattleSquad[] _ours;
     private readonly BattleSquad[] _enemies;
     private readonly Look[] _looks;
@@ -78,7 +80,7 @@ internal sealed class BattleTargets
     public BattleTargets(Battle battle, int side, BattlePlan plan, BattleSquad[] squads, Rng dice, bool ridesAround)
     {
         (_battle, _plan, _ours, _ridesAround) = (battle, plan, squads, ridesAround);
-        _expectsRide = plan.Escort && BattleRide.IsExpected(battle, side, plan);
+        _comers = plan.Escort ? BattleRide.UnderWay(battle, side, plan) : [];
         _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive && Battle.CanSee(side, squad))];
         bool[] inMelee = battle.InMelee();
         _looks = new Look[battle.Squads.Count];
@@ -200,7 +202,7 @@ internal sealed class BattleTargets
         long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Harm / other.Health * patience / (patience + time);
         score = other.KeepsDistance ? score * _plan.Shooters / FixedMath.Whole : score;
         score = other.KeepsDistance && own.KeepsDistance && _ridesAround && squad.Unit.Role == UnitRole.Cavalry ? score * _plan.Saddle : score;
-        score = own.KeepsDistance && !other.KeepsDistance && enemy.Unit.Role == UnitRole.Cavalry && enemy.Quarry == squad.Index ? score * _plan.Comers / FixedMath.Whole : score;
+        score = own.KeepsDistance && _plan.Comers != FixedMath.Whole && IsAfterArchers(enemy) ? score * _plan.Comers / FixedMath.Whole : score;
         if (!own.Shoots)
         {
             score = HasCover(enemy) ? score * Covered / FixedMath.Whole : score;
@@ -215,6 +217,10 @@ internal sealed class BattleTargets
         score = _after[enemy.Index] > 0 ? score * _plan.Together / FixedMath.Whole : score;
         return Math.Max(1, score * _whims[enemy.Index] / FixedMath.Whole);
     }
+
+    /// <summary>Whether somebody rides at archers of the side, or strikes at them.</summary>
+    private bool IsAfterArchers(BattleSquad enemy) =>
+        !_looks[enemy.Index].KeepsDistance && enemy.Unit.Role == UnitRole.Cavalry && (enemy.Quarry < 0 ? _comers.Contains(enemy) : _looks[enemy.Quarry].KeepsDistance);
 
     /// <summary>Whether others who are free to fight stand beside a squad.</summary>
     private bool HasCover(BattleSquad enemy)
@@ -375,7 +381,7 @@ internal sealed class BattleTargets
         BattleSquad? soft = _ours.Where(squad => _looks[squad.Index].KeepsDistance && !_looks[squad.Index].IsBusy && (riders.Quarry < 0 || riders.Quarry == squad.Index)
                 && (long)riders.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster)
             .MinBy(squad => squad.Centre.SquaredDistanceTo(riders.Centre));
-        return soft is null || (!_expectsRide && soft.Centre.SquaredDistanceTo(riders.Centre) > (long)_plan.Watch * _plan.Watch) ? null : soft;
+        return soft is null || (!_comers.Contains(riders) && soft.Centre.SquaredDistanceTo(riders.Centre) > (long)_plan.Watch * _plan.Watch) ? null : soft;
     }
 
     /// <summary>The shooters at whom riders strike.</summary>
@@ -391,7 +397,7 @@ internal sealed class BattleTargets
 
         BattlePoint centre = soft.Centre;
         long distance = FixedMath.Sqrt(centre.SquaredDistanceTo(riders.Centre));
-        if (distance < Reaction && (!KeepsAway(riders, squad) || (_expectsRide && riders.Quarry == soft.Index)))
+        if (distance < Reaction && (!KeepsAway(riders, squad) || (_plan.Escort && riders.Quarry == soft.Index)))
         {
             return SquadOrder.AttackSquad(riders.Index);
         }

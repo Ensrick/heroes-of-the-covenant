@@ -15,6 +15,9 @@ internal sealed class BattleRide
     /// <summary>Whoever is this close to where they should be goes on.</summary>
     private const int CloseEnough = 2 * BattlePoint.Tile;
 
+    /// <summary>Whoever is so far ahead of all the others does not keep the line, see <see cref="BattleAi"/>.</summary>
+    private const int Alone = 5 * BattlePoint.Tile;
+
     private readonly Battle _battle;
     private readonly int _side;
 
@@ -30,7 +33,7 @@ internal sealed class BattleRide
         (_battle, _side, _riders) = (battle, side, riders);
         BattleSquad[] enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive && Battle.CanSee(side, squad))];
         _archers = Array.FindAll(enemies, IsArcher);
-        _wall = [.. enemies.Where(squad => !IsArcher(squad)).Select(squad => Seen(squad.Centre))];
+        _wall = [.. enemies.Where(squad => !IsArcher(squad)).Select(squad => Seen(battle, side, squad))];
     }
 
     /// <summary>
@@ -43,8 +46,16 @@ internal sealed class BattleRide
         return riders.Count > 0 ? new BattleRide(battle, side, riders) : null;
     }
 
-    /// <summary>Whether a side has to expect that of its enemies, from what it sees of them.</summary>
-    public static bool IsExpected(Battle battle, int side, BattlePlan plan) => RidersWhoGo(battle, 1 - side, side, plan).Count > 0;
+    /// <summary>
+    /// The enemies of a side who are on such a ride, from what it sees of them: they left the line, and are far ahead of all the others.
+    /// </summary>
+    public static List<BattleSquad> UnderWay(Battle battle, int side, BattlePlan plan)
+    {
+        List<BattleSquad> riders = RidersWhoGo(battle, 1 - side, side, plan);
+        int line = battle.Squads.Where(squad => squad.Side != side && squad.IsActive && !IsRider(squad) && !IsChampion(squad) && Battle.CanSee(side, squad))
+            .Select(squad => Ahead(battle, squad)).DefaultIfEmpty(int.MinValue / 2).Max();
+        return riders.FindAll(squad => squad.IsActive && Ahead(battle, squad) > line + Alone);
+    }
 
     /// <summary>The riders of a side if it should send them around, or nobody.</summary>
     /// <param name="viewer">Only squads whom this side sees count.</param>
@@ -100,8 +111,8 @@ internal sealed class BattleRide
             return strike;
         }
 
-        (int ahead, int aside) = Seen(centre);
-        (int targetAhead, int targetAside) = Seen(target.Centre);
+        (int ahead, int aside) = Seen(_battle, _side, squad);
+        (int targetAhead, int targetAside) = Seen(_battle, _side, target);
 
         // Whoever is beside them already needs no way around.
         if (ahead >= targetAhead - CloseEnough)
@@ -132,10 +143,13 @@ internal sealed class BattleRide
 
     private bool IsAtArchers(BattleSquad squad) => squad.FigureList.Exists(figure => figure.IsAlive && figure.Victim >= 0 && IsArcher(_battle.SquadOf(figure.Victim)));
 
-    /// <summary>How far ahead of the middle of the field somebody is, seen from the own end, and how far to one side.</summary>
-    private (int Ahead, int Aside) Seen(BattlePoint point)
+    /// <summary>How far ahead of the middle of the field somebody is, as a side sees it from its own end, and how far to one side.</summary>
+    private static (int Ahead, int Aside) Seen(Battle battle, int side, BattleSquad squad)
     {
-        (int ahead, int aside) = _battle.Arena.FromMiddle(point);
-        return (_side == Battle.Attacker ? ahead : -ahead, aside);
+        (int ahead, int aside) = battle.Arena.FromMiddle(squad.Centre);
+        return (side == Battle.Attacker ? ahead : -ahead, aside);
     }
+
+    /// <summary>How far a squad has come from its own end.</summary>
+    private static int Ahead(Battle battle, BattleSquad squad) => Seen(battle, squad.Side, squad).Ahead;
 }
