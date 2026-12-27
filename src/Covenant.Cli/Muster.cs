@@ -1,0 +1,67 @@
+using Covenant.Core.Balance;
+using Covenant.Core.Battles;
+using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
+
+namespace Covenant.Cli;
+
+/// <summary>The armies of the table, and the battles between them. Every report that uses it sees the same armies on the same fields.</summary>
+internal sealed class Muster(GameContent content, IReadOnlyList<UnitDef> troops)
+{
+    private readonly UnitDef[] _champions = [.. content.Units.Values.Where(unit => unit.Role == UnitRole.Champion).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
+    private readonly FaithDef[] _faiths = [.. content.Faiths.Values.Where(faith => content.SpellsOf(faith.Id).Count > 0).OrderBy(faith => faith.Id, StringComparer.Ordinal)];
+
+    /// <summary>What an ordinary squad costs on average.</summary>
+    private readonly int _usualPrice = troops.Sum(unit => unit.Price) / troops.Count;
+
+    /// <param name="Word">With this somebody asks for it.</param>
+    /// <param name="Squads">The gold is enough for so many ordinary squads.</param>
+    /// <param name="Slots">See <see cref="Battle.Slots"/>. Null in the open.</param>
+    public sealed record Size(string Word, int Squads, int? Slots);
+
+    /// <param name="Name">What it is called in a table.</param>
+    /// <param name="Draw">Its squads for some gold.</param>
+    public sealed record Entry(string Name, Func<int, Rng, UnitDef[]> Draw);
+
+    /// <summary>In the open, everybody fights. At a place like a hamlet, twice as many as have room come.</summary>
+    public static IReadOnlyList<Size> Sizes { get; } = [new("small", 6, null), new("large", 12, null), new("crowded", 12, 6)];
+
+    /// <summary>In the order of the table.</summary>
+    public IReadOnlyList<Entry> Armies { get; } =
+        [.. Recipe.Sensible(troops).Select(recipe => new Entry(recipe.Name, recipe.Draw)), new("drawn by lot", (gold, dice) => Recipe.ForGold(Appraiser.Draw(troops, gold, dice), gold))];
+
+    public static char LetterOf(int army) => (char)('A' + army);
+
+    public int GoldFor(Size size) => size.Squads * _usualPrice;
+
+    /// <summary>The same number gives an army the same squads, whoever it meets. Before the battle nobody has given an order yet.</summary>
+    /// <param name="side">Of the first army.</param>
+    /// <param name="hasChampions">Whether both have the same champion on top.</param>
+    public Battle Begin(Entry ours, Entry theirs, int side, Size size, bool hasChampions, int number)
+    {
+        (Entry attacker, Entry defender) = side == Battle.Attacker ? (ours, theirs) : (theirs, ours);
+        return new Encounter(content.Rules, Setups(attacker, GoldFor(size), hasChampions, number), Setups(defender, GoldFor(size), hasChampions, number), number % 2 == 0 ? FieldLayout.Sides : FieldLayout.Corners, size.Slots)
+            .Begin(seed: 12, number);
+    }
+
+    /// <summary>How many squads such an army has on average.</summary>
+    public double SquadsOf(Entry army, Size size) => Enumerable.Range(0, 100).Average(number => Draw(army, GoldFor(size), number).Length);
+
+    private static UnitDef[] Draw(Entry army, int gold, int number) => army.Draw(gold, Rng.ForPurpose(1, "table", number));
+
+    /// <summary>The strongest stand first, as in the armies of computer players.</summary>
+    private SquadSetup[] Setups(Entry army, int gold, bool hasChampions, int number)
+    {
+        UnitDef[] units = Draw(army, gold, number);
+        SpellDef[] spells = [];
+        if (hasChampions && _champions.Length > 0)
+        {
+            Rng dice = Rng.ForPurpose(1, "champions", number);
+            units = [.. units, _champions[dice.Next(_champions.Length)]];
+            spells = _faiths.Length == 0 ? [] : [.. content.SpellsOf(_faiths[dice.Next(_faiths.Length)].Id).Where(spell => spell.Building is null)];
+        }
+
+        return [.. Duels.Setups([.. units.OrderByDescending(unit => Combat.StrengthOf(content.Rules, unit, 1, unit.Health * unit.Figures))], spells)
+            .Select(squad => squad.Unit.Role == UnitRole.Champion ? squad with { Abilities = content.AbilitiesOf(squad.Unit) } : squad)];
+    }
+}

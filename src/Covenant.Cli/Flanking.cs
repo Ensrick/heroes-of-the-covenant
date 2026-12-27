@@ -1,0 +1,189 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Definitions;
+
+namespace Covenant.Cli;
+
+/// <summary>
+/// Simple ways to lead a part of an army by hand against archers behind a wall, for reports that ask what the captains miss. Each is called
+/// before every tick, right after the captain of the side has given orders, and leaves everybody else to them.
+/// </summary>
+internal static class Flanking
+{
+    /// <summary>How often somebody looks after the squads. It is as often as the captains do, so theirs never stand.</summary>
+    private const int LookTicks = Battle.TicksPerSecond / 2;
+
+    /// <summary>Riders keep this far away from the enemies whom they ride around.</summary>
+    private const int Around = 5 * BattlePoint.Tile;
+
+    /// <summary>Whoever is this close to where they should be rides on.</summary>
+    private const int CloseEnough = 2 * BattlePoint.Tile;
+
+    /// <summary>Whom somebody leads by hand here: riders who fight hand to hand. In an army without any it is everybody who does.</summary>
+    public static bool IsLed(Battle battle, BattleSquad squad)
+    {
+        return Fights(squad) && (squad.Unit.Role == UnitRole.Cavalry || !battle.Squads.Any(other => other.Side == squad.Side && Fights(other) && other.Unit.Role == UnitRole.Cavalry));
+
+        static bool Fights(BattleSquad squad) => squad.Unit is { Ranged: null, Role: UnitRole.Cavalry or UnitRole.Infantry };
+    }
+
+    /// <summary>Archers and all others who stand behind everybody else.</summary>
+    public static bool IsSoft(BattleSquad squad) => squad.Unit.Role == UnitRole.Missile;
+
+    /// <summary>They go for the closest archers, whoever is in the way.</summary>
+    public static Action<Battle> Straight(int side) => battle => Lead(battle, side, squad => Tell(battle, squad, SquadOrder.AttackSquad(ClosestSoft(battle, squad).Index)));
+
+    /// <summary>
+    /// Half of them ride around each wing, far away from everybody who fights hand to hand, and then into the archers from the side and from
+    /// behind.
+    /// </summary>
+    public static Action<Battle> AroundBothWings(int side) => battle => GoAround(battle, side, hasTwoWings: true);
+
+    /// <summary>All of them ride around the wing that is closer to them.</summary>
+    public static Action<Battle> AroundOneWing(int side) => battle => GoAround(battle, side, hasTwoWings: false);
+
+    /// <summary>The same, but only once somebody of the army fights hand to hand. Until then they stay with the captain.</summary>
+    public static Func<int, Action<Battle>> OnceTheyFight(Func<int, Action<Battle>> way) => side =>
+    {
+        Action<Battle> lead = way(side);
+        bool hasBegun = false;
+        return battle =>
+        {
+            hasBegun = hasBegun || battle.Squads.Any(squad => squad.Side == side && !IsLed(battle, squad) && squad.IsActive && IsStruck(battle, squad));
+            if (hasBegun)
+            {
+                lead(battle);
+            }
+        };
+    };
+
+    /// <summary>The same, and everybody else stays where they are until the first of them has reached the archers, or an enemy comes.</summary>
+    public static Func<int, Action<Battle>> WhileOthersWait(Func<int, Action<Battle>> way) => side =>
+    {
+        Action<Battle> lead = way(side);
+        bool waits = true;
+        return battle =>
+        {
+            waits = waits && !battle.Squads.Any(squad => squad.Side == side && squad.IsActive && (IsLed(battle, squad) ? IsAtArchers(battle, squad) : battle.IsNear(squad)));
+            foreach (BattleSquad squad in battle.Squads.Where(squad => waits && squad.Side == side && squad.IsActive && !IsLed(battle, squad)))
+            {
+                Tell(battle, squad, SquadOrder.Guard);
+            }
+
+            lead(battle);
+        };
+    };
+
+    /// <summary>Everybody who fights hand to hand goes for whoever is closest from the first moment on, without any line.</summary>
+    public static Action<Battle> Rush(int side) => battle => LeadAll(battle, side, squad => Tell(battle, squad, SquadOrder.AttackSquad(Closest(battle, squad).Index)));
+
+    /// <summary>The same for the closest archers.</summary>
+    public static Action<Battle> RushAtArchers(int side) => battle => LeadAll(battle, side, squad =>
+    {
+        if (battle.Squads.Any(enemy => IsSoftEnemy(enemy, side)))
+        {
+            Tell(battle, squad, SquadOrder.AttackSquad(ClosestSoft(battle, squad).Index));
+        }
+    });
+
+    /// <summary>Whether anybody of a squad strikes at archers.</summary>
+    public static bool IsAtArchers(Battle battle, BattleSquad squad) => squad.Figures.Any(figure => figure.IsAlive && figure.Victim >= 0 && IsSoft(battle.SquadOf(figure.Victim)));
+
+    private static void GoAround(Battle battle, int side, bool hasTwoWings) => Lead(battle, side, squad =>
+    {
+        // Whoever has reached them stays there, and whoever rides at them already does not turn back.
+        BattleSquad target = ClosestSoft(battle, squad);
+        BattleSquad[] wall = [.. battle.Squads.Where(enemy => enemy.Side != side && enemy.IsActive && !IsSoft(enemy) && Battle.CanSee(side, enemy))];
+        if (wall.Length == 0 || IsAtArchers(battle, squad) || squad.Order == SquadOrder.AttackSquad(target.Index))
+        {
+            Tell(battle, squad, SquadOrder.AttackSquad(target.Index));
+            return;
+        }
+
+        // Seen from the side that attacks: how far ahead somebody is, and how far to one side.
+        (int ahead, int aside) = Seen(squad.Centre);
+        (int Ahead, int Aside)[] stands = [.. wall.Select(enemy => Seen(enemy.Centre))];
+        (int targetAhead, int targetAside) = Seen(target.Centre);
+        int right = Math.Max(targetAside, stands.Max(stand => stand.Aside)) + Around;
+        int left = Math.Min(targetAside, stands.Min(stand => stand.Aside)) - Around;
+        bool goesRight = hasTwoWings ? IsOnTheRight(squad) : right - aside < aside - left;
+        int wing = goesRight ? right : left;
+        bool isOutside = goesRight ? aside >= right - CloseEnough : aside <= left + CloseEnough;
+
+        // First to the wing, then past it, and then at them. Whoever is beside them already needs no way around.
+        if (ahead >= targetAhead - CloseEnough)
+        {
+            Tell(battle, squad, SquadOrder.AttackSquad(target.Index));
+        }
+        else
+        {
+            int first = Math.Max(ahead, Math.Min(stands.Min(stand => stand.Ahead), targetAhead) - Around);
+            Tell(battle, squad, SquadOrder.MoveTo(isOutside ? Place(targetAhead + BattlePoint.Tile, wing) : Place(first, wing)));
+        }
+
+        (int Ahead, int Aside) Seen(BattlePoint point)
+        {
+            (int onwards, int beside) = battle.Arena.FromMiddle(point);
+            return (side == Battle.Attacker ? onwards : -onwards, beside);
+        }
+
+        BattlePoint Place(int onwards, int beside) => battle.Arena.Clamp(battle.Arena.Beside(battle.Arena.Middle, side, onwards, beside));
+
+        // By their numbers, so nobody changes the wing on the way.
+        bool IsOnTheRight(BattleSquad squad)
+        {
+            int[] led = [.. battle.Squads.Where(other => other.Side == side && IsLed(battle, other)).Select(other => other.Index)];
+            return Array.IndexOf(led, squad.Index) % 2 == 0;
+        }
+    });
+
+    /// <summary>As long as there are archers. Afterwards the captain leads everybody again.</summary>
+    private static void Lead(Battle battle, int side, Action<BattleSquad> tell)
+    {
+        if (battle.Tick % LookTicks != 0 || !battle.Squads.Any(enemy => IsSoftEnemy(enemy, side)))
+        {
+            return;
+        }
+
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side && squad.IsActive && IsLed(battle, squad)).ToArray())
+        {
+            tell(squad);
+        }
+    }
+
+    private static void LeadAll(Battle battle, int side, Action<BattleSquad> tell)
+    {
+        if (battle.Tick % LookTicks != 0 || !battle.Squads.Any(enemy => enemy.Side != side && enemy.IsActive && Battle.CanSee(side, enemy)))
+        {
+            return;
+        }
+
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side && squad.IsActive && squad.Unit is { Ranged: null, Role: not UnitRole.Champion }).ToArray())
+        {
+            tell(squad);
+        }
+    }
+
+    private static bool IsSoftEnemy(BattleSquad enemy, int side) => enemy.Side != side && enemy.IsActive && IsSoft(enemy) && Battle.CanSee(side, enemy);
+
+    private static BattleSquad ClosestSoft(Battle battle, BattleSquad squad) =>
+        battle.Squads.Where(enemy => IsSoftEnemy(enemy, squad.Side)).MinBy(enemy => enemy.Centre.SquaredDistanceTo(squad.Centre))!;
+
+    private static BattleSquad Closest(Battle battle, BattleSquad squad) =>
+        battle.Squads.Where(enemy => enemy.Side != squad.Side && enemy.IsActive && Battle.CanSee(squad.Side, enemy)).MinBy(enemy => enemy.Centre.SquaredDistanceTo(squad.Centre))!;
+
+    /// <summary>Whether somebody fights a squad hand to hand, or the squad somebody else.</summary>
+    private static bool IsStruck(Battle battle, BattleSquad squad) => battle.Figures.Any(figure =>
+        figure.IsAlive && figure.Victim >= 0 && (battle.SquadOf(figure.Victim) == squad || battle.SquadOf(figure.Id) == squad)
+        && figure.Position.SquaredDistanceTo(battle.Figures[figure.Victim].Position) < 4L * BattlePoint.Tile * BattlePoint.Tile);
+
+    private static void Tell(Battle battle, BattleSquad squad, SquadOrder order)
+    {
+        // A place that has hardly changed is no news.
+        bool isKnown = squad.Order == order || (squad.Order.Kind == OrderKind.Move && order.Kind == OrderKind.Move && squad.Order.TargetSquad == order.TargetSquad
+            && squad.Order.Destination.SquaredDistanceTo(order.Destination) <= (long)CloseEnough * CloseEnough);
+        if (!isKnown)
+        {
+            battle.Give(new BattleCommand(squad.Side, squad.Index, order));
+        }
+    }
+}

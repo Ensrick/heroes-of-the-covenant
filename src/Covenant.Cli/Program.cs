@@ -135,6 +135,10 @@ const string Usage = """
                                                  "champions" are without and with a champion. Without any word it is all of them.
                                                  "answers" looks for the best answer to each of them among 495 armies, and
                                                  "search" for the mixture that none of those beats. Both take an hour.
+    covenant plans [battles] [options]           Report whether the captains or the numbers make an army of that table so good. One side
+                                                 follows its captain, but simple rules lead its riders, around the wings for example.
+                                                 "ours=EF" and "theirs=A" are letters of the table, the words for sizes and
+                                                 champions are the same, and shooters=12000 tries another captain.
     covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
                                                  how often each unit stands close to a start of a random world. Fails when a
                                                  group is much stronger or weaker than the usual guards, when weak places become
@@ -202,6 +206,7 @@ try
         ["giants", .. string[] rest] => TestGiants(rest),
         ["armies", .. string[] rest] => TimeArmies(rest),
         ["armytable", .. string[] rest] => CompareArmies(rest),
+        ["plans", .. string[] rest] => TryPlans(rest),
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
         ["fields", .. string[] rest] => LookAtFields(rest),
         ["wars", .. string[] rest] => WatchWars(rest),
@@ -754,6 +759,13 @@ static int CompareArmies(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     new ArmyTableReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
+    return 0;
+}
+
+static int TryPlans(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new PlanReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
     return 0;
 }
 
