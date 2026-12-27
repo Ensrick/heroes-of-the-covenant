@@ -109,6 +109,16 @@ internal static class RaceText
             yield return $"{Told(marches, "march", " on the map")}. An army goes only as far as its slowest squad.";
         }
 
+        (string Who, string HowMuch)[] speeds =
+        [
+            .. Amounts(troop => SpeedOf(troop) - FixedMath.Whole, Percent).Select(some => (some.Who, $"{some.HowMuch} faster")),
+            .. Amounts(troop => FixedMath.Whole - SpeedOf(troop), Percent).Select(some => (some.Who, $"{some.HowMuch} more slowly")),
+        ];
+        if (speeds.Length > 0)
+        {
+            yield return $"{Told(speeds, "move", " in battle")}.";
+        }
+
         (string Who, string HowMuch)[] armours = [.. Amounts(troop => troop.Unit.NaturalArmour, points => $"{points}")];
         if (armours.Length > 0)
         {
@@ -126,6 +136,8 @@ internal static class RaceText
             Beginning(EffectText.Listed([.. some.Select((one, number) => number == 0 ? $"{one.Who} {verb} {one.HowMuch}{what}" : $"{one.Who} {one.HowMuch}")]));
 
         static int MarchOf(Troop troop) => TraitsOf(troop.Race, troop.Unit, troop.Type)?.March ?? FixedMath.Whole;
+
+        static int SpeedOf(Troop troop) => TraitsOf(troop.Race, troop.Unit, troop.Type)?.Speed ?? FixedMath.Whole;
     }
 
     /// <summary>
