@@ -206,9 +206,12 @@ public partial class WorldView
     private MapNote? NoteOn(GridPoint tile)
     {
         PlayerView view = Session.View;
+        string seen = GuardText.ArmySeenAt(view, tile);
         if (!IsHeldByOthers(tile))
         {
-            return view.SiteAt(tile) is { } site && site.Owner != view.Viewer ? new MapNote("Nobody guards it", Banner.ColorOf(Danger.Weaker), WhenSeen()) : null;
+            return view.SiteAt(tile) is not { } site || site.Owner == view.Viewer ? null
+                : seen.Length > 0 ? new MapNote("An army was here", Colors.White, $"{seen}\n{WhenSeen()}")
+                : new MapNote("Nobody guards it", Banner.ColorOf(Danger.Weaker), WhenSeen());
         }
 
         Army? army = view.ArmyAt(tile);
@@ -219,7 +222,11 @@ public partial class WorldView
 
         // Whoever is probably stronger by now is not worth a comparison, and the plate stays narrow enough for the largest text.
         string[] numbers = [HaveGrown() || StrengthOfAttack is not { } ours ? string.Empty : $"{(Selected is null ? "Your strongest army: strength" : "Your strength")} {ours}", WhenSeen()];
-        string[] detail = [string.Join(". ", numbers.Where(part => part.Length > 0)), army is null ? string.Empty : ThemeText.OnPlate(ThemeText.LineOf(Session, army), IsCrowded())];
+        string[] detail =
+        [
+            string.Join(". ", numbers.Where(part => part.Length > 0)), seen.Length > 0 ? $"An army was here, too: {seen}" : string.Empty,
+            army is null ? string.Empty : ThemeText.OnPlate(ThemeText.LineOf(Session, army), IsCrowded()),
+        ];
         return new MapNote(
             $"{who}: strength {view.StrengthOf(view.DefendersAt(tile))}", Banner.ColorOf(DangerAt(tile)), string.Join('\n', detail.Where(part => part.Length > 0)),
             StrengthOfAttack is null ? string.Empty : ForecastText.Describe(ForecastAt(tile)));

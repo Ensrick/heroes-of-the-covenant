@@ -277,7 +277,8 @@ internal sealed partial class PlacePanel : VBoxContainer
 
         if (isOld)
         {
-            lines.Add($"That is how it was on turn {campaign.SeenOn(site)}." + (haveGrown ? $" By now its {(site.Guards.Count > 0 ? "guards" : "defenders")} are probably stronger." : string.Empty));
+            string army = GuardText.ArmySeenAt(campaign, site.Position);
+            lines.Add($"That is how it was on turn {campaign.SeenOn(site)}{(army.Length > 0 ? $", with an army of {army}" : string.Empty)}." + (haveGrown ? $" By now its {(site.Guards.Count > 0 ? "guards" : "defenders")} are probably stronger." : string.Empty));
         }
     }
 }

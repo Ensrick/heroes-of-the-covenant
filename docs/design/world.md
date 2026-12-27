@@ -196,6 +196,9 @@
 - You remember places as you last saw them, and the game tells you when that was, and whether their guards have probably
   [grown stronger](#lairs-and-roaming-creatures) since. Armies, mercenaries and merchants are only on your map while you
   see them.
+- An army that stood in a place of its owner when you last saw it is probably still there. The panel of the place, the
+  plate at the mouse and the one at the end of the way say how large it was and on which turn. It is a memory and not a
+  promise: the army may have left, so neither the captains nor the colour of danger count it.
 - Whoever sees an army knows who is in it, how hurt they are, how much mana they have left and what artifacts they
   carry. All of that counts for the strength that the map shows.
 - Whoever loses a place hears at once who has it now, and that a lair of theirs has new creatures.

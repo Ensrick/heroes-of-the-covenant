@@ -86,6 +86,7 @@ internal sealed partial class SmokeTest
 
         await ReadWhatDefendsTheCapital(pictures);
         await RememberWhoDefendsATown(pictures);
+        await RememberAnArmyInATown(pictures);
     }
 
     /// <summary>A town of the player says how many defend it for free, and what guards add to that. All of it fits beside the largest text.</summary>
@@ -150,6 +151,41 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.World.HoverNote is not null);
         Check(main.World.HoverNote!.Detail == $"Seen on turn {turn}, probably stronger now", $"the note at the mouse warns of it, too, not \"{main.World.HoverNote.Detail}\"");
         await Photograph($"{pictures}town-out-of-sight");
+    }
+
+    /// <summary>An army that stood in a town of a rival is probably still there, so whoever plans to go there reads of it. In sight it counts by itself.</summary>
+    private async Task RememberAnArmyInATown(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Campaign campaign = session.Truth;
+        Army army = session.HumanArmies.Single();
+        Army theirs = campaign.State.Armies.First(other => other.Owner != army.Owner && other.Owner != Player.Nobody);
+        (GridPoint start, GridPoint camp) = (army.Position, theirs.Position);
+        Site town = campaign.State.Sites.Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town).MinBy(site => campaign.Map.Grid.Distance(start, site.Position))!;
+        Arrange(session, () =>
+        {
+            town.Owner = theirs.Owner;
+            LeaveUndefended(town);
+            theirs.Position = town.Position;
+            army.Position = StepsFrom(campaign, town.Position).First();
+        });
+        string who = $"{theirs.Squads.Count} squads, strength {session.View.StrengthOf(theirs.Squads)}";
+        int turn = campaign.State.Turn;
+        Check(GuardText.ArmySeenAt(session.View, town.Position).Length == 0, "nobody has to remember an army that they see");
+        Arrange(session, () => army.Position = start);
+        Arrange(session, () => theirs.Position = camp);
+        await ClickOn(town.Position);
+        Check(main.PlacePanel.Words.Contains($"That is how it was on turn {turn}, with an army of {who}.", StringComparison.Ordinal), $"the panel of a town that is out of sight says who stood there, not \"{main.PlacePanel.Words}\"");
+        await MoveMouse(main.World.ToScreen(town.Position, above: 28), by: Vector2.One, held: 0);
+        await WaitUntil(() => main.World.HoverNote is not null);
+        Check(main.World.HoverNote is { Title: "An army was here" } note && note.Detail == $"{who}\nSeen on turn {turn}", $"the note at the mouse does not say that nobody guards it, but \"{main.World.HoverNote}\"");
+        await Photograph($"{pictures}army-out-of-sight");
+        await ClickOn(army.Position);
+        await Click(main.World.ToScreen(town.Position, above: 28), MouseButton.Right);
+        Check(main.World.GoalNote?.Detail.Contains($"An army was there on turn {turn}:\n{who}\n", StringComparison.Ordinal) == true, $"and whoever wants to go there reads it, too, not \"{main.World.GoalNote}\"");
+        await Photograph($"{pictures}way-to-an-army-out-of-sight");
     }
 
     /// <summary>Somebody has held this place for a long time, so its people defend it for them.</summary>
