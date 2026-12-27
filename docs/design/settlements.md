@@ -522,6 +522,9 @@ to what level.
 - Elite squads take a follower, have the race of their town, take gear and learn like all other troops, see
   [Troops](factions.md#troops) for what each of them is good for. They never become guards by themselves, because a new
   guard costs no gold. Whoever wants them on guard leaves them in a town.
+- With elite squads there are more recruits than cards that fit on a usual screen. So they are on show by themselves,
+  after a click on "Elite squads" beside the races of the town. The window for the recruits of a place on the map has
+  the same button.
 - A computer player can choose this district as its own branch like any other. The way there is long, so it chooses a
   branch of one of the two guilds as well, and has troops of its own until then.
 - Two other guilds can have such a district in the same way. The thieves and the mages will be next.

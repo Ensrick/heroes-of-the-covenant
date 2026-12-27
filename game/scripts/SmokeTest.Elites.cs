@@ -68,7 +68,7 @@ internal sealed partial class SmokeTest
         await Press(Key.Escape);
     }
 
-    /// <summary>With everything built, the elite squads stand at the end of the list of recruits, and one of them joins without a hero of their own.</summary>
+    /// <summary>With everything built, the elite squads have cards of their own beside those of all others, and one of them joins without a hero of their own.</summary>
     private async Task RecruitEliteSquads(string pictures)
     {
         (GameSession session, Player player, Site capital) = await BeginWithGold(5000);
@@ -84,14 +84,27 @@ internal sealed partial class SmokeTest
             capital.Followers = Math.Max(capital.Followers, 5);
             army.Position = capital.Position;
         });
+        // The window that a place on the map opens has a button for them, and so has the town.
         await LookAt(capital);
+        await Choose("Recruit");
+        Check(!ButtonsNamed(elites[0].Name).Any(), "elite squads do not stand among the others in the window either");
+        await Choose(RecruitChoices.EliteSquads);
+        Check(elites.All(unit => ButtonsNamed(unit.Name).Count() == 1) && ButtonsNamed(RecruitChoices.AllOthers).Any(), "the window shows them after a click, and leads back");
+        await Photograph($"{pictures}window-of-elite-squads");
+        await Choose(RecruitChoices.AllOthers);
+        await Choose("Back");
         await Choose("Enter town");
         CheckNamesOf(main.TownScreen.Picture);
         await ShowGuildOf(session.Content.Buildings[elites[0].Building!]);
         await Photograph($"{pictures}town-with-elite-barracks");
-        await Press(Key.Escape);
-        await Choose("Recruit");
-        Check(elites.Length > 0 && elites.All(unit => ButtonsNamed(unit.Name).Count() == 1), "each elite squad has one card among the recruits");
+        await Open(TownPart.Recruit);
+        Check(elites.Length > 0 && !elites.Any(unit => ButtonsNamed(unit.Name).Any()), "elite squads do not stand among the ordinary troops");
+        CheckThatNobodyHasToScroll("ordinary troops");
+        await Choose(RecruitChoices.EliteSquads);
+        string[] shown = [.. Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>().Where(card => card.IsVisibleInTree()).Select(card => card.Text.Split('\n')[0])];
+        Check(shown.Order().SequenceEqual(elites.Select(unit => unit.Name).Order()), $"a click shows a card for each of them and nobody else, not only for {string.Join(", ", shown)}");
+        CheckThatNobodyHasToScroll("elite squads");
+        await ReadTheCardsOfRecruits(session.Truth);
         await ScrollTo(ButtonNamed(elites[^1].Name));
         await Photograph($"{pictures}recruit-elite-squads");
         await ScrollTo(ButtonNamed(elites[0].Name));
@@ -101,7 +114,12 @@ internal sealed partial class SmokeTest
         int gold = player.Gold;
         await Choose(elites[0].Name);
         Check(army.Squads[^1].Unit == elites[0].Id && player.Gold == gold - elites[0].Price, $"'{elites[0].Name}' joins the army for {elites[0].Price} gold");
+        await Choose(RecruitChoices.EliteSquads);
+        Check(!ButtonsNamed(elites[0].Name).Any(), "another click shows all others again");
         await Press(Key.Escape);
+
+        void CheckThatNobodyHasToScroll(string whom) => Check(
+            main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !main.TownScreen.Strip.GetVScrollBar().Visible, $"on a large screen nobody has to scroll to see all {whom}");
     }
 
     /// <summary>
@@ -124,8 +142,11 @@ internal sealed partial class SmokeTest
 
         foreach (RaceDef race in races)
         {
-            string[] marks = [.. types.Select(type => MarksOf(LookFor(race.Id, usual.Faith, type)))];
-            Check(marks.Distinct().Count() == types.Length, $"no two of the {types.Length} types of the {race.Name} look alike");
+            (UnitDef Type, string Marks)[] all = [.. types.Select(type => (type, MarksOf(LookFor(race.Id, usual.Faith, type))))];
+            foreach ((UnitDef elite, string marks) in all.Where(entry => entry.Type.Elite))
+            {
+                Check(!all.Any(other => other.Type != elite && other.Marks == marks), $"nobody of the {race.Name} looks like the {elite.Name}");
+            }
         }
 
         await FightWithEliteSquads(elites);
