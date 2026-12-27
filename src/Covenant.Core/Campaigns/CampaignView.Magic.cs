@@ -25,7 +25,7 @@ public partial class CampaignView
             return 0;
         }
 
-        int lent = owner == Player.Nobody ? 0 : TaughtTo(owner, squad).Sum(building => Content.Buildings[building].Mana);
+        int lent = owner == Player.Nobody ? 0 : BuildingsOf(owner).Sum(building => Content.Buildings[building].Mana);
         return Combat.ManaOf(Content.Rules, unit, squad.Level, lent) + BenefitsOf([squad]).Sum(benefit => benefit.Mana);
     }
 
