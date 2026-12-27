@@ -823,6 +823,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** The rest of the land gets more lairs in the same way, until there is one for every 480 tiles of land.
   Every second one of these is empty at first.
 - **Provisional.** Lairs lie on land that suits their creatures if there is some, like trolls in the hills.
+- **Provisional.** Nothing stands in water that does not belong there, like a sunken crypt, and nothing right at a shore
+  if there is other land for it as far away. Fishing huts need the shore, and no other hamlet ever lies there.
 - **Provisional.** Roads join all starts, so every world can be crossed on foot.
 
 `dotnet run --project src/Covenant.Cli -c Release -- mapcheck 1000` tests a thousand seeds, `mapcheck 100 8` a hundred

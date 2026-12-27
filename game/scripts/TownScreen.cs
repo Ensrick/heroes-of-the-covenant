@@ -591,9 +591,9 @@ public partial class TownScreen : Control
     private void ShowRecruits(Site town, RecruitChoices recruits)
     {
         Button tab = _tabs[TownPart.Recruit];
-        tab.Text = $"Recruit: {Session.View.RecruitsLeftAt(town)} left";
-        tab.TooltipText = recruits.Rules;
         Choice[] all = [.. recruits.Troops.Append(recruits.Heroes).SelectMany(group => group).OrderBy(choice => choice.State).Select(InThreeLines)];
+        tab.Text = $"Recruit: {(all.Length == 0 ? 0 : Session.View.RecruitsLeftAt(town))} left";
+        tab.TooltipText = recruits.Rules;
         _aboutRecruits.Text = recruits.Text;
         _aboutRecruits.Visible = all.Length == 0;
         Clear(_races);
