@@ -497,13 +497,13 @@ to what level.
 - Light, medium and heavy magic riders do less harm and take more, the heavier they are, and all of them are dear. Elite
   infantry stands in few and strong figures, two or three to a squad.
 - The thieves and the mages have an elite range, from which elite shooters come. It does not replace the ordinary archery
-  range. Later they will also have a scrying chamber and an academy.
+  range. They also have a scrying chamber, and later they will have an academy.
 - Elite squads never need a hero who was promoted, and the ordinary troops stay as they are.
 
 **Provisional**
 
 - The districts are called Warriors and mages, and Thieves and mages. The names of their buildings and of the squads only
-  say what they are, until the designer gives them others. Every faction has the same nine:
+  say what they are, until the designer gives them others. Every faction has the same ones:
 
   | Bought | Tier | Gold | Turns | Asks for | Unlocks or adds |
   |---|---|---|---|---|---|
@@ -518,6 +518,9 @@ to what level.
   | Elite range | 1 | 100 | 4 | Shared hall | Elite Archer, for 3 crystal per turn |
   | Elite range II | 2 | 150 | 6 | Elite range, guildhall III, tower III | Elite Hunter, for 3 more crystal |
   | Elite range III | 3 | 200 | 8 | Elite range II | Elite Marksman, for 3 more crystal |
+  | Scrying chamber | 1 | 100 | 4 | Shared hall | it [shows a spot](#scrying) up to 40 tiles away, once every 3 turns, for 3 crystal per turn |
+  | Scrying chamber II | 2 | 150 | 6 | Scrying chamber, guildhall III, tower III | the same every 2 turns, for 3 more crystal |
+  | Scrying chamber III | 3 | 200 | 8 | Scrying chamber II | the same every turn, for 3 more crystal |
 
 - The third steps ask for nothing but the second ones, because it is still open what else they need.
 - A town with all three guilds can have both districts.
@@ -536,7 +539,7 @@ to what level.
   branch of one of the two guilds as well, and has troops of its own until then.
 - The warriors and the thieves can have such a district in the same way.
 
-**Not built yet**: the scrying chamber and the academy of the thieves and the mages.
+**Not built yet**: the academy of the thieves and the mages.
 
 **Open**: what the last steps ask for. Which elite squads, riders and mounts each faction has, and what stands in the
 middle of each district.
@@ -637,6 +640,45 @@ middle of each district.
 **Not built yet**: anything that reaches farther than the land around the town.
 
 **Open**: if spies should ever find somebody who hides. How far they reach, and what each step is worth.
+
+## Scrying
+
+**Decided**
+
+- The scrying chamber extends local intelligence through magic. Like that, it has local value, and it does not replace
+  Intelligence.
+- It stands in the [district of the thieves and the mages](#what-two-guilds-build-together) and needs no industry.
+
+**Provisional**. The numbers are in `scrying` of `content/base/rules.json`, and in the buildings themselves.
+
+- **Spies warn by themselves. Scrying answers a question that the player asks.** The player chooses a spot within 40 tiles
+  of the town (`reach`), and sees the land there until their turn ends, as far as a village sees: 14 tiles (`sight`).
+  The spot can lie in land where nobody has ever been.
+- The first step does that once every 3 turns, the second every 2 turns and the third every turn. A better step counts
+  from the last time as well, so it can make the town ready at once.
+- Everything there is seen as if somebody stood there: the land, places with their guards, and armies. So armies of the
+  player go around those they see, and a battle there can be weighed. When the turn ends, the land and the places stay
+  on the map as they were, with the turn on which that was, like everything that the player [has
+  seen](world.md#what-you-know).
+- **Whoever hides stays hidden.** An army of nobody but rangers, Elite Hunters and rogues, and one that a rogue leads
+  quietly, does not show, as with spies. Every other army does, however small it is.
+- It costs nothing but the crystal of the building, and no luck is in it. The rival is not told.
+- Why 40 tiles: that is farther than spies reach, who watch 28 tiles by themselves every turn, and about three marches of
+  an army on foot. So somebody on foot beyond it needs about as long to the town as the first step needs until it is
+  ready again. And nobody looks into the capital of a rival from their own: in 60 random worlds for two players the
+  closest one was 57 tiles away, in the middle 71. With 44 tiles a player would see such a capital from the edge of the
+  circle in 2 of 100 cases, with 50 in 32, and with 60 in 60. The circle around a capital has 28% of the land and 20
+  places on average.
+- A button in the town and in its panel on the map begins it. The mouse then chooses the spot on the map, within a line
+  around all the land in reach, and a smaller line around the mouse shows what will be in sight. A right-click or Esc
+  calls it off, and a click too far away does nothing.
+- The list at the left says once that a town is ready, and not again until the next time it is. A right-click takes the
+  line away before that. It does not count as something left to do, so a player can live without it.
+- It ends at once when the town is lost, and rests while it is [damaged](world.md#deeds-of-rogues).
+- The computer does not build it and has no use for it yet, as with Intelligence.
+
+**Open**: if magic should find those who hide, unlike spies. How far it reaches, how long the land stays in sight, and
+if it should cost anything each time.
 
 ## Temples bring back the dead
 

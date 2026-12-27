@@ -857,3 +857,12 @@ and maps carry their own format versions.
   Elite Marksman, whose heavy shots go through the tough hide of large creatures. A town with all three guilds can have
   both districts. The report `elites` also measures armies with many shooters, with and without infantry in front of
   them.
+- A scrying chamber in the district of the thieves and the mages, in three steps. The town shows a spot of your choice up
+  to 40 tiles away until your turn ends, with the places and armies there: once every 3 turns, then every 2, then every
+  turn. Click on "Scry" in the town or its panel, and then on the map. The list at the left says once when a town is
+  ready. Whoever hides, like rangers and rogues, stays hidden, and the rival is not told. The computer does not use it.
+- For packs: `scries` in the record of a building gives it that, and `scrying` in the rules says how far it reaches.
+  `plume` in a look puts feathers behind a head or a helmet, as the Elite Archer has them now. In the report `beginner`
+  the beginner uses the chamber, and not with `scrying=off`.
+- Cards of shooters say when their shots are very heavy, or when they hardly ever miss. So the Elite Archer and the Elite
+  Marksman do not read the same any more.
