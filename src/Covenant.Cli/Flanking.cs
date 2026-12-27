@@ -18,6 +18,47 @@ internal static class Flanking
     /// <summary>Whoever is this close to where they should be rides on.</summary>
     private const int CloseEnough = 2 * BattlePoint.Tile;
 
+    /// <summary>What a captain can see at the start of a battle. Shares are in percent of what everybody on a side is worth.</summary>
+    /// <param name="Shooters">Archers among the enemies.</param>
+    /// <param name="Catchers">Enemies who fight hand to hand and are fast enough to stop the riders who are led.</param>
+    /// <param name="Spears">Enemies with spears.</param>
+    /// <param name="Riders">Those of the own side who are led.</param>
+    /// <param name="OwnShooters">Those of the own side who shoot.</param>
+    /// <param name="Speed">Of the slowest of those who are led, in percent of the fastest enemy on foot who fights hand to hand. 999 if there is none.</param>
+    /// <param name="Room">How many tiles are free beside the enemies, on the side where there are more.</param>
+    public readonly record struct View(int Shooters, int Catchers, int Spears, int Riders, int OwnShooters, int Speed, int Room);
+
+    public static View Look(Battle battle, int side)
+    {
+        BattleSquad[] ours = [.. battle.Squads.Where(squad => squad.Side == side && squad.IsActive && squad.Unit.Role != UnitRole.Champion)];
+        BattleSquad[] enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive && Battle.CanSee(side, squad) && squad.Unit.Role != UnitRole.Champion)];
+        BattleSquad[] led = Array.FindAll(ours, squad => squad.Unit is { Ranged: null, Role: UnitRole.Cavalry });
+        int slowest = led.Length == 0 ? 0 : led.Min(squad => squad.Speed);
+        int onFoot = enemies.Where(squad => !Battle.KeepsItsDistance(squad) && squad.Unit.Role != UnitRole.Cavalry).Select(squad => squad.Speed).DefaultIfEmpty().Max();
+        int[] aside = [.. enemies.Select(squad => battle.Arena.FromMiddle(squad.Centre).Aside)];
+        int half = Math.Min(battle.Arena.Width, battle.Arena.Height) / 2;
+        return new View(
+            Share(enemies, IsSoft), Share(enemies, squad => !Battle.KeepsItsDistance(squad) && squad.Speed * 5 / 4 >= slowest), Share(enemies, squad => squad.Unit.Braces),
+            Share(ours, led.Contains), Share(ours, squad => squad.Unit.Ranged is not null), onFoot == 0 ? 999 : 100 * slowest / onFoot,
+            aside.Length == 0 ? 0 : half - (Math.Min(aside.Max(), -aside.Min()) / BattlePoint.Tile));
+
+        static int Share(BattleSquad[] squads, Predicate<BattleSquad> isMeant) =>
+            (int)(100L * squads.Where(squad => isMeant(squad)).Sum(squad => (long)squad.StrengthAtStart) / Math.Max(1, squads.Sum(squad => (long)squad.StrengthAtStart)));
+    }
+
+    /// <summary>Captains lead both sides, and somebody leads a part of one of them on top, or nobody.</summary>
+    public static void PlayOut(Battle battle, Action<Battle>? lead)
+    {
+        (BattleAi attacker, BattleAi defender) = (new(Battle.Attacker), new(Battle.Defender));
+        while (!battle.IsOver)
+        {
+            attacker.Act(battle);
+            defender.Act(battle);
+            lead?.Invoke(battle);
+            battle.Step();
+        }
+    }
+
     /// <summary>Whom somebody leads by hand here: riders who fight hand to hand. In an army without any it is everybody who does.</summary>
     public static bool IsLed(Battle battle, BattleSquad squad)
     {

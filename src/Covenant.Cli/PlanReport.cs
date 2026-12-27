@@ -56,7 +56,7 @@ internal sealed class PlanReport(GameContent content, IReadOnlyList<UnitDef> tro
         Muster.Entry[] ours = Named(Ours) ?? [.. _muster.Armies.SkipLast(1).Where(army => army.Draw(2400, new(1)).Any(unit => unit is { Role: UnitRole.Cavalry, Ranged: null }))];
         Muster.Entry[] theirs = Named(Theirs) ?? [_muster.Armies[0]];
         Muster.Size[] sizes = [.. Muster.Sizes.Where(size => options.Contains(size.Word)).DefaultIfEmpty(Muster.Sizes[1])];
-        bool hasChampions = options.Contains("champions");
+        Champions champions = options.Contains("champions") ? Champions.WithBoth : Champions.None;
         Console.WriteLine($"One side of a battle is led by its captain, but somebody leads its riders by a simple rule, and the other side by its captain alone. An army without riders has everybody led who fights hand to hand. {battles} battles for each row.");
         Console.WriteLine("In percent: battles won, those who are led and reach the archers, after how many seconds the first ones do, what each squad has lost by then, how much of their");
         Console.WriteLine("fighting is against archers, how much of what hurts them are shots, and which part of the archers is left at the end. Then how long a battle takes.");
@@ -65,7 +65,7 @@ internal sealed class PlanReport(GameContent content, IReadOnlyList<UnitDef> tro
             foreach (Muster.Entry other in theirs)
             {
                 Console.WriteLine();
-                Console.WriteLine($"Against {other.Name}, {_muster.GoldFor(size)} gold on each side{(size.Slots is { } slots ? $", {slots} squads fight at once" : string.Empty)}{(hasChampions ? ", with champions" : string.Empty)}");
+                Console.WriteLine($"Against {other.Name}, {_muster.GoldFor(size)} gold on each side{(size.Slots is { } slots ? $", {slots} squads fight at once" : string.Empty)}{(champions != Champions.None ? ", with champions" : string.Empty)}");
                 Console.WriteLine($"{"army",-52}{"who leads",-34}{"won",6}{"reach",7}{"after",8}{"lost",6}{"at them",9}{"shots",7}{"archers",9}{"time",7}");
                 foreach (Muster.Entry army in ours.Where(army => army != other))
                 {
@@ -73,7 +73,7 @@ internal sealed class PlanReport(GameContent content, IReadOnlyList<UnitDef> tro
                     foreach (Way way in ways.Where(way => hasOthers || !way.NeedsOthers))
                     {
                         Tale[] tales = new Tale[battles];
-                        Parallel.For(0, battles, Threads, number => tales[number] = Fight(army, other, way, size, hasChampions, number));
+                        Parallel.For(0, battles, Threads, number => tales[number] = Fight(army, other, way, size, champions, number));
                         Tale[] led = [.. tales.Where(tale => tale.Led)];
                         double? after = tales.Average(tale => tale.After);
                         Console.WriteLine($"{(way == ways[0] ? army.Name : string.Empty),-52}{way.Name,-34}{tales.Average(tale => tale.Won),5:F1}%" + (led.Length == 0 ? string.Empty
@@ -90,10 +90,10 @@ internal sealed class PlanReport(GameContent content, IReadOnlyList<UnitDef> tro
             ? [.. found[name.Length..].Select(letter => _muster.Armies[letter - Muster.LetterOf(0)])] : null;
     }
 
-    private Tale Fight(Muster.Entry army, Muster.Entry other, Way way, Muster.Size size, bool hasChampions, int number)
+    private Tale Fight(Muster.Entry army, Muster.Entry other, Way way, Muster.Size size, Champions champions, int number)
     {
         (int pair, int side) = Math.DivRem(number, 2);
-        Battle battle = _muster.Begin(army, other, side, size, hasChampions, pair);
+        Battle battle = _muster.Begin(army, other, side, size, champions, pair);
         BattlePlan? plan = way.Change is null ? null : CaptainReport.Changed(new BattlePlan(way.Change), way.Change);
         (BattleAi ours, BattleAi theirs) = (new(side, plan: plan), new(1 - side));
         Action<Battle>? lead = way.Lead?.Invoke(side);

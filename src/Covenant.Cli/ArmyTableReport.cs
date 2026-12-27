@@ -35,8 +35,7 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
     private readonly Muster _muster = new(content, troops);
 
     /// <summary>Spells and abilities change who beats whom, so there is a table without them and one with them.</summary>
-    private const string WithChampions = "champions";
-    private static readonly string[] Kinds = ["troops", WithChampions];
+    private static readonly (string Word, Champions Champions)[] Kinds = [("troops", Champions.None), ("champions", Champions.WithBoth)];
 
     /// <summary>These take much longer than a table, so they are only made for whoever asks for them.</summary>
     private const string Answers = "answers";
@@ -52,17 +51,17 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
         Console.WriteLine($"The numbers are battles won out of 100, and one that nobody wins counts half. Chance moves them by {50 / Math.Sqrt(battles):F1}, in one case of three by more.");
         foreach (Muster.Size size in sizes)
         {
-            foreach (string kind in Kinds.Where(kind => IsWanted(kind, Kinds)))
+            foreach (Champions champions in Kinds.Where(kind => IsWanted(kind.Word, Kinds.Select(other => other.Word))).Select(kind => kind.Champions))
             {
-                int[][] won = PrintTable(armies, size, hasChampions: kind == WithChampions, battles);
+                int[][] won = PrintTable(armies, size, champions, battles);
                 if (parts.Contains(Answers))
                 {
-                    PrintAnswers(armies, size, hasChampions: kind == WithChampions, battles);
+                    PrintAnswers(armies, size, champions, battles);
                 }
 
                 if (parts.Contains(Search))
                 {
-                    PrintSearch(armies, won, size, hasChampions: kind == WithChampions, battles);
+                    PrintSearch(armies, won, size, champions, battles);
                 }
             }
         }
@@ -73,13 +72,13 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
         bool IsWanted(string word, IEnumerable<string> group) => parts.Contains(word) || !group.Any(parts.Contains);
     }
 
-    private int[][] PrintTable(Muster.Entry[] armies, Muster.Size size, bool hasChampions, int battles)
+    private int[][] PrintTable(Muster.Entry[] armies, Muster.Size size, Champions champions, int battles)
     {
         int gold = _muster.GoldFor(size);
         Console.WriteLine();
         Console.WriteLine($"{gold} gold for each army, as much as {size.Squads} ordinary squads cost on average. {(size.Slots is { } slots ? $"{slots} squads of each side fight at once, the strongest first." : "Everybody fights at once.")}"
-            + $" {(hasChampions ? "Both sides have the same champion on top, drawn by lot, with abilities and the first spells of the same faith." : "There are no champions.")}");
-        int[][] won = Meet(armies, size, hasChampions, battles);
+            + $" {(champions != Champions.None ? "Both sides have the same champion on top, drawn by lot, with abilities and the first spells of the same faith." : "There are no champions.")}");
+        int[][] won = Meet(armies, size, champions, battles);
         int[] shares = Mixture.Unbeaten(won);
         int[][] others = [.. Enumerable.Range(0, Doubles).Select(number => Mixture.Unbeaten(ByLuck(won, battles, Rng.ForPurpose(1, "tables", number)), rounds: 20_000))];
         int[] against = Mixture.Against(won, shares);
@@ -102,12 +101,12 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
     }
 
     /// <summary>Somebody who knows whom they will meet can think of far more armies than a dozen. This finds the best answers of all to each army.</summary>
-    private void PrintAnswers(Muster.Entry[] armies, Muster.Size size, bool hasChampions, int battles)
+    private void PrintAnswers(Muster.Entry[] armies, Muster.Size size, Champions champions, int battles)
     {
         Console.WriteLine($"The best answers to each army, out of all whose gold is shared out in quarters. How many of 100 battles they win:");
         foreach (Muster.Entry army in armies)
         {
-            Console.WriteLine($"  {army.Name}: {string.Join("; ", BestAnswers(_ => army, size, hasChampions, battles).Select(answer => $"{answer.Army.Name} {answer.Won / 100.0:F0}"))}");
+            Console.WriteLine($"  {army.Name}: {string.Join("; ", BestAnswers(_ => army, size, champions, battles).Select(answer => $"{answer.Army.Name} {answer.Won / 100.0:F0}"))}");
         }
     }
 
@@ -115,14 +114,14 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
     /// Whoever knows only which mixture others choose looks for the best answer to that. It joins the table, and then there is another
     /// mixture, until nobody finds an army any more that beats it. So nothing depends on who was in the table at first.
     /// </summary>
-    private void PrintSearch(Muster.Entry[] armies, int[][] won, Muster.Size size, bool hasChampions, int battles)
+    private void PrintSearch(Muster.Entry[] armies, int[][] won, Muster.Size size, Champions champions, int battles)
     {
         Console.WriteLine($"The mixture that no army beats whose gold is shared out in quarters. Whatever wins more than {Beaten / 100.0:F0} of 100 against it joins the table:");
         List<Muster.Entry> all = [.. armies];
         int[] shares = Mixture.Unbeaten(won);
         for (int round = 0; round < MostRounds; round++)
         {
-            (Muster.Entry best, int wins) = BestAnswers(dice => all[Pick(shares, dice)], size, hasChampions, battles)[0];
+            (Muster.Entry best, int wins) = BestAnswers(dice => all[Pick(shares, dice)], size, champions, battles)[0];
             Console.WriteLine($"  {best.Name} wins {wins / 100.0:F1}");
             if (wins <= Beaten || all.Exists(army => army.Name == best.Name))
             {
@@ -130,7 +129,7 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
             }
 
             all.Add(best);
-            won = Meet([.. all], size, hasChampions, battles);
+            won = Meet([.. all], size, champions, battles, known: won);
             shares = Mixture.Unbeaten(won);
         }
 
@@ -150,7 +149,7 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
 
     /// <summary>The three armies that win most against somebody, the best one first. A few battles each choose who is worth more of them.</summary>
     /// <param name="against">Whom they meet, from dice that are the same for all of them.</param>
-    private (Muster.Entry Army, int Won)[] BestAnswers(Func<Rng, Muster.Entry> against, Muster.Size size, bool hasChampions, int battles)
+    private (Muster.Entry Army, int Won)[] BestAnswers(Func<Rng, Muster.Entry> against, Muster.Size size, Champions champions, int battles)
     {
         Muster.Entry[] left = [.. Recipe.All(troops, parts: 4).Select(recipe => new Muster.Entry(recipe.Name, recipe.Draw))];
         int[] won = [];
@@ -165,7 +164,7 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
             Parallel.For(0, points.Length, Threads, index =>
             {
                 (int army, int number) = Math.DivRem(index, pairs);
-                points[index] = Fight(left[army], against(Rng.ForPurpose(1, "answers", begin + number)), size, hasChampions, begin + number);
+                points[index] = Fight(left[army], against(Rng.ForPurpose(1, "answers", begin + number)), size, champions, begin + number);
             });
             won = [.. points.Chunk(pairs).Select(some => FixedMath.MulDiv(some.Sum(), FixedMath.Whole, 4 * pairs))];
             int[] order = [.. Enumerable.Range(0, left.Length).OrderByDescending(army => won[army]).Take(best)];
@@ -176,16 +175,18 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
     }
 
     /// <summary>How often each army wins against each other one, in basis points.</summary>
-    private int[][] Meet(Muster.Entry[] armies, Muster.Size size, bool hasChampions, int battles)
+    /// <param name="known">What the first of them have done against each other already.</param>
+    private int[][] Meet(Muster.Entry[] armies, Muster.Size size, Champions champions, int battles, int[][]? known = null)
     {
-        (int Row, int Column)[] pairs = [.. Enumerable.Range(0, armies.Length).SelectMany(row => Enumerable.Range(row + 1, armies.Length - row - 1).Select(column => (row, column)))];
+        int first = known?.Length ?? 0;
+        (int Row, int Column)[] pairs = [.. Enumerable.Range(0, armies.Length).SelectMany(row => Enumerable.Range(row + 1, armies.Length - row - 1).Select(column => (row, column))).Where(pair => pair.column >= first)];
         int[] points = new int[pairs.Length * battles / 2];
         Parallel.For(0, points.Length, Threads, index =>
         {
             (int pair, int number) = Math.DivRem(index, battles / 2);
-            points[index] = Fight(armies[pairs[pair].Row], armies[pairs[pair].Column], size, hasChampions, number);
+            points[index] = Fight(armies[pairs[pair].Row], armies[pairs[pair].Column], size, champions, number);
         });
-        int[][] won = [.. armies.Select(_ => Enumerable.Repeat(FixedMath.Whole / 2, armies.Length).ToArray())];
+        int[][] won = [.. armies.Select((_, row) => armies.Select((_, column) => row < first && column < first ? known![row][column] : FixedMath.Whole / 2).ToArray())];
         foreach (((int row, int column), int number) in pairs.Select((pair, number) => (pair, number)))
         {
             won[row][column] = FixedMath.MulDiv(points.Skip(number * battles / 2).Take(battles / 2).Sum(), FixedMath.Whole, 2 * battles);
@@ -197,12 +198,12 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
 
     /// <summary>Two battles on the same field with the same dice, with the sides swapped.</summary>
     /// <returns>Two points for each battle that the first army wins, and one for each that nobody does.</returns>
-    private int Fight(Muster.Entry one, Muster.Entry other, Muster.Size size, bool hasChampions, int number)
+    private int Fight(Muster.Entry one, Muster.Entry other, Muster.Size size, Champions champions, int number)
     {
         int points = 0;
         foreach (int side in (int[])[Battle.Attacker, Battle.Defender])
         {
-            Battle battle = _muster.Begin(one, other, side, size, hasChampions, number);
+            Battle battle = _muster.Begin(one, other, side, size, champions, number);
             BattleAi.PlayOut(battle);
             points += battle.HasLost(1 - side) ? 2 : battle.HasLost(side) ? 0 : 1;
         }

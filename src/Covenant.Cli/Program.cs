@@ -139,6 +139,11 @@ const string Usage = """
                                                  follows its captain, but simple rules lead its riders, around the wings for example.
                                                  "ours=EF" and "theirs=A" are letters of the table, the words for sizes and
                                                  champions are the same, and shooters=12000 tries another captain.
+    covenant flanks [battles] [options]          Report when it pays to send the riders around the wings at the archers of the enemy, and
+                                                 what a rule is worth that decides it at the start of a battle. Words for sizes and
+                                                 "champions" as in the table.
+    covenant leaders [battles] [options]         Report what changes in that table when both sides have a champion: their strength, their
+                                                 abilities or their spells. AL is a pair of its letters.
     covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
                                                  how often each unit stands close to a start of a random world. Fails when a
                                                  group is much stronger or weaker than the usual guards, when weak places become
@@ -207,6 +212,8 @@ try
         ["armies", .. string[] rest] => TimeArmies(rest),
         ["armytable", .. string[] rest] => CompareArmies(rest),
         ["plans", .. string[] rest] => TryPlans(rest),
+        ["flanks", .. string[] rest] => CompareFlanks(rest),
+        ["leaders", .. string[] rest] => CompareLeaders(rest),
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
         ["fields", .. string[] rest] => LookAtFields(rest),
         ["wars", .. string[] rest] => WatchWars(rest),
@@ -766,6 +773,20 @@ static int TryPlans(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     new PlanReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
+    return 0;
+}
+
+static int CompareFlanks(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new FlankReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
+    return 0;
+}
+
+static int CompareLeaders(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new LeaderReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 1000, [.. options.Skip(1)]);
     return 0;
 }
 

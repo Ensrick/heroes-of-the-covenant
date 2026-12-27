@@ -5,6 +5,17 @@ using Covenant.Core.Numerics;
 
 namespace Covenant.Cli;
 
+/// <summary>What the same champion brings to both sides of a battle.</summary>
+[Flags]
+internal enum Champions
+{
+    None = 0,
+    Strength = 1,
+    WithAbilities = 3,
+    WithSpells = 5,
+    WithBoth = 7,
+}
+
 /// <summary>The armies of the table, and the battles between them. Every report that uses it sees the same armies on the same fields.</summary>
 internal sealed class Muster(GameContent content, IReadOnlyList<UnitDef> troops)
 {
@@ -36,11 +47,11 @@ internal sealed class Muster(GameContent content, IReadOnlyList<UnitDef> troops)
 
     /// <summary>The same number gives an army the same squads, whoever it meets. Before the battle nobody has given an order yet.</summary>
     /// <param name="side">Of the first army.</param>
-    /// <param name="hasChampions">Whether both have the same champion on top.</param>
-    public Battle Begin(Entry ours, Entry theirs, int side, Size size, bool hasChampions, int number)
+    /// <param name="champions">Whether both have the same champion on top, and what that can do.</param>
+    public Battle Begin(Entry ours, Entry theirs, int side, Size size, Champions champions, int number)
     {
         (Entry attacker, Entry defender) = side == Battle.Attacker ? (ours, theirs) : (theirs, ours);
-        return new Encounter(content.Rules, Setups(attacker, GoldFor(size), hasChampions, number), Setups(defender, GoldFor(size), hasChampions, number), number % 2 == 0 ? FieldLayout.Sides : FieldLayout.Corners, size.Slots)
+        return new Encounter(content.Rules, Setups(attacker, GoldFor(size), champions, number), Setups(defender, GoldFor(size), champions, number), number % 2 == 0 ? FieldLayout.Sides : FieldLayout.Corners, size.Slots)
             .Begin(seed: 12, number);
     }
 
@@ -49,19 +60,25 @@ internal sealed class Muster(GameContent content, IReadOnlyList<UnitDef> troops)
 
     private static UnitDef[] Draw(Entry army, int gold, int number) => army.Draw(gold, Rng.ForPurpose(1, "table", number));
 
+    /// <summary>The champion of both sides in a battle, and whose first spells they know.</summary>
+    public (UnitDef? Champion, FaithDef? Faith) LeaderOf(int number)
+    {
+        Rng dice = Rng.ForPurpose(1, "champions", number);
+        return _champions.Length == 0 ? default : (_champions[dice.Next(_champions.Length)], _faiths.Length == 0 ? null : _faiths[dice.Next(_faiths.Length)]);
+    }
+
     /// <summary>The strongest stand first, as in the armies of computer players.</summary>
-    private SquadSetup[] Setups(Entry army, int gold, bool hasChampions, int number)
+    private SquadSetup[] Setups(Entry army, int gold, Champions champions, int number)
     {
         UnitDef[] units = Draw(army, gold, number);
         SpellDef[] spells = [];
-        if (hasChampions && _champions.Length > 0)
+        if (champions != Champions.None && LeaderOf(number) is ({ } champion, var faith))
         {
-            Rng dice = Rng.ForPurpose(1, "champions", number);
-            units = [.. units, _champions[dice.Next(_champions.Length)]];
-            spells = _faiths.Length == 0 ? [] : [.. content.SpellsOf(_faiths[dice.Next(_faiths.Length)].Id).Where(spell => spell.Building is null)];
+            units = [.. units, champion];
+            spells = faith is null || !champions.HasFlag(Champions.WithSpells) ? [] : [.. content.SpellsOf(faith.Id).Where(spell => spell.Building is null)];
         }
 
         return [.. Duels.Setups([.. units.OrderByDescending(unit => Combat.StrengthOf(content.Rules, unit, 1, unit.Health * unit.Figures))], spells)
-            .Select(squad => squad.Unit.Role == UnitRole.Champion ? squad with { Abilities = content.AbilitiesOf(squad.Unit) } : squad)];
+            .Select(squad => squad.Unit.Role == UnitRole.Champion && champions.HasFlag(Champions.WithAbilities) ? squad with { Abilities = content.AbilitiesOf(squad.Unit) } : squad)];
     }
 }
