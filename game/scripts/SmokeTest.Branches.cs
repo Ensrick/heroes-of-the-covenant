@@ -375,11 +375,12 @@ internal sealed partial class SmokeTest
 
         // Below everything else the window says what is special about the troops of each of them.
         Label about = Summary().GetChildren().OfType<Label>().First();
-        string[] lines = about.Text.Split('\n')[^2..];
+        string[] lines = about.Text.Split('\n')[^3..];
         Check(
             lines.SequenceEqual(
                 [
                     "Stilter troops march 20% farther on the map. An army goes only as far as its slowest squad.",
+                    "Plain Reed troops move 4% faster in battle and Great Reed troops 5% faster.",
                     "Mud light infantry have 12 armour by nature, on top of what they wear.",
                 ]),
             $"one reads what they have by nature, not \"{string.Join(" / ", lines)}\"");

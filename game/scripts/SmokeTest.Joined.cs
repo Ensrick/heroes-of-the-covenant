@@ -158,6 +158,14 @@ internal sealed partial class SmokeTest
             faction, WithForms(content, faction.LeadingRace, old with { Types = [.. all.Except(riders)], March = 10000, NaturalArmour = null }, new RaceTypeDef(Types: all, March: 12000)),
             $"Shore riders march 20% farther on the map. {Slowest}");
 
+        // How fast they are in battle is another matter than how far they march.
+        CheckNature(
+            faction, WithForms(content, faction.LeadingRace, old with { March = 10000, Speed = 11000, NaturalArmour = null }, new RaceTypeDef(Types: all, Speed: 9500)),
+            "Old Shore troops move 10% faster in battle and plain Shore troops 5% more slowly.");
+        CheckNature(
+            faction, WithForms(content, faction.LeadingRace, new RaceTypeDef(Types: riders, Speed: 10400), new RaceTypeDef(Types: [.. all.Except(riders)], Speed: 11000)),
+            "Shore troops move 4% to 10% faster in battle.");
+
         // However many races have something of it, there is one sentence about it.
         const string Stilts = "marsh:stiltfolk";
         FactionDef mixed = faction with { Races = [faction.LeadingRace, Stilts, "base:human"] };

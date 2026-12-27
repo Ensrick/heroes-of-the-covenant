@@ -406,6 +406,8 @@ and maps carry their own format versions.
 - Six spells became stronger, because they were not worth their mana any more since captains lead better. Swift Wind,
   Rush and Kindle add more damage, Fair Wind gives more armour, Boulder hits harder, and so does Sky Bolt, but for 65 mana
   instead of 55. Fire Burst became a little weaker, because whoever has it was ahead of all others.
+- The text about a people of a pack says when its troops are faster or slower in battle. The card of a creature that
+  nobody can recruit no longer says that recruiting it takes no follower.
 
 ### Added
 
