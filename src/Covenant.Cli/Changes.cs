@@ -15,8 +15,7 @@ internal static class Changes
     /// names that they have in rules.json. Numbers of <see cref="EquipmentRules"/> stand deeper, so they are written with all of their
     /// names, like "steps.weapon.change.blows=2000". And "slots", how many squads fight at once at every place. With 99 a computer decides
     /// as if everybody always did. And the id of a place, how many of the people who live there defend it at most, like "base:town=10".
-    /// The price and the turns of a building stand behind its id, like "base:tavern.price=75" and "base:tavern.turns=4". With
-    /// "base:tavern.hosts=0" it is no tavern, so that somebody can pay for it and get nothing.
+    /// The price and the turns of a building stand behind its id, like "base:tavern.price=75" and "base:tavern.turns=4".
     /// The chances of <see cref="InjuryRules"/> are "championsFirst", "squadsMost" and so on, and "injuries=200" doubles all of them.
     /// </param>
     public static GameContent Apply(GameContent content, string change)
@@ -63,7 +62,6 @@ internal static class Changes
                 {
                     "price" => building with { Price = number },
                     "turns" => building with { Turns = number },
-                    "hosts" when number == 0 => building with { Hosts = null },
                     _ => throw new ContentException([$"A building has a price and turns, but no \"{names[^1]}\"."]),
                 };
                 content = content with { Buildings = content.Buildings.ToFrozenDictionary(entry => entry.Key, entry => entry.Key == building.Id ? changed : entry.Value) };
