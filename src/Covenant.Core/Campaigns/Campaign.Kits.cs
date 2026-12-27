@@ -27,7 +27,7 @@ public sealed partial class Campaign
         }
 
         int craft = dice.Between(sets.Least, sets.Most);
-        return Bless(MakeSet(craft, DrawGrip(dice), dice), dice);
+        return EnchantNowAndThen(MakeSet(craft, DrawGrip(dice), dice), dice);
     }
 
     /// <summary>Whoever gains the most takes a set that the army has found. If nobody would gain anything, nobody hears of it.</summary>

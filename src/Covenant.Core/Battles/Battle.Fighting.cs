@@ -158,20 +158,21 @@ public sealed partial class Battle
 
     /// <summary>
     /// What a hit does before the roll. Armour and defence help against steel. Against a shot of an element only resistance does, as
-    /// against a spell, whose damage has it counted already. Consecrated weapons add their share to both, but not to a breath.
+    /// against a spell, whose damage has it counted already. Enchanted weapons add their share to both, but not to a breath.
     /// </summary>
     private int ExpectedOf(BattleSquad squad, BattleSquad victims, int attack, HitKind kind) =>
         kind == HitKind.Spell ? Math.Max(1, attack)
         : kind is HitKind.Shot or HitKind.Burst && squad.Unit.Ranged?.Element is { } element
-            ? Math.Max(1, FixedMath.ApplyBasisPoints(attack, FixedMath.Whole - victims.ResistanceTo(element) + squad.MagicAgainst(victims)))
+            ? Math.Max(1, FixedMath.ApplyBasisPoints(attack, FixedMath.Whole - victims.ResistanceTo(element) + squad.MagicAgainst(victims, shoots: true)))
         : kind == HitKind.Breath && squad.Unit.Breath is { } breath ? Math.Max(1, FixedMath.ApplyBasisPoints(attack, FixedMath.Whole - victims.ResistanceTo(breath.Element)))
         : Combat.ExpectedDamage(_rules, attack, OffenceOf(squad.Unit, kind), squad.Unit, victims.Unit, victims.Armour, MagicOf(squad, kind, victims));
 
     /// <summary>How much defence a hit goes through. Riders charge, and spearmen meet them, with the weapon of their blows.</summary>
     private static int OffenceOf(UnitDef unit, HitKind kind) => kind is HitKind.Shot or HitKind.Burst ? unit.Ranged?.Offence ?? 0 : unit.Melee.Offence;
 
-    /// <summary>What consecrated weapons add to a hit. All of them are part of it but the horse of a rider who charges.</summary>
-    private static int MagicOf(BattleSquad squad, HitKind kind, BattleSquad victims) => kind is HitKind.Impact or HitKind.Spell ? 0 : squad.MagicAgainst(victims);
+    /// <summary>What enchanted weapons add to a hit, or what somebody shoots with. All of them are part of it but the horse of a rider who charges.</summary>
+    private static int MagicOf(BattleSquad squad, HitKind kind, BattleSquad victims) =>
+        kind is HitKind.Impact or HitKind.Spell ? 0 : squad.MagicAgainst(victims, shoots: kind is HitKind.Shot or HitKind.Burst);
 
     private void FlyProjectiles()
     {

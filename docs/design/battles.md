@@ -591,7 +591,7 @@ can, like a toad of a marsh that breathes hot steam.
   the creature for it.
 - It cannot miss, be avoided or be critical. Armour and defence do not help. [Resistance](#resistance) to its element and
   a [ward](#abilities) do, as against a spell. The usual roll stays, and it grows with the level of the creature. What is
-  left of it after a kill hurts nobody else, and consecrated weapons add nothing to it.
+  left of it after a kill hurts nobody else, and enchanted weapons add nothing to it.
 - It comes out over a long strip in front of the creature, and it takes longer than a blow. It pushes nobody and
   interrupts nobody. Whoever hides in the strip is hurt and seen, but the creature did not count them.
 - Whoever goes down from it is dead or [injured](#the-fallen) in that moment, like from everything else. A mount falls
@@ -626,9 +626,10 @@ somebody who does, like an ogre of a marsh who throws a few pots of hot water an
 
 **Provisional**
 
-- Against a shot of an element only [resistance](#resistance) helps, as against a spell. Armour, defence and an advantage
-  over a role do not count. In everything else it is a shot: it can miss, the victim can avoid it, it can be critical, and
-  skills, artifacts and spells that help shots help it. [Consecrated weapons](equipment.md#consecration) add their share.
+- Against a shot of an element only [resistance](#resistance) helps, as against a spell. Armour, defence and an
+  advantage over a role do not count. In everything else it is a shot: it can miss, the victim can avoid it, it can be
+  critical, and skills, artifacts and spells that help shots help it. Enchanted [bows and
+  arrows](equipment.md#enchanting) add their share for whoever has any.
 - A shot that bursts hits the one whom it was meant for like any other shot. Then everybody of the enemy around the place
   where it comes down gets a part of the damage and of the force. They cannot avoid that and it is never critical, but a
   rock between them and the place protects them. They are thrown away from the place, and not from the thrower.
@@ -765,7 +766,7 @@ automatic battles, and the prices that they measure, stay as they were.
 - Whoever ends up below zero is hurt more than others.
 - The sum ends at 80%.
 
-**Decided.** Faith and [consecrated armour](equipment.md#consecration) are what gives any of it now, and the armour gives
+**Decided.** Faith and [enchanted armour](equipment.md#enchanting) are what gives any of it now, and the armour gives
 it against magic. In a pack a race can resist single elements by nature, one or several. In the open set none does, and
 nobody is immune.
 
@@ -796,9 +797,9 @@ nobody is immune.
 - So Order and Chaos, which are opposites, each hurt the other's squads a fifth more with their spells.
 - What a [race](factions.md#race) of a pack resists by nature comes on top of its faith, also for those who serve
   nobody. Only the sum of everything ends at 80%.
-- [Consecrated weapons](equipment.md#consecration) also do damage of an element, and so does whoever carries the
-  elements of their faith by nature, like a [race](factions.md#race) of a pack. Resistance takes its share of that part
-  of a blow, a throw or a shot. The rest of it is steel, against which only armour helps.
+- [Enchanted weapons, bows and arrows](equipment.md#enchanting) also do damage of an element, and so does whoever
+  carries the elements of their faith by nature, like a [race](factions.md#race) of a pack. Resistance takes its share
+  of that part of a blow, a throw or a shot. The rest of it is steel, against which only armour helps.
 
 **Open**
 

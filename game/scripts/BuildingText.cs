@@ -35,7 +35,8 @@ internal static class BuildingText
             (building.Pays, Pay(campaign, town, building, isBuilt)),
             (building.Training > 0 && (isNews || !isForVillages), $"+{Levels(building.Training)} for {(isForVillages ? "recruits" : "these recruits")}{where}"),
             (building.Crafts is not null, string.Join('\n', MadeWith(campaign, building).Select(made => $"Better {made.What} here, up to +{made.Steps}"))),
-            (building.Blessing > 0, $"Consecrates weapons, up to +{BlessingText.StepsWith(campaign, building)}"),
+            (building.Enchants > 0, $"Enchants weapons and armour, up to +{EnchantText.StepsWith(campaign, building)}"),
+            (building.Enchants > 0 && Limits(campaign, town, building).Length > 0, string.Join('\n', Limits(campaign, town, building))),
             (building.Healing > 0, HealerText.Heals(building)),
             (building.BringsBack, FallenText.Returns),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
@@ -71,7 +72,7 @@ internal static class BuildingText
 
     /// <summary>
     /// What is new since these buildings stand in a town, for the news: who can join, who can come back because no other temple of the
-    /// player takes them, what workshops make better now, and what can begin now. One short line each, or nothing.
+    /// player takes them, what workshops make better now and what the Enchanter can do, and what can begin now. One short line each, or nothing.
     /// </summary>
     public static string OpenedBy(PlayerView campaign, Site town, IReadOnlyCollection<BuildingDef> finished)
     {
@@ -82,8 +83,15 @@ internal static class BuildingText
         string[] before = [.. town.Buildings.Except(finished.Select(building => building.Id))];
         string[] opened = [.. campaign.OffersAt(town).Where(offer => campaign.Content.LacksOf(offer, before).Count > 0).Select(offer => offer.Name)];
         string[] made = [.. Kit.Kinds.Where(kind => finished.Any(building => building.Crafts?.Of(kind) > 0)).Select(kind => $"Better {WhatOf(kind)} here, up to +{campaign.CraftAt(town, kind)}")];
+
+        // A larger workshop also lets an Enchanter go further who has waited for it.
+        string[] enchanted =
+        [
+            .. Kit.Kinds.Where(kind => campaign.EnchantmentAt(town, kind) > 0 && finished.Any(building => building.Enchants > 0 || building.Crafts?.Of(kind) > 0))
+                .GroupBy(kind => campaign.EnchantmentAt(town, kind)).Select(kinds => $"Enchants {EffectText.Listed([.. kinds.Select(KitText.NameOf)])}, up to +{kinds.Key}"),
+        ];
         (string About, string[] Names)[] news = [(isForVillages ? "In your villages" : "Can join now", joining), ("Can come back", returning)];
-        return string.Join('\n', [.. news.Where(entry => entry.Names.Length > 0).Select(entry => InShort(entry.About, entry.Names)), .. made, .. opened.Length > 0 ? [InShort("Opens", opened)] : Array.Empty<string>()]);
+        return string.Join('\n', [.. news.Where(entry => entry.Names.Length > 0).Select(entry => InShort(entry.About, entry.Names)), .. made, .. enchanted, .. opened.Length > 0 ? [InShort("Opens", opened)] : Array.Empty<string>()]);
     }
 
     /// <summary>As many names as fit in one line of the list at the left, at least one, and how many more there are.</summary>
@@ -114,7 +122,7 @@ internal static class BuildingText
             (building.Pays && IsFirst(campaign, town, building), $"Work for up to {campaign.PlaceOf(town).Workplaces} followers"),
             (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher{where}"),
             (building.Crafts is not null, string.Join('\n', Kit.Kinds.Where(kind => StepsWith(campaign, building, kind) > 0).Select(kind => AboutCraft(campaign, building, kind)))),
-            (building.Blessing > 0, BlessingText.About(campaign, campaign.State.Players[town.Owner].Faction, building)),
+            (building.Enchants > 0, EnchantText.About(campaign, town, building)),
             (building.Healing > 0, HealerText.About(campaign.Content, building)),
             (building.BringsBack, FallenText.About(campaign.Content)),
             (building.Room > 0, $"Room for {building.Room} more squads of guards beside its home defence, each of them a follower"),
@@ -215,6 +223,13 @@ internal static class BuildingText
         ];
         return EffectText.Listed([.. all.Where(entry => entry.IsPresent).Select(entry => entry.Name)]);
     }
+
+    /// <summary>
+    /// What an Enchanter could do more often if the workshop here had more steps. Which workshops there are at all everybody sees, so the card
+    /// says nothing about those that are missing.
+    /// </summary>
+    private static string[] Limits(PlayerView campaign, Site town, BuildingDef building) =>
+        [.. EnchantText.LimitsAt(campaign, town, EnchantText.StepsWith(campaign, building), campaign.MadeAt(town))];
 
     /// <summary>How good things of one kind are made with a building that makes them, together with everything that has to stand before it. 0 if it makes none.</summary>
     private static int StepsWith(PlayerView campaign, BuildingDef building, GearKind kind) => building.Crafts is not { } crafts || crafts.Of(kind) == 0 ? 0

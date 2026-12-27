@@ -78,9 +78,10 @@ public sealed record PathDef(string From, string To);
 /// <param name="Training">Levels that recruits have more if their own building is in the same district.</param>
 /// <param name="Room">Squads of guards that the town has room for on top of its own, see <see cref="PlaceDef.Room"/>.</param>
 /// <param name="Mana">Mana for everyone in the realm who has any.</param>
-/// <param name="Blessing">
-/// How many steps more it consecrates weapons and armour for squads that stand at this very place, on top of what the other
-/// buildings there add. See <see cref="EquipmentRules.Blessing"/>.
+/// <param name="Enchants">
+/// How many steps more things can be enchanted for squads that stand at this very place, on top of what the other buildings there
+/// add. How many it really are, the workshops there decide as well, see <see cref="Campaigns.CampaignView.EnchantmentAt"/>. An older
+/// pack says "blessing" for what its temples do, and gets an error, because no temple does it any more.
 /// </param>
 /// <param name="Asks">What has to stand before it begins, besides what it extends and the main building of its district. All of it. Null if there is nothing.</param>
 /// <param name="Paths">What champions can learn there from other guilds. Null if they cannot. No rule asks for it yet.</param>
@@ -113,7 +114,7 @@ public sealed record BuildingDef(
     int Training = 0,
     int Room = 0,
     int Mana = 0,
-    int Blessing = 0,
+    int Enchants = 0,
     IReadOnlyList<AskDef>? Asks = null,
     IReadOnlyList<PathDef>? Paths = null,
     int Healing = 0,
@@ -130,4 +131,7 @@ public sealed record BuildingDef(
 
     /// <summary>Whether followers can work in it. Then it earns back its price some day.</summary>
     public bool Pays => IncomePerWorker > 0 || YieldsPerWorker != default;
+
+    /// <summary>Whether it works for squads that stand there and pay for it: a workshop, or the Enchanter.</summary>
+    public bool WorksForSquads => Crafts is not null || Enchants > 0;
 }

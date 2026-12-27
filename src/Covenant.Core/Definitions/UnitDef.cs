@@ -177,7 +177,7 @@ public sealed record UnitDef(
 
     /// <summary>
     /// What its race carries in it of the faith that it fights for, see <see cref="RaceDef.Gift"/>. Null for everybody else. What the
-    /// weapons of a squad do in the end is told by <see cref="GameContent.MagicOf(FactionDef?, UnitDef, Kit?)"/>.
+    /// weapons of a squad do in the end is told by <see cref="GameContent.MagicOf"/>.
     /// </summary>
     public GiftDef? Gift { get; internal init; }
 

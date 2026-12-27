@@ -152,11 +152,12 @@ public sealed record GiveSet(int From, int To) : CampaignCommand;
 public sealed record ForgeKit(string Site, int Squad, Grip? Grip = null, GearKinds Kinds = GearKinds.All) : CampaignCommand;
 
 /// <summary>
-/// Pays the temple at a place of one's own to consecrate the weapons and the armour of a squad of the army that stands there, as often as
-/// it can. The squad stays there for the rest of the turn. See <see cref="CampaignView.BlessingAt"/>.
+/// Pays the Enchanter at a place of one's own to enchant what a squad of the army that stands there carries, as often as it can. The squad
+/// stays there for the rest of the turn. See <see cref="CampaignView.EnchantmentAt"/>.
 /// </summary>
 /// <param name="Squad">Its id.</param>
-public sealed record ConsecrateKit(string Site, int Squad) : CampaignCommand;
+/// <param name="Kinds">What the squad pays for. What cannot be enchanted there does not count.</param>
+public sealed record EnchantKit(string Site, int Squad, GearKinds Kinds = GearKinds.All) : CampaignCommand;
 
 /// <summary>
 /// Pays the healers at a place of one's own to heal the army that stands there, once in a turn and on top of its rest. Whoever is
@@ -324,10 +325,11 @@ public sealed record SetFound(int Player, string Site, int Squad, Kit Set) : Cam
 /// <param name="Before">What it carried until then instead of the usual things, or null.</param>
 public sealed record KitImproved(int Player, string Site, int Squad, Kit Kit, Kit? Before = null) : CampaignEvent;
 
-/// <summary>A temple has consecrated what a squad carries.</summary>
+/// <summary>An Enchanter has worked on what a squad carries.</summary>
 /// <param name="Squad">Its id.</param>
 /// <param name="Kit">What it carries now.</param>
-public sealed record KitConsecrated(int Player, string Site, int Squad, Kit Kit) : CampaignEvent;
+/// <param name="Before">What it carried until then instead of the usual things, or null.</param>
+public sealed record KitEnchanted(int Player, string Site, int Squad, Kit Kit, Kit? Before = null) : CampaignEvent;
 
 /// <summary>Healers have healed an army.</summary>
 /// <param name="Squads">How many of its squads they have worked for.</param>

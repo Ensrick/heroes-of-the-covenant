@@ -140,11 +140,12 @@ public sealed partial record GameContent
 
     /// <summary>
     /// The same for one building, without what comes after it. The hall of a guild does nothing by itself: it only brings the hero
-    /// and some fame, and everybody else needs it. A workshop is for those who can use what it makes.
+    /// and some fame, and everybody else needs it. Workshops and the Enchanter are for those who can use what they work on.
     /// </summary>
     public bool DoesSomething(BuildingDef building, IReadOnlyCollection<UnitDef> troops, IReadOnlyCollection<SpellDef> spells) =>
-        building.Pays || building.Room > 0 || building.Blessing > 0 || building.Healing > 0 || building.BringsBack || (building.Mana > 0 && spells.Count > 0)
+        building.Pays || building.Room > 0 || building.Healing > 0 || building.BringsBack || (building.Mana > 0 && spells.Count > 0)
             || (building.Crafts is { } crafts && Kit.Kinds.Any(kind => crafts.Of(kind) > 0 && troops.Any(unit => Uses(unit, kind))))
+            || (building.Enchants > 0 && Kit.Kinds.Any(kind => Rules.Equipment.Blessing?.Of(kind) is not null && troops.Any(unit => Uses(unit, kind))))
             || spells.Any(spell => spell.Building == building.Id)
             || troops.Any(unit => unit.Building is { } own && (own == building.Id || (building.Training > 0 && Buildings.TryGetValue(own, out BuildingDef? home) && home.District == building.District)));
 
@@ -166,7 +167,7 @@ public sealed partial record GameContent
         IReadOnlyList<BuildingDef> way = NeededFor(building, []);
         BuildingDef part = way[Math.Min(1, way.Count - 1)];
         return building.Healing > 0 ? BuildingUse.Healing
-            : building.Crafts is not null ? BuildingUse.Making
+            : building.WorksForSquads ? BuildingUse.Making
             : branch.Training > 0 ? BuildingUse.Practice
             : Units.Values.Any(unit => unit is { Role: UnitRole.Cavalry, Building: { } stable } && BranchOf(Buildings[stable]) == branch) ? BuildingUse.Horses
             : Spells.Values.Select(spell => spell.Building).OfType<string>().Distinct().Any(school => NeededFor(Buildings[school], []).Contains(part)) ? BuildingUse.Spells

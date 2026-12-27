@@ -45,10 +45,10 @@ public sealed class GoldTests
             Squad squad = campaign.State.Armies[0].Squads[1];
             return (new ForgeKit(Home.Id, squad.Id), campaign.SmithOfferFor(squad, HomeOf(campaign)).Price);
         },
-        [typeof(ConsecrateKit)] = campaign =>
+        [typeof(EnchantKit)] = campaign =>
         {
             Squad squad = campaign.State.Armies[0].Squads[1];
-            return (new ConsecrateKit(Home.Id, squad.Id), campaign.TempleOfferFor(squad, HomeOf(campaign)).Price);
+            return (new EnchantKit(Home.Id, squad.Id), campaign.EnchantOfferFor(squad, HomeOf(campaign)).Price);
         },
         [typeof(HealArmy)] = campaign =>
         {
@@ -202,7 +202,7 @@ public sealed class GoldTests
         Site home = HomeOf(campaign);
         (campaign.State.Sites[1].Owner, campaign.State.Sites[1].Followers) = (0, 100);
         home.Followers = 40;
-        home.Buildings.AddRange(Workshops.Of(1).Append("base:town-temple").Append("base:mages-tower").Append("base:healers").Except(home.Buildings).ToArray());
+        home.Buildings.AddRange(Workshops.Of(1).Append("base:town-temple").Append("base:mages-tower").Append("base:enchanter").Append("base:healers").Except(home.Buildings).ToArray());
         TravellerKind[] kinds = [TravellerKind.Mercenaries, TravellerKind.Merchant];
         Traveller[] visitors = [.. kinds.Select(kind => campaign.State.Travellers.First(traveller => traveller.Kind == kind && traveller.Host == 0))];
         campaign.State.Travellers.RemoveAll(traveller => !visitors.Contains(traveller));

@@ -29,7 +29,7 @@ internal static class KitText
     /// <summary>The same without the first word, for whoever has said already that this is what they carry. It is never empty.</summary>
     public static string ThingsOf(GameContent content, UnitDef unit, FactionDef? owner, Kit? kit)
     {
-        string change = Joined(EffectText.Describe(SquadChange.Sum(content.KitChangesOf(unit, owner, kit))), BlessingText.Describe(content, owner, kit?.Blessing ?? 0));
+        string change = Joined(EffectText.Describe(SquadChange.Sum(content.KitChangesOf(unit, owner, kit))), EnchantText.Describe(content, owner, unit, kit));
         string made = kit is null && NameOf(content, unit, owner).Length == 0 ? "plain weapons and armour" : ThingsOf(NameOf(content, unit, owner, kit), unit, kit);
         return $"{made}{(change.Length > 0 ? $" ({change})" : string.Empty)}";
     }
@@ -44,14 +44,14 @@ internal static class KitText
     }
 
     /// <summary>
-    /// What is better than usual about somebody's things, for after their name, like ", well made +1, consecrated +2". If some of it is
+    /// What is better than usual about somebody's things, for after their name, like ", well made +1, enchanted +2". If some of it is
     /// better made than the rest, it says so of each kind, like ", weapons +2, armour +1". Empty if nothing is.
     /// </summary>
     public static string HowMade(UnitDef unit, Kit? kit)
     {
         int all = kit is not null && GameContent.Uses(unit, GearKind.Weapon) ? kit.StepsOf(GearKind.Weapon) : 0;
         string made = !IsEven(unit, kit) ? StepsOf(unit, kit, GearKinds.All) : all > 0 ? $"{Made(all)} +{all}" : string.Empty;
-        return (made.Length > 0 ? $", {made}" : string.Empty) + (kit is { Blessing: > 0 } ? $", {BlessingText.NameOf(kit.Blessing)}" : string.Empty);
+        return string.Concat(new[] { made, EnchantText.Of(unit, kit) }.Where(part => part.Length > 0).Select(part => $", {part}"));
     }
 
     /// <summary>Whether everything that somebody uses is as good as the rest of it.</summary>
@@ -123,7 +123,7 @@ internal static class KitText
             EffectText.Describe(new SquadChange(
                 then.Speed - was.Speed, then.Attack - was.Attack, then.Armour - was.Armour, then.Interval - was.Interval, then.Range - was.Range, then.Blows - was.Blows,
                 Shots: then.Shots - was.Shots, Aim: then.Aim - was.Aim, Supply: then.Supply - was.Supply)),
-            BlessingText.Describe(content, owner, (after?.Blessing ?? 0) - (before?.Blessing ?? 0)));
+            EnchantText.Describe(content, owner, unit, after, before));
     }
 
     private static string Joined(params string[] parts) => string.Join(", ", parts.Where(part => part.Length > 0));

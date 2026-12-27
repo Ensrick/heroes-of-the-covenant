@@ -2898,7 +2898,7 @@ public partial class Main : Node
         "refusal.nobody-fallen" => "None of your champions has fallen.",
         "refusal.nobody-returns" => "Nobody comes back here. That takes a temple.",
         "refusal.other-faith" => "They only come back in a temple of their own faith.",
-        "refusal.no-temple" => "No temple here consecrates anything.",
+        "refusal.no-enchanter" => "No Enchanter works here.",
         "refusal.takes-no-gear" => "They keep the weapons and armour that they have.",
         "refusal.has-new-set" => "They put on something as good when the turn ends.",
         "refusal.nothing-better" => "Nobody here can make anything better for them.",

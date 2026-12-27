@@ -45,7 +45,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await Choose("Travellers");
         Button[] sets = Sets();
-        Check(sets.Length == 2 && Array.TrueForAll(sets, set => set.Disabled) && EndsWith(sets[0], " 50 gold Great swords, for an army that stands here") && EndsWith(sets[1], " 60 gold Consecrated +2, spears and shields, for an army that stands here"),
+        Check(sets.Length == 2 && Array.TrueForAll(sets, set => set.Disabled) && EndsWith(sets[0], " 50 gold Great swords, for an army that stands here") && EndsWith(sets[1], " 60 gold Enchanted +2, spears and shields, for an army that stands here"),
             $"without an army the merchant sells no sets, and says why: \"{string.Join(" | ", sets.Select(set => set.Text))}\"");
         await Press(Key.Escape);
 
@@ -55,7 +55,7 @@ internal sealed partial class SmokeTest
         await SendTo(capital.Position);
         await WaitUntil(() => main.Dialog.Visible);
         sets = Sets();
-        Check(Array.TrueForAll(sets, set => !set.Disabled) && EndsWith(sets[0], "For your Heavy Cavalry, or great swords for infantry") && EndsWith(sets[1], "Consecrated +2, swords and shields, for your Heavy Infantry")
+        Check(Array.TrueForAll(sets, set => !set.Disabled) && EndsWith(sets[0], "For your Heavy Cavalry, or great swords for infantry") && EndsWith(sets[1], "Enchanted +2, swords and shields, for your Heavy Infantry")
             && WordsInDialog().Any(words => words.Contains("better weapons and better trade.", StringComparison.Ordinal) && words.Contains(" The Weaponsmith can equip your army, up to +1.", StringComparison.Ordinal)),
             $"the window says who would take a set, and that riders keep their lances, not \"{string.Join(" | ", sets.Select(set => set.Text).Concat(WordsInDialog()))}\"");
         await ScrollTo(sets[0]);
@@ -75,7 +75,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await Choose("Travellers");
         Button left = Sets().Single();
-        Check(left.Disabled && EndsWith(left, "Consecrated +2, swords and shields, for your Heavy Infantry"), $"the other set is for the same squad as before, not \"{left.Text}\"");
+        Check(left.Disabled && EndsWith(left, "Enchanted +2, swords and shields, for your Heavy Infantry"), $"the other set is for the same squad as before, not \"{left.Text}\"");
         await Photograph(pictures + "ware-too-dear");
         await Press(Key.Escape);
 

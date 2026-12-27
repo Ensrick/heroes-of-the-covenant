@@ -25,13 +25,13 @@ internal sealed partial class FigureModel
 
     private int _craft;
 
-    /// <summary>The colour of the element in which consecrated weapons shine, or null for all others.</summary>
+    /// <summary>The colour of the element in which enchanted weapons shine, or null for all others.</summary>
     private Color? _glow;
 
     private Color Edge => Shining(_craft >= FinelyMade ? Gilt : Steel);
 
     /// <summary>
-    /// The part of a weapon that shines once it is consecrated: the edge, the head or the ends of a bow. It is a stand-in until somebody
+    /// The part of a weapon that shines once it is enchanted: the edge, the head or the ends of a bow. It is a stand-in until somebody
     /// has decided what that shall look like.
     /// </summary>
     private Color Shining(Color usual) => _glow is { } glow ? usual.Lerp(glow, 0.8f) : usual;

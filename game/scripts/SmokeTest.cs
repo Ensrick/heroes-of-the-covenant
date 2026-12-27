@@ -188,7 +188,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LookAtBetterWeapons();
         await FindASet(string.Empty);
         await EquipAnArmy(string.Empty);
-        await ConsecrateAnArmy(string.Empty);
+        await EnchantAnArmy(string.Empty);
         await UseWorkshops(string.Empty);
         await HaveHealersHelp(string.Empty);
         await LoseAHeroInAVictory(string.Empty);
@@ -2287,7 +2287,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await ChooseSkills("large-");
         await FindASet("large-");
         await EquipAnArmy("large-");
-        await ConsecrateAnArmy("large-");
+        await EnchantAnArmy("large-");
         await UseWorkshops("large-");
         await HaveHealersHelp("large-");
         await LoseAHeroInAVictory("large-");

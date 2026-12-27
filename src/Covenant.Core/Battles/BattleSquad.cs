@@ -72,12 +72,12 @@ public readonly record struct SpellChoice(int Side, int Squad, bool CastsAlone);
 /// <param name="Changes">What is different about the squad from the start to the end of the battle, or null.</param>
 /// <param name="Resistance">Element by element, see <see cref="GameContent.ResistanceOf(FactionDef?, UnitDef, Kit?)"/>. Null for nobody who resists anything.</param>
 /// <param name="CanFlee">Whether it gets away when it leaves the field and its side loses. Captains only order a retreat for those who do.</param>
-/// <param name="Magic">What its blows, shots and throws do of each element on top, see <see cref="GameContent.MagicOf(FactionDef?, UnitDef, Kit?)"/>. Null for nothing.</param>
+/// <param name="Magic">What its blows, shots and throws do of each element on top, see <see cref="GameContent.MagicOf"/>. Null for nothing.</param>
 /// <param name="Abilities">What the champion can do, or null for nothing.</param>
 public sealed record SquadSetup(
     int SquadId, UnitDef Unit, int Level, IReadOnlyList<int> FigureHealth, int Mana = 0, IReadOnlyList<SpellDef>? Spells = null,
     IReadOnlyList<SquadChange>? Changes = null, IReadOnlyDictionary<string, int>? Resistance = null, bool CanFlee = false,
-    IReadOnlyDictionary<string, int>? Magic = null, IReadOnlyList<AbilityDef>? Abilities = null);
+    StrikingMagic? Magic = null, IReadOnlyList<AbilityDef>? Abilities = null);
 
 public sealed partial class BattleSquad
 {
@@ -94,7 +94,8 @@ public sealed partial class BattleSquad
     private readonly int _worth;
     private readonly SquadChange _lasting;
     private readonly IReadOnlyDictionary<string, int> _resistance;
-    private readonly KeyValuePair<string, int>[] _magic;
+    private readonly KeyValuePair<string, int>[] _magicOfBlows;
+    private readonly KeyValuePair<string, int>[] _magicOfShots;
     private BattlePoint? _centre;
     private long? _spread;
     private bool? _isAlive;
@@ -112,7 +113,8 @@ public sealed partial class BattleSquad
         Standing = [.. (setup.Abilities ?? []).Where(ability => ability.Kind == AbilityKind.Battle)];
         _lasting = SquadChange.Sum(setup.Changes ?? []);
         _resistance = setup.Resistance ?? new Dictionary<string, int>();
-        _magic = [.. setup.Magic ?? new Dictionary<string, int>()];
+        _magicOfBlows = [.. setup.Magic?.Blows ?? new Dictionary<string, int>()];
+        _magicOfShots = [.. setup.Magic?.Shots ?? new Dictionary<string, int>()];
         _worth = Combat.WorthOf(rules, Unit, Level);
         CanFlee = setup.CanFlee;
         MaximumHealth = AtLevel(Unit.Health);
@@ -155,13 +157,14 @@ public sealed partial class BattleSquad
     public int ResistanceTo(string element) => _resistance.GetValueOrDefault(element);
 
     /// <summary>
-    /// What the elements in its weapons add to blows, shots and throws against somebody, as a share of the damage in basis points.
+    /// What the elements in its weapons add to blows against somebody, or to shots and throws, as a share of the damage in basis points.
     /// Of each element they are spared as much as of its spells.
     /// </summary>
-    public int MagicAgainst(BattleSquad victims)
+    /// <param name="shoots">Whether it is about what it shoots or throws, and not about its blows.</param>
+    public int MagicAgainst(BattleSquad victims, bool shoots)
     {
         long sum = 0;
-        foreach ((string element, int share) in _magic)
+        foreach ((string element, int share) in shoots ? _magicOfShots : _magicOfBlows)
         {
             sum += (long)share * (FixedMath.Whole - victims.ResistanceTo(element));
         }

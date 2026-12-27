@@ -385,11 +385,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     private static bool IsMade(Kit kit, GameContent content) => Kit.Kinds.Any(kind => kit.StepsOf(kind) >= 1) && IsPossible(kit, content);
 
     private static bool IsPossible(Kit kit, GameContent content) =>
-        Kit.Kinds.Select(kit.StepsOf).Append(kit.Blessing).All(steps => steps >= 0 && steps <= content.Rules.Equipment.Best) && kit.Weapon?.HasFamily() != false;
+        Kit.Kinds.Select(kit.StepsOf).Concat(Kit.Kinds.Select(kit.EnchantmentOf)).All(steps => steps >= 0 && steps <= content.Rules.Equipment.Best) && kit.Weapon?.HasFamily() != false;
 
-    /// <summary>A temple also consecrates plain things. Not every pack has the same races and types. So a weapon that a squad could not take today is no reason to lose the game.</summary>
+    /// <summary>Plain things can be enchanted as well. Not every pack has the same races and types. So a weapon that a squad could not take today is no reason to lose the game.</summary>
     private static bool IsWorn(Kit kit, UnitDef unit, GameContent content) =>
-        (Kit.Kinds.Any(kind => kit.StepsOf(kind) > 0) || kit.Blessing > 0) && IsPossible(kit, content) && unit.Arms is { } arms && (arms.Hands || (kit.Weapon is null && kit.Grip is null));
+        Kit.Kinds.Any(kind => kit.StepsOf(kind) > 0 || kit.EnchantmentOf(kind) > 0) && IsPossible(kit, content) && unit.Arms is { } arms && (arms.Hands || (kit.Weapon is null && kit.Grip is null));
 
     private static bool HasPossibleLevel(Squad squad) => squad.Level is >= 1 and <= Combat.MaximumLevel && squad.Mana is >= 0 and <= Combat.MostMana;
 

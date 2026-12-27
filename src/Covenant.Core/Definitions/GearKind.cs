@@ -36,6 +36,46 @@ public static class GearKindsExtensions
 }
 
 /// <summary>
+/// One number of steps for every kind of things: how well they are made, or how often they are enchanted. That of the weapons goes for
+/// every other kind of which nothing else is said, so most squads need only one number.
+/// </summary>
+/// <param name="Weapon">Nobody but <see cref="With"/> may change it, because every kind of which nothing is said would change with it.</param>
+/// <param name="Armour">Null if it is the same as for weapons. The same goes for the others.</param>
+public readonly record struct GearLevels(int Weapon, int? Armour = null, int? Bow = null, int? Arrows = null)
+{
+    public int Of(GearKind kind) => kind switch
+    {
+        GearKind.Weapon => Weapon,
+        GearKind.Armour => Armour ?? Weapon,
+        GearKind.Bow => Bow ?? Weapon,
+        _ => Arrows ?? Weapon,
+    };
+
+    /// <summary>The same numbers but for one kind. One that says nothing new is left out, so that numbers that are the same look the same.</summary>
+    public GearLevels With(GearKind kind, int steps)
+    {
+        GearLevels before = this;
+        int weapon = After(GearKind.Weapon);
+        return new GearLevels(weapon, Own(GearKind.Armour), Own(GearKind.Bow), Own(GearKind.Arrows));
+
+        int After(GearKind other) => other == kind ? steps : before.Of(other);
+
+        int? Own(GearKind other) => After(other) is var own && own == weapon ? null : own;
+    }
+
+    /// <summary>The higher number of both, kind by kind.</summary>
+    public GearLevels AtLeast(GearLevels other) => Kit.Kinds.Aggregate(this, (levels, kind) => levels.With(kind, Math.Max(levels.Of(kind), other.Of(kind))));
+
+    /// <summary>The same without a word about what a squad has no use for, so that numbers are the same if there is no difference for it.</summary>
+    public GearLevels For(UnitDef unit) => this with
+    {
+        Armour = GameContent.Uses(unit, GearKind.Armour) ? Armour : null,
+        Bow = GameContent.Uses(unit, GearKind.Bow) ? Bow : null,
+        Arrows = GameContent.Uses(unit, GearKind.Arrows) ? Arrows : null,
+    };
+}
+
+/// <summary>
 /// How many steps better a building makes things of each kind for squads that stand at this very place, on top of what the other
 /// buildings there add.
 /// </summary>

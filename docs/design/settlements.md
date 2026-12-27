@@ -281,7 +281,7 @@ workers. The computer lets none of its villages grow.
 
 | District | What stands there | What it is good for |
 |---|---|---|
-| Temple | the temple of the town, shrines, workshops for magic | crystal, healing armies with it, and [consecrating weapons and armour](equipment.md#consecration). It is neither the Great Temple nor the mages' guild |
+| Temple | the temple of the town, shrines, workshops for magic | crystal, and healing armies with it. It is neither the Great Temple nor the mages' guild |
 | Smithing | smithy and forges, where followers work ore | armaments |
 | Architects | sawmill, carpenters, stonemasons and their guild | wood and stone |
 | Provisions | market, baker, butcher, fishmonger, granary | food |
@@ -316,7 +316,7 @@ workers. The computer lets none of its villages grow.
   | Treasury | counting house, vaults, mint | 75, 150, 200 | 2, 1 and 1 gold per turn from every worker |
   | Brewing | brewery, cellars, great brewery | 75, 100, 150 | 2 drink per turn from every worker, each |
   | Smithing | smithy, forges, great forge | 75, 100, 150 | 2 armaments per turn from every worker, each |
-  | Temple | town temple, shrines, magic workshops | 75, 100, 150 | 2 crystal per turn from every worker, each, and [consecrated weapons and armour](equipment.md#consecration): +1, +2 and +3 |
+  | Temple | town temple, shrines, magic workshops | 75, 100, 150 | 2 crystal per turn from every worker, each. The first one brings back [champions who are dead](#temples-bring-back-the-dead) |
   | Garrison | guardhouse, guards' quarters, larger quarters | 50, 100, 150 | room for 2 more squads of [guards](#garrisons) each |
 
 - The five districts where followers [work](#work) are its industries. Without workers they make nothing.
@@ -394,6 +394,11 @@ end. How sieges work, with walls to fight on.
   | | Bowyer III | 3 | 100 | Bowyer II, guildhall III | +3, for 1 more armament |
   | | Fletcher, II and III | 1, 2, 3 | 50, 75, 100 | like the Bowyer | more and better arrows, for as many armaments |
   | Mages | Mages' tower | 1 | 75 | | the hero of the guild, and 60 mana for every caster of the realm, for 5 crystal per turn |
+  | | Mages' tower II | 2 | 100 | mages' tower | 1 fame, and the Enchanter |
+  | | Mages' tower III | 3 | 150 | tower II | 1 fame, and the last step of the Enchanter |
+  | | Enchanter | 1 | 75 | tower II, any one workshop | [magic](equipment.md#enchanting) in weapons, armour, bows and arrows, +1, for 3 crystal per turn |
+  | | Enchanter II | 2 | 100 | Enchanter | +2, for 3 more crystal |
+  | | Enchanter III | 3 | 150 | Enchanter II, tower III | +3, for 3 more crystal |
   | | Library | 2 | 75 | mages' tower | the first [spells](factions.md#spells) |
   | | Larger library | 3 | 125 | library | more spells, 60 more mana, for 5 more crystal |
   | | Great library | 5 | 200 | larger library | the last spells, 60 more mana, for 5 more crystal |
@@ -409,10 +414,11 @@ end. How sieges work, with walls to fight on.
   nothing else, so it is there for what comes after it. Capitals and smaller towns have both from the beginning, and
   nothing takes longer or costs more there than before. Only a town that has grown out of a village has to build them.
   Every town still chooses freely between foot soldiers and riders.
-- The guildhalls of the warriors and the thieves have three ranks. Each rank after the first brings 1
+- The main buildings of all three guilds have three ranks. Each rank after the first brings 1
   [fame](economy.md#fame-and-followers) and lets the guild have better [workshops](equipment.md#workshops): the second
-  rank the first two steps of them, the third rank the last. A higher rank costs nothing per turn, but the workshops use
-  up armaments. A town without troops for whom a workshop could make anything is not offered it, and no higher hall
+  rank the first two steps of them, the third rank the last. For the mages that is the Enchanter, and their higher towers
+  bring no more mana than the first. A higher rank costs nothing per turn, but the workshops use up armaments, and the
+  Enchanter crystal. A town without troops for whom a workshop could make anything is not offered it, and no higher rank
   either.
 - The main building of a guild lets its hero join: the warrior, the rogue and the mage, as working titles. All factions
   have the same three until the designer gives each its own. Only the mage casts the spells of their faith, and all three
@@ -431,7 +437,8 @@ end. How sieges work, with walls to fight on.
   the building that it extends, a main building for which its whole district waits, and some steps of one of several
   branches. A branch is a building with all that extend it, and each of them is a step. In the table above the tamers
   ask for a step of a branch: they need a circle, but are no better circle themselves. The workshops ask for two or three
-  steps of the branch that is the guildhall itself.
+  steps of the branch that is the guildhall itself, and the Enchanter for some of the tower. It also asks for a step of
+  any one of the four workshops, because without one there would be nothing for it to work on.
 - Guilds are for fighting and industries for living, so no building of a guild ever needs one in which followers work,
   neither by itself nor through anything else that it needs. Whoever has no temple pays for the crystal of the tower
   with gold, and whoever has no smithy for the armaments of the workshops, as for everything that is missing. The game
@@ -442,7 +449,8 @@ end. How sieges work, with walls to fight on.
 - In a game that began before there were guildhalls, everything stands from now on that the buildings in a town would
   have needed, also those that are still under way there, in the towns of all players. It costs nothing, and happens
   once, when the game is opened. Where a player remembers a town of others, they remember it with its guildhalls. The
-  same happened when the [workshops](equipment.md#workshops) came, for those who had smiths before.
+  same happened when the [workshops](equipment.md#workshops) came, for those who had smiths before, and when the
+  [Enchanter](equipment.md#enchanting) came, for those whose temple had consecrated weapons.
 - A town knows everything that keeps a building from beginning, and an order that cannot be carried out is refused with
   the reason: it stands or is under way, the place is too small for it, something else has to stand first, or nobody there
   could use it. Too little gold is the last reason, because gold can be there in the next turn.

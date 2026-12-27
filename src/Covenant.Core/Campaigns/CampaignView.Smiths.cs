@@ -4,16 +4,16 @@ using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>What the workshops or the temple of a place can do for one squad of the army that stands there, or all of them together.</summary>
+/// <summary>What the workshops or the Enchanter of a place can do for one squad of the army that stands there, or all of them together.</summary>
 /// <param name="Price">Gold that they ask for it. 0 if they can do nothing.</param>
 /// <param name="Refusal">Why they can do nothing, as the key of a text. Null if they can.</param>
-/// <param name="ForTemple">How much of the price is for the temple. 0 if it does nothing.</param>
+/// <param name="ForEnchanter">How much of the price is for the Enchanter. 0 if it does nothing.</param>
 /// <param name="Then">What the squad carries afterwards. Null if they can do nothing.</param>
 /// <param name="IsDrawn">Whether it gets other weapons, which are drawn by lot. Until then <paramref name="Then"/> does not say which. Whoever has only one kind of weapons never does.</param>
-public sealed record KitOffer(Squad Squad, int Price, string? Refusal, int ForTemple = 0, Kit? Then = null, bool IsDrawn = false)
+public sealed record KitOffer(Squad Squad, int Price, string? Refusal, int ForEnchanter = 0, Kit? Then = null, bool IsDrawn = false)
 {
     /// <summary>The rest of it. 0 if the workshops do nothing.</summary>
-    public int ForSmiths => Price - ForTemple;
+    public int ForSmiths => Price - ForEnchanter;
 }
 
 /// <content>What workshops make, for whom and for how much. The rules, the windows and the computer all ask here.</content>
@@ -67,18 +67,10 @@ public partial class CampaignView
     public KitOffer SmithOfferFor(Squad squad, Site site, Grip? grip = null, GearKinds kinds = GearKinds.All)
     {
         UnitDef unit = Content.Units[squad.Unit];
-        GearKind[] made = [.. Kit.Kinds.Where(kind => kinds.Include(kind) && CraftAt(site, kind) > 0)];
-        GearKind[] used = [.. made.Where(kind => GameContent.Uses(unit, kind))];
-
-        // Whatever it puts on at the end of this turn anyway, nobody has to make for it.
-        GearKind[] open = [.. used.Where(kind => !NewSetsOf(site.Owner).Any(set => set.Squad == squad.Id && set.Set.StepsOf(kind) >= CraftAt(site, kind)))];
-        bool changesGrip = open.Contains(GearKind.Weapon) && ChangesGrip(squad, site.Owner, grip);
-        (GearKind Kind, int Steps)[] better = [.. open.Select(kind => (kind, StepsFor(squad, site, kind, changesGrip ? grip : null)))];
-        string? refusal = made.Length == 0 ? "refusal.no-smith"
-            : site.IsResting ? "refusal.damaged"
-            : unit.Arms is not null && used.Length == 0 ? "refusal.not-for-them"
-            : RefusalFor(squad, unit, Math.Max(better.Sum(kind => kind.Steps), changesGrip ? 1 : 0), hasNewSet: open.Length == 0);
-        if (refusal is not null)
+        GearWork work = WorkFor(squad, site, kinds, kind => CraftAt(site, kind), kit => kit.Workmanship);
+        bool changesGrip = work.Open.Contains(GearKind.Weapon) && ChangesGrip(squad, site.Owner, grip);
+        (GearKind Kind, int Steps)[] better = [.. work.Open.Select(kind => (kind, StepsFor(squad, site, kind, changesGrip ? grip : null)))];
+        if (RefusalFor(squad, site, work, Math.Max(better.Sum(kind => kind.Steps), changesGrip ? 1 : 0)) is { } refusal)
         {
             return new KitOffer(squad, 0, refusal);
         }
@@ -91,19 +83,39 @@ public partial class CampaignView
         return new KitOffer(squad, price, Refusal: null, Then: GameContent.WornBy(unit, then), IsDrawn: isDrawn);
     }
 
-    /// <param name="steps">How many steps better it would get something.</param>
-    /// <param name="hasNewSet">Whether it puts on something as good at the end of this turn.</param>
-    private static string? RefusalFor(Squad squad, UnitDef unit, int steps, bool hasNewSet) =>
-        unit.Arms is null ? "refusal.takes-no-gear"
-            : hasNewSet ? "refusal.has-new-set"
-            : steps <= 0 ? "refusal.nothing-better"
+    /// <summary>On which kinds of things somebody at a place would work for a squad, which is the same question for workshops and Enchanter.</summary>
+    /// <param name="Made">Those that they work on at all, among those for which somebody has asked.</param>
+    /// <param name="Used">Those of them for which the squad has any use.</param>
+    /// <param name="Open">Those of them that it does not put on as good at the end of this turn anyway, because it has found them.</param>
+    private sealed record GearWork(IReadOnlyList<GearKind> Made, IReadOnlyList<GearKind> Used, IReadOnlyList<GearKind> Open);
+
+    /// <param name="steps">How good they can make things of a kind.</param>
+    /// <param name="levels">What they change about a kit: how well it is made, or how often it is enchanted.</param>
+    private GearWork WorkFor(Squad squad, Site site, GearKinds kinds, Func<GearKind, int> steps, Func<Kit, GearLevels> levels)
+    {
+        GearKind[] made = [.. Kit.Kinds.Where(kind => kinds.Include(kind) && steps(kind) > 0)];
+        GearKind[] used = [.. made.Where(kind => GameContent.Uses(Content.Units[squad.Unit], kind))];
+        return new GearWork(made, used, [.. used.Where(kind => !NewSetsOf(site.Owner).Any(set => set.Squad == squad.Id && levels(set.Set).Of(kind) >= steps(kind)))]);
+    }
+
+    /// <param name="better">How many steps better it would get something.</param>
+    private string? RefusalFor(Squad squad, Site site, GearWork work, int better) =>
+        work.Made.Count == 0 ? "refusal.no-smith"
+            : site.IsResting ? "refusal.damaged"
+            : Content.Units[squad.Unit].Arms is null ? "refusal.takes-no-gear"
+            : work.Used.Count == 0 ? "refusal.not-for-them"
+            : work.Open.Count == 0 ? "refusal.has-new-set"
+            : better <= 0 ? "refusal.nothing-better"
 
             // Whoever stays for one of them has time for the others as well.
             : squad.Movement <= 0 && !squad.StaysToday ? "refusal.too-tired"
             : null;
 
     /// <summary>What a squad pays for each step of one kind, whoever makes it. Better troops need more of everything.</summary>
-    public int StepPriceOf(Squad squad, GearKind kind) => Math.Max(1, FixedMath.ApplyBasisPoints(WorthOf(squad), Content.Rules.Equipment.Steps?.Of(kind)?.Price ?? 0));
+    public int StepPriceOf(Squad squad, GearKind kind) => PriceOfStep(squad, Content.Rules.Equipment.Steps?.Of(kind)?.Price ?? 0);
+
+    /// <param name="share">Of what the squad is worth, in basis points.</param>
+    private int PriceOfStep(Squad squad, int share) => Math.Max(1, FixedMath.ApplyBasisPoints(WorthOf(squad), share));
 
     /// <summary>
     /// How many steps of one kind a squad would get at a place. Nobody pays for armour that would not help: once somebody has as much

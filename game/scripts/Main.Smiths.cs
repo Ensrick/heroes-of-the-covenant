@@ -5,7 +5,7 @@ using Godot;
 
 namespace Covenant.Game;
 
-// How the player has the workshops and the temple of a place equip the army that stands there. One click opens the window and another one
+// How the player has the workshops and the Enchanter of a place equip the army that stands there. One click opens the window and another one
 // equips everybody. Nothing has to be put on, sorted or repaired afterwards.
 public partial class Main
 {
@@ -52,7 +52,7 @@ public partial class Main
 
         // Everybody at once is what most players want, so it is the answer that Enter gives, and stays in sight below a long list.
         Action everybody = () => Equip(place, paid, grip, who, goesOn: false);
-        string what = paid.Any(offer => offer.ForSmiths > 0) ? "Equip" : "Consecrate";
+        string what = paid.Any(offer => offer.ForSmiths > 0) ? "Equip" : "Enchant";
         string whom = paid.Count == possible ? possible == 1 ? $"{what} 1 squad" : $"{what} all {possible} squads" : $"{what} {paid.Count} of {possible} squads";
         _dialog.Ask($"Equip: {place.Name}", text, Nothing, WaysFor(place, offers, able, grip, who), columns, [], ($"{whom}: {EffectText.Gold(paid.Sum(offer => offer.Price))} gold", everybody), back);
         _dialog.AnswerSideBySide();
@@ -64,7 +64,7 @@ public partial class Main
             return new Choice(
                 SmithText.Describe(campaign, place, offer, grip, who),
                 offer.Refusal is null && !isTooDear ? () => Equip(place, [offer], grip, who, goesOn: true) : null,
-                SmithText.Explain(campaign, place, offer, grip),
+                SmithText.Explain(campaign, place, offer, grip, who),
                 PersonOf(content.Units[offer.Squad.Unit], _session.HumanPlayer, SmithText.KitFor(content, offer, grip), offer.Squad.Faith, SmithText.KitThen(content, offer, grip), IsLord(offer.Squad, _session.HumanPlayer)),
                 IsTooDear: isTooDear);
         }
@@ -73,8 +73,8 @@ public partial class Main
     /// <summary>What some of those who work at a place can do for each squad of the army there.</summary>
     /// <param name="grip">See <see cref="CampaignView.SmithOfferFor"/>.</param>
     private IReadOnlyList<KitOffer> OffersOf(Site place, EquipBy by, Grip? grip = null) =>
-        by.Kinds == GearKinds.None ? _session.View.TempleOffersAt(place)
-            : by.Blesses ? _session.View.EquipOffersAt(place, grip, by.Kinds)
+        by.Kinds == GearKinds.None ? _session.View.EnchantOffersAt(place)
+            : by.Enchants ? _session.View.EquipOffersAt(place, grip, by.Kinds)
             : _session.View.SmithOffersAt(place, grip, by.Kinds);
 
     /// <summary>Those who work at a place and can do something right now for somebody who stands there, whatever it costs.</summary>
@@ -171,13 +171,13 @@ public partial class Main
     private void Equip(Site place, IReadOnlyList<KitOffer> offers, Grip? grip, EquipBy by, bool goesOn)
     {
         string? refusal = null;
-        (Dictionary<Squad, KitImproved> forged, Dictionary<Squad, Kit> blessed) = ([], []);
+        (Dictionary<Squad, KitImproved> forged, Dictionary<Squad, KitEnchanted> enchanted) = ([], []);
         foreach (KitOffer offer in offers)
         {
             CampaignCommand[] orders =
             [
                 .. offer.ForSmiths > 0 ? [new ForgeKit(place.Id, offer.Squad.Id, grip, by.Kinds)] : Array.Empty<CampaignCommand>(),
-                .. offer.ForTemple > 0 ? [new ConsecrateKit(place.Id, offer.Squad.Id)] : Array.Empty<CampaignCommand>(),
+                .. offer.ForEnchanter > 0 ? [new EnchantKit(place.Id, offer.Squad.Id)] : Array.Empty<CampaignCommand>(),
             ];
             foreach (CommandResult result in orders.Select(_session.Execute))
             {
@@ -187,25 +187,25 @@ public partial class Main
                     forged[offer.Squad] = improved;
                 }
 
-                if (result.Events.OfType<KitConsecrated>().FirstOrDefault() is { } consecrated)
+                if (result.Events.OfType<KitEnchanted>().FirstOrDefault() is { } done)
                 {
-                    blessed[offer.Squad] = consecrated.Kit;
+                    enchanted[offer.Squad] = done;
                 }
             }
         }
 
         // The cards of the army show what it carries now.
         Selected = _session.View.ArmyFor(place) ?? Selected;
-        Say(forged.Count + blessed.Count > 0 ? SmithText.Tell(_session.Content, _session.View.State.Players[_session.HumanPlayer].Faction, forged, blessed) : Text(refusal!));
+        Say(forged.Count + enchanted.Count > 0 ? SmithText.Tell(_session.Content, _session.View.State.Players[_session.HumanPlayer].Faction, forged, enchanted) : Text(refusal!));
         RefreshWorld();
         SeeWhatHappened(goesOn ? () => AskWhomToEquip(grip, by) : null);
     }
 
-    /// <summary>One line in the list at the left while an army stands where workshops or a temple could do something for it, for the gold that the player has.</summary>
+    /// <summary>One line in the list at the left while an army stands where workshops or an Enchanter could do something for it, for the gold that the player has.</summary>
     private IEnumerable<TurnRow> Smiths()
     {
         PlayerView view = _session.View;
-        foreach (Site site in _session.HumanPlaces.Where(site => view.MadeAt(site) != GearKinds.None || view.BlessingAt(site) > 0))
+        foreach (Site site in _session.HumanPlaces.Where(site => view.MadeAt(site) != GearKinds.None))
         {
             IReadOnlyList<KitOffer> paid = UsualAt(site).Paid;
             int squads = paid.Count;
@@ -274,29 +274,29 @@ public partial class Main
             ?? view.BuildingsFor(town).Where(IsWorkshop).MinBy(building => (building.Tier, building.Price));
     }
 
-    /// <summary>For the plate where an army has come to a place of the player. Empty if neither a workshop nor a temple there can do anything for it.</summary>
+    /// <summary>For the plate where an army has come to a place of the player. Empty if neither a workshop nor an Enchanter there can do anything for it.</summary>
     private string AboutSmiths(Site place)
     {
         PlayerView view = _session.View;
         int gold = view.State.Players[_session.HumanPlayer].Gold;
         (EquipBy by, IReadOnlyList<KitOffer> paid) = UsualAt(place);
 
-        // Whoever has marched too far today can come back to it. Workshops or a temple of whom they can pay nothing are not worth a word.
+        // Whoever has marched too far today can come back to it. Workshops or an Enchanter whom they cannot pay are not worth a word.
         bool isToday = paid.Count > 0;
         EquipWorker[] workers = [.. isToday ? AbleAt(place, WaysToFight[0]).Where(worker => by.Includes(worker.Does)) : SmithText.WorkersAt(view, place).Where(IsForTomorrow)];
         string when = isToday ? string.Empty : " next turn";
         return workers switch
         {
             [] => string.Empty,
-            [{ Does.Blesses: true } temple] => $"The temple can consecrate weapons{when}, up to +{temple.Steps}",
+            [{ Does.Enchants: true } enchanter] => $"The {enchanter.Name} can work for your army{when}, up to +{enchanter.Steps}",
             [{ } only] => $"The {only.Name} can equip your army{when}, up to +{only.Steps}",
-            [{ } workshop, { Does.Blesses: true }] => $"{workshop.Name} and temple can equip your army{when}",
-            [.., { Does.Blesses: true }] => $"Workshops and temple can equip your army{when}",
+            [{ } workshop, { Does.Enchants: true } enchanter] => $"{workshop.Name} and {enchanter.Name} can equip your army{when}",
+            [.., { Does.Enchants: true } enchanter] => $"Workshops and {enchanter.Name} can equip your army{when}",
             _ => $"{workers.Length} workshops can equip your army{when}",
         };
 
         bool IsForTomorrow(EquipWorker worker) => OffersOf(place, worker.Does).Any(offer => offer.Refusal == "refusal.too-tired"
-            && (worker.Does.Blesses ? view.BlessingPriceOf(offer.Squad) : CheapestStepOf(offer.Squad, worker.Does.Kinds)) <= gold);
+            && (worker.Does.Enchants ? view.EnchantPriceOf(offer.Squad, place) : CheapestStepOf(offer.Squad, worker.Does.Kinds)) <= gold);
 
         int CheapestStepOf(Squad squad, GearKinds kinds) => Kit.Kinds.Where(kind => kinds.Include(kind) && view.CraftAt(place, kind) > (squad.Kit?.StepsOf(kind) ?? 0) && GameContent.Uses(view.Content.Units[squad.Unit], kind))
             .Select(kind => view.StepPriceOf(squad, kind)).DefaultIfEmpty(int.MaxValue).Min();

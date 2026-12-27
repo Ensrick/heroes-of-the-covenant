@@ -330,6 +330,67 @@
     "needs": { "crystal": 5 }
   },
   {
+    "id": "base:mages-tower-2",
+    "name": "Mages' tower II",
+    "district": "base:mages-guild",
+    "tier": 2,
+    "price": 100,
+    "turns": 6,
+    "after": "base:mages-tower",
+    "fame": 1,
+    "rebuilds": true
+  },
+  {
+    "id": "base:mages-tower-3",
+    "name": "Mages' tower III",
+    "district": "base:mages-guild",
+    "tier": 3,
+    "price": 150,
+    "turns": 8,
+    "after": "base:mages-tower-2",
+    "fame": 1,
+    "rebuilds": true
+  },
+  {
+    "id": "base:enchanter",
+    "name": "Enchanter",
+    "district": "base:mages-guild",
+    "tier": 1,
+    "price": 75,
+    "turns": 3,
+    "needs": { "crystal": 3 },
+    "enchants": 1,
+    "asks": [
+      { "of": ["base:mages-tower"], "steps": 2 },
+      { "of": ["base:weaponsmith", "base:armourer", "base:bowyer", "base:fletcher"] }
+    ]
+  },
+  {
+    "id": "base:enchanter-2",
+    "name": "Enchanter II",
+    "district": "base:mages-guild",
+    "tier": 2,
+    "price": 100,
+    "turns": 6,
+    "after": "base:enchanter",
+    "needs": { "crystal": 3 },
+    "enchants": 1,
+    "rebuilds": true
+  },
+  {
+    "id": "base:enchanter-3",
+    "name": "Enchanter III",
+    "district": "base:mages-guild",
+    "tier": 3,
+    "price": 150,
+    "turns": 8,
+    "after": "base:enchanter-2",
+    "needs": { "crystal": 3 },
+    "enchants": 1,
+    "rebuilds": true,
+    "asks": [{ "of": ["base:mages-tower"], "steps": 3 }]
+  },
+  {
     "id": "base:library",
     "name": "Library",
     "district": "base:mages-guild",
@@ -542,8 +603,8 @@
     "price": 75,
     "turns": 5,
     "yieldsPerWorker": { "crystal": 2 },
-    "blessing": 1,
-    "bringsBack": true
+    "bringsBack": true,
+    "becomes": ["base:enchanter"]
   },
   {
     "id": "base:shrines",
@@ -554,7 +615,7 @@
     "turns": 6,
     "after": "base:town-temple",
     "yieldsPerWorker": { "crystal": 2 },
-    "blessing": 1
+    "becomes": ["base:enchanter-2"]
   },
   {
     "id": "base:magic-workshops",
@@ -565,7 +626,7 @@
     "turns": 8,
     "after": "base:shrines",
     "yieldsPerWorker": { "crystal": 2 },
-    "blessing": 1
+    "becomes": ["base:enchanter-3"]
   },
   {
     "id": "base:guardhouse",

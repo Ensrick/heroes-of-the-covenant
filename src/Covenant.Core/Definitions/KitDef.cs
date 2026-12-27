@@ -65,49 +65,58 @@ public static class WeaponShapes
 /// </param>
 /// <param name="Weapon">What they fight with hand to hand. Null if that is what they always have.</param>
 /// <param name="Grip">Whether there are shields. Null for those who have no choice.</param>
-/// <param name="Blessing">How often they are consecrated, whoever has made them. The elements are those of the faith of whoever carries them.</param>
+/// <param name="Blessing">
+/// How often the weapons are enchanted, whoever has made them. Like <paramref name="Craft"/> it goes for every kind of which nothing else
+/// is said, see <see cref="EnchantmentOf"/>. The elements are those of the faith of whoever carries them.
+/// </param>
 /// <param name="Armour">How well the armour is made, if that is not as well as the weapons.</param>
 /// <param name="Bow">The same for what they shoot or throw with.</param>
 /// <param name="Arrows">The same for what they shoot or throw.</param>
+/// <param name="EnchantedArmour">How often the armour is enchanted, if that is not as often as the weapons.</param>
+/// <param name="EnchantedBow">The same for what they shoot or throw with.</param>
+/// <param name="EnchantedArrows">The same for what they shoot or throw.</param>
 public sealed record Kit(
-    int Craft, WeaponShape? Weapon = null, Grip? Grip = null, int Blessing = 0, int? Armour = null, int? Bow = null, int? Arrows = null)
+    int Craft, WeaponShape? Weapon = null, Grip? Grip = null, int Blessing = 0, int? Armour = null, int? Bow = null, int? Arrows = null,
+    int? EnchantedArmour = null, int? EnchantedBow = null, int? EnchantedArrows = null)
 {
     /// <summary>All kinds of things, always in the same order.</summary>
     public static IReadOnlyList<GearKind> Kinds { get; } = Enum.GetValues<GearKind>();
 
+    /// <summary>How well everything is made.</summary>
+    public GearLevels Workmanship => new(Craft, Armour, Bow, Arrows);
+
+    /// <summary>How often everything is enchanted. It has nothing to do with how well it is made.</summary>
+    public GearLevels Enchantment => new(Blessing, EnchantedArmour, EnchantedBow, EnchantedArrows);
+
     /// <summary>How well things of one kind are made: the number of steps above plain ones.</summary>
-    public int StepsOf(GearKind kind) => kind switch
-    {
-        GearKind.Weapon => Craft,
-        GearKind.Armour => Armour ?? Craft,
-        GearKind.Bow => Bow ?? Craft,
-        _ => Arrows ?? Craft,
-    };
+    public int StepsOf(GearKind kind) => Workmanship.Of(kind);
 
-    /// <summary>
-    /// The same kit with things of one kind that are made as well as this. Nobody else may change <see cref="Craft"/>, because every
-    /// kind of which nothing is said would change with it.
-    /// </summary>
-    public Kit With(GearKind kind, int steps)
-    {
-        return this with { Craft = After(GearKind.Weapon), Armour = Own(GearKind.Armour), Bow = Own(GearKind.Bow), Arrows = Own(GearKind.Arrows) };
+    /// <summary>How often things of one kind are enchanted.</summary>
+    public int EnchantmentOf(GearKind kind) => Enchantment.Of(kind);
 
-        int After(GearKind other) => other == kind ? steps : StepsOf(other);
+    /// <summary>The same things, made as well as this.</summary>
+    public Kit Made(GearLevels levels) => this with { Craft = levels.Weapon, Armour = levels.Armour, Bow = levels.Bow, Arrows = levels.Arrows };
 
-        // A number that says nothing new is left out, so that kits that are the same look the same.
-        int? Own(GearKind other) => After(other) == After(GearKind.Weapon) ? null : After(other);
-    }
+    /// <summary>The same things, enchanted as often as this.</summary>
+    public Kit Enchanted(GearLevels levels) =>
+        this with { Blessing = levels.Weapon, EnchantedArmour = levels.Armour, EnchantedBow = levels.Bow, EnchantedArrows = levels.Arrows };
 
-    /// <summary>The same kit with the better things of both, kind by kind. What the weapons are does not change.</summary>
-    public Kit AtLeast(Kit other) => Kinds.Aggregate(this, (kit, kind) => kit.With(kind, Math.Max(kit.StepsOf(kind), other.StepsOf(kind))));
+    /// <summary>The same kit with things of one kind that are made as well as this.</summary>
+    public Kit With(GearKind kind, int steps) => Made(Workmanship.With(kind, steps));
+
+    /// <summary>The same kit with things of one kind that are enchanted as often as this.</summary>
+    public Kit WithEnchanted(GearKind kind, int steps) => Enchanted(Enchantment.With(kind, steps));
+
+    /// <summary>The same kit with the better things of both, kind by kind, for workmanship and for enchantment. What the weapons are does not change.</summary>
+    public Kit AtLeast(Kit other) => Made(Workmanship.AtLeast(other.Workmanship)).Enchanted(Enchantment.AtLeast(other.Enchantment));
 }
 
 /// <summary>What the things that squads carry change in battle.</summary>
 /// <param name="Shield">What a shield changes about those who could fight with both hands instead. Null if it changes nothing.</param>
 /// <param name="Steps">What every step of better made things changes, kind by kind. Null if there are none.</param>
-/// <param name="Best">The most steps that there are, of craft and of consecration.</param>
+/// <param name="Best">The most steps that there are, of workmanship and of enchantment.</param>
 /// <param name="Sets">What the creatures of lairs guard, for every tier of danger where they guard any. Null for nowhere.</param>
-/// <param name="Blessing">What a temple does for weapons and armour. Null if nothing can be consecrated.</param>
+/// <param name="Blessing">What enchanted things change. Null if nothing can be enchanted.</param>
 public sealed record EquipmentRules(
     SquadChange? Shield = null, GearSteps? Steps = null, int Best = 0, IReadOnlyList<SetDef>? Sets = null, BlessingDef? Blessing = null)
 {
@@ -118,16 +127,42 @@ public sealed record EquipmentRules(
     public SquadChange? EveryStep => Steps is null ? null : SquadChange.Sum(Kit.Kinds.Select(kind => Steps.Of(kind)?.Change).OfType<SquadChange>());
 }
 
-/// <summary>What every step of consecration changes about the weapons and the armour of a squad, and what it costs.</summary>
-/// <param name="Attack">
-/// Damage of each of the two elements of a faith that blows, shots and throws do on top of their own, as a share of it in basis
-/// points. An element that the faith has twice counts twice. Armour helps against it, and so does resistance.
+/// <summary>What every step of enchantment changes, for each kind of things.</summary>
+/// <param name="Weapon">Null if enchanted ones change nothing, and then nobody enchants them. The same goes for all others.</param>
+/// <param name="Odds">Chance that a set out of a lair or of a merchant is enchanted, as many steps as it is well made, in basis points.</param>
+public sealed record BlessingDef(EnchantDef? Weapon = null, EnchantDef? Armour = null, EnchantDef? Bow = null, EnchantDef? Arrows = null, int Odds = 0)
+{
+    public EnchantDef? Of(GearKind kind) => kind switch
+    {
+        GearKind.Weapon => Weapon,
+        GearKind.Armour => Armour,
+        GearKind.Bow => Bow,
+        _ => Arrows,
+    };
+}
+
+/// <summary>What one step of enchantment changes about one kind of things, and what it costs.</summary>
+/// <param name="Price">What a squad pays for it, as a share of its worth in basis points, as for better made things.</param>
+public sealed record EnchantDef(MagicChange Change, int Price);
+
+/// <summary>What enchanted things change in battle. The elements are the two of a faith, and one that it has twice counts twice.</summary>
+/// <param name="Blows">
+/// Damage of each of the two elements that blows do on top of their own, as a share of it in basis points. Armour helps against it, and so
+/// does resistance.
 /// </param>
-/// <param name="Resistance">Of what is harmful about any spell the armour spares its squad so much more, in basis points.</param>
-/// <param name="Worth">What it adds to the strength of a squad, as a share of its worth in basis points. The balance report measures it.</param>
-/// <param name="Price">What a temple asks, as a share of the price of the squad at its level, in basis points.</param>
-/// <param name="Odds">Chance that a set out of a lair or of a merchant is consecrated, as many steps as it is well made, in basis points.</param>
-public sealed record BlessingDef(int Attack, int Resistance, int Worth, int Price, int Odds = 0);
+/// <param name="Shots">The same for shots and throws.</param>
+/// <param name="Resistance">Of what is harmful about any spell the squad is spared so much more, in basis points.</param>
+public sealed record MagicChange(int Blows = 0, int Shots = 0, int Resistance = 0)
+{
+    /// <summary>What several steps of several things change together.</summary>
+    public static MagicChange Sum(IEnumerable<(MagicChange Change, int Steps)> parts) => parts.Aggregate(new MagicChange(), (sum, part) => new MagicChange(
+        sum.Blows + (part.Steps * part.Change.Blows), sum.Shots + (part.Steps * part.Change.Shots), sum.Resistance + (part.Steps * part.Change.Resistance)));
+}
+
+/// <summary>What a squad does of each element on top of its own damage, as a share of it in basis points, element by element.</summary>
+/// <param name="Blows">With its blows, and with spears against a charge.</param>
+/// <param name="Shots">With what it shoots or throws.</param>
+public sealed record StrikingMagic(IReadOnlyDictionary<string, int> Blows, IReadOnlyDictionary<string, int> Shots);
 
 /// <summary>Whether the lairs of one tier of danger hold weapons and armour for a whole squad, and how good they are.</summary>
 /// <param name="Tier">See <see cref="PlaceDef.Tier"/>.</param>

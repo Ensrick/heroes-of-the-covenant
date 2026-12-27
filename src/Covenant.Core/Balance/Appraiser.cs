@@ -152,7 +152,7 @@ public static class Appraiser
             List<SquadSetup> squads = [.. Duels.Setups([.. versions, .. casters], spells, ChangesOf).Select(squad => squad.Unit == caster ? squad : squad with
             {
                 Magic = content.MagicOf(people, squad.Unit, kit),
-                Resistance = kit is { Blessing: > 0 } ? content.ResistanceOf(people, squad.Unit, kit) : squad.Resistance,
+                Resistance = content.EnchantmentOf(squad.Unit, kit).Resistance > 0 ? content.ResistanceOf(people, squad.Unit, kit) : squad.Resistance,
             })];
             margin += Duels.Play(content.Rules, squads, Duels.Setups([.. army, .. casters], spells), 2, seed + (ulong)number).Margin;
         }

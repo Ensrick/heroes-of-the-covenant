@@ -241,6 +241,14 @@ internal sealed partial class SmokeTest
         if (main.TownScreen.Picture.IsVisibleInTree())
         {
             TownPicture picture = main.TownScreen.Picture;
+
+            // Where something stands already that can become larger, the plate would speak of the next step, and nobody has asked for that.
+            if (town.Buildings.Contains(building.Id) && main.Session!.Content.Buildings.Values.Any(larger => larger.Rebuilds && larger.After == building.Id))
+            {
+                Check(picture.Plate.Length == 0, $"the picture says nothing about what comes after the {building.Name}, not \"{picture.Plate}\"");
+                return;
+            }
+
             Check(picture.Plate.StartsWith($"{building.Name}\n", StringComparison.Ordinal), $"the picture marks it too, not \"{picture.Plate}\"");
             Check(!picture.PlaceOfPlate.HasPoint(picture.Asked!.Value), $"the plate at {picture.PlaceOfPlate} does not hide the plot at {picture.Asked}");
 

@@ -1,5 +1,6 @@
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
@@ -14,8 +15,14 @@ public sealed class WorkshopLotsTests
     private const string Hall = "base:warriors-hall-2";
     private const string HallOfThieves = "base:thieves-hall-2";
     private const string Temple = "base:town-temple";
+    private const string Tower = "base:mages-tower";
+    private const string LargerTower = "base:mages-tower-2";
+    private const string Enchanter = "base:enchanter";
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+
+    /// <summary>With computers who think a hundred times as much of magic, so that what they do about it does not depend on what it is worth now.</summary>
+    private static readonly GameContent FondOfMagic = Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { EnchantingWorth = 100 * FixedMath.Whole } } };
     private static readonly MapSite Home = new("home", "base:capital", "Home", 4, 4, 0, []);
     private static readonly MapSite Away = new("away", "base:capital", "Away", 28, 28, 0, []);
 
@@ -90,6 +97,73 @@ public sealed class WorkshopLotsTests
         Campaign campaign = Computer(Heavy, 12, gold: 1000);
         Assert.Empty(OrderedBy(campaign, building => building.Crafts is null));
         Assert.Equal([HallOfThieves], OrderedBy(Computer(Ranger, 12, gold: 1000), building => building.Id != Hall));
+    }
+
+    /// <summary>
+    /// The Enchanter is one more branch that a computer saves for, with the towers that it needs. It never comes before there is a workshop,
+    /// because it could not do anything there.
+    /// </summary>
+    [Theory]
+    [InlineData("", Tower)]
+    [InlineData(Tower, LargerTower)]
+    [InlineData($"{Tower} {LargerTower}", Enchanter)]
+    [InlineData($"{Tower} {LargerTower} {Enchanter}", "base:enchanter-2")]
+    public void Once_the_workshops_are_as_good_as_they_can_be_comes_the_Enchanter(string standing, string expected)
+    {
+        Campaign campaign = Computer(Heavy, 12, gold: 5000, $"{string.Join(' ', Workshops.Of(3))} {standing}", FondOfMagic);
+        Site home = campaign.State.Sites[1];
+        Assert.Equal(new WorkshopLots.Wish(new ConstructBuilding(home.Id, expected)), WorkshopLots.Choose(campaign, 1, campaign.State.Armies[1], home, builds: null));
+        Assert.Null(WorkshopLots.Choose(campaign, 1, campaign.State.Armies[1], home, building => building.Enchants == 0));
+    }
+
+    [Fact]
+    public void Nobody_wants_an_Enchanter_before_there_is_a_workshop()
+    {
+        Campaign campaign = Computer(Heavy, 12, gold: 5000, $"{Hall} {Tower} {LargerTower}", FondOfMagic);
+        Site home = campaign.State.Sites[1];
+        Assert.Null(WorkshopLots.Choose(campaign, 1, campaign.State.Armies[1], home, building => building.Crafts is null));
+        Assert.DoesNotContain(campaign.WorkshopPlansFor(home, campaign.State.Armies[1].Squads), plan => plan.Building.Enchants > 0);
+    }
+
+    /// <summary>The first tower of the mages is good for spells and mana as well. While it is under way, the smiths need not wait.</summary>
+    [Theory]
+    [InlineData(Tower, false)]
+    [InlineData(LargerTower, true)]
+    [InlineData(Enchanter, true)]
+    public void Only_what_nobody_else_has_any_use_for_makes_the_others_wait(string underWay, bool isWaiting)
+    {
+        Campaign campaign = Computer(Heavy, 12, gold: 5000, Hall);
+        Site home = campaign.State.Sites[1];
+        home.UnderWay.Add(new Construction(underWay, Begun: 1, Stands: 9, Paid: 0));
+        Assert.Equal(isWaiting, WorkshopLots.Choose(campaign, 1, campaign.State.Armies[1], home, builds: null) is null);
+    }
+
+    /// <summary>
+    /// Whatever a computer orders is something that the rules allow, in its own towns and with its own gold. An order that is refused ends
+    /// its turn, so nobody would notice anything but a weaker opponent.
+    /// </summary>
+    [Fact]
+    public void Nothing_that_a_computer_orders_is_refused()
+    {
+        MapFile map = CampaignTests.Map(Home, Away);
+        Campaign campaign = (map with { Starts = [.. map.Starts.Select(start => start with { Squads = [new SquadSpec(Captain), .. Enumerable.Repeat(new SquadSpec(Heavy), 5), .. Enumerable.Repeat(new SquadSpec(Ranger), 6)] })] })
+            .StartCampaign(FondOfMagic, seed: 6, humanStart: null);
+        int enchanted = 0;
+        while (campaign.State is { Winner: null, Turn: < 60 })
+        {
+            int player = campaign.State.ActivePlayer;
+            if (player != Player.Nobody && campaign.State.Players[player].Gold < 300)
+            {
+                campaign.GiveGold(player, 300);
+            }
+
+            CampaignCommand command = CampaignAi.Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player));
+            CommandResult result = campaign.Execute(command);
+            Assert.True(result.IsDone, $"{command} in turn {campaign.State.Turn}: {result.Refusal}");
+            enchanted += command is EnchantKit ? 1 : 0;
+        }
+
+        Assert.NotEqual(0, enchanted);
     }
 
     /// <summary>Those who are new get better things before they set out. It takes them one day, and then they leave.</summary>
@@ -184,11 +258,12 @@ public sealed class WorkshopLotsTests
     /// <summary>A computer whose turn it is, with an army of one kind at its capital, led by a captain. Nobody is left there who could join.</summary>
     /// <param name="squads">All of them, the captain as well.</param>
     /// <param name="standing">Ids of more buildings in its capital.</param>
-    private static Campaign Computer(string unit, int squads, int gold, string standing = "")
+    /// <param name="content">The open set, unless somebody else is meant to lead them.</param>
+    private static Campaign Computer(string unit, int squads, int gold, string standing = "", GameContent? content = null)
     {
         MapFile map = CampaignTests.Map(Home, Away);
         Campaign campaign = (map with { Starts = [map.Starts[0] with { Squads = [new SquadSpec(Captain)] }, map.Starts[1] with { Squads = [new SquadSpec(Captain), .. Enumerable.Repeat(new SquadSpec(unit), squads - 1)] }] })
-            .StartCampaign(Content, seed: 1, humanStart: 0);
+            .StartCampaign(content ?? Content, seed: 1, humanStart: 0);
         campaign.State.Travellers.Clear();
         campaign.State.Sites[1].Buildings.AddRange(standing.Split(' ', StringSplitOptions.RemoveEmptyEntries));
         campaign.GiveGold(1, 0);

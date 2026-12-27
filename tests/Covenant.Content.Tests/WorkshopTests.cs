@@ -85,7 +85,7 @@ public sealed class WorkshopTests
     }
 
     /// <summary>
-    /// Nobody works for an army while the place is damaged, neither in the workshops nor in the temple. They are still there, so nobody
+    /// Nobody works for an army while the place is damaged, neither in the workshops nor at the Enchanter. They are still there, so nobody
     /// needs others because of it, and as soon as the damage is repaired everything is as before.
     /// </summary>
     [Fact]
@@ -93,16 +93,16 @@ public sealed class WorkshopTests
     {
         Campaign campaign = Start([Captain, Heavy]);
         Site home = campaign.State.Sites[0];
-        home.Buildings.AddRange([.. Workshops.Of(1), "base:town-temple"]);
+        home.Buildings.AddRange([.. Workshops.Of(1), "base:enchanter"]);
         Squad heavy = campaign.State.Armies[0].Squads[1];
         (home.Rests, home.IsResting) = (1, true);
         ulong before = campaign.State.Hash();
-        Assert.Equal(["refusal.damaged", "refusal.damaged"], [campaign.SmithOfferFor(heavy, home).Refusal, campaign.TempleOfferFor(heavy, home).Refusal]);
+        Assert.Equal(["refusal.damaged", "refusal.damaged"], [campaign.SmithOfferFor(heavy, home).Refusal, campaign.EnchantOfferFor(heavy, home).Refusal]);
         Assert.All(campaign.EquipOffersAt(home), offer => Assert.Equal((0, "refusal.damaged"), (offer.Price, offer.Refusal)));
         Assert.Equal("refusal.damaged", campaign.Execute(new ForgeKit("home", heavy.Id)).Refusal);
-        Assert.Equal("refusal.damaged", campaign.Execute(new ConsecrateKit("home", heavy.Id)).Refusal);
+        Assert.Equal("refusal.damaged", campaign.Execute(new EnchantKit("home", heavy.Id)).Refusal);
         Assert.Equal(before, campaign.State.Hash());
-        Assert.Equal((GearKinds.All, 1), (campaign.MadeAt(home), campaign.BlessingAt(home)));
+        Assert.Equal((GearKinds.All, 1), (campaign.MadeAt(home), campaign.EnchanterAt(home)));
 
         while (home.IsResting)
         {
@@ -111,7 +111,7 @@ public sealed class WorkshopTests
         }
 
         Assert.True(campaign.Execute(new ForgeKit("home", heavy.Id)).IsDone);
-        Assert.True(campaign.Execute(new ConsecrateKit("home", heavy.Id)).IsDone);
+        Assert.True(campaign.Execute(new EnchantKit("home", heavy.Id)).IsDone);
     }
 
     /// <summary>
@@ -246,11 +246,11 @@ public sealed class WorkshopTests
         Assert.Equal(0, campaign.FameOf(Player.Nobody));
     }
 
-    /// <summary>What smiths of older games have become is somewhere to be found, with every step before it.</summary>
+    /// <summary>What smiths and temples of older games have become is somewhere to be found, with every step before it.</summary>
     [Fact]
     public void What_older_buildings_become_makes_sense()
     {
-        Assert.Equal(["base:armourers", "base:smithy", "base:weaponsmiths"], Content.Buildings.Values.Where(building => building.Becomes is not null).Select(building => building.Id).Order(StringComparer.Ordinal));
+        Assert.Equal(["base:armourers", "base:magic-workshops", "base:shrines", "base:smithy", "base:town-temple", "base:weaponsmiths"], Content.Buildings.Values.Where(building => building.Becomes is not null).Select(building => building.Id).Order(StringComparer.Ordinal));
         string folder = Directory.CreateTempSubdirectory("covenant-workshops-").FullName;
         try
         {

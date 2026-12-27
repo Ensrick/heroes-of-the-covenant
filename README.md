@@ -33,7 +33,7 @@ camps](docs/pictures/world.webp)
 | Factions from two elements, a culture and three races | 2 are ready-made, and you can put together your own: each has its own spells, creatures, customs and looks ([picture](docs/pictures/factions.webp)) |
 | Open set of content | 39 units, 48 spells, 59 buildings in 9 districts, 6 artifacts, 6 skills, 9 abilities, 1 hand-made map, all with working names |
 | Magic | Mages cast the spells of their faith, 6 for each of the 36, which stand in until the designer decides |
-| Equipment | Factions fight with shields or with both hands, each race has weapons of its own, and better ones for whole squads come from workshops, out of lairs and from merchants. Temples consecrate them |
+| Equipment | Factions fight with shields or with both hands, each race has weapons of its own, and better ones for whole squads come from workshops, out of lairs and from merchants. An Enchanter puts magic into them |
 | Artifacts | Works. They lie in the most dangerous lairs or are sold by merchants, and champions carry them |
 | Abilities | Warriors, rogues and mages each have their own for battles. On the map, rogues steal, damage places and lead armies quietly, and mages heal. All of them stand in until the designer decides |
 | Skills | Champions learn one of six with every level, and each has a specialization. All of it stands in until the designer decides |

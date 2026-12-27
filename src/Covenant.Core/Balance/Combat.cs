@@ -96,7 +96,7 @@ public static class Combat
     /// <summary>Damage after armour and defence, before the random roll. Neither ever blocks a hit completely.</summary>
     /// <param name="offence">That of the weapon. Only the defence above it counts.</param>
     /// <param name="armour">That of the defender, with all that spells do to it.</param>
-    /// <param name="magic">What consecrated weapons add against this defender, as a share of the attack in basis points, see <see cref="BlessingDef"/>.</param>
+    /// <param name="magic">What enchanted weapons add against this defender, as a share of the attack in basis points, see <see cref="MagicChange"/>.</param>
     public static int ExpectedDamage(GameRules rules, int attack, int offence, UnitDef attacker, UnitDef defender, int armour, int magic = 0)
     {
         // The magic is a share of the same blow, and all of it is rounded once at the end. A small share of a small blow would be lost otherwise.

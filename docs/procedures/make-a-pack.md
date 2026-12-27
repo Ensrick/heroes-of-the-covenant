@@ -254,7 +254,13 @@ strongest creature there. Without `captives`, or for a tier that is not in it, n
     "arrows": { "change": { "shots": 1500, "supply": 2500 }, "price": 150 }
   },
   "best": 3,
-  "blessing": { "attack": 200, "resistance": 500, "worth": 130, "price": 300, "odds": 2500 },
+  "blessing": {
+    "weapon": { "change": { "blows": 600 }, "price": 100 },
+    "armour": { "change": { "resistance": 1500 }, "price": 100 },
+    "bow": { "change": { "shots": 300 }, "price": 50 },
+    "arrows": { "change": { "shots": 300 }, "price": 50 },
+    "odds": 2500
+  },
   "sets": [{ "tier": 4, "odds": 5000, "least": 2, "most": 3 }]
 }
 ```
@@ -276,15 +282,23 @@ it fights with a shield or with both hands as its faction has chosen, and behind
 Whoever belongs to no race always keeps its kind of weapon. How it swings and breaks out, and how heavy it is, stays as
 it is.
 
-`blessing` is what consecration does with every step, in basis points: `attack` is how much more damage of each of the two
-elements of a faith weapons do, `resistance` how much harm of any spell the armour spares its squad, `worth` how much the
-[strength](../design/balance.md#strength) of a squad counts for it, `price` what a temple asks, in the same way as a
-workshop, and `odds` how often a set is consecrated, too. A building with `"blessing": 1` in its record consecrates one
-step more than what it extends. Without `blessing` in `rules.json`, nothing can be consecrated.
+`blessing` is what magic does with every step, for each kind of things like `steps`, and `price` what an
+[Enchanter](../design/equipment.md#enchanting) asks for one step of it, in the same way as a workshop. `change` has
+three numbers, all in basis points, and any kind can have any of them: `blows` and `shots` are how much more damage of
+each of the two elements of a faith blows do, or shots and throws, and `resistance` how much harm of any spell the squad
+is spared. A kind that is left out can never be enchanted, and without `blessing` nothing can. How much the
+[strength](../design/balance.md#strength) of a squad counts for it follows from these numbers. `odds` is how often a set
+is enchanted, too. An Enchanter is any building with `"enchants": 1` in its record: it enchants one step more than what
+it extends, but every kind only as often as the workshops for that kind have steps in the same town.
+
+Before December 2026 that was one number for everything, and temples gave it: `attack`, `resistance`, `worth` and `price`
+in `blessing`, and `blessing` in the record of a building. None of them is read any more, and a pack that has one of them
+is refused. Whoever extends the open set only has to give up its own temples for that: write `enchants` into a building of
+the mages' guild instead, or leave the Enchanter of the open set to do it.
 
 `travellers` in `rules.json` says what merchants sell of it: `sets` is how many sets for a squad they bring to every
 place, `setPrice` what each step of one costs in gold, `blessingPrice` what each step costs on top by which it is
-consecrated, and `setTurns` after how many turns they are one step better.
+enchanted, and `setTurns` after how many turns they are one step better.
 Without `sets` they sell none.
 
 ### Healers
@@ -395,7 +409,8 @@ All of it has to stand in the same town before the building can begin:
 - `rebuilds` says that a building with `after` is the older one made larger, and no new house beside it. Both have the
   same plot in the picture of a town.
 - `becomes` names buildings that a town with this one gets for nothing in a game from before December 2026, when smiths
-  moved from an industry to the guilds. Only a pack that had `craft` before needs it.
+  moved from an industry to the guilds, and the magic in weapons from the temples to an Enchanter. Only a pack that had
+  `craft` or `blessing` in its buildings before needs it.
 - `paths` says which champions could learn from another guild at the building. Each entry has the district of their own
   guild in `from` and that of the other one in `to`. The game reads and checks it, but nobody can learn that way yet.
 
@@ -405,9 +420,9 @@ place that has no room for what it needs. Two more things are refused:
 - A building without workers in a district whose `main` has none either, which is a guild, if it needs a building in which
   followers work. That also counts if something else would be enough, or if only something that it needs asks for it.
 - A building that does nothing, unless something that does something needs it. A building does something with
-  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `blessing`, `healing` or `bringsBack`, with `crafts` if it makes
-  anything that somebody there could use, if a unit or a spell names it in `building`, or with `training` if the building
-  of any unit is in its district. `paths` alone are not enough as long as nobody can learn that way.
+  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `healing` or `bringsBack`, with `crafts` or `enchants` if
+  somebody there could use what it works on, if a unit or a spell names it in `building`, or with `training` if the
+  building of any unit is in its district. `paths` alone are not enough as long as nobody can learn that way.
 
 The guilds of the open set have a `main` since December 2026: `base:warriors-hall`, `base:thieves-hall` and
 `base:mages-tower`. Your pack does not have to change for that. A building that it adds to one of these guilds waits for
@@ -417,8 +432,8 @@ the hall by itself. If it replaces the record of one of these districts, copy `m
 
 Games that go on after such a change are not lost. In a game from before the halls, everything that has to stand before
 something else in a town stands as soon as the game is opened. That only happens for the change that brought the halls
-and for the one that brought the workshops, so what your own pack needs in a later version is missing in games that run
-already.
+for the one that brought the workshops, and for the one that brought the Enchanter, so what your own pack needs in a
+later version is missing in games that run already.
 
 ### Hamlets
 
@@ -716,7 +731,7 @@ their faith is, in hundredths of a percent, from 0 to 5000 for each element:
 "resistance": { "base:water": 1500 }
 ```
 
-It adds to what [their faith and consecrated armour give](../design/battles.md#resistance), and only the sum ends at
+It adds to what [their faith and enchanted armour give](../design/battles.md#resistance), and only the sum ends at
 `most` under `resistance` in `rules.json`. Heroes belong to no race, so they have none of it.
 
 Two more fields stand beside the `traits`, and most races have neither:
@@ -729,7 +744,7 @@ Two more fields stand beside the `traits`, and most races have neither:
 - **`gift`** is for people who carry the elements of their faith in them. `attack` is how much more damage their blows,
   throws and shots do of each element of that faith, in hundredths of a percent, from 0 to 2000. It is the faith of the
   faction that they fight for, and a pure faith has its element twice, so here that is 4% of each of two elements, or 8%
-  of one. It takes the same road as [consecrated weapons](../design/equipment.md#consecration), adds to them, and is
+  of one. It takes the same road as [enchanted weapons](../design/equipment.md#enchanting), adds to them, and is
   resisted like them. A charge and spells gain nothing. `worth` is how much stronger it makes a squad on the map, in
   hundredths of a percent of what the squad is worth, from 0 to 5000. With 0, whoever compares strengths does not know
   of the gift. A gift needs both numbers. Guards and roaming bands that serve nobody have no faith, so they have nothing

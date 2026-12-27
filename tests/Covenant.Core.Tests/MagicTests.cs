@@ -4,7 +4,7 @@ using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Tests;
 
-/// <summary>What consecrated weapons do in a battle. All dice are taken out, so that every number can be followed.</summary>
+/// <summary>What enchanted weapons do in a battle. All dice are taken out, so that every number can be followed.</summary>
 public class MagicTests
 {
     private const string Order = "test:order";
@@ -44,14 +44,32 @@ public class MagicTests
         Assert.Equal(damage, FirstHit(HitKind.Shot, Archers, wall, magic, resistance).Damage);
     }
 
-    /// <summary>The horse is not consecrated, but the spear is that waits for it.</summary>
+    /// <summary>What is in the bow says nothing about the sword at the side of an archer, and the other way round.</summary>
+    [Theory]
+    [InlineData(HitKind.Blow, 400, 0, 1040)]
+    [InlineData(HitKind.Blow, 0, 400, 1000)]
+    [InlineData(HitKind.Shot, 400, 0, 1000)]
+    [InlineData(HitKind.Shot, 0, 400, 1040)]
+    public void Blows_and_shots_have_their_own(HitKind kind, int blows, int shots, int damage)
+    {
+        SquadSetup squad = Assert.Single(BattleTests.Setups([kind == HitKind.Blow ? Fighters : Archers])) with
+        {
+            Magic = new StrikingMagic(new Dictionary<string, int> { [Order] = blows }, new Dictionary<string, int> { [Order] = shots }),
+        };
+        Battle battle = new(Rules, BattleTests.Open(), [squad], [.. BattleTests.Setups([Wall]).Select(setup => setup with { SquadId = 1 })], new Rng(1));
+        Assert.True(battle.Give(new BattleCommand(Battle.Attacker, 0, SquadOrder.AttackSquad(1))));
+        Assert.Equal((blows, shots), (battle.Squads[0].MagicAgainst(battle.Squads[1], shoots: false), battle.Squads[0].MagicAgainst(battle.Squads[1], shoots: true)));
+        Assert.Equal(damage, FirstHit(battle, kind).Damage);
+    }
+
+    /// <summary>The horse is not enchanted, but the spear is that waits for it.</summary>
     [Fact]
     public void A_charge_gains_nothing_and_whoever_stops_it_does()
     {
         Dictionary<string, int> magic = new() { [Order] = 1200 };
         Assert.Equal(Hit(HitKind.Impact, null, null), Hit(HitKind.Impact, magic, null));
-        (int plain, int blessed) = (Hit(HitKind.Spear, null, null), Hit(HitKind.Spear, null, magic));
-        Assert.InRange(blessed, (plain * 112 / 100) - 1, (plain * 112 / 100) + 1);
+        (int plain, int enchanted) = (Hit(HitKind.Spear, null, null), Hit(HitKind.Spear, null, magic));
+        Assert.InRange(enchanted, (plain * 112 / 100) - 1, (plain * 112 / 100) + 1);
 
         static int Hit(HitKind kind, IReadOnlyDictionary<string, int>? ofRiders, IReadOnlyDictionary<string, int>? ofSpears)
         {
@@ -89,7 +107,7 @@ public class MagicTests
         }
     }
 
-    /// <summary>Between plain weapons everything goes on as if there were no consecration, to the last roll of the dice.</summary>
+    /// <summary>Between plain weapons everything goes on as if there were no magic, to the last roll of the dice.</summary>
     [Fact]
     public void Plain_weapons_fight_the_same_battle_as_ever()
     {
@@ -108,7 +126,11 @@ public class MagicTests
 
     private static FigureHit FirstHit(HitKind kind, UnitDef unit, UnitDef target, IReadOnlyDictionary<string, int> magic, IReadOnlyDictionary<string, int> resistance)
     {
-        Battle battle = Start(unit, target, magic, resistance);
+        return FirstHit(Start(unit, target, magic, resistance), kind);
+    }
+
+    private static FigureHit FirstHit(Battle battle, HitKind kind)
+    {
         while (true)
         {
             if (battle.Step().OfType<FigureHit>().FirstOrDefault(hit => hit.Kind == kind && hit.Figure == battle.Squads[1].Figures[0].Id) is { } hit)
@@ -125,5 +147,5 @@ public class MagicTests
         return battle;
     }
 
-    private static List<SquadSetup> With(UnitDef unit, IReadOnlyDictionary<string, int>? magic) => [.. BattleTests.Setups([unit]).Select(setup => setup with { Magic = magic })];
+    private static List<SquadSetup> With(UnitDef unit, IReadOnlyDictionary<string, int>? magic) => [.. BattleTests.Setups([unit]).Select(setup => setup with { Magic = magic is null ? null : new StrikingMagic(magic, magic) })];
 }

@@ -141,25 +141,25 @@ internal sealed partial class SmokeTest
         Army army = session.HumanArmies.Single();
         Arrange(session, () =>
         {
-            capital.Buildings.AddRange(["base:warriors-hall-2", "base:thieves-hall-2", "base:weaponsmith", "base:armourer", "base:bowyer", "base:fletcher", "base:town-temple"]);
+            capital.Buildings.AddRange(["base:warriors-hall-2", "base:thieves-hall-2", "base:weaponsmith", "base:armourer", "base:bowyer", "base:fletcher", "base:enchanter"]);
             army.Position = capital.Position;
             army.Squads.RemoveRange(1, army.Squads.Count - 1);
             army.Squads.AddRange(ManySquads.Select((unit, number) => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1 + (number % 3))));
         });
         await LookAt(capital);
         await Choose("Equip");
-        Check(AllWorkshops.Append("Temple").All(name => ButtonNamed(name).ButtonPressed) && WordsInDialog().Any(words => words.Contains("\nHere work: Weaponsmith up to +1, Armourer up to +1, Bowyer up to +1, Fletcher up to +1, temple up to +1.", StringComparison.Ordinal)),
+        Check(AllWorkshops.Append("Enchanter").All(name => ButtonNamed(name).ButtonPressed) && WordsInDialog().Any(words => words.Contains("\nHere work: Weaponsmith up to +1, Armourer up to +1, Bowyer up to +1, Fletcher up to +1, Enchanter up to +1.", StringComparison.Ordinal)),
             $"everybody who works there has a button, and all of them work: {string.Join(" | ", Find<Button>(main.Dialog.Panel).Select(button => button.Text))}");
         await RestMouseOn(ButtonNamed("Weaponsmith"));
         Check(ButtonNamed("Weaponsmith").TooltipText == "Weaponsmith, up to +1: with every + your squads do 15% more damage with blows.\nA click leaves it out.", $"its button says what it is good for, not \"{ButtonNamed("Weaponsmith").TooltipText}\"");
         await Photograph($"{pictures}workshops-five");
         await MoveMouse(new Vector2(60, 60), by: Vector2.One, held: 0);
 
-        // Without the armourer everybody pays less and gets no armour. The temple is left out as well.
+        // Without the armourer everybody pays less and gets no armour. The Enchanter is left out as well.
         await Choose("Armourer");
-        await Choose("Temple");
+        await Choose("Enchanter");
         int price = session.View.SmithOffersAt(capital, kinds: GearKinds.Weapon | GearKinds.Bow | GearKinds.Arrows).Sum(offer => offer.Price);
-        Check(!ButtonNamed("Armourer").ButtonPressed && !ButtonNamed("Temple").ButtonPressed && ButtonNamed("Bowyer").ButtonPressed && ButtonNamed("Light Infantry, level 1").Text.Contains("\nweapons +1: ", StringComparison.Ordinal)
+        Check(!ButtonNamed("Armourer").ButtonPressed && !ButtonNamed("Enchanter").ButtonPressed && ButtonNamed("Bowyer").ButtonPressed && ButtonNamed("Light Infantry, level 1").Text.Contains("\nweapons +1: ", StringComparison.Ordinal)
             && ButtonNamed("Archer, level 2").Text.Contains("\nweapons +1, aim +1,\nshots +1: ", StringComparison.Ordinal),
             $"whoever is left out does nothing for anybody, not \"{ButtonNamed("Light Infantry, level 1").Text}\" and \"{ButtonNamed("Archer, level 2").Text}\"");
         await Photograph($"{pictures}workshops-some");
@@ -172,7 +172,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         Check(main.Squads.Any(card => card.Visible && card.TooltipText.Contains("Carries: weapons +1, aim +1, shots +1 (", StringComparison.Ordinal)), "the card of a squad names each kind for itself where they differ");
         await Choose("Equip");
-        Check(ButtonNamed("Archer, level 2").Text.Contains("\nweapons +3, armour +1,\nshots +2, consecrated +1", StringComparison.Ordinal), $"a card has a number for every kind, not \"{ButtonNamed("Archer, level 2").Text}\"");
+        Check(ButtonNamed("Archer, level 2").Text.Contains("\nweapons +3, armour +1,\nshots +2, enchanted +1", StringComparison.Ordinal), $"a card has a number for every kind, not \"{ButtonNamed("Archer, level 2").Text}\"");
         await ScrollTo(ButtonNamed("Archer, level 2"));
         await RestMouseOn(ButtonNamed("Archer, level 2"));
         Check(ButtonNamed("Light Infantry, level 1").TooltipText.Contains("is drawn by lot, from ", StringComparison.Ordinal) && !ButtonNamed("Archer, level 2").TooltipText.Contains("by lot", StringComparison.Ordinal),
@@ -186,8 +186,8 @@ internal sealed partial class SmokeTest
             await Choose(name);
         }
 
-        await Choose("Temple");
-        Check(ButtonNamed("Temple").ButtonPressed && !ButtonsNamed("Bowyer").Any() && !AllWorkshops.Except(["Bowyer"]).Any(name => ButtonNamed(name).ButtonPressed) && !ButtonsNamed("Both hands").Any(),
+        await Choose("Enchanter");
+        Check(ButtonNamed("Enchanter").ButtonPressed && !ButtonsNamed("Bowyer").Any() && !AllWorkshops.Except(["Bowyer"]).Any(name => ButtonNamed(name).ButtonPressed) && !ButtonsNamed("Both hands").Any(),
             "the last of them cannot be left out, whoever can do nothing more has no button, and without new weapons nobody fights in another way");
         await Press(Key.Escape);
     }
@@ -230,6 +230,20 @@ internal sealed partial class SmokeTest
         Check(main.Session != session && now.Buildings.Contains("base:weaponsmith-2") && now.Buildings.Contains("base:armourer-2") && now.Buildings.Contains("base:warriors-hall-2"), $"the smiths have become workshops: {string.Join(", ", now.Buildings)}");
         Check(main.Message == $"Your smiths make better weapons and armour in the guilds now: Weaponsmith II and Armourer II in {now.Name}. They need 8 armaments per turn.", $"the top line says what has become of them, not \"{main.Message}\"");
         await Photograph($"{pictures}workshops-old-game");
+
+        // Later the temples gave the magic in weapons to the guild of the mages. Whoever had one reads that, too, with all that came along.
+        Arrange(main.Session!, () =>
+        {
+            now.Buildings.RemoveAll(id => main.Session!.Content.Buildings[id] is { WorksForSquads: true } || id == "base:mages-tower");
+            now.Buildings.AddRange(["base:town-temple", "base:shrines"]);
+            main.Session!.Truth.State.Edition = 2;
+        });
+        await Press(Key.F5);
+        await Press(Key.F9);
+        now = main.Session!.HumanPlaces.Single();
+        Check(now.Buildings.Contains("base:enchanter-2") && now.Buildings.Contains("base:weaponsmith") && now.Buildings.Contains("base:mages-tower-2"), $"the temple has given its magic to an Enchanter: {string.Join(", ", now.Buildings)}");
+        Check(main.Message == $"The guild of the mages enchants weapons and armour now, and no longer a temple: Enchanter II, Weaponsmith and Mages' tower in {now.Name}. They need 2 armaments, 11 crystal per turn.", $"the top line says what has become of it, not \"{main.Message}\"");
+        await Photograph($"{pictures}enchanter-old-game");
     }
 
     /// <summary>A new game with so much gold, with the capital in the middle of the screen.</summary>

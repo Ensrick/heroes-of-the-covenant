@@ -119,7 +119,8 @@ public class ForecastTests
             squad with { Changes = [new SquadChange(Aim: 1)] },
             squad with { Changes = [new SquadChange(Supply: 1)] },
             squad with { Resistance = new Dictionary<string, int> { ["test:element"] = 1 } },
-            squad with { Magic = new Dictionary<string, int> { ["test:element"] = 1 } },
+            squad with { Magic = new StrikingMagic(new Dictionary<string, int> { ["test:element"] = 1 }, new Dictionary<string, int>()) },
+            squad with { Magic = new StrikingMagic(new Dictionary<string, int>(), new Dictionary<string, int> { ["test:element"] = 1 }) },
             squad with { CanFlee = true },
             squad with { Abilities = [new AbilityDef("test:cheer", "Cheer", [], AbilityKind.Battle)] },
         ];

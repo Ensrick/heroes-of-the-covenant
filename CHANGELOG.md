@@ -406,6 +406,12 @@ and maps carry their own format versions.
 - Six spells became stronger, because they were not worth their mana any more since captains lead better. Swift Wind,
   Rush and Kindle add more damage, Fair Wind gives more armour, Boulder hits harder, and so does Sky Bolt, but for 65 mana
   instead of 55. Fire Burst became a little weaker, because whoever has it was ahead of all others.
+- Temples no longer consecrate weapons and armour. An Enchanter in the guild of the mages does it now, kind by kind, and
+  the word for it is "enchanted" everywhere. In a game that you play now, whoever had such a temple gets the Enchanter for
+  nothing, with all that it needs, and is told so once. All squads keep what they have, and temples still make crystal
+  and bring back the dead.
+- Magic in weapons and armour does three times as much with every step: 12% more damage of a faith instead of 4%, and 15%
+  less harm from spells instead of 5%. The same goes for enchanted sets, and for what squads have already.
 - The text about a people of a pack says when its troops are faster or slower in battle. The card of a creature that
   nobody can recruit no longer says that recruiting it takes no follower.
 
@@ -807,3 +813,13 @@ and maps carry their own format versions.
 - A pack can bring pictures that show only whoever leads a player, while other champions of the same kind beside them
   look as usual. The game shows them wherever it shows a lord, and in the last picture of a game. That one now shows
   everybody in the pictures of a pack.
+- An Enchanter in the guild of the mages puts magic into weapons, armour, bows and arrows of an army that stands there, up
+  to +3. Weapons do more damage of the faith with blows, bows and arrows with shots, and armour spares harm from spells.
+  It enchants each kind only as often as the workshop for that kind has steps in the same town, and cards say so. A squad
+  pays for each kind that it uses, so infantry pays less than it did in a temple.
+- The mages' tower has a second and a third rank, for the Enchanter. Each brings 1 fame.
+- The computer builds an Enchanter when that is worth more to its army than another workshop.
+- For packs: `blessing` in the rules has numbers for each kind of things, and `enchants` in the record of a building makes
+  an Enchanter of it. A pack with the old words is refused and told which one nobody knows any more.
+- The reports about campaigns say who has an Enchanter when, what it is paid for, and how games go without one, or with
+  somebody who always wants one. The balance report measures each kind of enchanted things for itself.

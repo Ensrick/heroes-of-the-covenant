@@ -162,7 +162,7 @@ public class BreathTests
         Assert.True(isInside.LastIndexOf(true) > isInside.IndexOf(false, isInside.IndexOf(true)), "It ran through it only once.");
     }
 
-    /// <summary>Neither does it help the creature that somebody leads it, that its blows are better against such people, or that its claws are consecrated.</summary>
+    /// <summary>Neither does it help the creature that somebody leads it, that its blows are better against such people, or that there is magic in its claws.</summary>
     [Theory]
     [InlineData(0, 0, 0, 800)]
     [InlineData(200, 50, 0, 800)]
@@ -172,7 +172,8 @@ public class BreathTests
     public void Armour_does_not_help_and_resistance_does(int armour, int defence, int resists, int damage)
     {
         UnitDef toad = Toad with { StrongAgainst = [UnitRole.Infantry] };
-        SquadSetup attacker = new(0, toad, 1, [toad.Health], Changes: [new SquadChange(Attack: 5000)], Magic: new Dictionary<string, int> { [Water] = 3000 });
+        Dictionary<string, int> water = new() { [Water] = 3000 };
+        SquadSetup attacker = new(0, toad, 1, [toad.Health], Changes: [new SquadChange(Attack: 5000)], Magic: new StrikingMagic(water, water));
         UnitDef wall = Wall with { Armour = armour, Defence = defence };
         SquadSetup target = new(0, wall, 1, [wall.Health], Resistance: new Dictionary<string, int> { [Water] = resists });
         Battle battle = Place(Rules, [attacker], [target], [(0, 0), (3000, 0)]);

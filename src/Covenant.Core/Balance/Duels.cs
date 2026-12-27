@@ -72,7 +72,16 @@ public static class Duels
             index, unit, 1, [.. Enumerable.Repeat(unit.Health, unit.Figures)], unit.Mana, unit.Mana > 0 ? spells : null, changesOf?.Invoke(unit), unit.Resistance, Magic: OfNoFaith(unit)))];
 
     /// <summary>Every faith has two elements, or one of them twice.</summary>
-    private static Dictionary<string, int>? OfNoFaith(UnitDef unit) => unit.Gift is { Attack: > 0 } gift ? new() { [string.Empty] = 2 * gift.Attack } : null;
+    private static StrikingMagic? OfNoFaith(UnitDef unit)
+    {
+        if (unit.Gift is not { Attack: > 0 } gift)
+        {
+            return null;
+        }
+
+        Dictionary<string, int> magic = new() { [string.Empty] = 2 * gift.Attack };
+        return new StrikingMagic(magic, magic);
+    }
 
     private static int HealthShare(Battle battle, int side)
     {

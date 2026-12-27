@@ -28,6 +28,12 @@ public sealed partial class Campaign
             LetNeedsStand();
         }
 
+        if (State.Edition < 3)
+        {
+            LetEnchantersCome();
+            LetNeedsStand();
+        }
+
         State.Edition = CampaignState.NewestEdition;
     }
 
@@ -35,7 +41,7 @@ public sealed partial class Campaign
     /// Edition 1: guilds begin with a main building, and a building can need others from all over its town. What a later edition adds
     /// can need more of them, so this happens again after it. Everything stands now that a place would have had to build before what
     /// it has or what is under way there, and nobody pays for it. Players remember other places with it as well, because it was
-    /// there all the time.
+    /// there all the time. Somebody hears of those that use up goods from now on.
     /// </summary>
     private void LetNeedsStand()
     {
@@ -50,6 +56,7 @@ public sealed partial class Campaign
                     int place = site.Buildings.IndexOf(id);
                     site.Buildings.Insert(place < 0 ? site.Buildings.Count : place, needed.Id);
                     site.UnderWay.RemoveAll(work => work.Building == needed.Id);
+                    Tell(site, needed.Needs == default ? [] : [needed.Id]);
                     if (State.Sites.Contains(site))
                     {
                         EndGoal(site, needed.Id);

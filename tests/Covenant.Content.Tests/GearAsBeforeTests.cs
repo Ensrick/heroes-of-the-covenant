@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -23,19 +24,19 @@ public sealed partial class GearAsBeforeTests : IDisposable
 
     /// <summary>All nine types of troops, and the outsiders who carry weapons.</summary>
     [Theory]
-    [InlineData("base:light-infantry", 78992462542987784UL)]
-    [InlineData("base:skirmisher", 10044983730604859750UL)]
-    [InlineData("base:heavy-infantry", 8957129757683570164UL)]
-    [InlineData("base:light-cavalry", 3595915484534927724UL)]
-    [InlineData("base:mounted-archer", 9422459570444945167UL)]
-    [InlineData("base:heavy-cavalry", 554665217823280491UL)]
-    [InlineData("base:archer", 16172730944598857102UL)]
-    [InlineData("base:armoured-archer", 6491624353675925833UL)]
-    [InlineData("base:ranger", 15320561576947382469UL)]
-    [InlineData("base:bandit", 16853933652995637895UL)]
-    [InlineData("base:outlaw-archer", 1956596434743101217UL)]
-    [InlineData("base:goblin", 18132852373206588162UL)]
-    [InlineData("base:wolf-rider", 17673269574686474734UL)]
+    [InlineData("base:light-infantry", 13656246695465816000UL)]
+    [InlineData("base:skirmisher", 10806306704762651822UL)]
+    [InlineData("base:heavy-infantry", 1948659411679658550UL)]
+    [InlineData("base:light-cavalry", 17812878996546866694UL)]
+    [InlineData("base:mounted-archer", 8019558236475421443UL)]
+    [InlineData("base:heavy-cavalry", 5243394997805966048UL)]
+    [InlineData("base:archer", 3283389257991176795UL)]
+    [InlineData("base:armoured-archer", 9520082782106172552UL)]
+    [InlineData("base:ranger", 8393726069347116123UL)]
+    [InlineData("base:bandit", 3626750404794629173UL)]
+    [InlineData("base:outlaw-archer", 15554837389104346508UL)]
+    [InlineData("base:goblin", 11710275498458764664UL)]
+    [InlineData("base:wolf-rider", 15857640152452903234UL)]
     public void Every_kit_is_worth_what_it_was(string unit, ulong expected)
     {
         MapFile map = CampaignTests.Map(Home, Away);
@@ -59,7 +60,7 @@ public sealed partial class GearAsBeforeTests : IDisposable
                 squad.FigureHealth.Clear();
                 squad.FigureHealth.AddRange(Squad.Fresh(Content, 0, unit, level).FigureHealth);
                 int[] gains = [.. Enumerable.Range(1, 3).Select(steps => campaign.GainFrom(new Kit(steps, Blessing: steps - 1), squad))];
-                part += $"; level {level}: strength {campaign.StrengthOf([squad])}, steps {string.Join(' ', Kit.Kinds.Select(kind => campaign.StepPriceOf(squad, kind)))}, blessing {campaign.BlessingPriceOf(squad)}, gains {string.Join(' ', gains)}";
+                part += $"; level {level}: strength {campaign.StrengthOf([squad])}, steps {string.Join(' ', Kit.Kinds.Select(kind => campaign.StepPriceOf(squad, kind)))}, gains {string.Join(' ', gains)}";
             }
 
             parts.Add(part);
@@ -71,9 +72,70 @@ public sealed partial class GearAsBeforeTests : IDisposable
     }
 
     /// <summary>
+    /// Until every kind of things could be enchanted on its own, a temple consecrated all that a squad carries at once. Whoever has as
+    /// many steps of everything fights to the last blow as they did then, in battles where blows and shots are exchanged, somebody
+    /// casts, and every enemy resists something. The numbers were written down before the change. Every step gives three times as much
+    /// since then, so this uses what it gave until December 2026.
+    /// </summary>
+    [Theory]
+    [InlineData("base:light-infantry", 10699656615105733236UL)]
+    [InlineData("base:skirmisher", 10703569020155624564UL)]
+    [InlineData("base:heavy-infantry", 14697689944430484908UL)]
+    [InlineData("base:light-cavalry", 10864610110878635292UL)]
+    [InlineData("base:mounted-archer", 10959768273021899367UL)]
+    [InlineData("base:heavy-cavalry", 10153681455129703693UL)]
+    [InlineData("base:archer", 733156062417554857UL)]
+    [InlineData("base:armoured-archer", 11640027185259901848UL)]
+    [InlineData("base:ranger", 2419489598582006037UL)]
+    [InlineData("base:goblin", 15215588915558867826UL)]
+    public void Everything_enchanted_together_fights_as_consecrated_things_did(string unit, ulong expected)
+    {
+        BlessingDef now = Content.Rules.Equipment.Blessing!;
+        GameContent content = Content with
+        {
+            Rules = Content.Rules with
+            {
+                Equipment = Content.Rules.Equipment with
+                {
+                    Blessing = now with
+                    {
+                        Weapon = now.Weapon! with { Change = new MagicChange(Blows: 200) },
+                        Armour = now.Armour! with { Change = new MagicChange(Resistance: 500) },
+                        Bow = now.Bow! with { Change = new MagicChange(Shots: 100) },
+                        Arrows = now.Arrows! with { Change = new MagicChange(Shots: 100) },
+                    },
+                },
+            },
+        };
+        MapFile map = CampaignTests.Map(Home, Away);
+        Campaign campaign = (map with
+        {
+            Starts =
+            [
+                map.Starts[0] with { Squads = [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec(unit), 4)] },
+                map.Starts[1] with { Squads = [new SquadSpec("base:mage"), new SquadSpec("base:light-infantry"), new SquadSpec("base:archer"), new SquadSpec("base:heavy-cavalry"), new SquadSpec("base:heavy-infantry")] },
+            ],
+        }).StartCampaign(content, seed: 1, humanStart: 0);
+        (Army army, Army rival) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        StateHash hash = new();
+        List<ulong> endings = [];
+        foreach (int steps in (int[])[0, 1, 2, 3])
+        {
+            army.Squads.Skip(1).ToList().ForEach(squad => squad.Kit = steps == 0 ? null : new Kit(0, Blessing: steps));
+            Battle battle = campaign.EncounterAt(rival.Position, army.Squads, army.Owner).Begin(seed: 5, number: 0);
+            BattleAi.PlayOut(battle);
+            endings.Add(battle.Hash());
+            hash.Add(unchecked((long)battle.Hash()));
+        }
+
+        Assert.Equal(4, endings.Distinct().Count());
+        Assert.True(expected == hash.Value, $"{unit}: {hash.Value}UL");
+    }
+
+    /// <summary>
     /// A file that knows only one number for everything that a squad carries is read and written again. Since the number below was written
-    /// down, captains have lost their mana, and a save also says who has built a place, who is on watch and what is damaged. Without that
-    /// it is the same to the last letter.
+    /// down, captains have lost their mana, there has been another edition, and a save also says who has built a place, who is on watch and
+    /// what is damaged. Without that it is the same to the last letter.
     /// </summary>
     [Fact]
     public void An_old_game_is_written_as_it_always_was()
@@ -85,7 +147,7 @@ public sealed partial class GearAsBeforeTests : IDisposable
         Array.ForEach(captains, captain => captain.Mana = ManaOfACaptain);
         string file = Path.Combine(_folder, "again.json");
         SaveFile.Write(file, map, campaign.State);
-        string written = SinceThen().Replace(File.ReadAllText(file), string.Empty);
+        string written = SinceThen().Replace(File.ReadAllText(file), string.Empty).Replace("\"edition\": 3", "\"edition\": 2", StringComparison.Ordinal);
         string number = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(written)));
         Assert.StartsWith("EC288A103B490FA3692BD7DA046513048A8DBD9187B1C19E", number, StringComparison.Ordinal);
     }

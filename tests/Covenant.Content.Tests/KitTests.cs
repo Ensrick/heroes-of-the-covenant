@@ -245,6 +245,32 @@ public sealed class KitTests : IDisposable
         static IEnumerable<int> Of(Kit kit) => Kit.Kinds.Select(kit.StepsOf);
     }
 
+    /// <summary>The same goes for the magic in them. How well things are made and how often they are enchanted have nothing to do with each other.</summary>
+    [Fact]
+    public void Each_kind_of_things_can_be_enchanted_as_often_as_it_likes()
+    {
+        Kit even = new(1, WeaponShape.Axe, Grip.Shield, Blessing: 2, Armour: 3);
+        Assert.Equal([2, 2, 2, 2], Of(even));
+        Assert.Equal([2, 0, 2, 2], Of(even with { EnchantedArmour = 0 }));
+        foreach (GearKind kind in Kit.Kinds)
+        {
+            foreach (int steps in Enumerable.Range(0, 4))
+            {
+                Kit changed = even.WithEnchanted(kind, steps);
+                Assert.Equal(Kit.Kinds.Select(other => other == kind ? steps : 2), Of(changed));
+                Assert.Equal(Kit.Kinds.Select(even.StepsOf), Kit.Kinds.Select(changed.StepsOf));
+                Assert.Equal((even.Weapon, even.Grip), (changed.Weapon, changed.Grip));
+                Assert.Equal(even, changed.WithEnchanted(kind, 2));
+                Assert.Equal(Of(even), Of(even.With(kind, steps)));
+            }
+        }
+
+        Assert.Equal(new Kit(0, Blessing: 3), Kit.Kinds.Aggregate(new Kit(0), (kit, kind) => kit.WithEnchanted(kind, 3)));
+        Assert.Equal([3, 2, 2, 1], Of(new Kit(0, Blessing: 3, EnchantedArmour: 1, EnchantedBow: 0, EnchantedArrows: 1).AtLeast(new Kit(0, Blessing: 1, EnchantedArmour: 2, EnchantedBow: 2, EnchantedArrows: 0))));
+
+        static IEnumerable<int> Of(Kit kit) => Kit.Kinds.Select(kit.EnchantmentOf);
+    }
+
     /// <summary>Whoever shoots uses all of it, and everybody else only what they fight with hand to hand and what protects them.</summary>
     [Theory]
     [InlineData(Light, 3, 3, 1)]
@@ -270,6 +296,7 @@ public sealed class KitTests : IDisposable
         Assert.Equal(new Kit(3, WeaponShape.Axe, Grip.Shield, Blessing: 1, Armour: 2), Content.PutOn(new Kit(3, WeaponShape.Axe, Grip.Shield, Armour: 0), found, heavy));
         Assert.Equal(new Kit(2, WeaponShape.Sword, Grip.BothHands, Blessing: 2, Armour: 3), Content.PutOn(new Kit(1, WeaponShape.Axe, Grip.Shield, Blessing: 2, Armour: 3), found, heavy));
         Assert.Equal(new Kit(2, Blessing: 1, Bow: 3), Content.PutOn(new Kit(0, Bow: 3), found, archers));
+        Assert.Equal(new Kit(2, Blessing: 1, EnchantedArmour: 2, EnchantedArrows: 3), Content.PutOn(new Kit(0, EnchantedArmour: 2, EnchantedArrows: 3), found, archers));
         Assert.Equal(new Kit(1, Armour: 0), Content.Fit(new Kit(1, WeaponShape.Sword, Grip.Shield, Armour: 0), archers));
     }
 
@@ -282,6 +309,7 @@ public sealed class KitTests : IDisposable
             (new Kit(2, WeaponShape.Axe, Grip.Shield, Blessing: 1), """{"craft":2,"weapon":"axe","grip":"shield","blessing":1}"""),
             (new Kit(3), """{"craft":3}"""),
             (new Kit(3, Armour: 0, Arrows: 1), """{"craft":3,"armour":0,"arrows":1}"""),
+            (new Kit(1, Blessing: 2, EnchantedArmour: 0, EnchantedBow: 1, EnchantedArrows: 3), """{"craft":1,"blessing":2,"enchantedArmour":0,"enchantedBow":1,"enchantedArrows":3}"""),
         ])
         {
             JsonSerializerOptions options = new(ContentJson.Options) { WriteIndented = false };
@@ -291,7 +319,8 @@ public sealed class KitTests : IDisposable
 
         Campaign campaign = CampaignTests.Start(CampaignTests.Map());
         Squad heavy = campaign.State.Armies[0].Squads[0];
-        ulong[] hashes = [.. ((Kit[])[new Kit(2), new Kit(2, Armour: 0), new Kit(2, Bow: 0), new Kit(2, Arrows: 0), new Kit(2, Armour: 1)]).Select(HashWith)];
+        ulong[] hashes = [.. ((Kit[])[new Kit(2), new Kit(2, Armour: 0), new Kit(2, Bow: 0), new Kit(2, Arrows: 0), new Kit(2, Armour: 1),
+            new Kit(2, Blessing: 1), new Kit(2, EnchantedArmour: 1), new Kit(2, EnchantedBow: 1), new Kit(2, EnchantedArrows: 1), new Kit(2, Blessing: 1, EnchantedArmour: 0)]).Select(HashWith)];
         Assert.Equal(hashes.Length, hashes.Distinct().Count());
 
         ulong HashWith(Kit kit)

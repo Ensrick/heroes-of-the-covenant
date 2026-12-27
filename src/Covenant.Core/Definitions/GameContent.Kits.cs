@@ -34,74 +34,79 @@ public sealed partial record GameContent
             SquadChange.Sum(kinds.Where(kind => kit.StepsOf(kind) >= step).Select(kind => steps.Of(kind)?.Change).OfType<SquadChange>()));
 
     /// <summary>The same kit without a word about what a squad has no use for, so that kits are the same if there is no difference for it.</summary>
-    public static Kit WornBy(UnitDef unit, Kit kit) => kit with
-    {
-        Armour = Uses(unit, GearKind.Armour) ? kit.Armour : null,
-        Bow = Uses(unit, GearKind.Bow) ? kit.Bow : null,
-        Arrows = Uses(unit, GearKind.Arrows) ? kit.Arrows : null,
-    };
+    public static Kit WornBy(UnitDef unit, Kit kit) => kit.Made(kit.Workmanship.For(unit)).Enchanted(kit.Enchantment.For(unit));
 
     /// <summary>
     /// Whether a squad has any use for better things of a kind. Whoever carries weapons has armour as well, but only those who shoot
-    /// or throw something need anything for that, and only if it is steel: nobody makes better arrows out of an element.
+    /// or throw something need anything for that, and only if it is steel: nobody makes better arrows out of an element, or enchants them.
     /// </summary>
     public static bool Uses(UnitDef unit, GearKind kind) => unit.Arms is not null && (kind is GearKind.Weapon or GearKind.Armour || unit.Ranged is { Element: null });
 
     /// <summary>How well those things are made that a squad carries and has any use for, kind by kind.</summary>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
     /// <returns>Nothing for whoever takes no such things.</returns>
-    public static IReadOnlyList<(GearKind Kind, int Steps)> NumbersOf(UnitDef unit, Kit? kit) =>
-        [.. Kit.Kinds.Where(kind => Uses(unit, kind)).Select(kind => (kind, kit?.StepsOf(kind) ?? 0))];
+    public static IReadOnlyList<(GearKind Kind, int Steps)> NumbersOf(UnitDef unit, Kit? kit) => NumbersOf(unit, kit?.Workmanship ?? default);
+
+    /// <summary>The same for how often they are enchanted.</summary>
+    public static IReadOnlyList<(GearKind Kind, int Steps)> EnchantmentsOf(UnitDef unit, Kit? kit) => NumbersOf(unit, kit?.Enchantment ?? default);
+
+    private static (GearKind Kind, int Steps)[] NumbersOf(UnitDef unit, GearLevels levels) =>
+        [.. Kit.Kinds.Where(kind => Uses(unit, kind)).Select(kind => (kind, levels.Of(kind)))];
 
     /// <summary>How well the best of them are made. That is what one sees of a squad.</summary>
     public static int BestOf(UnitDef unit, Kit? kit) => NumbersOf(unit, kit).Select(number => number.Steps).DefaultIfEmpty().Max();
 
-    /// <summary>
-    /// What the consecrated weapons of a squad add to its blows, shots and throws, as a share of their damage in basis points,
-    /// element by element. An element that the faith has twice counts twice.
-    /// </summary>
-    /// <param name="owner">Whom it fights for, or null for nobody.</param>
-    /// <returns>Null for nothing.</returns>
-    public IReadOnlyDictionary<string, int>? MagicOf(FactionDef? owner, Kit? kit) =>
-        owner is not null && kit is { Blessing: > 0 } && Rules.Equipment.Blessing is { } blessing ? OfEachElement(owner, kit.Blessing * blessing.Attack) : null;
+    /// <summary>How often those of them are enchanted that are so the most.</summary>
+    public static int MostEnchantedOf(UnitDef unit, Kit? kit) => EnchantmentsOf(unit, kit).Select(number => number.Steps).DefaultIfEmpty().Max();
+
+    /// <summary>What everything enchanted that a squad carries changes for it. It only gets something out of what it uses.</summary>
+    /// <param name="kit">What it carries instead of the usual things, or null.</param>
+    public MagicChange EnchantmentOf(UnitDef unit, Kit? kit) =>
+        MagicChange.Sum(EnchantmentsOf(unit, kit).Where(number => number.Steps > 0 && Rules.Equipment.Blessing?.Of(number.Kind) is not null)
+            .Select(number => (Rules.Equipment.Blessing!.Of(number.Kind)!.Change, number.Steps)));
 
     /// <summary>
-    /// All that blows, shots and throws of a squad do of an element: what consecrated weapons add, and what its race has by nature.
-    /// Both come from the faith of its faction, so the recruits of a captured town strike with that of their new ruler.
+    /// All that blows, shots and throws of a squad do of an element: what enchanted weapons, bows and arrows add, and what its race has by
+    /// nature. Both come from the faith of its faction, so the recruits of a captured town strike with that of their new ruler.
     /// </summary>
     /// <param name="owner">Whom it fights for, or null for nobody. Then there is no faith, and so there is nothing to add.</param>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
     /// <returns>Null for nothing.</returns>
-    public IReadOnlyDictionary<string, int>? MagicOf(FactionDef? owner, UnitDef unit, Kit? kit) =>
-        owner is null || unit.Gift is not { Attack: > 0 } gift ? MagicOf(owner, kit) : OfEachElement(owner, gift.Attack + ((kit?.Blessing ?? 0) * (Rules.Equipment.Blessing?.Attack ?? 0)));
+    public StrikingMagic? MagicOf(FactionDef? owner, UnitDef unit, Kit? kit)
+    {
+        MagicChange enchanted = EnchantmentOf(unit, kit);
+        int nature = unit.Gift?.Attack ?? 0;
+        return owner is null || (nature + enchanted.Blows <= 0 && nature + enchanted.Shots <= 0) ? null
+            : new StrikingMagic(OfEachElement(owner, nature + enchanted.Blows), OfEachElement(owner, nature + enchanted.Shots));
+    }
 
-    private Dictionary<string, int> OfEachElement(FactionDef owner, int share) =>
-        Faiths[owner.Faith].Elements.GroupBy(element => element).ToDictionary(element => element.Key, element => element.Count() * share, StringComparer.Ordinal);
+    private IReadOnlyDictionary<string, int> OfEachElement(FactionDef owner, int share) => share <= 0 ? FrozenDictionary<string, int>.Empty
+        : Faiths[owner.Faith].Elements.GroupBy(element => element).ToDictionary(element => element.Key, element => element.Count() * share, StringComparer.Ordinal);
 
     /// <summary>
     /// What a squad resists, element by element, in basis points: what the faith of its faction gives, what its race has by nature,
-    /// and with consecrated armour more of every element. All of it is added up before it ends at the most that anybody can have.
+    /// and with enchanted armour more of every element. All of it is added up before it ends at the most that anybody can have.
     /// </summary>
-    /// <param name="owner">Whom it fights for, or null for nobody. Then there is no faith, and nothing consecrated helps either.</param>
+    /// <param name="owner">Whom it fights for, or null for nobody. Then there is no faith, and nothing enchanted helps either.</param>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
     /// <returns>Null for whoever fights for nobody and has nothing by nature.</returns>
     public IReadOnlyDictionary<string, int>? ResistanceOf(FactionDef? owner, UnitDef unit, Kit? kit)
     {
         IReadOnlyDictionary<string, int> faith = owner is null ? FrozenDictionary<string, int>.Empty : ResistanceOf(owner);
         IReadOnlyDictionary<string, int> nature = unit.Resistance ?? FrozenDictionary<string, int>.Empty;
-        BlessingDef? blessing = owner is not null && kit is { Blessing: > 0 } ? Rules.Equipment.Blessing : null;
-        if (blessing is null && nature.Count == 0)
+        int armour = owner is null ? 0 : EnchantmentOf(unit, kit).Resistance;
+        if (armour == 0 && nature.Count == 0)
         {
             return owner is null ? null : faith;
         }
 
-        int armour = blessing is null ? 0 : kit!.Blessing * blessing.Resistance;
-        return (blessing is null ? faith.Keys.Union(nature.Keys) : Elements.Keys).ToDictionary(
+        return (armour == 0 ? faith.Keys.Union(nature.Keys) : Elements.Keys).ToDictionary(
             element => element, element => Math.Min(faith.GetValueOrDefault(element) + nature.GetValueOrDefault(element) + armour, Rules.Resistance.Most), StringComparer.Ordinal);
     }
 
-    /// <summary>Consecrated weapons shine in the colour of the first element of the faith.</summary>
-    private string? GlowOf(FactionDef? owner, Kit kit) => owner is not null && kit.Blessing > 0 ? Elements[Faiths[owner.Faith].Elements[0]].Color : null;
+    /// <summary>Enchanted weapons, bows and arrows shine in the colour of the first element of the faith. Armour does not.</summary>
+    private string? GlowOf(FactionDef? owner, UnitDef unit, Kit kit) =>
+        owner is not null && EnchantmentsOf(unit, kit).Any(number => number is { Kind: not GearKind.Armour, Steps: > 0 }) ? Elements[Faiths[owner.Faith].Elements[0]].Color : null;
 
     /// <summary>
     /// The families of weapons that a type of troops can fight with hand to hand, without those that it never uses. None for whoever
@@ -113,7 +118,7 @@ public sealed partial record GameContent
             : [];
 
     /// <summary>
-    /// What a squad carries once it has put on a set. The better of both counts, for every kind of things and for consecration alike.
+    /// What a squad carries once it has put on a set. The better of both counts, for every kind of things and for enchantment alike.
     /// Its weapons and its way to fight only change if the weapons of the set are better made than its own.
     /// </summary>
     /// <param name="now">What it carries until then instead of the usual things, or null.</param>
@@ -127,7 +132,7 @@ public sealed partial record GameContent
 
         now ??= new Kit(0);
         Kit worn = fitting.StepsOf(GearKind.Weapon) > now.StepsOf(GearKind.Weapon) ? now with { Weapon = fitting.Weapon, Grip = fitting.Grip } : now;
-        return worn.AtLeast(fitting) with { Blessing = Math.Max(now.Blessing, set.Blessing) };
+        return worn.AtLeast(fitting);
     }
 
     /// <summary>
