@@ -102,7 +102,7 @@ internal sealed partial class SmokeTest
         UnitDef unit = session.Content.Units[best.Unit];
         BattleSquad fighting = view.Battle.Squads.Single(squad => squad.SquadId == best.Id);
         int usual = SquadChange.Sum(session.Content.KitChangesOf(unit, session.FactionOf(session.HumanPlayer), best.Kit! with { Craft = 0 })).Armour;
-        Check(fighting.MagicAgainst(view.Battle.Squads.First(squad => squad.Side != fighting.Side), shoots: false) == 1200, "their weapons do damage of Order");
+        Check(fighting.MagicAgainst(view.Battle.Squads.First(squad => squad.Side != fighting.Side), shoots: false) == 3600, "their weapons do damage of Order");
         Check(view.Known[best.Id].Kit == best.Kit && fighting.Armour >= Math.Min(Combat.MostArmour, unit.Armour + usual + (3 * session.Content.Rules.Equipment.EveryStep!.Armour)), $"{unit.Name} have the armour that they wear, not only {fighting.Armour}");
         await Photograph(pictures + "set-battle");
 
