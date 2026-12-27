@@ -1,3 +1,4 @@
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
@@ -34,9 +35,9 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
 
     /// <summary>What a way means, for the end of the path on show.</summary>
     /// <param name="stages">How many steps are done at the end of each turn, this one first.</param>
-    /// <param name="expected">What the captains expect of an attack at its end.</param>
+    /// <param name="forecast">What the captains expect of an attack at its end. Null as long as they are weighing it up.</param>
     /// <param name="isUnderWay">Whether the army has this goal already, and goes on by itself.</param>
-    public static MapNote Of(PlayerView view, TravelPlan plan, IReadOnlyList<int> stages, IReadOnlyCollection<Squad> marching, Danger danger, string expected, bool isUnderWay)
+    public static MapNote Of(PlayerView view, TravelPlan plan, IReadOnlyList<int> stages, IReadOnlyCollection<Squad> marching, Danger danger, Forecast? forecast, bool isUnderWay)
     {
         string time = stages.Count switch { 1 => "This turn", 2 => "Next turn", _ => $"Takes {stages.Count} turns" };
 
@@ -47,9 +48,11 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
         seen = seen.Length > 0 ? $"An army was there on turn {view.SeenOn(plan.Path.Destination)}:\n{seen}" : string.Empty;
         if (plan.EndsInBattle)
         {
-            string attack = $"Attack: {view.StrengthOf(marching)} against {view.StrengthOf(view.DefendersAt(plan.Path.Destination))}";
-            string[] details = [SlotText.Share(view.SlotsAt(plan.Path.Destination), marching.Count), seen, stages.Count == 1 ? order : $"{time}. {order}"];
-            return new MapNote(attack, Banner.ColorOf(danger), string.Join('\n', details.Where(detail => detail.Length > 0)), expected);
+            // The strength is only an estimate. What comes of the attack is the answer, so it is the title as soon as somebody knows it.
+            string strength = $"{view.StrengthOf(marching)} against {view.StrengthOf(view.DefendersAt(plan.Path.Destination))}";
+            (string title, string expected) = forecast is null ? ($"Attack: {strength}", ForecastText.Thinking) : ForecastText.InTwo(forecast);
+            string[] details = [forecast is null ? string.Empty : $"Strength {strength}", SlotText.Share(view.SlotsAt(plan.Path.Destination), marching.Count), seen, stages.Count == 1 ? order : $"{time}. {order}"];
+            return new MapNote(title, Banner.ColorOf(danger), string.Join('\n', details.Where(detail => detail.Length > 0)), expected);
         }
 
         return view.ArmyAt(plan.Path.Destination) is null ? new MapNote(view.IsExplored(plan.Path.Destination) ? time : $"{time}, or {(stages.Count > 2 ? "longer" : "later")}", Colors.White, seen.Length > 0 ? $"{seen}\n{order}" : order)

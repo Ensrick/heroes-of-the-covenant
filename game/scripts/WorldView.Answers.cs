@@ -95,7 +95,7 @@ public partial class WorldView
     public string Hint => _hovered is { } tile ? EffectText.Passers(Session.View.TravellersOn(tile)) : string.Empty;
 
     /// <summary>What the plate at the end of the path says.</summary>
-    internal MapNote? GoalNote => _plan is { } plan ? MapNote.Of(Session.View, plan, _stages, Marching(), DangerAt(plan.Path.Destination), ForecastText.Describe(ForecastAt(plan.Path.Destination)), IsUnderWay) : null;
+    internal MapNote? GoalNote => _plan is { } plan ? MapNote.Of(Session.View, plan, _stages, Marching(), DangerAt(plan.Path.Destination), ForecastAt(plan.Path.Destination), IsUnderWay) : null;
 
     /// <summary>What the plate says about whoever holds the tile under the mouse, once it has rested there.</summary>
     internal MapNote? HoverNote => _hovered is { } tile && _rested >= HoverSeconds && _plan?.Path.Destination != tile ? NoteOn(tile) : null;

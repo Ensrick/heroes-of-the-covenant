@@ -34,16 +34,30 @@ internal static class ForecastText
             return Thinking;
         }
 
-        string words = forecast.Outlook switch
-        {
-            Outlook.Victory => $"Your captains expect: a victory, {Losses(forecast)}{WithBadLuck(forecast)}",
-            Outlook.LikelyVictory => $"Your captains expect: probably a victory, {Losses(forecast)}",
-            Outlook.LikelyDefeat => $"Your captains expect: probably a defeat, {Survivors(forecast)}",
-            Outlook.Defeat => $"Your captains expect: a defeat, {Survivors(forecast)}",
-            _ => "Your captains cannot tell: it can go either way",
-        };
-        return forecast.LordFalls == 0 ? words : $"{words}\nYour lord {(forecast.LordFalls * 2 > forecast.Battles ? "would" : "could")} die";
+        (string result, string cost) = Parts(forecast);
+        return $"Your captains {(cost.Length > 0 ? $"expect: {result}, {cost}" : $"cannot tell: {result}")}{LordOf(forecast)}";
     }
+
+    /// <summary>The same in two parts, for a plate with a title: who should win, and below it what that costs.</summary>
+    public static (string Result, string Cost) InTwo(Forecast forecast)
+    {
+        (string result, string cost) = Parts(forecast);
+        const string But = "but ";
+        cost = cost.Length == 0 ? "Your captains cannot tell" : $"Your captains: {(cost.StartsWith(But, StringComparison.Ordinal) ? cost[But.Length..] : cost)}";
+        return (char.ToUpperInvariant(result[0]) + result[1..], $"{cost}{LordOf(forecast)}");
+    }
+
+    private static (string Result, string Cost) Parts(Forecast forecast) => forecast.Outlook switch
+    {
+        Outlook.Victory => ("a victory", $"{Losses(forecast)}{WithBadLuck(forecast)}"),
+        Outlook.LikelyVictory => ("probably a victory", Losses(forecast)),
+        Outlook.LikelyDefeat => ("probably a defeat", Survivors(forecast)),
+        Outlook.Defeat => ("a defeat", Survivors(forecast)),
+        _ => ("it can go either way", string.Empty),
+    };
+
+    /// <summary>A line of its own if the lord is in danger.</summary>
+    private static string LordOf(Forecast forecast) => forecast.LordFalls == 0 ? string.Empty : $"\nYour lord {(forecast.LordFalls * 2 > forecast.Battles ? "would" : "could")} die";
 
     /// <summary>The same words, and a line that is too wide goes on in the next one after a comma, not anywhere.</summary>
     public static string Broken(string words, float widest, Func<string, float> widthOf) => string.Join('\n', words.Split('\n').Select(line =>

@@ -165,7 +165,7 @@ internal sealed partial class SmokeTest
         });
         await ClickOnArmy(rival.Position, MouseButton.Right);
         await Photograph($"{prefix}danger");
-        Check(main.World.GoalNote is { } note && note.Expected.StartsWith("Your captains expect: a defeat, ", StringComparison.Ordinal), $"the captains warn of a hopeless attack, not \"{main.World.GoalNote}\"");
+        Check(main.World.GoalNote is { Title: "A defeat" } note && note.Expected.StartsWith("Your captains: ", StringComparison.Ordinal), $"the captains warn of a hopeless attack, not \"{main.World.GoalNote}\"");
         Check(main.World.Plates is [{ Size.X: < 400 }], $"a plate leaves room beside it, whatever the captains say: {string.Join(", ", main.World.Plates)}");
 
         await Press(Key.Enter);

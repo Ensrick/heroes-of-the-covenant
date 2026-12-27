@@ -33,12 +33,13 @@
   selected army who march, or else about the strongest army of the player. While the captains are still weighing it up,
   without an army, and in the map editor, a single grey sword says that somebody is there.
   Names lie in front of everything that stands on the land. An army that stands behind one raises its flag above it.
-- The path on show is a line of dots, in front of buildings and behind names: white as far as this turn reaches, and amber
-  after that. A disc with the number of the turn stands where the army would end each one. A plate at the goal says how
-  long the way takes, whom the army joins there, or how strong both sides are and what the captains expect, and that
-  another right-click goes. An army that has set out already needs none, except to begin a battle. Where nobody can go,
-  a plate says so for two seconds, on the tile that was clicked. Nobody knows today who will stand in the way later, so
-  the turns are what it takes if nobody does.
+- The path on show is a line of dots, in front of buildings and behind names: white as far as this turn reaches, and
+  amber after that. A disc with the number of the turn stands where the army would end each one. A plate at the goal
+  says how long the way takes or whom the army joins there, and that another right-click goes. Where there is a fight,
+  it begins with [who should win](battles.md#what-captains-expect) and says what that costs. How strong both sides are
+  comes after that, because the numbers alone can look like a victory where there is none. An army that has set out
+  already needs none, except to begin a battle. Where nobody can go, a plate says so for two seconds, on the tile that
+  was clicked. Nobody knows today who will stand in the way later, so the turns are what it takes if nobody does.
 - Whatever the mouse points at lights up. Once the mouse has rested there for a moment, a plate says who holds it, how
   many defend a place, how strong they are, what the captains expect of an attack, and when the player saw them last.
   The pointer is a hand over armies and places, a cross over those whom the selected army would have to fight, and a
