@@ -210,8 +210,8 @@
 - The smaller an army, the closer others have to be to see it: six tiles for a single squad, and two more for every
   further squad. Nobody sees an army from beyond their own sight, so from four squads on it makes no difference to other
   armies, but villages and temples still notice larger ones from farther away.
-- Rangers do not count for that. So a lord with a guard of rangers is as hard to see as a lord alone, and an army of
-  nobody but rangers is only seen from two tiles away.
+- Rangers and Elite Hunters do not count for that. So a lord with a guard of rangers is as hard to see as a lord alone,
+  and an army of nobody but rangers and Elite Hunters is only seen from two tiles away.
 - Rogues do not count for that either, and an army with a rogue is seen from half as far, but always from two tiles away.
   So one of four squads and a rogue is seen from six tiles instead of 12. A second rogue changes nothing.
 - You can send an army into unknown land. It looks for a way around whatever it discovers, as far as it can still walk
@@ -403,7 +403,7 @@ much each is worth is told under [Balance](balance.md#skills).
 - It works in 9 of 10 cases, 3 of 4, half of them, or 1 of 4. They begin with the best odds, and each of these makes it a
   step harder:
   - The place is a town, or a lair of the third tier or above.
-  - Somebody who is hard to notice guards it: rangers, ghosts, or another rogue. People who
+  - Somebody who is hard to notice guards it: rangers, Elite Hunters, ghosts, or another rogue. People who
     [defend their homes](settlements.md#home-defence) count like guards, but none of them walks that quietly.
   - Somebody is with them in their army whom others notice.
 - It gets a step easier at level 3, and one more at level 5. It never gets better than the best odds or worse than the
@@ -697,9 +697,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   them, so armies of rivals differ. Otherwise it still recruits whoever else it can. Once three
   buildings of that branch stand, it wants nothing but the creatures of its people in four of five purchases, and
   builds what calls them. Then they come before mercenaries, too.
-- Whom it recruits at a place is drawn by lot, first the race and then the squad or hero. Outsiders of its people, like the
-  goblins of Chaos, have no lots of their own. They come instead of troops of the same building every other time, so they
-  [never cost a hero](balance.md#what-heroes-are-worth-in-a-campaign).
+- Whom it recruits at a place is drawn by lot, first the race and then the squad or hero. Outsiders of its people, like
+  the goblins of Chaos, have no lots of their own. They come instead of troops of the same building every other time, so
+  they [never cost a hero](balance.md#what-heroes-are-worth-in-a-campaign).
 - It recruits only where a follower is left to join, unless magical creatures come there. When no place has one, it buys
   a building instead, unless mercenaries stay at one of its places. It goes where recruits cost the least, and then to
   the place closest to its leading army. Temples come after all other places that cost as much, because only creatures
