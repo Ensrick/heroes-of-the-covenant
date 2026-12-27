@@ -138,7 +138,7 @@ internal sealed partial class SmokeTest
         const int OnASheet = 12;
         GameContent content = ContentOfThePack();
         FactionDef any = content.ReadyMadeFactions()[0];
-        UnitDef[] all = [.. content.Units.Values.Where(unit => unit.Conventional && unit.Id == unit.Type).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+        UnitDef[] all = [.. content.Units.Values.Where(unit => unit is { Conventional: true, Elite: false } && unit.Id == unit.Type).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
         string[] types =
         [
             .. ((UnitDef[])[all.First(unit => unit.Role == UnitRole.Infantry), all.Last(unit => unit.Role == UnitRole.Infantry), all.First(unit => unit.Ranged is not null), all.Last(unit => unit.Role == UnitRole.Cavalry)]).Select(unit => unit.Id),

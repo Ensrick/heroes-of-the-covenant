@@ -140,6 +140,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await TeaseAnArmy();
         await LookAtEveryField();
         await LookAtEveryWeapon();
+        await LookAtEliteSquads();
         await LookAtEveryCulture();
         await LookAtTheLandOfEveryHome();
         await FightShieldsWithBothHands();
@@ -190,6 +191,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await EquipAnArmy(string.Empty);
         await EnchantAnArmy(string.Empty);
         await UseWorkshops(string.Empty);
+        await UseEliteSquads(string.Empty);
         await HaveHealersHelp(string.Empty);
         await HearOfOthers(string.Empty);
         await LoseAHeroInAVictory(string.Empty);
@@ -2291,6 +2293,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await EquipAnArmy("large-");
         await EnchantAnArmy("large-");
         await UseWorkshops("large-");
+        await UseEliteSquads("large-");
         await HaveHealersHelp("large-");
         await HearOfOthers("large-");
         await LoseAHeroInAVictory("large-");

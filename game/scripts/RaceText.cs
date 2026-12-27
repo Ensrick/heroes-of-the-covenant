@@ -232,10 +232,13 @@ internal static class RaceText
     private static IEnumerable<(string Share, string Element)> Gift(GameContent content, FactionDef? owner, GiftDef? gift) => owner is null || gift is not { Attack: > 0 } ? []
         : content.Faiths[owner.Faith].Elements.GroupBy(element => element).Select(element => (Percent(element.Count() * gift.Attack), content.Elements[element.Key].Name));
 
-    /// <summary>Whom a faction has of a race. The cheapest come first.</summary>
+    /// <summary>
+    /// Whom a faction has of a race. The cheapest come first. Elite squads come on top of these nine, and everybody reads about them on their
+    /// own cards: a sentence about all infantry means whoever fills an army.
+    /// </summary>
     private static Troop[] TroopsOf(GameContent content, RaceDef race, FactionDef faction) =>
     [
-        .. content.Units.Values.Where(unit => unit.Conventional && (unit.Race is null || content.Races[unit.Race].Traits is null))
+        .. content.Units.Values.Where(unit => unit is { Conventional: true, Elite: false } && (unit.Race is null || content.Races[unit.Race].Traits is null))
             .OrderBy(type => type.Price).ThenBy(type => type.Id, StringComparer.Ordinal).Select(type => new Troop(race, content.VersionOf(race.Id, type.Id, faction), type)),
     ];
 

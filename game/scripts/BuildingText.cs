@@ -56,17 +56,29 @@ internal static class BuildingText
             return lines;
         }
 
-        // Fame alone is no reason to build a larger hall, so its card also says what it opens.
-        if (!campaign.Content.Buildings.Values.Any(WaitsForIt))
+        // Fame alone is no reason to build a larger hall, so its card also says what it opens. What two guilds have together comes first,
+        // because it waits for both, and nobody could tell that from one of them.
+        BuildingDef[] shared = [.. campaign.BuildingsFor(town).Where(other => campaign.Content.IsMain(other) && other.District != building.District && !town.Buildings.Contains(other.Id) && WaitsForIt(other))];
+        lines = [.. lines, .. shared.Select(main => Opens(campaign, building, main))];
+        BuildingDef[] waiting = [.. campaign.Content.Buildings.Values.Where(WaitsForIt).Except(shared)];
+        if (waiting.Length == 0)
         {
             return lines;
         }
 
-        string[] here = [.. campaign.BuildingsFor(town).Where(WaitsForIt).Select(other => other.Name)];
-        return [.. lines, here.Length > 0 ? $"Needed for {Few(here)}"
-            : $"Needed in larger towns, for {Few([.. campaign.Content.Buildings.Values.Where(WaitsForIt).Select(other => other.Name).Order(NameOrder.Instance)])}"];
+        string[] here = [.. campaign.BuildingsFor(town).Where(waiting.Contains).Select(other => other.Name)];
+        return [.. lines, here.Length > 0 ? $"Needed for {Few(here)}" : $"Needed in larger towns, for {Few([.. waiting.Select(other => other.Name).Order(NameOrder.Instance)])}"];
 
         bool WaitsForIt(BuildingDef other) => campaign.Content.LacksOf(other, []).Any(options => options.Contains(building));
+    }
+
+    /// <summary>That a building opens a district of several guilds, and together with what of the others, like "Opens Warriors and mages, with Mages' tower II".</summary>
+    /// <param name="main">The main building of that district.</param>
+    private static string Opens(PlayerView campaign, BuildingDef building, BuildingDef main)
+    {
+        string[] others = [.. campaign.Content.LacksOf(main, []).Where(options => !options.Contains(building)).Select(options => EffectText.OneOf([.. options.Select(option => option.Name)]))];
+        string district = campaign.Content.Districts[main.District].Name;
+        return others.Length == 0 ? $"Opens {district}" : $"Opens {district}, with {EffectText.Listed(others)}";
     }
 
     /// <summary>Whether a building can begin as soon as nothing at its place is damaged any more, so that only gold can be missing.</summary>

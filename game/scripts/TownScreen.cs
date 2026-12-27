@@ -52,7 +52,7 @@ public partial class TownScreen : Control
     private readonly Label _about = LongLabel();
     private readonly VBoxContainer _underWay = new();
     private readonly List<(Button Line, string Name, int Turns)> _works = [];
-    private readonly Label _districtName = new();
+    private readonly Label _districtName = LongLabel();
     private readonly VBoxContainer _offers = new();
 
     /// <summary>The buildings of the chosen district, each with its button in the list.</summary>

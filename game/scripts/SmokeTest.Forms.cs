@@ -91,7 +91,7 @@ internal sealed partial class SmokeTest
         }
     }
 
-    private static UnitDef[] TypesIn(GameContent content) => [.. content.Units.Values.Where(unit => unit.Conventional && unit.Id == unit.Type)];
+    private static UnitDef[] TypesIn(GameContent content) => [.. content.Units.Values.Where(unit => unit is { Conventional: true, Elite: false } && unit.Id == unit.Type)];
 
     /// <summary>The same content with a race whose types are others.</summary>
     private static GameContent WithForms(GameContent content, string id, params IReadOnlyList<RaceTypeDef> own)
