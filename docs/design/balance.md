@@ -2721,10 +2721,13 @@ same as those of the version before, to the last number. Both columns are the sa
 - A computer that begins with the elite barracks and all they ask for wins 232 games and loses 138. The five buildings
   that it gets for that cost 475 gold, and other openings get two, so it only says that one can win with elite
   squads.
-- **No faith gains more by it than another.** With the second rank of both guilds from the start, every faith meets two
-  others in random worlds, 200 games each (`peoples 200 only=faith`). Of the games that go on by turn 40, the strongest
-  faith has 6% more strength than all of them on average then, and the weakest 10% less. Without the district it was 12%
-  more and 10% less. A row has only about 60 such games, so chance alone moves a faith by several percent.
+- **The faiths are no further apart than before, but this cannot show 10%.** They should be no more than 10% apart in
+  strength on turn 40. With the second rank of both guilds from the start, every faith meets two others in random
+  worlds, 200 games each (`peoples 200 only=faith`). In the games that go on by turn 40, the strongest faith has 6% more
+  strength than all of them on average, and the weakest 10% less. Without the district it is 12% more and 10% less. So
+  both are more than 10% apart. But a row has only about 60 such games, and the two rows of the same faith differ so
+  much that chance alone sets the strongest and the weakest of eight about 18% apart. Of the games that somebody has
+  won, each faith wins 44 to 56 of 100 both with the district and without, and it moves none of them by more than 4.
 - All of this was measured with the Elite Guard from before it became [faster](#elite-squads). Computers have so few of
   them that nothing here depends on that.
 
