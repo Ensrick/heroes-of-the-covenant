@@ -135,6 +135,9 @@ const string Usage = """
                                                  "champions" are without and with a champion. Without any word it is all of them.
                                                  "answers" looks for the best answer to each of them among 495 armies, and
                                                  "search" for the mixture that none of those beats. Both take an hour.
+                                                 "riders=4" tries captains to whom shooters count four times as much for riders who
+                                                 fight hand to hand, "mounted=4" for all who ride and "all=4" for everybody, and with
+                                                 "free:" in front of it only if no enemy can catch those riders.
     covenant plans [battles] [options]           Report whether the captains or the numbers make an army of that table so good. One side
                                                  follows its captain, but simple rules lead its riders, around the wings for example.
                                                  "ours=EF" and "theirs=A" are letters of the table, the words for sizes and

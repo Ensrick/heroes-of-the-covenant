@@ -52,15 +52,19 @@ internal static class Flanking
             (int)(100L * squads.Where(squad => isMeant(squad)).Sum(squad => (long)squad.StrengthAtStart) / Math.Max(1, squads.Sum(squad => (long)squad.StrengthAtStart)));
     }
 
-    /// <summary>Captains lead both sides, and somebody leads a part of one of them on top, or nobody.</summary>
-    public static void PlayOut(Battle battle, Action<Battle>? lead)
+    /// <summary>Captains lead both sides, and somebody leads a part of one of them on top, or of both, or nobody.</summary>
+    public static void PlayOut(Battle battle, params ReadOnlySpan<Action<Battle>?> leads)
     {
         (BattleAi attacker, BattleAi defender) = (new(Battle.Attacker), new(Battle.Defender));
         while (!battle.IsOver)
         {
             attacker.Act(battle);
             defender.Act(battle);
-            lead?.Invoke(battle);
+            foreach (Action<Battle>? lead in leads)
+            {
+                lead?.Invoke(battle);
+            }
+
             battle.Step();
         }
     }
@@ -166,6 +170,46 @@ internal static class Flanking
 
         static bool IsAfterSomebody(SquadOrder order) => order.Kind is OrderKind.Attack or OrderKind.Move && order.TargetSquad >= 0;
     };
+
+    /// <summary>One way only for a battle that looks like it at the start, and otherwise nothing.</summary>
+    public static Func<int, Action<Battle>> When(Predicate<View> isMeant, Func<int, Action<Battle>> way) => side =>
+    {
+        Action<Battle>? lead = null;
+        bool hasLooked = false;
+        return battle =>
+        {
+            if (!hasLooked)
+            {
+                (hasLooked, lead) = (true, isMeant(Look(battle, side)) ? way(side) : null);
+            }
+
+            lead?.Invoke(battle);
+        };
+    };
+
+    /// <summary>
+    /// A captain whom somebody asks for: "riders=4" for one to whom shooters count four times as much for riders who fight hand to hand,
+    /// "mounted=4" for all who ride, and "all=4" for everybody. With "free:" in front of it only when no enemy can catch those riders at the
+    /// start. Null for whoever nobody knows.
+    /// </summary>
+    public static Func<int, Action<Battle>>? Named(string word)
+    {
+        const string Free = "free:";
+        bool isFree = word.StartsWith(Free, StringComparison.Ordinal);
+        if ((isFree ? word[Free.Length..] : word).Split('=') is not [var whom, var number] || !int.TryParse(number, out int times))
+        {
+            return null;
+        }
+
+        Func<int, Action<Battle>>? way = whom switch
+        {
+            "riders" => IfShootersCount(times),
+            "mounted" => IfShootersCount(times, IsMounted),
+            "all" => IfShootersCount(times, _ => true),
+            _ => null,
+        };
+        return isFree && way is not null ? When(seen => seen.Catchers == 0, way) : way;
+    }
 
     /// <summary>
     /// What the captain of a side would tell everybody now if the line were given up and he saw something differently, by the numbers of the

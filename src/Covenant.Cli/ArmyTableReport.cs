@@ -41,13 +41,18 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
     private const string Answers = "answers";
     private const string Search = "search";
 
+    /// <summary>What the captains of both sides do differently. Null for those of the game.</summary>
+    private Func<int, Action<Battle>>? _captain;
+
     public void Print(int battles, IReadOnlyList<string> parts)
     {
         Stopwatch watch = Stopwatch.StartNew();
+        string? captain = parts.FirstOrDefault(part => Flanking.Named(part) is not null);
+        _captain = captain is null ? null : Flanking.Named(captain);
         battles = Math.Max(2, battles / 2 * 2);
         Muster.Entry[] armies = [.. _muster.Armies];
         Muster.Size[] sizes = [.. Muster.Sizes.Where(size => IsWanted(size.Word, Muster.Sizes.Select(other => other.Word)))];
-        Console.WriteLine($"Armies for the same gold, each against each, {battles} battles for every pair, half of them with the sides swapped. Captains lead both. An army of several kinds has as much gold in each of them unless it says something else.");
+        Console.WriteLine($"Armies for the same gold, each against each, {battles} battles for every pair, half of them with the sides swapped. Captains lead both{(captain is null ? string.Empty : $", both changed: {captain}")}. An army of several kinds has as much gold in each of them unless it says something else.");
         Console.WriteLine($"The numbers are battles won out of 100, and one that nobody wins counts half. Chance moves them by {50 / Math.Sqrt(battles):F1}, in one case of three by more.");
         foreach (Muster.Size size in sizes)
         {
@@ -204,7 +209,7 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
         foreach (int side in (int[])[Battle.Attacker, Battle.Defender])
         {
             Battle battle = _muster.Begin(one, other, side, size, champions, number);
-            BattleAi.PlayOut(battle);
+            Flanking.PlayOut(battle, _captain?.Invoke(Battle.Attacker), _captain?.Invoke(Battle.Defender));
             points += battle.HasLost(1 - side) ? 2 : battle.HasLost(side) ? 0 : 1;
         }
 
