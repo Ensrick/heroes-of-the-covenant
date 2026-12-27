@@ -1,4 +1,5 @@
 using Covenant.Core.Balance;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -55,6 +56,21 @@ public sealed class EliteTests
             Assert.True(Combat.EffectiveHealth(pair.First.Health, pair.First.Armour) < Combat.EffectiveHealth(pair.Second.Health, pair.Second.Armour), $"{pair.Second.Id} is softer than {pair.First.Id}");
             Assert.True(pair.First.Armour < pair.Second.Armour, pair.Second.Id);
         });
+    }
+
+    /// <summary>
+    /// Captains send nobody after shooters who are too fast for them. With only a little less speed ordinary archers would stand in front of
+    /// an elite squad and shoot it down, and nobody would do anything about them.
+    /// </summary>
+    [Fact]
+    public void None_on_foot_is_so_slow_that_captains_give_up_on_an_archer()
+    {
+        foreach (RaceDef race in Content.Races.Values)
+        {
+            UnitDef archer = Content.Units[race.VersionOf("base:archer")];
+            Assert.All(Elites.Where(elite => elite.Role == UnitRole.Infantry).Select(elite => Content.Units[race.VersionOf(elite.Id)]),
+                elite => Assert.True((long)archer.Speed * FixedMath.Whole <= (long)elite.Speed * BattleTargets.MuchFaster, $"{archer.Id} with {archer.Speed} gets away from {elite.Id} with {elite.Speed}"));
+        }
     }
 
     /// <summary>
