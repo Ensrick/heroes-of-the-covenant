@@ -66,7 +66,8 @@ internal static class EffectText
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),
             (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),
             (unit.Stealthy, $"Hard to see: others do not notice them in an army, and an army of nobody else is only seen from {Away(CampaignView.SmallestVisibility)}"),
-            (!unit.TakesFollower, "Come by magic: recruiting them takes no follower"),
+            // Many creatures live only in lairs, and nobody can recruit them.
+            (!unit.TakesFollower && unit.Follows is { Count: > 0 }, "Come by magic: recruiting them takes no follower"),
         ];
         return string.Join('\n', lines.Where(line => line.IsPresent && line.Text.Length > 0).Select(line => line.Text));
 
