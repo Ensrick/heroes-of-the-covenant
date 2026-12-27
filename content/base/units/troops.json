@@ -101,7 +101,7 @@
     "name": "Light Cavalry",
     "role": "cavalry",
     "building": "base:stables",
-    "price": 220,
+    "price": 210,
     "needs": { "food": 8, "drink": 5, "armaments": 6 },
     "figures": 4,
     "health": 2775,
