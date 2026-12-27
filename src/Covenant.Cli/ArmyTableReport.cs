@@ -47,7 +47,10 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
     /// <summary>The same with "now=saddle=8" for captains of both sides who are different from those of the game.</summary>
     private const string Now = "now=";
 
-    /// <summary>With "against=I" that comparison is only made for meetings with these armies of the table, and there is no table.</summary>
+    /// <summary>
+    /// With "against=I" that comparison is only made for meetings with these armies of the table, with "against=CD:I" only for those of the
+    /// first ones with the others, and there is no table. Then there can be several captains of now, one after the other.
+    /// </summary>
     private const string Against = "against=";
 
     /// <summary>What the captains of both sides do differently. Null for those of the game.</summary>
@@ -73,7 +76,7 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
             {
                 if (against is not null && former is not null)
                 {
-                    PrintMeetings(armies, size, champions, battles, former, against);
+                    PrintMeetings(armies, size, champions, battles, former, [.. parts.Where(part => part.StartsWith(Now, StringComparison.Ordinal)).Select(part => part[Now.Length..]).DefaultIfEmpty(null)], against);
                     continue;
                 }
 
@@ -162,15 +165,27 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
     }
 
     /// <summary>The same for a few meetings, one line for each: with captains of before, with those of now on one side or the other, and on both.</summary>
-    private void PrintMeetings(Muster.Entry[] armies, Muster.Size size, Champions champions, int battles, string former, string against)
+    /// <param name="nows">What is different about captains of now, for several of them.</param>
+    private void PrintMeetings(Muster.Entry[] armies, Muster.Size size, Champions champions, int battles, string former, string?[] nows, string against)
     {
-        (int Row, int Column)[] pairs = [.. from row in Enumerable.Range(0, armies.Length) from column in Enumerable.Range(0, armies.Length) where row != column && against.Contains(Muster.LetterOf(column)) select (row, column)];
-        (string?, string?)[] ways = [(former, former), (_now, former), (former, _now), (_now, _now)];
-        double[][] won = [.. ways.Select(way => Play(armies, pairs, size, champions, battles, way.Item1, way.Item2))];
-        Console.WriteLine($"{size.Word}, {(champions == Champions.None ? "no champions" : "champions")}: what the first army wins if both captains have {former}, if only its own one leads as now, if only the other one does, and if both do");
+        string[] sides = against.Split(':');
+        (int Row, int Column)[] pairs = [.. from row in Enumerable.Range(0, armies.Length) from column in Enumerable.Range(0, armies.Length)
+            where row != column && sides[^1].Contains(Muster.LetterOf(column)) && (sides.Length == 1 || sides[0].Contains(Muster.LetterOf(row)))
+            select (row, column)];
+        double[] before = Play(armies, pairs, size, champions, battles, former, former);
+        (string? Ours, string? Theirs)[] ways = [.. nows.SelectMany(now => ((string?, string?)[])[(now, former), (former, now), (now, now)])];
+        double[][] won = [.. ways.Select(way => Play(armies, pairs, size, champions, battles, way.Ours, way.Theirs))];
+        Console.WriteLine();
+        Console.WriteLine($"{size.Word}, {(champions == Champions.None ? "no champions" : "champions")}: what the first army wins if both captains have {former}. Then for each other captain: if only its own one is like that, if only the other one is, and if both are.");
+        foreach ((int number, string? now) in nows.Index())
+        {
+            Console.WriteLine($"  {number + 1}: {now ?? "as in the game"}");
+        }
+
+        Console.WriteLine($"{string.Empty,-15}{"before",8}{string.Concat(nows.Select((_, number) => $" |{$"{number + 1} own",8}{"other",8}{"both",8}"))}");
         foreach ((int number, (int row, int column)) in pairs.Index())
         {
-            Console.WriteLine($"  {Muster.LetterOf(row)} against {Muster.LetterOf(column)}{string.Concat(won.Select(way => $"{way[number],8:F1}"))}");
+            Console.WriteLine($"  {Muster.LetterOf(row)} against {Muster.LetterOf(column)}{before[number],10:F1}{string.Concat(won.Chunk(3).Select(some => $" |{string.Concat(some.Select(way => $"{way[number],8:F1}"))}"))}");
         }
     }
 

@@ -39,14 +39,25 @@ internal sealed class BattleRide
     /// </summary>
     public static BattleRide? Of(Battle battle, int side, BattlePlan plan)
     {
+        List<BattleSquad> riders = RidersWhoGo(battle, side, side, plan);
+        return riders.Count > 0 ? new BattleRide(battle, side, riders) : null;
+    }
+
+    /// <summary>Whether a side has to expect that of its enemies, from what it sees of them.</summary>
+    public static bool IsExpected(Battle battle, int side, BattlePlan plan) => RidersWhoGo(battle, 1 - side, side, plan).Count > 0;
+
+    /// <summary>The riders of a side if it should send them around, or nobody.</summary>
+    /// <param name="viewer">Only squads whom this side sees count.</param>
+    private static List<BattleSquad> RidersWhoGo(Battle battle, int side, int viewer, BattlePlan plan)
+    {
         if (plan.Riders == 0 || !battle.Squads.Any(squad => squad.Side == side && IsRider(squad)))
         {
-            return null;
+            return [];
         }
 
         List<BattleSquad> riders = [];
         (long ours, long riding, int slowest) = (0, 0, int.MaxValue);
-        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side && !IsChampion(squad)))
+        foreach (BattleSquad squad in battle.Squads.Where(squad => squad.Side == side && !IsChampion(squad) && Battle.CanSee(viewer, squad)))
         {
             ours += squad.StrengthAtStart;
             if (IsRider(squad))
@@ -57,19 +68,19 @@ internal sealed class BattleRide
         }
 
         (long theirs, long shooting) = (0, 0);
-        foreach (BattleSquad enemy in battle.Squads.Where(squad => squad.Side != side && !IsChampion(squad) && Battle.CanSee(side, squad)))
+        foreach (BattleSquad enemy in battle.Squads.Where(squad => squad.Side != side && !IsChampion(squad) && Battle.CanSee(viewer, squad)))
         {
             bool shoots = enemy.Unit.Ranged is not null && !Battle.StrikesEverybody(enemy.Unit);
             if (!shoots && (long)enemy.Unit.Speed * BattleTargets.MuchFaster >= (long)slowest * FixedMath.Whole)
             {
-                return null;
+                return [];
             }
 
             (theirs, shooting) = (theirs + enemy.StrengthAtStart, shoots ? shooting + enemy.StrengthAtStart : shooting);
         }
 
         bool isWall = shooting > 0 && (theirs - shooting) * FixedMath.Whole >= theirs * plan.Wall;
-        return isWall && riding * FixedMath.Whole <= ours * plan.Riders ? new BattleRide(battle, side, riders) : null;
+        return isWall && riding * FixedMath.Whole <= ours * plan.Riders ? riders : [];
     }
 
     /// <summary>What a squad does for the ride. Null for everybody who does not take part in it, and once no archers are left.</summary>

@@ -35,11 +35,13 @@ namespace Covenant.Core.Battles;
 /// <param name="Rescue">
 /// From this far away somebody who fights hand to hand comes back when enemy riders strike at archers of the side. 0 for never.
 /// </param>
+/// <param name="Guards">All who stay with archers or come back for them are worth at least this share of the riders. 0 for one squad in any case.</param>
+/// <param name="Escort">Whether these stay with the archers from the start when the enemy has riders who should go around, see <see cref="BattleRide"/>.</param>
 /// <param name="Stays">Whether those who can catch nobody stay with the archers of the side while enemy riders are about, and do not run after shooters.</param>
 /// <param name="Comers">How much more riders count for the archers whom they come for or strike.</param>
 /// <param name="MindsSwings">Whether it knows what the wide swings of large creatures do, see <see cref="SwingSense"/>. Only the report asks what happens without.</param>
 public sealed record BattlePlan(
-    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Shooting = 500, int Whim = 1_500, int Stay = 20_000, int Open = 12 * BattlePoint.Tile, int Aside = 2 * BattlePoint.Tile, bool GoesToMeet = false, int Care = 3_333, int Sure = 11_000, int Wall = 2_500, int Riders = 6_000, int Saddle = 4, int Watch = 8 * BattlePoint.Tile, int Rescue = 12 * BattlePoint.Tile, bool Stays = true, int Comers = 10_000, bool MindsSwings = true)
+    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Shooting = 500, int Whim = 1_500, int Stay = 20_000, int Open = 12 * BattlePoint.Tile, int Aside = 2 * BattlePoint.Tile, bool GoesToMeet = false, int Care = 3_333, int Sure = 11_000, int Wall = 2_500, int Riders = 6_000, int Saddle = 4, int Watch = 8 * BattlePoint.Tile, int Rescue = 12 * BattlePoint.Tile, int Guards = 0, bool Escort = false, bool Stays = true, int Comers = 10_000, bool MindsSwings = true)
 {
     /// <summary>The seed of a battle gives each side one of them. They are about equally good, so that nobody has luck with their captain.</summary>
     public static IReadOnlyList<BattlePlan> All { get; } =
