@@ -31,6 +31,9 @@ internal sealed record EquipWorker(string Name, EquipBy Does, int Steps);
 /// <summary>Says in words what workshops and Enchanter can do for the army that stands at their place.</summary>
 internal static class SmithText
 {
+    /// <summary>How long a line of a card may be, so that three of them stand beside each other with the largest text, too.</summary>
+    private const int LettersOnCard = 32;
+
     /// <summary>
     /// The button that opens their window: only where a workshop is, and locked while nobody is there whom they could equip, or
     /// the place is damaged.
@@ -252,8 +255,9 @@ internal static class SmithText
     /// <summary>Two of several kinds of things in every line of a card.</summary>
     private static string InLines(string each) => string.Join(",\n", each.Split(", ").Chunk(2).Select(line => string.Join(", ", line)));
 
-    /// <summary>How well made it is and how it is enchanted, in one line of a card if both are short.</summary>
-    private static string Both(string made, string enchanted) => made + (made.Contains('\n', StringComparison.Ordinal) || enchanted.Contains('\n', StringComparison.Ordinal) ? ",\n" : ", ") + enchanted;
+    /// <summary>How well made it is and how it is enchanted, in one line of a card if that is short enough.</summary>
+    private static string Both(string made, string enchanted) =>
+        $"{made.Split('\n')[^1]}, {enchanted.Split('\n')[0]}".Length > LettersOnCard ? $"{made},\n{enchanted}" : $"{made}, {enchanted}";
 
     /// <summary>All weapons that the workshops can draw for a squad. None if it keeps the kind that it has.</summary>
     private static WeaponShape[] WeaponsOf(GameContent content, UnitDef unit) => [.. content.FamiliesOf(unit).SelectMany(family => family)];
