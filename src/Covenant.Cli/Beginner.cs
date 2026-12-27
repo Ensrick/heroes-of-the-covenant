@@ -34,7 +34,8 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     /// <param name="Armies">Armies of rivals nearby.</param>
     /// <param name="StaysHome">It never leaves its capital, and builds whatever gives that more guards before anything else that does not pay.</param>
     /// <param name="Never">What the ids of buildings begin with that it never builds because they are cheap, like "base:tavern". Null for none.</param>
-    public sealed record Habits(string Name, int Wild, int Places, int Armies, bool StaysHome = false, string? Never = null);
+    /// <param name="First">The id of a building that comes before anything else in its capital, whatever it costs. Null for none.</param>
+    public sealed record Habits(string Name, int Wild, int Places, int Armies, bool StaysHome = false, string? Never = null, string? First = null);
 
     /// <summary>It takes more risks than a careful one.</summary>
     public static Habits Bold { get; } = new("bold", Wild: 62, Places: 88, Armies: 95);
@@ -44,6 +45,9 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
 
     /// <summary>What came of its orders. Whoever reads it empties it.</summary>
     public List<CampaignEvent> Events { get; } = [];
+
+    /// <summary>Hears what it pays for every squad that it hires.</summary>
+    public Action<int>? Hired { get; init; }
 
     private GameContent Content => campaign.Content;
 
@@ -211,6 +215,11 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     private void Buy()
     {
         Player buyer = State.Players[player];
+        if (habits.First is { } first && Capital is { } seat && campaign.OffersAt(seat).FirstOrDefault(building => building.Id == first) is { } wanted && wanted.Price <= buyer.Gold)
+        {
+            Do(new ConstructBuilding(seat.Id, wanted.Id));
+        }
+
         BringBack(buyer);
         foreach (Site site in Settlements.ToArray())
         {
@@ -218,7 +227,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             {
                 if (campaign.WorthOf(squad) <= buyer.Gold && campaign.NetIncomeOnTheMarch(player, squad) >= 0)
                 {
-                    Do(new HireMercenary(site.Id, squad.Id));
+                    Hire(new HireMercenary(site.Id, squad.Id));
                 }
             }
 
@@ -238,7 +247,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             {
                 if (campaign.WorthOf(squad) <= buyer.Gold && campaign.NetIncomeOnTheMarch(player, squad) >= 0)
                 {
-                    Do(new HireOnTheRoad(army.Id, squad.Id));
+                    Hire(new HireOnTheRoad(army.Id, squad.Id));
                 }
             }
 
@@ -287,6 +296,15 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             && cheapest.Price <= buyer.Gold)
         {
             Do(new ConstructBuilding(home.Id, cheapest.Id));
+        }
+    }
+
+    private void Hire(CampaignCommand command)
+    {
+        int gold = State.Players[player].Gold;
+        if (Do(command))
+        {
+            Hired?.Invoke(gold - State.Players[player].Gold);
         }
     }
 
