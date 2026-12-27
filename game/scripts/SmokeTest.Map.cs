@@ -102,7 +102,8 @@ internal sealed partial class SmokeTest
         await Photograph("under-the-mouse");
         Check(main.World.HoverNote!.Expected.StartsWith("Your captains expect: a victory, ", StringComparison.Ordinal), $"and says what the captains expect, not \"{main.World.HoverNote.Expected}\"");
         await ClickOn(temple.Position, above: 28, MouseButton.Right);
-        Check(main.World.GoalNote is { Detail: "Right-click again to attack" } attack && attack.Title == $"Attack: {ours} against {theirs}" && main.World.HoverNote is null,
+        Check(main.World.GoalNote is { Title: "A victory" } attack && attack.Expected.StartsWith("Your captains: ", StringComparison.Ordinal)
+            && attack.Detail == $"Strength {ours} against {theirs}\nRight-click again to attack" && main.World.HoverNote is null,
             $"a right-click on a place says there what would happen, not \"{main.World.GoalNote}\"");
 
         // Whatever stands close by is larger than its tile, and so is its name, and a click there means the place. So somebody has
@@ -151,9 +152,9 @@ internal sealed partial class SmokeTest
         Arrange(session, () => session.HumanArmies.Single().Squads.ForEach(squad => squad.Movement = 0));
         await ClickOn(temple, above: 28, MouseButton.Right);
         await ClickOn(temple, above: 28, MouseButton.Right);
-        Check(main.World.GoalNote is { Detail: "Next turn. On its way" }, $"an army without movement sets out in the next turn, not \"{main.World.GoalNote}\"");
+        Check(main.World.GoalNote?.Detail.EndsWith("Next turn. On its way", StringComparison.Ordinal) == true, $"an army without movement sets out in the next turn, not \"{main.World.GoalNote}\"");
         await EndTurn();
-        Check(main.World.GoalNote is { Detail: "Right-click to attack" }, $"then the battle waits for the player, not \"{main.World.GoalNote}\"");
+        Check(main.World.GoalNote?.Detail.EndsWith("Right-click to attack", StringComparison.Ordinal) == true, $"then the battle waits for the player, not \"{main.World.GoalNote}\"");
         await ClickOn(temple, above: 28, MouseButton.Right);
         Check(session.View.State.Pending is not null, "one right-click is enough then");
     }
