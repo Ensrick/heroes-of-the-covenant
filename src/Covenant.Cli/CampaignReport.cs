@@ -93,9 +93,10 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Healers">Whose champions have fallen, and what healers have done.</param>
     /// <param name="Chosen">The first building of the branch that each player has chosen for the whole game, or null for whoever buys in all of them.</param>
     /// <param name="FromChosen">Squads that each player has recruited from there.</param>
+    /// <param name="Strengths">How strong each player is when turn <see cref="GearRecord.Late"/> begins, or null if the game is over by then.</param>
     private readonly record struct Result(
         int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless, int[] Freed, int Strong, int[] Sets, int[] EarlySets,
-        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers, string?[] Chosen, int[] FromChosen);
+        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers, string?[] Chosen, int[] FromChosen, int[]? Strengths);
 
     public void Print()
     {
@@ -131,6 +132,19 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
                 $"{_content.Cultures[one].Name} against {_content.Cultures[other].Name}",
                 WorldsFor(people => _content.AsPlayed(people with { Culture = one }), people => _content.AsPlayed(people with { Culture = other })),
                 new Handicap());
+        }
+
+        // These take as long as all other rows together, so they have to be asked for.
+        if (words.Contains("faith", StringComparer.OrdinalIgnoreCase))
+        {
+            FaithDef[] faiths = [.. _content.Faiths.Values.Where(faith => faith.Elements.Distinct().Count() == 1).OrderBy(faith => faith.Id, StringComparer.Ordinal)];
+            foreach ((FaithDef one, FaithDef other) in faiths.Zip(faiths.Skip(1).Append(faiths[0])))
+            {
+                PrintDuels(
+                    $"Faith: {one.Name} against {other.Name}",
+                    WorldsFor(people => _content.AsPlayed(people with { Faith = one.Id }), people => _content.AsPlayed(people with { Faith = other.Id })),
+                    new Handicap());
+            }
         }
 
         RaceDef[] races = [.. _content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
@@ -310,7 +324,13 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         double alone = results.Average(result => result.Clashes.Count(clash => clash.IsAlone));
         (WarRecord.Defeat Defeat, bool IsOurs)[] defeats = [.. results.Index().SelectMany(result => result.Item.Defeats.Select(defeat => (defeat, defeat.Player == result.Index / 2 % 2)))];
         Console.WriteLine($"{"",-46}{clashes:F1} battles between them, {uneven:F1} with a side of one squad, {alone:F1} with an army of one squad, attacks of single squads {AttacksAlone(isOurs: true)} and {AttacksAlone(isOurs: false)}, "
-            + $"came back after a great defeat {Returned(isOurs: true)} and {Returned(isOurs: false)}");
+            + $"came back after a great defeat {Returned(isOurs: true)} and {Returned(isOurs: false)}, strength on turn {GearRecord.Late} {Strength()}");
+
+        string Strength()
+        {
+            (int[] Strengths, int Ours)[] late = [.. results.Index().Where(result => result.Item.Strengths is not null).Select(result => (result.Item.Strengths!, result.Index / 2 % 2))];
+            return late.Length == 0 ? "of nobody" : $"{late.Average(game => game.Strengths[game.Ours]):F0} and {late.Average(game => game.Strengths[1 - game.Ours]):F0} in {late.Length} games";
+        }
 
         double Forged(bool isOurs) => results.Index().Average(result => result.Item.Gear.Forged[isOurs ? result.Index / 2 % 2 : 1 - (result.Index / 2 % 2)]);
 
@@ -472,6 +492,11 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             int turn = state.Turn;
             int mover = state.ActivePlayer;
             int[] strengths = [.. state.Players.Select((_, owner) => StrengthOf(campaign, owner))];
+            if (turn == GearRecord.Late && result.Strengths is null)
+            {
+                result = result with { Strengths = strengths };
+            }
+
             List<CampaignEvent> events = [];
             if (mover == handicapped && handicap.First is { } isFirst && state.Pending is null)
             {

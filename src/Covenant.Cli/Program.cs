@@ -48,7 +48,8 @@ const string Usage = """
     covenant handicaps [games] [packs]           The same for two players of whom one has another income, all artifacts,
                                                  or fewer buildings to choose from.
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures, their races or
-                                                 whether their infantry has shields.
+                                                 whether their infantry has shields. "only=faith" plays rows in which each
+                                                 faith of a single element meets another one.
     covenant buildings [games] [packs]           Report what computer players build, when they first have new troops, spells
                                                  and more, how much gold they do not use, whether whoever is ahead
                                                  early wins, and how soon a building for raw goods pays back.
