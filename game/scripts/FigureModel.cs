@@ -481,11 +481,6 @@ internal sealed partial class FigureModel(Brush brush)
 
         // A crest of hair or metal covers the top and the back, and leaves the face free.
         Vector3 crown = head + new Vector3(-0.055f, 0, 0.05f);
-        if (look.Plume)
-        {
-            Part(crown + new Vector3(-0.08f, 0, 0), () => Fan(side, crown, RiseOfPlume));
-        }
-
         if (look.Headgear is { } own)
         {
             Headgear(own, look.Helmet ? _metal : second, hair, head, isGilt: look.Helmet && _craft >= MasterlyMade);
@@ -494,6 +489,11 @@ internal sealed partial class FigureModel(Brush brush)
         {
             Color helmet = _craft >= MasterlyMade ? Gilt : _metal;
             Part(crown - new Vector3(0.02f, 0, 0), () => Add(look.Helmet ? helmet : hair, 14, Still(crown, look.Helmet ? 0.13f : 0.115f)));
+        }
+
+        if (look.Plume)
+        {
+            Plume(side, crown);
         }
 
         if (look.Horn)

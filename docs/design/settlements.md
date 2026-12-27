@@ -673,7 +673,7 @@ middle of each district.
   around all the land in reach, and a smaller line around the mouse shows what will be in sight. A right-click or Esc
   calls it off, and a click too far away does nothing.
 - The list at the left says once that a town is ready, and not again until the next time it is. A right-click takes the
-  line away before that. It does not count as something left to do, so a player can live without it.
+  line away before that. Nothing else reminds of it, and nothing is lost by never using it.
 - It ends at once when the town is lost, and rests while it is [damaged](world.md#deeds-of-rogues).
 - The computer does not build it and has no use for it yet, as with Intelligence.
 

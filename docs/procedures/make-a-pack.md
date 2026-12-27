@@ -1126,7 +1126,7 @@ of a unit says how:
 | `tail` | `true` or `false`, for a person on foot. Animals have one anyway |
 | `legs` | `none` for the usual ones, `hooves`, or `smoke` for somebody without legs who hangs a little above the ground. For a person on foot |
 | `joined` | `true` for somebody whose upper body grows from the shoulders of the horse that is their `mount` |
-| `plume` | `true` for feathers in the colour of its side that stand up behind the head or helmet of a person, on top of whatever its culture wears |
+| `plume` | `true` for a plume in the colour of its side that rises from the head or helmet of a person, on top of whatever its culture wears |
 | `shines` | `true` for weapons that always shine in the colour of the first element of the faith that they serve, like enchanted ones. Only a look: they strike like others |
 | `mountFalls` | `true` for a `mount` that never goes on alone. All others can [outlive their riders](../design/battles.md), except those of riders who are `joined` to them |
 
