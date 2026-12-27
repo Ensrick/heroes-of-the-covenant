@@ -275,7 +275,8 @@ its people yet.
   would work for them.
 - In games from before the Enchanter, temples consecrated weapons and armour. Whoever has such a temple gets the Enchanter
   of the same step for nothing, with the ranks of the mages' guild and the workshop that it needs, and is told so once.
-  All squads keep what they have. Temples have nothing to do with weapons any more.
+  All squads keep what they have, and each step of it does three times as much as it did then. Temples have nothing to do
+  with weapons any more. [Why it is three times as much](balance.md#enchanted-weapons-and-armour) was measured.
 - The numbers are `blessing` under `equipment` in `content/base/rules.json`, and `enchants` in
   `content/base/buildings.json`.
 

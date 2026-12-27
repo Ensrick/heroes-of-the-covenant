@@ -700,22 +700,97 @@ matter for that: when smiths asked four fifths of today, it was 377 and 391, and
 weapons are one good use for gold among others. They are worth the most to a large army: if all of 12 squads have +1,
 that counts like half a squad more, but needs nothing every turn.
 
-## Consecrated weapons
+## Enchanted weapons and armour
 
-[Consecration](equipment.md#enchanting) gave blows, throws and shots 4% more damage of the faith with every step, and
-spares 5% of the harm of spells. The strength of an army counts 1.3% more for each step. The balance report checks that
-like [better weapons](#better-weapons), in 800 battles for every number, with an army of Chaos against others who resist
-nothing. It measures them once without spells, and once with a champion on both sides who casts those of Air:
+An [Enchanter](equipment.md#enchanting) puts magic into each kind of things for itself. How much stronger that makes an
+army follows from the numbers of the rules. The balance report checks it like [better weapons](#better-weapons), in 800
+battles for every number, with an army of Chaos against others who resist nothing. It measures them once without spells,
+and once with a champion on both sides who casts those of Air:
 
 | Everybody has | Counts for the strength | An army that much better leads by | They lead by | They lead by, with spells |
 |---|---|---|---|---|
-| +1 | 1.3% | 2.2% | 2.5% | 2.6% |
-| +2 | 2.6% | 4.0% | 4.6% | 4.6% |
-| +3 | 3.9% | 5.3% | 6.5% | 6.6% |
+| weapons +3 | 6.2% | 7.6% | 6.6% | 5.5% |
+| armour +3 | 1.1% | 1.6% | 0.0% | 3.2% |
+| bows +3 | 3.9% | 5.3% | 5.8% | 4.4% |
+| arrows +3 | 3.9% | 5.3% | 5.8% | 4.4% |
+| all of it +1 | 5.1% | 6.4% | 6.5% | 6.6% |
+| all of it +2 | 10.1% | 10.0% | 9.6% | 9.7% |
+| all of it +3 | 14.9% | 12.2% | 11.6% | 11.5% |
 
-CI fails when both are more than 2% away from what they count for. It did when a step counted for 2.25% and cost a
-twentieth of the squad: an army that much better than +2 leads by 6.7%. So a step costs only 3% of the squad now. The 1.3%
-were found in the same battles that check them, so another draw of armies could say something slightly different.
+CI fails when both are more than 2% away from what they count for. A single step of one kind is less than what luck does
+to these battles, so only the third one stands there. Everything enchanted once costs up to 3% of what a squad is worth,
+and everything well made once 8%, which counts for 13.8%. So for the same gold both add as much to the strength.
+
+When the Enchanter came, all four kinds together did what one [consecration](#before-the-enchanter) in a temple had done:
+4% more damage of the faith and 5% less harm from spells with every step. A test plays the same battles with the old
+numbers and finds not one blow that differs. But a temple brings back the dead and makes crystal anyway, and an Enchanter
+does nothing else. No computer ever built one. So twice and three times the effect were tried as well, in the same 400
+games on each world:
+
+| | as consecration | twice | **three times** |
+|---|---|---|---|
+| players who ever have an Enchanter, First Steps and random | 0, 0 of 100 | 0, 0 | 2.6, 1.5 |
+| games of those that last 40 turns in which somebody has one | 0 of 173, 0 of 149 | 0 of 176, 0 of 141 | 20 of 179, 12 of 133 |
+| in which somebody has the Mages' tower II for it | 0, 0 | 2, 2 | 33, 23 |
+| whoever always wants an Enchanter won and lost | 186 and 192 | 189 and 187 | 192 and 187 |
+| the games in which they got one | won 55, lost 16 | 51, 17 | 51, 22 |
+| the same games with that gold for something else | won 49, lost 22 | 48, 25 | 52, 22 |
+
+- The first three rows are from `buildings 400`, and the others from `handicaps 400 only=always` in 400 random worlds. For
+  twice the effect both had `with:blessing.weapon.change.blows=400,blessing.armour.change.resistance=1000` and
+  `blessing.bow.change.shots=200,blessing.arrows.change.shots=200` behind that, and for three times 600, 1500 and 300.
+- Whoever can pay for an Enchanter is winning already: the usual computers build theirs on turn 51, in the middle. So
+  only the last two rows together say what it is worth. The same gold in squads and other buildings wins as many of these
+  games, as far as so few can tell. That is so with each of the three.
+- With three times the effect one in ten long games has an Enchanter. So every step does that much now, and it does it in
+  enchanted sets from lairs and merchants as well.
+- Nobody of 1,600 players ever had an Enchanter III or a Mages' tower III, and only six had an Enchanter II. Whoever has an Enchanter pays it four times out of five for weapons, and never for armour. It only helps against
+  spells, and computers think little of that.
+
+So in whole campaigns there is hardly any magic in weapons now, where a temple did it on the way before. 400 games on each
+world of the campaigns report, before the Enchanter and now:
+
+| | First Steps, before | now | random worlds, before | now |
+|---|---|---|---|---|
+| squads for whom a temple or an Enchanter works, for one player | 5.5 | 0.1 | 3.4 | 0.0 |
+| squads that workshops equip | 5.0 | 4.9 | 3.8 | 3.5 |
+| squads that wear something better on turn 40, of all who could | 60% | 48% | 56% | 43% |
+| half of the games end by turn | 38 | 38 | 36 | 35 |
+| Order wins, Chaos wins | 173, 195 | 160, 206 | 184, 192 | 189, 191 |
+| still open on turn 60 | 32 | 34 | 24 | 20 |
+
+So Chaos won 52 of 100 decided games before and wins 53 now, which chance allows. A careful
+[beginner](#a-beginner-on-every-level) on the normal level, who enchants nothing, wins 61 and loses 192 of 400 random
+worlds, and won 56 and lost 192 before (`beginner 400`, and now only that level, with `income=5500,home=8000`).
+
+In one row of the handicaps report one of two equal computers goes without something, in the same 400 random worlds. With
+the numbers of consecration, before and after the Enchanter came:
+
+| The one with the handicap | won and lost before | after |
+|---|---|---|
+| Nothing different | 189 and 187 | 182 and 193 |
+| Finds no sets | 171 and 206 | 160 and 218 |
+| Has no workshops | 193 and 180 | 196 and 187 |
+| Never builds a Weaponsmith | 192 and 187 | 187 and 191 |
+| Never builds an Armourer | 181 and 194 | 179 and 197 |
+| Never builds a Bowyer | 190 and 186 | 190 and 188 |
+| Never builds a Fletcher | 190 and 186 | 184 and 190 |
+| Consecrates nothing, and now has no Enchanter | 186 and 189 | 182 and 193 |
+| Builds nothing in the guild of the warriors | 217 and 173 | 212 and 174 |
+| Builds nothing in the guild of the thieves | 197 and 179 | 180 and 184 |
+| Builds no temples | 190 and 180 | 178 and 198 |
+
+All rows play the same worlds, so they share the same luck. A row has to be compared with the first one, and not with one
+half. With three times the effect whoever has nothing different won 193 and lost 187, and without an Enchanter 194 and
+185.
+
+### Before the Enchanter
+
+Until December 2026 [temples](settlements.md#temples-bring-back-the-dead) consecrated everything that a squad carries at
+once. Each step gave blows, throws and shots 4% more damage of the faith, spared 5% of the harm of spells, and counted
+1.3% for the strength of an army. All of it +1, +2 and +3 led by 2.5%, 4.6% and 6.5%, and an army that much better by
+2.2%, 4.0% and 5.3%. It cost 3% of the squad for each step, because it had cost a twentieth and counted for 2.25% before,
+and then CI failed: an army that much better than +2 led by 6.7%.
 
 In 400 games on each world of the campaigns report, one player had 2.1 squads consecrated on First Steps and 1.2 in
 random worlds. On turn 40, 35% and 31% of all squads that could wear something better did, and 27% and 26% before there
