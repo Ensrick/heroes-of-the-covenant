@@ -137,7 +137,7 @@ public enum ShieldShape
 /// for as long as their rider does.
 /// </param>
 /// <param name="Shines">Whether its weapons always shine in the colour of the faith of whoever leads it, like those that an Enchanter has blessed.</param>
-/// <param name="Plume">Whether a plume in the colour of its side rises from the head or helmet of a person, whatever its culture puts there.</param>
+/// <param name="Plume">Whether a plume in the colour of its side sweeps backwards from the head or helmet of a person, on top of whatever its culture puts there.</param>
 public sealed record LookDef(
     BodyShape Body = BodyShape.Person,
     WeaponShape Weapon = WeaponShape.None,

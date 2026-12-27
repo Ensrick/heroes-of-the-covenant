@@ -493,7 +493,7 @@ internal sealed partial class FigureModel(Brush brush)
 
         if (look.Plume)
         {
-            Plume(side, crown);
+            Plume(look, side, head);
         }
 
         if (look.Horn)
