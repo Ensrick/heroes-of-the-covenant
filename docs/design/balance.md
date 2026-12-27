@@ -781,8 +781,9 @@ the numbers of consecration, before and after the Enchanter came:
 | Builds nothing in the guild of the thieves | 197 and 179 | 180 and 184 |
 | Builds no temples | 190 and 180 | 178 and 198 |
 
-All rows play the same worlds, so they share the same luck. A row has to be compared with the first one, and not with one
-half. With three times the effect whoever has nothing different won 193 and lost 187, and without an Enchanter 194 and
+All rows play the same worlds, so they share the same luck. A row has to be compared with the first one, and not with
+one half. The numbers before of the last three rows, about guilds and temples, come from main 35311e02, with the same
+rules. With three times the effect whoever has nothing different won 193 and lost 187, and without an Enchanter 194 and
 185.
 
 The opponents report has a computer with one other number play against the usual one, 400 games on each world:

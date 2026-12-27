@@ -411,7 +411,8 @@ and maps carry their own format versions.
   nothing, with all that it needs, and is told so once. All squads keep what they have, and temples still make crystal
   and bring back the dead.
 - Magic in weapons and armour does three times as much with every step: 12% more damage of a faith instead of 4%, and 15%
-  less harm from spells instead of 5%. The same goes for enchanted sets, and for what squads have already.
+  less harm from spells instead of 5%. The same goes for enchanted sets, and for what squads have already. Merchants ask
+  10 gold more for every step of magic in a set, instead of 5.
 - The text about a people of a pack says when its troops are faster or slower in battle. The card of a creature that
   nobody can recruit no longer says that recruiting it takes no follower.
 

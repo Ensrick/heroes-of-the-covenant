@@ -370,4 +370,4 @@ public sealed record GarrisonRules(int Needs, int ArmyNeeds, int HomeTurns = 2, 
 /// <param name="StayMost">They never stay longer than this, however many people live there.</param>
 public sealed record TravellerRules(
     int Bands, int Merchants, int First, int Stay, int RoamLeast, int RoamMost, int March, int Squads, int TradeTurns, int TradePrice, TradeRules Trade,
-    int Sets = 0, int SetPrice = 25, int SetTurns = 12, int BlessingPrice = 5, int StayMost = 12);
+    int Sets = 0, int SetPrice = 25, int SetTurns = 12, int BlessingPrice = 10, int StayMost = 12);

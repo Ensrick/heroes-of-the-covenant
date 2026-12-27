@@ -332,8 +332,9 @@ its people yet.
 - Those who set out before turn 12 have +1, before turn 24 +2, and from then on +3. So for the first towns a merchant is
   a way to better weapons without a workshop, and later one to better things than most workshops make.
 - A set costs 25 gold for every step: 25, 50 or 75. That is more than workshops ask of anybody, but nobody has to build
-  them first, and the army does not have to stay. One set in four is also
-  [enchanted](#enchanting), and costs 5 gold more for every step: 30, 60 or 90.
+  them first, and the army does not have to stay. One set in four is also [enchanted](#enchanting), and costs 10 gold
+  more for every step: 35, 70 or 105. Magic adds a good third as much to the
+  [strength](balance.md#enchanted-weapons-and-armour) as such a step.
 - Only an army that stands at the place, or with the merchant on the road, can buy one, because somebody has to take it
   along. The window says who that is before anybody pays: whoever gains the most, as with a [set out of a
   lair](#sets-from-lairs). It also names the weapons that infantry would get, because riders and archers keep the kind
