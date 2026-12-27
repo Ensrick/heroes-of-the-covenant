@@ -660,25 +660,32 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>What a player has in sight right now. Whoever asks about many things should ask the same lookout, because it takes a while to find all who look around.</summary>
     private protected sealed class Lookout(CampaignView campaign, int player)
     {
-        /// <summary>Everyone who looks around for the player, and how far they see.</summary>
-        public IReadOnlyList<(GridPoint Position, int Sight)> Watchers { get; } =
+        private readonly IReadOnlyList<GridPoint> _visions = campaign.VisionsOf(player);
+
+        /// <summary>Everyone who is there and looks around for the player, and how far they see.</summary>
+        private readonly (GridPoint Position, int Sight)[] _people =
         [
             .. campaign.State.Armies.Where(army => army.Owner == player)
                 .Select(army => (army.Position, campaign.Content.Rules.Sight.Army + campaign.BenefitsOf(army.Squads).Sum(benefit => benefit.Sight))),
             .. campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).Sight > 0).Select(site => (site.Position, campaign.PlaceOf(site).Sight)),
         ];
 
-        public bool Sees(GridPoint point) => Sees(point, int.MaxValue);
+        /// <summary>From where the player sees the land, and how far: everyone who looks around for them, and the spots that they see through magic.</summary>
+        public IEnumerable<(GridPoint Position, int Sight)> Watchers => [.. _people, .. _visions.Select(spot => (spot, campaign.Content.Rules.Scrying.Sight))];
+
+        public bool Sees(GridPoint point) => Sees(point, int.MaxValue) || Scries(point);
 
         /// <summary>Whether they see an army of others where it stands.</summary>
         public bool Sees(Army army) => Sees(army, army.Position);
 
-        /// <summary>Whether they would see it if it stood on this tile.</summary>
-        public bool Sees(Army army, GridPoint at) => Sees(at, campaign.VisibilityOf(army.Squads));
+        /// <summary>Whether they would see it if it stood on this tile. Magic overlooks nobody but those who hide.</summary>
+        public bool Sees(Army army, GridPoint at) => Sees(at, campaign.VisibilityOf(army.Squads)) || (Scries(at) && !campaign.Hides(army.Squads));
+
+        private bool Scries(GridPoint point) => _visions.Any(spot => campaign.Map.Grid.Distance(spot, point) <= campaign.Content.Rules.Scrying.Sight);
 
         private bool Sees(GridPoint point, int visibility)
         {
-            foreach ((GridPoint position, int sight) in Watchers)
+            foreach ((GridPoint position, int sight) in _people)
             {
                 if (campaign.Map.Grid.Distance(position, point) <= Math.Min(sight, visibility))
                 {

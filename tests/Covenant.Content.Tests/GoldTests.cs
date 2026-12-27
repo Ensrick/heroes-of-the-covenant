@@ -69,7 +69,7 @@ public sealed class GoldTests
     private static readonly Type[] Free =
     [
         typeof(MoveArmy), typeof(ArrangeArmy), typeof(FightAutomatically), typeof(CallOffBuilding), typeof(SetGoal), typeof(KeepFollowers), typeof(PromoteLord),
-        typeof(LearnSkill), typeof(SendFollowers), typeof(AssignWorkers), typeof(DirectFollowers), typeof(GiveSet), typeof(DoDeed), typeof(EndTurn),
+        typeof(LearnSkill), typeof(SendFollowers), typeof(AssignWorkers), typeof(DirectFollowers), typeof(GiveSet), typeof(DoDeed), typeof(Scry), typeof(EndTurn),
     ];
 
     public static TheoryData<Type> Bought => [.. Purchases.Keys];

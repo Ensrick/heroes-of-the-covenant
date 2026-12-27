@@ -116,6 +116,10 @@ public sealed record SpyDef(bool Armies = false, bool Strength = false, bool Pla
 /// <param name="Rebuilds">Whether it is the building that it extends, made larger, and not another one beside it.</param>
 /// <param name="Hosts">What it offers to mercenaries and merchants. Null if it is no tavern. See <see cref="Campaigns.CampaignView.HostsAt"/>.</param>
 /// <param name="Spies">What its spies find out. Null if it has none. See <see cref="Campaigns.CampaignView.SpiesAt"/>.</param>
+/// <param name="Scries">
+/// Once in so many turns its owner can look at a spot in the land around it through magic, see <see cref="ScryRules"/>. 0 if they cannot.
+/// Of several buildings of a place the quickest one counts. See <see cref="Campaigns.CampaignView.ScryingAt"/>.
+/// </param>
 public sealed record BuildingDef(
     string Id,
     string Name,
@@ -140,7 +144,8 @@ public sealed record BuildingDef(
     IReadOnlyList<string>? Becomes = null,
     bool Rebuilds = false,
     HostDef? Hosts = null,
-    SpyDef? Spies = null)
+    SpyDef? Spies = null,
+    int Scries = 0)
 {
     public const int HighestTier = 5;
 
@@ -154,8 +159,8 @@ public sealed record BuildingDef(
     public bool WorksForSquads => Crafts is not null || Enchants > 0;
 
     /// <summary>
-    /// Whether it is there for something that the computer has to want for a reason: healers, a tavern or spies. It brings neither
-    /// troops nor gold, so nobody ever draws lots for it.
+    /// Whether it is there for something that the computer has to want for a reason: healers, a tavern, spies or a place to scry.
+    /// It brings neither troops nor gold, so nobody ever draws lots for it.
     /// </summary>
-    public bool IsService => Healing > 0 || Hosts is not null || Spies is not null;
+    public bool IsService => Healing > 0 || Hosts is not null || Spies is not null || Scries > 0;
 }
