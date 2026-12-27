@@ -53,12 +53,12 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
     private sealed record Result(string Meeting, int Number, Flanking.View Seen, double[] Won);
 
     /// <summary>A rule that a captain could follow. All shares are in percent of what a side is worth.</summary>
-    private sealed record Condition(int Shooters, int Catchers, int Riders, int Spears, int Alike)
+    private sealed record Condition(int Shooters, int Wall, int Catchers, int Riders, int Speed)
     {
         public bool IsMet(Flanking.View seen) =>
-            seen.AllShooters >= Shooters && seen.Catchers <= Catchers && seen.Mounted <= Riders && seen.Spears <= Spears && seen.Speed >= Alike;
+            seen.AllShooters >= Shooters && 100 - seen.AllShooters >= Wall && seen.Catchers <= Catchers && seen.Mounted <= Riders && seen.Speed >= Speed;
 
-        public override string ToString() => $"shooters >= {Shooters}, catchers <= {Catchers}, own riders <= {Riders}, spears <= {Spears}, speed >= {Alike}";
+        public override string ToString() => $"shooters >= {Shooters}, others >= {Wall}, catchers <= {Catchers}, own riders <= {Riders}, speed >= {Speed}";
     }
 
     /// <param name="options">Words for sizes and champions as in the table.</param>
@@ -155,7 +155,7 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
             foreach (IGrouping<string?, Result> group in lot.Where(result => result.Seen is { AllShooters: > 0, Mounted: > 0 }).GroupBy(result => groupOf(result.Seen)).Where(group => group.Key is not null && group.Count() >= LeastBattles).OrderBy(group => group.Key!.PadLeft(24), StringComparer.Ordinal))
             {
                 double captain = group.Average(result => result.Won[0]);
-                Console.WriteLine($"    {group.Key!.PadRight(64)}{group.Count(),8}{captain,12:F1}{string.Concat(_ways.Index().Skip(1).Select(way => $"{group.Average(result => result.Won[way.Index]) - captain,12:+0.0;-0.0}"))}");
+                Console.WriteLine($"    {group.Key!.PadRight(64)}{group.Count(),8}{captain,12:F1}{string.Concat(_ways.Index().Skip(1).Select(way => $"{More(group.Average(result => result.Won[way.Index]) - captain),12}"))}");
             }
         }
 
@@ -166,12 +166,12 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
     private void PrintRules(Result[] table, Result[] lot)
     {
         List<(int Way, Condition Condition)> rules = [.. from way in Enumerable.Range(1, _ways.Length - 1)
-                                                         from shooters in (int[])[1, 25, 40, 50]
+                                                         from shooters in (int[])[1, 25, 40]
+                                                         from wall in (int[])[0, 10, 30]
                                                          from catchers in (int[])[0, 15, 100]
                                                          from riders in (int[])[30, 60, 85, 100]
-                                                         from spears in (int[])[0, 30, 100]
                                                          from speed in (int[])[0, 150, 200]
-                                                         select (way, new Condition(shooters, catchers, riders, spears, speed))];
+                                                         select (way, new Condition(shooters, wall, catchers, riders, speed))];
         (Result[] chosenBy, Result[] checkedBy) = (Half(table, 0), Half(table, 1));
         (Result[] lotBy, Result[] lotCheck) = (Half(lot, 0), Half(lot, 1));
         var tried = rules.Select(rule => (Rule: rule, Found: Judge(rule.Way, rule.Condition, chosenBy), ByLot: Judge(rule.Way, rule.Condition, lotBy))).DistinctBy(rule => (rule.Found, rule.ByLot)).ToArray();
@@ -188,12 +188,14 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
             {
                 var found = Judge(way, condition, checkedBy);
                 var byLot = Judge(way, condition, lotCheck);
-                Console.WriteLine($"  {$"{_ways[way].Name}: {condition}",-104}{found.Average,7:+0.0;-0.0}{found.Worst,7:+0.0;-0.0}{found.Best,7:+0.0;-0.0}{found.Used,9}{byLot.Average,8:+0.0;-0.0}{byLot.Share,5:F0}%{byLot.WhereUsed,11:+0.0;-0.0}");
+                Console.WriteLine($"  {$"{_ways[way].Name}: {condition}",-104}{More(found.Average),7}{More(found.Worst),7}{More(found.Best),7}{found.Used,9}{More(byLot.Average),8}{byLot.Share,5:F0}%{More(byLot.WhereUsed),11}");
             }
         }
 
         static Result[] Half(Result[] all, int half) => [.. all.Where(result => result.Number / 2 % 2 == half)];
     }
+
+    private static string More(double gain) => $"{Math.Round(gain, 1) + 0.0:+0.0;-0.0;0.0}";
 
     /// <summary>What a rule wins more than the captain: on average, in the worst and in the best meeting, and in how many meetings anybody uses it.</summary>
     private (double Average, double Worst, double Best, int Used, double Share, double WhereUsed) Judge(int way, Condition condition, Result[] results)

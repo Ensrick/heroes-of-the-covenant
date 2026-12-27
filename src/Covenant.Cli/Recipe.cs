@@ -69,6 +69,7 @@ internal sealed record Recipe(string Name, params IReadOnlyList<(UnitDef Unit, i
             [(scouts, 100)],
             [(heavy, 100)],
             [(light, 100)],
+            [(armoured, 100)],
         ];
         return [.. armies.Where(army => army.All(part => part.Item1 is not null)).Select(army => Of([.. army.Select(part => (part.Item1!, part.Item2))]))];
     }
