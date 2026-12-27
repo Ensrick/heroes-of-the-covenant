@@ -38,15 +38,15 @@ public sealed class RaceGiftTests : IDisposable
     [Theory]
     [InlineData(Both, 0, "base:air=400 base:earth=400")]
     [InlineData(Air, 0, "base:air=800")]
-    [InlineData(Both, 3, "base:air=1000 base:earth=1000")]
-    [InlineData(Air, 3, "base:air=2000")]
-    [InlineData(Air, 1, "base:air=1200")]
+    [InlineData(Both, 3, "base:air=2200 base:earth=2200")]
+    [InlineData(Air, 3, "base:air=4400")]
+    [InlineData(Air, 1, "base:air=2000")]
     public void They_strike_with_the_elements_of_whom_they_fight_for(string faith, int steps, string expected)
     {
         GameContent content = Marsh();
         FactionDef people = Of(faith, Bell);
         Kit? kit = steps == 0 ? null : new Kit(0, Blessing: steps);
-        Assert.Equal((200, 100, 100), (content.Rules.Equipment.Blessing!.Weapon!.Change.Blows, content.Rules.Equipment.Blessing.Bow!.Change.Shots, content.Rules.Equipment.Blessing.Arrows!.Change.Shots));
+        Assert.Equal((600, 300, 300), (content.Rules.Equipment.Blessing!.Weapon!.Change.Blows, content.Rules.Equipment.Blessing.Bow!.Change.Shots, content.Rules.Equipment.Blessing.Arrows!.Change.Shots));
         Assert.All(Types.Select(type => content.Units[$"{Bell}-{Name(type)}"]), unit =>
         {
             Assert.Equal(expected, Told(content.MagicOf(people, unit, kit)));
@@ -62,7 +62,7 @@ public sealed class RaceGiftTests : IDisposable
 
         // It is in their body and not in the weapons, so nobody else has it who fights beside them. Those only have what they carry.
         Assert.All((string[])[Captain, "base:wolf"], unit => Assert.Null(content.MagicOf(people, content.Units[unit], kit)));
-        Assert.Equal((200 * steps * 2, steps > 0), (content.MagicOf(people, content.Units[Light], kit)?.Blows.Values.Sum() ?? 0, content.MagicOf(people, content.Units[Light], kit) is not null));
+        Assert.Equal((600 * steps * 2, steps > 0), (content.MagicOf(people, content.Units[Light], kit)?.Blows.Values.Sum() ?? 0, content.MagicOf(people, content.Units[Light], kit) is not null));
     }
 
     /// <summary>Every version of every type, also one that does not know what sets it apart, and nobody else.</summary>
@@ -80,7 +80,7 @@ public sealed class RaceGiftTests : IDisposable
         foreach (FactionDef people in Base.Factions.Values)
         {
             Assert.All(Base.Units.Values, unit => Assert.Null(Base.MagicOf(people, unit, null)));
-            Assert.All(Base.Units.Values, unit => Assert.Equal(unit.Arms is null ? 0 : 800, Base.MagicOf(people, unit, new Kit(1, Blessing: 2))?.Blows.Values.Sum() ?? 0));
+            Assert.All(Base.Units.Values, unit => Assert.Equal(unit.Arms is null ? 0 : 2400, Base.MagicOf(people, unit, new Kit(1, Blessing: 2))?.Blows.Values.Sum() ?? 0));
         }
 
         Assert.All(Base.Races.Values, race => Assert.Equal((null, FixedMath.Whole), (race.Gift, race.Learning)));
@@ -98,13 +98,13 @@ public sealed class RaceGiftTests : IDisposable
         Campaign campaign = (map with { Starts = [new MapStart(Of(Both, "base:human", "base:human", Bell), 4, 4, [new SquadSpec($"{Bell}-archer"), new SquadSpec(Light)]), map.Starts[1]] }).StartCampaign(content, 1, humanStart: 0);
         Army army = campaign.State.Armies[0];
         army.Squads[1].Kit = new Kit(0, Blessing: 1);
-        Assert.Equal([800, 400, 0, 0], AgainstAWolf());
+        Assert.Equal([800, 1200, 0, 0], AgainstAWolf());
         army.Squads[0].Kit = new Kit(0, Blessing: 3);
-        Assert.Equal([2000, 400, 0, 0], AgainstAWolf());
+        Assert.Equal([4400, 1200, 0, 0], AgainstAWolf());
 
         // Air and Earth are opposites, so whoever has both in their faith resists neither. Enchanted armour spares a part of it.
         Battle battle = campaign.EncounterAt(Camp, army.Squads, army.Owner).Begin(seed: 1, number: 0);
-        Assert.Equal(1900, battle.Squads[0].MagicAgainst(battle.Squads[1], shoots: false));
+        Assert.Equal(3740, battle.Squads[0].MagicAgainst(battle.Squads[1], shoots: false));
 
         int[] AgainstAWolf()
         {

@@ -58,7 +58,7 @@ internal sealed partial class SmokeTest
         // The best of all, for somebody who has none yet, and it is enchanted. If they fit those best who have the
         // others already, the player gives them away.
         await FindWhatIsIn(session, lair, keep, [], isEnchanted: true, pictures + "set-of-masters");
-        Check(WordsIn(PickerInDialog()).Any(words => words.Contains(", +12% damage of Order, -15% harm from spells", StringComparison.Ordinal)), $"the window says what the magic does, not \"{string.Join(" | ", WordsIn(PickerInDialog()))}\"");
+        Check(WordsIn(PickerInDialog()).Any(words => words.Contains(", +36% damage of Order, -45% harm from spells", StringComparison.Ordinal)), $"the window says what the magic does, not \"{string.Join(" | ", WordsIn(PickerInDialog()))}\"");
 
         // Whoever wears the first one keeps it, so that one can see both.
         if (session.View.NewSetsOf(session.HumanPlayer).Single().Squad == set.Squad)
@@ -195,11 +195,11 @@ internal sealed partial class SmokeTest
             (new Kit(1, WeaponShape.Sword, Grip.Shield), "+10 armour, +15% damage of blows"),
             (new Kit(1, WeaponShape.Axe, Grip.Shield), "axes and shields, +10 armour, +15% damage of blows"),
             (new Kit(2, WeaponShape.Axe, Grip.BothHands), "great axes for both hands, +45% damage of blows"),
-            (new Kit(1, WeaponShape.Sword, Grip.Shield, Blessing: 2), "+10 armour, +15% damage of blows, +8% damage of Order, -10% harm from spells"),
+            (new Kit(1, WeaponShape.Sword, Grip.Shield, Blessing: 2), "+10 armour, +15% damage of blows, +24% damage of Order, -30% harm from spells"),
             (new Kit(1, WeaponShape.Sword, Grip.Shield, Armour: 0), "+15% damage of blows"),
             (new Kit(0, WeaponShape.Sword, Grip.Shield, Armour: 3), "+30 armour"),
-            (new Kit(0, WeaponShape.Sword, Grip.Shield, Blessing: 1), "+4% damage of Order, -5% harm from spells"),
-            (new Kit(0, WeaponShape.Sword, Grip.Shield, Blessing: 2, EnchantedArmour: 0, EnchantedBow: 3), "+8% damage of Order"),
+            (new Kit(0, WeaponShape.Sword, Grip.Shield, Blessing: 1), "+12% damage of Order, -15% harm from spells"),
+            (new Kit(0, WeaponShape.Sword, Grip.Shield, Blessing: 2, EnchantedArmour: 0, EnchantedBow: 3), "+24% damage of Order"),
         ])
         {
             string words = KitText.Compare(content, heavy, order, before: null, kit);
@@ -226,9 +226,9 @@ internal sealed partial class SmokeTest
         // Whoever shoots can get more out of an enchanted bow than out of the sword at their side.
         foreach ((Kit kit, string expected) in ((Kit, string)[])
         [
-            (new Kit(0, Blessing: 1), "+4% damage of Order, -5% harm from spells"),
-            (new Kit(0, EnchantedBow: 2, EnchantedArrows: 1), "+6% damage of Order with shots"),
-            (new Kit(0, Blessing: 1, EnchantedArmour: 0, EnchantedArrows: 0), "+4% damage of Order with blows, +2% damage of Order with shots"),
+            (new Kit(0, Blessing: 1), "+12% damage of Order, -15% harm from spells"),
+            (new Kit(0, EnchantedBow: 2, EnchantedArrows: 1), "+18% damage of Order with shots"),
+            (new Kit(0, Blessing: 1, EnchantedArmour: 0, EnchantedArrows: 0), "+12% damage of Order with blows, +6% damage of Order with shots"),
         ])
         {
             string words = EnchantText.Describe(content, order, archer, kit);

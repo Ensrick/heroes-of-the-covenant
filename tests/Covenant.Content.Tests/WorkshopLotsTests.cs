@@ -147,7 +147,7 @@ public sealed class WorkshopLotsTests
     {
         MapFile map = CampaignTests.Map(Home, Away);
         Campaign campaign = (map with { Starts = [.. map.Starts.Select(start => start with { Squads = [new SquadSpec(Captain), .. Enumerable.Repeat(new SquadSpec(Heavy), 5), .. Enumerable.Repeat(new SquadSpec(Ranger), 6)] })] })
-            .StartCampaign(FondOfMagic, seed: 1, humanStart: null);
+            .StartCampaign(FondOfMagic, seed: 6, humanStart: null);
         int enchanted = 0;
         while (campaign.State is { Winner: null, Turn: < 60 })
         {

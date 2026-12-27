@@ -22,7 +22,7 @@ internal static class EnchantText
     }
 
     /// <summary>
-    /// What it gives to a squad, like "+4% damage of Order, +4% of Life, -10% harm from spells". Whoever shoots can have more in one of the
+    /// What it gives to a squad, like "+12% damage of Order, +12% of Life, -30% harm from spells". Whoever shoots can have more in one of the
     /// two than in the other, and then it says which. Empty for nothing.
     /// </summary>
     /// <param name="owner">Whom the squad fights for. Nobody else has a faith.</param>
@@ -30,7 +30,7 @@ internal static class EnchantText
     public static string Describe(GameContent content, FactionDef? owner, UnitDef unit, Kit? kit, Kit? before = null) =>
         Describe(content, owner, GameContent.Uses(unit, GearKind.Bow), content.EnchantmentOf(unit, kit), content.EnchantmentOf(unit, before));
 
-    /// <summary>The same for one step in a sentence, like "do 2% more damage of Order and 2% of Life, and spells hurt them 5% less".</summary>
+    /// <summary>The same for one step in a sentence, like "do 6% more damage of Order and 6% of Life and suffer 15% less harm from spells".</summary>
     /// <param name="kinds">The things that somebody enchants.</param>
     public static string Does(GameContent content, FactionDef owner, GearKinds kinds)
     {

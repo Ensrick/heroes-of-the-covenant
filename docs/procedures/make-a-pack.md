@@ -255,10 +255,10 @@ strongest creature there. Without `captives`, or for a tier that is not in it, n
   },
   "best": 3,
   "blessing": {
-    "weapon": { "change": { "blows": 200 }, "price": 100 },
-    "armour": { "change": { "resistance": 500 }, "price": 100 },
-    "bow": { "change": { "shots": 100 }, "price": 50 },
-    "arrows": { "change": { "shots": 100 }, "price": 50 },
+    "weapon": { "change": { "blows": 600 }, "price": 100 },
+    "armour": { "change": { "resistance": 1500 }, "price": 100 },
+    "bow": { "change": { "shots": 300 }, "price": 50 },
+    "arrows": { "change": { "shots": 300 }, "price": 50 },
     "odds": 2500
   },
   "sets": [{ "tier": 4, "odds": 5000, "least": 2, "most": 3 }]

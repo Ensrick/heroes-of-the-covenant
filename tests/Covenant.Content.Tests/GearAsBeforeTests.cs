@@ -24,19 +24,19 @@ public sealed partial class GearAsBeforeTests : IDisposable
 
     /// <summary>All nine types of troops, and the outsiders who carry weapons.</summary>
     [Theory]
-    [InlineData("base:light-infantry", 1861321524448040803UL)]
-    [InlineData("base:skirmisher", 7294639605712855205UL)]
-    [InlineData("base:heavy-infantry", 106439291008622470UL)]
-    [InlineData("base:light-cavalry", 7721306466786772654UL)]
-    [InlineData("base:mounted-archer", 10550249783426785984UL)]
-    [InlineData("base:heavy-cavalry", 13912172295303340765UL)]
-    [InlineData("base:archer", 4748177849647260450UL)]
-    [InlineData("base:armoured-archer", 6321938304565371308UL)]
-    [InlineData("base:ranger", 12389393418505976296UL)]
-    [InlineData("base:bandit", 11684719899088328391UL)]
-    [InlineData("base:outlaw-archer", 9501120450982939567UL)]
-    [InlineData("base:goblin", 10662267579256247945UL)]
-    [InlineData("base:wolf-rider", 2590523530562005769UL)]
+    [InlineData("base:light-infantry", 13656246695465816000UL)]
+    [InlineData("base:skirmisher", 10806306704762651822UL)]
+    [InlineData("base:heavy-infantry", 1948659411679658550UL)]
+    [InlineData("base:light-cavalry", 17812878996546866694UL)]
+    [InlineData("base:mounted-archer", 8019558236475421443UL)]
+    [InlineData("base:heavy-cavalry", 5243394997805966048UL)]
+    [InlineData("base:archer", 3283389257991176795UL)]
+    [InlineData("base:armoured-archer", 9520082782106172552UL)]
+    [InlineData("base:ranger", 8393726069347116123UL)]
+    [InlineData("base:bandit", 3626750404794629173UL)]
+    [InlineData("base:outlaw-archer", 15554837389104346508UL)]
+    [InlineData("base:goblin", 11710275498458764664UL)]
+    [InlineData("base:wolf-rider", 15857640152452903234UL)]
     public void Every_kit_is_worth_what_it_was(string unit, ulong expected)
     {
         MapFile map = CampaignTests.Map(Home, Away);
@@ -74,7 +74,8 @@ public sealed partial class GearAsBeforeTests : IDisposable
     /// <summary>
     /// Until every kind of things could be enchanted on its own, a temple consecrated all that a squad carries at once. Whoever has as
     /// many steps of everything fights to the last blow as they did then, in battles where blows and shots are exchanged, somebody
-    /// casts, and every enemy resists something. The numbers were written down before the change.
+    /// casts, and every enemy resists something. The numbers were written down before the change. Every step gives three times as much
+    /// since then, so this uses what it gave until December 2026.
     /// </summary>
     [Theory]
     [InlineData("base:light-infantry", 10699656615105733236UL)]
@@ -89,6 +90,23 @@ public sealed partial class GearAsBeforeTests : IDisposable
     [InlineData("base:goblin", 15215588915558867826UL)]
     public void Everything_enchanted_together_fights_as_consecrated_things_did(string unit, ulong expected)
     {
+        BlessingDef now = Content.Rules.Equipment.Blessing!;
+        GameContent content = Content with
+        {
+            Rules = Content.Rules with
+            {
+                Equipment = Content.Rules.Equipment with
+                {
+                    Blessing = now with
+                    {
+                        Weapon = now.Weapon! with { Change = new MagicChange(Blows: 200) },
+                        Armour = now.Armour! with { Change = new MagicChange(Resistance: 500) },
+                        Bow = now.Bow! with { Change = new MagicChange(Shots: 100) },
+                        Arrows = now.Arrows! with { Change = new MagicChange(Shots: 100) },
+                    },
+                },
+            },
+        };
         MapFile map = CampaignTests.Map(Home, Away);
         Campaign campaign = (map with
         {
@@ -97,7 +115,7 @@ public sealed partial class GearAsBeforeTests : IDisposable
                 map.Starts[0] with { Squads = [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec(unit), 4)] },
                 map.Starts[1] with { Squads = [new SquadSpec("base:mage"), new SquadSpec("base:light-infantry"), new SquadSpec("base:archer"), new SquadSpec("base:heavy-cavalry"), new SquadSpec("base:heavy-infantry")] },
             ],
-        }).StartCampaign(Content, seed: 1, humanStart: 0);
+        }).StartCampaign(content, seed: 1, humanStart: 0);
         (Army army, Army rival) = (campaign.State.Armies[0], campaign.State.Armies[1]);
         StateHash hash = new();
         List<ulong> endings = [];

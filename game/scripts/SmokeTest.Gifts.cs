@@ -145,7 +145,7 @@ internal sealed partial class SmokeTest
         string[] words = [RaceText.GiftOf(content, air, heavy), RaceText.Strikes(content, race, air), RaceText.GiftOf(content, owner: null, heavy)];
         Check(words.SequenceEqual(["+8% damage of Air", "Bellfounder troops do 8% more damage of Air by nature.", string.Empty]), $"a pure faith counts twice, not \"{string.Join(" | ", words)}\"");
         string enchanted = EffectText.Describe(content, heavy, level: 1, default, owner: faction, kit: new Kit(0, Blessing: 2));
-        Check(enchanted.Contains(Gift, StringComparison.Ordinal) && enchanted.Contains(", enchanted +2 (", StringComparison.Ordinal) && enchanted.Contains("+4% damage of Air, +4% of Earth, -10% harm from spells)", StringComparison.Ordinal),
+        Check(enchanted.Contains(Gift, StringComparison.Ordinal) && enchanted.Contains(", enchanted +2 (", StringComparison.Ordinal) && enchanted.Contains("+12% damage of Air, +12% of Earth, -30% harm from spells)", StringComparison.Ordinal),
             $"both have their own line, not \"{enchanted}\"");
     }
 }

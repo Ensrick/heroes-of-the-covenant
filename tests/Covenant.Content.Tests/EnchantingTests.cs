@@ -209,7 +209,7 @@ public sealed class EnchantingTests : IDisposable
         foreach (IReadOnlyDictionary<string, int> of in (IReadOnlyDictionary<string, int>[])[magic.Blows, magic.Shots])
         {
             Assert.Equal(elements, of.Count);
-            Assert.Equal(2 * 2 * 200, of.Values.Sum());
+            Assert.Equal(2 * 2 * 600, of.Values.Sum());
             Assert.Equal(Content.Faiths[faith].Elements.Distinct().Order(StringComparer.Ordinal), of.Keys.Order(StringComparer.Ordinal));
         }
 
@@ -231,8 +231,8 @@ public sealed class EnchantingTests : IDisposable
     {
         FactionDef order = Content.Factions["base:order"];
         UnitDef archers = Content.Units[Archers];
-        Assert.Equal([(800, 0, 0), (0, 0, 1000), (0, 400, 0), (0, 400, 0)], Kit.Kinds.Select(kind => ChangesOf(new Kit(0).WithEnchanted(kind, 2))));
-        Assert.Equal((800, 800, 1000), ChangesOf(new Kit(0, Blessing: 2)));
+        Assert.Equal([(2400, 0, 0), (0, 0, 3000), (0, 1200, 0), (0, 1200, 0)], Kit.Kinds.Select(kind => ChangesOf(new Kit(0).WithEnchanted(kind, 2))));
+        Assert.Equal((2400, 2400, 3000), ChangesOf(new Kit(0, Blessing: 2)));
 
         // Whoever has no bow gets nothing out of one.
         Assert.Null(Content.MagicOf(order, Content.Units[Heavy], new Kit(0, EnchantedBow: 3, EnchantedArrows: 3)));
@@ -249,7 +249,7 @@ public sealed class EnchantingTests : IDisposable
         IReadOnlyDictionary<string, int> usual = Content.ResistanceOf(order);
         IReadOnlyDictionary<string, int> better = Content.ResistanceOf(order, heavy, new Kit(0, Blessing: 2))!;
         Assert.Equal(Content.Elements.Keys.Order(StringComparer.Ordinal), better.Keys.Order(StringComparer.Ordinal));
-        Assert.All(better, pair => Assert.Equal(usual.GetValueOrDefault(pair.Key) + 1000, pair.Value));
+        Assert.All(better, pair => Assert.Equal(usual.GetValueOrDefault(pair.Key) + 3000, pair.Value));
         Assert.Equal(usual, Content.ResistanceOf(order, heavy, new Kit(3)));
         Assert.Equal(usual, Content.ResistanceOf(order, heavy, null));
         Assert.Equal(usual, Content.ResistanceOf(order, heavy, new Kit(0, Blessing: 3, EnchantedArmour: 0)));
@@ -273,9 +273,9 @@ public sealed class EnchantingTests : IDisposable
         Assert.True(campaign.Execute(new EnchantKit("home", riders.Id)).IsDone);
 
         // Chaos suffers a fifth more from the element of Order.
-        Assert.Equal((2 * 2 * 200 * 12 / 10, 2 * 500), InBattle());
+        Assert.Equal((2 * 2 * 600 * 12 / 10, 2 * 1500), InBattle());
         Assert.NotEqual(plain, Encounter().Hash());
-        Assert.InRange(campaign.StrengthOf([riders]) - strength, worth / 100, worth * 5 / 100);
+        Assert.InRange(campaign.StrengthOf([riders]) - strength, worth * 3 / 100, worth * 15 / 100);
 
         // It is seen like the level.
         rival.Position = new GridPoint(6, 4);
@@ -318,7 +318,7 @@ public sealed class EnchantingTests : IDisposable
         heavy.Kit = good;
         int gain = campaign.GainFrom(found, heavy);
         Assert.Equal(0, campaign.GainFrom(found with { Blessing = 0 }, heavy));
-        Assert.InRange(gain, 1, campaign.WorthOf(heavy) * 3 / 100);
+        Assert.InRange(gain, 1, campaign.WorthOf(heavy) * 9 / 100);
         campaign.State.Players[0].NewSets.Add(new NewSet(heavy.Id, found));
         campaign.Execute(new EndTurn());
         Assert.Equal(good with { Blessing = 1 }, heavy.Kit);
@@ -491,11 +491,11 @@ public sealed class EnchantingTests : IDisposable
         File.WriteAllText(Path.Combine(_folder, "pack.json"), """{ "id": "mod", "name": "Mod", "version": "1.0.0" }""");
         foreach ((string file, string before, string after, string problem) in ((string, string, string, string)[])
         [
-            ("rules.json", "\"blows\": 200 }", "\"blows\": -1 }", "rules: equipment.blessing.weapon.change.blows is -1, outside 0 to 10000"),
-            ("rules.json", "\"bow\": { \"change\": { \"shots\": 100 }", "\"bow\": { \"change\": { \"shots\": 10001 }", "rules: equipment.blessing.bow.change.shots is 10001, outside 0 to 10000"),
-            ("rules.json", "\"resistance\": 500 }", "\"resistance\": 10001 }", "rules: equipment.blessing.armour.change.resistance is 10001, outside 0 to 10000"),
-            ("rules.json", "\"resistance\": 500 }", "}", "rules: equipment.blessing.armour.change says what changes, and it is empty."),
-            ("rules.json", "\"blows\": 200 }, \"price\": 100", "\"blows\": 200 }, \"price\": 0", "rules: equipment.blessing.weapon.price is 0, outside 1 to 10000"),
+            ("rules.json", "\"blows\": 600 }", "\"blows\": -1 }", "rules: equipment.blessing.weapon.change.blows is -1, outside 0 to 10000"),
+            ("rules.json", "\"bow\": { \"change\": { \"shots\": 300 }", "\"bow\": { \"change\": { \"shots\": 10001 }", "rules: equipment.blessing.bow.change.shots is 10001, outside 0 to 10000"),
+            ("rules.json", "\"resistance\": 1500 }", "\"resistance\": 10001 }", "rules: equipment.blessing.armour.change.resistance is 10001, outside 0 to 10000"),
+            ("rules.json", "\"resistance\": 1500 }", "}", "rules: equipment.blessing.armour.change says what changes, and it is empty."),
+            ("rules.json", "\"blows\": 600 }, \"price\": 100", "\"blows\": 600 }, \"price\": 0", "rules: equipment.blessing.weapon.price is 0, outside 1 to 10000"),
             ("rules.json", "\"odds\": 2500\n", "\"odds\": 25000\n", "rules: equipment.blessing.odds is 25000, outside 0 to 10000"),
             ("rules.json", "\"blessingPrice\": 5", "\"blessingPrice\": -5", "rules: travellers.blessingPrice is -5, outside 0 to 100000"),
             ("buildings.json", "\"enchants\": 1", "\"enchants\": 11", "base:enchanter: enchants is 11, outside 0 to 10"),
@@ -514,11 +514,11 @@ public sealed class EnchantingTests : IDisposable
     /// change nothing without anybody noticing, so it is told which word nobody knows any more.
     /// </summary>
     [Theory]
-    [InlineData("rules.json", "\"weapon\": { \"change\": { \"blows\": 200 }, \"price\": 100 }", "\"attack\": 200, \"resistance\": 500, \"worth\": 130, \"price\": 300", "attack")]
-    [InlineData("rules.json", "\"weapon\": { \"change\": { \"blows\": 200 }, \"price\": 100 }", "\"resistance\": 500", "resistance")]
-    [InlineData("rules.json", "\"weapon\": { \"change\": { \"blows\": 200 }, \"price\": 100 }", "\"worth\": 130", "worth")]
-    [InlineData("rules.json", "\"weapon\": { \"change\": { \"blows\": 200 }, \"price\": 100 }", "\"price\": 300", "price")]
-    [InlineData("rules.json", "\"change\": { \"blows\": 200 }", "\"change\": { \"attack\": 200 }", "attack")]
+    [InlineData("rules.json", "\"weapon\": { \"change\": { \"blows\": 600 }, \"price\": 100 }", "\"attack\": 200, \"resistance\": 500, \"worth\": 130, \"price\": 300", "attack")]
+    [InlineData("rules.json", "\"weapon\": { \"change\": { \"blows\": 600 }, \"price\": 100 }", "\"resistance\": 500", "resistance")]
+    [InlineData("rules.json", "\"weapon\": { \"change\": { \"blows\": 600 }, \"price\": 100 }", "\"worth\": 130", "worth")]
+    [InlineData("rules.json", "\"weapon\": { \"change\": { \"blows\": 600 }, \"price\": 100 }", "\"price\": 300", "price")]
+    [InlineData("rules.json", "\"change\": { \"blows\": 600 }", "\"change\": { \"attack\": 200 }", "attack")]
     [InlineData("buildings.json", "\"enchants\": 1", "\"blessing\": 1", "blessing")]
     public void A_pack_with_the_words_of_consecration_is_told_so(string file, string before, string after, string word)
     {

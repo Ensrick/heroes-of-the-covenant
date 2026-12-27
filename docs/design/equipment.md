@@ -230,16 +230,16 @@ its people yet.
 
 | Enchanted | With every step | For one step a squad pays |
 |---|---|---|
-| Weapons | blows do 2% more damage of each element of the faith | 1% of what it is worth |
-| Armour | 5% less harm from all spells | 1% |
-| Bows | shots and throws do 1% more damage of each element | 0.5% |
-| Arrows | shots and throws do 1% more damage of each element | 0.5% |
+| Weapons | blows do 6% more damage of each element of the faith | 1% of what it is worth |
+| Armour | 15% less harm from all spells | 1% |
+| Bows | shots and throws do 3% more damage of each element | 0.5% |
+| Arrows | shots and throws do 3% more damage of each element | 0.5% |
 
-- So whoever has everything enchanted once does 2% more damage of each element with blows, throws and shots alike, and 4%
+- So whoever has everything enchanted once does 6% more damage of each element with blows, throws and shots alike, and 12%
   of an element that the faith has twice. That is a share of the damage that they do anyway. The
   [armour](battles.md#blows-and-shots) of whoever is hit lowers it like the rest of the blow, and then their
-  [resistance](battles.md#resistance) to that element takes its share, or adds to it. So weapons of Order do 4% more to
-  people who do not care, and 4.8% to those of Chaos.
+  [resistance](battles.md#resistance) to that element takes its share, or adds to it. So weapons of Order do 12% more to
+  people who do not care, and 14.4% to those of Chaos.
 - The horses of a charge gain nothing. A spear that stops a charge does.
 - A critical hit multiplies all of its damage, that of the magic as well.
 - What a [race](factions.md#race) of a pack does of an element by nature is the same thing, and both add up. The card of a

@@ -35,7 +35,7 @@ internal sealed partial class SmokeTest
         await Choose(session.Content.Districts["base:mages-guild"].Name);
         Button enchanter = ButtonNamed("Enchanter");
         IReadOnlyList<string> lines = BuildingText.Of(session.View, capital, session.Content.Buildings["base:enchanter"]);
-        Check(lines.Contains("Enchants weapons and armour, up to +1") && enchanter.TooltipText.Contains(" Every + is +4% damage of Order, -5% harm from spells\nWhat it takes: ", StringComparison.Ordinal),
+        Check(lines.Contains("Enchants weapons and armour, up to +1") && enchanter.TooltipText.Contains(" Every + is +12% damage of Order, -15% harm from spells\nWhat it takes: ", StringComparison.Ordinal),
             $"the Enchanter says what it does and what it needs, not \"{string.Join(" | ", lines)}\" and \"{enchanter.TooltipText}\"");
         await Photograph(pictures + "enchanter-to-build");
         await Press(Key.Escape);
@@ -57,7 +57,7 @@ internal sealed partial class SmokeTest
         string card = ButtonNamed("Heavy Infantry, level 3").Text;
         Check(AllWorkshops.Append("Enchanter").All(name => ButtonNamed(name).ButtonPressed) && ButtonsNamed(all).Any() && card.Contains(" gold\neverything +1, enchanted +1\nshields, weapon by lot", StringComparison.Ordinal)
             && WordsInDialog().Any(words => words.EndsWith("Fletcher up to +1, Enchanter up to +1.", StringComparison.Ordinal))
-            && ButtonNamed("Enchanter").TooltipText.StartsWith("Enchanter, up to +1: with every + your squads do 4% more damage of Order and suffer 5% less harm from spells.\n", StringComparison.Ordinal),
+            && ButtonNamed("Enchanter").TooltipText.StartsWith("Enchanter, up to +1: with every + your squads do 12% more damage of Order and suffer 15% less harm from spells.\n", StringComparison.Ordinal),
             $"the window says what both of them do and what it costs together, not \"{card}\" and \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "enchanter-and-smiths");
         await ScrollTo(ButtonNamed("Heavy Infantry, level 3"));

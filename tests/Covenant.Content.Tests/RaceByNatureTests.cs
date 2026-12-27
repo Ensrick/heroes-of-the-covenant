@@ -247,7 +247,7 @@ public sealed class RaceByNatureTests : IDisposable
         // Every + of an enchanted armour is 5% of each element.
         Kit enchanted = new(0, Blessing: 3);
         IReadOnlyDictionary<string, int> better = content.ResistanceOf(water, reed, enchanted)!;
-        Assert.Equal((content.Elements.Count, 5000, -500, 1500), (better.Count, better[Water], better[Fire], better["base:life"]));
+        Assert.Equal((content.Elements.Count, 8000, 2500, 4500), (better.Count, better[Water], better[Fire], better["base:life"]));
 
         // Whoever serves nobody has no faith, and nothing enchanted helps them, but their body is the same.
         Assert.Equal([(Water, 1500)], Told(content.ResistanceOf(null, reed, enchanted)));
@@ -269,7 +269,7 @@ public sealed class RaceByNatureTests : IDisposable
         UnitDef unit = race.VersionOf(content.Units[Light]);
         Kit enchanted = new(0, Blessing: 3);
         Assert.Equal((7000, 3000), Of(content, null));
-        Assert.Equal((8000, 4500), Of(content, enchanted));
+        Assert.Equal((8000, 7500), Of(content, enchanted));
         GameContent strict = content with { Rules = content.Rules with { Resistance = content.Rules.Resistance with { Most = 4000 } } };
         Assert.Equal((4000, 3000), Of(strict, null));
         Assert.Equal((4000, 4000), Of(strict, enchanted));
@@ -294,11 +294,11 @@ public sealed class RaceByNatureTests : IDisposable
         BattleSquad own = Find($"{Reed}-light-infantry");
         BattleSquad guard = Find($"{Reed}-heavy-infantry");
         BattleSquad wolf = Find("base:wolf");
-        Assert.Equal([4500, 2000, 1500, 0], ((BattleSquad[])[own, Find(Captain), guard, wolf]).Select(squad => squad.ResistanceTo(Water)));
-        Assert.Equal([-1000, -2000, 0, 0], ((BattleSquad[])[own, Find(Captain), guard, wolf]).Select(squad => squad.ResistanceTo(Fire)));
+        Assert.Equal([6500, 2000, 1500, 0], ((BattleSquad[])[own, Find(Captain), guard, wolf]).Select(squad => squad.ResistanceTo(Water)));
+        Assert.Equal([1000, -2000, 0, 0], ((BattleSquad[])[own, Find(Captain), guard, wolf]).Select(squad => squad.ResistanceTo(Fire)));
 
-        // Two steps of a pure faith add 8% of Water to every blow.
-        Assert.Equal((800, 680), (own.MagicAgainst(wolf, shoots: false), own.MagicAgainst(guard, shoots: false)));
+        // Two steps of a pure faith add 24% of Water to every blow.
+        Assert.Equal((2400, 2040), (own.MagicAgainst(wolf, shoots: false), own.MagicAgainst(guard, shoots: false)));
 
         Assert.Equal(FixedMath.ApplyBasisPoints(weakens.DurationMs, 8500), Battle.DurationOf(weakens, guard));
         Assert.Equal(1000 * 85 / 100, Battle.Resisted(1000, weakens, guard));
