@@ -47,6 +47,8 @@ internal sealed partial class SmokeTest
             TownPlan.MostRowsBehind = rows;
             await LookAt(capital);
             await Choose("Enter town");
+            await Choose("Warriors and mages");
+            Check(ButtonNamed("Thieves and mages").IsVisibleInTree(), "the town shows all eleven districts");
             await Photograph($"{pictures}eleven-districts-{rows}-rows");
             await Press(Key.Escape);
         }
@@ -62,7 +64,7 @@ internal sealed partial class SmokeTest
         }
 
         static IEnumerable<BuildingDef> Steps(string name, string district, AskDef[] asks) => Enumerable.Range(1, 3).Select(step => new BuildingDef(
-            $"{IdOf(name)}-{step}", step == 1 ? name : $"{name} {new string('I', step)}", district, step, 50 + (step * 50), 2 + (step * 2), step == 1 ? null : $"{IdOf(name)}-{step - 1}", Fame: 1,
+            $"{IdOf(name)}-{step}", step == 1 ? name : $"{name} {new string('I', step)}", district, step, 50 + (step * 50), 2 + (step * 2), step == 1 ? null : $"{IdOf(name)}-{step - 1}", Healing: 100,
             Asks: asks.Length == 0 ? null : asks, Rebuilds: step > 1));
 
         static string IdOf(string name) => $"test:{name.ToLowerInvariant().Replace(' ', '-')}";
