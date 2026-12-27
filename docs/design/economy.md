@@ -88,7 +88,8 @@ see [Local economies](#local-economies).
   gets or needs now, with all armies at places of theirs, and with all of them away.
 - Squads from a [captured town](settlements.md#captured-towns) can need more than others.
 - A champion needs 5 crystal, which is as much as a temple makes. The mages' tower and the two larger libraries need 5
-  more each. **Open**: if warriors and rogues should still need crystal, now that they cast nothing.
+  more each, and every step of an [Enchanter](equipment.md#enchanting) 3. **Open**: if warriors and rogues should still
+  need crystal, now that they cast nothing.
 
 | | Food | Drink | Armaments |
 |---|---|---|---|
@@ -307,7 +308,7 @@ towns, and the food that they eat. Drink for followers is **not built yet**.
 - Every 3 points of fame bring a new follower at the beginning of the player's turn, to one of their villages. What is
   left over counts in the next turn. So a capital, a Great Temple and three villages, 9 points, bring 3 followers every
   turn. The number is `followers.fame` in `content/base/rules.json`.
-- The second and the third rank of a [guildhall](settlements.md#guilds) bring 1 more each, once for the whole realm, and
+- The second and the third rank of a [guild](settlements.md#guilds) bring 1 more each, once for the whole realm, and
   only as long as a town with them belongs to the player. The number is `fame` in `content/base/buildings.json`.
 - Nothing else changes fame. It rises with every place that somebody takes and falls with every place that they lose.
 

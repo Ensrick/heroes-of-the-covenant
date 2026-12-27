@@ -1,9 +1,9 @@
 # Equipment
 
-What the squads of the nine [troop types](factions.md#troops) carry, how it gets better, and what the temple adds to it.
-The choice between a shield and both hands is built, and everybody can see it. Better weapons come from
-[workshops](#workshops), [lie in lairs](#sets-from-lairs) and are [sold by merchants](#sets-from-merchants), and a
-[temple](#consecration) consecrates them. How weapons and armour look is left to the art of the finished game, and until
+What the squads of the nine [troop types](factions.md#troops) carry, how it gets better, and what the Enchanter adds to
+it. The choice between a shield and both hands is built, and everybody can see it. Better weapons come from
+[workshops](#workshops), [lie in lairs](#sets-from-lairs) and are [sold by merchants](#sets-from-merchants), and an
+[Enchanter](#enchanting) enchants them. How weapons and armour look is left to the art of the finished game, and until
 then the game draws them itself.
 
 ## Shields or both hands
@@ -88,8 +88,8 @@ its people yet.
 
 - **Craftsmanship** makes weapons better, and armour, bows and arrows, each in a [workshop](#workshops) of its own. For
   better weapons the squad first chooses between a shield and both hands, then one family that
-  its race may use is drawn for it. The look of its weapons may change, but its role, its throwing and what the temple
-  gave it stay.
+  its race may use is drawn for it. The look of its weapons may change, but its role, its throwing and what the
+  Enchanter gave it stay.
 - **Loot** can hold a set for a whole squad, now and then an enchanted one, even in an early lair. A set that the race
   of a squad cannot use becomes the nearest one that it can, as well made and as enchanted as before. A set of swords
   and shields becomes one of axes and shields for a race without swords.
@@ -99,12 +99,13 @@ its people yet.
 - Merchants sell such sets too, only a few at a time.
 - Recruits of another people, such as those of a captured town, keep their culture and take the faith of the faction
   that they serve.
-- **Consecration** in the temple district adds magic, apart from craftsmanship. A plain weapon does no damage of a
-  faith. The bonus counts once for each of the two elements of the faith: a set with +2 gives +2 of each element, or +4
-  of an element that the faith has twice. Damage of an element meets the usual protection and the resistance against
-  that element. Consecrated armour gives [resistances](battles.md#resistance). The game shows whole numbers and counts
-  more exactly. A pack can have a [race](factions.md#race) that carries its faith in it, so that plain weapons in its
-  hands do damage of it. In the open set none does.
+- **Enchanting** adds magic, apart from craftsmanship. One [Enchanter](#enchanting) in the guild of the mages does it
+  for all four kinds: weapons, armour, bows and arrows. A plain weapon does no damage of a faith. The bonus counts once
+  for each of the two elements of the faith: a set with +2 gives +2 of each element, or +4 of an element that the faith
+  has twice. Damage of an element meets the usual protection and the resistance against that element. Enchanted armour
+  gives [resistances](battles.md#resistance). The game shows whole numbers and counts more exactly. A pack can have a
+  [race](factions.md#race) that carries its faith in it, so that plain weapons in its hands do damage of it. In the open
+  set none does.
 
 **Provisional**
 
@@ -117,9 +118,8 @@ its people yet.
 - If a squad should wait between two upgrades. It does not now, and what limits them is the place, the rest of the march
   and the gold.
 - If a squad whose weapons are better made than a set of loot can take over the enchantment alone. It does so now, see
-  [Consecration](#consecration).
-- If both throws and blows get the bonus of consecration, and what armour does against its magic. Now blows, throws and
-  shots all get it, and armour helps against it as it does against the rest of the blow.
+  [Enchanting](#enchanting).
+- What armour does against the magic in a weapon. Now it helps against it as it does against the rest of the blow.
 
 ### Workshops
 
@@ -151,7 +151,7 @@ its people yet.
 | Fletcher | 15% more damage of shots, and 25% more of them | 1.5% |
 
 - A better weapon does nothing for a charge, because the weight of the horses does that.
-- While their place is [damaged](world.md#deeds-of-rogues), workshops equip nobody and the temple consecrates nothing
+- While their place is [damaged](world.md#deeds-of-rogues), workshops equip nobody and the Enchanter enchants nothing
   there. The button is locked and says so, and nobody is told to build others because of it.
 - Workshops belong to the guilds of [warriors and thieves](settlements.md#guilds), not to an industry, and use up some
   armaments every turn. Only what stands at the very place counts. So one town with good workshops is worth going back to,
@@ -187,13 +187,13 @@ its people yet.
 - Whoever has a new set to put on at the end of the turn gets nothing from the workshops that is only as good. If what
   they make is better than such a set, somebody else in the army takes it.
 - Champions, creatures and the dead get nothing.
-- A place with a [temple](#consecration) as well can have all of them work for the same squad on the same day.
+- A place with an [Enchanter](#enchanting) as well can have all of them work for the same squad on the same day.
 - One window equips the whole army with one click: whoever comes first in the army gets something first, for as long as
   the gold lasts. It shows what everybody gets and for how much. A squad that gets nothing says why. The list at the
   left leads to it when an army stands at a place where a workshop could make something for it that the player can pay.
 - Whoever does not want to pay for all of it leaves out some of those who work there. The window has a button for each
-  workshop that could do something for somebody, and for the temple. All of them work at first. If the gold is not enough
-  for anybody that way, the window begins with the first of them alone who would do something for it.
+  workshop that could do something for somebody, and for the Enchanter. All of them work at first. If the gold is not
+  enough for anybody that way, the window begins with the first of them alone who would do something for it.
 - A town without a workshop says nothing about the things that nobody makes there. What could be built for them stands on
   the cards of its buildings, and the list at the left names the one that would help the army the most.
 - The end of a turn never asks about it, because nobody has to do it.
@@ -202,52 +202,86 @@ its people yet.
   village move to the largest town of the same player. The smithing district only makes armaments now.
 - The numbers are `steps` under `equipment` in `content/base/rules.json`, and `crafts` in `content/base/buildings.json`.
 
-### Consecration
+### Enchanting
+
+**Decided**
+
+- There is one Enchanter, and it belongs to the guild of the mages. It works on all four kinds of things. How well
+  something is made and how much magic is in it are two different things, and neither changes the other.
+- The first step needs the second [rank](settlements.md#guilds) of the mages' guild, the second rank of the guild that
+  makes that kind of things, and both workshops: the Enchanter and the one for that kind. How far it goes from there
+  depends on the workshop for that kind.
+- No building of a guild ever needs a building of an industry.
+- What it costs, what it uses up every turn and how long it takes stay part of it, as with the other workshops.
+- Merchants and lairs go on having enchanted sets.
 
 **Provisional**
 
-- A temple consecrates weapons and armour up to +1, +2 or +3. How well they are made does not matter: plain ones can be
-  consecrated as well, and whatever the workshops change later, the consecration stays.
-- That happens in the [temple district](settlements.md#districts). A town temple makes +1, with shrines it is +2, and
-  with magic workshops +3. As with [workshops](#workshops), only what stands at the very place counts, it works for the
-  army that stands there, the squad needs something left of its march, and it stays for the rest of the turn. Whoever
-  stays for the workshops has time for the temple on the same day, and the other way round.
-- With each step, blows, throws and shots do 2% more damage of each element of the faith, so 4% of an element that the
-  faith has twice. That is a share of the damage that they do anyway. The [armour](battles.md#blows-and-shots) of
-  whoever is hit lowers it like the rest of the blow, and then their [resistance](battles.md#resistance) to that element
-  takes its share, or adds to it. So weapons of Order do 4% more to people who do not care, and 4.8% to those of Chaos.
+- The Enchanter has three steps. In a town it enchants each kind of things as often as it has steps itself, but never
+  more often than the workshop for that kind has there: with Enchanter II, Weaponsmith III and Armourer it is weapons
+  +2, armour +1, and no bows or arrows at all. It does not matter how well the things of the squad itself are made. So
+  plain ones can be enchanted as well, and whatever the workshops change later, the magic stays.
+- The buildings stand in the [guild of the mages](settlements.md#guilds). Enchanter II extends the first and asks for
+  nothing else, and Enchanter III asks for the third rank of that guild as well.
+- As with [workshops](#workshops), only what stands at the very place counts, it works for the army that stands there, the
+  squad needs something left of its march, and it stays for the rest of the turn. Whoever stays for the workshops has
+  time for the Enchanter on the same day, and the other way round.
+- What a step gives, and to what, depends on the kind:
+
+| Enchanted | With every step | For one step a squad pays |
+|---|---|---|
+| Weapons | blows do 2% more damage of each element of the faith | 1% of what it is worth |
+| Armour | 5% less harm from all spells | 1% |
+| Bows | shots and throws do 1% more damage of each element | 0.5% |
+| Arrows | shots and throws do 1% more damage of each element | 0.5% |
+
+- So whoever has everything enchanted once does 2% more damage of each element with blows, throws and shots alike, and 4%
+  of an element that the faith has twice. That is a share of the damage that they do anyway. The
+  [armour](battles.md#blows-and-shots) of whoever is hit lowers it like the rest of the blow, and then their
+  [resistance](battles.md#resistance) to that element takes its share, or adds to it. So weapons of Order do 4% more to
+  people who do not care, and 4.8% to those of Chaos.
 - The horses of a charge gain nothing. A spear that stops a charge does.
-- A critical hit multiplies all of its damage, the part of the consecration as well.
+- A critical hit multiplies all of its damage, that of the magic as well.
 - What a [race](factions.md#race) of a pack does of an element by nature is the same thing, and both add up. The card of a
   squad has a line for each of them.
-- Each step spares the squad 5% of all harm from spells, whatever their element. That adds up with what its faith gives
-  it, and in a pack its race, and 80% is still the most.
-- The elements are those of the faith that a squad fights for, whoever has consecrated its things. So a set from
-  anywhere becomes one of the own faith.
-- Each step costs 3% of what the squad is worth, as much as a step of better weapons:
+- What armour spares a squad adds up with what its faith gives it, and in a pack its race, and 80% is still the most.
+- The elements are those of the faith that a squad fights for, whoever has enchanted its things. So a set from anywhere
+  becomes one of the own faith.
+- A squad only pays for what it uses. All of it is one piece of work, so its price is rounded once:
 
-| For one step at level 1 | Gold |
+| For one step of everything at level 1 | Gold |
 |---|---|
-| Archer, light infantry | 3 |
+| Light infantry | 2 |
+| Archer | 3 |
+| Light cavalry | 4 |
 | Skirmisher, mounted archer, armoured archer | 5 |
-| Light cavalry | 6 |
+| Heavy infantry | 6 |
 | Ranger | 7 |
-| Heavy infantry | 9 |
-| Heavy cavalry | 12 |
+| Heavy cavalry | 8 |
 
-- Of all sets out of lairs and from merchants, one in four is also consecrated, as many steps as it is well made. This
-  is the last that chance decides about a set, so nothing else about them has changed.
-- Of a set and of what a squad has already, the better counts, for craft and for consecration alike. Whoever is armed
-  better than a set takes over the consecration alone and keeps its own weapons.
-- The window of the workshops is that of the temple, too: one card for each squad says what all of them do for it, and one
-  click has everybody equipped and consecrated. Its button stands beside those of the workshops, and like each of them it
-  can be left out.
-- Everybody sees it, like the work of the workshops: a second number on the card of a squad, below that of the craft. The
-  edges of its weapons take the colour of the first element of its faith. That is a stand-in.
-- Champions, creatures and the dead get nothing, as from workshops. Troops who belong to nobody have no faith, so nothing
-  consecrated would work for them.
-- The numbers are `blessing` under `equipment` in `content/base/rules.json`, and `blessing` in
+- Of all sets out of lairs and from merchants, one in four is also enchanted, everything in it as many steps as it is
+  well made. This is the last that chance decides about a set, so nothing else about them has changed.
+- Of a set and of what a squad has already, the better counts for each kind, for craft and for magic alike. Whoever is
+  armed better than a set takes over the magic alone and keeps its own weapons.
+- The window of the workshops is that of the Enchanter, too: one card for each squad says what all of them do for it, and
+  one click has everybody equipped and enchanted. Its button stands beside those of the workshops, and like each of them
+  it can be left out. It works on everything that the squad uses and that it can enchant there.
+- Where one kind goes less far than another, the window and the card of the building say why, like "Armour only up to +1:
+  the Armourer has one step".
+- Everybody sees it, like the work of the workshops: a second number on the card of a squad, below that of the craft. It
+  is that of whatever is enchanted most often. The edges of its weapons take the colour of the first element of its
+  faith, unless only its armour is enchanted. That is a stand-in.
+- Champions, creatures and the dead get nothing, as from workshops. Troops who belong to nobody have no faith, so no magic
+  would work for them.
+- In games from before the Enchanter, temples consecrated weapons and armour. Whoever has such a temple gets the Enchanter
+  of the same step for nothing, with the ranks of the mages' guild and the workshop that it needs, and is told so once.
+  All squads keep what they have. Temples have nothing to do with weapons any more.
+- The numbers are `blessing` under `equipment` in `content/base/rules.json`, and `enchants` in
   `content/base/buildings.json`.
+
+**Open**
+
+- If the third step should need the third rank of all three guilds.
 
 ### Sets from lairs
 
@@ -279,7 +313,7 @@ its people yet.
   great weapons that belong to them. Everybody else with a set keeps the look of what they had.
 - Goblins, bandits, outlaw archers and wolf riders are people and take sets like the nine types. Champions do not, and
   neither do creatures or the dead.
-- One set in four is also [consecrated](#consecration).
+- One set in four is also [enchanted](#enchanting).
 - Everybody who sees an army sees what its squads wear: "+2" on their cards, gilt edges on weapons and shields from +2
   on, and with +3 a gilt helmet as well. Only its owner knows of a set that nobody has put on yet.
 - A pack can bring [other pictures](../procedures/make-a-pack.md#pictures-for-a-unit) for a squad with better armour.
@@ -298,7 +332,7 @@ its people yet.
   a way to better weapons without a workshop, and later one to better things than most workshops make.
 - A set costs 25 gold for every step: 25, 50 or 75. That is more than workshops ask of anybody, but nobody has to build
   them first, and the army does not have to stay. One set in four is also
-  [consecrated](#consecration), and costs 5 gold more for every step: 30, 60 or 90.
+  [enchanted](#enchanting), and costs 5 gold more for every step: 30, 60 or 90.
 - Only an army that stands at the place, or with the merchant on the road, can buy one, because somebody has to take it
   along. The window says who that is before anybody pays: whoever gains the most, as with a [set out of a
   lair](#sets-from-lairs). It also names the weapons that infantry would get, because riders and archers keep the kind

@@ -702,7 +702,7 @@ that counts like half a squad more, but needs nothing every turn.
 
 ## Consecrated weapons
 
-[Consecration](equipment.md#consecration) gives blows, throws and shots 4% more damage of the faith with every step, and
+[Consecration](equipment.md#enchanting) gave blows, throws and shots 4% more damage of the faith with every step, and
 spares 5% of the harm of spells. The strength of an army counts 1.3% more for each step. The balance report checks that
 like [better weapons](#better-weapons), in 800 battles for every number, with an army of Chaos against others who resist
 nothing. It measures them once without spells, and once with a champion on both sides who casts those of Air:

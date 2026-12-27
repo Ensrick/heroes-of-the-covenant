@@ -65,7 +65,7 @@
   happens when the army has come to them on the road.
 - **Provisional.** At every other place a plate on the map says for six seconds that the army has arrived, or that the
   place belongs to the player now, and what there is to do: build, recruit, have [workshops](equipment.md#workshops) and
-  [temple](equipment.md#consecration) equip the army, have [healers](settlements.md#healers) heal it, or rest where
+  [Enchanter](equipment.md#enchanting) equip the army, have [healers](settlements.md#healers) heal it, or rest where
   wounds heal faster. Nothing happens there by itself, so it also says when nothing is left to do. It goes away with the
   next order. The list at the left tells which armies have come to a place by themselves at the end of the turn.
 - **Decided.** An army has no largest size. What limits it is what its squads eat and cost. The slowest of them sets its
@@ -413,7 +413,7 @@ much each is worth is told under [Balance](balance.md#skills).
   2,000 gold, and nobody should be able to [live from emptying lairs](balance.md#abilities-on-the-map) without an army.
 - A place that they damage makes nothing but food for the next two turns of its owner, whoever works there. Nobody joins
   there and nothing begins to be built. Healers and temples there help nobody, and nobody is equipped or gets anything
-  consecrated there. What is under way there stands still, so it is done two turns later, and the town says so at once.
+  enchanted there. What is under way there stands still, so it is done two turns later, and the town says so at once.
   Its workers make nothing but food out of the raw goods of hamlets either, so the rest is sold raw. People who have
   fallen for their homes come back all the same. Whoever takes the place begins anew, and goes on building at once.
 - Whoever is caught loses half of their full health, and nothing happens to the place. Nobody ever dies of it, and nobody
@@ -500,7 +500,7 @@ side wins clearly less often, so villages do matter.
 - Whoever beats the creatures in a lair gets its loot.
 - Loot is gold, artifacts for heroes, and sets of weapons and gear for the nine troop types, see
   [Sets from lairs](equipment.md#sets-from-lairs). Gold is the only resource that can be looted, see
-  [Plunder](economy.md#plunder). Now and then such a set is [consecrated](equipment.md#consecration).
+  [Plunder](economy.md#plunder). Now and then such a set is [enchanted](equipment.md#enchanting).
 - Now and then a hero or a squad joins as the reward of a lair, see [Captives](#captives).
 - Creatures move into an empty lair on a random day. If an army of a player is there on that day, they stay away and try
   again on another one. Nobody has to wait there all the time, and owning a lair does not keep them out.
@@ -685,8 +685,9 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   even its own people, from the closest town and even from their work. Hamlets only get those who have nothing to do.
   Against each other, computers win as often without that, but a human could walk into place after place.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
-  the archery range or the mages' tower, what extends them, and the guildhall that they need if it does not stand yet. It
-  never buys a guildhall only for the hero of the guild. A branch that the customs of its culture are made for is
+  the archery range or the mages' tower, what extends them, and the guildhall that they need if it does not stand yet.
+  Workshops, the Enchanter and the higher ranks that only they need are no part of a branch. It never buys a guildhall
+  only for the hero of the guild. A branch that the customs of its culture are made for is
   three times as likely as any other: the barracks for Norse people, and the stables for medieval Europeans. In half
   of its purchases it wants troops of that branch whom nobody has from the beginning, first the building for them and then
   them, so armies of rivals differ. Otherwise it still recruits whoever else it can. Once three
@@ -706,17 +707,18 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   march left. On the same terms it also comes back to its workshops, but only if at least half of its squads would get
   something better and it can be there in the same turn. Before it turns to them, it buys the
   [sets](equipment.md#sets-from-merchants) of a merchant at the same place, unless they cost more than one and a half
-  times what they would add to the strength of whoever takes them. On the same terms a
-  [temple](equipment.md#consecration) consecrates what they carry, after the workshops have done their work. The army
-  never comes back only for the temple.
+  times what they would add to the strength of whoever takes them. On the same terms the
+  [Enchanter](equipment.md#enchanting) enchants what they carry, after the workshops have done their work and in the same
+  visit, one kind after the other and only what is worth its price for them.
 - Because its leading army is seldom at home, it equips others on the same day on which they join, if they still have
   all of their march. An army in which somebody could march and would get nothing does not wait for the rest, and nobody
   waits as long as the leading army has fewer than three squads.
 - Once its leading army has eight squads, it works out which [workshop](equipment.md#workshops) would help it the most:
   what its squads would be worth more with it, against its price, what it uses up in 15 turns, and a part of the halls
-  that it still needs. The gain counts two and a half times, because better squads need no more followers and goods than
-  others. If that is worth it, it builds the hall first and then the workshop, one after the other. If the gold for the
-  next of them is there within two turns, it buys nothing else until then. Luck has no say in it.
+  that it still needs. Once there is one, the [Enchanter](equipment.md#enchanting) is another choice among them. The
+  gain counts two and a half times, because better squads need no more followers and goods than others. If that is worth
+  it, it builds the hall first and then the workshop, one after the other. If the gold for the next of them is there
+  within two turns, it buys nothing else until then. Luck has no say in it.
 - It has [healers](settlements.md#healers) heal an army that stands with them and has lost a third of what it is worth to
   wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
   same turn. It only builds healers where a tower stands already, with gold to spare: once its largest army has enough

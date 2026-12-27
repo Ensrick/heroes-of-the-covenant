@@ -230,6 +230,20 @@ internal sealed partial class SmokeTest
         Check(main.Session != session && now.Buildings.Contains("base:weaponsmith-2") && now.Buildings.Contains("base:armourer-2") && now.Buildings.Contains("base:warriors-hall-2"), $"the smiths have become workshops: {string.Join(", ", now.Buildings)}");
         Check(main.Message == $"Your smiths make better weapons and armour in the guilds now: Weaponsmith II and Armourer II in {now.Name}. They need 8 armaments per turn.", $"the top line says what has become of them, not \"{main.Message}\"");
         await Photograph($"{pictures}workshops-old-game");
+
+        // Later the temples gave the magic in weapons to the guild of the mages. Whoever had one reads that, too, with all that came along.
+        Arrange(main.Session!, () =>
+        {
+            now.Buildings.RemoveAll(id => main.Session!.Content.Buildings[id] is { WorksForSquads: true } || id == "base:mages-tower");
+            now.Buildings.AddRange(["base:town-temple", "base:shrines"]);
+            main.Session!.Truth.State.Edition = 2;
+        });
+        await Press(Key.F5);
+        await Press(Key.F9);
+        now = main.Session!.HumanPlaces.Single();
+        Check(now.Buildings.Contains("base:enchanter-2") && now.Buildings.Contains("base:weaponsmith") && now.Buildings.Contains("base:mages-tower-2"), $"the temple has given its magic to an Enchanter: {string.Join(", ", now.Buildings)}");
+        Check(main.Message == $"The guild of the mages enchants weapons and armour now, and no longer a temple: Enchanter II, Weaponsmith and Mages' tower in {now.Name}. They need 2 armaments, 11 crystal per turn.", $"the top line says what has become of it, not \"{main.Message}\"");
+        await Photograph($"{pictures}enchanter-old-game");
     }
 
     /// <summary>A new game with so much gold, with the capital in the middle of the screen.</summary>

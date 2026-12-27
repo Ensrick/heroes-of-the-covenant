@@ -184,26 +184,23 @@ internal static class SmithText
     {
         GameContent content = campaign.Content;
         Moved[] ours = [.. moved.Where(entry => entry.Owner == campaign.Viewer)];
-
-        // Whatever is no workshop has come with the Enchanter.
-        return string.Join(' ', new[]
+        if (ours.Length == 0)
         {
-            TellOf("Your smiths make better weapons and armour in the guilds now", [.. ours.Where(entry => content.Buildings[entry.Building].Crafts is not null)]),
-            TellOf("The guild of the mages enchants your things now, and no longer the temples", [.. ours.Where(entry => content.Buildings[entry.Building].Crafts is null)]),
-        }.Where(news => news.Length > 0));
-
-        string TellOf(string what, Moved[] gains)
-        {
-            // Every step says so for itself, but only the best one of each workshop is worth a word.
-            string[] towns = [.. gains.GroupBy(entry => entry.Site).Select(entries =>
-            {
-                string[] ids = [.. entries.Select(entry => entry.Building)];
-                string names = EffectText.Listed([.. ids.Where(id => !Array.Exists(ids, other => content.Buildings[other].After == id)).Select(id => content.Buildings[id].Name)]);
-                return $"{names} in {campaign.State.Sites.Single(site => site.Id == entries.Key).Name}";
-            })];
-            return towns.Length == 0 ? string.Empty
-                : $"{what}: {string.Join(", ", towns)}. They need {EffectText.Amounts(0, Goods.Sum(gains.Select(entry => content.Buildings[entry.Building].Needs)))} per turn.";
+            return string.Empty;
         }
+
+        // An Enchanter brings the workshop and the tower that it needs, so it comes with all of them in one sentence.
+        string what = Array.Exists(ours, entry => content.Buildings[entry.Building].Enchants > 0) ? "The guild of the mages enchants weapons and armour now, and no longer a temple"
+            : "Your smiths make better weapons and armour in the guilds now";
+
+        // Every step says so for itself, but only the best one of each workshop is worth a word.
+        IEnumerable<string> towns = ours.GroupBy(entry => entry.Site).Select(entries =>
+        {
+            string[] ids = [.. entries.Select(entry => entry.Building)];
+            string names = EffectText.Listed([.. ids.Where(id => !Array.Exists(ids, other => content.Buildings[other].After == id)).Select(id => content.Buildings[id].Name)]);
+            return $"{names} in {campaign.State.Sites.Single(site => site.Id == entries.Key).Name}";
+        });
+        return $"{what}: {string.Join(", ", towns)}. They need {EffectText.Amounts(0, Goods.Sum(ours.Select(entry => content.Buildings[entry.Building].Needs)))} per turn.";
     }
 
     /// <summary>Whom a player pays for who has not enough gold for everybody, like "2 Light Infantry and Archer".</summary>

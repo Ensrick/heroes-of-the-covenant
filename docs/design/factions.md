@@ -167,15 +167,15 @@ their place under every faith with Water but one:
   farther. An army still goes only as far as its slowest squad, so heavy infantry of another race slows them down as
   before. Logistics adds the same distance as for everybody.
 - A race can resist spells of single elements by nature, whatever its faith is, up to 50% of each. The Reedlings resist
-  Water with 15%. That adds to what their faith and consecrated armour give them: under the pure faith of Water they
+  Water with 15%. That adds to what their faith and enchanted armour give them: under the pure faith of Water they
   resist it with 35%, and Fire hurts them 20% more, like all of that faith. Reedlings who serve nobody have the 15% too,
   because it comes from their bodies. See [Resistance](battles.md#resistance).
 - A race can carry the elements of its faith. Its blows, throws and shots then do a small share of extra damage of each
-  of them, as if its weapons were a little [consecrated](equipment.md#consecration), and whoever resists an element is
+  of them, as if its weapons were a little [enchanted](equipment.md#enchanting), and whoever resists an element is
   spared as much of it. The Bellfounders of the example do 4% more damage of each element of their faith, so 4% of Air
-  and 4% of Earth under a faith of both, and 8% of Air under the pure one. Consecration comes on top. It is the faith of
-  whoever they fight for: recruits of a captured town strike with that of their new ruler, and whoever serves nobody has
-  nothing of it. The [strength](balance.md#strength) on the map counts it.
+  and 4% of Earth under a faith of both, and 8% of Air under the pure one. What an Enchanter adds comes on top. It is
+  the faith of whoever they fight for: recruits of a captured town strike with that of their new ruler, and whoever
+  serves nobody has nothing of it. The [strength](balance.md#strength) on the map counts it.
 - A race can learn at a pace of its own, from half as fast to as fast as others. The Stilters of the example keep 80% of
   what others would. That comes on top of what a people of several races keeps, so among three races it is 64%. What
   they miss goes to nobody, and lords and heroes learn as ever.
