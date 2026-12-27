@@ -137,6 +137,7 @@ public enum ShieldShape
 /// for as long as their rider does.
 /// </param>
 /// <param name="Shines">Whether its weapons always shine in the colour of the faith of whoever leads it, like those that an Enchanter has blessed.</param>
+/// <param name="Plume">Whether feathers in the colour of its side stand up behind the head or helmet of a person, whatever its culture puts there.</param>
 public sealed record LookDef(
     BodyShape Body = BodyShape.Person,
     WeaponShape Weapon = WeaponShape.None,
@@ -163,7 +164,8 @@ public sealed record LookDef(
     LegShape Legs = LegShape.None,
     bool Joined = false,
     bool MountFalls = false,
-    bool Shines = false)
+    bool Shines = false,
+    bool Plume = false)
 {
     public const string UsualSkin = "d8a47f";
     public const string UsualHair = "4a3526";

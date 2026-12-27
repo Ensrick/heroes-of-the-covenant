@@ -12,11 +12,16 @@ internal sealed partial class FigureModel
     /// <summary>The colour of helmets and armour.</summary>
     private Color _metal = Metal;
 
+    /// <summary>As high as a usual fan of a culture.</summary>
+    private const float RiseOfPlume = 0.2f;
+
     /// <summary>How far something on a head stands above the head itself, in tiles for somebody of the usual size.</summary>
-    private static float CrestOf(LookDef look) => look.Headgear is not { } own ? 0 : own.Top switch
+    private static float CrestOf(LookDef look) => Math.Max(look.Plume ? AboveOf(HeadTop.Fan, RiseOfPlume) : 0, look.Headgear is { } own ? AboveOf(own.Top, RiseOf(own)) : 0);
+
+    private static float AboveOf(HeadTop top, float rise) => top switch
     {
-        HeadTop.Point or HeadTop.Flat => RiseOf(own),
-        HeadTop.Fan => 0.08f + RiseOf(own),
+        HeadTop.Point or HeadTop.Flat => rise,
+        HeadTop.Fan => 0.08f + rise,
         HeadTop.Horns => 0.18f,
         HeadTop.Knot => 0.15f,
         HeadTop.Comb => 0.12f,
@@ -105,6 +110,19 @@ internal sealed partial class FigureModel
         });
     }
 
+    private void Fan(Color color, Vector3 crown, float rise)
+    {
+        const int Feathers = 5;
+        for (int feather = 0; feather < Feathers; feather++)
+        {
+            // The ones at the sides first, so that the middle one stands in front.
+            int number = feather % 2 == 0 ? feather / 2 : Feathers - 1 - (feather / 2);
+            (float aside, float up) = MathF.SinCos((number - 2) * 0.55f);
+            Vector3 way = new(-0.2f, aside, up);
+            Add(number % 2 == 0 ? color : color.Darkened(0.28f), 8, Still(crown + (way * 0.08f), 0.022f), Still(crown + (way * (0.14f + rise)), 0.042f));
+        }
+    }
+
     private void Top(HeadDef own, Color color, Color rim, Color hair, Vector3 head, Vector3 crown)
     {
         // With a band or a brim it sits a little higher, so that both can be seen.
@@ -134,16 +152,7 @@ internal sealed partial class FigureModel
                 Add(rim, 12, Still(top + new Vector3(0.12f, 0, 0.09f), 0.035f), Still(top + new Vector3(0.02f, 0, 0.19f), 0.03f), Still(top + new Vector3(-0.12f, 0, 0.15f), 0.03f), Still(top + new Vector3(-0.19f, 0, -0.02f), 0.03f));
                 break;
             case HeadTop.Fan:
-                const int Feathers = 5;
-                for (int feather = 0; feather < Feathers; feather++)
-                {
-                    // The ones at the sides first, so that the middle one stands in front.
-                    int number = feather % 2 == 0 ? feather / 2 : Feathers - 1 - (feather / 2);
-                    (float aside, float up) = MathF.SinCos((number - 2) * 0.55f);
-                    Vector3 way = new(-0.2f, aside, up);
-                    Add(number % 2 == 0 ? color : color.Darkened(0.28f), 8, Still(crown + (way * 0.08f), 0.022f), Still(crown + (way * (0.14f + rise)), 0.042f));
-                }
-
+                Fan(color, crown, rise);
                 Add(hair, 14, Still(crown, 0.115f));
                 break;
             case HeadTop.Knot:

@@ -426,12 +426,12 @@ internal sealed partial class FigureModel(Brush brush)
                 Body(new Vector3(-0.1f - flutter, -0.17f, isRiding ? 0.62f : 0.3f), 0.05f), Body(new Vector3(-0.1f - flutter, 0.17f, isRiding ? 0.62f : 0.3f), 0.05f)));
         }
 
-        Head(look, skin, second, chest);
+        Head(look, skin, second, side, chest);
         Arms(look, skin, sleeve, isBare ? skin : sleeve, own, side, chest, swing, isRiding);
     }
 
     /// <param name="second">The colour of a cap that has none of its own.</param>
-    private void Head(LookDef look, Color skin, Color second, float chest)
+    private void Head(LookDef look, Color skin, Color second, Color side, float chest)
     {
         Color hair = new(look.Hair);
         Vector3 head = new(0.02f, 0, chest + 0.28f);
@@ -481,6 +481,11 @@ internal sealed partial class FigureModel(Brush brush)
 
         // A crest of hair or metal covers the top and the back, and leaves the face free.
         Vector3 crown = head + new Vector3(-0.055f, 0, 0.05f);
+        if (look.Plume)
+        {
+            Part(crown + new Vector3(-0.08f, 0, 0), () => Fan(side, crown, RiseOfPlume));
+        }
+
         if (look.Headgear is { } own)
         {
             Headgear(own, look.Helmet ? _metal : second, hair, head, isGilt: look.Helmet && _craft >= MasterlyMade);
