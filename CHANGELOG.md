@@ -852,3 +852,7 @@ and maps carry their own format versions.
   that come on top of the ordinary ones, and `shines` in a look lets weapons shine in the colour of the faith.
 - The report `elites` says how elite squads do against ordinary troops for the same gold and in the same number, and with
   numbers like `base:mages-tower-2.stands=1` simulated games begin with a building.
+- The report `armytable` lets fifteen armies for the same gold fight each other in three sizes, with champions and without,
+  and says who has an answer to whom and which mixture nobody can beat. With `search` it looks for the best answer among
+  495 armies. The reports `plans`, `riders`, `flanks` and `leaders` say why: what somebody wins who leads the riders by
+  hand, what captains tell them, when it pays to ride around the wings, and what champions change.
