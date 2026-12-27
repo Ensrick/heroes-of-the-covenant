@@ -1670,7 +1670,8 @@ the battles, whatever the other side brings. Many armies in it mean that there i
   light cavalry, 40% armoured archers and 16% heavy cavalry with 2,424. That took 200 battles for each pair.
 - **Heavy cavalry alone** is no riddle in the open, where it wins 34 and 40 of 100. Where only 6 squads fight at once,
   it wins 95, because a squad of it holds 400 gold in a single place. Only heavy infantry holds out, with 56 of 100, and
-  that is the second dearest. With champions heavy infantry wins 76.
+  that is the second dearest. With champions heavy infantry wins 76. Of the 495 armies made of quarters no other one
+  wins more than 18 against it, from 200 battles for each, but for heavy cavalry itself.
 
 ### Why nobody rides at the archers
 
