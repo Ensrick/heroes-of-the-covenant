@@ -28,7 +28,7 @@ internal sealed partial class SmokeTest
         (BuildingDef hall, BuildingDef tower, BuildingDef monument) = (BuildingOf(session, "warriors-hall-2"), BuildingOf(session, "mages-tower-2"), BuildingOf(session, "monument"));
         string district = content.Districts[monument.District].Name;
         await Choose("Enter town");
-        Check(town.Picture.Names.Count() == content.Districts.Count, $"every district has its name in the picture, not only {town.Picture.Names.Count()} of {content.Districts.Count}");
+        Check(town.Picture.Names.Count == content.Districts.Count, $"every district has its name in the picture, not only {town.Picture.Names.Count} of {content.Districts.Count}");
         CheckNamesOf(town.Picture);
         await Photograph($"{pictures}town-with-all-districts");
 
