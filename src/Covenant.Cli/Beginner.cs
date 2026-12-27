@@ -26,6 +26,9 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
 
     private const int Late = 20;
 
+    /// <summary>It picks spots to look at with this many tiles between them. Nobody aims better on a map.</summary>
+    private const int BetweenSpots = 4;
+
     private readonly string _capital = campaign.State.Sites.First(site => site.Owner == player).Id;
 
     /// <summary>How strong others may be whom it attacks, in percent of its own strength.</summary>
@@ -34,8 +37,9 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     /// <param name="Armies">Armies of rivals nearby.</param>
     /// <param name="StaysHome">It never leaves its capital, and builds whatever gives that more guards before anything else that does not pay.</param>
     /// <param name="Never">What the ids of buildings begin with that it never builds because they are cheap, like "base:tavern". Null for none.</param>
-    /// <param name="First">The id of a building that comes before anything else in its capital, whatever it costs. Null for none.</param>
-    public sealed record Habits(string Name, int Wild, int Places, int Armies, bool StaysHome = false, string? Never = null, string? First = null);
+    /// <param name="First">The id of a building that comes before anything else in its capital, with all that it needs, whatever that costs. Null for none.</param>
+    /// <param name="Scries">Whether it looks at the land far away through magic as often as its towns can.</param>
+    public sealed record Habits(string Name, int Wild, int Places, int Armies, bool StaysHome = false, string? Never = null, string? First = null, bool Scries = true);
 
     /// <summary>It takes more risks than a careful one.</summary>
     public static Habits Bold { get; } = new("bold", Wild: 62, Places: 88, Armies: 95);
@@ -67,6 +71,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
         }
 
         Learn();
+        Scry();
         Buy();
         if (Leading() is { } leading)
         {
@@ -107,6 +112,40 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
             {
                 Do(new LearnSkill(champion.Id, campaign.LearnableBy(champion)[0].Id));
             }
+        }
+    }
+
+    /// <summary>
+    /// The list of what is left to do says when a town can look at a spot through magic. While its owner has never seen all of the land
+    /// that it reaches, that is where most of it is new: somewhere there the rival has to be. Later it is where the closest army of a
+    /// rival was the last time, or else their closest place.
+    /// </summary>
+    private void Scry()
+    {
+        foreach (Site town in habits.Scries ? Settlements.Where(site => campaign.ScryingAt(site) is { Refusal: null }).ToArray() : [])
+        {
+            PlayerView view = campaign.ViewOf(player);
+            Torus grid = campaign.Map.Grid;
+            int sight = Content.Rules.Scrying.Sight;
+            (GridPoint spot, int unseen) = grid.TilesWithin(town.Position, Content.Rules.Scrying.Reach).Where(tile => tile.X % BetweenSpots == 0 && tile.Y % BetweenSpots == 0)
+                .Select(tile => (tile, grid.TilesWithin(tile, sight).Count(seen => view.Map.TerrainAt(seen) == PlayerView.Unexplored)))
+                .OrderByDescending(offer => offer.Item2).ThenBy(offer => grid.Distance(town.Position, offer.tile)).FirstOrDefault();
+            if (unseen * 4 < grid.TilesWithin(town.Position, sight).Count())
+            {
+                GridPoint[] rivals =
+                [
+                    .. State.Players[player].Knowledge.Armies.Where(army => army.Owner != Player.Nobody).Select(army => army.Position).OrderBy(position => grid.Distance(town.Position, position)),
+                    .. view.State.Sites.Where(site => site.Owner != player && site.Owner != Player.Nobody).Select(site => site.Position).OrderBy(position => grid.Distance(town.Position, position)),
+                ];
+                if (rivals.Where(position => campaign.CanScry(town, position)).Select(position => (GridPoint?)position).FirstOrDefault() is not { } rival)
+                {
+                    continue;
+                }
+
+                spot = rival;
+            }
+
+            Do(new Scry(town.Id, spot));
         }
     }
 
@@ -215,7 +254,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
     private void Buy()
     {
         Player buyer = State.Players[player];
-        if (habits.First is { } first && Capital is { } seat && campaign.OffersAt(seat).FirstOrDefault(building => building.Id == first) is { } wanted && wanted.Price <= buyer.Gold)
+        if (habits.First is { } first && Capital is { } seat && Content.NeededFor(Content.Buildings[first], seat.Buildings).FirstOrDefault(campaign.OffersAt(seat).Contains) is { } wanted && wanted.Price <= buyer.Gold)
         {
             Do(new ConstructBuilding(seat.Id, wanted.Id));
         }
