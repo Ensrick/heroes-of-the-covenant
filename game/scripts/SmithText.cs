@@ -90,9 +90,9 @@ internal static class SmithText
         string change = offer.Refusal switch
         {
             // With both of them the price comes first, and in small letters what it is for.
-            null when offer is { ForSmiths: > 0, ForEnchanter: > 0 } => $"{offer.Price} gold\n{forged}, {enchanted}",
+            null when offer is { ForSmiths: > 0, ForEnchanter: > 0 } => $"{offer.Price} gold\n{Both(forged, enchanted)}",
             null => $"{(offer.ForSmiths > 0 ? forged : enchanted)}: {offer.Price} gold",
-            "refusal.nothing-better" => has.Length > 0 ? $"{string.Join(", ", has)}, the best here" : $"nothing better for them{here}",
+            "refusal.nothing-better" => has.Length > 0 ? $"{has.Aggregate(Both)}, the best here" : $"nothing better for them{here}",
             "refusal.not-for-them" => $"nothing for them{here}",
             "refusal.has-new-set" => "gets a new set today",
             "refusal.damaged" => "not at a damaged place",
@@ -251,6 +251,9 @@ internal static class SmithText
 
     /// <summary>Two of several kinds of things in every line of a card.</summary>
     private static string InLines(string each) => string.Join(",\n", each.Split(", ").Chunk(2).Select(line => string.Join(", ", line)));
+
+    /// <summary>How well made it is and how it is enchanted, in one line of a card if both are short.</summary>
+    private static string Both(string made, string enchanted) => made + (made.Contains('\n', StringComparison.Ordinal) || enchanted.Contains('\n', StringComparison.Ordinal) ? ",\n" : ", ") + enchanted;
 
     /// <summary>All weapons that the workshops can draw for a squad. None if it keeps the kind that it has.</summary>
     private static WeaponShape[] WeaponsOf(GameContent content, UnitDef unit) => [.. content.FamiliesOf(unit).SelectMany(family => family)];
