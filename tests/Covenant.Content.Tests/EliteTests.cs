@@ -1,6 +1,7 @@
 using Covenant.Core.Balance;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using Covenant.Core.World;
 
 namespace Covenant.Content.Tests;
@@ -84,7 +85,8 @@ public sealed class EliteTests
             seen[thrown]++;
         }
 
-        Assert.All(seen.Skip(1), times => Assert.True(times > 0, string.Join(", ", seen)));
+        // Whether anybody goes without a branch is a number in the rules, but both kinds of branches have to be among so many.
+        Assert.True(seen[2] > 0 && seen[3] > 0, string.Join(", ", seen));
     }
 
     /// <summary>They cost a follower and take gear as everybody else does, but no hero has to lead them there and none has to be promoted.</summary>
