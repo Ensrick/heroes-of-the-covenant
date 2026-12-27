@@ -8,8 +8,9 @@
    building, `peoples` if you changed a culture or a race, `match` to compare any two peoples of your choice, and
    `wilderness` if you changed lairs or guards. All of them can run on GitHub instead of your own computer: start the
    workflow "Simulate" on your branch. It ends after two hours, so play `handicaps 400` in parts, like
-   `only=building,Smithing`. `prices` measures single units, with a number of battles and the beginnings of their ids
-   behind it, like `prices 400 base:elf-`. With `bow=2`, for example, it tells what a unit gains by better bows:
+   `only=building,Smithing`. After any change to a champion, `handicaps 400 only=pays` tells whether an army of nothing
+   but such heroes wins too often. `prices` measures single units, with a number of battles and the beginnings of their
+   ids behind it, like `prices 400 base:elf-`. With `bow=2`, for example, it tells what a unit gains by better bows:
    `weapon`, `armour`, `bow` and `arrows` go up to 3. Behind `campaigns`, `handicaps`, `peoples` and `buildings`,
    `with:steps.bow.price=200` plays with another number for everybody. Numbers of the computer player are compared with
    `opponents`, in the same way, and those of a level of difficulty with `beginner`. `strength` tells how well the
