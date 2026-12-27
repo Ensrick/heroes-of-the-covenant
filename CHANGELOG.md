@@ -415,6 +415,10 @@ and maps carry their own format versions.
   and bring back the dead.
 - Magic in weapons and armour does three times as much with every step: 12% more damage of a faith instead of 4%, and 15%
   less harm from spells instead of 5%. The same goes for enchanted sets, and for what squads have already.
+- Villages, temples and other places of random worlds no longer stand in water, or right at a shore where there is other
+  room for them. One village in twenty did. Fishing huts and sunken crypts still belong there. The same seed gives another
+  world than before, and saved games keep theirs.
+- In a town whose people do not join you, the button for recruits no longer says that one is left.
 - The text about a people of a pack says when its troops are faster or slower in battle. The card of a creature that
   nobody can recruit no longer says that recruiting it takes no follower.
 
