@@ -2834,7 +2834,9 @@ public partial class Main : Node
             guard => StateOf(guard, site.Owner),
             recruits: _recruit.Visible && campaign.RecruitsAt(site).Any(unit => unit.TakesFollower),
             hasDeeds,
-            warning: isOurs ? ServiceText.AtPlace(_session, site) : string.Empty,
+
+            // The list has the same warning, and with the largest text a line more here would take its room.
+            warning: isOurs && !_dialog.IsCrowded ? ServiceText.AtPlace(_session, site) : string.Empty,
             isCrowded: _dialog.IsCrowded || (hasDeeds && GetViewport().GetVisibleRect().Size.Y < HighEnoughForDeeds));
     }
 

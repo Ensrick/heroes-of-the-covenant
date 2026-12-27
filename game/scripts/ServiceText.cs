@@ -59,10 +59,13 @@ internal static class ServiceText
         return string.Join('\n', sentences.Where(sentence => sentence.Length > 0));
     }
 
-    /// <summary>Of whom the spies of a place warn, for its panel. Empty if there is nobody.</summary>
+    /// <summary>Of whom the spies of a player warn, without those whom the player sees. The game says more about them than spies could.</summary>
+    public static IEnumerable<SpyWarning> OfUnseen(PlayerView view) => view.WarningsFor(view.Viewer).Where(warning => view.ArmyAt(warning.Position) is null);
+
+    /// <summary>Of whom the spies of a place of the player warn, for its panel. Empty if there is nobody.</summary>
     public static string AtPlace(GameSession session, Site site)
     {
-        SpyWarning[] here = [.. session.View.WarningsFor(site.Owner).Where(warning => warning.Town == site.Id)];
+        SpyWarning[] here = [.. OfUnseen(session.View).Where(warning => warning.Town == site.Id)];
         if (here.Length == 0)
         {
             return string.Empty;

@@ -854,12 +854,12 @@ public partial class TownScreen : Control
     /// <summary>The building that <see cref="PointAt"/> has led to, for as long as it catches the eye.</summary>
     internal BuildingCard? Marked => _offered.Find(offer => offer.Card.IsFlashing).Card;
 
-    /// <summary>The middle of the plot of a building on the screen, whatever its number is. Several steps of a branch have the same.</summary>
+    /// <summary>Where to click for the plot of a building, whatever its number is. Several steps of a branch have the same.</summary>
     /// <param name="building">Id of one that can stand in the town.</param>
     internal Vector2 PlotOnScreen(string building)
     {
         int lot = _all.FindIndex(district => district.Buildings.Exists(other => other.Id == building));
-        return _picture.PlotOnScreen(lot, _all[lot].Plots.PlotOf(building));
+        return _picture.OpenSpotOf(lot, _all[lot].Plots.PlotOf(building)) ?? throw new InvalidOperationException($"Other buildings cover all of the plot of {building}.");
     }
 
     private static Label LongLabel() => new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };

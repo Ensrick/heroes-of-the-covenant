@@ -566,7 +566,8 @@ them than others have.
 - **Whoever hides stays hidden.** An army of nobody but rangers and rogues, and one that a rogue leads quietly, is not
   told of. Whoever comes so close that they are seen anyway is.
 - A warning is a line in the list at the left, and a click shows where the army stands. It stands in the panel of the
-  town, too. The army itself is not on the map, because the player does not see it.
+  town, too, where the text is not so large that only the list has room for it. The army itself is not on the map,
+  because the player does not see it. Whoever is in sight anyway needs no warning.
 - It ends at once when the town is lost, and rests while it is [damaged](world.md#deeds-of-rogues).
 - The computer does not build it. It looks after its places by what it sees itself, and would have no use for the
   warnings yet.

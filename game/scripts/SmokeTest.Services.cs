@@ -113,7 +113,8 @@ internal sealed partial class SmokeTest
         Check(session.View.ArmyAt(hiding) is null && warning.Strength is not null, "the player does not see the army of which the spies warn");
         await LookAt(capital);
         string turns = warning.Turns == 1 ? "1 turn" : $"{warning.Turns} turns";
-        Check(main.PlacePanel.Words.Contains($"Spies: army of {theirs} {turns} away, strength about {warning.Strength}.", StringComparison.Ordinal), $"the panel of the town warns of it, not \"{main.PlacePanel.Words}\"");
+        Check(main.PlacePanel.Words.Contains($"Spies: army of {theirs} {turns} away, strength about {warning.Strength}.", StringComparison.Ordinal) != main.Dialog.IsCrowded,
+            $"the panel of the town warns of it, unless the text is so large that only the list has room for it, not \"{main.PlacePanel.Words}\"");
         await CheckNewsInTheList($"Spies: army of {theirs}", $"{turns} from {capital.Name}\nStrength about {warning.Strength}");
         await Photograph(pictures + "spies");
         await Choose($"Spies: army of {theirs}");

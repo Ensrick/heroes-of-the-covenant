@@ -17,7 +17,7 @@ public partial class Main
     private IEnumerable<TurnRow> Warnings(int inSight)
     {
         PlayerView view = _session.View;
-        SpyWarning[] unseen = [.. view.WarningsFor(_session.HumanPlayer).Where(warning => view.ArmyAt(warning.Position) is null).DistinctBy(warning => warning.Position)];
+        SpyWarning[] unseen = [.. ServiceText.OfUnseen(view).DistinctBy(warning => warning.Position)];
         foreach (SpyWarning warning in unseen.Take(Math.Max(1, MostDangers - inSight)))
         {
             Site town = view.State.Sites.Single(site => site.Id == warning.Town);

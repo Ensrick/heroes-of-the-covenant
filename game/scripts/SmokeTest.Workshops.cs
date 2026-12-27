@@ -84,6 +84,9 @@ internal sealed partial class SmokeTest
         });
         await LookAt(capital);
         await Choose("Enter town");
+
+        // Where many buildings stand, some cover others. A part of every one can still be clicked, or finding a spot for it would fail.
+        Check(capital.Buildings.Select(town.PlotOnScreen).Distinct().Count() > 1, "every building has a spot for the mouse");
         foreach ((string building, string last, string name) in ((string, string, string)[])[("weaponsmith", "weaponsmith-3", "warriors"), ("bowyer", "bowyer-3", "thieves")])
         {
             (BuildingDef first, BuildingDef best) = (BuildingOf(session, building), BuildingOf(session, last));
