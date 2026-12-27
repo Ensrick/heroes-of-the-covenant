@@ -74,7 +74,8 @@ public sealed partial record GameContent
         LookDef look = isCaptain ? Races[owner!.LeadingRace].LookOf(unit, KindOf(Races[owner.LeadingRace], faith))
             : unit.Race is { } race ? Races[race].Colored(unit, unit.Look ?? LookDef.Of(unit.Role), KindOf(Races[race], faith))
             : unit.Look ?? LookDef.Of(unit.Role);
-        look = kit is null ? look : look with { Weapon = kit.Weapon ?? look.Weapon, Craft = BestOf(unit, kit), Blessing = MostEnchantedOf(unit, kit), Glow = GlowOf(owner, unit, kit) };
+        look = kit is null ? look : look with { Weapon = kit.Weapon ?? look.Weapon, Craft = BestOf(unit, kit), Blessing = MostEnchantedOf(unit, kit) };
+        look = GlowOf(owner, unit, look, kit) is { } glow ? look with { Glow = glow } : look;
         CultureStyle style = owner is null ? default : StyleOf(owner.Culture, faith);
         look = style.Dress is { } dress && (unit.Conventional || isCaptain) ? look with { Dress = dress } : look;
         Grip? grip = unit.GripFor(owner, kit) ?? (isCaptain && HasChoice(unit) ? owner!.Grip : null);
@@ -117,13 +118,26 @@ public sealed partial record GameContent
             : Attitude.Distant;
     }
 
-    /// <summary>Everyone whom a faction can recruit. Those for whom less has to be built come first, then the cheaper ones.</summary>
-    public IReadOnlyList<UnitDef> RecruitsOf(FactionDef faction) =>
-        [.. Units.Values.Where(unit => unit is { Race: { } race, Type: { } type } ? faction.Races.Contains(race) && VersionOf(race, type, faction).Id == unit.Id : unit.IsFor(faction))
-            .OrderBy(unit => unit.District is not null).ThenBy(unit => TierOf(unit.Building)).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+    /// <summary>
+    /// Everyone whom a faction can recruit. Those for whom less has to be built come first, then the cheaper ones. Whoever takes the place of
+    /// somebody else, see <see cref="UnitDef.Replaces"/>, is here instead of them. No other place knows about that, so all others only ask here.
+    /// </summary>
+    public IReadOnlyList<UnitDef> RecruitsOf(FactionDef faction)
+    {
+        UnitDef[] all = [.. Units.Values.Where(unit => unit is { Race: { } race, Type: { } type } ? faction.Races.Contains(race) && VersionOf(race, type, faction).Id == unit.Id : unit.IsFor(faction))];
+        string[] replaced = [.. all.Select(unit => unit.Replaces).OfType<string>()];
+        return
+        [
+            .. all.Where(unit => !replaced.Contains(unit.Type ?? unit.Id)).OrderBy(unit => unit.District is not null).ThenBy(unit => unit.Elite)
+                .ThenBy(unit => TierOf(unit.Building)).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal),
+        ];
+    }
 
-    /// <summary>Those of them who are neither troops of a race nor captains, in the same order.</summary>
-    public IReadOnlyList<UnitDef> CreaturesOf(FactionDef faction) => [.. RecruitsOf(faction).Where(unit => !unit.Conventional && unit.Role != UnitRole.Champion)];
+    /// <summary>Those of them who are neither troops of the people nor captains, in the same order.</summary>
+    public IReadOnlyList<UnitDef> CreaturesOf(FactionDef faction) => [.. RecruitsOf(faction).Where(unit => !IsOfThePeople(unit) && unit.Role != UnitRole.Champion)];
+
+    /// <summary>Whether somebody belongs to the troops that every people has, or takes the place of one of them. All others are creatures, outsiders and captains.</summary>
+    public bool IsOfThePeople(UnitDef unit) => unit.Conventional || (unit.Replaces is { } place && Units[place].Conventional);
 
     /// <summary>All spells of a faith, in the same order.</summary>
     public IReadOnlyList<SpellDef> SpellsOf(string faith) =>
@@ -133,14 +147,14 @@ public sealed partial record GameContent
     /// <summary>
     /// What a unit is good for, compared with all others whom a player can have. See <see cref="UnitTraits"/>. The versions that
     /// races have of a type do not count, or conventional troops would be there many times. The type itself belongs to the race
-    /// without traits. Whoever only lives in lairs does not count either. Otherwise every new creature there would change what the
-    /// cards of ordinary troops say.
+    /// without traits. Whoever only lives in lairs does not count either, and neither do elite squads. Otherwise every new one of them would
+    /// change what the cards of ordinary troops say.
     /// </summary>
     public IReadOnlyList<UnitTrait> TraitsOf(UnitDef unit)
     {
         HashSet<string> first = [.. Faiths.Values.Select(faith => faith.StartingArmy).Append(Rules.StartingArmy).OfType<IReadOnlyList<SquadSpec>>().SelectMany(army => army).Select(squad => squad.Unit)];
         return new UnitTraits(
-            Units.Values.Where(other => other.Race is { } race ? Races[race].Traits is null : other.Follows is not null || other.Mercenary || first.Contains(other.Id)), Rules).Of(unit);
+            Units.Values.Where(other => !other.Elite && (other.Race is { } race ? Races[race].Traits is null : other.Follows is not null || other.Mercenary || first.Contains(other.Id))), Rules).Of(unit);
     }
 
     /// <summary>Whom a faction starts with, before its leading race takes the places of the conventional troops.</summary>

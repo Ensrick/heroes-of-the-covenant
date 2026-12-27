@@ -22,9 +22,10 @@ public static class Duels
     /// <summary>The same for squads that differ in more than what they are.</summary>
     /// <param name="gap">See <see cref="Arena.Gap"/>.</param>
     /// <param name="watch">Is told everything that happens, with the tick in which it does.</param>
+    /// <param name="slots">See <see cref="Battle.Slots"/>. Null for the open, where everybody fights at once.</param>
     public static DuelResult Play(
         GameRules rules, IReadOnlyList<SquadSetup> ours, IReadOnlyList<SquadSetup> theirs, int battles, ulong seed, FieldLayout? layout = null, int gap = Formation.UsualGap,
-        Action<int, BattleEvent>? watch = null)
+        Action<int, BattleEvent>? watch = null, int? slots = null)
     {
         int wins = 0;
         int losses = 0;
@@ -38,9 +39,9 @@ public static class Duels
 
             // Each pair of swapped battles shares a field and dice.
             Arena arena = ArenaFactory.Create(
-                Rng.ForPurpose(seed, "arena", number / 2), Math.Max(ours.Count, theirs.Count), layout ?? (number / 2 % 2 == 0 ? FieldLayout.Sides : FieldLayout.Corners), gap);
+                Rng.ForPurpose(seed, "arena", number / 2), slots ?? Math.Max(ours.Count, theirs.Count), layout ?? (number / 2 % 2 == 0 ? FieldLayout.Sides : FieldLayout.Corners), gap);
             Rng dice = Rng.ForPurpose(seed, "battle", number / 2);
-            Battle battle = new(rules, arena, isSwapped ? theirs : ours, isSwapped ? ours : theirs, dice);
+            Battle battle = new(rules, arena, isSwapped ? theirs : ours, isSwapped ? ours : theirs, dice, slots);
             BattleAi.PlayOut(battle, happened =>
             {
                 if (happened is SpellCast cast)

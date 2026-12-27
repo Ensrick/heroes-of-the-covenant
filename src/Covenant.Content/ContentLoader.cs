@@ -127,6 +127,15 @@ public static partial class ContentLoader
             races.Remove(race);
         }
 
+        // Whoever takes the place of somebody else comes from the same building, so nobody has to write that down again. The checks look at the rest.
+        foreach (UnitDef unit in units.Values.Where(unit => unit.Replaces is not null).ToArray())
+        {
+            if (units.TryGetValue(unit.Replaces!, out UnitDef? before))
+            {
+                units[unit.Id] = unit with { Building = unit.Building ?? before.Building, Elite = unit.Elite || before.Elite };
+            }
+        }
+
         foreach (UnitDef type in units.Values.Where(unit => unit.Conventional).ToArray())
         {
             // Every race has its usual version, and every form that it names comes on top of that.

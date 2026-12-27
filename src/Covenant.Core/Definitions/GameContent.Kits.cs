@@ -104,9 +104,12 @@ public sealed partial record GameContent
             element => element, element => Math.Min(faith.GetValueOrDefault(element) + nature.GetValueOrDefault(element) + armour, Rules.Resistance.Most), StringComparer.Ordinal);
     }
 
-    /// <summary>Enchanted weapons, bows and arrows shine in the colour of the first element of the faith. Armour does not.</summary>
-    private string? GlowOf(FactionDef? owner, UnitDef unit, Kit kit) =>
-        owner is not null && EnchantmentsOf(unit, kit).Any(number => number is { Kind: not GearKind.Armour, Steps: > 0 }) ? Elements[Faiths[owner.Faith].Elements[0]].Color : null;
+    /// <summary>
+    /// Enchanted weapons, bows and arrows shine in the colour of the first element of the faith, and so do those that shine by themselves.
+    /// Armour does not.
+    /// </summary>
+    private string? GlowOf(FactionDef? owner, UnitDef unit, LookDef look, Kit? kit) =>
+        owner is not null && (look.Shines || (kit is not null && EnchantmentsOf(unit, kit).Any(number => number is { Kind: not GearKind.Armour, Steps: > 0 }))) ? Elements[Faiths[owner.Faith].Elements[0]].Color : null;
 
     /// <summary>
     /// The families of weapons that a type of troops can fight with hand to hand, without those that it never uses. None for whoever

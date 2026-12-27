@@ -167,11 +167,11 @@ public static class CampaignAi
         Site[] towns = [.. places.Where(site => campaign.PlaceOf(site).Ceiling > 0)];
         bool hasTroops = Array.Exists(places, site => TroopsAt(site).Count > 0);
         GameContent content = campaign.Content;
-        string? focus = FocusOf(campaign, player);
+        IReadOnlyList<string>? focus = FocusOf(campaign, player);
 
         // Services like healers and taverns bring no troops, so they are never a branch, and neither is what an Enchanter needs of the mages.
-        // Nobody draws lots for them either, see HealerLots, TavernLots and WorkshopLots.
-        HashSet<string> branch = [.. content.Buildings.Values.Where(building => !building.IsService && !WorkshopLots.IsForWorkshops(content, building) && content.BranchOf(building).Id == focus).Select(building => building.Id)];
+        // Nobody draws lots for them either, see HealerLots, TavernLots and WorkshopLots. Only what the own branch needs of them is different.
+        HashSet<string> branch = [.. content.Buildings.Values.Where(building => !building.IsService && !WorkshopLots.IsForWorkshops(content, building) && focus?.Contains(content.BranchOf(building).Id) == true).Select(building => building.Id)];
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count + site.UnderWay.Count);
 
         // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
@@ -199,7 +199,8 @@ public static class CampaignAi
             .Where(project => !project.Building.IsService && builds?.Invoke(project.Building) != false && (hasCaster || !CasterLots.IsForCasters(content, project.Building))
                 && (project.Building.Mana > 0 || LeadsToTroops(project)
                     || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
-        Project[] projects = [.. offers.Where(project => !WorkshopLots.IsForWorkshops(content, project.Building) && (IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project))
+        Project[] projects = [.. offers.Where(project => (!WorkshopLots.IsForWorkshops(content, project.Building) || (focus is null ? troopWays : branchWays).Contain(project))
+            && (IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project))
             || (!BringsTroops(project) && content.DoesSomething(project.Building, content.Units.Values, content.Spells.Values))))];
         Project[] guilds = [];
         if (!hasTroops && !Array.Exists(underWay, LeadsToTroops))
@@ -402,7 +403,7 @@ public static class CampaignAi
         bool IsOwn(UnitDef unit) => unit.Role != UnitRole.Champion && unit.Building is { } last && branch.Contains(last)
             && !content.Places.Values.Any(start => start.Buildings?.Contains(last) == true);
 
-        bool IsCreature(UnitDef unit) => Joins(unit) && !unit.Conventional && unit.Role != UnitRole.Champion;
+        bool IsCreature(UnitDef unit) => Joins(unit) && !content.IsOfThePeople(unit) && unit.Role != UnitRole.Champion;
 
         bool LeadsToCreatures(Project project) => creatureWays.Contain(project);
 
@@ -422,9 +423,10 @@ public static class CampaignAi
 
     /// <summary>
     /// The first building of the only branch in which a player buys buildings for troops, or null if it buys them in every
-    /// branch. Spreading the gold over all of them makes it much weaker, see the balance page.
+    /// branch. Spreading the gold over all of them makes it much weaker, see the balance page. The way to a district of two guilds
+    /// leads through both of them and is long. So whoever goes for that also takes a branch of one of them, and has troops of its own until then.
     /// </summary>
-    private static string? FocusOf(CampaignView campaign, int player)
+    private static IReadOnlyList<string>? FocusOf(CampaignView campaign, int player)
     {
         Rng dice = Rng.ForPurpose(campaign.State.Seed, $"focus-{player}", 0);
         if (!dice.Chance(campaign.Content.Rules.Opponent.FocusOdds))
@@ -436,11 +438,23 @@ public static class CampaignAi
         (UnitDef Unit, string Root)[] recruits = [.. content.RecruitsOf(campaign.State.Players[player].Faction).Where(unit => unit.Building is not null)
             .Select(unit => (unit, content.BranchOf(content.Buildings[unit.Building!]).Id))];
         string[] roots = [.. recruits.Select(recruit => recruit.Root).Distinct().Order(StringComparer.Ordinal)];
-        string[] lots = [.. roots.SelectMany(root => Enumerable.Repeat(root, IsFavoured(root) ? campaign.Content.Rules.Opponent.FavouredLots : 1))];
-        return lots.Length == 0 ? null : lots[dice.Next(lots.Length)];
+        if (Draw(roots) is not { } drawn)
+        {
+            return null;
+        }
 
-        // Customs for all troops favour no branch.
-        bool IsFavoured(string root) => Array.Exists(recruits, recruit => recruit.Unit.Conventional && recruit.Root == root
+        string own = content.Buildings[drawn].District;
+        string[] guilds = [.. content.NeededFor(content.Buildings[drawn], []).Select(step => step.District).Where(district => district != own).Distinct()];
+        return Draw([.. roots.Where(root => guilds.Contains(content.Buildings[root].District))]) is { } first ? [drawn, first] : [drawn];
+
+        string? Draw(string[] some)
+        {
+            string[] lots = [.. some.SelectMany(root => Enumerable.Repeat(root, IsFavoured(root) ? content.Rules.Opponent.FavouredLots : 1))];
+            return lots.Length == 0 ? null : lots[dice.Next(lots.Length)];
+        }
+
+        // Customs for all troops favour no branch, and neither do the few elite squads that come on top of the others.
+        bool IsFavoured(string root) => Array.Exists(recruits, recruit => recruit.Unit is { Conventional: true, Elite: false } && recruit.Root == root
             && content.Cultures[campaign.State.Players[player].Faction.Culture].Customs?.Any(custom => custom.Role == recruit.Unit.Role) == true);
     }
 

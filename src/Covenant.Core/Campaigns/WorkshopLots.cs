@@ -41,8 +41,8 @@ internal static class WorkshopLots
     }
 
     /// <summary>
-    /// Whether nobody but workshops and the Enchanter has any use for a building: they themselves, and the larger halls of the guilds, with
-    /// the taller towers of the mages.
+    /// Whether a building does nothing for troops or spells by itself, so that it is there for workshops and the Enchanter: they themselves, and
+    /// the larger halls of the guilds, with the taller towers of the mages. A district of two guilds can wait for those as well.
     /// </summary>
     public static bool IsForWorkshops(GameContent content, BuildingDef building) => building.WorksForSquads
         || (building.After is not null && content.IsMain(content.WayTo(building)[0]) && !content.DoesSomething(building, content.Units.Values, content.Spells.Values));
