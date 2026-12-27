@@ -89,7 +89,7 @@ internal sealed partial class CampaignReport
     }
 
     /// <summary>
-    /// Which workshops, Enchanters, taverns and spies players build, with the halls and towers for them, and what they pay the first two for.
+    /// Which workshops, Enchanters, taverns, spies and buildings for elite squads players have, with the halls and towers for them, and what they pay the first two for.
     /// Large armies need them, so long games say more about them than others.
     /// </summary>
     private void PrintWorkshops(Result[] results)
