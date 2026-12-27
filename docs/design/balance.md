@@ -785,6 +785,16 @@ All rows play the same worlds, so they share the same luck. A row has to be comp
 half. With three times the effect whoever has nothing different won 193 and lost 187, and without an Enchanter 194 and
 185.
 
+The opponents report has a computer with one other number play against the usual one, 400 games on each world:
+
+| Won and lost, First Steps and random | before the Enchanter | as consecration | three times |
+|---|---|---|---|
+| builds no workshops, `workshopsAfter=99` | 188 and 185, 195 and 176 | 182 and 183, 198 and 186 | 180 and 184, 197 and 181 |
+| pays for no gear, `gearAfter=99` | 165 and 202, 182 and 182 | 169 and 199, 176 and 193 | 161 and 199, 185 and 184 |
+| always wants magic, `enchantingWorth=1000000` | | 175 and 199, 186 and 192 | 171 and 194, 192 and 187 |
+
+So whoever always wants an Enchanter wins 49 of 100 decided games now: it is neither a mistake nor a must.
+
 ### Before the Enchanter
 
 Until December 2026 [temples](settlements.md#temples-bring-back-the-dead) consecrated everything that a squad carries at
