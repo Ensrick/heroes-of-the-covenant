@@ -142,7 +142,7 @@
     "mass": 850,
     "march": 800,
     "strongAgainst": [],
-    "look": { "weapon": "lance", "shield": "tall", "mount": "horse", "hide": "2b2a2e", "size": 10800, "girth": 11500, "helmet": true, "armoured": true, "cape": true, "shines": true },
+    "look": { "weapon": "lance", "shield": "tall", "mount": "horse", "hide": "2b2a2e", "size": 11500, "girth": 12500, "helmet": true, "horn": true, "armoured": true, "cape": true, "shines": true },
     "arms": {},
     "glyph": "Hr",
     "conventional": true,
