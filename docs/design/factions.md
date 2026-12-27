@@ -258,8 +258,8 @@ The [page about packs](../procedures/make-a-pack.md#a-race-that-stands-in-for-an
 **Provisional**
 
 - Prices come from simulated battles, see [Balance](balance.md).
-- Six elite squads come on top of the nine types, the same for every faction and in the version of each of its races. They
-  are few, strong and dear, and stand behind the others in the list of recruits. [What two guilds build
+- Nine elite squads come on top of the nine types, the same for every faction and in the version of each of its races.
+  They are few, strong and dear, and stand behind the others in the list of recruits. [What two guilds build
   together](settlements.md#what-two-guilds-build-together) unlocks them. Their names are plain working titles:
 
   | Squad | Figures | Gold | What it is good for |
@@ -270,10 +270,14 @@ The [page about packs](../procedures/make-a-pack.md#a-race-that-stands-in-for-an
   | Light Magic Rider | 3 | 450 | the fastest of all, strikes the hardest of the three and can take the least |
   | Medium Magic Rider | 3 | 500 | between the two others in everything |
   | Heavy Magic Rider | 3 | 550 | slower, takes the most of the three |
+  | Elite Archer | 3 | 380 | shoots farther and hits more often than all others, but is weak hand to hand |
+  | Elite Hunter | 3 | 440 | hard to see like rangers, and can defend itself with a weapon for both hands |
+  | Elite Marksman | 2 | 520 | large, in heavy armour, with heavy shots that also go through the tough hide of large creatures |
 
   Heavy infantry still has the most armour of its faction, as has been decided. So whoever takes more than it does has
   more health and not more armour. Elves have no axes and hammers, and carry great swords instead. The weapons of the
-  riders shine in the colour of the first element of their faith, which only shows whom they serve.
+  riders and the shooters shine in the colour of the first element of their faith, which only shows whom they serve.
+  No elite shooter walks so fast that infantry gives up on it, as it does on rangers.
 - A pack can give some factions a squad of their own in the place of another one, see [Whom a unit
   follows](../procedures/make-a-pack.md#in-the-place-of-another-one).
 - Light infantry stops a charge. It carries spears where its race uses them, see

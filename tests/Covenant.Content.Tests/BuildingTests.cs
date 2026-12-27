@@ -286,19 +286,27 @@ public class BuildingTests
 
     /// <summary>
     /// For a whole campaign the computer buys buildings for troops in a single branch, whichever it is. Only once that is complete,
-    /// one that wants creatures begins with theirs.
+    /// one that wants creatures begins with theirs. Whoever goes for what two guilds have together begins with a branch of one of them,
+    /// and buys in no third one either.
     /// </summary>
+    /// <param name="shared">The first building of the district of two guilds for which this computer goes, or null for one that goes for none.</param>
     [Theory]
-    [InlineData(0)]
-    [InlineData(FixedMath.Whole)]
-    public void The_computer_buys_buildings_for_troops_in_one_branch_after_the_other(int creatureOdds)
+    [InlineData(0, null)]
+    [InlineData(FixedMath.Whole, null)]
+    [InlineData(0, "base:monument")]
+    [InlineData(FixedMath.Whole, "base:shared-hall")]
+    public void The_computer_buys_buildings_for_troops_in_one_branch_after_the_other(int creatureOdds, string? shared)
     {
         // Nobody wants workshops here, because those can need the hall of another guild.
         OpponentRules opponent = Content.Rules.Opponent with { BuildingOdds = FixedMath.Whole, FocusOdds = FixedMath.Whole, CreatureOdds = creatureOdds, WorkshopsAfter = int.MaxValue };
-        Campaign campaign = WithTowns(content: Content with { Rules = Content.Rules with { Opponent = opponent } });
+        (Campaign campaign, IReadOnlyList<string> wanted) = Enumerable.Range(1, 200)
+            .Select(seed => WithTowns(content: Content with { Rules = Content.Rules with { Opponent = opponent } }, seed: (ulong)seed))
+            .Select(game => (game, CampaignAi.FocusOf(game.ViewOf(0), 0)!)).First(game => shared is null ? game.Item2.Count == 1 : game.Item2[0] == shared);
         campaign.State.Sites.ForEach(site => site.Buildings.Clear());
 
-        // The rival stays where it is and is far too strong to attack, so that nothing ends the game early.
+        // The rival stays where it is and is far too strong to attack, so that nothing ends the game early. So much gold hires dozens of
+        // mercenaries, who could win even then, so this computer also wants to be a hundred times as strong before it tries.
+        campaign.State.Players[0].RivalOdds = 100 * FixedMath.Whole;
         campaign.State.Armies.Where(army => army.Owner == 1).SelectMany(army => army.Squads).ToList().ForEach(squad => squad.Level = 60);
         List<string> roots = [];
         List<string> halls = [];
@@ -326,11 +334,22 @@ public class BuildingTests
         Assert.True(roots.Count >= 3, $"{roots.Count} of {built} buildings bring troops, until turn {campaign.State.Turn}");
         string own = roots[0];
         string[] others = [.. roots.SkipWhile(root => root == own)];
-        Assert.All(others, root => Assert.Equal("base:mages-tower", root));
-        Assert.Equal(creatureOdds > 0 && own != "base:mages-tower", others.Length > 0);
+        Assert.Equal(wanted[^1], own);
+        if (shared is null)
+        {
+            Assert.All(others, root => Assert.Equal("base:mages-tower", root));
+            Assert.Equal(creatureOdds > 0 && own != "base:mages-tower", others.Length > 0);
 
-        // It only pays for the hall that its branch needs.
-        Assert.Equal(own == "base:mages-tower" ? null : Content.FirstOf(Content.Buildings[own].District)!.Id, halls.Distinct().SingleOrDefault());
+            // It only pays for the hall that its branch needs.
+            Assert.Equal(own == "base:mages-tower" ? null : Content.FirstOf(Content.Buildings[own].District)!.Id, halls.Distinct().SingleOrDefault());
+            return;
+        }
+
+        Assert.Contains(shared, others);
+        Assert.All(others, root => Assert.True(wanted.Contains(root) || (creatureOdds > 0 && root == "base:mages-tower"), $"{root} is neither of {string.Join(" and ", wanted)}"));
+
+        // Here it needs the hall of the other guild as well, but never one of a guild that has nothing to do with it.
+        Assert.Equal(Content.NeededFor(Content.Buildings[shared], []).Select(step => step.Id).Where(id => id is GuildContent.Hall or GuildContent.Lodge).Order(), halls.Distinct().Order());
     }
 
     [Fact]

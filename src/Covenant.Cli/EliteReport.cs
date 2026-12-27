@@ -17,6 +17,12 @@ internal sealed class EliteReport(GameContent content)
     /// </summary>
     private const int MostTogether = 58;
 
+    /// <summary>
+    /// So many of 100 battles an army with many elite shooters can win for the same gold, or as many as the best one with ordinary shooters.
+    /// Shooters stand behind others, so several of them could be worth more than each alone.
+    /// </summary>
+    private const int MostShooters = 65;
+
     /// <summary>So much of its price a squad can be off, in percent. The reports about prices and balance have the same limit.</summary>
     private const int Tolerance = 10;
 
@@ -116,9 +122,65 @@ internal sealed class EliteReport(GameContent content)
                 battles, edge)))}");
         }
 
+        problems.AddRange(PrintShooters(battles, edge));
         PrintLargest(battles, edge);
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
         return problems;
+    }
+
+    /// <summary>
+    /// Armies with many shooters, elite ones first: among others, and behind infantry that keeps everybody away from them. With such a wall in
+    /// front they beat most armies that are drawn at random, whoever they are. So they also meet ordinary shooters behind a wall.
+    /// </summary>
+    /// <returns>Where elite shooters win more than the best ordinary ones, and too much.</returns>
+    private List<string> PrintShooters(int battles, int edge)
+    {
+        const int Gold = Common + Stake;
+        List<string> problems = [];
+        UnitDef[] elite = [.. _elites.Where(unit => unit.Role == UnitRole.Missile)];
+        UnitDef[] ordinary = [.. _troops.Where(unit => unit.Role == UnitRole.Missile)];
+        UnitDef wall = _troops.Last(unit => unit.Role == UnitRole.Infantry);
+        if (elite.Length == 0 || ordinary.Length == 0 || _elites.FirstOrDefault(unit => unit.Role == UnitRole.Infantry) is not { } eliteWall)
+        {
+            return problems;
+        }
+
+        (string Name, bool IsElite, UnitDef[] Shooters)[] rows =
+        [
+            ("all elite shooters", true, elite), .. elite.Select(unit => (unit.Id, true, (UnitDef[])[unit])),
+            ("all ordinary shooters", false, ordinary), .. ordinary.Select(unit => (unit.Id, false, (UnitDef[])[unit])),
+        ];
+        Func<UnitDef[], Rng, (UnitDef[], UnitDef[])>[] matches =
+        [
+            (own, dice) => Among(own, Common, Stake, dice),
+            (own, dice) => Among(own, Stake, Common, dice),
+            (own, dice) => (Behind(wall, own, dice), ForGold(_troops, Gold, dice)),
+            (own, dice) => (Behind(eliteWall, own, dice), ForGold(_troops, Gold, dice)),
+            (own, dice) => (Behind(wall, own, dice), Behind(wall, [ordinary[dice.Next(ordinary.Length)]], dice)),
+            (own, dice) => (Behind(eliteWall, own, dice), Behind(wall, [ordinary[dice.Next(ordinary.Length)]], dice)),
+        ];
+        DuelResult[] results = Measure(rows.Length * matches.Length, battles, (index, dice) => matches[index % matches.Length](rows[index / matches.Length].Shooters, dice));
+
+        Console.WriteLine($"Armies with many shooters, {Gold} gold on each side. For a third and two thirds of the gold, with the same ordinary squads on both sides for the rest. Then half of the gold behind a wall of {wall.Id} (w) or {eliteWall.Id} (e), first against armies drawn at random, then against ordinary shooters of one kind behind {wall.Id}:");
+        Console.WriteLine($"{"shooters",-26}{string.Empty,7} | {"a third",-20} | {"two thirds",-20} | {"w against any",-20} | {"e against any",-20} | {"w against a wall",-20} | {"e against a wall",-20}");
+        DuelResult[][] lines = [.. results.Chunk(matches.Length)];
+        double[] most = [.. Enumerable.Range(0, matches.Length).Select(match => rows.Zip(lines).Where(entry => !entry.First.IsElite).Max(entry => Won(entry.Second[match], battles)))];
+        foreach (((string name, bool isElite, _), DuelResult[] line) in rows.Zip(lines))
+        {
+            Console.WriteLine($"{name,-26}{string.Empty,7} | {string.Join(" | ", line.Select(result => Line(result, battles, edge)))}");
+            problems.AddRange(line.Select((result, match) => (Won: Won(result, battles), Most: Math.Max(MostShooters, most[match]))).Where(entry => isElite && entry.Won > entry.Most)
+                .Select(entry => $"An army with many of {name} wins {entry.Won:F0} of 100 battles for the same gold, and the best with ordinary shooters {entry.Most:F0}."));
+        }
+
+        return problems;
+
+        (UnitDef[], UnitDef[]) Among(UnitDef[] own, int common, int rest, Rng dice)
+        {
+            UnitDef[] both = ForGold(_troops, common, dice);
+            return ([.. both, .. ForGold(own, rest, dice)], [.. both, .. ForGold(_troops, rest, dice)]);
+        }
+
+        static UnitDef[] Behind(UnitDef front, UnitDef[] shooters, Rng dice) => [.. ForGold([front], Gold / 2, dice), .. ForGold(shooters, Gold / 2, dice)];
     }
 
     /// <summary>What a single creature throws about are many weak figures or a few strong ones, who may lose much less to it.</summary>
@@ -134,7 +196,8 @@ internal sealed class EliteReport(GameContent content)
         Console.WriteLine($"{"army",-26}{string.Empty,7} | {string.Join(" | ", squads.Select(many => $"{$"against {many}, {many * largest.Price} gold",-20}"))}");
         foreach ((string name, UnitDef[] kinds) in ((string, UnitDef[])[])[
             ("ordinary infantry", [.. _troops.Where(unit => unit.Role == UnitRole.Infantry)]), ("elite infantry", [.. _elites.Where(unit => unit.Role == UnitRole.Infantry)]),
-            ("ordinary riders", [.. _troops.Where(unit => unit.Role == UnitRole.Cavalry)]), ("elite riders", [.. _elites.Where(unit => unit.Role == UnitRole.Cavalry)])])
+            ("ordinary riders", [.. _troops.Where(unit => unit.Role == UnitRole.Cavalry)]), ("elite riders", [.. _elites.Where(unit => unit.Role == UnitRole.Cavalry)]),
+            ("ordinary shooters", [.. _troops.Where(unit => unit.Role == UnitRole.Missile)]), ("elite shooters", [.. _elites.Where(unit => unit.Role == UnitRole.Missile)])])
         {
             Console.WriteLine($"{name,-26}{string.Empty,7} | {string.Join(" | ", squads.Select(many => Line(
                 Measure(1, battles, (_, dice) => (ForGold(kinds, many * largest.Price, dice), [.. Enumerable.Repeat(largest, many)]))[0], battles, edge)))}");

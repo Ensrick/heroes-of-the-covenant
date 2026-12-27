@@ -329,15 +329,15 @@
   | Critical hits | Who |
   |---|---|
   | 25% | rogue |
-  | 15% | ranger, bandit, wolf, lion, wild hunter, valkyrie |
-  | 10% | captain, warlord, warrior, skirmisher, light cavalry, outlaw archer, goblin, wolf rider, ghost, demon, unicorn, boar, fire hound |
-  | 5% | light and heavy infantry, archers of all kinds, heavy cavalry, mage, and all other creatures |
+  | 15% | ranger, bandit, wolf, lion, wild hunter, valkyrie, Light Magic Rider, Elite Hunter |
+  | 10% | captain, warlord, warrior, skirmisher, light cavalry, outlaw archer, goblin, wolf rider, ghost, demon, unicorn, boar, fire hound, Elite Axeman, Medium Magic Rider, Elite Archer |
+  | 5% | light and heavy infantry, ordinary archers of all kinds, heavy cavalry, mage, and all other elite squads and creatures |
   | 2% | ogre, cave troll, giant, fire giant, marble guardian, walking tree, whose blows are heavy enough |
 
 - Whoever lands many of them does less with each other hit, so that on average everybody hurts as much as with the few
   critical hits of 175% that all had before. So critical hits change how sure anybody can be, not who is stronger, see
   [Balance](balance.md#critical-hits). They can fell a soldier in one blow, but no champion with full health: the worst
-  of them, by a giant, takes less than two thirds of the health of a mage.
+  of them, a shot of a dwarven Elite Marksman, takes 65% of the health of a mage, and two thirds are the most.
 - A critical hit throws nobody farther than the same blow without it, because force comes from the weight of who strikes.
   Charges, spears against a charge and spells are never critical. Before, they could be, so charges and spells do 3.75%
   more now, and on average as much as then.
@@ -362,9 +362,11 @@
   other creatures have none. Against weapons without offence the guardian takes two thirds of the damage that gets
   through its armour, and the unicorn five sixths.
 - Heavy infantry and heavy cavalry, whose weapons are made to break tough hides, have 30 offence, and so do valkyries,
-  sun riders and living armour, who are armed like them, and the large creatures, whose blows are heavy enough for it.
+  sun riders and living armour, who are armed like them, elite infantry and elite riders, and the large creatures, whose
+  blows are heavy enough for it.
   So against them only 10 points of the defence of the troll and the giant count and 20 of the guardian and the tree,
-  and nothing of the others.
+  and nothing of the others. An Elite Hunter has 20 hand to hand. The shots of an Elite Marksman have 60, more than
+  anybody has defence, and they are the only ones with any.
 - Riders charge, and spearmen meet a charge, with the offence of their blows. Spells ignore defence, as they ignore
   armour. Against them resistance counts instead.
 

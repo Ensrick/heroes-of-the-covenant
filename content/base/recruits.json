@@ -100,6 +100,21 @@
     "lines": ["The ground shakes a little, and then they have come to a halt."]
   },
   {
+    "id": "base:elite-archer",
+    "units": ["base:elite-archer"],
+    "lines": ["They ask how far it is to the end of the wall, and nod."]
+  },
+  {
+    "id": "base:elite-hunter",
+    "units": ["base:elite-hunter"],
+    "lines": ["Nobody can say how many of them have come, not even the guard at the gate."]
+  },
+  {
+    "id": "base:elite-marksman",
+    "units": ["base:elite-marksman"],
+    "lines": ["They unpack slowly, and lay out side by side whatever they will need."]
+  },
+  {
     "id": "base:warrior",
     "units": ["base:warrior"],
     "lines": ["Everything that they own fits into one small bag. They put it down beside the others."]

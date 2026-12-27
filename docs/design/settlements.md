@@ -388,7 +388,7 @@ end. How sieges work, with walls to fight on.
   | | Rangers' lodge | 3 | 100 | archery range | rangers |
   | | Practice yard | 2 | 75 | guildhall | one level |
   | | Master archers | 4 | 150 | practice yard | one more level |
-  | | Thieves' guildhall II | 2 | 75 | guildhall | 1 fame, two workshops, the second Tavern, and Intelligence |
+  | | Thieves' guildhall II | 2 | 75 | guildhall | 1 fame, two workshops, the second Tavern, Intelligence, and with tower II the [Shared hall](#what-two-guilds-build-together) |
   | | Thieves' guildhall III | 3 | 125 | guildhall II | 1 fame, and their last steps |
   | | Bowyer | 1 | 50 | guildhall II | a better aim and more range, +1, for 1 armament per turn |
   | | Bowyer II | 2 | 75 | Bowyer | +2, for 1 more armament |
@@ -401,7 +401,7 @@ end. How sieges work, with walls to fight on.
   | | Intelligence II | 2 | 100 | Intelligence | they guess how strong those are |
   | | Intelligence III | 3 | 150 | Intelligence II, guildhall III | they show what stands in places near by |
   | Mages | Mages' tower | 1 | 75 | | the hero of the guild, and 60 mana for every caster of the realm, for 5 crystal per turn |
-  | | Mages' tower II | 2 | 100 | mages' tower | 1 fame, the Enchanter, and with guildhall II the [Monument](#what-two-guilds-build-together) |
+  | | Mages' tower II | 2 | 100 | mages' tower | 1 fame, the Enchanter, and with guildhall II of the warriors or the thieves [what both build together](#what-two-guilds-build-together) |
   | | Mages' tower III | 3 | 150 | tower II | 1 fame, and the last step of the Enchanter |
   | | Enchanter | 1 | 75 | tower II, any one workshop | [magic](equipment.md#enchanting) in weapons, armour, bows and arrows, +1, for 3 crystal per turn |
   | | Enchanter II | 2 | 100 | Enchanter | +2, for 3 more crystal |
@@ -496,12 +496,14 @@ to what level.
   guilds, and the second ones the third rank. What the third ones ask for is open.
 - Light, medium and heavy magic riders do less harm and take more, the heavier they are, and all of them are dear. Elite
   infantry stands in few and strong figures, two or three to a squad.
+- The thieves and the mages have an elite range, from which elite shooters come. It does not replace the ordinary archery
+  range. Later they will also have a scrying chamber and an academy.
 - Elite squads never need a hero who was promoted, and the ordinary troops stay as they are.
 
 **Provisional**
 
-- The district is called Warriors and mages. The names of its buildings and of the squads only say what they are, until
-  the designer gives them others. Every faction has the same six:
+- The districts are called Warriors and mages, and Thieves and mages. The names of their buildings and of the squads only
+  say what they are, until the designer gives them others. Every faction has the same nine:
 
   | Bought | Tier | Gold | Turns | Asks for | Unlocks or adds |
   |---|---|---|---|---|---|
@@ -512,11 +514,16 @@ to what level.
   | Magic stables | 1 | 100 | 4 | Monument | Light Magic Rider, for 3 crystal per turn |
   | Magic stables II | 2 | 150 | 6 | Magic stables, guildhall III, tower III | Medium Magic Rider, for 3 more crystal |
   | Magic stables III | 3 | 200 | 8 | Magic stables II | Heavy Magic Rider, for 3 more crystal |
+  | Shared hall | 2 | 100 | 5 | Thieves' guildhall II, Mages' tower II | 1 fame, and the rest of the district |
+  | Elite range | 1 | 100 | 4 | Shared hall | Elite Archer, for 3 crystal per turn |
+  | Elite range II | 2 | 150 | 6 | Elite range, guildhall III, tower III | Elite Hunter, for 3 more crystal |
+  | Elite range III | 3 | 200 | 8 | Elite range II | Elite Marksman, for 3 more crystal |
 
 - The third steps ask for nothing but the second ones, because it is still open what else they need.
-- The Monument brings no hero. The cards of the second rank of both guilds say what they open together, like "Opens
-  Warriors and mages, with Mages' tower II". Before that the district is empty ground with its name, like every other one
-  in which nothing stands.
+- A town with all three guilds can have both districts.
+- The Monument and the Shared hall bring no hero. The cards of the second rank of the guilds say what they open together,
+  like "Opens Warriors and mages, with Mages' tower II". Before that a district is empty ground with its name, like every
+  other one in which nothing stands.
 - A step brings one squad and does nothing else. The drill ground and the weapon masters train the recruits of their own
   guild, so elite squads start at the first level.
 - Elite squads take a follower, have the race of their town, take gear and learn like all other troops, see
@@ -525,13 +532,15 @@ to what level.
 - With elite squads there are more recruits than cards that fit on a usual screen. So they are on show by themselves,
   after a click on "Elite squads" beside the races of the town. The window for the recruits of a place on the map has
   the same button.
-- A computer player can choose this district as its own branch like any other. The way there is long, so it chooses a
+- A computer player can choose such a district as its own branch like any other. The way there is long, so it chooses a
   branch of one of the two guilds as well, and has troops of its own until then.
-- Two other guilds can have such a district in the same way. The thieves and the mages will be next.
+- The warriors and the thieves can have such a district in the same way.
 
-**Open**: what the last steps ask for. Which elite squads, riders and mounts each faction has.
+**Not built yet**: the scrying chamber and the academy of the thieves and the mages.
 
-## Healers
+**Open**: what the last steps ask for. Which elite squads, riders and mounts each faction has, and what stands in the
+middle of each district.
+
 ## Healers
 
 **Provisional**. The numbers are in `healers` of `content/base/rules.json`, and in the building itself.
@@ -616,8 +625,8 @@ to what level.
 - The third step shows what stands in the places of others near by, as if somebody looked there every turn: who holds
   them, their guards, and an army of the owner in them.
 - All of that reaches 28 tiles from the town (`reach`), farther than a capital sees. It depends on nothing else for now.
-- **Whoever hides stays hidden.** An army of nobody but rangers and rogues, and one that a rogue leads quietly, is not
-  told of. Whoever comes so close that they are seen anyway is.
+- **Whoever hides stays hidden.** An army of nobody but rangers, Elite Hunters and rogues, and one that a rogue leads
+  quietly, is not told of. Whoever comes so close that they are seen anyway is.
 - A warning is a line in the list at the left, and a click shows where the army stands. It stands in the panel of the
   town, too, where the text is not so large that only the list has room for it. The army itself is not on the map,
   because the player does not see it. Whoever is in sight anyway needs no warning.

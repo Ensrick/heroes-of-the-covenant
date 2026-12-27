@@ -856,3 +856,8 @@ and maps carry their own format versions.
   and says who has an answer to whom and which mixture nobody can beat. With `search` it looks for the best answer among
   495 armies. The reports `plans`, `riders`, `flanks` and `leaders` say why: what somebody wins who leads the riders by
   hand, what captains tell them, when it pays to ride around the wings, and what champions change.
+- A district that the thieves and the mages build together, with a Shared hall and an elite range in three steps. They
+  bring the Elite Archer, who shoots far and hits often, the Elite Hunter, who is as hard to see as rangers, and the
+  Elite Marksman, whose heavy shots go through the tough hide of large creatures. A town with all three guilds can have
+  both districts. The report `elites` also measures armies with many shooters, with and without infantry in front of
+  them.

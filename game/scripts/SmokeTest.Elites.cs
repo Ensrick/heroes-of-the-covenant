@@ -25,19 +25,24 @@ internal sealed partial class SmokeTest
         (GameSession session, Player player, Site capital) = await BeginWithGold(5000);
         GameContent content = session.Content;
         TownScreen town = main.TownScreen;
-        (BuildingDef hall, BuildingDef tower, BuildingDef monument) = (BuildingOf(session, "warriors-hall-2"), BuildingOf(session, "mages-tower-2"), BuildingOf(session, "monument"));
-        string district = content.Districts[monument.District].Name;
+        (BuildingDef hall, BuildingDef lodge, BuildingDef tower) = (BuildingOf(session, "warriors-hall-2"), BuildingOf(session, "thieves-hall-2"), BuildingOf(session, "mages-tower-2"));
+        (BuildingDef monument, BuildingDef shared) = (BuildingOf(session, "monument"), BuildingOf(session, "shared-hall"));
         await Choose("Enter town");
         Check(town.Picture.Names.Count == content.Districts.Count, $"every district has its name in the picture, not only {town.Picture.Names.Count} of {content.Districts.Count}");
         CheckNamesOf(town.Picture);
         await Photograph($"{pictures}town-with-all-districts");
 
-        foreach ((BuildingDef step, BuildingDef other) in ((BuildingDef, BuildingDef)[])[(hall, tower), (tower, hall)])
+        // The mages have such a district with each of the two others, and their card names both.
+        foreach ((BuildingDef step, string who, (BuildingDef Main, BuildingDef Other)[] opens) in ((BuildingDef, string, (BuildingDef, BuildingDef)[])[])
+            [(hall, "warriors", [(monument, tower)]), (lodge, "thieves", [(shared, tower)]), (tower, "mages", [(monument, hall), (shared, lodge)])])
         {
             await ShowGuildOf(step);
             await ScrollTo(CardOf(step));
-            string expected = $"Opens {district}, with {other.Name}";
-            Check(CardOf(step).Words.Split('\n').Contains(expected), $"the card of '{step.Name}' says \"{expected}\", not \"{CardOf(step).Words}\"");
+            foreach ((BuildingDef main, BuildingDef other) in opens)
+            {
+                string expected = $"Opens {content.Districts[main.District].Name}, with {other.Name}";
+                Check(CardOf(step).Words.Split('\n').Contains(expected), $"the card of '{step.Name}' says \"{expected}\", not \"{CardOf(step).Words}\"");
+            }
 
             // For the picture all of the card has to be in sight, and not only its middle.
             Node around = CardOf(step);
@@ -48,7 +53,7 @@ internal sealed partial class SmokeTest
 
             ((ScrollContainer)around).EnsureControlVisible(CardOf(step));
             await NextFrames();
-            await Photograph($"{pictures}opens-a-district-{(step == hall ? "warriors" : "mages")}");
+            await Photograph($"{pictures}opens-a-district-{who}");
         }
 
         // The way there leads through both guilds, like every other way.
@@ -128,6 +133,14 @@ internal sealed partial class SmokeTest
         Check(!ButtonsNamed(elites[0].Name).Any(), "another click shows all others again");
         await Press(Key.Escape);
 
+        // With every district full there is the least room for all the names.
+        Arrange(session, () => capital.Buildings.AddRange(session.Truth.BuildingsFor(capital).Select(building => building.Id).Except(capital.Buildings).ToArray()));
+        await LookAt(capital);
+        await Choose("Enter town");
+        CheckNamesOf(main.TownScreen.Picture);
+        await Photograph($"{pictures}town-with-everything-built");
+        await Press(Key.Escape);
+
         void CheckThatNobodyHasToScroll(string whom) => Check(
             main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !main.TownScreen.Strip.GetVScrollBar().Visible, $"on a large screen nobody has to scroll to see all {whom}");
     }
@@ -143,11 +156,16 @@ internal sealed partial class SmokeTest
         FactionDef usual = content.ReadyMadeFactions()[0];
         UnitDef[] types = [.. content.Units.Values.Where(unit => unit.Conventional && unit.Id == unit.Type).OrderBy(unit => unit.Elite).ThenBy(unit => unit.Role).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
         RaceDef[] races = [.. content.Races.Values.Where(race => race.Traits is null || content.RacesFor(content.Faiths[usual.Faith], content.Cultures[usual.Culture]).Contains(race.Id)).OrderBy(race => race.Id, StringComparer.Ordinal)];
-        await ShowFigures("elite-squads-of-every-race", 1.5f, [.. races.Select(race => new FigureSheet.Row(race.Name, [.. types.Select(type => (LookFor(race.Id, usual.Faith, type), new FigurePose { Facing = 0.7f, Shoots = type.Ranged is not null }, gold))]))]);
+        foreach (IGrouping<UnitRole, UnitDef> role in types.GroupBy(type => type.Role))
+        {
+            // Side by side with those who fight in the same way, because nobody takes a rider for an archer.
+            await ShowFigures($"elite-squads-beside-ordinary-{role.Key.ToString().ToLowerInvariant()}", 1.6f, [.. races.Select(race => new FigureSheet.Row(race.Name,
+                [.. role.Select(type => (LookFor(race.Id, usual.Faith, type), new FigurePose { Facing = 0.7f, Shoots = type.Ranged is not null }, gold))]))]);
+        }
 
         FaithDef[] faiths = [.. content.Faiths.Values.DistinctBy(faith => faith.Elements[0]).OrderBy(faith => faith.Id, StringComparer.Ordinal).Take(4)];
         UnitDef[] elites = [.. types.Where(type => type.Elite)];
-        await ShowFigures("elite-squads-of-every-faith", 2.2f, [.. faiths.Select(faith => new FigureSheet.Row(content.Elements[faith.Elements[0]].Name, [.. elites.Select(type =>
+        await ShowFigures("elite-squads-of-every-faith", 1.3f, [.. faiths.Select(faith => new FigureSheet.Row(content.Elements[faith.Elements[0]].Name, [.. elites.Select(type =>
             (LookFor(usual.LeadingRace, faith.Id, type), new FigurePose { Facing = 0.7f }, gold))]))]);
 
         foreach (RaceDef race in races)
