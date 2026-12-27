@@ -141,7 +141,10 @@ const string Usage = """
                                                  champions are the same, and shooters=12000 tries another captain.
     covenant flanks [battles] [options]          Report when it pays to send the riders around the wings at the archers of the enemy, and
                                                  what a rule is worth that decides it at the start of a battle. Words for sizes and
-                                                 "champions" as in the table.
+                                                 "champions" as in the table, "wings" for ways around, "weights" for captains to whom
+                                                 archers are worth more.
+    covenant riders [battles] [options]          Report why riders who are led by captains do not reach the archers of the enemy. IA is
+                                                 a pair of letters of the table.
     covenant leaders [battles] [options]         Report what changes in that table when both sides have a champion: their strength, their
                                                  abilities or their spells. AL is a pair of its letters.
     covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
@@ -214,6 +217,7 @@ try
         ["plans", .. string[] rest] => TryPlans(rest),
         ["flanks", .. string[] rest] => CompareFlanks(rest),
         ["leaders", .. string[] rest] => CompareLeaders(rest),
+        ["riders", .. string[] rest] => WatchRiders(rest),
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
         ["fields", .. string[] rest] => LookAtFields(rest),
         ["wars", .. string[] rest] => WatchWars(rest),
@@ -787,6 +791,13 @@ static int CompareLeaders(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     new LeaderReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 1000, [.. options.Skip(1)]);
+    return 0;
+}
+
+static int WatchRiders(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new RiderReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 200, [.. options.Skip(1)]);
     return 0;
 }
 

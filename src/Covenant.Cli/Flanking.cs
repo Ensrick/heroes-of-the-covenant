@@ -1,5 +1,6 @@
 using Covenant.Core.Battles;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Cli;
 
@@ -18,15 +19,20 @@ internal static class Flanking
     /// <summary>Whoever is this close to where they should be rides on.</summary>
     private const int CloseEnough = 2 * BattlePoint.Tile;
 
+    /// <summary>Riders who fight hand to hand, and those who shoot.</summary>
+    public static bool IsMounted(BattleSquad squad) => squad.Unit.Role == UnitRole.Cavalry;
+
     /// <summary>What a captain can see at the start of a battle. Shares are in percent of what everybody on a side is worth.</summary>
     /// <param name="Shooters">Archers among the enemies.</param>
+    /// <param name="AllShooters">All enemies who shoot and keep away, also the mounted ones and those who throw.</param>
     /// <param name="Catchers">Enemies who fight hand to hand and are fast enough to stop the riders who are led.</param>
     /// <param name="Spears">Enemies with spears.</param>
     /// <param name="Riders">Those of the own side who are led.</param>
+    /// <param name="Mounted">All of the own side who ride.</param>
     /// <param name="OwnShooters">Those of the own side who shoot.</param>
     /// <param name="Speed">Of the slowest of those who are led, in percent of the fastest enemy on foot who fights hand to hand. 999 if there is none.</param>
     /// <param name="Room">How many tiles are free beside the enemies, on the side where there are more.</param>
-    public readonly record struct View(int Shooters, int Catchers, int Spears, int Riders, int OwnShooters, int Speed, int Room);
+    public readonly record struct View(int Shooters, int AllShooters, int Catchers, int Spears, int Riders, int Mounted, int OwnShooters, int Speed, int Room);
 
     public static View Look(Battle battle, int side)
     {
@@ -38,8 +44,8 @@ internal static class Flanking
         int[] aside = [.. enemies.Select(squad => battle.Arena.FromMiddle(squad.Centre).Aside)];
         int half = Math.Min(battle.Arena.Width, battle.Arena.Height) / 2;
         return new View(
-            Share(enemies, IsSoft), Share(enemies, squad => !Battle.KeepsItsDistance(squad) && squad.Speed * 5 / 4 >= slowest), Share(enemies, squad => squad.Unit.Braces),
-            Share(ours, led.Contains), Share(ours, squad => squad.Unit.Ranged is not null), onFoot == 0 ? 999 : 100 * slowest / onFoot,
+            Share(enemies, IsSoft), Share(enemies, Battle.KeepsItsDistance), Share(enemies, squad => !Battle.KeepsItsDistance(squad) && squad.Speed * 5 / 4 >= slowest), Share(enemies, squad => squad.Unit.Braces),
+            Share(ours, led.Contains), Share(ours, IsMounted), Share(ours, squad => squad.Unit.Ranged is not null), onFoot == 0 ? 999 : 100 * slowest / onFoot,
             aside.Length == 0 ? 0 : half - (Math.Min(aside.Max(), -aside.Min()) / BattlePoint.Tile));
 
         static int Share(BattleSquad[] squads, Predicate<BattleSquad> isMeant) =>
@@ -125,6 +131,62 @@ internal static class Flanking
             Tell(battle, squad, SquadOrder.AttackSquad(ClosestSoft(battle, squad).Index));
         }
     });
+
+    /// <summary>
+    /// Some of the squads go for whomever the captain would choose if shooters counted so many times as much for them, by the ways that he
+    /// would send them. It is the smallest change to a captain that there is: one number for some of his squads.
+    /// </summary>
+    /// <param name="isMeant">For whom. Null for the riders who are led.</param>
+    public static Func<int, Action<Battle>> IfShootersCount(int times, Predicate<BattleSquad>? isMeant = null) => side =>
+    {
+        Dictionary<int, SquadOrder> told = [];
+        return battle =>
+        {
+            if (battle.Tick % LookTicks != 0)
+            {
+                return;
+            }
+
+            // The captain has just told them something else. He has to see what they really do, or he would like that no better than anything new.
+            BattleSquad[] led = [.. battle.Squads.Where(squad => squad.Side == side && squad.IsActive && (isMeant?.Invoke(squad) ?? IsLed(battle, squad)) && IsAfterSomebody(squad.Order))];
+            Dictionary<int, SquadOrder> meant = led.ToDictionary(squad => squad.Index, squad => squad.Order);
+            foreach (BattleSquad squad in led)
+            {
+                squad.Order = told.GetValueOrDefault(squad.Index, squad.Order);
+            }
+
+            SquadOrder[] wishes = led.Length == 0 ? [] : Imagine(battle, side, plan => plan with { Shooters = times * plan.Shooters });
+            told = led.ToDictionary(squad => squad.Index, squad => wishes[squad.Index]);
+            foreach (BattleSquad squad in led)
+            {
+                squad.Order = meant[squad.Index];
+                Tell(battle, squad, told[squad.Index]);
+            }
+        };
+
+        static bool IsAfterSomebody(SquadOrder order) => order.Kind is OrderKind.Attack or OrderKind.Move && order.TargetSquad >= 0;
+    };
+
+    /// <summary>
+    /// What the captain of a side would tell everybody now if the line were given up and he saw something differently, by the numbers of the
+    /// squads. Nobody hears it.
+    /// </summary>
+    public static SquadOrder[] Imagine(Battle battle, int side, Func<BattlePlan, BattlePlan> change)
+    {
+        // The dice of a captain say first who he is, and then how far aside he goes. After that come his whims.
+        Rng dice = battle.DiceOfCaptain(side);
+        BattlePlan plan = BattlePlan.All[dice.Next(BattlePlan.All.Count)];
+        dice.Between(-1, 1);
+        BattleSquad[] ours = [.. battle.Squads.Where(squad => squad.Side == side && squad.IsActive && squad.Order.Kind != OrderKind.Retreat)];
+        BattleTargets targets = new(battle, side, change(plan), ours, dice);
+        SquadOrder[] orders = [.. battle.Squads.Select(_ => SquadOrder.Guard)];
+        foreach (BattleSquad squad in ours)
+        {
+            orders[squad.Index] = targets.OrderFor(squad);
+        }
+
+        return orders;
+    }
 
     /// <summary>Whether anybody of a squad strikes at archers.</summary>
     public static bool IsAtArchers(Battle battle, BattleSquad squad) => squad.Figures.Any(figure => figure.IsAlive && figure.Victim >= 0 && IsSoft(battle.SquadOf(figure.Victim)));

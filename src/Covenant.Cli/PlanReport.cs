@@ -23,6 +23,10 @@ internal sealed class PlanReport(GameContent content, IReadOnlyList<UnitDef> tro
         new("riders around one wing", Flanking.AroundOneWing),
         new("around both wings, others wait", Flanking.WhileOthersWait(Flanking.AroundBothWings), NeedsOthers: true),
         new("around both, once others fight", Flanking.OnceTheyFight(Flanking.AroundBothWings), NeedsOthers: true),
+        new("archers count 2 times for riders", Flanking.IfShootersCount(2)),
+        new("archers count 4 times for riders", Flanking.IfShootersCount(4)),
+        new("archers count 16 times for riders", Flanking.IfShootersCount(16)),
+        new("the same for all who are mounted", Flanking.IfShootersCount(16, Flanking.IsMounted)),
         new("all at the closest, no line", Flanking.Rush),
         new("all at the archers, no line", Flanking.RushAtArchers),
     ];
@@ -66,7 +70,7 @@ internal sealed class PlanReport(GameContent content, IReadOnlyList<UnitDef> tro
             {
                 Console.WriteLine();
                 Console.WriteLine($"Against {other.Name}, {_muster.GoldFor(size)} gold on each side{(size.Slots is { } slots ? $", {slots} squads fight at once" : string.Empty)}{(champions != Champions.None ? ", with champions" : string.Empty)}");
-                Console.WriteLine($"{"army",-52}{"who leads",-34}{"won",6}{"reach",7}{"after",8}{"lost",6}{"at them",9}{"shots",7}{"archers",9}{"time",7}");
+                Console.WriteLine($"{"army",-60}{"who leads",-34}{"won",6}{"reach",7}{"after",8}{"lost",6}{"at them",9}{"shots",7}{"archers",9}{"time",7}");
                 foreach (Muster.Entry army in ours.Where(army => army != other))
                 {
                     bool hasOthers = army.Draw(2400, new(1)).DistinctBy(unit => unit.Role).Count() > 1;
@@ -76,7 +80,7 @@ internal sealed class PlanReport(GameContent content, IReadOnlyList<UnitDef> tro
                         Parallel.For(0, battles, Threads, number => tales[number] = Fight(army, other, way, size, champions, number));
                         Tale[] led = [.. tales.Where(tale => tale.Led)];
                         double? after = tales.Average(tale => tale.After);
-                        Console.WriteLine($"{(way == ways[0] ? army.Name : string.Empty),-52}{way.Name,-34}{tales.Average(tale => tale.Won),5:F1}%" + (led.Length == 0 ? string.Empty
+                        Console.WriteLine($"{(way == ways[0] ? army.Name : string.Empty),-60}{way.Name,-34}{tales.Average(tale => tale.Won),5:F1}%" + (led.Length == 0 ? string.Empty
                             : $"{led.Average(tale => tale.Reached),6:F0}%{(after is null ? "-" : $"{after:F1} s"),8}{led.Average(tale => tale.LostBefore),5:F0}%{led.Average(tale => tale.AtArchers),8:F0}%{led.Average(tale => tale.ByShots),6:F0}%{tales.Average(tale => tale.ArchersLeft),8:F0}%")
                             + $"{tales.Average(tale => tale.Seconds),5:F0} s");
                     }
