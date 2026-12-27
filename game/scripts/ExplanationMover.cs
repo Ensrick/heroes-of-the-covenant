@@ -4,7 +4,8 @@ namespace Covenant.Game;
 
 /// <summary>
 /// Keeps explanations from opening under the mouse. Close to the edge of the screen the engine moves them until all of them
-/// can be read, even if that is on top of what they explain. The next click would then end in the explanation and be lost.
+/// can be read, even if that is on top of what they explain. The next click would then end in the explanation and be lost. With
+/// large text a long one has no other place now and then, so it passes the click on.
 /// The explanation of a card opens beside its list or its panel, and that of an entry beside the open list, so that whatever stands
 /// there can still be read. This also breaks the lines, because the engine writes every sentence on one line, however wide the
 /// screen is.
@@ -32,6 +33,9 @@ public sealed partial class ExplanationMover : Node
 
     private Vector2I _mouse;
 
+    /// <summary>The last one that has opened. The engine closes it and lets it go.</summary>
+    private PopupPanel? _explanation;
+
     public override void _EnterTree() => GetTree().NodeAdded += Watch;
 
     public override void _ExitTree() => GetTree().NodeAdded -= Watch;
@@ -41,6 +45,24 @@ public sealed partial class ExplanationMover : Node
         if (@event is InputEventMouse mouse)
         {
             _mouse = (Vector2I)mouse.GlobalPosition;
+            MakeWayFor(mouse);
+        }
+    }
+
+    /// <summary>
+    /// The engine lets a click through an explanation, but it has told the button below that the mouse is gone, and then a button does
+    /// nothing. So the explanation closes, the mouse comes back, and the click is made once more.
+    /// </summary>
+    private void MakeWayFor(InputEventMouse mouse)
+    {
+        if (mouse is InputEventMouseButton { Pressed: true } && IsInstanceValid(_explanation) && _explanation.Visible
+            && new Rect2I(_explanation.Position, _explanation.Size).HasPoint(_mouse))
+        {
+            _explanation.Hide();
+            using InputEventMouseMotion back = new() { Position = mouse.Position, GlobalPosition = mouse.GlobalPosition };
+            GetViewport().Push(back, inLocalCoords: true);
+            GetViewport().Push(mouse, inLocalCoords: true);
+            GetViewport().SetInputAsHandled();
         }
     }
 
@@ -50,6 +72,7 @@ public sealed partial class ExplanationMover : Node
         if (node is PopupPanel { ThemeTypeVariation: { } type } explanation && type == "TooltipPanel")
         {
             explanation.AboutToPopup += () => Callable.From(() => Place(explanation)).CallDeferred();
+            _explanation = explanation;
             Vector2 screen = GetViewport().GetVisibleRect().Size;
             float frame = explanation.GetThemeStylebox("panel").GetMinimumSize().Y;
             float besideTheMouse = Math.Max(_mouse.Y - Gap, screen.Y - _mouse.Y - (2 * Gap));
