@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
@@ -68,6 +69,49 @@ public sealed partial class GearAsBeforeTests : IDisposable
         StateHash hash = new();
         parts.ForEach(hash.Add);
         Assert.True(expected == hash.Value, $"{unit}: {hash.Value}UL\n{string.Join('\n', parts)}");
+    }
+
+    /// <summary>
+    /// Until every kind of things could be enchanted on its own, a temple consecrated all that a squad carries at once. Whoever has as
+    /// many steps of everything fights to the last blow as they did then, in battles where blows and shots are exchanged, somebody
+    /// casts, and every enemy resists something. The numbers were written down before the change.
+    /// </summary>
+    [Theory]
+    [InlineData("base:light-infantry", 10699656615105733236UL)]
+    [InlineData("base:skirmisher", 10703569020155624564UL)]
+    [InlineData("base:heavy-infantry", 14697689944430484908UL)]
+    [InlineData("base:light-cavalry", 10864610110878635292UL)]
+    [InlineData("base:mounted-archer", 10959768273021899367UL)]
+    [InlineData("base:heavy-cavalry", 10153681455129703693UL)]
+    [InlineData("base:archer", 733156062417554857UL)]
+    [InlineData("base:armoured-archer", 11640027185259901848UL)]
+    [InlineData("base:ranger", 2419489598582006037UL)]
+    [InlineData("base:goblin", 15215588915558867826UL)]
+    public void Everything_enchanted_together_fights_as_consecrated_things_did(string unit, ulong expected)
+    {
+        MapFile map = CampaignTests.Map(Home, Away);
+        Campaign campaign = (map with
+        {
+            Starts =
+            [
+                map.Starts[0] with { Squads = [new SquadSpec("base:captain"), .. Enumerable.Repeat(new SquadSpec(unit), 4)] },
+                map.Starts[1] with { Squads = [new SquadSpec("base:mage"), new SquadSpec("base:light-infantry"), new SquadSpec("base:archer"), new SquadSpec("base:heavy-cavalry"), new SquadSpec("base:heavy-infantry")] },
+            ],
+        }).StartCampaign(Content, seed: 1, humanStart: 0);
+        (Army army, Army rival) = (campaign.State.Armies[0], campaign.State.Armies[1]);
+        StateHash hash = new();
+        List<ulong> endings = [];
+        foreach (int steps in (int[])[0, 1, 2, 3])
+        {
+            army.Squads.Skip(1).ToList().ForEach(squad => squad.Kit = steps == 0 ? null : new Kit(0, Blessing: steps));
+            Battle battle = campaign.EncounterAt(rival.Position, army.Squads, army.Owner).Begin(seed: 5, number: 0);
+            BattleAi.PlayOut(battle);
+            endings.Add(battle.Hash());
+            hash.Add(unchecked((long)battle.Hash()));
+        }
+
+        Assert.Equal(4, endings.Distinct().Count());
+        Assert.True(expected == hash.Value, $"{unit}: {hash.Value}UL");
     }
 
     /// <summary>
