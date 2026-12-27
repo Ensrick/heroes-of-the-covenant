@@ -179,7 +179,13 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Console.WriteLine($"{games} games for every row, in which one of two computer players decides by other numbers. They take turns in that.");
         foreach (string change in changes)
         {
-            Handicap other = new(Content: Changes.Apply(_content, change));
+            GameContent numbers = Changes.Apply(_content, change);
+            if (numbers.Buildings.Count < _content.Buildings.Count)
+            {
+                throw new ContentException([$"Both sides play in the same world, so \"{change}\" can only go behind \"with:\". Whoever never builds something is a row of the report about handicaps."]);
+            }
+
+            Handicap other = new(Content: numbers);
             foreach (MapFile map in MapFile.LoadAll(_content, packs))
             {
                 PrintDuels($"{change}, {map.Name}", Mirrored(map), other);

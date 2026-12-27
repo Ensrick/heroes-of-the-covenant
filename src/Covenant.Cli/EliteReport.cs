@@ -116,8 +116,29 @@ internal sealed class EliteReport(GameContent content)
                 battles, edge)))}");
         }
 
+        PrintLargest(battles, edge);
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
         return problems;
+    }
+
+    /// <summary>What a single creature throws about are many weak figures or a few strong ones, who may lose much less to it.</summary>
+    private void PrintLargest(int battles, int edge)
+    {
+        if (content.Units.Values.Where(unit => unit is { Role: UnitRole.Creature, Figures: 1 }).OrderByDescending(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal).FirstOrDefault() is not { } largest)
+        {
+            return;
+        }
+
+        int[] squads = [1, 4];
+        Console.WriteLine($"Troops of one kind against {largest.Id}, the dearest creature that comes alone, for the same gold:");
+        Console.WriteLine($"{"army",-26}{string.Empty,7} | {string.Join(" | ", squads.Select(many => $"{$"against {many}, {many * largest.Price} gold",-20}"))}");
+        foreach ((string name, UnitDef[] kinds) in ((string, UnitDef[])[])[
+            ("ordinary infantry", [.. _troops.Where(unit => unit.Role == UnitRole.Infantry)]), ("elite infantry", [.. _elites.Where(unit => unit.Role == UnitRole.Infantry)]),
+            ("ordinary riders", [.. _troops.Where(unit => unit.Role == UnitRole.Cavalry)]), ("elite riders", [.. _elites.Where(unit => unit.Role == UnitRole.Cavalry)])])
+        {
+            Console.WriteLine($"{name,-26}{string.Empty,7} | {string.Join(" | ", squads.Select(many => Line(
+                Measure(1, battles, (_, dice) => (ForGold(kinds, many * largest.Price, dice), [.. Enumerable.Repeat(largest, many)]))[0], battles, edge)))}");
+        }
     }
 
     /// <param name="draw">Two armies for the number of a row, from dice that are the same for every row.</param>
