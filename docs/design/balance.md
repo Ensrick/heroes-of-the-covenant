@@ -1196,8 +1196,8 @@ of 100 battles they won, and what the report about prices says they are worth:
   Magic Rider broke it with 58. Now none of them may do better than the best ordinary type in the same run, and each has
   to stay within 10% of its worth. The report fails otherwise.
 - The versions of elves and dwarves are within 10% of their worth as well. The furthest off are the Elite Guard of the
-  elves with 8% more, or 10% in 1,600 battles, their Light Magic Rider with 8% less, and the Elite Hunter of the dwarves
-  with 8% less in 1,600 battles.
+  elves with 8% more, or 10% in 1,600 battles, their Light Magic Rider with 8% less, the Elite Archer of the dwarves with
+  9% less, or 7% in 1,600 battles, and their Elite Hunter with 7% less, or 8%.
 - An army of nobody but elite squads of all nine kinds wins 54 of 100 against ordinary troops, if both cost 2,426 gold,
   like twelve ordinary squads, and all have room. It may win 58 at most. Before there were elite shooters it won 47.
 - Rangers and mounted archers beat all three kinds of elite infantry for the same gold, and heavy cavalry loses to all
@@ -2768,6 +2768,41 @@ same as those of the version before, to the last number. Both columns are the sa
   won, each faith wins 44 to 56 of 100 both with the district and without, and it moves none of them by more than 4.
 - All of this was measured with the Elite Guard from before it became [faster](#elite-squads). Computers have so few of
   them that nothing here depends on that.
+
+**The district of the thieves and the mages** came later. The same 400 games for each row, "without" with
+`with:base:thieves-and-mages=0`, and both with the numbers that elite shooters have now:
+
+| won, lost, open, or what the row says | without | with it |
+|---|---|---|
+| First Steps, Order against Chaos (`campaigns 400 only=none`) | 165, 196, 39 | 169, 202, 29 |
+| random worlds, Order against Chaos | 172, 207, 21 | 160, 216, 24 |
+| whoever moves first wins, there and there | 189, 219 | 182, 196 |
+| the middle of the games ends by turn, there and there | 38, 34 | 37, 35 |
+| nothing different for one of two computers (`handicaps 400 only=nothing`) | 184, 195, 21 | 190, 186, 24 |
+| one of them never builds in the new district | | 190, 186, 24 |
+| a careful [beginner](#a-beginner-on-every-level) on the normal level (`beginner 400 income=5500,home=8000`) | 95, 148, 157 | 97, 148, 155 |
+| a bold one | 201, 109, 90 | 198, 121, 81 |
+| one who never leaves home | 0, 375, 25 | 0, 373, 27 |
+
+- **No side gains by it.** Order wins 46 of 100 decided games on First Steps as before, and 43 instead of 45 in random
+  worlds.
+- **Whoever moves first wins less often.** In random worlds it is 52 of 100 decided games instead of 58, and on First
+  Steps 49 instead of 52. The first is more than the 5 of 100 that a change may move, but it goes towards even, so it
+  stays.
+- **More computers go for a district of two guilds, and they do not lose by it.** Of 1,600 computers 390 draw one of the
+  two, and with the first one alone it was 214. They win 193 games and lose 170. Those who draw the Shared hall win 109
+  and lose 81.
+- **They do not collect branches either.** Whoever draws such a district wants [two
+  branches](world.md#the-computer-player). Of these 390, 86 build something for troops in two or more, and the second
+  one is there in the middle on turn 36 on First Steps and 27 in random worlds. Of the 1,210 others 192 build in a
+  second branch as well. Nearly all of them do it for the creatures of their people: without that wish it is 25 of 603
+  (`campaigns 200 only=none with:creatureOdds=0`).
+- Elite squads are as rare as before: no more than 2 of 100 who drew one of the districts recruited one from there. So
+  these numbers do not say how good elite shooters are in the hands of a computer.
+- Two to three of 100 players have the Shared hall, in the middle on turn 41 on First Steps and 34 in random worlds, and
+  about one the elite range (`buildings 400`). A single one of 1,600 has built its third step.
+- A careful beginner loses 60 of 100 games that somebody has won, and it was 61. A bold one wins 62, and it was 65.
+- The columns "without" for one of two computers and for beginners are those of the first district above.
 
 ### The fallen
 
