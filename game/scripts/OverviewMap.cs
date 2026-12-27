@@ -16,8 +16,8 @@ internal readonly record struct Mark(GridPoint Tile, Color Color, MarkKind Whose
 
 /// <summary>
 /// The whole world, small and in a corner, seen from the same angle as the large map. A frame shows which part of it is on the
-/// screen, and a click goes there. The world has no edges, so the picture has to be cut somewhere: as far as possible from
-/// where the player began, and there for the whole game.
+/// screen, and a click goes there. Where the player chooses among the land in reach, a line goes around it. The world has no edges, so the
+/// picture has to be cut somewhere: as far as possible from where the player began, and there for the whole game.
 /// </summary>
 internal sealed partial class OverviewMap : Control
 {
@@ -41,6 +41,7 @@ internal sealed partial class OverviewMap : Control
     private object? _version;
     private ulong _painted;
     private Rect2 _seen;
+    private (GridPoint Centre, int Distance)? _reach;
 
     /// <summary>Whether the left button went down here and has not been released since.</summary>
     private bool _isDragged;
@@ -122,14 +123,23 @@ internal sealed partial class OverviewMap : Control
 
         // The part on the screen can reach over an edge of the picture, and then the rest of it is on the other side.
         Vector2 half = _seen.Size * _scale / 2;
-        Vector2 middle = Nearest(TileView.CellOf(_seen.GetCenter()) - new Vector2(_middle.X, _middle.Y));
-        for (int copy = 0; copy < 9; copy++)
+        DrawAround(TileView.CellOf(_seen.GetCenter()), [-half, new Vector2(half.X, -half.Y), half, new Vector2(-half.X, half.Y)]);
+        if (_reach is { } reach)
         {
-            Vector2 centre = (Size / 2) + (TileView.PointOf(middle + new Vector2(((copy % 3) - 1) * _grid.Width, ((copy / 3) - 1) * _grid.Height)) * _scale);
-            Vector2[] frame = [centre - half, centre + new Vector2(half.X, -half.Y), centre + half, centre + new Vector2(-half.X, half.Y), centre - half];
-            foreach (Vector2[] line in Geometry2D.IntersectPolylineWithPolygon(frame, corners))
+            DrawAround(new Vector2(reach.Centre.X, reach.Centre.Y), [.. TileView.CornersOf(reach.Distance).Select(corner => TileView.PointOf(corner) * _scale)]);
+        }
+
+        void DrawAround(Vector2 cell, Vector2[] outline)
+        {
+            Vector2 middle = Nearest(cell - new Vector2(_middle.X, _middle.Y));
+            for (int copy = 0; copy < 9; copy++)
             {
-                DrawPolyline(line, Colors.White, 1.5f * SizeOfMarks);
+                Vector2 centre = (Size / 2) + (TileView.PointOf(middle + new Vector2(((copy % 3) - 1) * _grid.Width, ((copy / 3) - 1) * _grid.Height)) * _scale);
+                Vector2[] around = [.. outline.Append(outline[0]).Select(corner => centre + corner)];
+                foreach (Vector2[] line in Geometry2D.IntersectPolylineWithPolygon(around, corners))
+                {
+                    DrawPolyline(line, Colors.White, 1.5f * SizeOfMarks);
+                }
             }
         }
     }
@@ -191,9 +201,9 @@ internal sealed partial class OverviewMap : Control
         }
 
         _scale = width / TileView.PointOf(new Vector2(_grid.Width, -_grid.Height)).X;
-        if (_view!.Seen != _seen)
+        if (_view!.Seen != _seen || _view.LandInReach != _reach)
         {
-            _seen = _view.Seen;
+            (_seen, _reach) = (_view.Seen, _view.LandInReach);
             QueueRedraw();
         }
 
