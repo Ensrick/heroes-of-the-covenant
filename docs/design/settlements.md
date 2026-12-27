@@ -542,8 +542,13 @@ to what level.
 - When the computer builds one stands under [The computer player](world.md#the-computer-player), and
   [Balance](balance.md#taverns-and-spies) has what it changes.
 
-**Open**: if it is right that a tavern draws only the visits that its owner gets anyway, or if it should bring more of
-them than others have.
+**Open**
+
+- If it is right that a tavern draws only the visits that its owner gets anyway, or if it should bring more of them than
+  others have.
+- Should a tavern already tell on the first visit where a rival lives? Now it does in nearly every game, around turn 13,
+  because with two players every traveller comes straight from the other one. [Balance](balance.md#taverns-and-spies) has
+  what that is worth to somebody who does not look for their rival.
 
 ## Intelligence
 

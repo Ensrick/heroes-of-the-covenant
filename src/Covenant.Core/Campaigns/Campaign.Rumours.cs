@@ -98,7 +98,7 @@ public sealed partial class Campaign
     /// <summary>A player learns from somebody else what a place was like, and who stood there. If somebody hides there now, nobody has noticed.</summary>
     /// <param name="there">The army of its owner that stood there, or null.</param>
     /// <returns>Whether that can open a way, or close one.</returns>
-    private bool Hear(int player, SeenSite seen, Army? there)
+    internal bool Hear(int player, SeenSite seen, Army? there)
     {
         Knowledge knowledge = State.Players[player].Knowledge;
         knowledge.See(seen.Turn, Map.Grid.IndexOf(seen.Site.Position));
