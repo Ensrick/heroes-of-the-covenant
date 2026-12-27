@@ -105,9 +105,9 @@ public class BattleRideTests
 
         static int FirstGoal(UnitDef other)
         {
-            // The first one is on foot, hurt, and as close as the archers. The last one is far away.
-            SquadSetup[] theirs = [new(0, Foot, 1, [.. Enumerable.Repeat(Foot.Health / 2, Foot.Figures)]), new(1, Bows, 1, [.. Enumerable.Repeat(Bows.Health, Bows.Figures)]), new(2, Foot, 1, [.. Enumerable.Repeat(Foot.Health, Foot.Figures)])];
-            Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([MountedBows, other, Foot, Foot]), theirs, new Rng(1));
+            // The first one is on foot, does more harm than the archers, and is as close. The last one is far away.
+            UnitDef archers = Bows with { Ranged = new RangedDef(150, 2000, 6500, 100, 14000, FixedMath.Whole) };
+            Battle battle = new(BattleTests.Rules, BattleTests.Open(), BattleTests.Setups([MountedBows, other, Foot, Foot]), BattleTests.Setups([Foot, archers, Foot]), new Rng(1));
             LeadByHandTests.Send(battle, (0, At(12, 13)), (1, At(6, 20)), (2, At(6, 6)), (3, At(6, 10)), (4, At(17, 11)), (5, At(17, 15)), (6, At(36, 13)));
             new BattleAi(Battle.Attacker, plan: BattlePlan.All[0]).Act(battle);
             Assert.Equal(OrderKind.Attack, battle.Squads[0].Order.Kind);

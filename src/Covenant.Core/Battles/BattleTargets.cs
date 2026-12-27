@@ -358,7 +358,7 @@ internal sealed class BattleTargets
                 continue;
             }
 
-            int reach = look.IsBusy ? _plan.Rescue : Threat;
+            int reach = look.IsBusy || _comers.Contains(riders) ? _plan.Rescue : Threat;
             IEnumerable<BattleSquad> free = _ours.Where(squad => !_looks[squad.Index].Shoots && !_looks[squad.Index].IsBusy && !_guards.ContainsKey(squad) && squad.Centre.SquaredDistanceTo(soft.Centre) < (long)reach * reach)
                 .OrderBy(squad => squad.Centre.SquaredDistanceTo(soft.Centre) / (squad.Unit.Braces ? 4 : 1));
             long missing = Math.Max(1, (long)riders.Strength * _plan.Guards / FixedMath.Whole);

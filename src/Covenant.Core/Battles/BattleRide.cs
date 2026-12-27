@@ -15,9 +15,6 @@ internal sealed class BattleRide
     /// <summary>Whoever is this close to where they should be goes on.</summary>
     private const int CloseEnough = 2 * BattlePoint.Tile;
 
-    /// <summary>Whoever is so far ahead of all the others does not keep the line, see <see cref="BattleAi"/>.</summary>
-    private const int Alone = 5 * BattlePoint.Tile;
-
     private readonly Battle _battle;
     private readonly int _side;
 
@@ -54,7 +51,7 @@ internal sealed class BattleRide
         List<BattleSquad> riders = RidersWhoGo(battle, 1 - side, side, plan);
         int line = battle.Squads.Where(squad => squad.Side != side && squad.IsActive && !IsRider(squad) && !IsChampion(squad) && Battle.CanSee(side, squad))
             .Select(squad => Ahead(battle, squad)).DefaultIfEmpty(int.MinValue / 2).Max();
-        return riders.FindAll(squad => squad.IsActive && Ahead(battle, squad) > line + Alone);
+        return riders.FindAll(squad => squad.IsActive && Ahead(battle, squad) > line + plan.Ahead);
     }
 
     /// <summary>The riders of a side if it should send them around, or nobody.</summary>
