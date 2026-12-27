@@ -46,9 +46,12 @@ internal static class WayText
 
         // Where one of several is enough, the way has the cheapest, and nobody else says that another one would do. Only the building that
         // leaves the choice says so, because those that come later have the longest ways of all.
-        string? InsteadOf(IReadOnlyList<BuildingDef> options) =>
-            options.Count > 1 && way.FirstOrDefault(options.Contains) is { } chosen && WorkOn(town, chosen) is null
-                ? $"Instead of the {chosen.Name}: {EffectText.OneOf([.. options.Where(option => !way.Contains(option)).Select(option => option.Name)])}" : null;
+        string? InsteadOf(IReadOnlyList<BuildingDef> options)
+        {
+            string[] others = [.. options.Where(option => !way.Contains(option) && campaign.BuildingsFor(town).Contains(option)).Select(option => option.Name)];
+            return others.Length > 0 && way.FirstOrDefault(options.Contains) is { } chosen && WorkOn(town, chosen) is null
+                ? $"Instead of the {chosen.Name}: {EffectText.OneOf(others)}" : null;
+        }
     }
 
     /// <summary>
