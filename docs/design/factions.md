@@ -258,6 +258,24 @@ The [page about packs](../procedures/make-a-pack.md#a-race-that-stands-in-for-an
 **Provisional**
 
 - Prices come from simulated battles, see [Balance](balance.md).
+- Six elite squads come on top of the nine types, the same for every faction and in the version of each of its races. They
+  are few, strong and dear, and stand behind the others in the list of recruits. [What two guilds build
+  together](settlements.md#what-two-guilds-build-together) unlocks them. Their names are plain working titles:
+
+  | Squad | Figures | Gold | What it is good for |
+  |---|---|---|---|
+  | Elite Guard | 3 | 400 | holds a place: tough, and never thrown down |
+  | Elite Axeman | 3 | 450 | each blow of a great axe hits up to three |
+  | Elite Breaker | 2 | 550 | large and heavy, runs into those who hem it in and breaks out |
+  | Light Magic Rider | 3 | 450 | the fastest of all, strikes the hardest of the three and can take the least |
+  | Medium Magic Rider | 3 | 500 | between the two others in everything |
+  | Heavy Magic Rider | 3 | 550 | slower, takes the most of the three |
+
+  Heavy infantry still has the most armour of its faction, as has been decided. So whoever takes more than it does has
+  more health and not more armour. Elves have no axes and hammers, and carry great swords instead. The weapons of the
+  riders shine in the colour of the first element of their faith, which only shows whom they serve.
+- A pack can give some factions a squad of their own in the place of another one, see [Whom a unit
+  follows](../procedures/make-a-pack.md#in-the-place-of-another-one).
 - Light infantry stops a charge. It carries spears where its race uses them, see
   [Equipment](equipment.md#who-carries-what). If it stops a charge at all is open, see [Battles](battles.md).
 - A creature can name a faith, a culture or both. It follows every faction that has all that it names. Outsiders come
