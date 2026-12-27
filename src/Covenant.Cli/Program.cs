@@ -130,6 +130,30 @@ const string Usage = """
                                                  on the normal level, "only=idle" somebody who only ends the turn, "from=1000" begins
                                                  with other worlds, and "with:rivalOdds=8000" lets computers decide by other numbers.
     covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
+    covenant armytable [battles] [parts]         Let armies that somebody would think of fight each against each for the same gold, and
+                                                 report who beats whom, the worst meeting of each, and the mixture that nobody
+                                                 can beat. "small", "large" and "crowded" are the sizes, "troops" and
+                                                 "champions" are without and with a champion. Without any word it is all of them.
+                                                 "answers" looks for the best answer to each of them among 495 armies, and
+                                                 "search" for the mixture that none of those beats. Both take an hour.
+                                                 "riders=4" tries captains to whom shooters count four times as much for riders who
+                                                 fight hand to hand, "mounted=4" for all who ride and "all=4" for everybody, and
+                                                 "around=4" those who send riders around the wings. With "free:" in front of it they
+                                                 only do it if no enemy can catch those riders, and with "wall:" if besides that there
+                                                 is a wall and enough others of the own side.
+                                                 "base:archer.price=100" tries another number for a kind of troops.
+    covenant plans [battles] [options]           Report whether the captains or the numbers make an army of that table so good. One side
+                                                 follows its captain, but simple rules lead its riders, around the wings for example.
+                                                 "ours=EF" and "theirs=A" are letters of the table, the words for sizes and
+                                                 champions are the same, and shooters=12000 tries another captain.
+    covenant flanks [battles] [options]          Report when it pays to send the riders around the wings at the archers of the enemy, and
+                                                 what a rule is worth that decides it at the start of a battle. Words for sizes and
+                                                 "champions" as in the table, "wings" for ways around, "weights" for captains to whom
+                                                 archers are worth more, and "together" for both.
+    covenant riders [battles] [options]          Report why riders who are led by captains do not reach the archers of the enemy. IA is
+                                                 a pair of letters of the table.
+    covenant leaders [battles] [options]         Report what changes in that table when both sides have a champion: their strength, their
+                                                 abilities or their spells. AL is a pair of its letters.
     covenant lairs [worlds] [packs]              Print who guards places of nobody, how many squads can come together there, and
                                                  how often each unit stands close to a start of a random world. Fails when a
                                                  group is much stronger or weaker than the usual guards, when weak places become
@@ -196,6 +220,11 @@ try
         ["fallen", .. string[] rest] => CountTheFallen(rest),
         ["giants", .. string[] rest] => TestGiants(rest),
         ["armies", .. string[] rest] => TimeArmies(rest),
+        ["armytable", .. string[] rest] => CompareArmies(rest),
+        ["plans", .. string[] rest] => TryPlans(rest),
+        ["flanks", .. string[] rest] => CompareFlanks(rest),
+        ["leaders", .. string[] rest] => CompareLeaders(rest),
+        ["riders", .. string[] rest] => WatchRiders(rest),
         ["lairs", .. string[] rest] => LookIntoLairs(rest),
         ["fields", .. string[] rest] => LookAtFields(rest),
         ["wars", .. string[] rest] => WatchWars(rest),
@@ -741,6 +770,41 @@ static int TimeArmies(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     new ArmyReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? [.. options.Select(int.Parse)] : [12, 30, 60, 100]);
+    return 0;
+}
+
+static int CompareArmies(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new ArmyTableReport(content, Troops.WithNumbers(Troops.Ordinary(content), options)).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
+    return 0;
+}
+
+static int TryPlans(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new PlanReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
+    return 0;
+}
+
+static int CompareFlanks(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new FlankReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
+    return 0;
+}
+
+static int CompareLeaders(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new LeaderReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 1000, [.. options.Skip(1)]);
+    return 0;
+}
+
+static int WatchRiders(string[] options)
+{
+    GameContent content = ContentLoader.Load(OrAll());
+    new RiderReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 200, [.. options.Skip(1)]);
     return 0;
 }
 
