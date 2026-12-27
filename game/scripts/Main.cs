@@ -1127,7 +1127,7 @@ public partial class Main : Node
 
             // With the largest text, an explanation of more lines would be too wide to fit beside the mouse in the middle of the window.
             bool isShort = _dialog.IsCrowded;
-            string hint = Explain(unit, level, _session.HumanPlayer, needs, faith: place.People?.Faith) + CasterText.OfRecruit(campaign, place, unit, level)
+            string hint = Explain(unit, level, _session.HumanPlayer, needs, faith: place.People?.Faith) + CasterText.OfRecruit(campaign, place, unit, level, isShort)
                 + (unit.Role == UnitRole.Champion && _session.Content.Skills.Count > 0 ? $"\nComes with a specialization of their own{(isShort ? string.Empty : ", which you see when they join")}" : string.Empty)
                 + (isShort ? string.Empty : $"\nTakes {(unit.TakesFollower ? "one" : "no")} follower. Joins the army here, or forms a new one");
             string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;

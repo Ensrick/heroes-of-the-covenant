@@ -17,19 +17,24 @@ internal sealed partial class SmokeTest
         GameSession session = NewGame("Order");
         (Site capital, Site other) = TakeASecondTown(session);
         Arrange(session, () => GiveGold(session, 5000));
-        List<Squad> army = session.HumanArmies.Single().Squads;
+        Army army = session.HumanArmies.Single();
+
+        // Outside of the walls nobody finds a town by standing there.
+        Campaign campaign = session.Truth;
+        Arrange(session, () => army.Position = campaign.Map.Grid.TilesWithin(capital.Position, 4 * Torus.StraightStep).First(tile => campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null));
         Squad[] mages = AddMages(session, capital, other, null);
         main.StartSession(session);
         await NextFrames();
+        bool isShort = main.Dialog.IsCrowded;
         (string Picture, int Spells, string Words)[] expected =
         [
-            ("with-a-library", 3, $"Knows 3 of 6 spells, from {capital.Name}, and learns what you build there"),
-            ("without-a-library", 1, $"Knows 1 of 6 spells, from {other.Name}, and learns what you build there"),
-            ("without-a-town", 1, "Knows 1 of 6 spells. The first town of yours where they end a turn teaches them more"),
+            ("with-a-library", 3, isShort ? $"Knows 3 of 6 spells. Learns in {capital.Name}" : $"Knows 3 of 6 spells, from {capital.Name}, and learns what you build there"),
+            ("without-a-library", 1, isShort ? $"Knows 1 of 6 spells. Learns in {other.Name}" : $"Knows 1 of 6 spells, from {other.Name}, and learns what you build there"),
+            ("without-a-town", 1, isShort ? "Knows 1 of 6 spells. Needs a town to learn" : "Knows 1 of 6 spells. The first town of yours where they end a turn teaches them more, and only that one"),
         ];
         foreach ((Squad mage, (string picture, int spells, string words)) in mages.Zip(expected))
         {
-            SquadCard card = main.Squads.ElementAt(army.IndexOf(mage));
+            SquadCard card = main.Squads.ElementAt(army.Squads.IndexOf(mage));
             await RestMouseOn(card);
             Check(session.View.SpellsOf(session.HumanPlayer, mage).Count == spells && card.TooltipText.Contains(words, StringComparison.Ordinal), $"the card of a mage says \"{words}\", not \"{card.TooltipText}\"");
             CheckAllOfItIsSeen($"a mage {picture}");
