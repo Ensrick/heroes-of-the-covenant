@@ -273,11 +273,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         }
 
         Console.WriteLine("The capital begins with two buildings that belong together, after the hall of their guild if it has one, and its troops only ever come from there. "
-            + "If such players win about half of the games, there is more than one good way to begin.");
+            + "If such players win about half of the games, there is more than one good way to begin. A district of two guilds begins with all that it asks of both, "
+            + "which is far more than the others get, so that row only says that its troops are enough to win with.");
         foreach (IGrouping<BuildingDef, BuildingDef> branch in _content.Buildings.Values.GroupBy(_content.BranchOf).OrderBy(branch => branch.Key.Id, StringComparer.Ordinal))
         {
-            // Everything that has to stand before the first new troops of the branch stands from the beginning as well, but no hall of
-            // another guild: its hero would join.
+            // Everything that has to stand before the first new troops of the branch stands from the beginning as well. A hall of another
+            // guild, whose hero would join, is only among it where two guilds build together.
             if (branch.Where(building => building != branch.Key && BringsTroops(building)).Select(building => _content.NeededFor(building, []))
                 .OrderBy(way => way.Count).ThenBy(way => way[^1].Price).ThenBy(way => way[^1].Id, StringComparer.Ordinal).FirstOrDefault() is { } opening)
             {
