@@ -59,6 +59,9 @@ public static class MapGenerator
     /// <summary>Lairs beyond the plan are no closer to a start than this, in movement points.</summary>
     private const int NearestLair = 500;
 
+    /// <summary>The weakest places lie within this many movement points of every start, so that a first army has something to do.</summary>
+    private const int FarthestEasyPlace = 1200;
+
     /// <summary>Share of every world that is shallow water around its sea, in percent.</summary>
     private const int Shallows = 5;
 
@@ -421,15 +424,23 @@ public static class MapGenerator
             }
         }
 
+        bool isAnyClose = false;
         foreach ((int nearest, int farthest) in HamletPlan)
         {
-            // One distance can suit nobody, so it looks at a few of them.
-            for (int attempt = 0; attempt < 3 && !TryPlace(PlaceKind.Hamlet, 1, rng.Between(nearest, farthest), isEmpty: false); attempt++)
-            {
-            }
+            isAnyClose |= TryAFewTimes(PlaceKind.Hamlet, nearest, farthest, times: 3) && farthest <= FarthestEasyPlace;
+        }
+
+        // In deep woods the only hamlet can be far away. Then a third weak lair is what a first army can begin with.
+        if (!isAnyClose)
+        {
+            TryAFewTimes(PlaceKind.Lair, HamletPlan[0].Nearest, FarthestEasyPlace, times: 30);
         }
 
         return sites;
+
+        // One distance can suit nobody, so it looks at a few of them.
+        bool TryAFewTimes(PlaceKind kind, int nearest, int farthest, int times) =>
+            Enumerable.Range(0, times).Any(_ => TryPlace(kind, 1, rng.Between(nearest, farthest), isEmpty: false));
 
         bool TryPlace(PlaceKind kind, int tier, int way, bool isEmpty)
         {

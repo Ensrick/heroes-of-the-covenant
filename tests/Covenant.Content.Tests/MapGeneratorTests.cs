@@ -105,6 +105,18 @@ public class MapGeneratorTests
         static string TitleOf(IReadOnlyList<SquadSpec> guards) => string.Join(", ", guards.Select(guard => guard.Unit).Order(StringComparer.Ordinal));
     }
 
+    /// <summary>In deep woods the only hamlet can lie far from the starts, and a pack can have none. A first army still finds somebody whom it can beat.</summary>
+    [Fact]
+    public void Where_no_hamlet_is_close_every_start_has_a_third_weak_lair()
+    {
+        GameContent without = Content with { Places = Content.Places.Where(place => place.Value.Kind != PlaceKind.Hamlet).ToFrozenDictionary() };
+        MapFile woods = MapGenerator.Generate(Content, new MapSettings(MapSettings.SizeFor(players: 4), Factions.ForGame(Content, 4, seed: 395)), seed: 395);
+        MapFile[] worlds = [.. LairChecks.Worlds(without, 6), woods];
+        Assert.Empty(LairChecks.OfStarts(LairChecks.StartsOf(Content, worlds)));
+        Assert.All(worlds, world => Assert.InRange(
+            world.Sites.Count(site => Content.Places[site.Place] is { Kind: PlaceKind.Lair, Tier: 1 } && site.Guards.Count > 0), 3 * world.Starts.Count, int.MaxValue));
+    }
+
     /// <summary>Everyone has as much room as in a duel, and finds the same things.</summary>
     [Theory]
     [InlineData(3, 160)]

@@ -418,6 +418,7 @@ and maps carry their own format versions.
 - Villages, temples and other places of random worlds no longer stand in water, or right at a shore where there is other
   room for them. One village in twenty did. Fishing huts and sunken crypts still belong there. The same seed gives another
   world than before, and saved games keep theirs.
+- Where no hamlet lies close to the starts of a random world, each player finds a third weak lair instead.
 - In a town whose people do not join you, the button for recruits no longer says that one is left.
 - The text about a people of a pack says when its troops are faster or slower in battle. The card of a creature that
   nobody can recruit no longer says that recruiting it takes no follower.
