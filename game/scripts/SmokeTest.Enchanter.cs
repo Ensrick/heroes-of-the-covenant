@@ -35,7 +35,7 @@ internal sealed partial class SmokeTest
         await Choose(session.Content.Districts["base:mages-guild"].Name);
         Button enchanter = ButtonNamed("Enchanter");
         IReadOnlyList<string> lines = BuildingText.Of(session.View, capital, session.Content.Buildings["base:enchanter"]);
-        Check(lines.Contains("Enchants weapons and armour, up to +1") && enchanter.TooltipText.Contains(" Every + is +4% damage of Order, -5% harm from spells\nNo weapons: there is no Weaponsmith here\n", StringComparison.Ordinal),
+        Check(lines.Contains("Enchants weapons and armour, up to +1") && enchanter.TooltipText.Contains(" Every + is +4% damage of Order, -5% harm from spells\nWhat it takes: ", StringComparison.Ordinal),
             $"the Enchanter says what it does and what it needs, not \"{string.Join(" | ", lines)}\" and \"{enchanter.TooltipText}\"");
         await Photograph(pictures + "enchanter-to-build");
         await Press(Key.Escape);
@@ -129,8 +129,8 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await ClickEquip();
         Button archer = ButtonNamed("Archer, level 2");
-        Check(archer.Text.Contains("enchanted weapons +2, armour +1,\naim +1 and shots +1", StringComparison.Ordinal) && archer.TooltipText.Contains("\nEnchanter: armour only up to +1: the Armourer has one step.", StringComparison.Ordinal)
-            && ButtonNamed("Enchanter").TooltipText.Contains("\nArmour only up to +1: the Armourer has one step.\nAim only up to +1: the Bowyer has one step.", StringComparison.Ordinal),
+        Check(archer.Text.Contains("enchanted weapons +2, armour +1,\naim +1 and shots +1", StringComparison.Ordinal) && archer.TooltipText.Contains("\nEnchanter: armour, aim and shots only up to +1: the Armourer, the Bowyer and the Fletcher have one step each.", StringComparison.Ordinal)
+            && ButtonNamed("Enchanter").TooltipText.Contains("\nArmour, aim and shots only up to +1: the Armourer, the Bowyer and the Fletcher have one step each.", StringComparison.Ordinal),
             $"one sees what goes how far, and why no farther: \"{archer.Text}\", \"{archer.TooltipText}\", \"{ButtonNamed("Enchanter").TooltipText}\"");
         await ScrollTo(archer);
         await RestMouseOn(archer);

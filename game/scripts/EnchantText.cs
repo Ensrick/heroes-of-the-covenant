@@ -56,28 +56,33 @@ internal static class EnchantText
         int steps = StepsWith(campaign, building);
         string every = Describe(campaign.Content, campaign.State.Players[town.Owner].Faction, isTold: true, EveryStep(campaign.Content, GearKinds.All), new MagicChange());
         return string.Join('\n', [
-            $"Enchants what squads carry that stand here, up to +{steps}, and nothing more often than its workshop here has steps. Every + is {every}",
+            $"Enchants what squads here carry, up to +{steps}, each kind as often as its workshop here has steps. Every + is {every}",
             .. LimitsAt(campaign, town, steps, GearKinds.All)]);
     }
 
     /// <summary>
-    /// Why the Enchanter of a place cannot do for every kind what it does for others, one line each, like "Armour only up to +1: the Armourer
-    /// has one step". Nothing if every workshop there is as good.
+    /// Why the Enchanter of a place cannot do for every kind what it does for others, like "Armour only up to +1: the Armourer has one step".
+    /// One line for all kinds that go equally far. Nothing if every workshop there is as good as the Enchanter, or if there is none yet:
+    /// then the way to the Enchanter names the one that comes first.
     /// </summary>
     /// <param name="steps">How many steps the Enchanter has, or would have.</param>
     /// <param name="kinds">Those that somebody asks about.</param>
     public static IEnumerable<string> LimitsAt(PlayerView campaign, Site place, int steps, GearKinds kinds)
     {
         GameContent content = campaign.Content;
-        return Kit.Kinds.Where(kind => kinds.Include(kind) && content.Rules.Equipment.Blessing?.Of(kind) is not null && campaign.CraftAt(place, kind) < steps).Select(kind =>
+        GearKind[] asked = campaign.MadeAt(place) == GearKinds.None ? [] : [.. Kit.Kinds.Where(kind => kinds.Include(kind) && content.Rules.Equipment.Blessing?.Of(kind) is not null)];
+        return asked.GroupBy(kind => campaign.CraftAt(place, kind)).Where(same => same.Key < steps).OrderBy(same => same.Key).Select(same =>
         {
-            string what = KitText.NameOf(kind);
-            int craft = campaign.CraftAt(place, kind);
-            string? maker = content.Buildings.Values.Where(building => building.Crafts?.Of(kind) > 0).OrderByDescending(building => place.Buildings.Contains(building.Id))
-                .ThenBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal).Select(building => content.WayTo(building).First(step => step.Crafts?.Of(kind) > 0).Name).FirstOrDefault();
-            return craft == 0 ? $"No {what}: {(maker is null ? "nobody here makes any" : $"there is no {maker} here")}"
-                : $"{char.ToUpperInvariant(what[0])}{what[1..]} only up to +{craft}: the {maker} has {(craft == 1 ? "one step" : $"{craft} steps")}";
+            string what = EffectText.Listed([.. same.Select(KitText.NameOf)]);
+            string[] makers = [.. same.Select(MakerOf).OfType<string>().Distinct()];
+            return same.Key == 0 ? $"Nothing for {what}: there is {(makers.Length == 0 ? "nobody here who makes any" : $"{EffectText.Listed([.. makers.Select(maker => $"no {maker}")])} here")}"
+                : $"{char.ToUpperInvariant(what[0])}{what[1..]} only up to +{same.Key}: {EffectText.Listed([.. makers.Select(maker => $"the {maker}")])} {(makers.Length == 1 ? "has" : "have")} "
+                    + (same.Key == 1 ? "one step" : $"{same.Key} steps") + (makers.Length == 1 ? string.Empty : " each");
         });
+
+        // Whoever works there already, or else the first building that could.
+        string? MakerOf(GearKind kind) => content.Buildings.Values.Where(building => building.Crafts?.Of(kind) > 0).OrderByDescending(building => place.Buildings.Contains(building.Id))
+            .ThenBy(building => building.Tier).ThenBy(building => building.Id, StringComparer.Ordinal).Select(building => content.WayTo(building).First(step => step.Crafts?.Of(kind) > 0).Name).FirstOrDefault();
     }
 
     private static MagicChange EveryStep(GameContent content, GearKinds kinds) => content.Rules.Equipment.Blessing is not { } blessing ? new MagicChange()
