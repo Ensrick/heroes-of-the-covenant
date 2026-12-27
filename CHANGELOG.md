@@ -16,6 +16,9 @@ and maps carry their own format versions.
 - The computer calls creatures and heroes as often for a people of several races as for one of a single race. Before,
   far more of those who joined a mixed people were conventional troops. Once a computer has three buildings of its own
   branch, it wants nothing but creatures in half of its purchases, so rivals bring about four of them instead of one.
+- Where one of several buildings is enough, like any workshop for the Enchanter, the explanation says which others would
+  do, and one that is under way already counts. Games from before the workshops say in one sentence what has become of
+  their smiths and of their temple.
 - An army that drives another one away stands still until its next turn. Before, it could attack again at once, and the
   second time nobody got away, so a retreat only put off the end.
 - In the top line, whatever is left over every turn is green, whatever is missing is red, and gold has the colour of gold.

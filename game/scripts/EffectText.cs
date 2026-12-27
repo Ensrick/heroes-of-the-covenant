@@ -438,7 +438,12 @@ internal static class EffectText
     }
 
     /// <summary>Like "one, two and three".</summary>
-    public static string Listed(string[] texts) => texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} and {texts[^1]}";
+    public static string Listed(string[] texts) => Listed(texts, "and");
+
+    /// <summary>The same for whoever has a choice, like "Weaponsmith, Armourer or Fletcher".</summary>
+    public static string OneOf(string[] texts) => Listed(texts, "or");
+
+    private static string Listed(string[] texts, string last) => texts.Length < 2 ? string.Concat(texts) : $"{string.Join(", ", texts[..^1])} {last} {texts[^1]}";
 
     /// <summary>Tiles on the battlefield and seconds are counted in thousandths.</summary>
     public static string Tenths(int thousandths) => Number(thousandths / 1000f);

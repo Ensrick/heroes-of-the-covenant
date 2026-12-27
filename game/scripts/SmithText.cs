@@ -192,8 +192,12 @@ internal static class SmithText
             return string.Empty;
         }
 
-        // An Enchanter brings the workshop and the tower that it needs, so it comes with all of them in one sentence.
-        string what = Array.Exists(ours, entry => content.Buildings[entry.Building].Enchants > 0) ? "The guild of the mages enchants weapons and armour now, and no longer a temple"
+        // An Enchanter brings the tower that it needs, and one workshop where there is none, so it comes with all of them in one sentence.
+        // Whoever gets more workshops than that has a game from before both.
+        bool isEnchanted = ours.Any(Enchants);
+        bool isMadeBetter = ours.GroupBy(entry => entry.Site).Any(entries => entries.Count(entry => content.Buildings[entry.Building].Crafts is not null) > (entries.Any(Enchants) ? 1 : 0));
+        string what = isEnchanted && isMadeBetter ? "Your smiths make better weapons and armour in the guilds now, and the mages enchant them instead of a temple"
+            : isEnchanted ? "The guild of the mages enchants weapons and armour now, and no longer a temple"
             : "Your smiths make better weapons and armour in the guilds now";
 
         // Every step says so for itself, but only the best one of each workshop is worth a word.
@@ -204,6 +208,8 @@ internal static class SmithText
             return $"{names} in {campaign.State.Sites.Single(site => site.Id == entries.Key).Name}";
         });
         return $"{what}: {string.Join(", ", towns)}. They need {EffectText.Amounts(0, Goods.Sum(ours.Select(entry => content.Buildings[entry.Building].Needs)))} per turn.";
+
+        bool Enchants(Moved entry) => content.Buildings[entry.Building].Enchants > 0;
     }
 
     /// <summary>Whom a player pays for who has not enough gold for everybody, like "2 Light Infantry and Archer".</summary>

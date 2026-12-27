@@ -461,7 +461,8 @@ end. How sieges work, with walls to fight on.
   the reason: it stands or is under way, the place is too small for it, something else has to stand first, or nobody there
   could use it. Too little gold is the last reason, because gold can be there in the next turn.
 - Where one of several buildings is enough, the way to it leads over the one that takes the fewest others, and then over
-  the cheapest.
+  the cheapest. The explanation of the building that waits names the others, like "Instead of the Bowyer: Weaponsmith,
+  Armourer or Fletcher". Once one of them is under way, the way that the player reads counts on it.
 - The card of a building that has to wait names the next thing that can be built, like "First: Mages' tower", and not what
   it needs itself, which often has to wait as well. While that one is under way, the card says for how long. Its
   explanation has the whole way: every step with its price and its turns, all of the gold together, the fewest turns that

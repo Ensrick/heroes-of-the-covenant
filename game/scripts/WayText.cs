@@ -13,7 +13,7 @@ internal static class WayText
     /// <param name="goal">One that does not stand in the town yet.</param>
     public static BuildingDef Next(PlayerView campaign, Site town, BuildingDef goal)
     {
-        IReadOnlyList<BuildingDef> way = campaign.Content.NeededFor(goal, town.Buildings);
+        IReadOnlyList<BuildingDef> way = WayTo(campaign, town, goal);
         return way.FirstOrDefault(step => WorkOn(town, step) is null && campaign.Content.LacksOf(step, town.Buildings).Count == 0)
             ?? way.Where(step => WorkOn(town, step) is not null).MinBy(step => WorkOn(town, step)!.Stands) ?? way[0];
     }
@@ -33,15 +33,48 @@ internal static class WayText
     /// </summary>
     public static string Explain(PlayerView campaign, Site town, BuildingDef goal)
     {
-        IReadOnlyList<BuildingDef> way = campaign.Content.NeededFor(goal, town.Buildings);
+        IReadOnlyList<BuildingDef> way = WayTo(campaign, town, goal);
         int price = way.Where(step => WorkOn(town, step) is null).Sum(step => step.Price);
         Goods upkeep = Goods.Sum(way.Select(step => step.Needs));
         string[] lines =
         [
             $"What it takes: {EffectText.Gold(price)} gold, at least {ConstructionText.Turns(TurnsFor(campaign, town, way))}",
             .. way.Select(step => $"{step.Name}: {ConstructionText.LeftOf(campaign, town, step) ?? ConstructionText.CostOf(step.Price, step.Turns)}"),
+            .. campaign.Content.LacksOf(goal, town.Buildings).Select(InsteadOf).OfType<string>(),
         ];
         return string.Join('\n', upkeep == default ? lines : [.. lines, $"Upkeep: {EffectText.Amounts(0, upkeep)} per turn"]);
+
+        // Where one of several is enough, the way has the cheapest, and nobody else says that another one would do. Only the building that
+        // leaves the choice says so, because those that come later have the longest ways of all.
+        string? InsteadOf(IReadOnlyList<BuildingDef> options)
+        {
+            string[] others = [.. options.Where(option => !way.Contains(option) && campaign.BuildingsFor(town).Contains(option)).Select(option => option.Name)];
+            return others.Length > 0 && way.FirstOrDefault(options.Contains) is { } chosen && WorkOn(town, chosen) is null
+                ? $"Instead of the {chosen.Name}: {EffectText.OneOf(others)}" : null;
+        }
+    }
+
+    /// <summary>
+    /// Everything that is still missing before a building, and the building itself. What is under way comes first as far as the building needs
+    /// it, so where one of several is enough and somebody builds one of them, the way does not lead over another one.
+    /// </summary>
+    private static IReadOnlyList<BuildingDef> WayTo(PlayerView campaign, Site town, BuildingDef goal)
+    {
+        GameContent content = campaign.Content;
+        List<BuildingDef> begun = [.. town.UnderWay.Where(work => work.Building is not null && work.Building != goal.Id).OrderBy(work => work.Stands).Select(work => content.Buildings[work.Building!])];
+        IReadOnlyList<BuildingDef> rest = content.NeededFor(goal, [.. town.Buildings, .. begun.Select(building => building.Id)]);
+
+        // The latest goes first, so of two that would both do, the one that stands sooner stays.
+        foreach (BuildingDef building in Enumerable.Reverse(begun).ToArray())
+        {
+            string[] others = [.. town.Buildings, .. begun.Concat(rest).Where(other => other != building).Select(other => other.Id)];
+            if (!rest.Any(step => content.LacksOf(step, others).Count > 0))
+            {
+                begun.Remove(building);
+            }
+        }
+
+        return [.. begun, .. rest];
     }
 
     /// <summary>How long all of it takes for somebody who always has the gold: each step begins as soon as it can, and several can be under way at once.</summary>
