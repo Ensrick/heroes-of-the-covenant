@@ -45,6 +45,17 @@ internal sealed class LeaderReport(GameContent content, IReadOnlyList<UnitDef> t
                     PrintRow(name, leader => leader.Faith?.Name == name);
                 }
 
+                // What a single ability does is only seen where the champion has it.
+                foreach (AbilityDef ability in content.Abilities.Values.OrderBy(ability => ability.Id, StringComparer.Ordinal))
+                {
+                    int[] numbers = [.. Enumerable.Range(0, leaders.Length).Where(number => leaders[number].Champion is { } champion && content.AbilitiesOf(champion).Contains(ability))];
+                    if (ability.Kind is AbilityKind.Order or AbilityKind.Battle && numbers.Length > 0)
+                    {
+                        double[] with = Play(ours, theirs, size, Champions.WithAbilities, battles, ability);
+                        Console.WriteLine($"{$"only {ability.Name}",-34}{2 * numbers.Length,8}{string.Empty,11}{numbers.Average(number => points[1][number]),11:F1}{numbers.Average(number => with[number]),11:F1}");
+                    }
+                }
+
                 void PrintRow(string name, Predicate<(UnitDef? Champion, FaithDef? Faith)> isMeant)
                 {
                     int[] numbers = [.. Enumerable.Range(0, leaders.Length).Where(number => isMeant(leaders[number]))];
@@ -57,14 +68,14 @@ internal sealed class LeaderReport(GameContent content, IReadOnlyList<UnitDef> t
     }
 
     /// <summary>What the first army wins in each two battles with the sides swapped, in percent.</summary>
-    private double[] Play(Muster.Entry ours, Muster.Entry theirs, Muster.Size size, Champions champions, int battles)
+    private double[] Play(Muster.Entry ours, Muster.Entry theirs, Muster.Size size, Champions champions, int battles, AbilityDef? only = null)
     {
         double[] won = new double[battles / 2];
         Parallel.For(0, won.Length, Threads, number =>
         {
             foreach (int side in (int[])[Battle.Attacker, Battle.Defender])
             {
-                Battle battle = _muster.Begin(ours, theirs, side, size, champions, number);
+                Battle battle = _muster.Begin(ours, theirs, side, size, champions, number, only);
                 BattleAi.PlayOut(battle);
                 won[number] += battle.HasLost(1 - side) ? 50 : battle.HasLost(side) ? 0 : 25;
             }

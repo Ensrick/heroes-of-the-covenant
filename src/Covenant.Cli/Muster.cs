@@ -48,10 +48,11 @@ internal sealed class Muster(GameContent content, IReadOnlyList<UnitDef> troops)
     /// <summary>The same number gives an army the same squads, whoever it meets. Before the battle nobody has given an order yet.</summary>
     /// <param name="side">Of the first army.</param>
     /// <param name="champions">Whether both have the same champion on top, and what that can do.</param>
-    public Battle Begin(Entry ours, Entry theirs, int side, Size size, Champions champions, int number)
+    /// <param name="only">The one ability that they have then. Null for all of theirs.</param>
+    public Battle Begin(Entry ours, Entry theirs, int side, Size size, Champions champions, int number, AbilityDef? only = null)
     {
         (Entry attacker, Entry defender) = side == Battle.Attacker ? (ours, theirs) : (theirs, ours);
-        return new Encounter(content.Rules, Setups(attacker, GoldFor(size), champions, number), Setups(defender, GoldFor(size), champions, number), number % 2 == 0 ? FieldLayout.Sides : FieldLayout.Corners, size.Slots)
+        return new Encounter(content.Rules, Setups(attacker, GoldFor(size), champions, number, only), Setups(defender, GoldFor(size), champions, number, only), number % 2 == 0 ? FieldLayout.Sides : FieldLayout.Corners, size.Slots)
             .Begin(seed: 12, number);
     }
 
@@ -68,7 +69,7 @@ internal sealed class Muster(GameContent content, IReadOnlyList<UnitDef> troops)
     }
 
     /// <summary>The strongest stand first, as in the armies of computer players.</summary>
-    private SquadSetup[] Setups(Entry army, int gold, Champions champions, int number)
+    private SquadSetup[] Setups(Entry army, int gold, Champions champions, int number, AbilityDef? only)
     {
         UnitDef[] units = Draw(army, gold, number);
         SpellDef[] spells = [];
@@ -79,6 +80,6 @@ internal sealed class Muster(GameContent content, IReadOnlyList<UnitDef> troops)
         }
 
         return [.. Duels.Setups([.. units.OrderByDescending(unit => Combat.StrengthOf(content.Rules, unit, 1, unit.Health * unit.Figures))], spells)
-            .Select(squad => squad.Unit.Role == UnitRole.Champion && champions.HasFlag(Champions.WithAbilities) ? squad with { Abilities = content.AbilitiesOf(squad.Unit) } : squad)];
+            .Select(squad => squad.Unit.Role == UnitRole.Champion && champions.HasFlag(Champions.WithAbilities) ? squad with { Abilities = [.. content.AbilitiesOf(squad.Unit).Where(ability => only is null || ability == only)] } : squad)];
     }
 }
