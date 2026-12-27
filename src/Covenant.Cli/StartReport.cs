@@ -164,7 +164,7 @@ internal sealed class StartReport(GameContent content, IReadOnlyList<MapFile> ma
         {
             Encounter encounter = campaign.EncounterAt(site.Position, army.Squads, army.Owner);
             int? lord = state.Players[0].Lord;
-            Encounter unled = new(campaign.Content.Rules, [.. encounter.Attackers.Select(squad => squad with { Spells = null, Abilities = null })], encounter.Defenders);
+            Encounter unled = new(campaign.Content.Rules, [.. encounter.Attackers.Select(squad => squad with { Spells = null, Abilities = null })], encounter.Defenders, encounter.Layout, encounter.Slots);
             close.Add(new Close(
                 site, campaign.PlaceOf(site).Kind, (double)ways.CostOf(site.Position) / march, campaign.StrengthOf(site.Defenders()) * 100 / ours, encounter.Foresee(Battle.Attacker, lord, seed: 7, Encounter.UsualForecast),
                 [.. Enumerable.Range(0, battles).Select(number => Fight(encounter, lord, number, isCareless: false))], [.. Enumerable.Range(0, battles).Select(number => Fight(unled, lord, number, isCareless: true))]));

@@ -295,6 +295,31 @@ public sealed class FactionTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Reports find out what a kind of troops is worth with a computer that pays for nobody else. It has to build what they come from first,
+    /// and then saves its gold for them.
+    /// </summary>
+    [Fact]
+    public void A_computer_can_be_told_whom_to_pay_for()
+    {
+        FactionDef[] peoples = [.. Content.ReadyMadeFactions().Take(2)];
+        foreach (string wanted in (string[])["base:warrior", "base:mage"])
+        {
+            Campaign campaign = MapGenerator.Generate(Content, new MapSettings(MapSettings.SizeFor(players: 2), peoples), 3).StartCampaign(Content, seed: 3, humanStart: null);
+            List<SquadRecruited> recruited = [];
+            while (campaign.State.Turn <= 20 && campaign.State.Winner is null)
+            {
+                int player = campaign.State.ActivePlayer;
+                IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, joins: player == 0 ? unit => unit.Id == wanted : null);
+                Assert.True(player != 0 || !events.OfType<MercenaryHired>().Any());
+                recruited.AddRange(player == 0 ? events.OfType<SquadRecruited>() : []);
+            }
+
+            Assert.True(recruited.Count > 1, $"{recruited.Count} of {wanted} in {campaign.State.Turn} turns");
+            Assert.All(recruited, joined => Assert.Equal(wanted, joined.Unit));
+        }
+    }
+
     private static CommandResult Finish(Campaign campaign, bool isPlayed)
     {
         if (!isPlayed)
