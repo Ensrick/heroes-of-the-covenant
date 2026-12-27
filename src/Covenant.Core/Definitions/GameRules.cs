@@ -271,6 +271,10 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// What better squads are worth to it for every gold that they are worth more, in basis points. They need no more followers and no
 /// more goods than others, so they are worth more than new squads for the same gold.
 /// </param>
+/// <param name="EnchantingWorth">
+/// How much it makes of what an Enchanter adds to a squad, as a share of what that is worth, in basis points. The reports find out with it
+/// what becomes of a player who always wants an Enchanter.
+/// </param>
 /// <param name="SiegeOdds">The same as <paramref name="RivalOdds"/> for the towns, villages and temples of other players, if this is more.</param>
 /// <param name="SiegeHaste">So much of <paramref name="SiegeOdds"/> it gives up in every turn after its patience has ended, until only <paramref name="RivalOdds"/> are left.</param>
 /// <param name="ScoutAfter">Somebody looks for the towns of rivals once the leading army has this many squads, as long as the player knows none.</param>
@@ -280,7 +284,8 @@ public sealed record OpponentRules(
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
-    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000, int SiegeOdds = 0, int SiegeHaste = 0, int ScoutAfter = 6, int Remembers = 10);
+    int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000, int SiegeOdds = 0, int SiegeHaste = 0, int ScoutAfter = 6, int Remembers = 10,
+    int EnchantingWorth = FixedMath.Whole);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>
@@ -361,7 +366,7 @@ public sealed record GarrisonRules(int Needs, int ArmyNeeds, int HomeTurns = 2, 
 /// <param name="Sets">Sets of weapons and armour for a whole squad with which a merchant sets out.</param>
 /// <param name="SetPrice">The gold that such a set costs for every step above plain things.</param>
 /// <param name="SetTurns">After so many turns, and again after as many, the sets are one step better. At first they are +1.</param>
-/// <param name="BlessingPrice">The gold that every step costs on top by which a set is consecrated.</param>
+/// <param name="BlessingPrice">The gold that every step costs on top by which a set is enchanted.</param>
 /// <param name="StayMost">They never stay longer than this, however many people live there.</param>
 public sealed record TravellerRules(
     int Bands, int Merchants, int First, int Stay, int RoamLeast, int RoamMost, int March, int Squads, int TradeTurns, int TradePrice, TradeRules Trade,

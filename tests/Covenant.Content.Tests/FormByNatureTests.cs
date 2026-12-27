@@ -70,7 +70,7 @@ public sealed class FormByNatureTests : IDisposable
         foreach (UnitDef type in Base.Units.Values.Where(unit => unit is { Conventional: true, Race: "base:human" }))
         {
             UnitDef bell = content.VersionOf(Shore, type.Id, bells);
-            Assert.Equal(("bell", "base:air=400 base:earth=400", 9000, null), (bell.Form, Told(content.MagicOf(bells, bell, null)), bell.Learning, bell.Resistance));
+            Assert.Equal(("bell", "base:air=400 base:earth=400", 9000, null), (bell.Form, Told(content.MagicOf(bells, bell, null)?.Blows), bell.Learning, bell.Resistance));
             Assert.Equal(("Bellfounder, one of the Shorelings", $"Bellfounder {type.Name}"), (bell.People, bell.Name));
 
             UnitDef reed = content.VersionOf(Shore, type.Id, reeds);

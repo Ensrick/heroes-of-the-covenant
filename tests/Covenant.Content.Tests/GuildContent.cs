@@ -26,7 +26,7 @@ internal static class GuildContent
 
     /// <summary>
     /// As the open set was until December 2026: guilds begin with any of their buildings, and what needs the tower extends it. Without
-    /// halls there are no workshops either, because every one of them needs a larger hall.
+    /// halls there are no workshops either, because every one of them needs a larger hall, and so no Enchanter and no larger towers for it.
     /// </summary>
     public static GameContent WithoutHalls { get; } = RemoveHalls(OpenSet);
 
@@ -45,7 +45,7 @@ internal static class GuildContent
             content.Buildings["base:tamers"] with { After = "base:summoning-circle", Asks = null });
         return before with
         {
-            Buildings = before.Buildings.Values.Where(building => building.Crafts is null && content.WayTo(building)[0].Id is not (Hall or Lodge)).ToFrozenDictionary(building => building.Id),
+            Buildings = before.Buildings.Values.Where(building => !building.WorksForSquads && building.Id is not ($"{Tower}-2" or $"{Tower}-3") && content.WayTo(building)[0].Id is not (Hall or Lodge)).ToFrozenDictionary(building => building.Id),
             Districts = content.Districts.Values.Select(district => district with { Main = null }).ToFrozenDictionary(district => district.Id),
             Places = content.Places.Values.Select(place => place with { Buildings = place.Buildings?.Except([Hall, Lodge]).ToArray() }).ToFrozenDictionary(place => place.Id),
         };

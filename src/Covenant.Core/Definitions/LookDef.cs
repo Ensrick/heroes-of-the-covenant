@@ -170,11 +170,11 @@ public sealed record LookDef(
     [JsonIgnore]
     public int Craft { get; init; }
 
-    /// <summary>How often they are consecrated, see <see cref="Kit.Blessing"/>.</summary>
+    /// <summary>How often those things are enchanted that are so the most, see <see cref="GameContent.MostEnchantedOf"/>.</summary>
     [JsonIgnore]
     public int Blessing { get; init; }
 
-    /// <summary>The colour of the element that consecrated weapons shine in, or null if they do not.</summary>
+    /// <summary>The colour of the element that enchanted weapons shine in, or null if they do not.</summary>
     [JsonIgnore]
     public string? Glow { get; init; }
 

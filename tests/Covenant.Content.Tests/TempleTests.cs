@@ -278,7 +278,7 @@ public sealed class TempleTests : IDisposable
     }
 
     /// <summary>
-    /// Weapons and armour that workshops have made better and a temple has consecrated wait with a hero who is dead, in saves as well, and
+    /// Weapons and armour that workshops have made better and an Enchanter has enchanted wait with a hero who is dead, in saves as well, and
     /// come back with them. In the base content champions take none, but a pack can let them.
     /// </summary>
     [Fact]
@@ -290,12 +290,12 @@ public sealed class TempleTests : IDisposable
         };
         Campaign campaign = Start([Captain, Captain, Light], content: content);
         (Player player, Site home, Army army) = (campaign.State.Players[0], campaign.State.Sites[0], campaign.State.Armies[0]);
-        home.Buildings.AddRange([.. Workshops.Of(2, GearKinds.Weapon), .. Workshops.Of(1, GearKinds.Armour)]);
+        home.Buildings.AddRange([.. Workshops.Of(2, GearKinds.Weapon), .. Workshops.Of(1, GearKinds.Armour), "base:enchanter", "base:enchanter-2"]);
         Squad hero = army.Squads[1];
         Assert.True(campaign.Execute(new ForgeKit("home", hero.Id)).IsDone);
-        Assert.True(campaign.Execute(new ConsecrateKit("home", hero.Id)).IsDone);
+        Assert.True(campaign.Execute(new EnchantKit("home", hero.Id)).IsDone);
         Kit kit = hero.Kit!;
-        Assert.Equal((2, 1, 1), (kit.StepsOf(GearKind.Weapon), kit.StepsOf(GearKind.Armour), kit.Blessing));
+        Assert.Equal((2, 1, 2, 1), (kit.StepsOf(GearKind.Weapon), kit.StepsOf(GearKind.Armour), kit.EnchantmentOf(GearKind.Weapon), kit.EnchantmentOf(GearKind.Armour)));
 
         // The army goes to somebody whom it cannot beat, with nobody but the one who wears all that.
         army.Squads.RemoveAll(squad => squad != hero);

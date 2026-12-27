@@ -58,11 +58,18 @@ internal static class KitChecks
 
     private static IEnumerable<string> CheckBlessing(BlessingDef blessing) =>
     [
-        .. ContentChecks.InRange("rules", "equipment.blessing.attack", blessing.Attack, 0, FixedMath.Whole),
-        .. ContentChecks.InRange("rules", "equipment.blessing.resistance", blessing.Resistance, 0, FixedMath.Whole),
-        .. ContentChecks.InRange("rules", "equipment.blessing.worth", blessing.Worth, 0, FixedMath.Whole),
-        .. ContentChecks.InRange("rules", "equipment.blessing.price", blessing.Price, 1, FixedMath.Whole),
+        .. Kit.Kinds.SelectMany(kind => blessing.Of(kind) is { } enchanted ? CheckEnchanted($"equipment.blessing.{NameOf(kind)}", enchanted) : []),
+        .. Kit.Kinds.All(kind => blessing.Of(kind) is null) ? (string[])["rules: equipment.blessing says what enchanted things change, and it is empty."] : [],
         .. ContentChecks.InRange("rules", "equipment.blessing.odds", blessing.Odds, 0, FixedMath.Whole),
+    ];
+
+    private static IEnumerable<string> CheckEnchanted(string name, EnchantDef enchanted) =>
+    [
+        .. ContentChecks.InRange("rules", $"{name}.change.blows", enchanted.Change.Blows, 0, FixedMath.Whole),
+        .. ContentChecks.InRange("rules", $"{name}.change.shots", enchanted.Change.Shots, 0, FixedMath.Whole),
+        .. ContentChecks.InRange("rules", $"{name}.change.resistance", enchanted.Change.Resistance, 0, FixedMath.Whole),
+        .. enchanted.Change == new MagicChange() ? (string[])[$"rules: {name}.change says what changes, and it is empty."] : [],
+        .. ContentChecks.InRange("rules", $"{name}.price", enchanted.Price, 1, FixedMath.Whole),
     ];
 
     private static IEnumerable<string> CheckRace(string race, RaceWeapons weapons, GameContent content)

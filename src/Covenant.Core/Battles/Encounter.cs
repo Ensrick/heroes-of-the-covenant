@@ -74,7 +74,8 @@ public sealed class Encounter(
                 AddAll(squad.Abilities ?? [], ability => hash.Add(ability.Id));
                 AddAll(squad.Changes ?? [], change => AddAll(PartsOf(change), number => hash.Add(number)));
                 AddElements(squad.Resistance);
-                AddElements(squad.Magic);
+                AddElements(squad.Magic?.Blows);
+                AddElements(squad.Magic?.Shots);
             }
         }
 

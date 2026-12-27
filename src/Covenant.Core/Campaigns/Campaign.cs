@@ -113,7 +113,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 AssignWorkers order => Assign(order),
                 GiveSet order => Give(order),
                 ForgeKit order => Forge(order),
-                ConsecrateKit order => Consecrate(order),
+                EnchantKit order => Enchant(order),
                 HealArmy order => Heal(order),
                 BringBackHero order => BringBack(order),
                 DoDeed order => Do(order),

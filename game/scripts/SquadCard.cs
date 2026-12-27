@@ -31,7 +31,7 @@ internal sealed partial class SquadCard : Button
     private static readonly Color ManaColor = new("5b8def");
 
     /// <summary>The same blue, but light enough for small digits on a dark card.</summary>
-    private static readonly Color Consecrated = ManaColor.Lightened(0.45f);
+    private static readonly Color Enchanted = ManaColor.Lightened(0.45f);
     private static readonly Vector2[] Crown = [new(-7, 0), new(-8.5f, -8), new(-3.5f, -4), new(0, -10), new(3.5f, -4), new(8.5f, -8), new(7, 0)];
     private readonly PortraitPainter _painter = new();
     private SquadState _squad;
@@ -178,10 +178,10 @@ internal sealed partial class SquadCard : Button
             Write($"+{_squad.Person.Look.Craft}", new Vector2(clear.Position.X, clear.Position.Y + (10 * scale)), HorizontalAlignment.Left, Silver, scale);
         }
 
-        // Consecrated ones have a number of their own below it. It stays there without the other one, so that nobody has to go by the colour.
+        // Enchanted ones have a number of their own below it. It stays there without the other one, so that nobody has to go by the colour.
         if (_squad.Person.Look.Blessing > 0)
         {
-            Write($"+{_squad.Person.Look.Blessing}", new Vector2(clear.Position.X, clear.Position.Y + (22 * scale)), HorizontalAlignment.Left, Consecrated, scale);
+            Write($"+{_squad.Person.Look.Blessing}", new Vector2(clear.Position.X, clear.Position.Y + (22 * scale)), HorizontalAlignment.Left, Enchanted, scale);
         }
 
         if (_squad.IsLord)

@@ -21,7 +21,7 @@ public sealed class SetTests : IDisposable
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
-    /// <summary>Nobody is held captive, and every lair has a set. None is consecrated, see <see cref="ConsecrationTests"/> for those.</summary>
+    /// <summary>Nobody is held captive, and every lair has a set. None is enchanted, see <see cref="EnchantingTests"/> for those.</summary>
     private static readonly GameContent Always = With([.. Content.Rules.Equipment.Sets!.Select(sets => sets with { Odds = FixedMath.Whole })]);
 
     private static readonly GridPoint Lair = new(8, 4);

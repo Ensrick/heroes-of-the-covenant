@@ -3,7 +3,7 @@ using Covenant.Core.Definitions;
 
 namespace Covenant.Cli;
 
-/// <summary>Who gets better weapons and armour from workshops and temples in one campaign, and how many wear any later in the game.</summary>
+/// <summary>Who gets better weapons and armour from workshops and Enchanters in one campaign, and how many wear any later in the game.</summary>
 internal sealed class GearRecord(GameContent content, int players)
 {
     /// <summary>On this turn it counts who wears something better. Most games still go on then, and armies are full.</summary>
@@ -15,11 +15,18 @@ internal sealed class GearRecord(GameContent content, int players)
     /// <summary>How many steps of each kind the workshops have made better for all players.</summary>
     public Dictionary<GearKind, int> Steps { get; } = Kit.Kinds.ToDictionary(kind => kind, _ => 0);
 
-    /// <summary>For every building that makes something better the turn on which each player had it first, or 0.</summary>
-    public Dictionary<string, int[]> Stand { get; } = content.Buildings.Values.Where(building => building.Crafts is not null).ToDictionary(building => building.Id, _ => new int[players]);
+    /// <summary>
+    /// For every workshop, every Enchanter and the larger halls and towers that they ask for: the turn on which each player had it first, or 0.
+    /// </summary>
+    public Dictionary<string, int[]> Stand { get; } = content.Buildings.Values
+        .Where(building => building.WorksForSquads || (building.After is not null && content.IsMain(content.WayTo(building)[0]) && building.Rebuilds))
+        .ToDictionary(building => building.Id, _ => new int[players]);
 
-    /// <summary>Squads whose weapons and armour the temples of each player have consecrated, in the same way.</summary>
-    public int[] Consecrated { get; } = new int[players];
+    /// <summary>Squads whose things the Enchanters of each player have enchanted, in the same way.</summary>
+    public int[] Enchanted { get; } = new int[players];
+
+    /// <summary>How many steps of each kind the Enchanters have added for all players.</summary>
+    public Dictionary<GearKind, int> StepsEnchanted { get; } = Kit.Kinds.ToDictionary(kind => kind, _ => 0);
 
     /// <summary>Sets for a whole squad that each player has bought from merchants.</summary>
     public int[] Bought { get; } = new int[players];
@@ -34,8 +41,7 @@ internal sealed class GearRecord(GameContent content, int players)
         foreach (KitImproved improved in events.OfType<KitImproved>())
         {
             Forged[improved.Player]++;
-            string unit = state.Armies.SelectMany(army => army.Squads).FirstOrDefault(squad => squad.Id == improved.Squad)?.Unit ?? string.Empty;
-            foreach (GearKind kind in Kit.Kinds.Where(kind => unit.Length > 0 && GameContent.Uses(content.Units[unit], kind)))
+            foreach (GearKind kind in KindsOf(improved.Squad))
             {
                 Steps[kind] += improved.Kit.StepsOf(kind) - (improved.Before?.StepsOf(kind) ?? 0);
             }
@@ -50,9 +56,13 @@ internal sealed class GearRecord(GameContent content, int players)
             }
         }
 
-        foreach (KitConsecrated consecrated in events.OfType<KitConsecrated>())
+        foreach (KitEnchanted enchanted in events.OfType<KitEnchanted>())
         {
-            Consecrated[consecrated.Player]++;
+            Enchanted[enchanted.Player]++;
+            foreach (GearKind kind in KindsOf(enchanted.Squad))
+            {
+                StepsEnchanted[kind] += enchanted.Kit.EnchantmentOf(kind) - (enchanted.Before?.EnchantmentOf(kind) ?? 0);
+            }
         }
 
         foreach (SetBought set in events.OfType<SetBought>())
@@ -65,6 +75,9 @@ internal sealed class GearRecord(GameContent content, int players)
             Squad[] squads = [.. state.Armies.Where(army => army.Owner == mover).SelectMany(army => army.Squads).Where(squad => content.Units[squad.Unit].Arms is not null)];
             Worn[mover] = (squads.Count(squad => squad.Kit is not null), squads.Length);
         }
+
+        IEnumerable<GearKind> KindsOf(int id) => state.Armies.SelectMany(army => army.Squads).FirstOrDefault(squad => squad.Id == id) is { } squad
+            ? Kit.Kinds.Where(kind => GameContent.Uses(content.Units[squad.Unit], kind)) : [];
     }
 
     /// <summary>How many of all these squads wear something better, like "35%".</summary>

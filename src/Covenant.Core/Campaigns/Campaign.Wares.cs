@@ -24,11 +24,11 @@ public sealed partial class Campaign
         Grip first = DrawGrip(dice);
         Grip second = first == Grip.Shield ? Grip.BothHands : Grip.Shield;
         Kit[] sets = [.. Enumerable.Range(0, rules.Sets).Select(number => MakeSet(craft, number % 2 == 0 ? first : second, dice))];
-        return [.. sets.Select(set => Bless(set, dice))];
+        return [.. sets.Select(set => EnchantNowAndThen(set, dice))];
     }
 
-    /// <summary>Now and then somebody has consecrated a set, as many steps as it is well made. This takes the last of the dice.</summary>
-    private Kit Bless(Kit set, Rng dice) => Content.Rules.Equipment.Blessing is { } blessing && dice.Chance(blessing.Odds) ? set with { Blessing = set.Craft } : set;
+    /// <summary>Now and then somebody has enchanted a set, all of it as many steps as it is well made. This takes the last of the dice.</summary>
+    private Kit EnchantNowAndThen(Kit set, Rng dice) => Content.Rules.Equipment.Blessing is { } blessing && dice.Chance(blessing.Odds) ? set with { Blessing = set.Craft } : set;
 
     private static Grip DrawGrip(Rng dice) => dice.Next(2) == 0 ? Grip.Shield : Grip.BothHands;
 

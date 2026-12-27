@@ -58,7 +58,7 @@ public class BurstTests
         (-1500, 0), (-1386, -574), (-1061, -1061), (-574, -1386), (0, -1500), (574, -1386), (1061, -1061), (1386, -574),
     ];
 
-    /// <summary>Armour and defence are of no use against hot water, and resistance against water is of none against steel. Consecrated weapons add to both.</summary>
+    /// <summary>Armour and defence are of no use against hot water, and resistance against water is of none against steel. Enchanted ones add to both.</summary>
     [Theory]
     [InlineData(0, 0, 0, 0, 0, 0, 400, 400)]
     [InlineData(60, 0, 0, 0, 0, 0, 250, 400)]
@@ -79,7 +79,7 @@ public class BurstTests
         FigureHit FirstShot(UnitDef thrower, UnitDef target)
         {
             Battle battle = new(
-                Rules, Close(), [new SquadSetup(0, thrower, 1, [thrower.Health], Magic: magic)],
+                Rules, Close(), [new SquadSetup(0, thrower, 1, [thrower.Health], Magic: new StrikingMagic(new Dictionary<string, int>(), magic))],
                 [new SquadSetup(1, target, 1, [target.Health], Resistance: new Dictionary<string, int> { [Water] = resists })], new Rng(1));
             return Until<FigureHit>(battle, hit => hit is { ByFigure: 0, Kind: HitKind.Shot });
         }

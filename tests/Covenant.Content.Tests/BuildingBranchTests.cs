@@ -27,7 +27,7 @@ public sealed class BuildingBranchTests
         ["drill-ground"] = "drill-ground weapon-masters",
         ["range"] = "range archers-armoury rangers-lodge",
         ["practice-yard"] = "practice-yard master-archers",
-        ["mages-tower"] = "mages-tower library larger-library great-library summoning-circle larger-circle great-circle tamers master-tamers healers",
+        ["mages-tower"] = "mages-tower mages-tower-2 mages-tower-3 enchanter enchanter-2 enchanter-3 library larger-library great-library summoning-circle larger-circle great-circle tamers master-tamers healers",
         ["counting-house"] = "counting-house vaults mint",
         ["market"] = "market bakers granary",
         ["brewery"] = "brewery cellars great-brewery",
@@ -41,7 +41,7 @@ public sealed class BuildingBranchTests
     {
         string[] younger = [Hall, Lodge, $"{Hall}-2", $"{Lodge}-2"];
         Assert.Equal(Listed(Branches), BranchesOf(Content));
-        Assert.Equal(Listed(Branches.Where(branch => !younger.Contains($"base:{branch.Key}"))), BranchesOf(WithoutHalls));
+        Assert.Equal(Listed(Branches.Where(branch => !younger.Contains($"base:{branch.Key}"))).Where(line => WithoutHalls.Buildings.ContainsKey(line.Split(' ')[0])), BranchesOf(WithoutHalls));
 
         static string[] Listed(IEnumerable<KeyValuePair<string, string>> branches) =>
             [.. branches.SelectMany(branch => branch.Value.Split(' '), (branch, building) => $"base:{building} of base:{branch.Key}").Order(StringComparer.Ordinal)];
@@ -77,6 +77,9 @@ public sealed class BuildingBranchTests
     [InlineData("base:warriors-hall", "", "base:warriors-hall")]
     [InlineData("base:weaponsmith", "", "base:warriors-hall base:warriors-hall-2 base:weaponsmith")]
     [InlineData("base:armourer-3", "", "base:warriors-hall base:warriors-hall-2 base:armourer base:armourer-2 base:warriors-hall-3 base:armourer-3")]
+    [InlineData("base:enchanter", "", "base:mages-tower base:mages-tower-2 base:thieves-hall base:thieves-hall-2 base:bowyer base:enchanter")]
+    [InlineData("base:enchanter", "base:warriors-hall base:warriors-hall-2 base:armourer", "base:mages-tower base:mages-tower-2 base:enchanter")]
+    [InlineData("base:enchanter-3", "base:mages-tower base:mages-tower-2 base:enchanter", "base:enchanter-2 base:mages-tower-3 base:enchanter-3")]
     [InlineData("base:fletcher-2", "base:thieves-hall base:range", "base:thieves-hall-2 base:fletcher base:fletcher-2")]
     public void The_main_building_comes_first(string building, string standing, string expected) => Assert.Equal(expected, Way(WithAcademy, building, standing));
 

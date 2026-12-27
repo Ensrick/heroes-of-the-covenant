@@ -23,7 +23,7 @@ internal sealed partial class SmokeTest
         PlaceDef keep = session.Content.Places.Values.Where(place => place is { Kind: PlaceKind.Lair, Tier: 4 }).MinBy(place => place.Id, StringComparer.Ordinal)!;
         Site lair = session.Truth.State.Sites.First(site => session.View.PlaceOf(site) is { Kind: PlaceKind.Lair, Tier: 1 });
         Arrange(session, () => army.Squads.RemoveRange(1, army.Squads.Count - 1));
-        await FindWhatIsIn(session, lair, den, ["base:archer", "base:light-infantry", "base:heavy-infantry", "base:heavy-cavalry"], isBlessed: false, pictures + "set-found");
+        await FindWhatIsIn(session, lair, den, ["base:archer", "base:light-infantry", "base:heavy-infantry", "base:heavy-cavalry"], isEnchanted: false, pictures + "set-found");
         SetPicker picker = PickerInDialog();
         NewSet set = session.View.NewSetsOf(session.HumanPlayer).Single();
         string taker = NameOf(set);
@@ -55,10 +55,10 @@ internal sealed partial class SmokeTest
         await RestAndEndTurn(session);
         Check(session.View.NewSetsOf(session.HumanPlayer).Count == 0 && session.View.FindSquad(set.Squad)!.Kit?.Craft == 1, "they put them on when the turn ends");
 
-        // The best of all, for somebody who has none yet, and a temple has consecrated it. If they fit those best who have the
+        // The best of all, for somebody who has none yet, and it is enchanted. If they fit those best who have the
         // others already, the player gives them away.
-        await FindWhatIsIn(session, lair, keep, [], isBlessed: true, pictures + "set-of-masters");
-        Check(WordsIn(PickerInDialog()).Any(words => words.Contains(", +12% damage of Order, -15% harm from spells", StringComparison.Ordinal)), $"the window says what consecration does, not \"{string.Join(" | ", WordsIn(PickerInDialog()))}\"");
+        await FindWhatIsIn(session, lair, keep, [], isEnchanted: true, pictures + "set-of-masters");
+        Check(WordsIn(PickerInDialog()).Any(words => words.Contains(", +12% damage of Order, -15% harm from spells", StringComparison.Ordinal)), $"the window says what the magic does, not \"{string.Join(" | ", WordsIn(PickerInDialog()))}\"");
 
         // Whoever wears the first one keeps it, so that one can see both.
         if (session.View.NewSetsOf(session.HumanPlayer).Single().Squad == set.Squad)
@@ -71,7 +71,7 @@ internal sealed partial class SmokeTest
         // Its name is the longest that a set can have, and the window has to show all of it.
         RowOfSet().Pressed!();
         await NextFrames();
-        await Photograph(pictures + "set-window-consecrated");
+        await Photograph(pictures + "set-window-enchanted");
         CheckAllOfItShows();
         await Press(Key.Escape);
         await RestAndEndTurn(session);
@@ -79,7 +79,7 @@ internal sealed partial class SmokeTest
         await NextFrames();
         Check(army.Squads.Exists(squad => squad.Kit is { Craft: 3, Blessing: 3 }), "the best ones are +3");
         SquadCard[] cards = [.. main.Squads.Where(card => card.Visible)];
-        Check(cards.Any(card => card.TooltipText.Contains(", masterly made +3, consecrated +3 (", StringComparison.Ordinal)) && cards.Any(card => card.TooltipText.Contains(", well made +1 (", StringComparison.Ordinal)),
+        Check(cards.Any(card => card.TooltipText.Contains(", masterly made +3, enchanted +3 (", StringComparison.Ordinal)) && cards.Any(card => card.TooltipText.Contains(", well made +1 (", StringComparison.Ordinal)),
             $"the cards of the army say what everybody wears, not \"{string.Join(" | ", cards.Select(card => card.TooltipText))}\"");
         await Photograph(pictures + "set-worn");
         Check(session.View.State.Players[session.HumanPlayer].Chronicle.Entries.Count(entry => ChronicleText.Tell(session, entry).StartsWith("You found weapons and armour for a whole squad at ", StringComparison.Ordinal)) == 2,
@@ -102,7 +102,7 @@ internal sealed partial class SmokeTest
         UnitDef unit = session.Content.Units[best.Unit];
         BattleSquad fighting = view.Battle.Squads.Single(squad => squad.SquadId == best.Id);
         int usual = SquadChange.Sum(session.Content.KitChangesOf(unit, session.FactionOf(session.HumanPlayer), best.Kit! with { Craft = 0 })).Armour;
-        Check(fighting.MagicAgainst(view.Battle.Squads.First(squad => squad.Side != fighting.Side)) == 1200, "their weapons do damage of Order");
+        Check(fighting.MagicAgainst(view.Battle.Squads.First(squad => squad.Side != fighting.Side), shoots: false) == 1200, "their weapons do damage of Order");
         Check(view.Known[best.Id].Kit == best.Kit && fighting.Armour >= Math.Min(Combat.MostArmour, unit.Armour + usual + (3 * session.Content.Rules.Equipment.EveryStep!.Armour)), $"{unit.Name} have the armour that they wear, not only {fighting.Armour}");
         await Photograph(pictures + "set-battle");
 
@@ -115,8 +115,8 @@ internal sealed partial class SmokeTest
 
     /// <summary>Wins at a lair of this kind that guards a set. The window after the battle stays open.</summary>
     /// <param name="more">Squads that join the army before it.</param>
-    /// <param name="isBlessed">Whether the set is a consecrated one.</param>
-    private async Task FindWhatIsIn(GameSession session, Site lair, PlaceDef place, string[] more, bool isBlessed, string picture)
+    /// <param name="isEnchanted">Whether the set is an enchanted one.</param>
+    private async Task FindWhatIsIn(GameSession session, Site lair, PlaceDef place, string[] more, bool isEnchanted, string picture)
     {
         Army army = session.HumanArmies.Single();
         Arrange(session, () =>
@@ -124,7 +124,7 @@ internal sealed partial class SmokeTest
             army.Squads.AddRange(more.Select(unit => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 5)));
             (lair.Place, lair.Name, lair.Owner, lair.EmptyUntil) = (place.Id, place.Name, Player.Nobody, null);
         });
-        await MeetTheGuards(session, lair, hasSet: true, isBlessed);
+        await MeetTheGuards(session, lair, hasSet: true, isEnchanted);
         Kit set = session.Truth.SetOf(lair)!;
         int fighters = CardsInDialog();
         Check(!WordsInDialog().Any(text => text.Contains("weapons and armour", StringComparison.OrdinalIgnoreCase)), $"nobody knows of it before the battle, not \"{string.Join(" | ", WordsInDialog())}\"");
@@ -135,7 +135,7 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>A rested army of the player attacks two wolves, who have something for a squad or have nothing.</summary>
-    private async Task MeetTheGuards(GameSession session, Site lair, bool hasSet, bool isBlessed = false)
+    private async Task MeetTheGuards(GameSession session, Site lair, bool hasSet, bool isEnchanted = false)
     {
         CampaignState state = session.Truth.State;
         Army army = session.HumanArmies.Single();
@@ -155,7 +155,7 @@ internal sealed partial class SmokeTest
                 lair.Guards.Add(Squad.Fresh(session.Content, state.TakeId(), "base:wolf", level: 1));
                 lair.Guards.Add(Squad.Fresh(session.Content, state.TakeId(), "base:wolf", level: 1));
             }
-            while (session.Truth.SetOf(lair) is null == hasSet || session.Truth.SetOf(lair) is { Blessing: > 0 } != isBlessed || session.Truth.CaptiveOf(lair) is not null);
+            while (session.Truth.SetOf(lair) is null == hasSet || session.Truth.SetOf(lair) is { Blessing: > 0 } != isEnchanted || session.Truth.CaptiveOf(lair) is not null);
         });
         await ClickOn(lair.Position, with: MouseButton.Right);
         await ClickOn(lair.Position, above: -32, MouseButton.Right);
@@ -199,6 +199,7 @@ internal sealed partial class SmokeTest
             (new Kit(1, WeaponShape.Sword, Grip.Shield, Armour: 0), "+15% damage of blows"),
             (new Kit(0, WeaponShape.Sword, Grip.Shield, Armour: 3), "+30 armour"),
             (new Kit(0, WeaponShape.Sword, Grip.Shield, Blessing: 1), "+4% damage of Order, -5% harm from spells"),
+            (new Kit(0, WeaponShape.Sword, Grip.Shield, Blessing: 2, EnchantedArmour: 0, EnchantedBow: 3), "+8% damage of Order"),
         ])
         {
             string words = KitText.Compare(content, heavy, order, before: null, kit);
@@ -212,12 +213,26 @@ internal sealed partial class SmokeTest
             (heavy, new Kit(2), ", finely made +2"),
             (heavy, new Kit(2, Bow: 0, Arrows: 0), ", finely made +2"),
             (heavy, new Kit(2, Armour: 1), ", weapons +2, armour +1"),
-            (archer, new Kit(0, Bow: 1, Arrows: 3, Blessing: 1), ", aim +1, shots +3, consecrated +1"),
-            (archer, new Kit(0, Blessing: 2), ", consecrated +2"),
+            (archer, new Kit(0, Bow: 1, Arrows: 3, Blessing: 1), ", aim +1, shots +3, enchanted +1"),
+            (archer, new Kit(0, Blessing: 2), ", enchanted +2"),
+            (archer, new Kit(1, Blessing: 2, EnchantedArmour: 1, EnchantedBow: 0), ", well made +1, enchanted weapons +2, armour +1 and shots +2"),
+            (heavy, new Kit(0, EnchantedArmour: 1, EnchantedBow: 2), ", enchanted armour +1"),
         ])
         {
             string made = KitText.HowMade(unit, kit);
             Check(made == expected, $"one reads how things are made, \"{expected}\" and not \"{made}\"");
+        }
+
+        // Whoever shoots can get more out of an enchanted bow than out of the sword at their side.
+        foreach ((Kit kit, string expected) in ((Kit, string)[])
+        [
+            (new Kit(0, Blessing: 1), "+4% damage of Order, -5% harm from spells"),
+            (new Kit(0, EnchantedBow: 2, EnchantedArrows: 1), "+6% damage of Order with shots"),
+            (new Kit(0, Blessing: 1, EnchantedArmour: 0, EnchantedArrows: 0), "+4% damage of Order with blows, +2% damage of Order with shots"),
+        ])
+        {
+            string words = EnchantText.Describe(content, order, archer, kit);
+            Check(words == expected, $"one reads what is in blows and what in shots, \"{expected}\" and not \"{words}\"");
         }
 
         (Color gold, Color red) = (new Color("e3c35b"), new Color("c8503c"));
@@ -230,7 +245,7 @@ internal sealed partial class SmokeTest
             new LookDef(Weapon: WeaponShape.Lance, Mount: BodyShape.Horse, Helmet: true),
         ];
 
-        // Whatever is consecrated shines in the colour of an element. All eight of them come up.
+        // Whatever is enchanted shines in the colour of an element. All eight of them come up.
         string[] elements = [.. content.Elements.Values.Select(element => element.Color)];
         CanvasLayer above = new() { Layer = 100 };
         above.AddChild(new FigureSheet(
@@ -239,7 +254,7 @@ internal sealed partial class SmokeTest
                     craft == 0 ? "As usual" : $"{KitText.Made(craft)}, +{craft}",
                     [.. looks.Select(look => (look with { Craft = craft }, new FigurePose { Facing = 0.7f, Shoots = look.Shot != WeaponShape.None }, look.Great ? red : gold))])),
                 new FigureSheet.Row(
-                    "Consecrated",
+                    "Enchanted",
                     [.. looks.Select((look, number) => (look with { Blessing = 1, Glow = elements[number % elements.Length] }, new FigurePose { Facing = 0.7f, Shoots = look.Shot != WeaponShape.None }, look.Great ? red : gold))]),
             ],
             1.5f));

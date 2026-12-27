@@ -17,7 +17,7 @@ public sealed class CampaignState
     /// How often the content of the game has changed in a way that running games follow. New games begin with it, and
     /// <see cref="Campaign.CatchUp"/> does for all others what they have missed.
     /// </summary>
-    public const int NewestEdition = 2;
+    public const int NewestEdition = 3;
 
     public required ulong Seed { get; init; }
 
@@ -201,6 +201,14 @@ public sealed class CampaignState
             hash.Add(kit.StepsOf(GearKind.Armour));
             hash.Add(kit.StepsOf(GearKind.Bow));
             hash.Add(kit.StepsOf(GearKind.Arrows));
+        }
+
+        // The same for enchantment, for which one number was enough until there was an Enchanter.
+        if (kit is { EnchantedArmour: not null } or { EnchantedBow: not null } or { EnchantedArrows: not null })
+        {
+            hash.Add(kit.EnchantmentOf(GearKind.Armour));
+            hash.Add(kit.EnchantmentOf(GearKind.Bow));
+            hash.Add(kit.EnchantmentOf(GearKind.Arrows));
         }
     }
 

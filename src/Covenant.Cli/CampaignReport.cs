@@ -31,10 +31,15 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     private Handicap WithoutSets => Finding(_content with { Rules = _content.Rules with { Equipment = _content.Rules.Equipment with { Sets = [] } } });
 
     /// <summary>No workshop makes anything for a player with it. Without them nobody has any use for the larger halls of the guilds either.</summary>
-    private Handicap WithoutWorkshops => new(Content: _content with { Buildings = _content.Buildings.ToFrozenDictionary(building => building.Key, building => building.Value with { Crafts = null, Fame = 0 }) });
+    private Handicap WithoutWorkshops => new(Content: _content with { Buildings = _content.Buildings.ToFrozenDictionary(building => building.Key, building => building.Value with { Crafts = null, Enchants = 0, Fame = 0 }) });
 
-    /// <summary>No temple consecrates anything for a player with it.</summary>
-    private Handicap WithoutTemples => new(Content: _content with { Buildings = _content.Buildings.ToFrozenDictionary(building => building.Key, building => building.Value with { Blessing = 0 }) });
+    /// <summary>
+    /// Whoever has it builds an Enchanter as soon as there is a workshop, and has everything enchanted for which there is gold, whatever it is
+    /// worth. Otherwise only those would have one to whom it is worth something, and that says nothing about its price.
+    /// </summary>
+    private Handicap AlwaysEnchanting => new(Content: _content with { Rules = _content.Rules with { Opponent = _content.Rules.Opponent with { EnchantingWorth = 100 * FixedMath.Whole } } });
+
+    private static bool IsEnchanter(BuildingDef building) => building.Enchants > 0;
 
     /// <summary>What lies in lairs is settled at the end of a battle, so the player's battles go by this content as well.</summary>
     private static Handicap Finding(GameContent content) => new(Content: content, Battles: content);
@@ -95,9 +100,9 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Console.WriteLine("Three numbers are the lowest tenth, the middle and the highest tenth of the games. \"Recruits\" and \"hired\" mercenaries are squads.");
         Console.WriteLine("\"Deals\" are better trade and \"bought\" artifacts, both from merchants. \"Hungry\" are turns that somebody began without enough food and gold. \"Visits\" of mercenaries and merchants are for each player, in the order in which they move.");
         Console.WriteLine("The \"chase\" are the turns from the first time that somebody has no town until the end. \"Strong\" are the lairs that all players together have cleared where somebody can be held captive, and \"freed\" the captives.");
-        Console.WriteLine($"\"Sets\" are weapons and armour for a whole squad that one player has found, up to turn {Early} and in the whole game. \"Shops\" are the squads that workshops have equipped for one player, \"temple\" those whose things a temple has consecrated, \"wares\" the sets that one player has bought from merchants, and \"better\" is the share of all squads that could wear something better and do on turn {GearRecord.Late}.");
+        Console.WriteLine($"\"Sets\" are weapons and armour for a whole squad that one player has found, up to turn {Early} and in the whole game. \"Shops\" are the squads that workshops have equipped for one player, \"magic\" those for whom an Enchanter has worked, \"wares\" the sets that one player has bought from merchants, and \"better\" is the share of all squads that could wear something better and do on turn {GearRecord.Late}.");
         Console.WriteLine(
-            $"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"hired",7}{"strong",8}{"freed",7}{"sets",12}{"shops",8}{"temple",8}{"wares",7}{"better",8}{"deals",7}{"bought",8}{"hungry",8}{"visits",12}{"ends on turn",14}{"chase",12}   won by");
+            $"{"world",-14}{"handicap",-25}{"players meet",12}{"on turn",13}{"attacker is",17}{"battles",9}{"raids",7}{"recruits",10}{"hired",7}{"strong",8}{"freed",7}{"sets",12}{"shops",8}{"magic",8}{"wares",7}{"better",8}{"deals",7}{"bought",8}{"hungry",8}{"visits",12}{"ends on turn",14}{"chase",12}   won by");
         foreach (MapFile map in MapFile.LoadAll(_content, packs))
         {
             PrintWorld(map.Name, [.. map.Starts.Select(start => start.Faction)], Mirrored(map));
@@ -221,12 +226,13 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         PrintDuels("frees no captives", RandomWorld, WithoutCaptives);
         PrintDuels("finds no sets", RandomWorld, WithoutSets);
         PrintDuels("has no workshops", RandomWorld, WithoutWorkshops);
-        foreach (BuildingDef first in _content.Buildings.Values.Where(building => building is { Crafts: not null, After: null }).OrderBy(building => building.Id, StringComparer.Ordinal))
+        foreach (BuildingDef first in _content.Buildings.Values.Where(building => building is { WorksForSquads: true, After: null }).OrderBy(building => building.Id, StringComparer.Ordinal))
         {
-            PrintDuels($"without {first.Name}", RandomWorld, new Handicap(Builds: building => building.Crafts is null || !_content.WayTo(building).Contains(first)));
+            PrintDuels($"without {first.Name}", RandomWorld, new Handicap(Builds: building => !building.WorksForSquads || !_content.WayTo(building).Contains(first)));
         }
 
-        PrintDuels("consecrates nothing", RandomWorld, WithoutTemples);
+        PrintDuels("always wants an Enchanter", RandomWorld, AlwaysEnchanting);
+        PrintSameGames("always wants an Enchanter", IsEnchanter, AlwaysEnchanting);
         PrintDuels("builds no healers", RandomWorld, new Handicap(Builds: building => building.Healing == 0));
         Console.WriteLine("Nothing new in a district: if they win about half of the games, it is worth its price, but nobody has to have it.");
         PrintDuels("no new building", RandomWorld, new Handicap(Builds: _ => false));
@@ -282,7 +288,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         double theirSets = results.Index().Average(result => result.Item.Sets[1 - (result.Index / 2 % 2)]);
         Console.WriteLine($"{name,-46}{won,4} won,{games - won - open,4} lost,{open,4} open, ends on turn {Spread(results.Select(result => result.End), "")}, chase of {Chase(results)} turns, creatures called {ours:F1} and {theirs:F1}, "
             + $"troops that nobody has at first {ourOwn:F1} and {theirOwn:F1}, captives freed {freed:F2} and {theyFreed:F2}, sets {sets:F2} and {theirSets:F2}, "
-            + $"squads equipped by workshops {Forged(isOurs: true):F1} and {Forged(isOurs: false):F1}, consecrated {Consecrated(isOurs: true):F1} and {Consecrated(isOurs: false):F1}, sets bought {Bought(isOurs: true):F2} and {Bought(isOurs: false):F2}, with better weapons on turn {GearRecord.Late} {Worn(isOurs: true)} and {Worn(isOurs: false)}");
+            + $"squads equipped by workshops {Forged(isOurs: true):F1} and {Forged(isOurs: false):F1}, enchanted {Enchanted(isOurs: true):F1} and {Enchanted(isOurs: false):F1}, sets bought {Bought(isOurs: true):F2} and {Bought(isOurs: false):F2}, with better weapons on turn {GearRecord.Late} {Worn(isOurs: true)} and {Worn(isOurs: false)}");
 
         // Who attacks alone, or loses most of a great army, plays badly, whoever wins in the end.
         double clashes = results.Average(result => result.Clashes.Count);
@@ -294,7 +300,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
 
         double Forged(bool isOurs) => results.Index().Average(result => result.Item.Gear.Forged[isOurs ? result.Index / 2 % 2 : 1 - (result.Index / 2 % 2)]);
 
-        double Consecrated(bool isOurs) => results.Index().Average(result => result.Item.Gear.Consecrated[isOurs ? result.Index / 2 % 2 : 1 - (result.Index / 2 % 2)]);
+        double Enchanted(bool isOurs) => results.Index().Average(result => result.Item.Gear.Enchanted[isOurs ? result.Index / 2 % 2 : 1 - (result.Index / 2 % 2)]);
 
         double Bought(bool isOurs) => results.Index().Average(result => result.Item.Gear.Bought[isOurs ? result.Index / 2 % 2 : 1 - (result.Index / 2 % 2)]);
 
@@ -307,6 +313,27 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         }
 
         string Returned(bool isOurs) => $"{defeats.Count(defeat => defeat.IsOurs == isOurs && defeat.Defeat.HasReturned)} of {defeats.Count(defeat => defeat.IsOurs == isOurs)}";
+    }
+
+    /// <summary>
+    /// Whoever can pay for a building late in the game is winning already. So this looks at the games in which the player with a handicap got
+    /// one, and at the same games without any such building for them, where the same gold went into something else.
+    /// </summary>
+    private void PrintSameGames(string name, Predicate<BuildingDef> isMeant, Handicap handicap)
+    {
+        if (!IsWanted(name))
+        {
+            return;
+        }
+
+        string[] meant = [.. _content.Buildings.Values.Where(building => isMeant(building)).Select(building => building.Id)];
+        Result[] with = Play(RandomWorld, handicap, (_, game) => game / 2 % 2);
+        Result[] without = Play(RandomWorld, handicap with { Builds = building => !isMeant(building) }, (_, game) => game / 2 % 2);
+        int[] built = [.. Enumerable.Range(0, games).Where(game => Array.Exists(meant, id => with[game].Gear.Stand[id][game / 2 % 2] > 0))];
+        Console.WriteLine($"{"",-46}In {built.Length} of these games they got one, and {Outcome(with)} of those. In the same games with the gold for something else they {Outcome(without)}.");
+
+        string Outcome(Result[] results) =>
+            $"won {built.Count(game => results[game].Winner == game / 2 % 2)} and lost {built.Count(game => results[game].Winner is { } winner && winner != game / 2 % 2)}";
     }
 
     private void PrintWorld(string name, IReadOnlyList<FactionDef> factions, Func<int, MapFile> worldOf)
@@ -336,7 +363,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             Console.WriteLine(
                 $"{name,-14}{title,-25}{$"{met.Length * 100 / games}%",12}{Spread(met.Select(result => result.FirstBattle), ""),13}"
                 + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Raids),7:F1}{results.Average(result => result.Recruits),10:F1}"
-                + $"{results.Average(result => result.Hired),7:F1}{results.Average(result => result.Strong),8:F2}{results.Average(result => result.Freed.Sum()),7:F2}{Sets(results),12}{results.Average(result => result.Gear.Forged.Average()),8:F1}{results.Average(result => result.Gear.Consecrated.Average()),8:F1}{results.Average(result => result.Gear.Bought.Average()),7:F2}{GearRecord.Share(results.SelectMany(result => result.Gear.Worn)),8}{results.Average(result => result.Deals),7:F1}{results.Average(result => result.Bought),8:F1}{results.Average(result => result.Hungry),8:F1}{Visits(results),12}"
+                + $"{results.Average(result => result.Hired),7:F1}{results.Average(result => result.Strong),8:F2}{results.Average(result => result.Freed.Sum()),7:F2}{Sets(results),12}{results.Average(result => result.Gear.Forged.Average()),8:F1}{results.Average(result => result.Gear.Enchanted.Average()),8:F1}{results.Average(result => result.Gear.Bought.Average()),7:F2}{GearRecord.Share(results.SelectMany(result => result.Gear.Worn)),8}{results.Average(result => result.Deals),7:F1}{results.Average(result => result.Bought),8:F1}{results.Average(result => result.Hungry),8:F1}{Visits(results),12}"
                 + $"{Spread(results.Select(result => result.End), ""),14}{Chase(results),12}   {winners}, open {results.Count(result => result.Winner is null)}, whoever moves first {results.Count(result => result.Winner == 0)}");
         }
     }

@@ -207,7 +207,13 @@
       "arrows": { "change": { "shots": 1500, "supply": 2500 }, "price": 150 }
     },
     "best": 3,
-    "blessing": { "attack": 200, "resistance": 500, "worth": 130, "price": 300, "odds": 2500 },
+    "blessing": {
+      "weapon": { "change": { "blows": 200 }, "price": 100 },
+      "armour": { "change": { "resistance": 500 }, "price": 100 },
+      "bow": { "change": { "shots": 100 }, "price": 50 },
+      "arrows": { "change": { "shots": 100 }, "price": 50 },
+      "odds": 2500
+    },
     "sets": [
       { "tier": 1, "odds": 3333, "least": 1, "most": 1 },
       { "tier": 2, "odds": 3333, "least": 1, "most": 2 },

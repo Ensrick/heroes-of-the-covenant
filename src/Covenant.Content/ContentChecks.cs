@@ -290,6 +290,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.workshopsAfter", rules.Opponent.WorkshopsAfter, 0, 1000),
         .. InRange("rules", "opponent.workshopTurns", rules.Opponent.WorkshopTurns, 0, 1000),
         .. InRange("rules", "opponent.workshopWorth", rules.Opponent.WorkshopWorth, 0, 100 * FixedMath.Whole),
+        .. InRange("rules", "opponent.enchantingWorth", rules.Opponent.EnchantingWorth, 0, 100 * FixedMath.Whole),
         .. InRange("rules", "opponent.siegeOdds", rules.Opponent.SiegeOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.siegeHaste", rules.Opponent.SiegeHaste, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.scoutAfter", rules.Opponent.ScoutAfter, 0, 1000),
@@ -609,7 +610,7 @@ internal static class ContentChecks
         .. building.Crafts is { } crafts ? Kit.Kinds.SelectMany(kind => InRange(building.Id, $"crafts.{KitChecks.NameOf(kind)}", crafts.Of(kind), 0, KitChecks.MostSteps)) : [],
         .. building.Crafts == new CraftDef() ? (string[])[$"{building.Id}: 'crafts' says what is made better there, and it is empty."] : [],
         .. InRange(building.Id, "fame", building.Fame, 0, 100),
-        .. InRange(building.Id, "blessing", building.Blessing, 0, KitChecks.MostSteps),
+        .. InRange(building.Id, "enchants", building.Enchants, 0, KitChecks.MostSteps),
         .. InRange(building.Id, "healing", building.Healing, 0, FixedMath.Whole),
         .. InRange(building.Id, "room", building.Room, 0, MapFile.MostGuards),
     ];

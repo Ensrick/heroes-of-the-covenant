@@ -98,7 +98,7 @@ public class StrengthTests
     }
 
     /// <summary>
-    /// Better weapons and armour, a blessing and what a champion can do add up, each of them once, whoever else is in the army. When the
+    /// Better and enchanted weapons and armour, and what a champion can do add up, each of them once, whoever else is in the army. When the
     /// champion leaves, only what he can do leaves with him.
     /// </summary>
     [Fact]
@@ -121,7 +121,7 @@ public class StrengthTests
             UnitDef unit = Content.Units[squad.Unit];
             squad.Kit = kit;
             gear += FixedMath.ApplyBasisPoints(
-                campaign.WorthLeftOf([squad]), GearWorth.GainFrom(Content.Rules, unit, SquadChange.Sum(Content.CraftOf(unit, kit))) + Content.Rules.Equipment.Blessing!.Worth);
+                campaign.WorthLeftOf([squad]), GearWorth.GainFrom(Content.Rules, unit, SquadChange.Sum(Content.CraftOf(unit, kit)), Content.EnchantmentOf(unit, kit)));
         }
 
         Assert.True(gear > 0);

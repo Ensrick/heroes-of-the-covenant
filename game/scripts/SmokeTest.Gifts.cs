@@ -137,15 +137,15 @@ internal sealed partial class SmokeTest
         Check(!ButtonNamed("Heavy Infantry").TooltipText.Contains("By nature: ", StringComparison.Ordinal), "and nobody else's does");
         await Choose("Back");
 
-        // A pure faith has its element twice, and whoever serves nobody has no faith. What the temple adds has a line of its own.
+        // A pure faith has its element twice, and whoever serves nobody has no faith. What an Enchanter adds has a line of its own.
         GameSession session = main.Session!;
         (GameContent content, FactionDef faction) = (session.Content, session.FactionOf(session.HumanPlayer)!);
         (FactionDef air, RaceDef race) = (faction with { Faith = "base:air" }, content.Races["marsh:bellfolk"]);
         UnitDef heavy = content.Units["marsh:bellfolk-heavy-infantry"];
         string[] words = [RaceText.GiftOf(content, air, heavy), RaceText.Strikes(content, race, air), RaceText.GiftOf(content, owner: null, heavy)];
         Check(words.SequenceEqual(["+8% damage of Air", "Bellfounder troops do 8% more damage of Air by nature.", string.Empty]), $"a pure faith counts twice, not \"{string.Join(" | ", words)}\"");
-        string blessed = EffectText.Describe(content, heavy, level: 1, default, owner: faction, kit: new Kit(0, Blessing: 2));
-        Check(blessed.Contains(Gift, StringComparison.Ordinal) && blessed.Contains(", consecrated +2 (", StringComparison.Ordinal) && blessed.Contains("+4% damage of Air, +4% of Earth, -10% harm from spells)", StringComparison.Ordinal),
-            $"both have their own line, not \"{blessed}\"");
+        string enchanted = EffectText.Describe(content, heavy, level: 1, default, owner: faction, kit: new Kit(0, Blessing: 2));
+        Check(enchanted.Contains(Gift, StringComparison.Ordinal) && enchanted.Contains(", enchanted +2 (", StringComparison.Ordinal) && enchanted.Contains("+4% damage of Air, +4% of Earth, -10% harm from spells)", StringComparison.Ordinal),
+            $"both have their own line, not \"{enchanted}\"");
     }
 }

@@ -64,11 +64,11 @@ internal sealed partial class SetPicker : PanelContainer
         }
     }
 
-    /// <summary>What it is that somebody puts on, like "Well made weapons and armour, +1, consecrated +1".</summary>
+    /// <summary>What it is that somebody puts on, like "Well made weapons and armour, +1, enchanted +1".</summary>
     public static string TitleFor(Kit set)
     {
         string made = KitText.Made(set.Craft);
-        return $"{char.ToUpperInvariant(made[0])}{made[1..]} weapons and armour, +{set.Craft}{(set.Blessing > 0 ? $", {BlessingText.NameOf(set.Blessing)}" : string.Empty)}";
+        return $"{char.ToUpperInvariant(made[0])}{made[1..]} weapons and armour, +{set.Craft}{(set.Blessing > 0 ? $", {EnchantText.NameOf(set.Blessing)}" : string.Empty)}";
     }
 
     /// <param name="taker">Id of the squad that gets them.</param>

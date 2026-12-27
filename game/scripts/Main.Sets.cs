@@ -84,7 +84,7 @@ public partial class Main
             {
                 // Whoever has better ones already takes over nothing else.
                 bool keepsItsOwn = taker is not null && Kit.Kinds.Where(kind => GameContent.Uses(taker, kind)).All(kind => offer.Taker!.Kit?.StepsOf(kind) >= offer.Set.StepsOf(kind));
-                what = $"{BlessingText.NameOf(offer.Set.Blessing)}{(keepsItsOwn ? $". Your {taker!.Name} would keep their own and take over that" : $", {what}")}";
+                what = $"{EnchantText.NameOf(offer.Set.Blessing)}{(keepsItsOwn ? $". Your {taker!.Name} would keep their own and take over that" : $", {what}")}";
             }
 
             string about = $"{SetPicker.TitleFor(offer.Set)}, for a whole squad.\n";
@@ -103,7 +103,7 @@ public partial class Main
     {
         CommandResult result = _session.Execute(meeting.BuySet(offer));
         Say(result.Events.OfType<SetBought>().FirstOrDefault() is { } bought
-            ? $"Bought: weapons and armour, +{bought.Set.Craft}{(bought.Set.Blessing > 0 ? $", {BlessingText.NameOf(bought.Set.Blessing)}" : string.Empty)}. Your {_session.Content.Units[_session.View.FindSquad(bought.Squad)!.Unit].Name} puts them on when the turn ends."
+            ? $"Bought: weapons and armour, +{bought.Set.Craft}{(bought.Set.Blessing > 0 ? $", {EnchantText.NameOf(bought.Set.Blessing)}" : string.Empty)}. Your {_session.Content.Units[_session.View.FindSquad(bought.Squad)!.Unit].Name} puts them on when the turn ends."
             : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened(meeting.Again);

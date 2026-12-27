@@ -2,7 +2,7 @@ using Covenant.Core.Definitions;
 
 namespace Covenant.Core.Campaigns;
 
-/// <summary>How a computer player gets workshops for its leading army. Nothing about it is drawn by lot, because one can work out what they are good for.</summary>
+/// <summary>How a computer player gets workshops and an Enchanter for its leading army. Nothing about it is drawn by lot, because one can work out what they are good for.</summary>
 internal static class WorkshopLots
 {
     /// <summary>So many turns a player waits for the gold that a workshop still lacks.</summary>
@@ -13,9 +13,9 @@ internal static class WorkshopLots
     public sealed record Wish(CampaignCommand? Order);
 
     /// <summary>
-    /// The next step to the workshop that would help the leading army the most, if it is worth what it costs. One after the other:
-    /// while one of them is being built, or anything that it needs, no other begins. In a damaged town nothing begins at all, and nobody
-    /// saves gold for it.
+    /// The next step to the workshop that would help the leading army the most, if it is worth what it costs. Once there is one, the
+    /// Enchanter is another choice among them. One after the other: while one of them is being built, or anything that it needs, no other
+    /// begins. In a damaged town nothing begins at all, and nobody saves gold for it.
     /// </summary>
     /// <param name="home">The town that gets everything that helps the whole realm only once.</param>
     /// <param name="builds">What the player is willing to build, or null for everything.</param>
@@ -40,12 +40,20 @@ internal static class WorkshopLots
             : null;
     }
 
-    /// <summary>Whether a workshop is under way in a town, or a building for which only workshops wait there.</summary>
+    /// <summary>
+    /// Whether nobody but workshops and the Enchanter has any use for a building: they themselves, and the larger halls of the guilds, with
+    /// the taller towers of the mages.
+    /// </summary>
+    public static bool IsForWorkshops(GameContent content, BuildingDef building) => building.WorksForSquads
+        || (building.After is not null && content.IsMain(content.WayTo(building)[0]) && !content.DoesSomething(building, content.Units.Values, content.Spells.Values));
+
+    /// <summary>Whether a workshop is under way in a town, or a building for which only workshops wait there. The first tower of the mages is for others as well.</summary>
     private static bool IsBuildingOne(CampaignView campaign, Site home)
     {
+        GameContent content = campaign.Content;
         BuildingDef[] underWay = [.. campaign.UnderWayAt(home)];
-        return underWay.Length > 0 && (Array.Exists(underWay, building => building.Crafts is not null)
-            || campaign.BuildingsFor(home).Where(building => building.Crafts is not null)
-                .SelectMany(workshop => campaign.Content.NeededFor(workshop, home.Buildings)).Intersect(underWay).Any());
+        return underWay.Length > 0 && (Array.Exists(underWay, building => building.WorksForSquads)
+            || campaign.BuildingsFor(home).Where(building => building.WorksForSquads).SelectMany(workshop => content.NeededFor(workshop, home.Buildings))
+                .Intersect(underWay).Any(needed => !content.DoesSomething(needed, content.Units.Values, content.Spells.Values)));
     }
 }

@@ -84,12 +84,12 @@ public sealed record CustomDef(SquadChange Change, UnitRole? Role = null);
 
 /// <summary>
 /// People who carry the elements of their faith in them, so that whatever they strike or shoot with does a little damage of these
-/// elements as well, without any consecration. It is the faith of the faction that they fight for, so whoever serves nobody has
+/// elements as well, without any enchantment. It is the faith of the faction that they fight for, so whoever serves nobody has
 /// nothing of it.
 /// </summary>
 /// <param name="Attack">
 /// The share of extra damage of each element of the faith, in basis points. A pure faith has its element twice, so it counts twice.
-/// See <see cref="GameContent.MagicOf(FactionDef?, UnitDef, Kit?)"/>.
+/// See <see cref="GameContent.MagicOf"/>.
 /// </param>
 /// <param name="Worth">How much stronger it makes a squad on the map, in basis points of its worth. Prices do not contain it.</param>
 public sealed record GiftDef(int Attack, int Worth)
