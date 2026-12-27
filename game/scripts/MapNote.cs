@@ -43,14 +43,16 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
         // An army with a goal goes on by itself, but never into a battle.
         string order = plan.EndsInBattle && stages.Count == 1 ? isUnderWay ? "Right-click to attack" : "Right-click again to attack"
             : isUnderWay ? "On its way" : "Right-click again to go";
+        string seen = GuardText.ArmySeenAt(view, plan.Path.Destination);
+        seen = seen.Length > 0 ? $"An army was there on turn {view.SeenOn(plan.Path.Destination)}:\n{seen}" : string.Empty;
         if (plan.EndsInBattle)
         {
             string attack = $"Attack: {view.StrengthOf(marching)} against {view.StrengthOf(view.DefendersAt(plan.Path.Destination))}";
-            string[] details = [SlotText.Share(view.SlotsAt(plan.Path.Destination), marching.Count), stages.Count == 1 ? order : $"{time}. {order}"];
+            string[] details = [SlotText.Share(view.SlotsAt(plan.Path.Destination), marching.Count), seen, stages.Count == 1 ? order : $"{time}. {order}"];
             return new MapNote(attack, Banner.ColorOf(danger), string.Join('\n', details.Where(detail => detail.Length > 0)), expected);
         }
 
-        return view.ArmyAt(plan.Path.Destination) is null ? new MapNote(view.IsExplored(plan.Path.Destination) ? time : $"{time}, or {(stages.Count > 2 ? "longer" : "later")}", Colors.White, order)
+        return view.ArmyAt(plan.Path.Destination) is null ? new MapNote(view.IsExplored(plan.Path.Destination) ? time : $"{time}, or {(stages.Count > 2 ? "longer" : "later")}", Colors.White, seen.Length > 0 ? $"{seen}\n{order}" : order)
             : new MapNote("Join this army", Colors.White, stages.Count == 1 ? order : $"{time}. {order}");
     }
 

@@ -407,6 +407,8 @@ and maps carry their own format versions.
 
 ### Added
 
+- A place of a rival that you no longer see says which army stood there when you last looked, and on which turn. Before,
+  the plate at the mouse could say that nobody guards it.
 - The game remembers every hero whom you lose, with their level and skills, so that a temple can bring them back for the
   price of a new one and 100 gold for each level above the first. A lord comes back as a hero, whom you can promote if you
   have no lord. Whoever comes back stays there until your next turn, and the list at the left says what is still missing
