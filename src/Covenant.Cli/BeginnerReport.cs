@@ -21,6 +21,8 @@ internal sealed class BeginnerReport(GameContent content, int games)
 
     private const string NoDeeds = "deeds=off";
 
+    internal const string Never = "never=";
+
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
     internal static readonly Beginner.Habits[] Kinds = [new("careful", Wild: 50, Places: 60, Armies: 60), Beginner.Bold, Beginner.AtHome];
@@ -33,13 +35,14 @@ internal sealed class BeginnerReport(GameContent content, int games)
     /// For every row what differs from the fair level, like "income=7000,home=4000,rivalOdds=14000" or other numbers of the computer. Without any, it
     /// is every level. "from=1000" is no row, but begins with that world, to try a number in worlds in which nobody has chosen it.
     /// "wild=62" is none either: everybody attacks creatures and free places up to that share of their own strength, in percent.
-    /// With "deeds=off" nobody steals or damages anything in any row.
+    /// With "deeds=off" nobody steals or damages anything in any row. "never=base:tavern" is what the beginner builds in none of them.
     /// </param>
     public void Print(IReadOnlyList<string> options)
     {
         ulong first = options.FirstOrDefault(IsFrom) is { } from ? ulong.Parse(from[From.Length..]) : 0;
         int? wild = options.FirstOrDefault(IsWild) is { } share ? int.Parse(share[Wild.Length..]) : null;
-        string[] changes = [.. options.Where(option => !IsFrom(option) && !IsWild(option) && option != NoDeeds)];
+        string[] changes = [.. options.Where(option => !IsFrom(option) && !IsWild(option) && !IsNever(option) && option != NoDeeds)];
+        string? never = options.FirstOrDefault(IsNever)?[Never.Length..];
         bool hasDeeds = !options.Contains(NoDeeds);
         Stopwatch watch = Stopwatch.StartNew();
         Console.WriteLine($"{games} random worlds for every row, from number {first} on, up to turn {LastTurn}. Somebody who plays by simple rules and lets captains lead, against one computer player.");
@@ -49,7 +52,7 @@ internal sealed class BeginnerReport(GameContent content, int games)
         (string Name, GameContent Content, DifficultyDef Level)[] rows = changes.Length == 0
             ? [.. content.Rules.Difficulties.Select(level => (level.Name, content, level))]
             : [.. changes.Select(Changed)];
-        foreach (Beginner.Habits habits in Kinds.Select(kind => kind.StaysHome ? kind : kind with { Wild = wild ?? kind.Wild }))
+        foreach (Beginner.Habits habits in Kinds.Select(kind => (kind.StaysHome ? kind : kind with { Wild = wild ?? kind.Wild }) with { Never = never }))
         {
             Console.WriteLine();
             Console.WriteLine(habits.StaysHome ? $"{habits.Name}: never leaves its capital, and builds what gives that more guards first"
@@ -68,6 +71,8 @@ internal sealed class BeginnerReport(GameContent content, int games)
         static bool IsFrom(string option) => option.StartsWith(From, StringComparison.Ordinal);
 
         static bool IsWild(string option) => option.StartsWith(Wild, StringComparison.Ordinal);
+
+        static bool IsNever(string option) => option.StartsWith(Never, StringComparison.Ordinal);
     }
 
     private static void Print(string name, Result[] results)
