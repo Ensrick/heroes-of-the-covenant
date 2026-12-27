@@ -118,7 +118,7 @@ public class BattleRideTests
         for (int tick = 0; tick < 5 * Battle.TicksPerSecond; tick++)
         {
             new BattleAi(Battle.Attacker, plan: BattlePlan.All[0]).Act(one);
-            new BattleAi(Battle.Attacker, plan: BattlePlan.All[0] with { Escort = false }).Act(other);
+            new BattleAi(Battle.Attacker, plan: BattlePlan.All[0] with { Rescue = 0 }).Act(other);
             new BattleAi(Battle.Defender, plan: enemy).Act(one);
             new BattleAi(Battle.Defender, plan: enemy).Act(other);
             one.Step();

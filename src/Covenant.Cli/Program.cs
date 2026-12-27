@@ -141,6 +141,10 @@ const string Usage = """
                                                  only do it if no enemy can catch those riders, and with "wall:" if besides that there
                                                  is a wall and enough others of the own side.
                                                  "base:archer.price=100" tries another number for a kind of troops.
+                                                 "former=riders=0" also says what is different from captains with that number, if one
+                                                 side has the captains of the game or both have, and "now=saddle=8" puts others in their
+                                                 place. "against=I" does it only for meetings with these armies, and "against=CD:I" only
+                                                 for those of the first ones with the others.
     covenant plans [battles] [options]           Report whether the captains or the numbers make an army of that table so good. One side
                                                  follows its captain, but simple rules lead its riders, around the wings for example.
                                                  "ours=EF" and "theirs=A" are letters of the table, the words for sizes and
@@ -148,7 +152,8 @@ const string Usage = """
     covenant flanks [battles] [options]          Report when it pays to send the riders around the wings at the archers of the enemy, and
                                                  what a rule is worth that decides it at the start of a battle. Words for sizes and
                                                  "champions" as in the table, "wings" for ways around, "weights" for captains to whom
-                                                 archers are worth more, and "together" for both.
+                                                 archers are worth more, and "together" for both. The riders of the game go around
+                                                 already, so "captains=riders=0" measures it with captains who do not.
     covenant riders [battles] [options]          Report why riders who are led by captains do not reach the archers of the enemy. IA is
                                                  a pair of letters of the table.
     covenant leaders [battles] [options]         Report what changes in that table when both sides have a champion: their strength, their

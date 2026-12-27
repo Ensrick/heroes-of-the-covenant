@@ -80,7 +80,7 @@ internal sealed class BattleTargets
     public BattleTargets(Battle battle, int side, BattlePlan plan, BattleSquad[] squads, Rng dice, bool ridesAround)
     {
         (_battle, _plan, _ours, _ridesAround) = (battle, plan, squads, ridesAround);
-        _comers = plan.Escort ? BattleRide.UnderWay(battle, side, plan) : [];
+        _comers = plan.Rescue > 0 ? BattleRide.UnderWay(battle, side, plan) : [];
         _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive && Battle.CanSee(side, squad))];
         bool[] inMelee = battle.InMelee();
         _looks = new Look[battle.Squads.Count];
@@ -202,7 +202,6 @@ internal sealed class BattleTargets
         long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Harm / other.Health * patience / (patience + time);
         score = other.KeepsDistance ? score * _plan.Shooters / FixedMath.Whole : score;
         score = other.KeepsDistance && own.KeepsDistance && _ridesAround && squad.Unit.Role == UnitRole.Cavalry ? score * _plan.Saddle : score;
-        score = own.KeepsDistance && _plan.Comers != FixedMath.Whole && IsAfterArchers(enemy) ? score * _plan.Comers / FixedMath.Whole : score;
         if (!own.Shoots)
         {
             score = HasCover(enemy) ? score * Covered / FixedMath.Whole : score;
@@ -217,10 +216,6 @@ internal sealed class BattleTargets
         score = _after[enemy.Index] > 0 ? score * _plan.Together / FixedMath.Whole : score;
         return Math.Max(1, score * _whims[enemy.Index] / FixedMath.Whole);
     }
-
-    /// <summary>Whether somebody rides at archers of the side, or strikes at them.</summary>
-    private bool IsAfterArchers(BattleSquad enemy) =>
-        !_looks[enemy.Index].KeepsDistance && enemy.Unit.Role == UnitRole.Cavalry && (enemy.Quarry < 0 ? _comers.Contains(enemy) : _looks[enemy.Quarry].KeepsDistance);
 
     /// <summary>Whether others who are free to fight stand beside a squad.</summary>
     private bool HasCover(BattleSquad enemy)
@@ -397,7 +392,7 @@ internal sealed class BattleTargets
 
         BattlePoint centre = soft.Centre;
         long distance = FixedMath.Sqrt(centre.SquaredDistanceTo(riders.Centre));
-        if (distance < Reaction && (!KeepsAway(riders, squad) || (_plan.Escort && riders.Quarry == soft.Index)))
+        if (distance < Reaction && (!KeepsAway(riders, squad) || (_plan.Rescue > 0 && riders.Quarry == soft.Index)))
         {
             return SquadOrder.AttackSquad(riders.Index);
         }
