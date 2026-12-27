@@ -30,7 +30,7 @@ internal sealed partial class SmokeTest
             string written = string.Join(' ', CardOf(step).Written);
             Check(written.Contains($"Shows a spot up to {EffectText.Distance(content.Rules.Scrying.Reach)} away", StringComparison.Ordinal) && written.Contains(often, StringComparison.Ordinal),
                 $"the card of '{step.Name}' says what it does and how often, not \"{written}\"");
-            Check(CardOf(step).TooltipText.Contains("Whoever hides, like rogues and rangers, stays hidden", StringComparison.Ordinal), $"its explanation says who stays hidden, not \"{CardOf(step).TooltipText}\"");
+            Check(CardOf(step).TooltipText.Contains("Whoever hides, like rogues, stays hidden", StringComparison.Ordinal), $"its explanation says who stays hidden, not \"{CardOf(step).TooltipText}\"");
         }
 
         await ScrollTo(CardOf(steps[0]));

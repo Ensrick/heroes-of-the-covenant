@@ -29,13 +29,12 @@ internal static class ServiceText
     /// <summary>The short lines about a building from which its owner sees a spot far away.</summary>
     public static string Scries(GameContent content, BuildingDef building) => $"Shows a spot up to {EffectText.Distance(content.Rules.Scrying.Reach)} away\n{Capital(Often(building.Scries))}";
 
-    /// <summary>The same with all details.</summary>
+    /// <summary>The same with all details, in four lines of the largest text. The way to the last step is so long that there is room for no more.</summary>
     public static string AboutScrying(GameContent content, BuildingDef building)
     {
         ScryRules rules = content.Rules.Scrying;
-        return $"{Capital(Often(building.Scries))} you can choose a spot up to {EffectText.Distance(rules.Reach)} from this town, also where nobody has been yet. It costs nothing more.\n"
-            + $"Until your turn ends you see everything up to {EffectText.Distance(rules.Sight)} around it: the land, the places and the armies. Nobody notices.\n"
-            + "Whoever hides, like rogues and rangers, stays hidden from it";
+        return $"{Capital(Often(building.Scries))} you can look at a spot up to {EffectText.Distance(rules.Reach)} away, and {EffectText.Distance(rules.Sight)} around it, until your turn ends.\n"
+            + "Whoever hides, like rogues, stays hidden";
     }
 
     /// <summary>What there is around the spot that the player has just chosen, for the line at the top, without what is their own.</summary>
