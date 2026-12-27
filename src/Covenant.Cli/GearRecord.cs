@@ -16,10 +16,11 @@ internal sealed class GearRecord(GameContent content, int players)
     public Dictionary<GearKind, int> Steps { get; } = Kit.Kinds.ToDictionary(kind => kind, _ => 0);
 
     /// <summary>
-    /// For every workshop, every Enchanter and the larger halls and towers that they ask for: the turn on which each player had it first, or 0.
+    /// For every workshop, every Enchanter, every tavern, all spies, and the larger halls and towers that they ask for: the turn on which each
+    /// player had it first, or 0.
     /// </summary>
     public Dictionary<string, int[]> Stand { get; } = content.Buildings.Values
-        .Where(building => building.WorksForSquads || (building.After is not null && content.IsMain(content.WayTo(building)[0]) && building.Rebuilds))
+        .Where(building => building.WorksForSquads || building.Hosts is not null || building.Spies is not null || (building.After is not null && content.IsMain(content.WayTo(building)[0]) && building.Rebuilds))
         .ToDictionary(building => building.Id, _ => new int[players]);
 
     /// <summary>Squads whose things the Enchanters of each player have enchanted, in the same way.</summary>

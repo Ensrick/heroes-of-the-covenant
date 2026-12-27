@@ -234,6 +234,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         PrintDuels("always wants an Enchanter", RandomWorld, AlwaysEnchanting);
         PrintSameGames("always wants an Enchanter", IsEnchanter, AlwaysEnchanting);
         PrintDuels("builds no healers", RandomWorld, new Handicap(Builds: building => building.Healing == 0));
+        foreach (BuildingDef first in _content.Buildings.Values.Where(building => building.After is null && IsForNews(building)).OrderBy(building => building.Id, StringComparer.Ordinal))
+        {
+            PrintDuels($"without {first.Name}", RandomWorld, new Handicap(Builds: building => !_content.WayTo(building).Contains(first)));
+            PrintSameGames($"without {first.Name}", building => _content.WayTo(building).Contains(first), new Handicap());
+        }
+
         Console.WriteLine("Nothing new in a district: if they win about half of the games, it is worth its price, but nobody has to have it.");
         PrintDuels("no new building", RandomWorld, new Handicap(Builds: _ => false));
         foreach (DistrictDef district in _content.Districts.Values.OrderBy(district => district.Id, StringComparer.Ordinal))
@@ -265,6 +271,9 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     }
 
     private bool BringsTroops(BuildingDef building) => _content.Units.Values.Any(unit => unit.Building == building.Id);
+
+    /// <summary>Whether a building draws travellers or has spies.</summary>
+    private static bool IsForNews(BuildingDef building) => building.Hosts is not null || building.Spies is not null;
 
     private bool IsWanted(string row) => words.Count == 0 || words.Any(word => row.Contains(word, StringComparison.OrdinalIgnoreCase));
 
