@@ -200,6 +200,10 @@
 - An army that stood in a place of its owner when you last saw it is probably still there. The panel of the place, the
   plate at the mouse and the one at the end of the way say how large it was and on which turn. It is a memory and not a
   promise: the army may have left, so neither the captains nor the colour of danger count it.
+- Others can tell you what they know. Travellers who come to a [tavern](settlements.md#the-tavern) of yours tell what they
+  saw on the way, and you remember it with the turn on which they saw it. The spies of
+  [Intelligence](settlements.md#intelligence) warn of armies near their town, and later show the places around it. Neither
+  of them ever sees somebody who hides from you.
 - Whoever sees an army knows who is in it, how hurt they are, how much mana they have left and what artifacts they
   carry. All of that counts for the strength that the map shows.
 - Whoever loses a place hears at once who has it now, and that a lair of theirs has new creatures.
@@ -723,6 +727,10 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
   same turn. It only builds healers where a tower stands already, with gold to spare: once its largest army has enough
   squads, and there is enough for the dearest recruit as well.
+- It builds a [tavern](settlements.md#the-tavern), and later its next step, when none of its followers is left who could
+  join and nobody can be hired, because mercenaries need no follower. It needs gold to spare for that: enough for the
+  dearest mercenary as well. It never builds a guildhall for it. It has no use for
+  [Intelligence](settlements.md#intelligence) yet, and does not build it.
 - In a [temple](settlements.md#temples-bring-back-the-dead) it brings back the fallen hero who adds the most strength to
   its leading army for the gold, if they cost no more than 1.6 times what that strength is worth
   (`opponent.heroPremium`). That comes before a mage for hire. When a hero of level 3 or more has fallen and none of its

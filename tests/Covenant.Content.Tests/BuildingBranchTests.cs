@@ -21,12 +21,13 @@ public sealed class BuildingBranchTests
         ["warriors-hall"] = "warriors-hall warriors-hall-2 warriors-hall-3",
         ["thieves-hall"] = "thieves-hall thieves-hall-2 thieves-hall-3",
         ["warriors-hall-2"] = "weaponsmith weaponsmith-2 weaponsmith-3 armourer armourer-2 armourer-3",
-        ["thieves-hall-2"] = "bowyer bowyer-2 bowyer-3 fletcher fletcher-2 fletcher-3",
+        ["thieves-hall-2"] = "bowyer bowyer-2 bowyer-3 fletcher fletcher-2 fletcher-3 intelligence intelligence-2 intelligence-3",
         ["barracks"] = "barracks light-armoury heavy-armoury",
         ["stables"] = "stables coursers destriers",
         ["drill-ground"] = "drill-ground weapon-masters",
         ["range"] = "range archers-armoury rangers-lodge",
         ["practice-yard"] = "practice-yard master-archers",
+        ["tavern"] = "tavern tavern-2 tavern-3",
         ["mages-tower"] = "mages-tower mages-tower-2 mages-tower-3 enchanter enchanter-2 enchanter-3 library larger-library great-library summoning-circle larger-circle great-circle tamers master-tamers healers",
         ["counting-house"] = "counting-house vaults mint",
         ["market"] = "market bakers granary",
@@ -81,6 +82,8 @@ public sealed class BuildingBranchTests
     [InlineData("base:enchanter", "base:warriors-hall base:warriors-hall-2 base:armourer", "base:mages-tower base:mages-tower-2 base:enchanter")]
     [InlineData("base:enchanter-3", "base:mages-tower base:mages-tower-2 base:enchanter", "base:enchanter-2 base:mages-tower-3 base:enchanter-3")]
     [InlineData("base:fletcher-2", "base:thieves-hall base:range", "base:thieves-hall-2 base:fletcher base:fletcher-2")]
+    [InlineData("base:intelligence-3", "base:thieves-hall", "base:thieves-hall-2 base:intelligence base:intelligence-2 base:thieves-hall-3 base:intelligence-3")]
+    [InlineData("base:tavern-2", "base:thieves-hall", "base:tavern base:thieves-hall-2 base:tavern-2")]
     public void The_main_building_comes_first(string building, string standing, string expected) => Assert.Equal(expected, Way(WithAcademy, building, standing));
 
     /// <summary>Two steps of one of two branches, and a smithy.</summary>

@@ -387,12 +387,18 @@ end. How sieges work, with walls to fight on.
   | | Rangers' lodge | 3 | 100 | archery range | rangers |
   | | Practice yard | 2 | 75 | guildhall | one level |
   | | Master archers | 4 | 150 | practice yard | one more level |
-  | | Thieves' guildhall II | 2 | 75 | guildhall | 1 fame, and two workshops |
+  | | Thieves' guildhall II | 2 | 75 | guildhall | 1 fame, two workshops, the second Tavern, and Intelligence |
   | | Thieves' guildhall III | 3 | 125 | guildhall II | 1 fame, and their last steps |
   | | Bowyer | 1 | 50 | guildhall II | a better aim and more range, +1, for 1 armament per turn |
   | | Bowyer II | 2 | 75 | Bowyer | +2, for 1 more armament |
   | | Bowyer III | 3 | 100 | Bowyer II, guildhall III | +3, for 1 more armament |
   | | Fletcher, II and III | 1, 2, 3 | 50, 75, 100 | like the Bowyer | more and better arrows, for as many armaments |
+  | | Tavern | 1 | 50 | guildhall | it [draws travellers](#the-tavern) who visit its owner, and they tell what they saw |
+  | | Tavern II | 2 | 75 | Tavern, guildhall II | travellers stay 3 turns longer |
+  | | Tavern III | 3 | 100 | Tavern II, guildhall III | mercenaries bring one more squad to hire |
+  | | Intelligence | 1 | 75 | guildhall II | its [spies warn](#intelligence) of rivals who could reach the town within 2 turns |
+  | | Intelligence II | 2 | 100 | Intelligence | they guess how strong those are |
+  | | Intelligence III | 3 | 150 | Intelligence II, guildhall III | they show what stands in places near by |
   | Mages | Mages' tower | 1 | 75 | | the hero of the guild, and 60 mana for every caster of the realm, for 5 crystal per turn |
   | | Mages' tower II | 2 | 100 | mages' tower | 1 fame, and the Enchanter |
   | | Mages' tower III | 3 | 150 | tower II | 1 fame, and the last step of the Enchanter |
@@ -419,7 +425,7 @@ end. How sieges work, with walls to fight on.
   rank the first two steps of them, the third rank the last. For the mages that is the Enchanter, and their higher towers
   bring no more mana than the first. A higher rank costs nothing per turn, but the workshops use up armaments, and the
   Enchanter crystal. A town without troops for whom a workshop could make anything is not offered it, and no higher rank
-  either.
+  that would be there for nothing else. The thieves have a Tavern and Intelligence besides, which every town can use.
 - The main building of a guild lets its hero join: the warrior, the rogue and the mage, as working titles. All factions
   have the same three until the designer gives each its own. Only the mage casts the spells of their faith, and all three
   have [abilities](battles.md#abilities) for battles. The warrior fights best and helps the troops around, and the rogue
@@ -475,7 +481,7 @@ end. How sieges work, with walls to fight on.
 
 **Not built yet**: heroes of their own for every faction, and buildings that need others from all over the town.
 
-**Open**: what else can be bought in the guilds of the thieves and the mages. How much training and heroes help, and up
+**Open**: what else can be bought in the guild of the mages. How much training and heroes help, and up
 to what level.
 
 ## Healers
@@ -500,6 +506,74 @@ to what level.
   [Balance](balance.md#healers) has what they change.
 
 **Not built yet**: healers who can do more than the first ones.
+
+## The tavern
+
+**Decided**
+
+- A Tavern is a service of the thieves' guild. Like everything in a guild, it needs no industry.
+- It attracts travellers, and they bring rumours.
+
+**Provisional**. What each step does stands in the building itself, in `content/base/buildings.json`.
+
+- **A tavern changes where [travellers](#travellers) go, and not to whom.** Mercenaries and merchants who are about to
+  visit a player come to the place with a tavern, instead of one drawn by lot, if they can walk there. Nobody gets more
+  visits because of it, and no rival loses one. Whoever has set out before the tavern stood goes on to where they were
+  going.
+- Of several taverns they choose the one with the most steps, then the one where the most people live, and then the one
+  that comes first in the world. Luck has no say in it, so a player can tell where they are going to be.
+- **They tell what they saw on the way.** On the way to a tavern they look around, as far as an army sees and with the
+  same eyes: whom an army would overlook, they overlook too. When they arrive, the owner of the tavern remembers the
+  places of others that they passed, as they were on that turn, like any place that is
+  [out of sight](world.md#what-you-know). If an army stood in a place of its own, that is remembered with it.
+- Of an army on the open road the player only hears, because nobody knows where it is by then. The news say whose it was,
+  how many squads, where and on which turn.
+- What the player sees themselves, or has seen in the meantime, is no news. A rumour is never fresher than the look that
+  it comes from.
+- The news have a line for the two most important rumours, armies before places and the strongest first. A click shows
+  where it was. Places that are no surprise get no line: the map remembers them all the same.
+- With the second step they stay 3 turns longer, on top of what the size of the place gives them. As they visit the
+  players in turn, the next one waits as much longer for them.
+- With the third step another squad joins every band of mercenaries that arrives there. It is hired like the others, and
+  leaves with them.
+- While its place is [damaged](world.md#deeds-of-rogues), a tavern draws nobody and nobody tells anything there. Whoever
+  takes the town has the tavern.
+- When the computer builds one stands under [The computer player](world.md#the-computer-player), and
+  [Balance](balance.md#taverns-and-spies) has what it changes.
+
+**Open**: if it is right that a tavern draws only the visits that its owner gets anyway, or if it should bring more of
+them than others have.
+
+## Intelligence
+
+**Decided**
+
+- Intelligence is a service of the thieves' guild, too, and needs no industry.
+- It depends on where its town lies. It works around that town, and never for the whole realm.
+- It estimates how strong enemies are, and its spies reveal armies near by.
+- Scouting, sabotage and spying in person are for [heroes](world.md#deeds-of-rogues), and not for this building.
+
+**Provisional**. The numbers are in `spies` of `content/base/rules.json`.
+
+- The first step warns of every army of a rival that could be at the town within 2 of its turns: whose it is, where it
+  stands, and how many turns it needs. What counts is the way that it would have to march, around lakes and over hills,
+  and no wound or tired squad makes it look slower than it can be.
+- The second step also guesses how strong such an army is, to the nearest 100. It is the same number that the game shows
+  for an army in sight, but as if everybody in it had rested.
+- The third step shows what stands in the places of others near by, as if somebody looked there every turn: who holds
+  them, their guards, and an army of the owner in them.
+- All of that reaches 28 tiles from the town (`reach`), farther than a capital sees. It depends on nothing else for now.
+- **Whoever hides stays hidden.** An army of nobody but rangers and rogues, and one that a rogue leads quietly, is not
+  told of. Whoever comes so close that they are seen anyway is.
+- A warning is a line in the list at the left, and a click shows where the army stands. It stands in the panel of the
+  town, too. The army itself is not on the map, because the player does not see it.
+- It ends at once when the town is lost, and rests while it is [damaged](world.md#deeds-of-rogues).
+- The computer does not build it. It looks after its places by what it sees itself, and would have no use for the
+  warnings yet.
+
+**Not built yet**: anything that reaches farther than the land around the town.
+
+**Open**: if spies should ever find somebody who hides. How far they reach, and what each step is worth.
 
 ## Temples bring back the dead
 
@@ -937,8 +1011,8 @@ so. The view of the ways of followers shows those who are on the way to stand gu
 - Each of them visits the players in turn, in the order in which they move. At first every player is visited by as many
   of them as every other. Whoever is out of the game or has no town, village or temple left is left out, and the next
   player has the visit. So everyone meets about as many of them, and nobody can draw them away from the others.
-- They come to a settlement of the player drawn by lot, so they are spread over the whole realm. All of them arrive for
-  the first time on turn 5, when everyone knows their land.
+- They come to a settlement of the player drawn by lot, so they are spread over the whole realm. If the player has a
+  [tavern](#the-tavern), they come there. All of them arrive for the first time on turn 5, when everyone knows their land.
 - They stay the longer the more people live at the place when they come: 3 turns, and as many more as the cube root of
   its followers, up to 12 (`stay` and `stayMost`). That is 4 turns in a village with 2 followers, 5 with 8, 6 with 27, 7
   in a town with 100, and 12 in a city with 800. A band leaves as soon as everybody is hired. Merchants stay as long as

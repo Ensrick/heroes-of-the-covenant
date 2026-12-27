@@ -250,6 +250,7 @@
     "setTurns": 12,
     "blessingPrice": 10
   },
+  "spies": { "reach": 1400, "turns": 2, "guess": 100 },
   "deeds": {
     "reach": 142,
     "movement": 300,

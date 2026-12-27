@@ -16,7 +16,7 @@ public partial class Main
     /// <summary>How many armies of rivals the list names. The closest ones come first.</summary>
     private const int MostDangers = 2;
 
-    /// <summary>Armies of rivals that the player sees right now.</summary>
+    /// <summary>Armies of rivals that the player sees right now, and then those of whom their spies warn.</summary>
     private IEnumerable<TurnRow> Dangers()
     {
         PlayerView view = _session.View;
@@ -25,8 +25,9 @@ public partial class Main
         // Whoever stands in a place is attacked together with it.
         Army[] outside = [.. _session.HumanArmies.Where(army => !Array.Exists(places, site => site.Position == army.Position))];
         GridPoint[] own = [.. _session.HumanArmies.Select(army => army.Position), .. _session.HumanPlaces.Select(site => site.Position)];
-        foreach (Army army in view.State.Armies.Where(army => army.Owner != _session.HumanPlayer && army.Owner != Player.Nobody)
-            .OrderBy(army => own.Select(position => view.Map.Grid.Distance(position, army.Position)).DefaultIfEmpty().Min()).Take(MostDangers))
+        Army[] rivals = [.. view.State.Armies.Where(army => army.Owner != _session.HumanPlayer && army.Owner != Player.Nobody)
+            .OrderBy(army => own.Select(position => view.Map.Grid.Distance(position, army.Position)).DefaultIfEmpty().Min()).Take(MostDangers)];
+        foreach (Army army in rivals)
         {
             // Nobody in its way is known to the player, so this is the most that it could do.
             TravelField costs = view.TravelCosts(army, view.FullMovement(army.Squads));
@@ -48,6 +49,11 @@ public partial class Main
             {
                 Detail = Against(now),
             };
+        }
+
+        foreach (TurnRow warning in Warnings(rivals.Length))
+        {
+            yield return warning;
         }
     }
 

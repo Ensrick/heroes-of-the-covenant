@@ -150,8 +150,8 @@ public static class CampaignAi
     /// <summary>
     /// The next thing to buy. What soon pays for itself comes first: a building, or better trade from a merchant. Then an
     /// artifact that a merchant sells, if a champion can carry it, what workshops can do for a large army that stands with them and
-    /// for others who set out, and the next workshop or Enchanter if it is worth its price. What healers and temples do has rules of its own, see
-    /// <see cref="HealerLots"/> and <see cref="TempleLots"/>.
+    /// for others who set out, and the next workshop or Enchanter if it is worth its price. Healers, temples and taverns have rules of their
+    /// own, see <see cref="HealerLots"/>, <see cref="TempleLots"/> and <see cref="TavernLots"/>.
     /// Everything else is drawn by lot: a squad, or now and then a building. A draw stays until it has been paid, so expensive
     /// things get their turn too. Whoever has no army left only wants a new one, and whoever can recruit nobody needs a building
     /// for that, unless mercenaries are there. Squads only come where a follower is left to join, unless they come by magic or
@@ -169,9 +169,9 @@ public static class CampaignAi
         GameContent content = campaign.Content;
         string? focus = FocusOf(campaign, player);
 
-        // Healers bring no troops, so they are never a branch, and neither is what an Enchanter needs of the mages. Nobody draws lots for
-        // them either, see HealerLots and WorkshopLots.
-        HashSet<string> branch = [.. content.Buildings.Values.Where(building => building.Healing == 0 && !WorkshopLots.IsForWorkshops(content, building) && content.BranchOf(building).Id == focus).Select(building => building.Id)];
+        // Services like healers and taverns bring no troops, so they are never a branch, and neither is what an Enchanter needs of the mages.
+        // Nobody draws lots for them either, see HealerLots, TavernLots and WorkshopLots.
+        HashSet<string> branch = [.. content.Buildings.Values.Where(building => !building.IsService && !WorkshopLots.IsForWorkshops(content, building) && content.BranchOf(building).Id == focus).Select(building => building.Id)];
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count + site.UnderWay.Count);
 
         // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
@@ -196,7 +196,7 @@ public static class CampaignAi
         Ways branchWays = new(content, town => branch.Where(building => campaign.PlaceOf(town).HasRoomFor(content.Buildings[building])));
         Project[] underWay = [.. towns.SelectMany(campaign.UnderWayAt, (town, building) => new Project(town, building))];
         Project[] offers = [.. towns.SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
-            .Where(project => project.Building.Healing == 0 && builds?.Invoke(project.Building) != false && (hasCaster || !CasterLots.IsForCasters(content, project.Building))
+            .Where(project => !project.Building.IsService && builds?.Invoke(project.Building) != false && (hasCaster || !CasterLots.IsForCasters(content, project.Building))
                 && (project.Building.Mana > 0 || LeadsToTroops(project)
                     || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
         Project[] projects = [.. offers.Where(project => !WorkshopLots.IsForWorkshops(content, project.Building) && (IsOfOwnBranch(project) || (wantsCreatures && LeadsToCreatures(project))
@@ -316,6 +316,12 @@ public static class CampaignAi
         if (leading is not null && home is not null && HealerLots.ChooseBuilding(campaign, player, home, needsSquads, builds) is { } healers)
         {
             return healers;
+        }
+
+        // Nobody can join at all, and mercenaries need no follower.
+        if (leading is not null && home is not null && lacksFollowers && mercenaries.Length == 0 && TavernLots.ChooseBuilding(campaign, player, home, builds) is { } tavern)
+        {
+            return tavern;
         }
 
         // Whoever joins marches off in the same turn, so the gold has to last while everybody marches and needs everything.

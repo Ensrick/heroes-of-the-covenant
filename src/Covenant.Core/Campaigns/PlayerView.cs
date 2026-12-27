@@ -18,6 +18,9 @@ public sealed class PlayerView : CampaignView
     private readonly bool _isRevealed;
     private readonly Lazy<bool[]> _inSight;
 
+    /// <summary>The spies know more than the player sees, so they tell it now, before anything changes.</summary>
+    private readonly IReadOnlyList<SpyWarning> _warnings;
+
     /// <summary>For each traveller in the view which one of all it is.</summary>
     private readonly int[] _travellers;
 
@@ -34,6 +37,7 @@ public sealed class PlayerView : CampaignView
         _start = truth.StartOf(player);
         _knowledge = State.Players[player].Knowledge;
         _inSight = new Lazy<bool[]>(LookAround);
+        _warnings = truth.WarningsFor(player);
     }
 
     /// <summary>Number of the player whose view it is.</summary>
@@ -48,6 +52,9 @@ public sealed class PlayerView : CampaignView
 
     public override Army? LastSeenAt(GridPoint point) =>
         _isRevealed ? null : _knowledge.Armies.Find(seen => seen.Position == point && FindArmy(seen.Id) is null && SiteAt(point)?.Owner == seen.Owner);
+
+    /// <summary>Nobody knows of what others are warned.</summary>
+    public override IReadOnlyList<SpyWarning> WarningsFor(int player) => player == Viewer ? _warnings : [];
 
     /// <summary>Whether the player sees the land here right now. A small army could still go unnoticed.</summary>
     public bool IsInSight(GridPoint point) => _inSight.Value[Map.Grid.IndexOf(point)];

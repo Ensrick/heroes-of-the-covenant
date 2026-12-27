@@ -67,6 +67,17 @@ public sealed class CampaignState
 
     public int TakeId() => NextId++;
 
+    /// <summary>
+    /// Places as somebody remembers them: a player, or a traveller who is going to tell of them. Whoever changes all places when a saved
+    /// game is opened changes these as well.
+    /// </summary>
+    public IEnumerable<Site> RememberedSites() =>
+        Players.SelectMany(player => player.Knowledge.Sites).Concat(Travellers.SelectMany(traveller => traveller.SeenPlaces)).Select(seen => seen.Site);
+
+    /// <summary>The same for armies.</summary>
+    public IEnumerable<Army> RememberedArmies() =>
+        Players.SelectMany(player => player.Knowledge.Armies).Concat(Travellers.SelectMany(traveller => traveller.SeenArmies).Select(seen => seen.Army));
+
     public ulong Hash()
     {
         StateHash hash = new();
@@ -170,6 +181,19 @@ public sealed class CampaignState
             AddSquads(hash, traveller.Squads);
             hash.Add(traveller.Sets.Count);
             traveller.Sets.ForEach(set => AddKit(hash, set));
+
+            // Only on the way to a tavern, so that a world without any has the same state as before there were some.
+            foreach (SeenSite seen in traveller.SeenPlaces)
+            {
+                hash.Add(seen.Turn);
+                AddSite(hash, seen.Site);
+            }
+
+            foreach (SeenArmy seen in traveller.SeenArmies)
+            {
+                hash.Add(seen.Turn);
+                AddArmy(hash, seen.Army);
+            }
         }
 
         Events.ForEach(planned => hash.Add(planned.Id));
@@ -456,6 +480,10 @@ public sealed class Knowledge
 /// <param name="Turn">When the player saw it like this.</param>
 /// <param name="Site">See <see cref="Site.AsSeen"/>.</param>
 public sealed record SeenSite(int Turn, Site Site);
+
+/// <param name="Turn">When somebody saw it there.</param>
+/// <param name="Army">See <see cref="Army.AsSeen"/>.</param>
+public sealed record SeenArmy(int Turn, Army Army);
 
 public sealed class Squad
 {
@@ -788,6 +816,15 @@ public sealed class Traveller
 
     /// <summary>The weapons and armour for whole squads that a merchant sells. Whenever they set out they have others.</summary>
     public List<Kit> Sets { get; init; } = [];
+
+    /// <summary>
+    /// The places of others that they have seen on the way to a tavern, as they last saw them. They tell of them there, and nobody knows
+    /// of it before that. Empty for everybody who goes elsewhere or has arrived.
+    /// </summary>
+    public List<SeenSite> SeenPlaces { get; init; } = [];
+
+    /// <summary>The same for the armies of players.</summary>
+    public List<SeenArmy> SeenArmies { get; init; } = [];
 
     /// <summary>
     /// What anyone who sees their tile sees: who they are, where, and whether they have settled down at the place there, but not

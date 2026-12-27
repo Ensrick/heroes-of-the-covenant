@@ -12,6 +12,9 @@ internal static class ContentChecks
     /// <summary>Nobody sees farther than this, in movement points over open ground.</summary>
     private const int MostSight = 60 * Torus.StraightStep;
 
+    /// <summary>No traveller stays anywhere for more turns by themselves, and no building keeps them for more on top.</summary>
+    private const int MostStay = 100;
+
     /// <summary>Events reach no farther than this, in tiles. That is half of the largest map, so all of it.</summary>
     private const int MostTiles = MapFile.LargestSize / 2;
 
@@ -333,7 +336,7 @@ internal static class ContentChecks
         .. InRange("rules", "travellers.merchants", rules.Travellers.Merchants, 0, 10),
         .. InRange("rules", "travellers.first", rules.Travellers.First, 2, 1000),
         .. InRange("rules", "travellers.stay", rules.Travellers.Stay, 1, rules.Travellers.StayMost),
-        .. InRange("rules", "travellers.stayMost", rules.Travellers.StayMost, rules.Travellers.Stay, 100),
+        .. InRange("rules", "travellers.stayMost", rules.Travellers.StayMost, rules.Travellers.Stay, MostStay),
         .. InRange("rules", "travellers.roamLeast", rules.Travellers.RoamLeast, 1, rules.Travellers.RoamMost),
         .. InRange("rules", "travellers.roamMost", rules.Travellers.RoamMost, rules.Travellers.RoamLeast, 1000),
         .. InRange("rules", "travellers.march", rules.Travellers.March, 100, 3000),
@@ -344,6 +347,9 @@ internal static class ContentChecks
         .. InRange("rules", "travellers.setPrice", rules.Travellers.SetPrice, 1, 100_000),
         .. InRange("rules", "travellers.blessingPrice", rules.Travellers.BlessingPrice, 0, 100_000),
         .. InRange("rules", "travellers.setTurns", rules.Travellers.SetTurns, 1, 1000),
+        .. InRange("rules", "spies.reach", rules.Spies.Reach, 0, MostSight),
+        .. InRange("rules", "spies.turns", rules.Spies.Turns, 1, 10),
+        .. InRange("rules", "spies.guess", rules.Spies.Guess, 1, 10_000),
         .. InRange("rules", "travellers.trade.surplusStep", rules.Travellers.Trade.SurplusStep, 1, 1000),
         .. InRange("rules", "travellers.trade.discount", rules.Travellers.Trade.Discount, 0, FixedMath.Whole),
         .. InRange("rules", "travellers.trade.shortageStep", rules.Travellers.Trade.ShortageStep, 1, 1000),
@@ -613,11 +619,34 @@ internal static class ContentChecks
         .. InRange(building.Id, "enchants", building.Enchants, 0, KitChecks.MostSteps),
         .. InRange(building.Id, "healing", building.Healing, 0, FixedMath.Whole),
         .. InRange(building.Id, "room", building.Room, 0, MapFile.MostGuards),
+        .. building.Hosts is { } hosts ? CheckHosts(building, hosts, content) : [],
+        .. building.Spies is { } spies ? CheckSpies(building, spies, content) : [],
     ];
 
     /// <summary>The more something is worth, the longer it takes. Small things that extend others can be done sooner.</summary>
     private static bool IsHasty(BuildingDef building, GameContent content) => building.After is { } before
         && content.Buildings.TryGetValue(before, out BuildingDef? extended) && building.Price >= 2 * extended.Price && building.Turns < extended.Turns;
+
+    /// <summary>The first step of a tavern is one with nothing else to offer. Every further one has to add something.</summary>
+    private static IEnumerable<string> CheckHosts(BuildingDef building, HostDef hosts, GameContent content) =>
+    [
+        .. InRange(building.Id, "hosts.turns", hosts.Turns, 0, MostStay),
+        .. InRange(building.Id, "hosts.squads", hosts.Squads, 0, MapFile.MostSquads),
+        .. hosts == new HostDef() && building.After is { } before && content.Buildings.TryGetValue(before, out BuildingDef? extended) && extended.Hosts is not null
+            ? (string[])[$"{building.Id}: extends a tavern, so 'hosts' has to say what it adds."] : [],
+    ];
+
+    /// <summary>Nobody can guess the strength of armies of which nobody tells.</summary>
+    private static IEnumerable<string> CheckSpies(BuildingDef building, SpyDef spies, GameContent content) =>
+    [
+        .. spies == new SpyDef() ? (string[])[$"{building.Id}: 'spies' says what they find out, and it is empty."] : [],
+        .. spies is { Strength: true, Armies: false } && !TellOfArmies(building.After, content)
+            ? (string[])[$"{building.Id}: spies who tell the 'strength' of armies have to know of 'armies', here or in what it extends."] : [],
+    ];
+
+    /// <summary>Whether a building or something that it extends tells of armies. What it extends is of a lower tier, so this comes to an end even where the rest is wrong.</summary>
+    private static bool TellOfArmies(string? id, GameContent content, int below = int.MaxValue) => id is not null && content.Buildings.TryGetValue(id, out BuildingDef? building)
+        && building.Tier < below && (building.Spies is { Armies: true } || TellOfArmies(building.After, content, building.Tier));
 
     private static IEnumerable<string> CheckGuild(UnitDef unit, GameContent content) =>
         unit.District is not { } district ? []

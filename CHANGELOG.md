@@ -824,3 +824,12 @@ and maps carry their own format versions.
   an Enchanter of it. A pack with the old words is refused and told which one nobody knows any more.
 - The reports about campaigns say who has an Enchanter when, what it is paid for, and how games go without one, or with
   somebody who always wants one. The balance report measures each kind of enchanted things for itself.
+- A Tavern in the guild of the thieves, in three steps. Mercenaries and merchants who visit you come to it, and tell what
+  they saw on the way: places and armies of others, and on which turn that was. The second step keeps them 3 turns
+  longer, and the third one brings another squad of mercenaries to hire. It takes no visit from anybody else.
+- Intelligence in the guild of the thieves, in three steps. Its spies warn of armies of rivals that could reach the town
+  within 2 turns, then guess how strong they are, and then show what stands in places near by. The list at the left and
+  the panel of the town name whoever comes. Nobody tells of those who hide, like rangers and rogues.
+- The computer builds a Tavern when none of its followers is left who could join, because mercenaries need none.
+- For packs: `hosts` in the record of a building makes a tavern of it, `spies` gives it spies, and `spies` in the rules
+  says how far they reach. The reports `handicaps` and `buildings` have rows about both.

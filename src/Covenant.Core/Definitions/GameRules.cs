@@ -91,6 +91,8 @@ public sealed record GameRules
 
     public required TravellerRules Travellers { get; init; }
 
+    public SpyRules Spies { get; init; } = new();
+
     /// <summary>In a pack that says nothing about it, everybody fights as the unit files say.</summary>
     public EquipmentRules Equipment { get; init; } = new();
 
@@ -367,7 +369,13 @@ public sealed record GarrisonRules(int Needs, int ArmyNeeds, int HomeTurns = 2, 
 /// <param name="SetPrice">The gold that such a set costs for every step above plain things.</param>
 /// <param name="SetTurns">After so many turns, and again after as many, the sets are one step better. At first they are +1.</param>
 /// <param name="BlessingPrice">The gold that every step costs on top by which a set is enchanted.</param>
-/// <param name="StayMost">They never stay longer than this, however many people live there.</param>
+/// <param name="StayMost">They never stay longer than this, however many people live there. Only a tavern keeps them longer.</param>
 public sealed record TravellerRules(
     int Bands, int Merchants, int First, int Stay, int RoamLeast, int RoamMost, int March, int Squads, int TradeTurns, int TradePrice, TradeRules Trade,
     int Sets = 0, int SetPrice = 25, int SetTurns = 12, int BlessingPrice = 10, int StayMost = 12);
+
+/// <summary>How far the spies of a town see, and how well. See <see cref="SpyDef"/> for what they look for.</summary>
+/// <param name="Reach">How far from their own town they are, in movement points. Nothing else makes it more or less.</param>
+/// <param name="Turns">They warn of whoever could reach the town within so many turns.</param>
+/// <param name="Guess">They tell how strong somebody is to the nearest multiple of this.</param>
+public sealed record SpyRules(int Reach = 1400, int Turns = 2, int Guess = 100);

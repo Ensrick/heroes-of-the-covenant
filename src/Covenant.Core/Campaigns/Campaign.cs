@@ -180,7 +180,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
     }
 
-    /// <summary>A player remembers everything that they see right now.</summary>
+    /// <summary>A player remembers everything that they see right now, and what their spies know.</summary>
     /// <returns>Whether there is something among it that can open a way, or close one.</returns>
     private bool LookAround(int player)
     {
@@ -197,7 +197,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         }
 
         State.Players[player].Knowledge.Remember(State.Armies.FindAll(army => army.Owner != player && lookout.Sees(army)), lookout.Sees);
-        return isNew;
+        return isNew | AskSpies(player, lookout);
     }
 
     private bool Explore(int player, GridPoint centre, int distance)

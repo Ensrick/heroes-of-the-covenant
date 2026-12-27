@@ -91,8 +91,9 @@ internal sealed partial class PlacePanel : VBoxContainer
     /// <param name="stateOf">What the card of a guard shows.</param>
     /// <param name="recruits">Whether anybody could be recruited here if there were followers for it.</param>
     /// <param name="hasDeeds">Whether a rogue can steal or damage something there, or has done it in that realm. It takes a button below the panel, or a line.</param>
+    /// <param name="warning">Of whom the spies there warn. Empty if there is nobody.</param>
     /// <param name="isCrowded">Whether the text is so large that a longer panel would leave no room for what is above it.</param>
-    public void Show(PlayerView campaign, Site site, string owner, int? attack, string expected, Func<Squad, SquadState> stateOf, bool recruits, bool hasDeeds, bool isCrowded)
+    public void Show(PlayerView campaign, Site site, string owner, int? attack, string expected, Func<Squad, SquadState> stateOf, bool recruits, bool hasDeeds, string warning, bool isCrowded)
     {
         PlaceDef place = campaign.PlaceOf(site);
         bool isOurs = site.Owner == campaign.Viewer;
@@ -120,7 +121,7 @@ internal sealed partial class PlacePanel : VBoxContainer
         _fame.Text = $"{place.Fame}";
         _fame.TooltipText = $"Brings {place.Fame} fame to its owner.";
         ShowGuards(campaign, site, attack, expected, stateOf, isCrowded);
-        List<string> lines = isTight || folk.Length == 0 ? [] : [folk];
+        List<string> lines = [.. ((string[])[warning, isTight ? string.Empty : folk]).Where(line => line.Length > 0)];
         ShowFollowers(campaign, site, isOurs && place.IsSettled, recruits, lines);
         if (place.Kind == PlaceKind.Hamlet)
         {
