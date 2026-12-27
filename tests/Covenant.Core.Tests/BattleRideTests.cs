@@ -97,6 +97,36 @@ public class BattleRideTests
         }
     }
 
+    /// <summary>One squad of those in front for each squad of riders is enough here, because they are worth about as much. The others go on.</summary>
+    [Fact]
+    public void Some_turn_back_for_their_archers_once_riders_set_out_around_them()
+    {
+        Battle battle = Begin([Foot, Foot, Foot, Foot, Bows, Bows], [Foot, Foot, Riders, Riders]);
+        PlayUntil(battle, () => battle.Squads.Any(squad => squad.Unit == Foot && squad.Side == Battle.Attacker && Fights(battle, squad, Riders)), () => { });
+        Assert.InRange(battle.Squads.Count(squad => squad.Unit == Foot && squad.Side == Battle.Attacker && battle.Squads.Any(archers => archers.Unit == Bows && IsClose(squad, archers))), 1, 3);
+
+        static bool IsClose(BattleSquad squad, BattleSquad other) => squad.Centre.SquaredDistanceTo(other.Centre) < 25L * BattlePoint.Tile * BattlePoint.Tile;
+    }
+
+    /// <summary>As long as riders keep the line, nobody leaves the own one for them.</summary>
+    [Fact]
+    public void Nobody_stays_behind_for_riders_who_stay_in_line()
+    {
+        BattlePlan enemy = BattlePlan.All[0] with { Riders = 0 };
+        Battle one = Begin([Foot, Foot, Foot, Foot, Bows, Bows], [Foot, Foot, Riders, Riders]);
+        Battle other = Begin([Foot, Foot, Foot, Foot, Bows, Bows], [Foot, Foot, Riders, Riders]);
+        for (int tick = 0; tick < 5 * Battle.TicksPerSecond; tick++)
+        {
+            new BattleAi(Battle.Attacker, plan: BattlePlan.All[0]).Act(one);
+            new BattleAi(Battle.Attacker, plan: BattlePlan.All[0] with { Escort = false }).Act(other);
+            new BattleAi(Battle.Defender, plan: enemy).Act(one);
+            new BattleAi(Battle.Defender, plan: enemy).Act(other);
+            one.Step();
+            other.Step();
+            Assert.Equal(one.Squads.Select(squad => (squad.Order, squad.Centre)), other.Squads.Select(squad => (squad.Order, squad.Centre)));
+        }
+    }
+
     [Fact]
     public void Mounted_archers_shoot_at_archers_while_others_ride_around()
     {
@@ -114,6 +144,9 @@ public class BattleRideTests
             return battle.Squads[0].Order.TargetSquad - 4;
         }
     }
+
+    private static bool Fights(Battle battle, BattleSquad squad, UnitDef enemy) =>
+        squad.Figures.Any(figure => figure.Victim >= 0 && battle.SquadOf(figure.Victim).Unit == enemy);
 
     private static BattlePoint At(int x, int y) => new(x * BattlePoint.Tile, y * BattlePoint.Tile);
 
