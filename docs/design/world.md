@@ -691,11 +691,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - It buys buildings for troops in only one branch for the whole campaign, chosen at random: the barracks, the stables,
   the archery range or the mages' tower, what extends them, and the guildhall that they need if it does not stand yet.
   Workshops, the Enchanter and the higher ranks that only they need are no part of a branch. It never buys a guildhall
-  only for the hero of the guild. A branch that the customs of its culture are made for is
-  three times as likely as any other: the barracks for Norse people, and the stables for medieval Europeans. In half
-  of its purchases it wants troops of that branch whom nobody has from the beginning, first the building for them and then
-  them, so armies of rivals differ. Otherwise it still recruits whoever else it can. Once three
-  buildings of that branch stand, it wants nothing but the creatures of its people in four of five purchases, and
+  only for the hero of the guild. A district that two guilds build together can be drawn as well. The way there is long,
+  so whoever draws it also draws a branch of one of these guilds, and begins with that one. A branch that the customs of
+  its culture are made for is three times as likely as any other: the barracks for Norse people, and the stables for
+  medieval Europeans. In half of its purchases it wants troops of that branch whom nobody has from the beginning, first
+  the building for them and then them, so armies of rivals differ. Otherwise it still recruits whoever else it can. Once
+  three buildings of that branch stand, it wants nothing but the creatures of its people in four of five purchases, and
   builds what calls them. Then they come before mercenaries, too.
 - Whom it recruits at a place is drawn by lot, first the race and then the squad or hero. Outsiders of its people, like
   the goblins of Chaos, have no lots of their own. They come instead of troops of the same building every other time, so
