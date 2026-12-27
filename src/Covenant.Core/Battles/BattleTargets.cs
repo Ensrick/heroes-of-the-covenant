@@ -38,7 +38,7 @@ internal sealed class BattleTargets
     /// <summary>Those who go for somebody already are enough once they are worth this many times as much.</summary>
     private const int Enough = 4;
 
-    /// <summary>Riders who are closer to shooters than this threaten them, and guards stand this far in front of the shooters.</summary>
+    /// <summary>Whoever is this close to shooters can guard them. Guards go at riders who are as close as the second one, and stand as far in front of the shooters as the third one.</summary>
     private const int Threat = 8 * BattlePoint.Tile;
     private const int Reaction = 5 * BattlePoint.Tile;
     private const int Post = 2 * BattlePoint.Tile;
@@ -363,7 +363,7 @@ internal sealed class BattleTargets
             BattleSquad? soft = _ours.Where(squad => _looks[squad.Index].KeepsDistance && !_looks[squad.Index].IsBusy && (riders.Quarry < 0 || riders.Quarry == squad.Index)
                     && (long)riders.Speed * FixedMath.Whole > (long)squad.Speed * MuchFaster)
                 .MinBy(squad => squad.Centre.SquaredDistanceTo(riders.Centre));
-            if (soft is null || soft.Centre.SquaredDistanceTo(riders.Centre) > (long)Threat * Threat)
+            if (soft is null || soft.Centre.SquaredDistanceTo(riders.Centre) > (long)_plan.Watch * _plan.Watch)
             {
                 continue;
             }

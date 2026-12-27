@@ -47,6 +47,9 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
     /// <summary>The same with "now=saddle=8" for captains of both sides who are different from those of the game.</summary>
     private const string Now = "now=";
 
+    /// <summary>With "against=I" that comparison is only made for meetings with these armies of the table, and there is no table.</summary>
+    private const string Against = "against=";
+
     /// <summary>What the captains of both sides do differently. Null for those of the game.</summary>
     private Func<int, Action<Battle>>? _captain;
     private string? _now;
@@ -61,12 +64,19 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
         Muster.Size[] sizes = [.. Muster.Sizes.Where(size => IsWanted(size.Word, Muster.Sizes.Select(other => other.Word)))];
         string? former = After(Former);
         _now = After(Now);
+        string? against = After(Against);
         Console.WriteLine($"Armies for the same gold, each against each, {battles} battles for every pair, half of them with the sides swapped. Captains lead both{(captain is null ? string.Empty : $", both changed: {captain}")}{(_now is null ? string.Empty : $", both with {_now}")}. An army of several kinds has as much gold in each of them unless it says something else.");
         Console.WriteLine($"The numbers are battles won out of 100, and one that nobody wins counts half. Chance moves them by {50 / Math.Sqrt(battles):F1}, in one case of three by more.");
         foreach (Muster.Size size in sizes)
         {
             foreach (Champions champions in Kinds.Where(kind => IsWanted(kind.Word, Kinds.Select(other => other.Word))).Select(kind => kind.Champions))
             {
+                if (against is not null && former is not null)
+                {
+                    PrintMeetings(armies, size, champions, battles, former, against);
+                    continue;
+                }
+
                 int[][] won = PrintTable(armies, size, champions, battles);
                 if (former is not null)
                 {
@@ -128,8 +138,8 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
     private void PrintFormer(Muster.Entry[] armies, int[][] won, Muster.Size size, Champions champions, int battles, string former)
     {
         (int Row, int Column)[] pairs = [.. from row in Enumerable.Range(0, armies.Length) from column in Enumerable.Range(0, armies.Length) where row != column select (row, column)];
-        double[] before = Play(former);
-        double[] alone = Play(_now);
+        double[] before = Play(armies, pairs, size, champions, battles, former, former);
+        double[] alone = Play(armies, pairs, size, champions, battles, _now, former);
         double[] now = [.. pairs.Select(pair => won[pair.Row][pair.Column] / 100.0)];
         int width = armies.Max(army => army.Name.Length) + 2;
         Console.WriteLine($"Before, all captains had {former}. An army wins on average, and gains most and least, if both captains lead as they do now, and if only its own one does:");
@@ -149,17 +159,30 @@ internal sealed class ArmyTableReport(GameContent content, IReadOnlyList<UnitDef
         double[] gains = [.. alone.Zip(before, (then, first) => then - first)];
         Console.WriteLine($"A captain who leads as they do now wins {gains.Average():+0.0;-0.0;0.0} more of 100 against one of before. The worst of {pairs.Length} meetings: "
             + $"{string.Join(", ", gains.Index().OrderBy(gain => gain.Item).Take(6).Select(gain => $"{Muster.LetterOf(pairs[gain.Index].Row)} against {Muster.LetterOf(pairs[gain.Index].Column)} {gain.Item:+0.0;-0.0;0.0}"))}.");
+    }
 
-        double[] Play(string? ours)
+    /// <summary>The same for a few meetings, one line for each: with captains of before, with those of now on one side or the other, and on both.</summary>
+    private void PrintMeetings(Muster.Entry[] armies, Muster.Size size, Champions champions, int battles, string former, string against)
+    {
+        (int Row, int Column)[] pairs = [.. from row in Enumerable.Range(0, armies.Length) from column in Enumerable.Range(0, armies.Length) where row != column && against.Contains(Muster.LetterOf(column)) select (row, column)];
+        (string?, string?)[] ways = [(former, former), (_now, former), (former, _now), (_now, _now)];
+        double[][] won = [.. ways.Select(way => Play(armies, pairs, size, champions, battles, way.Item1, way.Item2))];
+        Console.WriteLine($"{size.Word}, {(champions == Champions.None ? "no champions" : "champions")}: what the first army wins if both captains have {former}, if only its own one leads as now, if only the other one does, and if both do");
+        foreach ((int number, (int row, int column)) in pairs.Index())
         {
-            int[] points = new int[pairs.Length * battles / 2];
-            Parallel.For(0, points.Length, Threads, index =>
-            {
-                (int pair, int number) = Math.DivRem(index, battles / 2);
-                points[index] = Fight(armies[pairs[pair].Row], armies[pairs[pair].Column], size, champions, number, ours, former);
-            });
-            return [.. points.Chunk(battles / 2).Select(some => 50.0 * some.Sum() / battles)];
+            Console.WriteLine($"  {Muster.LetterOf(row)} against {Muster.LetterOf(column)}{string.Concat(won.Select(way => $"{way[number],8:F1}"))}");
         }
+    }
+
+    private double[] Play(Muster.Entry[] armies, (int Row, int Column)[] pairs, Muster.Size size, Champions champions, int battles, string? ours, string? theirs)
+    {
+        int[] points = new int[pairs.Length * battles / 2];
+        Parallel.For(0, points.Length, Threads, index =>
+        {
+            (int pair, int number) = Math.DivRem(index, battles / 2);
+            points[index] = Fight(armies[pairs[pair].Row], armies[pairs[pair].Column], size, champions, number, ours, theirs);
+        });
+        return [.. points.Chunk(battles / 2).Select(some => 50.0 * some.Sum() / battles)];
     }
 
     /// <summary>Somebody who knows whom they will meet can think of far more armies than a dozen. This finds the best answers of all to each army.</summary>
