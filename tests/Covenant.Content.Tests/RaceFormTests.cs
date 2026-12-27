@@ -321,7 +321,7 @@ public sealed class RaceFormTests : IDisposable
     public void A_race_that_every_culture_has_can_have_forms_too()
     {
         const string Dwarf = "base:dwarf";
-        string types = string.Join(", ", Base.Units.Values.Where(unit => unit.Race == Human).Select(unit => $"\"{unit.Id}\"").Order(StringComparer.Ordinal));
+        string types = string.Join(", ", Base.Units.Values.Where(unit => unit.Race == Human && !unit.Elite).Select(unit => $"\"{unit.Id}\"").Order(StringComparer.Ordinal));
         GameContent content = Marsh($$"""
             {
               "id": "base:dwarf", "like": "base:dwarf",

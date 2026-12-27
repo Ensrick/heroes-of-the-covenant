@@ -67,7 +67,7 @@ public sealed class FormByNatureTests : IDisposable
         GameContent content = Marsh();
         FactionDef bells = People(MarshPack.Belltowers, "base:air-earth");
         FactionDef reeds = People(MarshPack.Delta, "base:life-water");
-        foreach (UnitDef type in Base.Units.Values.Where(unit => unit is { Conventional: true, Race: "base:human" }))
+        foreach (UnitDef type in Base.Units.Values.Where(unit => unit is { Conventional: true, Elite: false, Race: "base:human" }))
         {
             UnitDef bell = content.VersionOf(Shore, type.Id, bells);
             Assert.Equal(("bell", "base:air=400 base:earth=400", 9000, null), (bell.Form, Told(content.MagicOf(bells, bell, null)?.Blows), bell.Learning, bell.Resistance));

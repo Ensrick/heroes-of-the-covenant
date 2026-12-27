@@ -197,7 +197,8 @@
     "name": "Armed townsfolk",
     "units": [
       "base:light-infantry", "base:skirmisher", "base:heavy-infantry", "base:light-cavalry", "base:mounted-archer",
-      "base:heavy-cavalry", "base:archer", "base:armoured-archer", "base:ranger"
+      "base:heavy-cavalry", "base:archer", "base:armoured-archer", "base:ranger", "base:elite-guard", "base:elite-axeman",
+      "base:elite-breaker", "base:light-magic-rider", "base:medium-magic-rider", "base:heavy-magic-rider"
     ],
     "road": ["They have tools in their belts, and talk about what there is to do at home."],
     "guards": ["They know everybody who lives here, and ask all others where they are going."]

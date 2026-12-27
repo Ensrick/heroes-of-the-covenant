@@ -791,7 +791,11 @@ public sealed class ContentTests : IDisposable
     public void Districts_say_what_they_look_like()
     {
         GameContent content = ContentLoader.Load(Folders.BaseContent);
-        Assert.Equal(Enum.GetValues<DistrictShape>().Where(shape => shape != DistrictShape.Houses), content.Districts.Values.Select(district => district.Shape).Order());
+        Assert.Equal(Enum.GetValues<DistrictShape>().Where(shape => shape != DistrictShape.Houses), content.Districts.Values.Where(district => !content.IsShared(district.Id)).Select(district => district.Shape).Order());
+
+        // What two guilds build together looks like what one of them builds.
+        Assert.All(content.Districts.Values.Where(district => content.IsShared(district.Id)), district => Assert.Contains(
+            district.Shape, content.NeededFor(content.FirstOf(district.Id)!, []).Where(step => step.District != district.Id).Select(step => content.Districts[step.District].Shape)));
 
         WritePack();
         Write("districts.json", """[{ "id": "mod:harbour", "name": "Harbour" }]""");
@@ -829,7 +833,7 @@ public sealed class ContentTests : IDisposable
         foreach (GameContent content in (GameContent[])[ContentLoader.Load(Folders.BaseContent), ContentLoader.Load(Folders.BaseContent, _folder)])
         {
             Assert.Equal(["base:drill-ground", "base:master-archers", "base:practice-yard", "base:weapon-masters"], For(BuildingUse.Practice));
-            Assert.Equal(["base:coursers", "base:destriers", "base:stables"], For(BuildingUse.Horses));
+            Assert.Equal(["base:coursers", "base:destriers", "base:magic-stables", "base:magic-stables-2", "base:magic-stables-3", "base:stables"], For(BuildingUse.Horses));
             Assert.Equal(["base:great-library", "base:larger-library", "base:library", "base:mages-tower"], For(BuildingUse.Spells));
             Assert.Equal(["base:healers"], For(BuildingUse.Healing));
 
@@ -921,14 +925,20 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("rules: only one difficulty can be the usual one.", error.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>Everyone can recruit all nine, so there is one of each kind for every way to fight.</summary>
+    /// <summary>
+    /// Everyone can recruit all nine, so there is one of each kind for every way to fight. Elite squads come on top of them, three of a
+    /// kind as well. Their archers are still missing.
+    /// </summary>
     [Fact]
     public void There_are_three_conventional_types_each_of_infantry_cavalry_and_archers()
     {
         UnitDef[] troops = [.. ContentLoader.Load(Folders.BaseContent).Units.Values.Where(unit => unit.Conventional)];
         Assert.All(troops.GroupBy(unit => unit.Race), race => Assert.Equal(
             [(UnitRole.Infantry, 3), (UnitRole.Cavalry, 3), (UnitRole.Missile, 3)],
-            race.GroupBy(unit => unit.Role).OrderBy(group => group.Key).Select(group => (group.Key, group.Count()))));
+            race.Where(unit => !unit.Elite).GroupBy(unit => unit.Role).OrderBy(group => group.Key).Select(group => (group.Key, group.Count()))));
+        Assert.All(troops.GroupBy(unit => unit.Race), race => Assert.Equal(
+            [(UnitRole.Infantry, 3), (UnitRole.Cavalry, 3)],
+            race.Where(unit => unit.Elite).GroupBy(unit => unit.Role).OrderBy(group => group.Key).Select(group => (group.Key, group.Count()))));
         Assert.All(troops.Where(unit => unit.Role == UnitRole.Missile), unit => Assert.NotNull(unit.Ranged));
         Assert.All(troops, unit => Assert.Equal(unit.Role == UnitRole.Cavalry, unit.Charge is not null));
     }

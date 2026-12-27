@@ -15,7 +15,7 @@ public sealed class GuildTests
     [Fact]
     public void Each_guild_begins_with_its_main_building()
     {
-        Dictionary<string, string> mains = Content.Districts.Values.Where(district => district.Main is not null).ToDictionary(district => district.Id, district => district.Main!);
+        Dictionary<string, string> mains = Content.Districts.Values.Where(district => district.Main is not null && !Content.IsShared(district.Id)).ToDictionary(district => district.Id, district => district.Main!);
         Assert.Equal(
             [("base:mages-guild", Tower), ("base:thieves-guild", Lodge), (Warriors, Hall)],
             mains.OrderBy(main => main.Key, StringComparer.Ordinal).Select(main => (main.Key, main.Value)));
@@ -24,6 +24,11 @@ public sealed class GuildTests
         {
             Assert.Equal(mains[building.District], Content.NeededFor(building, [])[0].Id);
         }
+
+        // What two of them have together begins with one as well, but brings no hero.
+        Assert.Equal([("base:warriors-and-mages", "base:monument")], Content.Districts.Values.Where(district => Content.IsShared(district.Id)).Select(district => (district.Id, district.Main!)));
+        Assert.All(Content.Buildings.Values.Where(building => Content.IsShared(building.District)), building =>
+            Assert.Equal(Content.FirstOf(building.District), Content.NeededFor(building, []).First(step => step.District == building.District)));
 
         foreach (PlaceDef place in Content.Places.Values.Where(place => place.Buildings is { Count: > 0 }))
         {

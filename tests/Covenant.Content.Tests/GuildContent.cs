@@ -29,12 +29,26 @@ internal static class GuildContent
     /// halls there are no workshops either, because every one of them needs a larger hall, and so no Enchanter and no larger towers for it.
     /// Nor are there taverns and spies, whose steps ask for the hall of the thieves.
     /// </summary>
-    public static GameContent WithoutHalls { get; } = RemoveHalls(OpenSet);
+    public static GameContent WithoutHalls { get; } = RemoveHalls(RemoveShared(OpenSet));
+
+    /// <summary>The open set without the districts that two guilds have together, and without the squads from there.</summary>
+    public static GameContent WithoutShared { get; } = RemoveShared(OpenSet);
+
+    /// <summary>Whether a district begins with something for which other guilds have to be there as well.</summary>
+    public static bool IsShared(this GameContent content, string district) => content.Districts[district].Main is { } main
+        && content.NeededFor(content.Buildings[main], []).Any(step => step.District != district);
 
     /// <summary>Adds buildings, or puts them in the place of those with the same ids.</summary>
     public static GameContent And(this GameContent content, params BuildingDef[] buildings) => content with
     {
         Buildings = content.Buildings.Values.ExceptBy(buildings.Select(building => building.Id), building => building.Id).Concat(buildings).ToFrozenDictionary(building => building.Id),
+    };
+
+    private static GameContent RemoveShared(GameContent content) => content with
+    {
+        Districts = content.Districts.Values.Where(district => !content.IsShared(district.Id)).ToFrozenDictionary(district => district.Id),
+        Buildings = content.Buildings.Values.Where(building => !content.IsShared(building.District)).ToFrozenDictionary(building => building.Id),
+        Units = content.Units.Values.Where(unit => unit.Building is not { } building || !content.IsShared(content.Buildings[building].District)).ToFrozenDictionary(unit => unit.Id),
     };
 
     private static GameContent RemoveHalls(GameContent content)
