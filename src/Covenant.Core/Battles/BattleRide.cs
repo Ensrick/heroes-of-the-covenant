@@ -43,12 +43,17 @@ internal sealed class BattleRide
         return riders.Count > 0 ? new BattleRide(battle, side, riders) : null;
     }
 
-    /// <summary>
-    /// The enemies of a side who are on such a ride, from what it sees of them: they left the line, and are far ahead of all the others.
-    /// </summary>
-    public static List<BattleSquad> UnderWay(Battle battle, int side, BattlePlan plan)
+    /// <summary>The enemies of whom a side has to expect such a ride, from what it sees of them. Nobody if it is no good idea for them.</summary>
+    public static List<BattleSquad> ExpectedBy(Battle battle, int side, BattlePlan plan) => RidersWhoGo(battle, 1 - side, side, plan);
+
+    /// <summary>Those of them who are on the way already: they left the line, and are far ahead of all the others.</summary>
+    public static List<BattleSquad> UnderWay(Battle battle, int side, BattlePlan plan, List<BattleSquad> riders)
     {
-        List<BattleSquad> riders = RidersWhoGo(battle, 1 - side, side, plan);
+        if (riders.Count == 0)
+        {
+            return riders;
+        }
+
         int line = battle.Squads.Where(squad => squad.Side != side && squad.IsActive && !IsRider(squad) && !IsChampion(squad) && Battle.CanSee(side, squad))
             .Select(squad => Ahead(battle, squad)).DefaultIfEmpty(int.MinValue / 2).Max();
         return riders.FindAll(squad => squad.IsActive && Ahead(battle, squad) > line + plan.Ahead);
