@@ -59,6 +59,9 @@ public static class MapGenerator
     /// <summary>Lairs beyond the plan are no closer to a start than this, in movement points.</summary>
     private const int NearestLair = 500;
 
+    /// <summary>The weakest places lie within this many movement points of every start, so that a first army has something to do.</summary>
+    private const int FarthestEasyPlace = 1200;
+
     /// <summary>Share of every world that is shallow water around its sea, in percent.</summary>
     private const int Shallows = 5;
 
@@ -421,15 +424,23 @@ public static class MapGenerator
             }
         }
 
+        bool isAnyClose = false;
         foreach ((int nearest, int farthest) in HamletPlan)
         {
-            // One distance can suit nobody, so it looks at a few of them.
-            for (int attempt = 0; attempt < 3 && !TryPlace(PlaceKind.Hamlet, 1, rng.Between(nearest, farthest), isEmpty: false); attempt++)
-            {
-            }
+            isAnyClose |= TryAFewTimes(PlaceKind.Hamlet, nearest, farthest, times: 3) && farthest <= FarthestEasyPlace;
+        }
+
+        // In deep woods the only hamlet can be far away. Then a third weak lair is what a first army can begin with.
+        if (!isAnyClose)
+        {
+            TryAFewTimes(PlaceKind.Lair, HamletPlan[0].Nearest, FarthestEasyPlace, times: 30);
         }
 
         return sites;
+
+        // One distance can suit nobody, so it looks at a few of them.
+        bool TryAFewTimes(PlaceKind kind, int nearest, int farthest, int times) =>
+            Enumerable.Range(0, times).Any(_ => TryPlace(kind, 1, rng.Between(nearest, farthest), isEmpty: false));
 
         bool TryPlace(PlaceKind kind, int tier, int way, bool isEmpty)
         {
@@ -438,7 +449,7 @@ public static class MapGenerator
             if (kind == PlaceKind.Hamlet)
             {
                 // Nobody grows wine on a beach.
-                choices.RemoveAll(place => !Enumerable.Range(0, starts.Count).All(owner => lands[owner].Where(tile => IsRight(owner, tile)).Any(tile => IsFree(world, tile, taken) && Suits(world, tile, place))));
+                choices.RemoveAll(place => !Enumerable.Range(0, starts.Count).All(owner => lands[owner].Where(tile => IsRight(owner, tile)).Any(tile => IsFree(world, tile, taken) && Suits(world, tile, place) && IsDry(content, world, tile, place))));
                 if (choices.Count == 0)
                 {
                     return false;
@@ -454,7 +465,7 @@ public static class MapGenerator
             List<GridPoint> found = [];
             for (int owner = 0; owner < starts.Count; owner++)
             {
-                if (FindPlace(world, lands[owner].Where(tile => IsRight(owner, tile)), [.. taken, .. found], chosen, rng) is not { } point)
+                if (FindPlace(content, world, lands[owner].Where(tile => IsRight(owner, tile)), [.. taken, .. found], chosen, rng) is not { } point)
                 {
                     return false;
                 }
@@ -492,13 +503,34 @@ public static class MapGenerator
         }
     }
 
-    /// <summary>One of these tiles that is free, on land that the place likes if there is some.</summary>
-    private static GridPoint? FindPlace(WorldMap world, IEnumerable<int> tiles, List<GridPoint> taken, PlaceDef place, Rng rng)
+    /// <summary>
+    /// One of these tiles that is free, on land that the place likes if there is some. Nobody settles in water who does not belong there,
+    /// or right beside it if there is room elsewhere, see <see cref="IsDry"/>.
+    /// </summary>
+    private static GridPoint? FindPlace(GameContent content, WorldMap world, IEnumerable<int> tiles, List<GridPoint> taken, PlaceDef place, Rng rng)
     {
         List<int> candidates = [.. tiles.Where(tile => IsFree(world, tile, taken))];
         List<int> liked = candidates.FindAll(tile => Suits(world, tile, place));
-        List<int> choices = liked.Count > 0 || place.Kind == PlaceKind.Hamlet ? liked : candidates;
+        List<int> choices = liked.Count > 0 || place.Kind == PlaceKind.Hamlet ? liked : candidates.FindAll(tile => !IsWater(world, tile));
+        List<int> dry = choices.FindAll(tile => IsDry(content, world, tile, place));
+        choices = dry.Count > 0 || place.Kind == PlaceKind.Hamlet ? dry : choices;
         return choices.Count == 0 ? null : world.Grid.PointAt(choices[rng.Next(choices.Count)]);
+    }
+
+    private static bool IsWater(WorldMap world, int tile) => world.TerrainAt(world.Grid.PointAt(tile)).Shape == LandShape.Water;
+
+    /// <summary>Whether no water is right beside a tile, or the place likes some. The others are larger than their tile and would seem to stand in it.</summary>
+    private static bool IsDry(GameContent content, WorldMap world, int tile, PlaceDef place)
+    {
+        foreach (int neighbour in world.Grid.NeighboursOf(tile))
+        {
+            if (IsWater(world, neighbour))
+            {
+                return (place.Terrains ?? []).Concat(place.Beside ?? []).Any(terrain => content.Terrains[terrain].Shape == LandShape.Water);
+            }
+        }
+
+        return true;
     }
 
     private static bool IsFree(WorldMap world, int tile, List<GridPoint> taken) =>
@@ -507,7 +539,7 @@ public static class MapGenerator
     /// <summary>Whether a place belongs on such land.</summary>
     private static bool Suits(WorldMap world, int tile, PlaceDef place)
     {
-        if (place.Terrains?.Contains(world.TerrainAt(world.Grid.PointAt(tile)).Id) == false)
+        if (place.Terrains is { } terrains ? !terrains.Contains(world.TerrainAt(world.Grid.PointAt(tile)).Id) : IsWater(world, tile))
         {
             return false;
         }

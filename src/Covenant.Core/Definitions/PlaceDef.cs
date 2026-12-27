@@ -43,7 +43,7 @@ public sealed record GrowthDef(string Into, int Followers, int Price, int Turns)
 /// <param name="Garrison">Guards who stand here from the beginning for whoever starts here. They count as followers on guard.</param>
 /// <param name="Yields">Goods for its owner every turn.</param>
 /// <param name="Sight">How far its owner sees from here, in movement points over open ground. Nothing if nobody stays here to look.</param>
-/// <param name="Terrains">Where random worlds put it if they can. Anywhere if there are none. A hamlet never lies anywhere else.</param>
+/// <param name="Terrains">Where random worlds put it if they can. Anywhere on land if there are none. A hamlet never lies anywhere else.</param>
 /// <param name="Beside">Land or water of which there has to be some right next to it in random worlds. It does not matter if there is none.</param>
 /// <param name="Buildings">What stands here from the beginning.</param>
 /// <param name="Followers">Followers who live here when the game begins. Whoever owns the place can count on them.</param>
