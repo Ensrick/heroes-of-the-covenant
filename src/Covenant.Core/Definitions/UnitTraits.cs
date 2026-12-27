@@ -16,6 +16,12 @@ public enum UnitTrait
     /// <summary>It runs out of shots early, and fights hand to hand from then on.</summary>
     FewShots,
 
+    /// <summary>One shot of a figure does several times the damage of that of most others.</summary>
+    HeavyShots,
+
+    /// <summary>It misses far less often than most others who shoot.</summary>
+    SeldomMisses,
+
     /// <summary>It has more mana than most others who have any.</summary>
     ManySpells,
     Spells,
@@ -77,6 +83,7 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
     private const int Much = 125;
     private const int Little = 75;
     private const int VeryMuch = 200;
+    private const int Enormous = 400;
 
     /// <summary>How many times as often as usual somebody lands critical hits who lives by them.</summary>
     private const int Often = 4;
@@ -132,6 +139,8 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
                 : against.Length > 0 ? [first, .. against]
                 : unit.Stealthy ? [first, UnitTrait.HardToSee]
                 : speed >= Much ? [first, UnitTrait.Fast]
+                : Percent(ranged.Attack, UsualOf(other => other.Attack)) >= Enormous ? [first, UnitTrait.HeavyShots]
+                : Percent(FixedMath.Whole - ranged.Accuracy, UsualOf(other => FixedMath.Whole - other.Accuracy)) <= Little / 2 ? [first, UnitTrait.SeldomMisses]
                 : blows >= 100 ? [first, UnitTrait.StrongHandToHand]
                 : [first, UnitTrait.WeakHandToHand];
         }
@@ -178,12 +187,15 @@ public sealed class UnitTraits(IEnumerable<UnitDef> units, GameRules rules)
 
     private UnitTrait ReachOf(RangedDef ranged)
     {
-        int range = Percent(ranged.Range, Usual(_all.Where(other => other.Ranged is not null), other => other.Ranged!.Range));
-        return Percent(ranged.Shots, Usual(_all.Where(other => other.Ranged is not null), other => other.Ranged!.Shots)) <= Little / 3 ? UnitTrait.FewShots
+        int range = Percent(ranged.Range, UsualOf(other => other.Range));
+        return Percent(ranged.Shots, UsualOf(other => other.Shots)) <= Little / 3 ? UnitTrait.FewShots
             : range >= Much ? UnitTrait.ShootsVeryFar
             : range >= 100 ? UnitTrait.ShootsFar
             : UnitTrait.Shoots;
     }
+
+    /// <summary>What is usual among all who shoot.</summary>
+    private long UsualOf(Func<RangedDef, long> measure) => Usual(_all.Where(other => other.Ranged is not null), other => measure(other.Ranged!));
 
     /// <summary>Damage that a squad does hand to hand for its price, to everybody whom a wide swing hits.</summary>
     private long MeleeOf(UnitDef unit) =>

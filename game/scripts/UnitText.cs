@@ -62,6 +62,8 @@ internal static class UnitText
         UnitTrait.HitsHard => "hits hard",
         UnitTrait.StrongHandToHand => "good hand to hand",
         UnitTrait.WeakHandToHand => "weak hand to hand",
+        UnitTrait.HeavyShots => "very heavy shots",
+        UnitTrait.SeldomMisses => "hardly ever misses",
         UnitTrait.FewShots => "a few shots",
         UnitTrait.ShootsVeryFar => "shoots very far",
         UnitTrait.ShootsFar => "shoots far",
