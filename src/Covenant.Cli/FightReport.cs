@@ -164,7 +164,7 @@ internal sealed class FightReport(GameContent content, MapFile map)
 
     private void PrintWalls(int battles)
     {
-        UnitDef[] troops = [.. content.Units.Values.Where(unit => unit.Conventional && (unit.Race is null || content.Races[unit.Race].Traits is null)).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+        UnitDef[] troops = [.. Troops.Ordinary(content)];
         int edge = Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1);
         Console.WriteLine($"Shooters behind infantry against armies of the same price, drawn at random from the nine types of troops, {battles} battles each, with captains on both sides.");
         Console.WriteLine("Lead: how much better the first army is. 10% is as much as if all of its figures were 10% better.");

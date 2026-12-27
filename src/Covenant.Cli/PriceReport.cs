@@ -36,7 +36,7 @@ internal static class PriceReport
         }
 
         UnitDef[] units = Branches.WithoutEquals([.. all.Where(unit => Array.Exists(beginnings, beginning => IsMeant(unit, beginning)))], out string[] about);
-        UnitDef[] troops = [.. all.Where(unit => unit.Conventional && TypeOf(unit) == unit).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+        UnitDef[] troops = [.. Troops.Ordinary(content)];
         Stopwatch watch = Stopwatch.StartNew();
         if ((long)units.Length * battles > Many)
         {
