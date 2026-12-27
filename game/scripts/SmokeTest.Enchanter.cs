@@ -37,8 +37,28 @@ internal sealed partial class SmokeTest
         IReadOnlyList<string> lines = BuildingText.Of(session.View, capital, session.Content.Buildings["base:enchanter"]);
         Check(lines.Contains("Enchants weapons and armour, up to +1") && enchanter.TooltipText.Contains(" Every + is +12% damage of Order, -15% harm from spells\nWhat it takes: ", StringComparison.Ordinal),
             $"the Enchanter says what it does and what it needs, not \"{string.Join(" | ", lines)}\" and \"{enchanter.TooltipText}\"");
+        Check(enchanter.TooltipText.Contains("\nInstead of the Bowyer: Weaponsmith, Armourer or Fletcher\n", StringComparison.Ordinal), $"any one workshop is enough, and it says so: \"{enchanter.TooltipText}\"");
         await Photograph(pictures + "enchanter-to-build");
         await Press(Key.Escape);
+
+        // Whoever builds one of the workshops needs no other one, also if another one would be cheaper.
+        string[] before = [.. capital.Buildings];
+        Arrange(session, () => capital.Buildings.AddRange(["base:warriors-hall-2", "base:thieves-hall-2", "base:mages-tower", "base:mages-tower-2"]));
+        BuildingDef toEnchant = session.Content.Buildings["base:enchanter"];
+        Check(WayText.First(session.View, capital, toEnchant) == "First: Bowyer", $"with both guildhalls the way leads over the cheapest workshop, not \"{WayText.First(session.View, capital, toEnchant)}\"");
+        BuildingDef smith = session.Content.Buildings["base:weaponsmith"];
+        Check(session.Execute(new ConstructBuilding(capital.Id, smith.Id)).IsDone, "the Weaponsmith is under way");
+        string way = WayText.Explain(session.View, capital, toEnchant);
+        Check(WayText.First(session.View, capital, toEnchant).StartsWith("First: Weaponsmith (", StringComparison.Ordinal) && !way.Contains("Bowyer", StringComparison.Ordinal)
+            && way.StartsWith($"What it takes: {toEnchant.Price} gold, at least {ConstructionText.Turns(smith.Turns + toEnchant.Turns)}\n", StringComparison.Ordinal),
+            $"the way counts on the workshop that is under way, not \"{way}\"");
+        Arrange(session, () =>
+        {
+            capital.UnderWay.Clear();
+            capital.Buildings.Clear();
+            capital.Buildings.AddRange(before);
+            GiveGold(session, 5000);
+        });
         Arrange(session, () => capital.Buildings.AddRange(["base:warriors-hall-2", "base:thieves-hall-2", "base:weaponsmith", "base:armourer", "base:bowyer", "base:fletcher", "base:mages-tower", "base:mages-tower-2", "base:enchanter"]));
 
         // An army comes home and hears of both.

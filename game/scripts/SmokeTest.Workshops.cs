@@ -244,6 +244,18 @@ internal sealed partial class SmokeTest
         Check(now.Buildings.Contains("base:enchanter-2") && now.Buildings.Contains("base:weaponsmith") && now.Buildings.Contains("base:mages-tower-2"), $"the temple has given its magic to an Enchanter: {string.Join(", ", now.Buildings)}");
         Check(main.Message == $"The guild of the mages enchants weapons and armour now, and no longer a temple: Enchanter II, Weaponsmith and Mages' tower in {now.Name}. They need 2 armaments, 11 crystal per turn.", $"the top line says what has become of it, not \"{main.Message}\"");
         await Photograph($"{pictures}enchanter-old-game");
+
+        // A game from before both reads of both at once, and nobody says that the mages have made its workshops.
+        Arrange(main.Session!, () =>
+        {
+            now.Buildings.RemoveAll(id => main.Session!.Content.Buildings[id] is { WorksForSquads: true } || id.StartsWith("base:mages-tower", StringComparison.Ordinal));
+            main.Session!.Truth.State.Edition = 1;
+        });
+        await Press(Key.F5);
+        await Press(Key.F9);
+        now = main.Session!.HumanPlaces.Single();
+        Check(main.Message == $"Your smiths make better weapons and armour in the guilds now, and the mages enchant them instead of a temple: Weaponsmith II, Armourer II, Enchanter II and Mages' tower in {now.Name}. They need 8 armaments, 11 crystal per turn.", $"the top line says what has become of smiths and temple, not \"{main.Message}\"");
+        await Photograph($"{pictures}enchanter-oldest-game");
     }
 
     /// <summary>A new game with so much gold, with the capital in the middle of the screen.</summary>
