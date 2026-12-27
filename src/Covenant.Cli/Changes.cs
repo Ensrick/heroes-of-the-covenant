@@ -15,7 +15,9 @@ internal static class Changes
     /// names that they have in rules.json. Numbers of <see cref="EquipmentRules"/> stand deeper, so they are written with all of their
     /// names, like "steps.weapon.change.blows=2000". And "slots", how many squads fight at once at every place. With 99 a computer decides
     /// as if everybody always did. And the id of a place, how many of the people who live there defend it at most, like "base:town=10".
-    /// The price and the turns of a building stand behind its id, like "base:tavern.price=75" and "base:tavern.turns=4".
+    /// The price and the turns of a building stand behind its id, like "base:tavern.price=75" and "base:tavern.turns=4". With
+    /// "base:mages-tower-2.stands=1" it stands from the beginning wherever others do, for games that are over before anybody could pay for it.
+    /// With "base:warriors-and-mages=0" nobody has this district, with everything that stands there and all who join because of it.
     /// The chances of <see cref="InjuryRules"/> are "championsFirst", "squadsMost" and so on, and "injuries=200" doubles all of them.
     /// </param>
     public static GameContent Apply(GameContent content, string change)
@@ -54,15 +56,31 @@ internal static class Changes
                 continue;
             }
 
+            if (content.Districts.ContainsKey(pair[0]) && pair[1] == "0")
+            {
+                content = Without(content, pair[0]);
+                continue;
+            }
+
             string[] names = pair[0].Split('.');
             if (content.Buildings.TryGetValue(names[0], out BuildingDef? building))
             {
                 int number = int.Parse(pair[1]);
+                if (names[^1] == "stands")
+                {
+                    content = content with
+                    {
+                        Places = content.Places.ToFrozenDictionary(
+                            entry => entry.Key, entry => entry.Value.Buildings is { Count: > 0 } already ? entry.Value with { Buildings = [.. already, building.Id] } : entry.Value),
+                    };
+                    continue;
+                }
+
                 BuildingDef changed = names[^1] switch
                 {
                     "price" => building with { Price = number },
                     "turns" => building with { Turns = number },
-                    _ => throw new ContentException([$"A building has a price and turns, but no \"{names[^1]}\"."]),
+                    _ => throw new ContentException([$"A building has a price and turns, and it stands or not, but it has no \"{names[^1]}\"."]),
                 };
                 content = content with { Buildings = content.Buildings.ToFrozenDictionary(entry => entry.Key, entry => entry.Key == building.Id ? changed : entry.Value) };
                 continue;
@@ -89,6 +107,17 @@ internal static class Changes
                     Squads = new InjuryChance(chances.SquadsFirst, chances.SquadsPerLevel, chances.SquadsMost),
                 },
             },
+        };
+    }
+
+    private static GameContent Without(GameContent content, string district)
+    {
+        HashSet<string> gone = [.. content.Buildings.Values.Where(building => building.District == district).Select(building => building.Id)];
+        return content with
+        {
+            Districts = content.Districts.Where(entry => entry.Key != district).ToFrozenDictionary(),
+            Buildings = content.Buildings.Where(entry => !gone.Contains(entry.Key)).ToFrozenDictionary(),
+            Units = content.Units.Where(entry => entry.Value.Building is not { } building || !gone.Contains(building)).ToFrozenDictionary(),
         };
     }
 

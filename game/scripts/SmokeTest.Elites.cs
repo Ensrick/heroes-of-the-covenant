@@ -1,0 +1,217 @@
+using Covenant.Core.Battles;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>What two guilds build together: where it stands in a town, which cards lead there, and the elite squads that come from there.</summary>
+internal sealed partial class SmokeTest
+{
+    /// <param name="pictures">What the names of the pictures begin with.</param>
+    private async Task UseEliteSquads(string pictures)
+    {
+        await BuildForTwoGuilds(pictures);
+        await RecruitEliteSquads(pictures);
+    }
+
+    /// <summary>
+    /// The district is there from the beginning, as empty ground with its name. Both guilds say on their second step that they open it
+    /// together, and whoever makes something there the goal is led through both of them.
+    /// </summary>
+    private async Task BuildForTwoGuilds(string pictures)
+    {
+        (GameSession session, Player player, Site capital) = await BeginWithGold(5000);
+        GameContent content = session.Content;
+        TownScreen town = main.TownScreen;
+        (BuildingDef hall, BuildingDef tower, BuildingDef monument) = (BuildingOf(session, "warriors-hall-2"), BuildingOf(session, "mages-tower-2"), BuildingOf(session, "monument"));
+        string district = content.Districts[monument.District].Name;
+        await Choose("Enter town");
+        Check(town.Picture.Names.Count == content.Districts.Count, $"every district has its name in the picture, not only {town.Picture.Names.Count} of {content.Districts.Count}");
+        CheckNamesOf(town.Picture);
+        await Photograph($"{pictures}town-with-all-districts");
+
+        foreach ((BuildingDef step, BuildingDef other) in ((BuildingDef, BuildingDef)[])[(hall, tower), (tower, hall)])
+        {
+            await ShowGuildOf(step);
+            await ScrollTo(CardOf(step));
+            string expected = $"Opens {district}, with {other.Name}";
+            Check(CardOf(step).Words.Split('\n').Contains(expected), $"the card of '{step.Name}' says \"{expected}\", not \"{CardOf(step).Words}\"");
+
+            // For the picture all of the card has to be in sight, and not only its middle.
+            Node around = CardOf(step);
+            while (around is not ScrollContainer)
+            {
+                around = around.GetParent();
+            }
+
+            ((ScrollContainer)around).EnsureControlVisible(CardOf(step));
+            await NextFrames();
+            await Photograph($"{pictures}opens-a-district-{(step == hall ? "warriors" : "mages")}");
+        }
+
+        // The way there leads through both guilds, like every other way.
+        BuildingDef last = BuildingOf(session, "elite-barracks-3");
+        await ShowGuildOf(monument);
+        Check(CardOf(monument).Words.StartsWith("First: ", StringComparison.Ordinal), $"the card of '{monument.Name}' names what comes first, not \"{CardOf(monument).Words}\"");
+        await Photograph($"{pictures}district-of-two-guilds");
+        await ScrollTo(CardOf(last));
+        await RestMouseOn(CardOf(last));
+        IReadOnlyList<BuildingDef> way = content.NeededFor(last, capital.Buildings);
+        Check(way.Select(step => content.Districts[step.District].Name).Distinct().Count() == 3 && way.All(step => CardOf(last).TooltipText.Contains($"{step.Name}: ", StringComparison.Ordinal)),
+            $"the explanation of '{last.Name}' names all {way.Count} steps, not \"{CardOf(last).TooltipText}\"");
+        await Photograph($"{pictures}way-to-elite-squads");
+        await Choose(last.Name);
+        Check(player.Goal == new BuildingGoal(capital.Id, last.Id), $"a click makes it the goal, not {player.Goal}");
+        await Press(Key.Escape);
+        Check(RowOf($"For the {last.Name}") is not null, $"the list leads to the first step: {RowsInTheList()}");
+
+        // With both guilds large enough it can begin. That is all: no hero has to be there.
+        Arrange(session, () => capital.Buildings.AddRange(content.NeededFor(monument, capital.Buildings).SkipLast(1).Select(step => step.Id)));
+        await LookAt(capital);
+        await Choose("Enter town");
+        await ShowGuildOf(monument);
+        await Choose(monument.Name);
+        Check(capital.UnderWay is [{ } work] && work.Building == monument.Id, "both guilds together are enough to begin");
+        await Photograph($"{pictures}monument-under-way");
+        await Press(Key.Escape);
+    }
+
+    /// <summary>With everything built, the elite squads have cards of their own beside those of all others, and one of them joins without a hero of their own.</summary>
+    private async Task RecruitEliteSquads(string pictures)
+    {
+        (GameSession session, Player player, Site capital) = await BeginWithGold(5000);
+        Army army = session.HumanArmies.Single();
+        UnitDef[] elites = [.. session.Content.RecruitsOf(player.Faction).Where(unit => unit.Elite && unit.Race == player.Faction.LeadingRace)];
+        Arrange(session, () =>
+        {
+            foreach (BuildingDef building in session.Truth.BuildingsFor(capital).Where(building => session.Content.Districts[building.District].Main is not null && !capital.Buildings.Contains(building.Id)).ToArray())
+            {
+                capital.Buildings.Add(building.Id);
+            }
+
+            capital.Followers = Math.Max(capital.Followers, 5);
+            army.Position = capital.Position;
+        });
+        // The window that a place on the map opens has a button for them, and so has the town.
+        await LookAt(capital);
+        await Choose("Recruit");
+        Check(!ButtonsNamed(elites[0].Name).Any(), "elite squads do not stand among the others in the window either");
+        await Choose(RecruitChoices.EliteSquads);
+        Check(elites.All(unit => ButtonsNamed(unit.Name).Count() == 1) && ButtonsNamed(RecruitChoices.AllOthers).Any(), "the window shows them after a click, and leads back");
+        await Photograph($"{pictures}window-of-elite-squads");
+        await Choose(RecruitChoices.AllOthers);
+        await Choose("Back");
+        await Choose("Enter town");
+        CheckNamesOf(main.TownScreen.Picture);
+        await ShowGuildOf(session.Content.Buildings[elites[0].Building!]);
+        await Photograph($"{pictures}town-with-elite-barracks");
+        await Open(TownPart.Recruit);
+        Check(elites.Length > 0 && !elites.Any(unit => ButtonsNamed(unit.Name).Any()), "elite squads do not stand among the ordinary troops");
+        CheckThatNobodyHasToScroll("ordinary troops");
+        await Choose(RecruitChoices.EliteSquads);
+        string[] shown = [.. Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>().Where(card => card.IsVisibleInTree()).Select(card => card.Text.Split('\n')[0])];
+        Check(shown.Order().SequenceEqual(elites.Select(unit => unit.Name).Order()), $"a click shows a card for each of them and nobody else, not only for {string.Join(", ", shown)}");
+        CheckThatNobodyHasToScroll("elite squads");
+        await ReadTheCardsOfRecruits(session.Truth);
+        await ScrollTo(ButtonNamed(elites[^1].Name));
+        await Photograph($"{pictures}recruit-elite-squads");
+        await ScrollTo(ButtonNamed(elites[0].Name));
+        await RestMouseOn(ButtonNamed(elites[0].Name));
+        Check(main.GetViewport().GetVisibleRect().Grow(1).Encloses(OpenExplanation()), $"all of the explanation of '{elites[0].Name}' is on the screen, not only a part of {OpenExplanation()}");
+        await Photograph($"{pictures}elite-squad");
+        int gold = player.Gold;
+        await Choose(elites[0].Name);
+        Check(army.Squads[^1].Unit == elites[0].Id && player.Gold == gold - elites[0].Price, $"'{elites[0].Name}' joins the army for {elites[0].Price} gold");
+        await Choose(RecruitChoices.EliteSquads);
+        Check(!ButtonsNamed(elites[0].Name).Any(), "another click shows all others again");
+        await Press(Key.Escape);
+
+        void CheckThatNobodyHasToScroll(string whom) => Check(
+            main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !main.TownScreen.Strip.GetVScrollBar().Visible, $"on a large screen nobody has to scroll to see all {whom}");
+    }
+
+    /// <summary>
+    /// The elite squads beside the ordinary troops, for each race and in the colours of several faiths. Nobody may take one of them for
+    /// another. After that they fight each other.
+    /// </summary>
+    private async Task LookAtEliteSquads()
+    {
+        GameContent content = GameSession.LoadContent();
+        Color gold = new("e3c35b");
+        FactionDef usual = content.ReadyMadeFactions()[0];
+        UnitDef[] types = [.. content.Units.Values.Where(unit => unit.Conventional && unit.Id == unit.Type).OrderBy(unit => unit.Elite).ThenBy(unit => unit.Role).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+        RaceDef[] races = [.. content.Races.Values.Where(race => race.Traits is null || content.RacesFor(content.Faiths[usual.Faith], content.Cultures[usual.Culture]).Contains(race.Id)).OrderBy(race => race.Id, StringComparer.Ordinal)];
+        await ShowFigures("elite-squads-of-every-race", 1.5f, [.. races.Select(race => new FigureSheet.Row(race.Name, [.. types.Select(type => (LookFor(race.Id, usual.Faith, type), new FigurePose { Facing = 0.7f, Shoots = type.Ranged is not null }, gold))]))]);
+
+        FaithDef[] faiths = [.. content.Faiths.Values.DistinctBy(faith => faith.Elements[0]).OrderBy(faith => faith.Id, StringComparer.Ordinal).Take(4)];
+        UnitDef[] elites = [.. types.Where(type => type.Elite)];
+        await ShowFigures("elite-squads-of-every-faith", 2.2f, [.. faiths.Select(faith => new FigureSheet.Row(content.Elements[faith.Elements[0]].Name, [.. elites.Select(type =>
+            (LookFor(usual.LeadingRace, faith.Id, type), new FigurePose { Facing = 0.7f }, gold))]))]);
+
+        foreach (RaceDef race in races)
+        {
+            (UnitDef Type, string Marks)[] all = [.. types.Select(type => (type, MarksOf(LookFor(race.Id, usual.Faith, type))))];
+            foreach ((UnitDef elite, string marks) in all.Where(entry => entry.Type.Elite))
+            {
+                Check(!all.Any(other => other.Type != elite && other.Marks == marks), $"nobody of the {race.Name} looks like the {elite.Name}");
+            }
+        }
+
+        await FightWithEliteSquads(elites);
+
+        LookDef LookFor(string race, string faith, UnitDef type)
+        {
+            FactionDef faction = usual with { Faith = faith, Races = [race, race, race] };
+            return content.LookOf(content.Units[content.VersionFor(faction, type.Id)], faction);
+        }
+
+        static string MarksOf(LookDef look)
+        {
+            Brush brush = new();
+            new FigureModel(brush).Draw(look, default, Vector2.Zero, Colors.White);
+            return $"{brush.Mark} {brush.BoundsOf((0, brush.Mark))}";
+        }
+
+        async Task ShowFigures(string name, float zoom, FigureSheet.Row[] rows)
+        {
+            CanvasLayer above = new() { Layer = 100 };
+            above.AddChild(new FigureSheet(rows, zoom));
+            main.AddChild(above);
+            await Photograph(name);
+            above.QueueFree();
+        }
+    }
+
+    /// <summary>Every elite squad between ordinary ones, against ordinary troops.</summary>
+    private async Task FightWithEliteSquads(UnitDef[] elites)
+    {
+        GameSession session = await WalkIntoBattle("elite-squads-world", before: AddEliteSquads);
+        List<Squad> guards = session.Truth.SiteAt(session.Truth.State.Pending!.Target)!.Guards;
+        Arrange(session, () =>
+        {
+            guards.Clear();
+            guards.AddRange(((string[])["heavy-infantry", "light-infantry", "heavy-infantry", "heavy-cavalry", "archer", "heavy-infantry", "light-cavalry", "archer"]).Select(unit => Fresh(session, $"base:{unit}")));
+        });
+        await Choose("Fight");
+        await Choose("Automatic");
+        BattleView view = main.CurrentBattle!;
+        await Photograph("elite-squads-before-the-battle");
+        await RunUntil(view, () => view.Battle.IsOver || view.Battle.Figures.Count(figure => !figure.IsAlive) >= 3);
+        await Photograph("elite-squads-in-battle");
+        await RunUntil(view, () => view.Battle.IsOver);
+        await WaitUntil(() => main.CurrentBattle is null);
+        await Choose("Continue");
+
+        void AddEliteSquads(GameSession session) => Arrange(session, () =>
+        {
+            List<Squad> army = session.HumanArmies.Single().Squads;
+            army.RemoveRange(1, army.Count - 1);
+            army.AddRange(elites.Select(unit => Fresh(session, unit.Id)));
+            army.AddRange(((string[])["base:heavy-infantry", "base:heavy-cavalry"]).Select(unit => Fresh(session, unit)));
+        });
+
+        static Squad Fresh(GameSession session, string unit) => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1);
+    }
+}

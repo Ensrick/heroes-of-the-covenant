@@ -290,6 +290,7 @@ workers. The computer lets none of its villages grow.
 | Garrison | quarters of the guards | more guards |
 | Castle | walls, gates and towers, which grow in the picture | troops can stand on walls and towers, and parts of them can be destroyed |
 | Guilds of the warriors, thieves and mages | see [Guilds](#guilds) | heroes and troops |
+| Two guilds together | see [What two guilds build together](#what-two-guilds-build-together) | elite squads |
 
 - There are five tiers of development, above all in the three guilds.
 - What you buy first is up to you. Something may ask for what it extends, like better horses for the stables that house
@@ -375,7 +376,7 @@ end. How sieges work, with walls to fight on.
   | | Destriers | 3 | 150 | stables | heavy cavalry |
   | | Drill ground | 2 | 100 | guildhall | one level |
   | | Weapon masters | 4 | 200 | drill ground | one more level |
-  | | Warriors' guildhall II | 2 | 100 | guildhall | 1 fame, and two workshops |
+  | | Warriors' guildhall II | 2 | 100 | guildhall | 1 fame, two workshops, and with tower II the [Monument](#what-two-guilds-build-together) |
   | | Warriors' guildhall III | 3 | 150 | guildhall II | 1 fame, and their last steps |
   | | Weaponsmith | 1 | 75 | guildhall II | [better weapons](equipment.md#workshops) for the squads of an army, +1, for 2 armaments per turn |
   | | Weaponsmith II | 2 | 100 | Weaponsmith | +2, for 2 more armaments |
@@ -400,7 +401,7 @@ end. How sieges work, with walls to fight on.
   | | Intelligence II | 2 | 100 | Intelligence | they guess how strong those are |
   | | Intelligence III | 3 | 150 | Intelligence II, guildhall III | they show what stands in places near by |
   | Mages | Mages' tower | 1 | 75 | | the hero of the guild, and 60 mana for every caster of the realm, for 5 crystal per turn |
-  | | Mages' tower II | 2 | 100 | mages' tower | 1 fame, and the Enchanter |
+  | | Mages' tower II | 2 | 100 | mages' tower | 1 fame, the Enchanter, and with guildhall II the [Monument](#what-two-guilds-build-together) |
   | | Mages' tower III | 3 | 150 | tower II | 1 fame, and the last step of the Enchanter |
   | | Enchanter | 1 | 75 | tower II, any one workshop | [magic](equipment.md#enchanting) in weapons, armour, bows and arrows, +1, for 3 crystal per turn |
   | | Enchanter II | 2 | 100 | Enchanter | +2, for 3 more crystal |
@@ -485,6 +486,52 @@ end. How sieges work, with walls to fight on.
 **Open**: what else can be bought in the guild of the mages. How much training and heroes help, and up
 to what level.
 
+### What two guilds build together
+
+**Decided**
+
+- Two guilds together can have a district of their own, with a main building and services that neither of them has alone.
+  Nothing there ever needs an industry.
+- The warriors and the mages have elite barracks and magic stables. The first magic stables need the second rank of both
+  guilds, and the second ones the third rank. What the third ones ask for is open.
+- Light, medium and heavy magic riders do less harm and take more, the heavier they are, and all of them are dear. Elite
+  infantry stands in few and strong figures, two or three to a squad.
+- Elite squads never need a hero who was promoted, and the ordinary troops stay as they are.
+
+**Provisional**
+
+- The district is called Warriors and mages. The names of its buildings and of the squads only say what they are, until
+  the designer gives them others. Every faction has the same six:
+
+  | Bought | Tier | Gold | Turns | Asks for | Unlocks or adds |
+  |---|---|---|---|---|---|
+  | Monument | 2 | 100 | 5 | Warriors' guildhall II, Mages' tower II | 1 fame, and the rest of the district |
+  | Elite barracks | 1 | 100 | 4 | Monument | Elite Guard, for 3 crystal per turn |
+  | Elite barracks II | 2 | 150 | 6 | Elite barracks, guildhall III, tower III | Elite Axeman, for 3 more crystal |
+  | Elite barracks III | 3 | 200 | 8 | Elite barracks II | Elite Breaker, for 3 more crystal |
+  | Magic stables | 1 | 100 | 4 | Monument | Light Magic Rider, for 3 crystal per turn |
+  | Magic stables II | 2 | 150 | 6 | Magic stables, guildhall III, tower III | Medium Magic Rider, for 3 more crystal |
+  | Magic stables III | 3 | 200 | 8 | Magic stables II | Heavy Magic Rider, for 3 more crystal |
+
+- The third steps ask for nothing but the second ones, because it is still open what else they need.
+- The Monument brings no hero. The cards of the second rank of both guilds say what they open together, like "Opens
+  Warriors and mages, with Mages' tower II". Before that the district is empty ground with its name, like every other one
+  in which nothing stands.
+- A step brings one squad and does nothing else. The drill ground and the weapon masters train the recruits of their own
+  guild, so elite squads start at the first level.
+- Elite squads take a follower, have the race of their town, take gear and learn like all other troops, see
+  [Troops](factions.md#troops) for what each of them is good for. They never become guards by themselves, because a new
+  guard costs no gold. Whoever wants them on guard leaves them in a town.
+- With elite squads there are more recruits than cards that fit on a usual screen. So they are on show by themselves,
+  after a click on "Elite squads" beside the races of the town. The window for the recruits of a place on the map has
+  the same button.
+- A computer player can choose this district as its own branch like any other. The way there is long, so it chooses a
+  branch of one of the two guilds as well, and has troops of its own until then.
+- Two other guilds can have such a district in the same way. The thieves and the mages will be next.
+
+**Open**: what the last steps ask for. Which elite squads, riders and mounts each faction has.
+
+## Healers
 ## Healers
 
 **Provisional**. The numbers are in `healers` of `content/base/rules.json`, and in the building itself.

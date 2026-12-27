@@ -78,7 +78,7 @@ internal sealed partial class CampaignReport
         const int CaptainLevel = 3;
         GameRules rules = _content.Rules;
         UnitDef captain = _content.Units[rules.StartingArmy.First(squad => _content.Units[squad.Unit].Role == UnitRole.Champion).Unit];
-        UnitDef[] troops = [.. _content.Units.Values.Where(unit => unit.Conventional && (unit.Race is null || _content.Races[unit.Race].Traits is null)).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
+        UnitDef[] troops = [.. Troops.Ordinary(_content).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
         SkillDef[] skills = [.. Skills.Where(skill => skill.IsForBattle)];
         Console.WriteLine($"Battles between equal armies, {games} for every number, in which one captain of level {CaptainLevel} knows a skill. The numbers are how much more army that is worth, in percent, for the ranks 1 to {rules.Skills.OwnRanks}, and in brackets the gold for rank 1.");
         Console.WriteLine($"{"squads",-9}{"shoot",-8}" + string.Concat(skills.Select(skill => $"{skill.Name,-28}")));

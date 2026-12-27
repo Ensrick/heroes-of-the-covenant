@@ -136,6 +136,7 @@ public enum ShieldShape
 /// is drawn: pictures can show a rider who is one with a mount that this record does not draw like that, and some mounts live only
 /// for as long as their rider does.
 /// </param>
+/// <param name="Shines">Whether its weapons always shine in the colour of the faith of whoever leads it, like those that an Enchanter has blessed.</param>
 public sealed record LookDef(
     BodyShape Body = BodyShape.Person,
     WeaponShape Weapon = WeaponShape.None,
@@ -161,7 +162,8 @@ public sealed record LookDef(
     bool Tail = false,
     LegShape Legs = LegShape.None,
     bool Joined = false,
-    bool MountFalls = false)
+    bool MountFalls = false,
+    bool Shines = false)
 {
     public const string UsualSkin = "d8a47f";
     public const string UsualHair = "4a3526";
@@ -174,7 +176,7 @@ public sealed record LookDef(
     [JsonIgnore]
     public int Blessing { get; init; }
 
-    /// <summary>The colour of the element that enchanted weapons shine in, or null if they do not.</summary>
+    /// <summary>The colour of the element that weapons shine in which are enchanted or always do that, or null for all others.</summary>
     [JsonIgnore]
     public string? Glow { get; init; }
 

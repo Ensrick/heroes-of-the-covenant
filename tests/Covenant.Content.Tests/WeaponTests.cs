@@ -60,7 +60,7 @@ public sealed class WeaponTests : IDisposable
                 LookDef free = Content.LookOf(unit, Of("base:human", culture.Id, Grip.BothHands));
                 bool hasChoice = unit.Arms is { Hands: true };
                 Assert.Equal(hasChoice || unit.Look!.Shield != ShieldShape.None ? culture.Shield : ShieldShape.None, behind.Shield);
-                Assert.Equal(hasChoice ? (ShieldShape.None, true) : (behind.Shield, false), (free.Shield, free.Great));
+                Assert.Equal(hasChoice ? (ShieldShape.None, true) : (behind.Shield, unit.Look!.Great), (free.Shield, free.Great));
                 Assert.Equal((behind.Weapon, behind.Shot), (free.Weapon, free.Shot));
             }
         }

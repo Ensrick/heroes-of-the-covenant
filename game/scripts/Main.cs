@@ -156,6 +156,9 @@ public partial class Main : Node
     /// <summary>The race whose troops the player recruited last.</summary>
     private string? _race;
 
+    /// <summary>Whether the player looked at elite squads last, or at everybody else.</summary>
+    private bool _showsElites;
+
     // Id of the place that the player looks at, and whether their gold covered the last upkeep.
     private string? _place;
     private bool _isPaid = true;
@@ -529,6 +532,7 @@ public partial class Main : Node
             }
         };
         _race = null;
+        _showsElites = false;
 
         // Everything begins in the capital, so that is what the player sees first.
         _place = session.HumanPlaces.FirstOrDefault()?.Id;
@@ -1061,6 +1065,7 @@ public partial class Main : Node
             recruits.Heroes,
             [
                 .. recruits.Races.Where(race => !race.IsShown).Select(race => (race.Name, race.Show)),
+                .. recruits.Elites is { } elites ? [(elites.AreShown ? RecruitChoices.AllOthers : RecruitChoices.EliteSquads, elites.Flip)] : Array.Empty<(string, Action)>(),
                 ("Back", Nothing),
             ]);
     }
@@ -1076,6 +1081,12 @@ public partial class Main : Node
         string shown = _race is { } last && people.Races.Contains(last) ? last : people.LeadingRace;
         IReadOnlyList<UnitDef> everyone = campaign.RecruitsAt(place);
         UnitDef[] offered = [.. everyone.Where(unit => unit.Race is null || unit.Race == shown)];
+        bool hasBoth = offered.DistinctBy(unit => unit.Elite).Count() > 1;
+        if (hasBoth)
+        {
+            offered = Array.FindAll(offered, unit => unit.Elite == _showsElites);
+        }
+
         if (offered.Length == 0)
         {
             // Without a reason these are people of the player's own who only have nobody to offer, as a pack can have it.
@@ -1089,11 +1100,18 @@ public partial class Main : Node
                 + "They join the army here if it has room, or form a new one.",
             [.. offered.Where(unit => unit.Role != UnitRole.Champion).GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => role.Select(Offer).ToList())],
             [.. offered.Where(unit => unit.Role == UnitRole.Champion).Select(Offer)],
-            [.. people.Races.Distinct().Where(race => everyone.Any(unit => unit.Race == race)).Select(race => ($"{_session.Content.Races[race].Adjective} troops", race == shown, (Action)(() => Show(race))))]);
+            [.. people.Races.Distinct().Where(race => everyone.Any(unit => unit.Race == race)).Select(race => ($"{_session.Content.Races[race].Adjective} troops", race == shown, (Action)(() => Show(race))))],
+            hasBoth ? (_showsElites, FlipElites) : null);
 
         void Show(string race)
         {
             _race = race;
+            show();
+        }
+
+        void FlipElites()
+        {
+            _showsElites = !_showsElites;
             show();
         }
 

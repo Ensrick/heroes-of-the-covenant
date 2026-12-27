@@ -106,7 +106,7 @@ internal sealed class Likeness
     /// race stands in or which one it has joined. So nobody can recruit a copy by accident. In reports everybody needs a sign of their own.
     /// </summary>
     private static string[] NeverKept(Type kind) =>
-        kind == typeof(UnitDef) ? ["glyph", "follows", "building", "district", "mercenary", "conventional", "about", "forms"]
+        kind == typeof(UnitDef) ? ["glyph", "follows", "building", "district", "mercenary", "conventional", "replaces", "about", "forms"]
         : kind == typeof(RaceDef) ? ["branch", "kinds", "joined"]
         : [];
 

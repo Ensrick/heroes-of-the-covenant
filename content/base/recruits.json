@@ -70,6 +70,36 @@
     "lines": ["Nobody saw them come. They ask for water, and drink it standing."]
   },
   {
+    "id": "base:elite-guard",
+    "units": ["base:elite-guard"],
+    "lines": ["They stand where they have been told to, and look at nobody."]
+  },
+  {
+    "id": "base:elite-axeman",
+    "units": ["base:elite-axeman"],
+    "lines": ["Everybody leaves room for three around each of them."]
+  },
+  {
+    "id": "base:elite-breaker",
+    "units": ["base:elite-breaker"],
+    "lines": ["The bench is too small for both of them, so they stand."]
+  },
+  {
+    "id": "base:light-magic-rider",
+    "units": ["base:light-magic-rider"],
+    "lines": ["They are here before anybody has heard a hoof."]
+  },
+  {
+    "id": "base:medium-magic-rider",
+    "units": ["base:medium-magic-rider"],
+    "lines": ["They lead their horses to the water first, and nobody has to call them back."]
+  },
+  {
+    "id": "base:heavy-magic-rider",
+    "units": ["base:heavy-magic-rider"],
+    "lines": ["The ground shakes a little, and then they have come to a halt."]
+  },
+  {
     "id": "base:warrior",
     "units": ["base:warrior"],
     "lines": ["Everything that they own fits into one small bag. They put it down beside the others."]

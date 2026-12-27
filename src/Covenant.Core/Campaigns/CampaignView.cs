@@ -265,9 +265,10 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     public int FreeRoomAt(Site site) => Math.Max(0, RoomAt(site) - site.Guards.Count - GuardsComingTo(site).Count);
 
     /// <summary>
-    /// Whom the guilds of a place train as guards: the conventional troops that its owner could recruit there now, in the version
-    /// of the leading race of its people. Heroes and creatures are not among them. Only towns have guilds of their own, so all
-    /// other places raise no guards by themselves, and neither does a town whose people join nobody.
+    /// Whom the guilds of a place train as guards: the troops of its people that its owner could recruit there now, in the version
+    /// of their leading race. Heroes and creatures are not among them, and neither are elite squads, because a guard costs no gold and can
+    /// join an army later. Only towns have guilds of their own, so all other places raise no guards by themselves, and neither does a town
+    /// whose people join nobody.
     /// </summary>
     public IReadOnlyList<UnitDef> GuardsFrom(Site site)
     {
@@ -277,7 +278,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         }
 
         string race = PeopleOf(site).LeadingRace;
-        return [.. RecruitableTroops(site).Where(unit => unit.Race == race && unit.Building is not null && unit.TakesFollower)];
+        return [.. RecruitableTroops(site).Where(unit => Content.IsOfThePeople(unit) && !unit.Elite && (unit.Race ?? race) == race && unit.Building is not null && unit.TakesFollower)];
     }
 
     /// <summary>

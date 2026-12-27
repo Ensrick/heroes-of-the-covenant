@@ -328,7 +328,7 @@ internal sealed partial class TownPicture : Control
 
     /// <summary>
     /// A tower on the lot in front can reach up behind a name, and would look as if it were called that. Then the name moves
-    /// to the nearest place on its lot where less stands behind it.
+    /// to the nearest place on its lot where less stands behind it, and never stays on one building if there is another place.
     /// </summary>
     private void MoveAside(int lot)
     {
@@ -349,7 +349,9 @@ internal sealed partial class TownPicture : Control
             .SelectMany(across => Enumerable.Range(-MostUp, MostUp + MostDown + 1).Select(down => new Vector2(across, down) * Step))
             .Where(way => shown.Encloses(Moved(way)) && !Array.Exists(others, other => other.Intersects(Moved(way))))
             .Append(Vector2.Zero)
-            .MinBy(way => _painter.Buildings.Sum(building => building.Place.Intersection(Moved(way)).Area) + (way.Length() * usual.Area / FarAway)) + usual.Position;
+            .MinBy(way => (IsLikeASign(Moved(way)), _painter.Buildings.Sum(building => building.Place.Intersection(Moved(way)).Area) + (way.Length() * usual.Area / FarAway))) + usual.Position;
+
+        bool IsLikeASign(Rect2 name) => _painter.Buildings.Any(building => building.Place.Intersection(name).Area > 0.3f * name.Area);
 
         Rect2 Moved(Vector2 way) => new(usual.Position + way, usual.Size);
     }
@@ -418,6 +420,9 @@ internal sealed partial class TownPicture : Control
         // It can slide along each side of the plot and past its corners, but stays in the middle if nothing is in the way there.
         const float Gap = 4;
         const int Steps = 12;
+
+        // With many districts and large text the only free places can be narrow, so the whole picture is searched in smaller steps.
+        const int SmallSteps = 40;
         Vector2 middle = plot.GetCenter() - (size / 2);
         Vector2 slide = (plot.Size + size) * 0.7f / Steps;
         Vector2 edge = new(2, 2);
@@ -438,14 +443,15 @@ internal sealed partial class TownPicture : Control
         if (Lost(best) > 0)
         {
             Vector2 free = (Size - size - (2 * edge)).Max(Vector2.Zero);
-            best = BestOf([.. beside, .. Enumerable.Range(0, (Steps + 1) * (Steps + 1))
-                .Select(number => (edge + (free * new Vector2(number % (Steps + 1), number / (Steps + 1)) / Steps)).Round())
+            best = BestOf([.. beside, .. Enumerable.Range(0, (SmallSteps + 1) * (SmallSteps + 1))
+                .Select(number => (edge + (free * new Vector2(number % (SmallSteps + 1), number / (SmallSteps + 1)) / SmallSteps)).Round())
                 .Select(at => (at, 0.3f + (at.DistanceTo(middle) / Size.Length())))]);
         }
 
         _plate.Position = best;
 
-        Vector2 BestOf((Vector2 At, float Last)[] places) => places.MinBy(place => (100 * Lost(place.At)) + Hidden(place.At) + (place.Last * size.X * size.Y)).At;
+        // Whatever hides nothing that would be lost comes first, however much of the houses it covers.
+        Vector2 BestOf((Vector2 At, float Last)[] places) => places.MinBy(place => (Lost(place.At), Hidden(place.At) + (place.Last * size.X * size.Y))).At;
 
         // Names are small, but a district without its name is lost, and so is a plot that nobody can see.
         float Lost(Vector2 at)

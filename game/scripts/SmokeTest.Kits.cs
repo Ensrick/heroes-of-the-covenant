@@ -142,7 +142,7 @@ internal sealed partial class SmokeTest
         FactionDef usual = content.ReadyMadeFactions()[0];
         CultureDef[] cultures = [.. content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal)];
         RaceDef[] races = [.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
-        UnitDef[] types = [.. content.Units.Values.Where(unit => unit.Conventional && races.Any(race => race.Traits is null && race.Id == unit.Race)).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+        UnitDef[] types = [.. content.Units.Values.Where(unit => unit is { Conventional: true, Elite: false } && races.Any(race => race.Traits is null && race.Id == unit.Race)).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
         UnitDef[] captains = [.. content.Units.Values.Where(unit => unit is { Role: UnitRole.Champion, Race: null }).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
 
         // At the size of a battle, from four sides: at rest, at rest, with a blow that has just landed, and while they throw.

@@ -543,6 +543,80 @@
     "training": 1
   },
   {
+    "id": "base:monument",
+    "name": "Monument",
+    "district": "base:warriors-and-mages",
+    "tier": 2,
+    "price": 100,
+    "turns": 5,
+    "fame": 1,
+    "asks": [{ "of": ["base:warriors-hall"], "steps": 2 }, { "of": ["base:mages-tower"], "steps": 2 }]
+  },
+  {
+    "id": "base:elite-barracks",
+    "name": "Elite barracks",
+    "district": "base:warriors-and-mages",
+    "tier": 1,
+    "price": 100,
+    "turns": 4,
+    "needs": { "crystal": 3 }
+  },
+  {
+    "id": "base:elite-barracks-2",
+    "name": "Elite barracks II",
+    "district": "base:warriors-and-mages",
+    "tier": 2,
+    "price": 150,
+    "turns": 6,
+    "after": "base:elite-barracks",
+    "needs": { "crystal": 3 },
+    "rebuilds": true,
+    "asks": [{ "of": ["base:warriors-hall"], "steps": 3 }, { "of": ["base:mages-tower"], "steps": 3 }]
+  },
+  {
+    "id": "base:elite-barracks-3",
+    "name": "Elite barracks III",
+    "district": "base:warriors-and-mages",
+    "tier": 3,
+    "price": 200,
+    "turns": 8,
+    "after": "base:elite-barracks-2",
+    "needs": { "crystal": 3 },
+    "rebuilds": true
+  },
+  {
+    "id": "base:magic-stables",
+    "name": "Magic stables",
+    "district": "base:warriors-and-mages",
+    "tier": 1,
+    "price": 100,
+    "turns": 4,
+    "needs": { "crystal": 3 }
+  },
+  {
+    "id": "base:magic-stables-2",
+    "name": "Magic stables II",
+    "district": "base:warriors-and-mages",
+    "tier": 2,
+    "price": 150,
+    "turns": 6,
+    "after": "base:magic-stables",
+    "needs": { "crystal": 3 },
+    "rebuilds": true,
+    "asks": [{ "of": ["base:warriors-hall"], "steps": 3 }, { "of": ["base:mages-tower"], "steps": 3 }]
+  },
+  {
+    "id": "base:magic-stables-3",
+    "name": "Magic stables III",
+    "district": "base:warriors-and-mages",
+    "tier": 3,
+    "price": 200,
+    "turns": 8,
+    "after": "base:magic-stables-2",
+    "needs": { "crystal": 3 },
+    "rebuilds": true
+  },
+  {
     "id": "base:counting-house",
     "name": "Counting house",
     "district": "base:treasury",

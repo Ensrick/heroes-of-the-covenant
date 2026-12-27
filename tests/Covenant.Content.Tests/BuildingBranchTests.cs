@@ -35,6 +35,7 @@ public sealed class BuildingBranchTests
         ["smithy"] = "smithy weaponsmiths armourers",
         ["town-temple"] = "town-temple shrines magic-workshops",
         ["guardhouse"] = "guardhouse guards-quarters larger-quarters",
+        ["monument"] = "monument elite-barracks elite-barracks-2 elite-barracks-3 magic-stables magic-stables-2 magic-stables-3",
     };
 
     [Fact]

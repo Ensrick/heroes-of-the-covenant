@@ -10,7 +10,7 @@ namespace Covenant.Core.Battles;
 internal sealed class BattleTargets
 {
     /// <summary>Whoever is faster than this share of the speed of somebody else can keep away from them.</summary>
-    private const int MuchFaster = 12_500;
+    internal const int MuchFaster = 12_500;
 
     /// <summary>Whoever has kept their place for this long is not on the way to anybody.</summary>
     private const int StandingMs = 500;

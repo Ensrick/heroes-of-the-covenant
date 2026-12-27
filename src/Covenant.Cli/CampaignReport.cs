@@ -91,9 +91,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Gear">Better weapons and armour from workshops and temples, and who wears any.</param>
     /// <param name="Buildings">What the players have built, and when.</param>
     /// <param name="Healers">Whose champions have fallen, and what healers have done.</param>
+    /// <param name="Chosen">The first building of the branch that each player has chosen for the whole game, or null for whoever buys in all of them.</param>
+    /// <param name="FromChosen">Squads that each player has recruited from there.</param>
+    /// <param name="Strengths">How strong each player is when turn <see cref="GearRecord.Late"/> begins, or null if the game is over by then.</param>
     private readonly record struct Result(
         int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless, int[] Freed, int Strong, int[] Sets, int[] EarlySets,
-        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers);
+        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers, string?[] Chosen, int[] FromChosen, int[]? Strengths);
 
     public void Print()
     {
@@ -131,6 +134,19 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
                 new Handicap());
         }
 
+        // These take as long as all other rows together, so they have to be asked for.
+        if (words.Contains("faith", StringComparer.OrdinalIgnoreCase))
+        {
+            FaithDef[] faiths = [.. _content.Faiths.Values.Where(faith => faith.Elements.Distinct().Count() == 1).OrderBy(faith => faith.Id, StringComparer.Ordinal)];
+            foreach ((FaithDef one, FaithDef other) in faiths.Zip(faiths.Skip(1).Append(faiths[0])))
+            {
+                PrintDuels(
+                    $"Faith: {one.Name} against {other.Name}",
+                    WorldsFor(people => _content.AsPlayed(people with { Faith = one.Id }), people => _content.AsPlayed(people with { Faith = other.Id })),
+                    new Handicap());
+            }
+        }
+
         RaceDef[] races = [.. _content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)];
         RaceDef standard = races.Single(race => race.Traits is null);
         IReadOnlyList<string> families = _content.Families();
@@ -163,7 +179,13 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Console.WriteLine($"{games} games for every row, in which one of two computer players decides by other numbers. They take turns in that.");
         foreach (string change in changes)
         {
-            Handicap other = new(Content: Changes.Apply(_content, change));
+            GameContent numbers = Changes.Apply(_content, change);
+            if (numbers.Buildings.Count < _content.Buildings.Count)
+            {
+                throw new ContentException([$"Both sides play in the same world, so \"{change}\" can only go behind \"with:\". Whoever never builds something is a row of the report about handicaps."]);
+            }
+
+            Handicap other = new(Content: numbers);
             foreach (MapFile map in MapFile.LoadAll(_content, packs))
             {
                 PrintDuels($"{change}, {map.Name}", Mirrored(map), other);
@@ -251,11 +273,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         }
 
         Console.WriteLine("The capital begins with two buildings that belong together, after the hall of their guild if it has one, and its troops only ever come from there. "
-            + "If such players win about half of the games, there is more than one good way to begin.");
+            + "If such players win about half of the games, there is more than one good way to begin. A district of two guilds begins with all that it asks of both, "
+            + "which is far more than the others get, so that row only says that its troops are enough to win with.");
         foreach (IGrouping<BuildingDef, BuildingDef> branch in _content.Buildings.Values.GroupBy(_content.BranchOf).OrderBy(branch => branch.Key.Id, StringComparer.Ordinal))
         {
-            // Everything that has to stand before the first new troops of the branch stands from the beginning as well, but no hall of
-            // another guild: its hero would join.
+            // Everything that has to stand before the first new troops of the branch stands from the beginning as well. A hall of another
+            // guild, whose hero would join, is only among it where two guilds build together.
             if (branch.Where(building => building != branch.Key && BringsTroops(building)).Select(building => _content.NeededFor(building, []))
                 .OrderBy(way => way.Count).ThenBy(way => way[^1].Price).ThenBy(way => way[^1].Id, StringComparer.Ordinal).FirstOrDefault() is { } opening)
             {
@@ -308,7 +331,13 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         double alone = results.Average(result => result.Clashes.Count(clash => clash.IsAlone));
         (WarRecord.Defeat Defeat, bool IsOurs)[] defeats = [.. results.Index().SelectMany(result => result.Item.Defeats.Select(defeat => (defeat, defeat.Player == result.Index / 2 % 2)))];
         Console.WriteLine($"{"",-46}{clashes:F1} battles between them, {uneven:F1} with a side of one squad, {alone:F1} with an army of one squad, attacks of single squads {AttacksAlone(isOurs: true)} and {AttacksAlone(isOurs: false)}, "
-            + $"came back after a great defeat {Returned(isOurs: true)} and {Returned(isOurs: false)}");
+            + $"came back after a great defeat {Returned(isOurs: true)} and {Returned(isOurs: false)}, strength on turn {GearRecord.Late} {Strength()}");
+
+        string Strength()
+        {
+            (int[] Strengths, int Ours)[] late = [.. results.Index().Where(result => result.Item.Strengths is not null).Select(result => (result.Item.Strengths!, result.Index / 2 % 2))];
+            return late.Length == 0 ? "of nobody" : $"{late.Average(game => game.Strengths[game.Ours]):F0} and {late.Average(game => game.Strengths[1 - game.Ours]):F0} in {late.Length} games";
+        }
 
         double Forged(bool isOurs) => results.Index().Average(result => result.Item.Gear.Forged[isOurs ? result.Index / 2 % 2 : 1 - (result.Index / 2 % 2)]);
 
@@ -377,6 +406,10 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
                 + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Raids),7:F1}{results.Average(result => result.Recruits),10:F1}"
                 + $"{results.Average(result => result.Hired),7:F1}{results.Average(result => result.Strong),8:F2}{results.Average(result => result.Freed.Sum()),7:F2}{Sets(results),12}{results.Average(result => result.Gear.Forged.Average()),8:F1}{results.Average(result => result.Gear.Enchanted.Average()),8:F1}{results.Average(result => result.Gear.Bought.Average()),7:F2}{GearRecord.Share(results.SelectMany(result => result.Gear.Worn)),8}{results.Average(result => result.Deals),7:F1}{results.Average(result => result.Bought),8:F1}{results.Average(result => result.Hungry),8:F1}{Visits(results),12}"
                 + $"{Spread(results.Select(result => result.End), ""),14}{Chase(results),12}   {winners}, open {results.Count(result => result.Winner is null)}, whoever moves first {results.Count(result => result.Winner == 0)}");
+            if (handicap == new Handicap())
+            {
+                PrintBranches(results);
+            }
         }
     }
 
@@ -441,6 +474,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         campaign = handicapped < 0 ? changed : campaign;
         Campaign fought = handicapped >= 0 && handicap.Battles is { } battles ? new Campaign(battles, campaign.Map, state) : campaign;
         Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count], Freed = new int[state.Players.Count], Sets = new int[state.Players.Count], EarlySets = new int[state.Players.Count] };
+        result = result with { Chosen = [.. state.Players.Select((_, player) => CampaignAi.FocusOf(campaign.ViewOf(player), player)?[0])], FromChosen = new int[state.Players.Count] };
         WarRecord war = new(_content, state.Players.Count);
         GearRecord gear = new(_content, state.Players.Count);
         BuildRecord buildings = new(_content, campaign);
@@ -465,6 +499,11 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             int turn = state.Turn;
             int mover = state.ActivePlayer;
             int[] strengths = [.. state.Players.Select((_, owner) => StrengthOf(campaign, owner))];
+            if (turn == GearRecord.Late && result.Strengths is null)
+            {
+                result = result with { Strengths = strengths };
+            }
+
             List<CampaignEvent> events = [];
             if (mover == handicapped && handicap.First is { } isFirst && state.Pending is null)
             {
@@ -496,6 +535,8 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             };
             if (mover != Player.Nobody)
             {
+                result.FromChosen[mover] += events.OfType<SquadRecruited>().Count(recruited => result.Chosen[mover] is { } chosen
+                    && _content.Units[recruited.Unit].Building is { } from && _content.BranchOf(_content.Buildings[from]).Id == chosen);
                 result.Called[mover] += events.OfType<SquadRecruited>().Count(recruited => !_content.Units[recruited.Unit].TakesFollower);
                 result.Own[mover] += events.OfType<SquadRecruited>().Count(recruited => _content.Units[recruited.Unit] is { TakesFollower: true, Building: { } building }
                     && !_content.Places.Values.Any(start => start.Buildings?.Contains(building) == true));

@@ -61,8 +61,8 @@ the new boars live in boar woods, too:
 - `null` takes a field away, so that it is as usual: `"needs": null` for somebody who needs nothing. Something that
   always has to be written, like `ranged`, is `null` then, as for all who do not shoot. In braces with ids, like
   `resistance` or [`land`](#the-land-around-a-home), it takes this one entry away.
-- A new unit never takes over who can recruit it, which is `follows`, `building`, `district`, `mercenary` and
-  `conventional`. Write all that you want of that, because `"..."` finds nothing there. It also needs a `glyph` of its
+- A new unit never takes over who can recruit it, which is `follows`, `building`, `district`, `mercenary`, `conventional`
+  and `replaces`. Write all that you want of that, because `"..."` finds nothing there. It also needs a `glyph` of its
   own.
 - `validate` prints what each new record keeps, so you can see if you have forgotten something, like a name.
 
@@ -677,7 +677,8 @@ Until December 2026 a spell had one `faith` instead of `faiths`. With the old na
 
 ### Whom a unit follows
 
-Every faction has the nine types with `"conventional": true`. Anybody else joins those whom `follows` names:
+Every faction has the nine types and the elite squads, which are `"conventional": true`. Anybody else joins those whom
+`follows` names:
 
 ```json
 "building": "base:larger-circle", "takesFollower": false,
@@ -693,6 +694,32 @@ Every faction has the nine types with `"conventional": true`. Anybody else joins
   great circle follow a culture, and those of the larger circle a faith. If your pack has a faith or a culture of its
   own, give it creatures, or it has none. A town leaves out what its owner has no use for, so that is no mistake.
 
+### In the place of another one
+
+A unit can take the place of another one for those whom it follows. This gives Norse people a giant of stone instead of
+the two figures of the Elite Breaker, and nobody else notices anything:
+
+```json
+{
+  "id": "marsh:stone-giant", "like": "base:elite-breaker", "name": "Stone Giant", "glyph": "Sg",
+  "figures": 1, "health": 46000, "price": 550,
+  "replaces": "base:elite-breaker", "follows": [{ "culture": "base:norse" }]
+}
+```
+
+- `replaces` is the id of a type of troops, like `base:heavy-infantry`, and not of the version that one race has of it. It
+  stands for all of these versions: a faction of three races recruits three kinds of Elite Breakers, but one Stone Giant.
+- It works for recruits, computer players and all texts at once, because all of them ask who can be recruited. The first
+  army of a faction and the guards and defenders of its places keep the ordinary troops.
+- The new one can have another size, role, price and number of figures. It comes from the same building, so you can leave
+  `building` out. If it takes the place of an elite squad it is one itself. `"elite": true` says so for others: they stand
+  behind the ordinary troops in the list, and never become guards by themselves.
+- It needs `follows` and cannot be `conventional`. For each faith and culture there can be one in the same place at most,
+  it cannot take the place of somebody who does that already, and the other one has to be there for some of the same
+  people. A hero has no such place. The game refuses content that says otherwise.
+- A saved game with such a squad needs the pack, like one with any other unit of a pack.
+
+### What cultures and races change
 ### What cultures and races change
 
 A culture can have `customs` in `cultures.json`. Each of them changes the nine conventional types of everybody who has
@@ -1092,6 +1119,7 @@ of a unit says how:
 | `tail` | `true` or `false`, for a person on foot. Animals have one anyway |
 | `legs` | `none` for the usual ones, `hooves`, or `smoke` for somebody without legs who hangs a little above the ground. For a person on foot |
 | `joined` | `true` for somebody whose upper body grows from the shoulders of the horse that is their `mount` |
+| `shines` | `true` for weapons that always shine in the colour of the first element of the faith that they serve, like enchanted ones. Only a look: they strike like others |
 | `mountFalls` | `true` for a `mount` that never goes on alone. All others can [outlive their riders](../design/battles.md), except those of riders who are `joined` to them |
 
 Without a `look` the game picks something that fits the role of the unit. Inside of one it picks nothing: what you leave

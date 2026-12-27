@@ -99,7 +99,7 @@ public sealed partial record GameContent
     /// <summary>
     /// The building with which somebody begins who has decided for a branch, as the computer does. That can be the main building of the
     /// district: whoever wants creatures begins with the tower of the mages. A main building that stands in every new town is no
-    /// decision, so there each branch has its own first building.
+    /// decision, so there each branch has its own first building. What other districts have to build before that belongs to branches of theirs.
     /// </summary>
     public BuildingDef BranchOf(BuildingDef building) =>
         Branches.GetValue(this, content => content.Buildings.ToFrozenDictionary(pair => pair.Key, pair => content.FindBranch(pair.Value)))[building.Id];
@@ -107,7 +107,7 @@ public sealed partial record GameContent
     private BuildingDef FindBranch(BuildingDef building)
     {
         BuildingDef start = WayTo(building)[0];
-        return NeededFor(start, []).FirstOrDefault(step => !Places.Values.Any(place => place.Buildings?.Contains(step.Id) == true)) ?? start;
+        return NeededFor(start, []).FirstOrDefault(step => step.District == start.District && !Places.Values.Any(place => place.Buildings?.Contains(step.Id) == true)) ?? start;
     }
 
     /// <summary>Whether a building could be the first one of its district now. Whichever is brings the hero of a guild.</summary>
@@ -171,7 +171,7 @@ public sealed partial record GameContent
         return building.Healing > 0 ? BuildingUse.Healing
             : building.WorksForSquads ? BuildingUse.Making
             : branch.Training > 0 ? BuildingUse.Practice
-            : Units.Values.Any(unit => unit is { Role: UnitRole.Cavalry, Building: { } stable } && BranchOf(Buildings[stable]) == branch) ? BuildingUse.Horses
+            : Units.Values.Any(unit => unit is { Role: UnitRole.Cavalry, Building: { } stable } && BeginningOf(stable) == BeginningOf(building.Id)) ? BuildingUse.Horses
             : Spells.Values.Select(spell => spell.Building).OfType<string>().Distinct().Any(school => NeededFor(Buildings[school], []).Contains(part)) ? BuildingUse.Spells
             : BuildingUse.Other;
     }

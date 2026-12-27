@@ -113,6 +113,14 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// <param name="Arms">What it can do with weapons. Null for everybody who only has what belongs to them.</param>
 /// <param name="CriticalChance">Chance that a blow or a shot that lands does several times its damage, in basis points. Null for the usual one in the rules.</param>
 /// <param name="Breath">Null for everybody who breathes nothing but air.</param>
+/// <param name="Elite">
+/// Whether it is one of the few and dear squads that come on top of the ordinary troops. What troops are usually like is a question about the
+/// others, and nobody is sent out as a guard like that.
+/// </param>
+/// <param name="Replaces">
+/// Id of the unit whose place it takes for everybody whom it follows. They cannot recruit that one then. Null for everybody who comes on top.
+/// See <see cref="GameContent.RecruitsOf"/>.
+/// </param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -147,7 +155,9 @@ public sealed record UnitDef(
     LookDef? Look = null,
     ArmsDef? Arms = null,
     int? CriticalChance = null,
-    BreathDef? Breath = null)
+    BreathDef? Breath = null,
+    bool Elite = false,
+    string? Replaces = null)
 {
     public const int MaximumFigures = 8;
 

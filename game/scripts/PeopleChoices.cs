@@ -6,8 +6,15 @@ namespace Covenant.Game;
 /// <param name="Troops">One race of the place, in a group for each way to fight.</param>
 /// <param name="Heroes">Come last, whatever race is on show.</param>
 /// <param name="Races">All races of the place, one of them on show. Empty when nobody joins.</param>
+/// <param name="Elites">Elite squads are on show by themselves, so that nobody has to scroll for the others. Null where only one of both can join.</param>
 public sealed record RecruitChoices(
-    string Text, string Rules, IReadOnlyList<IReadOnlyList<Choice>> Troops, IReadOnlyList<Choice> Heroes, IReadOnlyList<(string Name, bool IsShown, Action Show)> Races);
+    string Text, string Rules, IReadOnlyList<IReadOnlyList<Choice>> Troops, IReadOnlyList<Choice> Heroes, IReadOnlyList<(string Name, bool IsShown, Action Show)> Races,
+    (bool AreShown, Action Flip)? Elites = null)
+{
+    public const string EliteSquads = "Elite squads";
+
+    public const string AllOthers = "Ordinary troops";
+}
 
 /// <summary>What the player can do with the followers and guards of a place, for its panel and for the town.</summary>
 /// <param name="Text">How many there are, and what they do by themselves.</param>

@@ -19,7 +19,8 @@ public sealed class WorkshopLotsTests
     private const string LargerTower = "base:mages-tower-2";
     private const string Enchanter = "base:enchanter";
 
-    private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
+    /// <summary>Whoever goes for a district of two guilds needs larger halls for that as well. Here they are only there for workshops.</summary>
+    private static readonly GameContent Content = GuildContent.WithoutShared;
 
     /// <summary>With computers who think a hundred times as much of magic, so that what they do about it does not depend on what it is worth now.</summary>
     private static readonly GameContent FondOfMagic = Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { EnchantingWorth = 100 * FixedMath.Whole } } };

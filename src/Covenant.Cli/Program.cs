@@ -23,6 +23,9 @@ const string Usage = """
                                                  off. The ids can be beginnings, like base:elf- for all troops of a race.
                                                  With weapon=3, armour=3, bow=3 or arrows=3 it says instead how much more they
                                                  are worth with such things, and what that counts for.
+    covenant elites [battles] [packs]            Report how elite squads do against ordinary ones for the same gold, among others and
+                                                 alone, and squad for squad, and how whole armies of nobody else do. Fails when they are
+                                                 too good for their gold.
     covenant offers [packs]                      List whom every faith and culture can recruit of each race: a line for each unit,
                                                  with its role, figures, health, armour, whether it shoots, its speed without
                                                  and with the customs, and its march. Tabs stand between the columns.
@@ -45,7 +48,8 @@ const string Usage = """
     covenant handicaps [games] [packs]           The same for two players of whom one has another income, all artifacts,
                                                  or fewer buildings to choose from.
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures, their races or
-                                                 whether their infantry has shields.
+                                                 whether their infantry has shields. "only=faith" plays rows in which each
+                                                 faith of a single element meets another one.
     covenant buildings [games] [packs]           Report what computer players build, when they first have new troops, spells
                                                  and more, how much gold they do not use, whether whoever is ahead
                                                  early wins, and how soon a building for raw goods pays back.
@@ -159,6 +163,7 @@ try
         ["words", .. string[] packs] => ListMissingWords(OrAll(packs)),
         ["balance", .. string[] packs] => Balance(OrAll(packs)),
         ["prices", .. string[] rest] => PriceReport.Print(rest) is { } problem ? Fail(problem) : 0,
+        ["elites", .. string[] rest] => CompareElites(rest),
         ["offers", .. string[] packs] => ListOffers(OrAll(packs)),
         ["spells", .. string[] rest] => Spells(rest),
         ["abilities", .. string[] rest] => Abilities(rest),
@@ -262,6 +267,13 @@ static int ListMissingWords(IReadOnlyList<string> packs)
     return 0;
 }
 
+static int CompareElites(string[] options)
+{
+    bool hasNumber = options.Length > 0 && int.TryParse(options[0], out _);
+    IReadOnlyList<string> problems = new EliteReport(ContentLoader.Load(OrAll([.. options.Skip(hasNumber ? 1 : 0)]))).Print(hasNumber ? int.Parse(options[0]) : 400);
+    return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
+}
+
 static int ListOffers(IReadOnlyList<string> packs)
 {
     foreach (string line in Offers.Lines(ContentLoader.Load(packs)))
@@ -296,8 +308,8 @@ static int Balance(IReadOnlyList<string> packs)
     const int Tolerance = 10;
     GameContent content = ContentLoader.Load(packs);
     List<UnitDef> units = [.. content.Units.Values.Where(unit => unit.Role != UnitRole.Champion && (unit.Race is null || content.Races[unit.Race].Traits is null))
-        .OrderByDescending(unit => unit.Conventional).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
-    List<UnitDef> troops = [.. StandardTroops(content)];
+        .OrderByDescending(unit => unit.Conventional).ThenBy(unit => unit.Elite).ThenBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
+    List<UnitDef> troops = [.. Troops.Ordinary(content)];
     Stopwatch watch = Stopwatch.StartNew();
     int edge = Appraiser.EdgeOfTenPercent(content.Rules, troops, MixedBattles, seed: 1);
     Console.WriteLine($"Worth: from {MixedBattles} battles between mixed armies of equal price. In those, 10% more army gives a margin of {edge / 100}%.");
@@ -321,12 +333,13 @@ static int Balance(IReadOnlyList<string> packs)
             problems.Add($"{unit.Id} costs {unit.Price} but is worth {worth[row]}.");
         }
 
-        if (!unit.Conventional)
+        // Whoever is dear can be good against all of the ordinary ones, as long as the gold for them would be as good in other squads.
+        if (!troops.Contains(unit))
         {
             continue;
         }
 
-        int[] against = [.. margins[row].Where((_, other) => other != row && units[other].Conventional)];
+        int[] against = [.. margins[row].Where((_, other) => other != row && troops.Contains(units[other]))];
         if (against.All(margin => margin > 0) || against.All(margin => margin < 0))
         {
             problems.Add($"{unit.Id} {(against[0] > 0 ? "beats" : "loses to")} every other troop type.");
@@ -356,7 +369,7 @@ static int Spells(string[] options)
         return Fail($"No spell, element or faith is called {string.Join(" or ", unknown)}.");
     }
 
-    List<UnitDef> troops = [.. StandardTroops(content)];
+    List<UnitDef> troops = [.. Troops.Ordinary(content)];
     List<string> problems = [];
     new SpellReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, battles, ids, others, problems);
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
@@ -374,15 +387,11 @@ static int Abilities(string[] options)
         return Fail($"No ability or unit is called {string.Join(" or ", unknown)}.");
     }
 
-    List<UnitDef> troops = [.. StandardTroops(content)];
+    List<UnitDef> troops = [.. Troops.Ordinary(content)];
     List<string> problems = [];
     new AbilityReport(content, troops, Appraiser.EdgeOfTenPercent(content.Rules, troops, 400, seed: 1)).Print(battles, ids, others, problems);
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
-
-/// <summary>The nine conventional types as they are in the unit files, the cheapest first.</summary>
-static IEnumerable<UnitDef> StandardTroops(GameContent content) => content.Units.Values
-    .Where(unit => unit.Conventional && (unit.Race is null || content.Races[unit.Race].Traits is null)).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal);
 
 /// <summary>How far levels reach. Champions fight the cheapest infantry, and everyone else basic squads of their own kind.</summary>
 static void CompareLevels(GameContent content, IReadOnlyList<UnitDef> troops)
@@ -409,12 +418,13 @@ static void CompareRaces(GameContent content, IReadOnlyList<UnitDef> troops, int
     const int Battles = 400;
     const int Tolerance = 10;
     RaceDef[] races = [.. content.Races.Values.Where(race => race.Traits is not null).OrderBy(race => race.Id, StringComparer.Ordinal)];
-    UnitDef[] versions = [.. troops.SelectMany(type => races.Select(race => content.Units[race.VersionOf(type.Id)]))];
+    UnitDef[] types = [.. troops, .. Troops.Elite(content)];
+    UnitDef[] versions = [.. types.SelectMany(type => races.Select(race => content.Units[race.VersionOf(type.Id)]))];
     int[] worth = new int[versions.Length];
 
     // With the id of the type they fight the same battles as the standard version did.
     Parallel.For(0, versions.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, version =>
-        worth[version] = Appraiser.WorthOf(content.Rules, versions[version] with { Id = troops[version / races.Length].Id }, troops, Battles, edge, seed: 1));
+        worth[version] = Appraiser.WorthOf(content.Rules, versions[version] with { Id = types[version / races.Length].Id }, troops, Battles, edge, seed: 1));
     Console.WriteLine($"Races: gold that their versions of the same troops are worth, from {Battles} battles.");
     foreach (string line in Branches.About(content))
     {
@@ -422,13 +432,13 @@ static void CompareRaces(GameContent content, IReadOnlyList<UnitDef> troops, int
     }
 
     Console.WriteLine($"{"unit",-26}{"price",7}" + string.Concat(races.Select(race => $"{race.Name,10}")));
-    for (int row = 0; row < troops.Count; row++)
+    for (int row = 0; row < types.Length; row++)
     {
-        Console.WriteLine($"{troops[row].Id,-26}{troops[row].Price,7}" + string.Concat(worth.Skip(row * races.Length).Take(races.Length).Select(gold => $"{gold,10}")));
+        Console.WriteLine($"{types[row].Id,-26}{types[row].Price,7}" + string.Concat(worth.Skip(row * races.Length).Take(races.Length).Select(gold => $"{gold,10}")));
     }
 
     // A form that differs only in its name fights the battles of the usual version, which are above. One for nobody needs no price.
-    IEnumerable<UnitDef> all = troops.SelectMany(type => races.SelectMany(race => race.FormsOf(type.Id).Where(form => form.Follows is { Count: > 0 }).Select(form => content.Units[race.VersionOf(type.Id, form.Form)])));
+    IEnumerable<UnitDef> all = types.SelectMany(type => races.SelectMany(race => race.FormsOf(type.Id).Where(form => form.Follows is { Count: > 0 }).Select(form => content.Units[race.VersionOf(type.Id, form.Form)])));
     UnitDef[] forms = [.. Branches.WithoutEquals([.. versions, .. all], out string[] about).Except(versions)];
     int[] worthOfForms = new int[forms.Length];
     Parallel.For(0, forms.Length, new ParallelOptions { MaxDegreeOfParallelism = 4 }, form =>
@@ -611,7 +621,7 @@ static int Foresee(string[] options)
 static int LeadByHand(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
-    new OrdersReport(content, [.. StandardTroops(content)])
+    new OrdersReport(content, [.. Troops.Ordinary(content)])
         .Print(options.Length > 0 ? int.Parse(options[0]) : 200, options.Length > 1 ? [.. options.Skip(1).Select(int.Parse)] : [3, 5, 8]);
     return 0;
 }
@@ -627,21 +637,21 @@ static int TestGiants(string[] options)
     string[] packs = [.. options.Where(option => File.Exists(Path.Combine(option, "pack.json")))];
     string[] others = [.. options.Except(packs)];
     GameContent content = ContentLoader.Load(OrAll(packs));
-    new GiantReport(content, [.. StandardTroops(content)]).Print(others.Length > 0 ? int.Parse(others[0]) : 100, [.. others.Skip(1)]);
+    new GiantReport(content, [.. Troops.Ordinary(content)]).Print(others.Length > 0 ? int.Parse(others[0]) : 100, [.. others.Skip(1)]);
     return 0;
 }
 
 static int TestCaptains(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
-    new CaptainReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 800, [.. options.Skip(1)]);
+    new CaptainReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 800, [.. options.Skip(1)]);
     return 0;
 }
 
 static int TestAims(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
-    new AimReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
+    new AimReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
     return 0;
 }
 
@@ -729,7 +739,7 @@ static int Home(string[] options)
 static int TimeArmies(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
-    new ArmyReport(content, [.. StandardTroops(content)]).Print(options.Length > 0 ? [.. options.Select(int.Parse)] : [12, 30, 60, 100]);
+    new ArmyReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? [.. options.Select(int.Parse)] : [12, 30, 60, 100]);
     return 0;
 }
 
@@ -739,13 +749,13 @@ static int LookAtFields(string[] options)
     int[] slots = [.. options.Where(option => option.StartsWith("slots=", StringComparison.Ordinal)).Select(option => int.Parse(option["slots=".Length..]))];
     if (slots.Length > 0)
     {
-        Array.ForEach(slots, number => new SlotReport(content, [.. StandardTroops(content)], number).Print(int.TryParse(options[0], out int pairs) ? pairs : 400));
+        Array.ForEach(slots, number => new SlotReport(content, [.. Troops.Ordinary(content)], number).Print(int.TryParse(options[0], out int pairs) ? pairs : 400));
         return 0;
     }
 
     string[] gaps = [.. options.Where(option => option.StartsWith("gap=", StringComparison.Ordinal))];
     int[] numbers = [.. options.Except(gaps).Select(int.Parse)];
-    new FieldReport(content, [.. StandardTroops(content)], gaps.Length > 0 ? int.Parse(gaps[0]["gap=".Length..]) * BattlePoint.Tile : Formation.UsualGap)
+    new FieldReport(content, [.. Troops.Ordinary(content)], gaps.Length > 0 ? int.Parse(gaps[0]["gap=".Length..]) * BattlePoint.Tile : Formation.UsualGap)
         .Print(numbers.Length > 0 ? numbers[0] : 400, numbers.Length > 1 ? numbers[1..] : [1, 2, 3, 5, 8, 12, 20, 40]);
     return 0;
 }

@@ -1157,6 +1157,73 @@ It says nothing about which troops beat which. It also leaves out shields, cultu
 to 5% better, and one of only elven infantry of the Norse 10%, while the computer attacks a rival when it is no more
 than 10% weaker, and guards only when it is 1.6 times as strong.
 
+### Elite squads
+
+**Provisional**. [Elite squads](settlements.md#what-two-guilds-build-together) are few and dear. For the same gold they
+should be as good as ordinary troops, and squad for squad much better.
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- elites 400
+```
+
+lets them fight against squads drawn by lot from the nine conventional types, 400 battles for each number. "In armies"
+is one third of an army of 1,800 gold, whose other two thirds are the same on both sides, and everybody has room. How many
+of 100 battles they won, and what the report about prices says they are worth:
+
+| | price | worth | in armies, same gold | one squad, same gold | four, same gold | four against four |
+|---|---|---|---|---|---|---|
+| Elite Guard | 400 | 407 | 36 | 84 | 75 | 100 |
+| Elite Axeman | 450 | 448 | 48 | 70 | 72 | 100 |
+| Light Magic Rider | 450 | 443 | 42 | 81 | 97 | 100 |
+| Medium Magic Rider | 500 | 519 | 52 | 71 | 85 | 100 |
+| Elite Breaker | 550 | 549 | 49 | 86 | 94 | 100 |
+| Heavy Magic Rider | 550 | 560 | 58 | 79 | 93 | 100 |
+| *Heavy cavalry* | 400 | 437 | 67 | 53 | 76 | 100 |
+| *Heavy infantry* | 300 | 294 | 51 | 51 | 52 | 94 |
+| *Rangers* | 220 | 216 | 36 | 26 | 26 | 58 |
+| *Light cavalry* | 220 | 216 | 62 | 69 | 86 | 77 |
+| *Armoured archers* | 170 | 164 | 56 | 60 | 100 | 52 |
+| *Mounted archers* | 160 | 161 | 53 | 50 | 72 | 34 |
+| *Skirmishers* | 150 | 145 | 42 | 40 | 43 | 16 |
+| *Light infantry* | 110 | 107 | 34 | 46 | 37 | 1 |
+| *Archers* | 90 | 95 | 67 | 54 | 60 | 1 |
+
+- **The limit was changed.** At first no elite squad was allowed to win more than 55 of 100 in armies for the same gold.
+  That was decided before anybody knew that the ordinary types win between 34 and 67 in the same measure, so the Heavy
+  Magic Rider broke it with 58. Now none of them may do better than the best ordinary type in the same run, and each has
+  to stay within 10% of its worth. The report fails otherwise.
+- The versions of elves and dwarves are within 10% of their worth as well. The furthest off are the Elite Guard of the
+  elves with 8% more, or 10% in 1,600 battles, and their Light Magic Rider with 8% less.
+- An army of nobody but elite squads wins 47 of 100 against ordinary troops, if both cost 2,426 gold, like twelve ordinary
+  squads, and all have room. It may win 58 at most.
+- Rangers and mounted archers beat all three kinds of elite infantry for the same gold, and heavy cavalry loses to all
+  three. Of all conventional troops the Elite Breaker does best against the elite riders.
+- The worth of all other units is the same as before, because nobody else is measured against elite squads.
+- **No elite squad on foot is much slower than an Archer.** Captains send nobody after shooters who are more than 1.25
+  times as fast, because they would never catch them. At first the Elite Guard walked at 1.4 tiles in a second and an
+  Archer at 1.8, which is 1.29 times as fast. So Archers stood in front of the Guards and shot them down. With the same
+  mixed troops for 1,350 gold on both sides, 1,100 gold more for Archers won 95 of 100 battles against as much for
+  Guards. Now the Guard is as fast as heavy infantry, with 1.5 tiles, and with that speed alone it was 44. To cost what
+  it is worth, it has 9,500 health instead of 10,100. Rangers are still too fast for it, as they are for heavy infantry.
+- **A giant is no easy prey for them.** Few strong figures could lose much less to whoever hits many at once. For the
+  315 gold of one giant, elite infantry wins 7 of 100 battles and ordinary infantry none. Against four giants it is 11
+  and none. Elite riders win none and 8, ordinary riders 83 and 2.
+
+**With more gold than places they are far ahead.** Twelve dear squads against ordinary troops, when twelve of each side
+fight at once and the others wait:
+
+| Twelve squads of | against as much gold | 1.25 times as much | 1.5 times | twice as much |
+|---|---|---|---|---|
+| elite squads | 100 | 96 | 65 | 1 |
+| heavy cavalry | 100 | 99 | 78 | 5 |
+| heavy infantry | 74 | 25 | 2 | 0 |
+
+So ordinary troops have to cost between 1.5 and 2 times as much to be even, and it is no different with heavy cavalry,
+which everybody could recruit before. With room for ten, six or four of twelve squads both win 100 of 100 against as
+much gold.
+
+**Open**: shall numbers count for more once both sides have more squads than places?
+
 ### Where only some fight at once
 
 At a [place](battles.md#battlefields) most of a large army may have to wait. **Provisional**: for whoever decides whether
@@ -2608,6 +2675,61 @@ same 400 games for each row, with the options behind `beginner 400 income=5500,h
   only knows what a player in its place would know.
 - A careful beginner loses 63 of 100 games that somebody has won on the normal level, instead of 76. No more than 80 are
   meant to be.
+
+### Elite squads in whole games
+
+**Provisional**
+
+What the [district of the warriors and the mages](settlements.md#what-two-guilds-build-together) changes in whole games.
+"Without" is the same version, in which nobody has the district (`with:base:warriors-and-mages=0`). Its games are the
+same as those of the version before, to the last number. Both columns are the same 400 games for each row:
+
+| won, lost, open, or what the row says | without | with it |
+|---|---|---|
+| First Steps, Order against Chaos (`campaigns 400 only=none`) | 162, 196, 42 | 165, 196, 39 |
+| random worlds, Order against Chaos | 165, 208, 27 | 172, 207, 21 |
+| whoever moves first wins, there and there | 187, 209 | 189, 219 |
+| the middle of the games ends by turn, there and there | 39, 34 | 38, 34 |
+| the same with the second rank of both guilds from the start, First Steps | 160, 213, 27 | 162, 212, 26 |
+| the same in random worlds | 182, 203, 15 | 195, 191, 14 |
+| nothing different for one of two computers (`handicaps 400 only=nothing`) | 189, 184, 27 | 184, 195, 21 |
+| one of them never builds in the new district | | 184, 195, 21 |
+| one of them begins with the barracks (`only=only`) | 172, 203, 25 | 175, 203, 22 |
+| with the mages' tower | 232, 155, 13 | 211, 169, 20 |
+| with the archery range | 206, 174, 20 | 201, 168, 31 |
+| with the stables | 234, 138, 28 | 230, 153, 17 |
+| one of two computers never wants a workshop, First Steps (`opponents 400 workshopsAfter=99`) | 180, 180, 40 | 185, 177, 38 |
+| the same in random worlds | 188, 194, 18 | 201, 181, 18 |
+| a careful [beginner](#a-beginner-on-every-level) on the normal level (`beginner 400 income=5500,home=8000`) | 88, 141, 171 | 95, 148, 157 |
+| a bold one | 194, 110, 96 | 201, 109, 90 |
+| one who never leaves home | 0, 377, 23 | 0, 375, 25 |
+
+- **Between computers nothing changes.** No row is more than 5 of 100 decided games away from the one beside it. The
+  farthest is the mages' tower with 56 of 100 instead of 60.
+- A careful beginner loses 61 of 100 games that somebody has won, and it was 62.
+- **Whoever chooses the district wins as often as the others.** One in seven computers does. In 1,200 games on each world
+  (`campaigns 1200 only=none`) they win 140 and lose 152 on First Steps, and 170 and 159 in random worlds. That is 48 and
+  52 of 100. In the first 400 of the games on First Steps alone it is 39, so a few hundred games are not enough to tell.
+  With the second rank of both guilds from the start it is 50 and 49.
+- **But they hardly ever get as far as an elite squad.** None of 214 who chose the district recruited one in 800 games.
+  With the second rank of both guilds from the start it was 3 of 235. Two of 100 players build the Monument, in
+  the middle on turn 35 on First Steps and 37 in random worlds, and one in 100 has elite barracks or magic stables by
+  turn 42 to 47 (`buildings 400`). Nobody has built a third step. So these numbers say that the district does no harm,
+  and nothing about how good elite squads are in the hands of a computer.
+- The third rank of both guilds is there more often, because the district asks for it: 3 to 4 of 100 players have the
+  guildhall III and 1 to 2 the tower III, and before hardly anybody did.
+- A computer that begins with the elite barracks and all they ask for wins 232 games and loses 138. The five buildings
+  that it gets for that cost 475 gold, and other openings get two, so it only says that one can win with elite
+  squads.
+- **The faiths are no further apart than before, but this cannot show 10%.** They should be no more than 10% apart in
+  strength on turn 40. With the second rank of both guilds from the start, every faith meets two others in random
+  worlds, 200 games each (`peoples 200 only=faith`). In the games that go on by turn 40, the strongest faith has 6% more
+  strength than all of them on average, and the weakest 10% less. Without the district it is 12% more and 10% less. So
+  both are more than 10% apart. But a row has only about 60 such games, and the two rows of the same faith differ so
+  much that chance alone sets the strongest and the weakest of eight about 18% apart. Of the games that somebody has
+  won, each faith wins 44 to 56 of 100 both with the district and without, and it moves none of them by more than 4.
+- All of this was measured with the Elite Guard from before it became [faster](#elite-squads). Computers have so few of
+  them that nothing here depends on that.
 
 ### The fallen
 

@@ -57,6 +57,7 @@ internal static class ContentChecks
         }
 
         return problems
+            .Concat(ReplacementChecks.Run(content))
             .Concat(content.Places.Values.OrderBy(place => place.Id, StringComparer.Ordinal).SelectMany(place => CheckPlace(place, content)))
             .Concat(content.Buildings.Values.OrderBy(building => building.Id, StringComparer.Ordinal).SelectMany(building => CheckBuilding(building, content)))
             .Concat(BuildingChecks.Run(content))
@@ -653,6 +654,10 @@ internal static class ContentChecks
         : unit.Role != UnitRole.Champion || unit.Building is not null ? [$"{unit.Id}: only a hero can come with a whole district, and then without a building."]
         : content.Districts.ContainsKey(district) ? [] : [$"{unit.Id}: unknown district '{district}'."];
 
+    /// <summary>A hero is always one of a kind, and the word would say nothing about them.</summary>
+    private static IEnumerable<string> CheckElite(UnitDef unit) =>
+        unit is { Elite: true, Role: UnitRole.Champion } ? [$"{unit.Id}: 'elite' is for squads, and not for a hero."] : [];
+
     private static IEnumerable<string> CheckSource(string id, string? building, GameContent content) =>
         building is null || content.Buildings.ContainsKey(building) ? [] : [$"{id}: unknown building '{building}'."];
 
@@ -669,6 +674,7 @@ internal static class ContentChecks
         .. (unit.Follows ?? []).SelectMany(allegiance => CheckAllegiance(unit.Id, allegiance, content)),
         .. CheckSource(unit.Id, unit.Building, content),
         .. CheckGuild(unit, content),
+        .. CheckElite(unit),
         .. InRange(unit.Id, "price", unit.Price, 10, 10_000),
         .. CheckGoods(unit.Id, "needs", unit.Needs),
         .. InRange(unit.Id, "figures", unit.Figures, 1, UnitDef.MaximumFigures),
@@ -705,6 +711,7 @@ internal static class ContentChecks
         .. IsColor(unit.Id, look.Hair),
         .. look.Cloth is { } cloth ? IsColor(unit.Id, cloth) : [],
         .. look.Mount == BodyShape.Person ? (string[])[$"{unit.Id}: look.mount must be an animal."] : [],
+        .. look is { Shines: true, Weapon: WeaponShape.None, Shot: WeaponShape.None } ? (string[])[$"{unit.Id}: look.shines is about its weapons, and it has none."] : [],
         .. look is { MountFalls: true, Mount: null } ? (string[])[$"{unit.Id}: look.mountFalls is about a mount, and there is none."] : [],
         .. look.Weapon.IsShot() || look.Weapon.IsThrown() ? (string[])[$"{unit.Id}: look.weapon is for hand to hand. What shoots or is thrown belongs to look.shot."] : [],
         .. look.Shot == WeaponShape.None || look.Shot.IsShot() || look.Shot.IsThrown() ? (string[])[] : [$"{unit.Id}: look.shot must be a bow, a crossbow, a javelin or a throwing axe."],

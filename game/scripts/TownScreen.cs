@@ -52,7 +52,7 @@ public partial class TownScreen : Control
     private readonly Label _about = LongLabel();
     private readonly VBoxContainer _underWay = new();
     private readonly List<(Button Line, string Name, int Turns)> _works = [];
-    private readonly Label _districtName = new();
+    private readonly Label _districtName = LongLabel();
     private readonly VBoxContainer _offers = new();
 
     /// <summary>The buildings of the chosen district, each with its button in the list.</summary>
@@ -511,7 +511,7 @@ public partial class TownScreen : Control
             _tabRow.AddChild(tab);
         }
 
-        // With several races the second row of buttons belongs to the recruits.
+        // The second row of buttons belongs to the recruits, when there are several races or elite squads.
         _tabRow.AddChild(_races);
         _tabRow.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill });
         _tabRow.AddChild(_living);
@@ -602,6 +602,14 @@ public partial class TownScreen : Control
             Button race = Widgets.Toggle(name, show);
             race.ButtonPressed = isShown;
             _races.AddChild(race);
+        }
+
+        if (recruits.Elites is { } elites)
+        {
+            Button kind = Widgets.Toggle(RecruitChoices.EliteSquads, elites.Flip);
+            kind.ButtonPressed = elites.AreShown;
+            kind.TooltipText = "Shows the few strong and dear squads by themselves.\nAnother click shows all others again.";
+            _races.AddChild(kind);
         }
 
         _choices.Add((Fill(_recruits, all), false));
