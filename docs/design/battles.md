@@ -362,9 +362,11 @@
   other creatures have none. Against weapons without offence the guardian takes two thirds of the damage that gets
   through its armour, and the unicorn five sixths.
 - Heavy infantry and heavy cavalry, whose weapons are made to break tough hides, have 30 offence, and so do valkyries,
-  sun riders and living armour, who are armed like them, and the large creatures, whose blows are heavy enough for it.
+  sun riders and living armour, who are armed like them, elite infantry and elite riders, and the large creatures, whose
+  blows are heavy enough for it.
   So against them only 10 points of the defence of the troll and the giant count and 20 of the guardian and the tree,
-  and nothing of the others.
+  and nothing of the others. An Elite Hunter has 20 hand to hand. The shots of an Elite Marksman have 60, more than
+  anybody has defence, and they are the only ones with any.
 - Riders charge, and spearmen meet a charge, with the offence of their blows. Spells ignore defence, as they ignore
   armour. Against them resistance counts instead.
 
