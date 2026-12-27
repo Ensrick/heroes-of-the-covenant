@@ -105,6 +105,18 @@ public class MapGeneratorTests
         static string TitleOf(IReadOnlyList<SquadSpec> guards) => string.Join(", ", guards.Select(guard => guard.Unit).Order(StringComparer.Ordinal));
     }
 
+    /// <summary>In deep woods the only hamlet can lie far from the starts, and a pack can have none. A first army still finds somebody whom it can beat.</summary>
+    [Fact]
+    public void Where_no_hamlet_is_close_every_start_has_a_third_weak_lair()
+    {
+        GameContent without = Content with { Places = Content.Places.Where(place => place.Value.Kind != PlaceKind.Hamlet).ToFrozenDictionary() };
+        MapFile woods = MapGenerator.Generate(Content, new MapSettings(MapSettings.SizeFor(players: 4), Factions.ForGame(Content, 4, seed: 395)), seed: 395);
+        MapFile[] worlds = [.. LairChecks.Worlds(without, 6), woods];
+        Assert.Empty(LairChecks.OfStarts(LairChecks.StartsOf(Content, worlds)));
+        Assert.All(worlds, world => Assert.InRange(
+            world.Sites.Count(site => Content.Places[site.Place] is { Kind: PlaceKind.Lair, Tier: 1 } && site.Guards.Count > 0), 3 * world.Starts.Count, int.MaxValue));
+    }
+
     /// <summary>Everyone has as much room as in a duel, and finds the same things.</summary>
     [Theory]
     [InlineData(3, 160)]
@@ -176,13 +188,44 @@ public class MapGeneratorTests
         }
     }
 
+    /// <summary>Drawings are larger than a tile, so a farm at a shore seems to stand in the water.</summary>
+    [Fact]
+    public void Only_those_who_belong_there_settle_in_water_or_at_a_shore()
+    {
+        int dry = 0;
+        int atShore = 0;
+        foreach (LandscapeDef landscape in Content.Landscapes.Values)
+        {
+            foreach (MapFile map in Enumerable.Range(0, 12).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, Settings with { Landscape = landscape }, (ulong)seed)))
+            {
+                WorldMap world = map.BuildWorld(Content);
+                foreach (MapSite site in map.Sites.Where(site => !LikesWater(Content.Places[site.Place])))
+                {
+                    GridPoint point = new(site.X, site.Y);
+                    Assert.False(IsWater(world, point), $"{map.Name}: {site.Id} stands in water");
+                    bool isAtShore = Torus.Directions.Any(direction => IsWater(world, world.Grid.Offset(point, direction)));
+                    Assert.False(isAtShore && Content.Places[site.Place].Kind == PlaceKind.Hamlet, $"{map.Name}: {site.Id} lies at a shore");
+                    dry++;
+                    atShore += isAtShore ? 1 : 0;
+                }
+            }
+        }
+
+        // Now and then there is no other room as far from the start as from that of the others.
+        Assert.InRange(atShore, 0, dry / 50);
+
+        static bool LikesWater(PlaceDef place) => (place.Terrains ?? []).Concat(place.Beside ?? []).Any(terrain => Content.Terrains[terrain].Shape == LandShape.Water);
+
+        static bool IsWater(WorldMap world, GridPoint point) => world.TerrainAt(point).Shape == LandShape.Water;
+    }
+
     /// <summary>CI compares this on Windows and Linux. Replace the number when a change to the generator, the places or to map files is intended.</summary>
     [Fact]
     public void A_seed_gives_the_same_map_on_every_machine()
     {
         StateHash hash = new();
         hash.Add(MapGenerator.Generate(Content, Settings, 42).ToJson());
-        Assert.Equal(5428172562860932315UL, hash.Value);
+        Assert.Equal(1465767165513376858UL, hash.Value);
     }
 
     [Fact]

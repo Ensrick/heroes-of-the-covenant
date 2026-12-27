@@ -1225,6 +1225,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Open(TownPart.Recruit);
         Check(!ButtonsNamed(recruit.Name).Any(), "nobody joins in a hostile town");
         ReadWhyNobodyJoins(main.TownScreen, campaign, hostile);
+        Check(main.TownScreen.TabOf(TownPart.Recruit).Text == "Recruit: 0 left", $"where nobody joins, nobody is left to recruit, not \"{main.TownScreen.TabOf(TownPart.Recruit).Text}\"");
         await Photograph($"{pictures}town-hostile");
         await ReadTheCardsOfAHostileTown(session, capital, $"{pictures}town-hostile-cards");
         await Press(Key.P);

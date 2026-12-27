@@ -475,7 +475,8 @@ of the numbers for that.
   of them needs a building there with `incomePerWorker` or `yieldsPerWorker` for the same. Until it stands, the raw goods
   are sold for `rawPrice` in `trade` of the rules, 5000 for half of what the goods would bring. What `yields` of the
   hamlet itself says comes at once.
-- `beside` lists the terrains of which one has to be next to it, and `terrains` those that it can stand on.
+- `beside` lists the terrains of which one has to be next to it, and `terrains` those that it can stand on. Random worlds
+  keep every place away from water that names none in either of them.
 - `pull` belongs to settlements: how far they draw raw goods, 3 for towns and 1 for villages. Everything goes where the
   distance divided by that number is the lowest.
 - A hamlet looks like fields. `shape` can also be `pasture`, `fishery`, `vineyard` or `mine`.
