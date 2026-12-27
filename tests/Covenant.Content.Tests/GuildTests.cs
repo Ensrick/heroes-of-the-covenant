@@ -26,7 +26,9 @@ public sealed class GuildTests
         }
 
         // What two of them have together begins with one as well, but brings no hero.
-        Assert.Equal([("base:warriors-and-mages", "base:monument")], Content.Districts.Values.Where(district => Content.IsShared(district.Id)).Select(district => (district.Id, district.Main!)));
+        Assert.Equal(
+            [("base:thieves-and-mages", "base:shared-hall"), ("base:warriors-and-mages", "base:monument")],
+            Content.Districts.Values.Where(district => Content.IsShared(district.Id)).OrderBy(district => district.Id, StringComparer.Ordinal).Select(district => (district.Id, district.Main!)));
         Assert.All(Content.Buildings.Values.Where(building => Content.IsShared(building.District)), building =>
             Assert.Equal(Content.FirstOf(building.District), Content.NeededFor(building, []).First(step => step.District == building.District)));
 

@@ -617,6 +617,48 @@
     "rebuilds": true
   },
   {
+    "id": "base:shared-hall",
+    "name": "Shared hall",
+    "district": "base:thieves-and-mages",
+    "tier": 2,
+    "price": 100,
+    "turns": 5,
+    "fame": 1,
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 2 }, { "of": ["base:mages-tower"], "steps": 2 }]
+  },
+  {
+    "id": "base:elite-range",
+    "name": "Elite range",
+    "district": "base:thieves-and-mages",
+    "tier": 1,
+    "price": 100,
+    "turns": 4,
+    "needs": { "crystal": 3 }
+  },
+  {
+    "id": "base:elite-range-2",
+    "name": "Elite range II",
+    "district": "base:thieves-and-mages",
+    "tier": 2,
+    "price": 150,
+    "turns": 6,
+    "after": "base:elite-range",
+    "needs": { "crystal": 3 },
+    "rebuilds": true,
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 3 }, { "of": ["base:mages-tower"], "steps": 3 }]
+  },
+  {
+    "id": "base:elite-range-3",
+    "name": "Elite range III",
+    "district": "base:thieves-and-mages",
+    "tier": 3,
+    "price": 200,
+    "turns": 8,
+    "after": "base:elite-range-2",
+    "needs": { "crystal": 3 },
+    "rebuilds": true
+  },
+  {
     "id": "base:counting-house",
     "name": "Counting house",
     "district": "base:treasury",

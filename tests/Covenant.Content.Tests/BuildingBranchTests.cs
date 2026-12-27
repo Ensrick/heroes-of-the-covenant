@@ -36,6 +36,7 @@ public sealed class BuildingBranchTests
         ["town-temple"] = "town-temple shrines magic-workshops",
         ["guardhouse"] = "guardhouse guards-quarters larger-quarters",
         ["monument"] = "monument elite-barracks elite-barracks-2 elite-barracks-3 magic-stables magic-stables-2 magic-stables-3",
+        ["shared-hall"] = "shared-hall elite-range elite-range-2 elite-range-3",
     };
 
     [Fact]
