@@ -426,9 +426,11 @@ public static class CampaignAi
     /// branch. Spreading the gold over all of them makes it much weaker, see the balance page. The way to a district of two guilds
     /// leads through both of them and is long. So whoever goes for that also takes a branch of one of them, and has troops of its own until then.
     /// </summary>
-    private static IReadOnlyList<string>? FocusOf(CampaignView campaign, int player)
+    internal static IReadOnlyList<string>? FocusOf(CampaignView campaign, int player) => FocusOf(campaign, player, Rng.ForPurpose(campaign.State.Seed, $"focus-{player}", 0));
+
+    /// <param name="dice">Thrown once for whether there is a branch, once for which, and a third time only when the way there leads through other guilds.</param>
+    internal static IReadOnlyList<string>? FocusOf(CampaignView campaign, int player, Rng dice)
     {
-        Rng dice = Rng.ForPurpose(campaign.State.Seed, $"focus-{player}", 0);
         if (!dice.Chance(campaign.Content.Rules.Opponent.FocusOdds))
         {
             return null;

@@ -56,6 +56,37 @@ public sealed class EliteTests
         });
     }
 
+    /// <summary>
+    /// Whoever chooses a branch of a single guild throws no die for a second one. Only the way to what two guilds have together leads
+    /// through others, and then one of theirs is chosen as well.
+    /// </summary>
+    [Fact]
+    public void Computers_throw_no_die_for_a_second_branch_that_they_do_not_need()
+    {
+        IReadOnlyList<FactionDef> factions = Factions.ForGame(Content, 2, 1);
+        Campaign campaign = MapGenerator.Generate(Content, new MapSettings(MapSettings.SizeFor(2), factions), 1).StartCampaign(Content, 1, humanStart: null);
+        int[] seen = new int[4];
+        for (ulong seed = 0; seed < 300; seed++)
+        {
+            Rng dice = new(seed);
+            Rng counted = new(seed);
+            IReadOnlyList<string>? branches = CampaignAi.FocusOf(campaign.ViewOf(0), 0, dice);
+            int thrown = 0;
+            while (counted.Save() != dice.Save())
+            {
+                counted.NextUInt();
+                Assert.True(++thrown <= 3, $"seed {seed}: more than three dice");
+            }
+
+            bool isShared = branches is not null && Content.IsShared(Content.Buildings[branches[0]].District);
+            Assert.Equal(branches is null ? 0 : isShared ? 2 : 1, branches?.Count ?? 0);
+            Assert.Equal(branches is null ? 1 : isShared ? 3 : 2, thrown);
+            seen[thrown]++;
+        }
+
+        Assert.All(seen.Skip(1), times => Assert.True(times > 0, string.Join(", ", seen)));
+    }
+
     /// <summary>They cost a follower and take gear as everybody else does, but no hero has to lead them there and none has to be promoted.</summary>
     [Fact]
     public void They_join_without_any_hero()
