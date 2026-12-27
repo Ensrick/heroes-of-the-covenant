@@ -84,6 +84,7 @@ public sealed class ConstructionTests : IDisposable
     {
         (Campaign campaign, Site capital, _) = WithVillage();
         Squad mage = Squad.Fresh(Content, campaign.State.TakeId(), "base:mage", level: 1);
+        mage.HomeTown = capital.Id;
         Army army = campaign.State.Armies[0];
         army.Squads.Add(mage);
         capital.Guards.Clear();

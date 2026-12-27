@@ -131,7 +131,7 @@ internal static class BuildingText
         (bool IsPresent, string Text)[] effects =
         [
             (troops.Length > 0, $"Recruits{where}: {string.Join(", ", troops)}"),
-            (spells.Length > 0, $"Spells for casters from {town.Name}, wherever they are:\n{string.Join('\n', spells.Select(spell => $"{spell.Name}, {spell.Mana} mana: {EffectText.Describe(spell, strength => strength)}"))}"),
+            (spells.Length > 0, $"Spells for casters from {town.Name}:\n{string.Join('\n', spells.Select(spell => $"{spell.Name}, {spell.Mana} mana: {EffectText.Describe(spell, strength => strength)}"))}"),
             (building.Pays, $"+{EffectText.Amounts(building.IncomePerWorker, building.YieldsPerWorker)} per turn from everyone who works in this district"),
             (building.Pays && IsFirst(campaign, town, building), $"Work for up to {campaign.PlaceOf(town).Workplaces} followers"),
             (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher{where}"),

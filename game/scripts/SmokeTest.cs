@@ -156,6 +156,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LetMountsGo();
         await LeadByHand();
         await UseAbilities(string.Empty);
+        await LearnInALibrary(string.Empty);
         await FightInACrowd(string.Empty);
         await OpenAGameFromBefore();
         await WaitForNobody();
@@ -221,6 +222,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightForACapital("large-");
         await ChooseWhoIsThere("large-");
         await UseAbilities("large-");
+        await LearnInALibrary("large-");
         await FightInACrowd("large-");
         await DoDeeds("large-");
     }
@@ -2779,9 +2781,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         army.Squads.AddRange(lost.Select(unit => Squad.Fresh(session.Content, session.Truth.State.TakeId(), unit, level: 1)));
     }
 
-    /// <summary>The champion of the first army casts nothing, so somebody has to come who does.</summary>
-    private static void LetAMageJoin(GameSession session) =>
-        Arrange(session, () => session.HumanArmies.First().Squads.Add(Squad.Fresh(session.Content, session.Truth.State.TakeId(), "base:mage", level: 1)));
+    /// <summary>The champion of the first army casts nothing, so somebody has to come who does, from the first town of the player.</summary>
+    private static void LetAMageJoin(GameSession session) => AddMages(session, session.HumanPlaces.FirstOrDefault(site => session.Truth.PlaceOf(site).HasGuilds));
 
     /// <summary>The buttons above the orders belong to the first champion who is selected, so somebody else may not be.</summary>
     private async Task<BattleSquad> SelectWhoCasts(BattleView view)
