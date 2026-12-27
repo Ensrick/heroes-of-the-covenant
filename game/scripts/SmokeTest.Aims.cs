@@ -13,8 +13,59 @@ internal sealed partial class SmokeTest
     /// <param name="pictures">What the names of the pictures begin with.</param>
     private async Task AimAtBuildings(string pictures)
     {
+        await ShowElevenDistricts(pictures);
         await FollowTheWayToAGoal(pictures);
         await BuildTwoWaysAtOnce(pictures);
+    }
+
+    /// <summary>A trial, never for the game: what the picture of a town with two more districts looks like, by itself and with a fourth row behind.</summary>
+    private async Task ShowElevenDistricts(string pictures)
+    {
+        GameContent usual = GameSession.LoadContent();
+        List<DistrictDef> districts = [.. usual.Districts.Values];
+        List<BuildingDef> buildings = [.. usual.Buildings.Values, .. Steps("Tavern", "base:thieves-guild", []), .. Steps("Intelligence", "base:thieves-guild", [])];
+        AddDistrict("Warriors and mages", DistrictShape.Barracks, "Monument", "base:warriors-hall", ["Elite barracks", "Magic stables", "Academy"]);
+        AddDistrict("Thieves and mages", DistrictShape.Range, "Shared hall", "base:thieves-hall", ["Elite range", "Scrying chamber", "Academy of both"]);
+        GameContent content = usual with
+        {
+            Districts = districts.ToFrozenDictionary(district => district.Id),
+            Buildings = buildings.ToFrozenDictionary(building => building.Id),
+        };
+        MapFile map = GameSession.LoadMaps(content)[0];
+        GameSession session = GameSession.OnMap(content, map, map.Starts.ToList().FindIndex(start => start.Faction.Name == "Order"), seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Site capital = session.HumanPlaces.Single();
+        Arrange(session, () =>
+        {
+            GiveGold(session, 2000);
+            capital.Buildings.AddRange(["base:warriors-hall-2", "base:thieves-hall-2", "base:mages-tower", "base:mages-tower-2", "base:barracks", "base:light-armoury", "base:weaponsmith", "base:range",
+                "base:library", "base:summoning-circle", "test:tavern-1", "test:monument", "test:elite-barracks-1"]);
+        });
+        foreach (int rows in (int[])[3, 4])
+        {
+            TownPlan.MostRowsBehind = rows;
+            await LookAt(capital);
+            await Choose("Enter town");
+            await Photograph($"{pictures}eleven-districts-{rows}-rows");
+            await Press(Key.Escape);
+        }
+
+        TownPlan.MostRowsBehind = 3;
+
+        void AddDistrict(string name, DistrictShape shape, string main, string hall, string[] services)
+        {
+            string id = IdOf(name);
+            districts.Add(new DistrictDef(id, name, shape, IdOf(main)));
+            buildings.Add(new BuildingDef(IdOf(main), main, id, 2, 100, 6, Fame: 1, Asks: [new AskDef([hall], 2), new AskDef(["base:mages-tower"], 2)]));
+            buildings.AddRange(services.SelectMany(service => Steps(service, id, [])));
+        }
+
+        static IEnumerable<BuildingDef> Steps(string name, string district, AskDef[] asks) => Enumerable.Range(1, 3).Select(step => new BuildingDef(
+            $"{IdOf(name)}-{step}", step == 1 ? name : $"{name} {new string('I', step)}", district, step, 50 + (step * 50), 2 + (step * 2), step == 1 ? null : $"{IdOf(name)}-{step - 1}", Fame: 1,
+            Asks: asks.Length == 0 ? null : asks, Rebuilds: step > 1));
+
+        static string IdOf(string name) => $"test:{name.ToLowerInvariant().Replace(' ', '-')}";
     }
 
     /// <summary>

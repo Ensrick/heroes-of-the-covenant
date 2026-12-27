@@ -22,7 +22,7 @@ internal sealed class TownPlan
     private const float KeepReach = 0.95f;
 
     /// <summary>With more rows than this behind the front one, the sides of a wide screen would stay empty.</summary>
-    private const int MostRowsBehind = 3;
+    internal static int MostRowsBehind { get; set; } = 3;
 
     private readonly (Vector2 Centre, float Reach, int Plots)[] _lots;
 
