@@ -38,6 +38,16 @@ internal sealed partial class SmokeTest
             await ScrollTo(CardOf(step));
             string expected = $"Opens {district}, with {other.Name}";
             Check(CardOf(step).Words.Split('\n').Contains(expected), $"the card of '{step.Name}' says \"{expected}\", not \"{CardOf(step).Words}\"");
+
+            // For the picture all of the card has to be in sight, and not only its middle.
+            Node around = CardOf(step);
+            while (around is not ScrollContainer)
+            {
+                around = around.GetParent();
+            }
+
+            ((ScrollContainer)around).EnsureControlVisible(CardOf(step));
+            await NextFrames();
             await Photograph($"{pictures}opens-a-district-{(step == hall ? "warriors" : "mages")}");
         }
 

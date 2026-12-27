@@ -846,7 +846,8 @@ and maps carry their own format versions.
 - A district that the warriors and the mages build together, once both guilds have their second rank. Behind its Monument
   stand elite barracks and magic stables, in three steps each, and every step brings one elite squad: the Elite Guard,
   Axeman and Breaker, and the Light, Medium and Heavy Magic Rider. They are few, strong and dear, and need no hero. No
-  industry has to stand for them. The cards of both guilds say what opens the district.
+  industry has to stand for them. The cards of both guilds say what opens the district. Among the recruits of a town they
+  are on show after a click on "Elite squads".
 - For packs: `replaces` puts a unit in the place of another one for the factions that it `follows`, `elite` marks troops
   that come on top of the ordinary ones, and `shines` in a look lets weapons shine in the colour of the faith.
 - The report `elites` says how elite squads do against ordinary troops for the same gold and in the same number, and with
