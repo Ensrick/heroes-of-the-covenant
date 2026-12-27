@@ -737,14 +737,15 @@ games on each world:
 | the same games with that gold for something else | won 49, lost 22 | 48, 25 | 52, 22 |
 
 - The first three rows are from `buildings 400`, and the others from `handicaps 400 only=always` in 400 random worlds. For
-  twice the effect both had `with:blessing.weapon.change.blows=400,blessing.armour.change.resistance=1000` and
-  `blessing.bow.change.shots=200,blessing.arrows.change.shots=200` behind that, and for three times 600, 1500 and 300.
+  twice the effect both had `with:blessing.weapon.change.blows=400,blessing.armour.change.resistance=1000`, a comma and
+  `blessing.bow.change.shots=200,blessing.arrows.change.shots=200`, and for three times it was 600, 1500 and 300.
 - Whoever can pay for an Enchanter is winning already: the usual computers build theirs on turn 51, in the middle. So
   only the last two rows together say what it is worth. The same gold in squads and other buildings wins as many of these
   games, as far as so few can tell. That is so with each of the three.
 - With three times the effect one in ten long games has an Enchanter. So every step does that much now, and it does it in
   enchanted sets from lairs and merchants as well.
-- Nobody of 1,600 players ever had an Enchanter III or a Mages' tower III, and only six had an Enchanter II. Whoever has an Enchanter pays it four times out of five for weapons, and never for armour. It only helps against
+- Nobody of 1,600 players ever had an Enchanter III or a Mages' tower III, and only six had an Enchanter II. Whoever has
+  an Enchanter pays it four times out of five for weapons, and never for armour. Enchanted armour only helps against
   spells, and computers think little of that.
 
 So in whole campaigns there is hardly any magic in weapons now, where a temple did it on the way before. 400 games on each
