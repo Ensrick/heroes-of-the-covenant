@@ -22,9 +22,23 @@ namespace Covenant.Core.Battles;
 /// A champion with a smaller share of their health than this goes back behind the others of their side, when those can win without them.
 /// </param>
 /// <param name="Sure">What the others have to be worth for that, as a share of the enemy.</param>
+/// <param name="Wall">
+/// Riders go around the wings at the archers of the enemy only if at least this share of the enemies does not shoot, see
+/// <see cref="BattleRide"/>. Otherwise there is nobody to go around.
+/// </param>
+/// <param name="Riders">
+/// And only if riders who fight hand to hand are at most this share of the own side, so that others keep the enemy busy. 0 for a captain
+/// whose riders always fight like everybody else.
+/// </param>
+/// <param name="Saddle">Then archers count so many times as much for those who shoot from a horse.</param>
+/// <param name="Rescue">
+/// From this far away somebody who fights hand to hand comes back when enemy riders strike at archers of the side. 0 for never.
+/// </param>
+/// <param name="Stays">Whether those who can catch nobody stay with the archers of the side while enemy riders are about, and do not run after shooters.</param>
+/// <param name="Comers">How much more riders count for the archers whom they come for or strike.</param>
 /// <param name="MindsSwings">Whether it knows what the wide swings of large creatures do, see <see cref="SwingSense"/>. Only the report asks what happens without.</param>
 public sealed record BattlePlan(
-    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Shooting = 500, int Whim = 1_500, int Stay = 20_000, int Open = 12 * BattlePoint.Tile, int Aside = 2 * BattlePoint.Tile, bool GoesToMeet = false, int Care = 3_333, int Sure = 11_000, bool MindsSwings = true)
+    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Shooting = 500, int Whim = 1_500, int Stay = 20_000, int Open = 12 * BattlePoint.Tile, int Aside = 2 * BattlePoint.Tile, bool GoesToMeet = false, int Care = 3_333, int Sure = 11_000, int Wall = 2_500, int Riders = 6_000, int Saddle = 4, int Rescue = 12 * BattlePoint.Tile, bool Stays = true, int Comers = 10_000, bool MindsSwings = true)
 {
     /// <summary>The seed of a battle gives each side one of them. They are about equally good, so that nobody has luck with their captain.</summary>
     public static IReadOnlyList<BattlePlan> All { get; } =

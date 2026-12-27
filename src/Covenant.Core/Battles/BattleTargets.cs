@@ -43,8 +43,12 @@ internal sealed class BattleTargets
     private const int Reaction = 5 * BattlePoint.Tile;
     private const int Post = 2 * BattlePoint.Tile;
 
+    /// <summary>Whoever waits with archers for riders stays this close to them.</summary>
+    private const int Company = 3 * BattlePoint.Tile;
+
     private readonly Battle _battle;
     private readonly BattlePlan _plan;
+    private readonly bool _ridesAround;
     private readonly BattleSquad[] _ours;
     private readonly BattleSquad[] _enemies;
     private readonly Look[] _looks;
@@ -69,9 +73,10 @@ internal sealed class BattleTargets
 
     /// <param name="squads">All of the side who go on fighting.</param>
     /// <param name="dice">For the whims of the captain. They have to be the same each time.</param>
-    public BattleTargets(Battle battle, int side, BattlePlan plan, BattleSquad[] squads, Rng dice)
+    /// <param name="ridesAround">Whether riders of the side go around the enemy at the archers, see <see cref="BattleRide"/>.</param>
+    public BattleTargets(Battle battle, int side, BattlePlan plan, BattleSquad[] squads, Rng dice, bool ridesAround)
     {
-        (_battle, _plan, _ours) = (battle, plan, squads);
+        (_battle, _plan, _ours, _ridesAround) = (battle, plan, squads, ridesAround);
         _enemies = [.. battle.Squads.Where(squad => squad.Side != side && squad.IsActive && Battle.CanSee(side, squad))];
         bool[] inMelee = battle.InMelee();
         _looks = new Look[battle.Squads.Count];
@@ -162,9 +167,12 @@ internal sealed class BattleTargets
         return best > 0 ? found : Fallback(squad);
     }
 
-    /// <summary>Nobody is left whom the squad can catch. Shooters are chased all the same, because they cannot shoot meanwhile. Otherwise it waits for whoever comes.</summary>
-    private SquadOrder Fallback(BattleSquad squad) =>
-        _enemies.Where(enemy => _looks[enemy.Index].Shoots).MinBy(enemy => squad.Centre.SquaredDistanceTo(enemy.Centre)) is { } shooters ? SquadOrder.AttackSquad(shooters.Index) : SquadOrder.Hold;
+    /// <summary>
+    /// Nobody is left whom the squad can catch. As long as enemy riders could come for the archers of the side, it stays with those. Otherwise
+    /// shooters are chased all the same, because they cannot shoot meanwhile, and if there are none it waits for whoever comes.
+    /// </summary>
+    private SquadOrder Fallback(BattleSquad squad) => (_plan.Stays ? StayWithArchers(squad) : null)
+        ?? (_enemies.Where(enemy => _looks[enemy.Index].Shoots).MinBy(enemy => squad.Centre.SquaredDistanceTo(enemy.Centre)) is { } shooters ? SquadOrder.AttackSquad(shooters.Index) : SquadOrder.Hold);
 
     /// <summary>
     /// How much good it does to go for somebody: the harm that they do no longer, for every second until they are gone, and less the
@@ -189,6 +197,8 @@ internal sealed class BattleTargets
 
         long score = _battle.DamagePerSecond(squad, enemy, own.Shoots) * 1000 * other.Harm / other.Health * patience / (patience + time);
         score = other.KeepsDistance ? score * _plan.Shooters / FixedMath.Whole : score;
+        score = other.KeepsDistance && own.KeepsDistance && _ridesAround && squad.Unit.Role == UnitRole.Cavalry ? score * _plan.Saddle : score;
+        score = own.KeepsDistance && !other.KeepsDistance && enemy.Unit.Role == UnitRole.Cavalry && enemy.Quarry == squad.Index ? score * _plan.Comers / FixedMath.Whole : score;
         if (!own.Shoots)
         {
             score = HasCover(enemy) ? score * Covered / FixedMath.Whole : score;
@@ -313,12 +323,37 @@ internal sealed class BattleTargets
         return best;
     }
 
-    /// <summary>For each squad of enemy riders who are free to come for shooters, somebody close stays with those.</summary>
+    /// <summary>Where a squad waits for enemy riders who are not here yet: beside the closest archers of the side. Null if there is nobody to wait for.</summary>
+    private SquadOrder? StayWithArchers(BattleSquad squad)
+    {
+        if (_looks[squad.Index].Shoots || !Array.Exists(_enemies, enemy => enemy.Unit.Role == UnitRole.Cavalry && !_looks[enemy.Index].KeepsDistance)
+            || _ours.Where(other => _looks[other.Index].KeepsDistance && other.Unit.Role != UnitRole.Cavalry).MinBy(other => other.Centre.SquaredDistanceTo(squad.Centre)) is not { } archers)
+        {
+            return null;
+        }
+
+        return squad.Centre.SquaredDistanceTo(archers.Centre) <= (long)Company * Company ? SquadOrder.Hold : SquadOrder.MoveTo(archers.Centre);
+    }
+
+    /// <summary>
+    /// For each squad of enemy riders who are free to come for shooters, somebody close stays with those. If they strike at shooters
+    /// already, somebody comes back for them.
+    /// </summary>
     private void PostGuards()
     {
         foreach (BattleSquad riders in _enemies)
         {
             Look look = _looks[riders.Index];
+            if (look.IsBusy && _plan.Rescue > 0 && riders.Unit.Role == UnitRole.Cavalry && !look.KeepsDistance && Array.Find(_ours, squad => squad.Index == riders.Quarry && _looks[squad.Index].KeepsDistance) is { } struck)
+            {
+                BattleSquad? rescuer = _ours.Where(squad => !_looks[squad.Index].Shoots && !_looks[squad.Index].IsBusy && squad.Unit.Role != UnitRole.Champion && !_guards.ContainsKey(squad) && squad.Centre.SquaredDistanceTo(struck.Centre) < (long)_plan.Rescue * _plan.Rescue)
+                    .MinBy(squad => squad.Centre.SquaredDistanceTo(struck.Centre) / (squad.Unit.Braces ? 4 : 1));
+                if (rescuer is not null)
+                {
+                    _guards[rescuer] = (struck, riders);
+                }
+            }
+
             if (look.IsBusy || look.KeepsDistance)
             {
                 continue;
@@ -344,6 +379,11 @@ internal sealed class BattleTargets
 
     private SquadOrder Guard(BattleSquad squad, BattleSquad soft, BattleSquad riders)
     {
+        if (_looks[riders.Index].IsBusy)
+        {
+            return SquadOrder.AttackSquad(riders.Index);
+        }
+
         BattlePoint centre = soft.Centre;
         long distance = FixedMath.Sqrt(centre.SquaredDistanceTo(riders.Centre));
         if (distance < Reaction && !KeepsAway(riders, squad))
