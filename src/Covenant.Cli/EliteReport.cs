@@ -11,9 +11,17 @@ namespace Covenant.Cli;
 /// </summary>
 internal sealed class EliteReport(GameContent content)
 {
-    /// <summary>For the same gold nobody should win more of 100 battles than this, a few squads among others and a whole army of nobody else.</summary>
-    private const int MostAmongOthers = 55;
+    /// <summary>
+    /// So many of 100 battles a whole army of nobody else can win for the same gold. For a few of them among others there is no fixed number:
+    /// the ordinary types are far apart there themselves, so no elite squad should do better than the best of those.
+    /// </summary>
     private const int MostTogether = 58;
+
+    /// <summary>So much of its price a squad can be off, in percent. The reports about prices and balance have the same limit.</summary>
+    private const int Tolerance = 10;
+
+    /// <summary>What the other side has, in percent of the gold of an army of <see cref="Many"/> dear squads.</summary>
+    private static readonly int[] MoreGold = [100, 125, 150, 200];
 
     /// <summary>So many squads an army can have in the last part.</summary>
     private const int Many = 12;
@@ -57,15 +65,22 @@ internal sealed class EliteReport(GameContent content)
                     return ([unit, unit, unit, unit], Some(_troops, 4, dice));
             }
         });
+        (UnitDef Unit, double Won) best = units.Select((unit, row) => (Unit: unit, Won: Won(results[row * Matches], battles))).Where(entry => !entry.Unit.Elite).MaxBy(entry => entry.Won);
         for (int row = 0; row < units.Length; row++)
         {
             DuelResult[] own = results[(row * Matches)..((row + 1) * Matches)];
             Console.WriteLine($"{units[row].Id,-26}{units[row].Price,7} | {string.Join(" | ", own.Select(result => Line(result, battles, edge)))}");
-            if (units[row].Elite && Won(own[0], battles) > MostAmongOthers)
+            if (units[row].Elite && Won(own[0], battles) > best.Won)
             {
-                problems.Add($"{units[row].Id} wins {Won(own[0], battles):F0} of 100 battles against ordinary squads for the same gold, and {MostAmongOthers} are the most.");
+                problems.Add($"{units[row].Id} wins {Won(own[0], battles):F0} of 100 battles in armies for the same gold, more than {best.Unit.Id} with {best.Won:F0}, the best of the ordinary ones.");
             }
         }
+
+        int[] worth = new int[_elites.Length];
+        Parallel.For(0, _elites.Length, Threads, number => worth[number] = Appraiser.WorthOf(content.Rules, _elites[number], _troops, battles, edge, seed: 1, []));
+        Console.WriteLine($"Worth in gold, as in the report about prices: {string.Join(", ", _elites.Select((unit, number) => $"{unit.Id} {worth[number]} for {unit.Price}"))}");
+        problems.AddRange(_elites.Select((unit, number) => (Unit: unit, Worth: worth[number])).Where(entry => Math.Abs(entry.Worth - entry.Unit.Price) * 100 > entry.Unit.Price * Tolerance)
+            .Select(entry => $"{entry.Unit.Id} is worth {entry.Worth} gold and costs {entry.Unit.Price}, which is more than {Tolerance}% off."));
 
         // The last two are how dear squads do that every people has in any case.
         (string Name, UnitDef[] Units)[] armies = [("elite", _elites), .. _troops.TakeLast(2).Select(unit => (unit.Id, (UnitDef[])[unit]))];
@@ -86,6 +101,19 @@ internal sealed class EliteReport(GameContent content)
             {
                 problems.Add($"An army of nobody but elites wins {Won(even, battles):F0} of 100 battles for the same gold, and {MostTogether} are the most.");
             }
+        }
+
+        Console.WriteLine($"{Many} dear squads against ordinary ones for more gold, of which {Many} fight at once on each side:");
+        Console.WriteLine($"{"army",-26}{string.Empty,7} | {string.Join(" | ", MoreGold.Select(share => $"{$"{share}% of the gold",-20}"))}");
+        foreach ((string name, UnitDef[] kinds) in armies)
+        {
+            Console.WriteLine($"{name,-26}{string.Empty,7} | {string.Join(" | ", MoreGold.Select(share => Line(
+                Measure(1, battles, (_, dice) =>
+                {
+                    UnitDef[] army = Some(kinds, Many, dice);
+                    return (army, ForGold(_troops, army.Sum(unit => unit.Price) * share / 100, dice));
+                }, Many)[0],
+                battles, edge)))}");
         }
 
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");

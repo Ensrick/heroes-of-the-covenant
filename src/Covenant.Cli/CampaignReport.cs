@@ -91,9 +91,11 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Gear">Better weapons and armour from workshops and temples, and who wears any.</param>
     /// <param name="Buildings">What the players have built, and when.</param>
     /// <param name="Healers">Whose champions have fallen, and what healers have done.</param>
+    /// <param name="Chosen">The first building of the branch that each player has chosen for the whole game, or null for whoever buys in all of them.</param>
+    /// <param name="FromChosen">Squads that each player has recruited from there.</param>
     private readonly record struct Result(
         int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless, int[] Freed, int Strong, int[] Sets, int[] EarlySets,
-        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers);
+        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers, string?[] Chosen, int[] FromChosen);
 
     public void Print()
     {
@@ -377,6 +379,10 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
                 + $"{Spread(met.Select(result => result.Odds), "%"),17}{results.Average(result => result.Battles),9:F1}{results.Average(result => result.Raids),7:F1}{results.Average(result => result.Recruits),10:F1}"
                 + $"{results.Average(result => result.Hired),7:F1}{results.Average(result => result.Strong),8:F2}{results.Average(result => result.Freed.Sum()),7:F2}{Sets(results),12}{results.Average(result => result.Gear.Forged.Average()),8:F1}{results.Average(result => result.Gear.Enchanted.Average()),8:F1}{results.Average(result => result.Gear.Bought.Average()),7:F2}{GearRecord.Share(results.SelectMany(result => result.Gear.Worn)),8}{results.Average(result => result.Deals),7:F1}{results.Average(result => result.Bought),8:F1}{results.Average(result => result.Hungry),8:F1}{Visits(results),12}"
                 + $"{Spread(results.Select(result => result.End), ""),14}{Chase(results),12}   {winners}, open {results.Count(result => result.Winner is null)}, whoever moves first {results.Count(result => result.Winner == 0)}");
+            if (handicap == new Handicap())
+            {
+                PrintBranches(results);
+            }
         }
     }
 
@@ -441,6 +447,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         campaign = handicapped < 0 ? changed : campaign;
         Campaign fought = handicapped >= 0 && handicap.Battles is { } battles ? new Campaign(battles, campaign.Map, state) : campaign;
         Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count], Freed = new int[state.Players.Count], Sets = new int[state.Players.Count], EarlySets = new int[state.Players.Count] };
+        result = result with { Chosen = [.. state.Players.Select((_, player) => CampaignAi.FocusOf(campaign.ViewOf(player), player)?[0])], FromChosen = new int[state.Players.Count] };
         WarRecord war = new(_content, state.Players.Count);
         GearRecord gear = new(_content, state.Players.Count);
         BuildRecord buildings = new(_content, campaign);
@@ -496,6 +503,8 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             };
             if (mover != Player.Nobody)
             {
+                result.FromChosen[mover] += events.OfType<SquadRecruited>().Count(recruited => result.Chosen[mover] is { } chosen
+                    && _content.Units[recruited.Unit].Building is { } from && _content.BranchOf(_content.Buildings[from]).Id == chosen);
                 result.Called[mover] += events.OfType<SquadRecruited>().Count(recruited => !_content.Units[recruited.Unit].TakesFollower);
                 result.Own[mover] += events.OfType<SquadRecruited>().Count(recruited => _content.Units[recruited.Unit] is { TakesFollower: true, Building: { } building }
                     && !_content.Places.Values.Any(start => start.Buildings?.Contains(building) == true));
