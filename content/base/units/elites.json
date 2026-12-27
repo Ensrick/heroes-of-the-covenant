@@ -209,7 +209,7 @@
     "armour": 40,
     "criticalChance": 500,
     "melee": { "attack": 340, "intervalMs": 1500, "reach": 450, "accuracy": 9000 },
-    "ranged": { "attack": 1500, "intervalMs": 2250, "range": 10000, "shots": 28, "projectileSpeed": 18000, "accuracy": 9000, "offence": 60 },
+    "ranged": { "attack": 1500, "intervalMs": 2250, "range": 10000, "shots": 24, "projectileSpeed": 18000, "accuracy": 9000, "offence": 60 },
     "speed": 1600,
     "radius": 450,
     "mass": 170,
