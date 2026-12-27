@@ -100,12 +100,16 @@ public class SightTests
         Assert.Contains(army, close.ViewOf(1).State.Armies);
     }
 
-    [Fact]
-    public void Rangers_among_themselves_are_only_seen_from_two_tiles_away()
+    /// <summary>Whoever is hard to see hides together with all others who are, so elite ones are no better at it.</summary>
+    [Theory]
+    [InlineData("base:ranger", "base:ranger")]
+    [InlineData("base:elite-hunter", "base:elite-hunter")]
+    [InlineData("base:elite-hunter", "base:ranger")]
+    public void Rangers_among_themselves_are_only_seen_from_two_tiles_away(params string[] hidden)
     {
-        (Campaign campaign, Army rangers) = Facing(3, "base:ranger", "base:ranger");
+        (Campaign campaign, Army rangers) = Facing(3, hidden);
         Assert.DoesNotContain(rangers, campaign.ViewOf(0).State.Armies);
-        (campaign, rangers) = Facing(2, "base:ranger", "base:ranger");
+        (campaign, rangers) = Facing(2, hidden);
         Assert.Contains(rangers, campaign.ViewOf(0).State.Armies);
         rangers.Position = new GridPoint(6, 6);
         Assert.Contains(rangers, campaign.ViewOf(0).State.Armies);

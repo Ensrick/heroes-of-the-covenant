@@ -114,7 +114,7 @@ public sealed class FactionTests : IDisposable
     public void Every_race_has_its_own_version_of_every_conventional_type()
     {
         UnitDef[] types = [.. Content.Units.Values.Where(unit => unit.Race == "base:human")];
-        Assert.Equal((9, 6), (types.Count(type => !type.Elite), types.Count(type => type.Elite)));
+        Assert.Equal((9, 9), (types.Count(type => !type.Elite), types.Count(type => type.Elite)));
         Assert.All(types, human =>
         {
             UnitDef elf = Content.Units[Content.Races["base:elf"].VersionOf(human.Id)];
@@ -130,9 +130,9 @@ public sealed class FactionTests : IDisposable
     }
 
     [Theory]
-    [InlineData("human human human", 15)]
-    [InlineData("elf dwarf dwarf", 30)]
-    [InlineData("dwarf elf human", 45)]
+    [InlineData("human human human", 18)]
+    [InlineData("elf dwarf dwarf", 36)]
+    [InlineData("dwarf elf human", 54)]
     public void A_faction_recruits_every_type_in_the_versions_of_its_races(string races, int count)
     {
         FactionDef faction = Order with { Races = Races(races) };

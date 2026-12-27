@@ -74,6 +74,22 @@ public sealed class EliteTests
     }
 
     /// <summary>
+    /// The same rule the other way round: elite shooters who are too fast for all infantry would stand in front of it for a whole battle. Of the
+    /// ordinary troops only rangers can do that.
+    /// </summary>
+    [Fact]
+    public void No_shooter_among_them_gets_away_from_infantry()
+    {
+        foreach (RaceDef race in Content.Races.Values)
+        {
+            UnitDef slowest = Elites.Where(elite => elite.Role == UnitRole.Infantry).Select(elite => elite.Id).Append("base:heavy-infantry").Select(type => Content.Units[race.VersionOf(type)]).MinBy(unit => unit.Speed)!;
+            UnitDef[] shooters = [.. Elites.Where(elite => elite.Ranged is not null).Select(elite => Content.Units[race.VersionOf(elite.Id)])];
+            Assert.NotEmpty(shooters);
+            Assert.All(shooters, shooter => Assert.True((long)shooter.Speed * FixedMath.Whole <= (long)slowest.Speed * BattleTargets.MuchFaster, $"{shooter.Id} with {shooter.Speed} gets away from {slowest.Id} with {slowest.Speed}"));
+        }
+    }
+
+    /// <summary>
     /// Whoever chooses a branch of a single guild throws no die for a second one. Only the way to what two guilds have together leads
     /// through others, and then one of theirs is chosen as well.
     /// </summary>

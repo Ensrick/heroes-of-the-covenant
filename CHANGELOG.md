@@ -852,3 +852,8 @@ and maps carry their own format versions.
   that come on top of the ordinary ones, and `shines` in a look lets weapons shine in the colour of the faith.
 - The report `elites` says how elite squads do against ordinary troops for the same gold and in the same number, and with
   numbers like `base:mages-tower-2.stands=1` simulated games begin with a building.
+- A district that the thieves and the mages build together, with a Shared hall and an elite range in three steps. They
+  bring the Elite Archer, who shoots far and hits often, the Elite Hunter, who is as hard to see as rangers, and the
+  Elite Marksman, whose heavy shots go through the tough hide of large creatures. A town with all three guilds can have
+  both districts. The report `elites` also measures armies with many shooters, with and without infantry in front of
+  them.

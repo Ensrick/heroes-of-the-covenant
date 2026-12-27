@@ -927,18 +927,15 @@ public sealed class ContentTests : IDisposable
 
     /// <summary>
     /// Everyone can recruit all nine, so there is one of each kind for every way to fight. Elite squads come on top of them, three of a
-    /// kind as well. Their archers are still missing.
+    /// kind as well.
     /// </summary>
     [Fact]
     public void There_are_three_conventional_types_each_of_infantry_cavalry_and_archers()
     {
         UnitDef[] troops = [.. ContentLoader.Load(Folders.BaseContent).Units.Values.Where(unit => unit.Conventional)];
-        Assert.All(troops.GroupBy(unit => unit.Race), race => Assert.Equal(
+        Assert.All(troops.GroupBy(unit => (unit.Race, unit.Elite)), group => Assert.Equal(
             [(UnitRole.Infantry, 3), (UnitRole.Cavalry, 3), (UnitRole.Missile, 3)],
-            race.Where(unit => !unit.Elite).GroupBy(unit => unit.Role).OrderBy(group => group.Key).Select(group => (group.Key, group.Count()))));
-        Assert.All(troops.GroupBy(unit => unit.Race), race => Assert.Equal(
-            [(UnitRole.Infantry, 3), (UnitRole.Cavalry, 3)],
-            race.Where(unit => unit.Elite).GroupBy(unit => unit.Role).OrderBy(group => group.Key).Select(group => (group.Key, group.Count()))));
+            group.GroupBy(unit => unit.Role).OrderBy(role => role.Key).Select(role => (role.Key, role.Count()))));
         Assert.All(troops.Where(unit => unit.Role == UnitRole.Missile), unit => Assert.NotNull(unit.Ranged));
         Assert.All(troops, unit => Assert.Equal(unit.Role == UnitRole.Cavalry, unit.Charge is not null));
     }

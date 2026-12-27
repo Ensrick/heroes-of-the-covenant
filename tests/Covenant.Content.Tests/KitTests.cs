@@ -81,7 +81,7 @@ public sealed class KitTests : IDisposable
             {
                 Dictionary<string, int> armour = Content.Units.Values.Where(unit => unit.Conventional && unit.Race == faction.LeadingRace)
                     .ToDictionary(unit => unit.Id, unit => InBattle(faction, unit).Armour);
-                Assert.Equal(15, armour.Count);
+                Assert.Equal(18, armour.Count);
                 Assert.All(armour.Where(other => other.Key != Heavy), other => Assert.True(other.Value < armour[Heavy], $"{other.Key} of {culture} has {other.Value} armour, and {Heavy} {armour[Heavy]}"));
             }
         }

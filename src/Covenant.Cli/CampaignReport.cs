@@ -93,10 +93,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Healers">Whose champions have fallen, and what healers have done.</param>
     /// <param name="Chosen">The first building of the branch that each player has chosen for the whole game, or null for whoever buys in all of them.</param>
     /// <param name="FromChosen">Squads that each player has recruited from there.</param>
+    /// <param name="Focus">All branches in which each player wants to buy, see <see cref="CampaignAi.FocusOf(CampaignView, int)"/>.</param>
+    /// <param name="Begun">For each player, the turn on which the first building stood that brings followers as troops, for each branch in which they have built any.</param>
     /// <param name="Strengths">How strong each player is when turn <see cref="GearRecord.Late"/> begins, or null if the game is over by then.</param>
     private readonly record struct Result(
         int FirstBattle, int Odds, int? Winner, string? Faction, int Battles, int Raids, int Recruits, int End, int Hired, int Deals, int Bought, int Hungry, int[] Visits, int[] Called, int[] Own, int Homeless, int[] Freed, int Strong, int[] Sets, int[] EarlySets,
-        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers, string?[] Chosen, int[] FromChosen, int[]? Strengths);
+        IReadOnlyList<WarRecord.Clash> Clashes, WarRecord.Defeat[] Defeats, GearRecord Gear, BuildRecord Buildings, HealerRecord Healers, string?[] Chosen, int[] FromChosen, IReadOnlyList<string>?[] Focus, Dictionary<string, int>[] Begun, int[]? Strengths);
 
     public void Print()
     {
@@ -474,7 +476,8 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         campaign = handicapped < 0 ? changed : campaign;
         Campaign fought = handicapped >= 0 && handicap.Battles is { } battles ? new Campaign(battles, campaign.Map, state) : campaign;
         Result result = new() { Visits = new int[state.Players.Count], Called = new int[state.Players.Count], Own = new int[state.Players.Count], Freed = new int[state.Players.Count], Sets = new int[state.Players.Count], EarlySets = new int[state.Players.Count] };
-        result = result with { Chosen = [.. state.Players.Select((_, player) => CampaignAi.FocusOf(campaign.ViewOf(player), player)?[0])], FromChosen = new int[state.Players.Count] };
+        result = result with { Focus = [.. state.Players.Select((_, player) => CampaignAi.FocusOf(campaign.ViewOf(player), player))], FromChosen = new int[state.Players.Count] };
+        result = result with { Chosen = [.. result.Focus.Select(focus => focus?[0])], Begun = [.. state.Players.Select(_ => new Dictionary<string, int>())] };
         WarRecord war = new(_content, state.Players.Count);
         GearRecord gear = new(_content, state.Players.Count);
         BuildRecord buildings = new(_content, campaign);
@@ -545,6 +548,11 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             gear.Watch(state, turn, mover, events);
             buildings.Watch(turn, mover, events);
             healers.Watch(state, events);
+            foreach (BuildingFinished finished in events.OfType<BuildingFinished>().Where(finished => _content.Units.Values.Any(unit => unit.TakesFollower && unit.Building == finished.Building)))
+            {
+                result.Begun[finished.Player].TryAdd(_content.BranchOf(_content.Buildings[finished.Building]).Id, state.Turn);
+            }
+
             foreach (CaptiveFreed captive in events.OfType<CaptiveFreed>())
             {
                 result.Freed[captive.Player]++;
