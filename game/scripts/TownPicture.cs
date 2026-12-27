@@ -328,7 +328,7 @@ internal sealed partial class TownPicture : Control
 
     /// <summary>
     /// A tower on the lot in front can reach up behind a name, and would look as if it were called that. Then the name moves
-    /// to the nearest place on its lot where less stands behind it.
+    /// to the nearest place on its lot where less stands behind it, and never stays on one building if there is another place.
     /// </summary>
     private void MoveAside(int lot)
     {
@@ -349,7 +349,9 @@ internal sealed partial class TownPicture : Control
             .SelectMany(across => Enumerable.Range(-MostUp, MostUp + MostDown + 1).Select(down => new Vector2(across, down) * Step))
             .Where(way => shown.Encloses(Moved(way)) && !Array.Exists(others, other => other.Intersects(Moved(way))))
             .Append(Vector2.Zero)
-            .MinBy(way => _painter.Buildings.Sum(building => building.Place.Intersection(Moved(way)).Area) + (way.Length() * usual.Area / FarAway)) + usual.Position;
+            .MinBy(way => (IsLikeASign(Moved(way)), _painter.Buildings.Sum(building => building.Place.Intersection(Moved(way)).Area) + (way.Length() * usual.Area / FarAway))) + usual.Position;
+
+        bool IsLikeASign(Rect2 name) => _painter.Buildings.Any(building => building.Place.Intersection(name).Area > 0.3f * name.Area);
 
         Rect2 Moved(Vector2 way) => new(usual.Position + way, usual.Size);
     }

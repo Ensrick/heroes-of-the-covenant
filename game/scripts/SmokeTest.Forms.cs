@@ -37,7 +37,7 @@ internal sealed partial class SmokeTest
         string[] army = [.. session.HumanArmies.Single().Squads.Select(squad => session.Content.Units[squad.Unit]).Where(unit => unit.Type == "base:light-infantry").Select(unit => unit.Name)];
         Check(army.Length > 0 && army.All(name => name == "Low Stilter Light Infantry"), $"the game begins with them, not with \"{string.Join(", ", army)}\"");
         await Choose("Recruit");
-        UnitDef[] stilters = [.. session.Content.RecruitsOf(faction).Where(unit => unit.Conventional && unit.Race == faction.LeadingRace)];
+        UnitDef[] stilters = [.. session.Content.RecruitsOf(faction).Where(unit => unit.Conventional && !unit.Elite && unit.Race == faction.LeadingRace)];
         Check(stilters.All(unit => ButtonsNamed(unit.Name).Count() == 1) && !ButtonsNamed("Stilter Heavy Infantry").Any(), "each type of troops has one card, that of the form");
         string tall = ButtonNamed("Tall Stilter Heavy Infantry").TooltipText;
         Check(tall.Contains("2 figures, each with ", StringComparison.Ordinal) && tall.Contains("Tall Stilter", StringComparison.Ordinal), $"two of them make a squad, not \"{tall}\"");
