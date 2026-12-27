@@ -151,6 +151,9 @@ public sealed partial record GameContent
             || spells.Any(spell => spell.Building == building.Id)
             || troops.Any(unit => unit.Building is { } own && (own == building.Id || (building.Training > 0 && Buildings.TryGetValue(own, out BuildingDef? home) && home.District == building.District)));
 
+    /// <summary>Whether somebody who casts learns anything there: a spell of any faith, or more mana.</summary>
+    public bool Teaches(BuildingDef building) => building.Mana > 0 || Spells.Values.Any(spell => spell.Building == building.Id);
+
     /// <summary>What a champion of a guild could learn from other guilds, and at which buildings. The open set has none yet, and no rule asks for it.</summary>
     /// <param name="guild">Id of the district that brings the champion.</param>
     public IReadOnlyList<(BuildingDef Building, PathDef Path)> PathsFor(string guild) =>

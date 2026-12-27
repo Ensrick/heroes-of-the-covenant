@@ -46,14 +46,12 @@ public partial class CampaignView
 
     private List<SquadSetup> Setups(IReadOnlyCollection<Squad> squads, int owner, Predicate<Squad> canFlee)
     {
-        IReadOnlyList<SpellDef> spells = owner == Player.Nobody ? [] : SpellsOf(owner);
-
         // Everyone resists what the faction that they fight for resists, whoever they are. The same goes for what their weapons do
         // of an element. What their race has by nature comes on top.
         IReadOnlyList<IBenefit> benefits = BenefitsOf(squads);
         FactionDef? faction = owner == Player.Nobody ? null : State.Players[owner].Faction;
         return [.. squads.Select(squad => new SquadSetup(
-            squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, Content.Units[squad.Unit].Mana > 0 ? spells : [],
+            squad.Id, Content.Units[squad.Unit], squad.Level, [.. squad.FigureHealth], squad.Mana, SpellsOf(owner, squad),
             ChangesFor(squad, benefits, owner), Content.ResistanceOf(faction, Content.Units[squad.Unit], squad.Kit), canFlee(squad), Content.MagicOf(faction, Content.Units[squad.Unit], squad.Kit), AbilitiesOf(squad)))];
     }
 

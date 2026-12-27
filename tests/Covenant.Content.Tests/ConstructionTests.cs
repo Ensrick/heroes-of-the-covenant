@@ -87,14 +87,14 @@ public sealed class ConstructionTests : IDisposable
         Army army = campaign.State.Armies[0];
         army.Squads.Add(mage);
         capital.Guards.Clear();
-        (int room, int mana, int spells) = (campaign.RoomAt(capital), campaign.FullMana(0, mage), campaign.SpellsOf(0).Count);
+        (int room, int mana, int spells) = (campaign.RoomAt(capital), campaign.FullMana(0, mage), campaign.SpellsOf(0, mage).Count);
         int perTurn = campaign.NetIncomeOf(0);
         foreach (string building in (string[])[House, Tower, Quarters])
         {
             Assert.True(campaign.Execute(new ConstructBuilding(capital.Id, building)).IsDone);
         }
 
-        Assert.Equal((room, mana, spells, perTurn), (campaign.RoomAt(capital), campaign.FullMana(0, mage), campaign.SpellsOf(0).Count, campaign.NetIncomeOf(0)));
+        Assert.Equal((room, mana, spells, perTurn), (campaign.RoomAt(capital), campaign.FullMana(0, mage), campaign.SpellsOf(0, mage).Count, campaign.NetIncomeOf(0)));
         Assert.DoesNotContain(campaign.RecruitableTroops(capital), unit => unit.Id == "base:mage");
         Assert.Empty(campaign.WorkAt(capital));
 
@@ -113,7 +113,7 @@ public sealed class ConstructionTests : IDisposable
         Assert.Equal((mana, false), (mage.Mana, capital.Buildings.Contains(Tower)));
         Pay();
 
-        // Everybody has the mana of the tower as soon as it stands.
+        // Whoever comes from the town has the mana of the tower as soon as it stands.
         Assert.Equal(mana + Content.Buildings[Tower].Mana, mage.Mana);
         Assert.Contains(campaign.RecruitableTroops(capital), unit => unit.Id == "base:mage");
 

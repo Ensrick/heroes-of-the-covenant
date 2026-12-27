@@ -61,11 +61,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Battles">The content of the battles in the player's own turns, or null for the usual one: they are the same for both, whatever one of them thinks about them.</param>
     /// <param name="Joins">Whom the player is willing to pay for, or null for everybody.</param>
     /// <param name="First">What the player builds before anything else, as soon as it is offered and there is gold for it, or null for nothing.</param>
+    /// <param name="SharesLibraries">See <see cref="PrintLibraries"/>.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
         Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null, Predicate<UnitDef>? Joins = null,
-        Predicate<BuildingDef>? First = null);
+        Predicate<BuildingDef>? First = null, bool SharesLibraries = false);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -249,6 +250,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         }
 
         PrintDuels("all artifacts", RandomWorld, new Handicap(HasArtifacts: true));
+        PrintLibraries();
         PrintDuels("frees no captives", RandomWorld, WithoutCaptives);
         PrintDuels("finds no sets", RandomWorld, WithoutSets);
         PrintDuels("has no workshops", RandomWorld, WithoutWorkshops);
@@ -522,6 +524,11 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             while (state.Winner is null && state.ActivePlayer == mover)
             {
                 war.Watch(campaign);
+                if (handicap.SharesLibraries)
+                {
+                    ShareLibraries(state, handicapped);
+                }
+
                 events.AddRange(mover != handicapped ? CampaignAi.Step(campaign) : state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns, handicap.Joins) : CampaignAi.Step(fought));
             }
 

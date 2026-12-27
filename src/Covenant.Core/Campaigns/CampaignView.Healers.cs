@@ -55,6 +55,7 @@ public partial class CampaignView
     {
         Squad back = hero.Copy();
         back.FigureHealth.AddRange(HealthWith(back, FixedMath.Whole));
+        back.Taught.AddRange(LessonsFor(player, back));
         back.Mana = FullMana(player, back);
         List<Squad> others = army?.Squads ?? [];
         return StrengthOf([.. others, back]) - StrengthOf(others);

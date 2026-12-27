@@ -329,21 +329,6 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// <summary>Goods that a squad needs every turn when the owner of a place recruits it there.</summary>
     public Goods NeedsAt(Site site, UnitDef unit) => WithSurcharge(unit.Needs, AttitudeAt(site, site.Owner));
 
-    /// <summary>The spells that the casters of a player know.</summary>
-    public IReadOnlyList<SpellDef> SpellsOf(int player)
-    {
-        IReadOnlyCollection<string> standing = BuildingsOf(player);
-        return [.. Content.SpellsOf(State.Players[player].Faction.Faith).Where(spell => spell.Building is not { } building || standing.Contains(building))];
-    }
-
-    /// <summary>Mana of a rested squad. Buildings, artifacts and skills give more to those who have any, whatever their faith.</summary>
-    public int FullMana(int player, Squad squad)
-    {
-        int lent = player == Player.Nobody ? 0 : BuildingsOf(player).Sum(building => Content.Buildings[building].Mana);
-        int mana = Combat.ManaOf(Content.Rules, Content.Units[squad.Unit], squad.Level, lent);
-        return mana == 0 ? 0 : mana + BenefitsOf([squad]).Sum(benefit => benefit.Mana);
-    }
-
     /// <summary>What the champions among these squads carry.</summary>
     public IReadOnlyList<ArtifactDef> ArtifactsOf(IReadOnlyCollection<Squad> squads) =>
         [.. State.Artifacts.Where(artifact => artifact.Bearer is { } bearer && squads.Any(squad => squad.Id == bearer)).Select(artifact => Content.Artifacts[artifact.Id])];
@@ -650,7 +635,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     private Goods WithSurcharge(Goods goods, Attitude attitude) => goods.Each(amount => WithSurcharge(amount, attitude));
 
     /// <summary>Ids of everything that stands in any town of a player. What helps the whole realm does so once, however many towns have it.</summary>
-    private HashSet<string> BuildingsOf(int player) => [.. State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Buildings)];
+    private protected HashSet<string> BuildingsOf(int player) => [.. State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Buildings)];
 
     /// <summary>Ids of everything that counts for the recruits of a place. A town has to do with its own buildings, and all other places with those of the realm.</summary>
     private IReadOnlyCollection<string> BuildingsForRecruitsAt(Site site) => PlaceOf(site).HasGuilds ? site.Buildings : BuildingsOf(site.Owner);

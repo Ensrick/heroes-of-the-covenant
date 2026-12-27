@@ -79,6 +79,10 @@ public sealed class PlayerView : CampaignView
         return Scout.FindLookout(this, new TravelField(Map, from, hostile), isOnlyForNewLand: true, avoided: hostile);
     }
 
+    /// <summary>Nobody can tell where somebody else's squads have learned, so they could know all that the player has seen standing in places of their side.</summary>
+    private protected override IReadOnlyCollection<string> TaughtTo(int owner, Squad squad) =>
+        _isRevealed || owner is Player.Nobody || owner == Viewer ? base.TaughtTo(owner, squad) : BuildingsOf(owner);
+
     private protected override Realm RealmOf(int player)
     {
         if (!_realms.TryGetValue(player, out Realm? realm))
@@ -125,7 +129,8 @@ public sealed class PlayerView : CampaignView
         bool isInBattle = battle is not null && (truth.FindArmy(battle.AttackingArmy)!.Owner == player || truth.OwnerAt(battle.Target) == player);
         Lookout lookout = new(truth, player);
         Dictionary<string, Site> remembered = knowledge.Sites.ToDictionary(seen => seen.Site.Id, seen => seen.Site, StringComparer.Ordinal);
-        List<Army> armies = state.Armies.FindAll(army => army.Owner == player || lookout.Sees(army));
+        List<Army> armies = [.. state.Armies.Where(army => army.Owner == player || lookout.Sees(army))
+            .Select(army => army.Owner == player || army.Squads.TrueForAll(squad => squad is { HomeTown: null, Taught.Count: 0 }) ? army : army.AsSeen())];
 
         // Whoever sees their tile sees who they are, on the way and where they stay. Only the owner of that place knows more, and
         // whoever stands with them on the road.
