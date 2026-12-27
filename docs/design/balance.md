@@ -1178,6 +1178,9 @@ of 100 battles they won, and what the report about prices says they are worth:
 | Medium Magic Rider | 500 | 519 | 52 | 71 | 85 | 100 |
 | Elite Breaker | 550 | 549 | 49 | 86 | 94 | 100 |
 | Heavy Magic Rider | 550 | 560 | 58 | 79 | 93 | 100 |
+| Elite Archer | 380 | 362 | 38 | 44 | 25 | 100 |
+| Elite Hunter | 440 | 416 | 36 | 90 | 87 | 100 |
+| Elite Marksman | 520 | 494 | 47 | 46 | 83 | 100 |
 | *Heavy cavalry* | 400 | 437 | 67 | 53 | 76 | 100 |
 | *Heavy infantry* | 300 | 294 | 51 | 51 | 52 | 94 |
 | *Rangers* | 220 | 216 | 36 | 26 | 26 | 58 |
@@ -1193,9 +1196,10 @@ of 100 battles they won, and what the report about prices says they are worth:
   Magic Rider broke it with 58. Now none of them may do better than the best ordinary type in the same run, and each has
   to stay within 10% of its worth. The report fails otherwise.
 - The versions of elves and dwarves are within 10% of their worth as well. The furthest off are the Elite Guard of the
-  elves with 8% more, or 10% in 1,600 battles, and their Light Magic Rider with 8% less.
-- An army of nobody but elite squads wins 47 of 100 against ordinary troops, if both cost 2,426 gold, like twelve ordinary
-  squads, and all have room. It may win 58 at most.
+  elves with 8% more, or 10% in 1,600 battles, their Light Magic Rider with 8% less, and the Elite Hunter of the dwarves
+  with 8% less in 1,600 battles.
+- An army of nobody but elite squads of all nine kinds wins 54 of 100 against ordinary troops, if both cost 2,426 gold,
+  like twelve ordinary squads, and all have room. It may win 58 at most. Before there were elite shooters it won 47.
 - Rangers and mounted archers beat all three kinds of elite infantry for the same gold, and heavy cavalry loses to all
   three. Of all conventional troops the Elite Breaker does best against the elite riders.
 - The worth of all other units is the same as before, because nobody else is measured against elite squads.
@@ -1205,22 +1209,56 @@ of 100 battles they won, and what the report about prices says they are worth:
   mixed troops for 1,350 gold on both sides, 1,100 gold more for Archers won 95 of 100 battles against as much for
   Guards. Now the Guard is as fast as heavy infantry, with 1.5 tiles, and with that speed alone it was 44. To cost what
   it is worth, it has 9,500 health instead of 10,100. Rangers are still too fast for it, as they are for heavy infantry.
+  The same holds the other way round: no elite shooter is more than 1.25 times as fast as heavy infantry or any elite
+  infantry of the same people. Tests look after both.
 - **A giant is no easy prey for them.** Few strong figures could lose much less to whoever hits many at once. For the
   315 gold of one giant, elite infantry wins 7 of 100 battles and ordinary infantry none. Against four giants it is 11
-  and none. Elite riders win none and 8, ordinary riders 83 and 2.
+  and none. Elite riders win none and 8, ordinary riders 83 and 2. Elite shooters win 31 and 57, ordinary ones 45 and 94.
 
 **With more gold than places they are far ahead.** Twelve dear squads against ordinary troops, when twelve of each side
 fight at once and the others wait:
 
 | Twelve squads of | against as much gold | 1.25 times as much | 1.5 times | twice as much |
 |---|---|---|---|---|
-| elite squads | 100 | 96 | 65 | 1 |
+| elite squads | 100 | 100 | 59 | 0 |
 | heavy cavalry | 100 | 99 | 78 | 5 |
 | heavy infantry | 74 | 25 | 2 | 0 |
 
 So ordinary troops have to cost between 1.5 and 2 times as much to be even, and it is no different with heavy cavalry,
 which everybody could recruit before. With room for ten, six or four of twelve squads both win 100 of 100 against as
 much gold.
+
+**Many shooters.** Shooters stand behind others, so many of them could be worth more than one squad among others. The
+report lets them fight for 1,800 gold on each side. For a third and for two thirds of the gold, the rest is the same
+ordinary squads on both sides. Behind infantry, half of the gold goes to shooters and half to heavy infantry or to Elite
+Guards in front of them. How many of 100 battles they won against ordinary armies drawn by lot, and in the last column
+Elite Guards and shooters against heavy infantry and ordinary shooters:
+
+| Shooters | a third | two thirds | behind heavy infantry | behind Elite Guards | Guards against heavy infantry |
+|---|---|---|---|---|---|
+| Elite Archer | 38 | 31 | 85 | 88 | 62 |
+| Elite Hunter | 41 | 46 | 83 | 98 | 54 |
+| Elite Marksman | 51 | 52 | 96 | 94 | 85 |
+| all three | 49 | 36 | 88 | 93 | 76 |
+| *Archers* | 66 | 74 | 70 | 44 | 58 |
+| *Armoured archers* | 51 | 88 | 97 | 100 | 87 |
+| *Rangers* | 42 | 30 | 56 | 20 | 47 |
+| *all three* | 53 | 44 | 51 | 45 | 56 |
+
+- **This limit was changed, too.** At first an army with many elite shooters was not allowed to win more than 65 of 100.
+  Among other troops they never do. Behind infantry they win 83 to 98, but ordinary Armoured Archers win 97 behind heavy
+  infantry and 100 behind Elite Guards. So the reason is infantry in front of good shooters, and nothing that only elite
+  squads bring. It did not help either to make elite shooters so weak that they were worth 12 to 20% less than their
+  price: behind Elite Guards they still won 97 of 100, in 120 battles. Now they may win 65 of 100, or as many as the best
+  ordinary shooters in the same place. The report fails otherwise.
+- Whether infantry in front of shooters should be worth less is a question about [battles](battles.md) and not about elite
+  squads. Nothing about it has changed here.
+- The Elite Archer has 32 shots and the Elite Marksman 24, and nearly all others who shoot have more. While both had more
+  themselves, armies of nobody but elite squads won 60 of 100, which is more than they may, and an Elite Marksman behind
+  heavy infantry won one battle in 100 more than Armoured Archers. Fewer shots only matter in long battles.
+- A shot of the Elite Marksman does 1,500 damage. At first it was 2,700 every four seconds, but no single hit may take
+  more than two thirds of the [health of a champion](battles.md#blows-and-shots), and a critical one took more than all of
+  a Mage's. Now there are smaller shots more often, and it is worth the same.
 
 **Open**: shall numbers count for more once both sides have more squads than places?
 

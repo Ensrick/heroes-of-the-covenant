@@ -329,15 +329,15 @@
   | Critical hits | Who |
   |---|---|
   | 25% | rogue |
-  | 15% | ranger, bandit, wolf, lion, wild hunter, valkyrie |
-  | 10% | captain, warlord, warrior, skirmisher, light cavalry, outlaw archer, goblin, wolf rider, ghost, demon, unicorn, boar, fire hound |
-  | 5% | light and heavy infantry, archers of all kinds, heavy cavalry, mage, and all other creatures |
+  | 15% | ranger, bandit, wolf, lion, wild hunter, valkyrie, Light Magic Rider, Elite Hunter |
+  | 10% | captain, warlord, warrior, skirmisher, light cavalry, outlaw archer, goblin, wolf rider, ghost, demon, unicorn, boar, fire hound, Elite Axeman, Medium Magic Rider, Elite Archer |
+  | 5% | light and heavy infantry, ordinary archers of all kinds, heavy cavalry, mage, and all other elite squads and creatures |
   | 2% | ogre, cave troll, giant, fire giant, marble guardian, walking tree, whose blows are heavy enough |
 
 - Whoever lands many of them does less with each other hit, so that on average everybody hurts as much as with the few
   critical hits of 175% that all had before. So critical hits change how sure anybody can be, not who is stronger, see
   [Balance](balance.md#critical-hits). They can fell a soldier in one blow, but no champion with full health: the worst
-  of them, by a giant, takes less than two thirds of the health of a mage.
+  of them, a shot of a dwarven Elite Marksman, takes 65% of the health of a mage, and two thirds are the most.
 - A critical hit throws nobody farther than the same blow without it, because force comes from the weight of who strikes.
   Charges, spears against a charge and spells are never critical. Before, they could be, so charges and spells do 3.75%
   more now, and on average as much as then.
