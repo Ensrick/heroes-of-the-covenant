@@ -270,6 +270,10 @@ internal sealed partial class SmokeTest
         await Photograph("largest-armour-by-nature");
         (Rect2 screen, Rect2 explanation) = (main.GetViewport().GetVisibleRect(), OpenExplanation());
         Check(screen.Encloses(explanation), $"the whole explanation is on the screen {screen}, not at {explanation}");
+        await ClickThroughAnExplanation(card.TooltipText);
+        card = ButtonNamed("Mud Light Infantry");
+        await RestMouseOn(card);
+        explanation = OpenExplanation();
 
         // Somebody who has everything that a race of a pack can have by nature.
         GameContent content = GameSession.LoadContent();
@@ -294,6 +298,30 @@ internal sealed partial class SmokeTest
             Check(text.Contains("\nBy nature: +4.5% damage of Fire, +4.5% of Water, and spells of ", StringComparison.Ordinal)
                 && text.Contains("\nLevel 1, learns 15% less than others\n", StringComparison.Ordinal) && broken.Length <= room, $"{room} lines are enough for \"{string.Join(" / ", broken)}\"");
         }
+    }
+
+    /// <summary>
+    /// With large text a long explanation does not always find a place where the mouse is not. A click still reaches what lies below.
+    /// The window with the recruits is open.
+    /// </summary>
+    private async Task ClickThroughAnExplanation(string text)
+    {
+        Button button = ButtonNamed("Back");
+        button.TooltipText = text;
+        Vector2 mouse = button.GetGlobalRect().GetCenter();
+        await MoveMouse(mouse, by: Vector2.One, held: 0);
+        await main.ToSignal(main.GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
+        Check(OpenExplanation().HasPoint(mouse), $"there is no room for the explanation but over the mouse at {mouse}, not at {OpenExplanation()}");
+
+        // The mouse does not move, because that alone would close the explanation.
+        foreach (bool isDown in (bool[])[true, false])
+        {
+            main.GetTree().Root.Push(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = isDown, Position = mouse, GlobalPosition = mouse }, inLocalCoords: true);
+        }
+
+        await NextFrames();
+        Check(!main.Dialog.Visible, "a click on an explanation reaches the button below it");
+        await Choose("Recruit");
     }
 
     /// <summary>A people that only one culture has leaves with another culture or element and comes back, and one can read where it lives.</summary>

@@ -110,7 +110,8 @@ and maps carry their own format versions.
   chosen, and dark when they cannot be used, and more of them say why.
 
 - The computer sends a guard to each of its places that has none.
-- Explanations no longer open under the mouse near the bottom of the screen, where they swallowed the next click.
+- Explanations no longer open under the mouse near the bottom of the screen, where they swallowed the next click. Where
+  large text leaves no other place for a long one, a click goes through it to whatever lies below.
 - Districts make gold and goods only as far as followers work there, up to 25 in each. A content pack with buildings or
   towns of its own needs [new numbers](docs/procedures/make-a-pack.md#who-works). Saves of earlier versions do not open.
 - The list at the left always says how the game is won, as the first of its goals: to find a rival, with a click that

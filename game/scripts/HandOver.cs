@@ -36,7 +36,7 @@ internal static class HandOver
         GC.KeepAlive(icon);
     }
 
-    /// <summary>What the mouse or the keys of a player would send. Only the self-test needs it.</summary>
+    /// <summary>What the mouse or the keys of a player would send. The self-test needs it, and whoever passes a click on.</summary>
     /// <param name="inLocalCoords">Whether the place of the mouse is one in the picture of the game, and not one in the window.</param>
     public static void Push(this Viewport screen, InputEvent input, bool inLocalCoords = false)
     {
