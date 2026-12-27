@@ -140,10 +140,12 @@ public sealed partial record GameContent
 
     /// <summary>
     /// The same for one building, without what comes after it. The hall of a guild does nothing by itself: it only brings the hero
-    /// and some fame, and everybody else needs it. Workshops and the Enchanter are for those who can use what they work on.
+    /// and some fame, and everybody else needs it. Workshops and the Enchanter are for those who can use what they work on, and a tavern
+    /// is for a world with travellers.
     /// </summary>
     public bool DoesSomething(BuildingDef building, IReadOnlyCollection<UnitDef> troops, IReadOnlyCollection<SpellDef> spells) =>
         building.Pays || building.Room > 0 || building.Healing > 0 || building.BringsBack || (building.Mana > 0 && spells.Count > 0)
+            || building.Spies is not null || (building.Hosts is not null && Rules.Travellers.Bands + Rules.Travellers.Merchants > 0)
             || (building.Crafts is { } crafts && Kit.Kinds.Any(kind => crafts.Of(kind) > 0 && troops.Any(unit => Uses(unit, kind))))
             || (building.Enchants > 0 && Kit.Kinds.Any(kind => Rules.Equipment.Blessing?.Of(kind) is not null && troops.Any(unit => Uses(unit, kind))))
             || spells.Any(spell => spell.Building == building.Id)

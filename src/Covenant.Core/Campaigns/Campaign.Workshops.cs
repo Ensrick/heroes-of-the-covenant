@@ -31,7 +31,7 @@ public sealed partial class Campaign
 
         // Any workshop is enough for an Enchanter, but only weapons are for everybody. So whoever has none gets that one, and not the cheapest.
         BuildingDef? weaponsmith = Content.Buildings.Values.Where(building => building is { Crafts.Weapon: > 0, After: null }).OrderBy(building => building.Id, StringComparer.Ordinal).FirstOrDefault();
-        foreach (Site site in State.Sites.Concat(State.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)))
+        foreach (Site site in State.Sites.Concat(State.RememberedSites()))
         {
             BuildingDef[] all = [.. site.Buildings.Concat(OrderedAt(site)).Where(Content.Buildings.ContainsKey).Select(id => Content.Buildings[id])];
             if (weaponsmith is not null && Array.Exists(all, building => building.Enchants > 0) && !Array.Exists(all, building => building.Crafts is not null))
@@ -52,7 +52,7 @@ public sealed partial class Campaign
     private void LetHeirsCome(Predicate<BuildingDef> isMeant)
     {
         // No player knows what is under way elsewhere, but they remember what stands there.
-        foreach (Site seen in State.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site).Where(HasGuilds))
+        foreach (Site seen in State.RememberedSites().Where(HasGuilds))
         {
             Take(seen, seen, isMeant);
         }

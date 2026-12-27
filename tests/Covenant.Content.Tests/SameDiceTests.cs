@@ -34,7 +34,7 @@ public class SameDiceTests
 
     /// <summary>The computer leads four peoples of mixed races. Captives are freed and merchants offer weapons in both worlds.</summary>
     [Theory]
-    [InlineData(2, 7107834216676107036UL)]
+    [InlineData(2, 14545033910415761466UL)]
     [InlineData(3, 1857371148483876596UL)]
     public void Every_machine_plays_the_same_campaign(int seed, ulong expected)
     {

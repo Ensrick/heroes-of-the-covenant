@@ -184,7 +184,8 @@ public partial class WorldView : TileView
     protected internal override Torus Grid => Session.View.Map.Grid;
 
     protected override IEnumerable<GridPoint> Occupied => Session.View.State.Sites.Select(site => site.Position)
-        .Concat(Session.View.State.Armies.Select(army => army.Position)).Concat(Session.View.State.Travellers.Select(traveller => traveller.Position));
+        .Concat(Session.View.State.Armies.Select(army => army.Position)).Concat(Session.View.State.Travellers.Select(traveller => traveller.Position))
+        .Concat(_pointed is { } told ? [told] : []);
 
     protected internal override object Version => Session.View;
 

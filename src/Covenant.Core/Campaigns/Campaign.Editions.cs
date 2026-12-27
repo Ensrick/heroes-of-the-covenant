@@ -45,7 +45,7 @@ public sealed partial class Campaign
     /// </summary>
     private void LetNeedsStand()
     {
-        foreach (Site site in State.Sites.Concat(State.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)))
+        foreach (Site site in State.Sites.Concat(State.RememberedSites()))
         {
             foreach (string id in site.Buildings.Concat(site.UnderWay.Select(work => work.Building).OfType<string>()).Where(Content.Buildings.ContainsKey).ToArray())
             {

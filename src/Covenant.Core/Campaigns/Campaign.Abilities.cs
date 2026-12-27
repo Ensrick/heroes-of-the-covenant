@@ -35,8 +35,8 @@ public sealed partial class Campaign
         IEnumerable<Squad> others =
         [
             .. State.Travellers.SelectMany(traveller => traveller.Squads),
-            .. State.Players.SelectMany(player => player.Knowledge.Armies).SelectMany(army => army.Squads),
-            .. State.Players.SelectMany(player => player.Knowledge.Sites).SelectMany(seen => seen.Site.Defenders()),
+            .. State.RememberedArmies().SelectMany(army => army.Squads),
+            .. State.RememberedSites().SelectMany(site => site.Defenders()),
         ];
         return [.. marching, .. guarding, .. fallen, .. others.Select(squad => (squad, false))];
 

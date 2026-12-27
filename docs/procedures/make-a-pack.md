@@ -316,6 +316,27 @@ level above the first adds to the price of a champion whom a temple brings back.
 unit. Without `healers` the game takes the numbers above. In `opponent`, `healAt` is how much of the worth of an army has
 to be lost to wounds before the computer has it healed, in basis points.
 
+### Taverns and spies
+
+Two more services are records of a building in `buildings.json`. They work for the town where it stands, in any district:
+
+```json
+"hosts": { "turns": 3, "squads": 1 }
+"spies": { "armies": true, "strength": true, "places": true }
+```
+
+- `hosts` makes it a [tavern](../design/settlements.md#the-tavern): travellers who visit the owner come there and tell
+  what they saw on the way. `turns` is how many turns longer they stay, from 0 to 100, and `squads` how many more a band
+  of mercenaries brings. Without both, `"hosts": {}` is a tavern that does nothing else. A building that extends a
+  tavern has to say what it adds, and all of it adds up.
+- `spies` says what [spies](../design/settlements.md#intelligence) find out around the town: `armies` warns of rivals who
+  could get there soon, `strength` guesses how strong those are, so it needs `armies` in the same building or in one that
+  it extends, and `places` shows what stands in places near by.
+
+`"spies": { "reach": 1400, "turns": 2, "guess": 100 }` in `rules.json` says how far that goes: `reach` in movement points
+as the crow flies, where a tile is 50, in how many of its turns an army could arrive, and to what its strength is rounded.
+Without it the game takes these numbers.
+
 ### Who dies, and what brings champions back
 
 Champions who fall are dead until a temple brings them back. That is any building or place with `"bringsBack": true` in
@@ -420,9 +441,10 @@ place that has no room for what it needs. Two more things are refused:
 - A building without workers in a district whose `main` has none either, which is a guild, if it needs a building in which
   followers work. That also counts if something else would be enough, or if only something that it needs asks for it.
 - A building that does nothing, unless something that does something needs it. A building does something with
-  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `healing` or `bringsBack`, with `crafts` or `enchants` if
-  somebody there could use what it works on, if a unit or a spell names it in `building`, or with `training` if the
-  building of any unit is in its district. `paths` alone are not enough as long as nobody can learn that way.
+  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `healing`, `spies` or `bringsBack`, with `hosts` if the world has
+  travellers, with `crafts` or `enchants` if somebody there could use what it works on, if a unit or a spell names it in
+  `building`, or with `training` if the building of any unit is in its district. `paths` alone are not enough as long as
+  nobody can learn that way.
 
 The guilds of the open set have a `main` since December 2026: `base:warriors-hall`, `base:thieves-hall` and
 `base:mages-tower`. Your pack does not have to change for that. A building that it adds to one of these guilds waits for

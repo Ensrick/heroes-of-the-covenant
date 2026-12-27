@@ -49,7 +49,7 @@ public sealed partial class Campaign
             player.Faction = Content.PeopleNow(player.Faction);
         }
 
-        foreach (Site site in State.Sites.Concat(Remembered()))
+        foreach (Site site in State.Sites.Concat(State.RememberedSites()))
         {
             site.People = site.People is { } people ? Content.PeopleNow(people) : null;
         }
@@ -83,17 +83,14 @@ public sealed partial class Campaign
         static IEnumerable<FactionDef> Known(IEnumerable<FactionDef?> people) => people.OfType<FactionDef>();
     }
 
-    /// <summary>The places of others as the players remember them.</summary>
-    private IEnumerable<Site> Remembered() => State.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site);
-
     /// <summary>
-    /// Every squad that lives, and every one that a player remembers, with its side and for a guard its place. Whoever adds something where
+    /// Every squad that lives, and every one that somebody remembers, with its side and for a guard its place. Whoever adds something where
     /// squads can be adds it here, so that they are not forgotten when a saved game is opened with other content.
     /// </summary>
     private IEnumerable<(Squad Squad, int Owner, Site? Site)> AllSquads()
     {
-        IEnumerable<Army> armies = State.Armies.Concat(State.Players.SelectMany(player => player.Knowledge.Armies));
-        IEnumerable<Site> sites = State.Sites.Concat(Remembered());
+        IEnumerable<Army> armies = State.Armies.Concat(State.RememberedArmies());
+        IEnumerable<Site> sites = State.Sites.Concat(State.RememberedSites());
         return
         [
             .. armies.SelectMany(army => army.Squads, (army, squad) => (squad, army.Owner, (Site?)null)),

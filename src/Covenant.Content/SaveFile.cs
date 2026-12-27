@@ -110,7 +110,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     /// </summary>
     private static void NameBuilders(CampaignState state, Torus grid)
     {
-        foreach (Site site in state.Sites.Concat(state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)).Where(site => site.BuiltBy is null))
+        foreach (Site site in state.Sites.Concat(state.RememberedSites()).Where(site => site.BuiltBy is null))
         {
             site.BuiltBy = site.People is { } people ? Builders.Of(people)
                 : state.Starts.Count > 0 ? Builders.Of(state.Players[grid.ClosestTo(site.Position, state.Starts)].Faction)
@@ -139,7 +139,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
                     : campaign.Content.Places.TryGetValue(site.Place, out PlaceDef? place) && place.Grows is not null));
 
         // Players remember places as they were, but nobody who lives there ever changes.
-        IEnumerable<Site> towns = state.Sites.Concat(state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site));
+        IEnumerable<Site> towns = state.Sites.Concat(state.RememberedSites());
         foreach (string problem in state.Players.Select(player => player.Faction).Concat(towns.Select(site => site.People).OfType<FactionDef>())
             .SelectMany(faction => ContentChecks.CheckFaction(faction, campaign.Content, isPlaying: true)).Distinct())
         {
@@ -211,8 +211,8 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
 
         // What the players remember is drawn on their maps, so it has to be as sound as the world itself.
         int tiles = campaign.Map.Grid.Count;
-        List<Site> remembered = [.. state.Players.SelectMany(player => player.Knowledge.Sites).Select(seen => seen.Site)];
-        List<Army> passed = [.. state.Players.SelectMany(player => player.Knowledge.Armies)];
+        List<Site> remembered = [.. state.RememberedSites()];
+        List<Army> passed = [.. state.RememberedArmies()];
         if (state.Players.Exists(player => player.Knowledge.Seen.Length != Knowledge.None(tiles).Seen.Length
                 || player.Knowledge.Sites.DistinctBy(seen => seen.Site.Id).Count() < player.Knowledge.Sites.Count)
             || remembered.Exists(seen => !IsOwner(seen.Owner) || !state.Sites.Exists(site => site.Id == seen.Id && site.Position == seen.Position))
@@ -306,6 +306,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
                 : traveller.Goal is null && state.Sites.Exists(site => site.Id == traveller.Site && site.Position == traveller.Position))))
         {
             yield return "a traveller is where nobody can be, or on the way to a place that does not exist.";
+        }
+
+        if (state.Travellers.Exists(traveller => traveller.SeenPlaces.Select(seen => seen.Turn).Concat(traveller.SeenArmies.Select(seen => seen.Turn)).Any(turn => turn < 1 || turn > state.Turn)))
+        {
+            yield return "a traveller has seen something in a turn that has not come yet.";
         }
 
         if (!state.Players.TrueForAll(player => player.WatchUntil >= 0 && player.WatchUntil <= state.Turn + LongestWatch)

@@ -320,6 +320,72 @@
     "asks": [{ "of": ["base:thieves-hall"], "steps": 3 }]
   },
   {
+    "id": "base:tavern",
+    "name": "Tavern",
+    "district": "base:thieves-guild",
+    "tier": 1,
+    "price": 50,
+    "turns": 3,
+    "hosts": {}
+  },
+  {
+    "id": "base:tavern-2",
+    "name": "Tavern II",
+    "district": "base:thieves-guild",
+    "tier": 2,
+    "price": 75,
+    "turns": 5,
+    "after": "base:tavern",
+    "hosts": { "turns": 3 },
+    "rebuilds": true,
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 2 }]
+  },
+  {
+    "id": "base:tavern-3",
+    "name": "Tavern III",
+    "district": "base:thieves-guild",
+    "tier": 3,
+    "price": 100,
+    "turns": 7,
+    "after": "base:tavern-2",
+    "hosts": { "squads": 1 },
+    "rebuilds": true,
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 3 }]
+  },
+  {
+    "id": "base:intelligence",
+    "name": "Intelligence",
+    "district": "base:thieves-guild",
+    "tier": 1,
+    "price": 75,
+    "turns": 3,
+    "spies": { "armies": true },
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 2 }]
+  },
+  {
+    "id": "base:intelligence-2",
+    "name": "Intelligence II",
+    "district": "base:thieves-guild",
+    "tier": 2,
+    "price": 100,
+    "turns": 5,
+    "after": "base:intelligence",
+    "spies": { "strength": true },
+    "rebuilds": true
+  },
+  {
+    "id": "base:intelligence-3",
+    "name": "Intelligence III",
+    "district": "base:thieves-guild",
+    "tier": 3,
+    "price": 150,
+    "turns": 7,
+    "after": "base:intelligence-2",
+    "spies": { "places": true },
+    "rebuilds": true,
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 3 }]
+  },
+  {
     "id": "base:mages-tower",
     "name": "Mages' tower",
     "district": "base:mages-guild",

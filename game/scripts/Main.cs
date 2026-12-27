@@ -691,7 +691,7 @@ public partial class Main : Node
                 SaveQuietly(hasJustBegun: true);
             }
 
-            Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}" : string.Join(' ', [$"Turn {state.Turn}.", .. news.Select(item => item.Sentence)]));
+            Say(state.Turn == 1 ? $"{_session.Map.Name}. {Introduction}" : string.Join(' ', [$"Turn {state.Turn}.", .. news.Select(item => item.Sentence).Where(sentence => sentence.Length > 0)]));
             RefreshTurnList();
             if (met is { } arrived)
             {
@@ -2311,6 +2311,9 @@ public partial class Main : Node
                     visited?.Position,
                     $"until turn {arrived.Leaves - 1}"));
                 break;
+            case RumoursHeard heard when heard.Player == _session.HumanPlayer:
+                TellOfRumours(heard);
+                break;
             case FollowerEvent heard when heard.Player == _session.HumanPlayer:
                 // Nobody hears of the followers of others, wherever they go.
                 _heard.Add(heard);
@@ -2831,6 +2834,9 @@ public partial class Main : Node
             guard => StateOf(guard, site.Owner),
             recruits: _recruit.Visible && campaign.RecruitsAt(site).Any(unit => unit.TakesFollower),
             hasDeeds,
+
+            // The list has the same warning, and with the largest text a line more here would take its room.
+            warning: isOurs && !_dialog.IsCrowded ? ServiceText.AtPlace(_session, site) : string.Empty,
             isCrowded: _dialog.IsCrowded || (hasDeeds && GetViewport().GetVisibleRect().Size.Y < HighEnoughForDeeds));
     }
 

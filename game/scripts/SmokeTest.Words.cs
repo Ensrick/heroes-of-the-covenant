@@ -28,6 +28,7 @@ internal sealed partial class SmokeTest
                 UnitDef[] troops = [.. campaign.TroopsOf(town).Where(unit => unit.Building == building.Id && (unit.Race is null || unit.Race == campaign.PeopleOf(town).LeadingRace))];
                 Check(troops.Length > 3 || troops.All(unit => card.Words.Contains(unit.Name, StringComparison.Ordinal)), $"the card of '{building.Name}' names whoever comes with it, not \"{card.Words}\"");
                 Check(card.Size.Y >= card.CustomMinimumSize.Y, $"all words fit on the card of '{building.Name}'");
+                Check(!card.Written.Any(line => line.Contains('\n', StringComparison.Ordinal)), $"no line on the card of '{building.Name}' runs on into the next one, not \"{string.Join(" | ", card.Written)}\"");
             }
 
             BuildingCard middle = cards[cards.Length / 2];

@@ -70,7 +70,7 @@ public sealed partial class Campaign
         traveller.Sets.Clear();
         if (traveller.Kind == TravellerKind.Mercenaries)
         {
-            traveller.Squads.AddRange(DrawMercenaries(dice));
+            traveller.Squads.AddRange(DrawMercenaries(Content.Rules.Travellers.Squads, dice));
         }
         else
         {
@@ -93,6 +93,7 @@ public sealed partial class Campaign
 
         Rng dice = Rng.ForPurpose(State.Seed, $"band-{last.Id}", State.Turn);
         (band.Site, band.Goal, band.Until) = (null, null, State.Turn + Content.Rules.Travellers.First - 1);
+        Forget(band);
         SetOutFromAfar(band, dice);
         Stock(band, dice);
     }
@@ -105,7 +106,7 @@ public sealed partial class Campaign
     /// </summary>
     private void SetOutFromAfar(Traveller traveller, Rng dice)
     {
-        Site? goal = DrawGoal(traveller, dice);
+        Site? goal = DrawGoal(traveller, from: null, dice);
         GridPoint around = goal?.Position ?? State.Starts.FirstOrDefault();
         int legs = Math.Max(1, traveller.Until - State.Turn);
         int[] costs = Pathfinder.CostsTo(Map, around, limit: goal is null ? Pathfinder.Unreachable : legs * Content.Rules.Travellers.March);
@@ -162,16 +163,17 @@ public sealed partial class Campaign
     /// A traveller walks on along the cheapest way to their goal, the same as an army's, at the pace that brings them there in
     /// the turn in which they arrive. When they set out, or their host has lost the place on the way, they choose another place
     /// of the host. While the host has none they walk on to where they were going, and only if the host still has none when
-    /// their time is up does the next player in turn have the visit. Nobody can stop them, and armies do not block them.
+    /// their time is up does the next player in turn have the visit. Nobody can stop them, and armies do not block them. On the way to
+    /// a tavern they look around, because they are going to be asked there.
     /// </summary>
     private void Walk(Traveller traveller, Rng dice)
     {
         Site? goal = State.Sites.Find(site => site.Id == traveller.Goal);
         if (goal is null || !IsSettlementOf(goal, traveller.Host))
         {
-            Site? other = SettlementsOf(traveller.Host).Length > 0 ? DrawGoal(traveller, dice)
+            Site? other = SettlementsOf(traveller.Host).Length > 0 ? DrawGoal(traveller, traveller.Position, dice)
                 : traveller.Until <= State.Turn ? ClosestPlaceOfNext(traveller)
-                : goal is null ? DrawGoal(traveller, dice)
+                : goal is null ? DrawGoal(traveller, traveller.Position, dice)
                 : null;
             if (other is not null)
             {
@@ -186,6 +188,12 @@ public sealed partial class Campaign
         {
             // Nobody has a place for them yet. They wait where they are, and try again in the next turn.
             return;
+        }
+
+        Lookout? listener = HostsAt(goal) is null ? null : new(this, goal.Owner);
+        if (listener is not null)
+        {
+            Notice(traveller, goal.Owner, listener);
         }
 
         TravelPath? path = Pathfinder.Find(Map, traveller.Position, goal.Position);
@@ -204,6 +212,10 @@ public sealed partial class Campaign
                 }
 
                 traveller.Position = step.Point;
+                if (listener is not null)
+                {
+                    Notice(traveller, goal.Owner, listener);
+                }
             }
         }
 
@@ -227,21 +239,26 @@ public sealed partial class Campaign
     }
 
     /// <summary>
-    /// The place that travellers go to: a settlement of the player whom they visit, drawn by lot, so that they are spread over the
-    /// whole realm. While that player has none, they go to one of the next player in turn who has, but the visit is still the
-    /// host's, who may have a place again when they are due. Null when no player has any.
+    /// The place that travellers go to: a tavern of the player whom they visit, see <see cref="CampaignView.TavernFor"/>, or else a
+    /// settlement of theirs, drawn by lot, so that they are spread over the whole realm. While that player has none, they go to one of
+    /// the next player in turn who has, but the visit is still the host's, who may have a place again when they are due. Null when no
+    /// player has any.
     /// </summary>
-    private Site? DrawGoal(Traveller traveller, Rng dice)
+    /// <param name="from">Where they are, or null if that follows from where they go.</param>
+    private Site? DrawGoal(Traveller traveller, GridPoint? from, Rng dice)
     {
         Site[]? settlements = Enumerable.Range(0, State.Players.Count)
             .Select(offset => SettlementsOf((traveller.Host + offset) % State.Players.Count)).FirstOrDefault(places => places.Length > 0);
-        return settlements?[dice.Next(settlements.Length)];
+
+        // The lot is always drawn, so a tavern changes where they go, and nothing else about their luck.
+        Site? drawn = settlements?[dice.Next(settlements.Length)];
+        return drawn is null ? null : TavernFor(drawn.Owner, from) ?? drawn;
     }
 
     /// <summary>
-    /// When the host has no settlement when travellers are due, the next player in turn who has one has the visit, at the one
-    /// that is the cheapest to walk to from where they are: mostly the place that they were walking to, when that player took
-    /// it. Null when no player has any.
+    /// When the host has no settlement when travellers are due, the next player in turn who has one has the visit, at a tavern, or
+    /// else at the one that is the cheapest to walk to from where they are: mostly the place that they were walking to, when that
+    /// player took it. Null when no player has any.
     /// </summary>
     private Site? ClosestPlaceOfNext(Traveller traveller)
     {
@@ -252,7 +269,7 @@ public sealed partial class Campaign
             if (SettlementsOf(host).MinBy(site => costs[Map.Grid.IndexOf(site.Position)]) is { } closest)
             {
                 traveller.Host = host;
-                return closest;
+                return TavernFor(host, traveller.Position) ?? closest;
             }
         }
 
@@ -266,7 +283,8 @@ public sealed partial class Campaign
 
     /// <summary>
     /// They stay at the place whoever holds it, and only its owner hears of them. They bring whatever nobody has bought on the
-    /// road. A merchant with nothing left has found something new.
+    /// road. A merchant with nothing left has found something new. In a tavern they tell what they have seen, and more mercenaries can
+    /// wait there for their band.
     /// </summary>
     private void Arrive(Traveller traveller, Site site, Rng dice)
     {
@@ -281,18 +299,29 @@ public sealed partial class Campaign
         }
 
         _events.Add(new TravellerArrived(traveller.Host, site.Id, traveller.Kind, traveller.Until));
+        if (HostsAt(site) is { } tavern)
+        {
+            if (traveller.Kind == TravellerKind.Mercenaries)
+            {
+                traveller.Squads.AddRange(DrawMercenaries(tavern.Squads, dice));
+            }
+
+            Tell(traveller, site);
+        }
+
+        Forget(traveller);
     }
 
     /// <summary>
-    /// A new band. Mercenaries have the level of creatures who move into a lair close to a start at the same time. They serve nobody,
+    /// Squads for a band. Mercenaries have the level of creatures who move into a lair close to a start at the same time. They serve nobody,
     /// so a pack that lets conventional troops travel sends nobody in a form that is only there for some factions.
     /// </summary>
-    private List<Squad> DrawMercenaries(Rng dice)
+    private List<Squad> DrawMercenaries(int squads, Rng dice)
     {
         UnitDef[] units = [.. Content.Units.Values.Where(unit => unit is { Mercenary: true, Form: null }).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
         int level = Math.Min(1 + (State.Turn / Content.Rules.Wild.TurnsPerLevel), Combat.MaximumLevel);
         return units.Length == 0 ? []
-            : [.. Enumerable.Range(0, Content.Rules.Travellers.Squads).Select(_ => Squad.Fresh(Content, State.TakeId(), units[dice.Next(units.Length)].Id, level))];
+            : [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, State.TakeId(), units[dice.Next(units.Length)].Id, level))];
     }
 
     /// <summary>

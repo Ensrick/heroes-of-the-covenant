@@ -64,7 +64,8 @@ internal sealed class TravellerReport(GameContent content, int games)
 
     /// <param name="options">
     /// "players=2" or "players=4", "only=computers" or "only=beginner", "swap" to let the same peoples play every world once in every
-    /// place of the turn order, and for every other row numbers of the travellers that differ, like "stay=5,roamMost=6".
+    /// place of the turn order, "never=base:tavern" for what the beginner does not build, and for every other row numbers of the travellers
+    /// that differ, like "stay=5,roamMost=6".
     /// </param>
     public void Print(IReadOnlyList<string> options)
     {
@@ -75,7 +76,8 @@ internal sealed class TravellerReport(GameContent content, int games)
         Stopwatch watch = Stopwatch.StartNew();
         int[] worlds = [.. options.Where(option => option.StartsWith(Players, StringComparison.Ordinal)).Select(option => int.Parse(option[Players.Length..]))];
         string? only = options.FirstOrDefault(option => option.StartsWith(Only, StringComparison.Ordinal))?[Only.Length..];
-        string[] changes = [.. options.Where(option => !option.StartsWith(Players, StringComparison.Ordinal) && !option.StartsWith(Only, StringComparison.Ordinal) && option != Swap)];
+        string[] changes = [.. options.Where(option => !option.StartsWith(Players, StringComparison.Ordinal) && !option.StartsWith(Only, StringComparison.Ordinal) && !option.StartsWith(BeginnerReport.Never, StringComparison.Ordinal) && option != Swap)];
+        Beginner.Habits habits = Beginner.Bold with { Never = options.FirstOrDefault(option => option.StartsWith(BeginnerReport.Never, StringComparison.Ordinal))?[BeginnerReport.Never.Length..] };
         Console.WriteLine($"{games} random worlds for every row. Numbers with a slash between them are for the players in the order in which they move.");
         Console.WriteLine("\"Band\" is the share of their turns that players began with squads for hire at a place of theirs, \"nearby\" with mercenaries in sight on the road, no farther than a march from an army, and \"merchant\" with one at a place.");
         Console.WriteLine(areSwapped ? "Every world is played once for every place in the turn order, with the peoples moved on by one each time." : "Without \"swap\", the first players always lead the ready-made factions, so what looks like the turn order can also be the people.");
@@ -89,8 +91,8 @@ internal sealed class TravellerReport(GameContent content, int games)
                 {
                     Game[] played = new Game[games];
                     Parallel.For(0, games, Threads, game => played[game] = areSwapped
-                        ? Play(rules, players, (ulong)(game / players), game % players, hasBeginner ? game / players % players : null)
-                        : Play(rules, players, (ulong)game, shift: 0, hasBeginner ? game % players : null));
+                        ? Play(rules, players, (ulong)(game / players), game % players, hasBeginner ? game / players % players : null, habits)
+                        : Play(rules, players, (ulong)game, shift: 0, hasBeginner ? game % players : null, habits));
                     Console.WriteLine();
                     Console.WriteLine($"{players} players, {(hasBeginner ? "one of them a beginner" : "all of them computers")}{(change.Length == 0 ? string.Empty : $", {change}")}");
                     foreach (int turn in Turns)
@@ -158,7 +160,7 @@ internal sealed class TravellerReport(GameContent content, int games)
         static double Sum(Note[] notes, What what) => notes.Where(note => note.What == what).Sum(note => what == What.Visit ? 1.0 : note.Value);
     }
 
-    private static Game Play(GameContent content, int players, ulong seed, int shift, int? beginner)
+    private static Game Play(GameContent content, int players, ulong seed, int shift, int? beginner, Beginner.Habits habits)
     {
         IReadOnlyList<FactionDef> peoples = Factions.ForGame(content, players, seed);
         FactionDef[] factions = [.. peoples.Skip(shift), .. peoples.Take(shift)];
@@ -166,7 +168,7 @@ internal sealed class TravellerReport(GameContent content, int games)
         CampaignState state = campaign.State;
         List<Note> notes = [];
         (int Turn, int Player) seen = default;
-        Beginner? person = beginner is { } number ? new Beginner(campaign, number, Beginner.Bold, () => Watch(campaign.Execute(new FightAutomatically()).Events)) : null;
+        Beginner? person = beginner is { } number ? new Beginner(campaign, number, habits, () => Watch(campaign.Execute(new FightAutomatically()).Events)) : null;
         while (state.Winner is null && state.Turn <= Turns[^1])
         {
             int turn = state.Turn;

@@ -409,7 +409,7 @@ public sealed class EnchantingTests : IDisposable
         Site home = campaign.State.Sites[0];
         campaign.State.Travellers.Add(new Traveller { Kind = TravellerKind.Merchant, Host = 0, Site = home.Id, Position = home.Position, Until = 100 });
         campaign.State.Travellers[0].Sets.AddRange([new Kit(2), new Kit(2, Blessing: 2)]);
-        Assert.Equal([50, 60], campaign.SetOffersAt(home).Select(offer => offer.Price));
+        Assert.Equal([50, 70], campaign.SetOffersAt(home).Select(offer => offer.Price));
     }
 
     [Fact]
@@ -497,7 +497,7 @@ public sealed class EnchantingTests : IDisposable
             ("rules.json", "\"resistance\": 1500 }", "}", "rules: equipment.blessing.armour.change says what changes, and it is empty."),
             ("rules.json", "\"blows\": 600 }, \"price\": 100", "\"blows\": 600 }, \"price\": 0", "rules: equipment.blessing.weapon.price is 0, outside 1 to 10000"),
             ("rules.json", "\"odds\": 2500\n", "\"odds\": 25000\n", "rules: equipment.blessing.odds is 25000, outside 0 to 10000"),
-            ("rules.json", "\"blessingPrice\": 5", "\"blessingPrice\": -5", "rules: travellers.blessingPrice is -5, outside 0 to 100000"),
+            ("rules.json", "\"blessingPrice\": 10", "\"blessingPrice\": -5", "rules: travellers.blessingPrice is -5, outside 0 to 100000"),
             ("buildings.json", "\"enchants\": 1", "\"enchants\": 11", "base:enchanter: enchants is 11, outside 0 to 10"),
         ])
         {

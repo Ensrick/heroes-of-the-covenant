@@ -223,6 +223,17 @@ internal sealed partial class TownPicture : Control
     /// <summary>The middle of a plot on the screen.</summary>
     internal Vector2 PlotOnScreen(int lot, int plot) => GetGlobalTransformWithCanvas() * OnScreen(_plan.PlotsOf(lot)[plot]);
 
+    /// <summary>Where a click reaches a plot: in its middle, or as close to it as possible where a building in front covers that. Null if all of it is covered.</summary>
+    internal Vector2? OpenSpotOf(int lot, int plot)
+    {
+        const int Farthest = 60;
+        const int Step = 3;
+        Vector2 middle = OnScreen(_plan.PlotsOf(lot)[plot]);
+        int[] steps = [.. Enumerable.Range(-Farthest / Step, (2 * Farthest / Step) + 1)];
+        Vector2[] open = [.. steps.SelectMany(x => steps.Select(y => new Vector2(x, y) * Step)).OrderBy(away => away.LengthSquared()).Where(away => _painter.PlotAt(middle + away) == (lot, plot)).Take(1)];
+        return open.Length == 0 ? null : GetGlobalTransformWithCanvas() * (middle + open[0]);
+    }
+
     /// <summary>People of a town have no weapons, and all kinds of clothes and hair.</summary>
     private static LookDef LookOfTownsman(int number)
     {

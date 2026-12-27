@@ -781,8 +781,9 @@ the numbers of consecration, before and after the Enchanter came:
 | Builds nothing in the guild of the thieves | 197 and 179 | 180 and 184 |
 | Builds no temples | 190 and 180 | 178 and 198 |
 
-All rows play the same worlds, so they share the same luck. A row has to be compared with the first one, and not with one
-half. With three times the effect whoever has nothing different won 193 and lost 187, and without an Enchanter 194 and
+All rows play the same worlds, so they share the same luck. A row has to be compared with the first one, and not with
+one half. The numbers before of the last three rows, about guilds and temples, come from main 35311e02, with the same
+rules. With three times the effect whoever has nothing different won 193 and lost 187, and without an Enchanter 194 and
 185.
 
 The opponents report has a computer with one other number play against the usual one, 400 games on each world:
@@ -2532,6 +2533,81 @@ times in a game. If only one of the two has built healers, that one wins 162 of 
   [defended their homes](#villages-and-towns).
 - What is in the table and about the beginner was measured again when healers came together with guildhalls and the new
   battlefields. The other numbers are from before that.
+
+### Taverns and spies
+
+**Provisional**
+
+What a [tavern](settlements.md#the-tavern) and [Intelligence](settlements.md#intelligence) change in whole games.
+"Before" is the version right before both, in which magic in the sets of merchants costs as much as now. Both columns
+come from the same 400 games for each row, in the worlds from before their places kept out of the water, so other
+numbers on this page and later runs do not fit to these:
+
+| won, lost, open, or what the row says | before | with both |
+|---|---|---|
+| First Steps, Order against Chaos (`campaigns 400 only=none`) | 160, 197, 43 | 162, 196, 42 |
+| whoever moves first wins, there and in random worlds | 186, 191 | 187, 196 |
+| the middle of the games ends by turn, there and in random worlds | 39, 35 | 39, 35 |
+| squads recruited and hired in a game, First Steps | 25.6, 17.4 | 25.3, 17.5 |
+| the same in random worlds | 26.6, 16.0 | 26.1, 15.9 |
+| nothing different for one of two computers (`handicaps 400 only=nothing`) | 193, 190, 17 | 196, 185, 19 |
+| one of them never builds in the thieves' guild (`only=Thieves`) | 185, 184, 31 | 194, 177, 29 |
+| one of them begins with the barracks (`only=only`) | 156, 230, 14 | 163, 223, 14 |
+| with the mages' tower | 223, 157, 20 | 224, 158, 18 |
+| with the archery range | 207, 161, 32 | 200, 166, 34 |
+| with the stables | 219, 163, 18 | 221, 159, 20 |
+| one of two computers never wants a workshop, First Steps (`opponents 400 workshopsAfter=99`) | 179, 180, 41 | 180, 180, 40 |
+| the same in random worlds | 194, 182, 24 | 194, 181, 25 |
+| a careful [beginner](#a-beginner-on-every-level) on the normal level (`beginner 400 income=5500,home=8000`) | 59, 189, 152 | 91, 154, 155 |
+| a bold one | 134, 143, 123 | 199, 114, 87 |
+| one who never leaves home | 0, 379, 21 | 0, 381, 19 |
+
+- **Between computers nothing changes.** Chance alone puts two rows of 400 games about 14 victories apart, and up to 28 in
+  19 of 20 cases. All rows about computers are closer than that.
+- A computer builds a tavern seldom and late: 3 of 100 players on First Steps do, in the middle on turn 24, and 13 of
+  100 in random worlds on turn 18. One of 200 builds the second step, and nobody the third (`buildings 400`). A computer
+  that may not build any wins 191 games and loses 189.
+- Nobody has to have one. A computer that builds a tavern before anything else wins 188 games and loses 197 against one
+  that does not (`handicaps 400 only=first`). With Intelligence first it is 195 and 190, although it has no use for
+  what its spies tell.
+- Mercenaries were more than a third of all new squads before, and still are: 41 of 100 on First Steps and 38 in random
+  worlds. A tavern brings nobody more visits. In 800 games up to turn 80 it is 9.8 for each player with it and 9.9
+  before, with 7.9 and 7.9 squads hired (`travellers 800 players=2 only=computers swap`).
+- No report can say what Intelligence is worth to a person, because the simple rules of the beginner do nothing with a
+  warning. Nobody has measured it.
+
+**Beginners win more with a tavern, mostly because of what travellers tell.** The beginner
+of the report builds whatever is cheapest once nothing pays any more, so half of them have the tavern by turn 7. The
+same 400 games for each row, with the options behind `beginner 400 income=5500,home=8000`:
+
+| | careful: won, lost, open | bold: won, lost, open | knows the capital of the rival by turn 20 |
+|---|---|---|---|
+| no tavern (`never=base:tavern`) | 59, 186, 155 | 138, 144, 118 | in 34 and 46 games |
+| with taverns | 91, 154, 155 | 199, 114, 87 | in 393 and 395 |
+| travellers only tell what they saw on the same day (`memory=0`) | 70, 168, 162 | 173, 134, 93 | in 45 and 51 |
+| the tavern before anything else (`first=base:tavern`) | 97, 149, 154 | 184, 109, 107 | in all |
+| the same for 100 gold instead of 50 (and `base:tavern.price=100`) | 78, 163, 159 | 198, 116, 86 | in all |
+| **who knows that capital from the first turn on, no tavern** (`knows=1 never=base:tavern`) | **75, 183, 142** | **185, 120, 95** | in all |
+| **who knows it, with taverns** (`knows=1`) | **91, 154, 155** | **199, 115, 86** | in all |
+
+- With two players every traveller comes straight from the other one, so nearly always the first visit tells where the
+  rival lives, in the middle on turn 13. Without a tavern this beginner finds that capital in 191 and 230 of 400 games
+  by turn 60, because they only go to places that they know and look around when nothing is left to do.
+- By turn 20 the careful one has hired 4.4 squads for 637 gold without a tavern and 4.5 for 650 with one, and the bold
+  one 4.9 for 711 and 4.8 for 700. On turns 5, 10 and 20 their armies are within 3 of 100 as strong as without it, and
+  they earn the same but for 2 gold. So up to then it is not the hiring. The price does not matter much either: for 100
+  gold a tavern that is built at once still brings 276 victories in both columns together, and 281 for 50.
+- Knowing where the rival lives from the first turn on brings 16 and 47 victories without any tavern. That is half of
+  what a tavern gives the careful one, and three quarters of what it gives the bold one.
+- Whoever knows it anyway wins 16 and 14 games more with a tavern, which chance alone could make as well. It is nearly
+  the same if they only know what stood there on the first turn (`knows=60`): 75 and 185 without one, 91 and 199 with one.
+- So there may be a second reason. Without old news a tavern still brought 11 and 35 victories more, and by turn 60 these
+  beginners have hired 0.8 and 0.4 squads more. No run has told that apart from chance.
+- A computer gains nothing by a tavern, probably because it looks for its rivals itself. Once its leading army has six
+  squads, its smallest other army [goes and looks](world.md#the-computer-player) until it has seen a town of one. It
+  only knows what a player in its place would know.
+- A careful beginner loses 63 of 100 games that somebody has won on the normal level, instead of 76. No more than 80 are
+  meant to be.
 
 ### The fallen
 

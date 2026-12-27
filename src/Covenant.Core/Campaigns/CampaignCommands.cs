@@ -306,6 +306,16 @@ public sealed record SettlementGrew(int Player, string Site, string From, string
 /// <param name="Leaves">The turn in which they leave again.</param>
 public sealed record TravellerArrived(int Player, string Site, TravellerKind Kind, int Leaves) : CampaignEvent;
 
+/// <summary>Travellers who have come to a tavern tell what they saw on the way. Only the owner of the place hears of it.</summary>
+/// <param name="Rumours">What they tell that the player did not know: the strongest army first, and then the newest.</param>
+public sealed record RumoursHeard(int Player, string Site, TravellerKind Kind, IReadOnlyList<Rumour> Rumours) : CampaignEvent;
+
+/// <summary>Something that a traveller has seen on the way.</summary>
+/// <param name="Turn">When that was. It can have changed since.</param>
+/// <param name="Place">The place there as they saw it. Null for an army that was on the march.</param>
+/// <param name="Army">The army of a player that stood there. Null if they saw none.</param>
+public sealed record Rumour(int Turn, GridPoint Position, Site? Place, Army? Army);
+
 /// <param name="Site">The place where they stayed, or null on the road.</param>
 /// <param name="Army">The army it belongs to now, which may be new.</param>
 public sealed record MercenaryHired(int Player, string? Site, int Army, GridPoint Position, int Squad, string Unit) : CampaignEvent;

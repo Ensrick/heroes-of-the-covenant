@@ -8,9 +8,11 @@ public partial class CampaignView
 {
     /// <summary>
     /// How many turns mercenaries and merchants stay at a place, by how many people live there when they come. It grows quickly at
-    /// first and then more and more slowly: by as many turns as the cube root of the followers.
+    /// first and then more and more slowly: by as many turns as the cube root of the followers. A tavern keeps them longer on top of
+    /// that, wherever it stands.
     /// </summary>
-    public int StayAt(Site site) => Math.Min(Content.Rules.Travellers.StayMost, Content.Rules.Travellers.Stay + FixedMath.CubeRoot(site.Followers));
+    public int StayAt(Site site) =>
+        Math.Min(Content.Rules.Travellers.StayMost, Content.Rules.Travellers.Stay + FixedMath.CubeRoot(site.Followers)) + (HostsAt(site)?.Turns ?? 0);
 
     /// <summary>
     /// Mercenaries and merchants on the road with whom an army stands, on their tile or right beside it. It can deal with all of

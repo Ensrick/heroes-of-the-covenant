@@ -64,6 +64,20 @@ public sealed record AskDef(IReadOnlyList<string> Of, int Steps = 1);
 public sealed record PathDef(string From, string To);
 
 /// <summary>
+/// What a tavern offers to mercenaries and merchants. Even with nothing in it they go there when they visit the owner of the place,
+/// and tell what they have seen on the way. What several buildings of a place offer adds up.
+/// </summary>
+/// <param name="Turns">So many turns longer they stay.</param>
+/// <param name="Squads">So many squads more a band of mercenaries has to hire when it arrives.</param>
+public sealed record HostDef(int Turns = 0, int Squads = 0);
+
+/// <summary>What the spies of a town find out about the land around it, as far as <see cref="SpyRules.Reach"/> goes.</summary>
+/// <param name="Armies">They warn of armies of rivals who could reach the town soon.</param>
+/// <param name="Strength">They also guess how strong those are.</param>
+/// <param name="Places">They know what stands in all places there, and who holds them.</param>
+public sealed record SpyDef(bool Armies = false, bool Strength = false, bool Places = false);
+
+/// <summary>
 /// Something that can stand in a town, once and for good. The troops and spells that come with it say so themselves, see
 /// <see cref="UnitDef.Building"/> and <see cref="SpellDef.Building"/>.
 /// </summary>
@@ -100,6 +114,8 @@ public sealed record PathDef(string From, string To);
 /// <see cref="Campaigns.Campaign.CatchUp"/>. Null if there are none.
 /// </param>
 /// <param name="Rebuilds">Whether it is the building that it extends, made larger, and not another one beside it.</param>
+/// <param name="Hosts">What it offers to mercenaries and merchants. Null if it is no tavern. See <see cref="Campaigns.CampaignView.HostsAt"/>.</param>
+/// <param name="Spies">What its spies find out. Null if it has none. See <see cref="Campaigns.CampaignView.SpiesAt"/>.</param>
 public sealed record BuildingDef(
     string Id,
     string Name,
@@ -122,7 +138,9 @@ public sealed record BuildingDef(
     CraftDef? Crafts = null,
     int Fame = 0,
     IReadOnlyList<string>? Becomes = null,
-    bool Rebuilds = false)
+    bool Rebuilds = false,
+    HostDef? Hosts = null,
+    SpyDef? Spies = null)
 {
     public const int HighestTier = 5;
 
@@ -134,4 +152,10 @@ public sealed record BuildingDef(
 
     /// <summary>Whether it works for squads that stand there and pay for it: a workshop, or the Enchanter.</summary>
     public bool WorksForSquads => Crafts is not null || Enchants > 0;
+
+    /// <summary>
+    /// Whether it is there for something that the computer has to want for a reason: healers, a tavern or spies. It brings neither
+    /// troops nor gold, so nobody ever draws lots for it.
+    /// </summary>
+    public bool IsService => Healing > 0 || Hosts is not null || Spies is not null;
 }

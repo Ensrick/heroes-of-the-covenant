@@ -60,10 +60,12 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Home">The share of the home defence that the player's places have, or null for all of it.</param>
     /// <param name="Battles">The content of the battles in the player's own turns, or null for the usual one: they are the same for both, whatever one of them thinks about them.</param>
     /// <param name="Joins">Whom the player is willing to pay for, or null for everybody.</param>
+    /// <param name="First">What the player builds before anything else, as soon as it is offered and there is gold for it, or null for nothing.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
-        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null, Predicate<UnitDef>? Joins = null);
+        Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null, Predicate<UnitDef>? Joins = null,
+        Predicate<BuildingDef>? First = null);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -234,6 +236,13 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         PrintDuels("always wants an Enchanter", RandomWorld, AlwaysEnchanting);
         PrintSameGames("always wants an Enchanter", IsEnchanter, AlwaysEnchanting);
         PrintDuels("builds no healers", RandomWorld, new Handicap(Builds: building => building.Healing == 0));
+        foreach (BuildingDef first in _content.Buildings.Values.Where(building => building.After is null && IsForNews(building)).OrderBy(building => building.Id, StringComparer.Ordinal))
+        {
+            PrintDuels($"without {first.Name}", RandomWorld, new Handicap(Builds: building => !_content.WayTo(building).Contains(first)));
+            PrintSameGames($"without {first.Name}", building => _content.WayTo(building).Contains(first), new Handicap());
+            PrintDuels($"builds {first.Name} first", RandomWorld, new Handicap(First: building => _content.WayTo(building).Contains(first)));
+        }
+
         Console.WriteLine("Nothing new in a district: if they win about half of the games, it is worth its price, but nobody has to have it.");
         PrintDuels("no new building", RandomWorld, new Handicap(Builds: _ => false));
         foreach (DistrictDef district in _content.Districts.Values.OrderBy(district => district.Id, StringComparer.Ordinal))
@@ -265,6 +274,9 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     }
 
     private bool BringsTroops(BuildingDef building) => _content.Units.Values.Any(unit => unit.Building == building.Id);
+
+    /// <summary>Whether a building draws travellers or has spies.</summary>
+    private static bool IsForNews(BuildingDef building) => building.Hosts is not null || building.Spies is not null;
 
     private bool IsWanted(string row) => words.Count == 0 || words.Any(word => row.Contains(word, StringComparison.OrdinalIgnoreCase));
 
@@ -454,6 +466,17 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
             int mover = state.ActivePlayer;
             int[] strengths = [.. state.Players.Select((_, owner) => StrengthOf(campaign, owner))];
             List<CampaignEvent> events = [];
+            if (mover == handicapped && handicap.First is { } isFirst && state.Pending is null)
+            {
+                foreach ((Site town, BuildingDef building) in state.Sites.Where(site => site.Owner == mover).SelectMany(site => campaign.OffersAt(site).Where(isFirst.Invoke), (site, building) => (site, building)).ToArray())
+                {
+                    if (building.Price <= campaign.GoldOf(mover) && !state.Sites.Exists(site => site.Owner == mover && site != town && site.Buildings.Exists(id => isFirst(_content.Buildings[id]))))
+                    {
+                        events.AddRange(campaign.Execute(new ConstructBuilding(town.Id, building.Id)).Events);
+                    }
+                }
+            }
+
             while (state.Winner is null && state.ActivePlayer == mover)
             {
                 war.Watch(campaign);

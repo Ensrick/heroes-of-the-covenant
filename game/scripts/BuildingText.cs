@@ -38,6 +38,8 @@ internal static class BuildingText
             (building.Enchants > 0, $"Enchants weapons and armour, up to +{EnchantText.StepsWith(campaign, building)}"),
             (building.Enchants > 0 && Limits(campaign, town, building).Length > 0, string.Join('\n', Limits(campaign, town, building))),
             (building.Healing > 0, HealerText.Heals(building)),
+            (building.Hosts is not null, building.Hosts is { } hosts ? ServiceText.Hosts(hosts) : string.Empty),
+            (building.Spies is not null, building.Spies is { } spies ? ServiceText.Spies(campaign.Content, spies) : string.Empty),
             (building.BringsBack, FallenText.Returns),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
             (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
@@ -48,7 +50,7 @@ internal static class BuildingText
             // What it stands on costs as much as before, so a later step costs this on top.
             (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)}{(building.Rebuilds ? " more" : string.Empty)} per turn"),
         ];
-        string[] lines = [.. effects.Where(effect => effect.IsPresent).Select(effect => effect.Text)];
+        string[] lines = [.. effects.Where(effect => effect.IsPresent).SelectMany(effect => effect.Text.Split('\n'))];
         if (Array.Exists(effects[1..], effect => effect.IsPresent) && building.Fame == 0)
         {
             return lines;
@@ -124,6 +126,8 @@ internal static class BuildingText
             (building.Crafts is not null, string.Join('\n', Kit.Kinds.Where(kind => StepsWith(campaign, building, kind) > 0).Select(kind => AboutCraft(campaign, building, kind)))),
             (building.Enchants > 0, EnchantText.About(campaign, town, building)),
             (building.Healing > 0, HealerText.About(campaign.Content, building)),
+            (building.Hosts is not null, building.Hosts is { } hosts ? ServiceText.AboutHosts(hosts) : string.Empty),
+            (building.Spies is not null, building.Spies is { } spies ? ServiceText.AboutSpies(campaign.Content, spies) : string.Empty),
             (building.BringsBack, FallenText.About(campaign.Content)),
             (building.Room > 0, $"Room for {building.Room} more squads of guards beside its home defence, each of them a follower"),
             (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
