@@ -80,6 +80,9 @@ internal sealed partial class BuildingCard : Button
     /// <summary>Everything below the name, one line each.</summary>
     public string Words => string.Join('\n', _effects.Prepend(_about));
 
+    /// <summary>The lines as they are drawn, from top to bottom. A long one goes on in the next.</summary>
+    internal IReadOnlyList<string> Written => [.. Lines(GetThemeFont("font")).Select(line => line.Text)];
+
     /// <summary>Whether the mouse is on the plot of this building in the picture.</summary>
     public bool IsLit
     {

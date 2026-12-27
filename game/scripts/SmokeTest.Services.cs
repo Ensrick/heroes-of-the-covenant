@@ -32,16 +32,19 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await Choose("Enter town");
         await Choose("Thieves' guild");
-        foreach ((string id, string line, string explanation) in ((string, string, string)[])
+        foreach ((string id, string[] says, string explanation) in ((string, string[], string)[])
         [
-            ("base:tavern", "Draws travellers who visit you", "No more of them come because of it."),
-            ("base:intelligence", "Warns of rivals up to 2 turns away", "Whoever hides, like rogues and rangers, stays hidden from them"),
+            ("base:tavern", ["Draws travellers who visit you", "They tell what they saw on the way"], "No more of them come because of it."),
+            ("base:intelligence", ["Warns of rivals up to 2 turns away"], "Whoever hides, like rogues and rangers, stays hidden from them"),
         ])
         {
             BuildingDef building = session.Content.Buildings[id];
-            Button card = ButtonNamed(building.Name);
-            string[] lines = [.. BuildingText.Of(session.View, capital, building).SelectMany(effect => effect.Split('\n'))];
-            Check(lines.Contains(line) && card.TooltipText.Contains(explanation, StringComparison.Ordinal), $"the card of the {building.Name} says what it does, not \"{string.Join(" | ", lines)}\" and \"{card.TooltipText}\"");
+            BuildingCard card = (BuildingCard)ButtonNamed(building.Name);
+
+            // Every sentence begins on a line of its own, however many lines it needs.
+            string written = string.Join(' ', card.Written);
+            Check(says.All(line => written.Contains(line, StringComparison.Ordinal) && card.Written.Any(part => line.StartsWith(part, StringComparison.Ordinal))) && card.TooltipText.Contains(explanation, StringComparison.Ordinal),
+                $"the card of the {building.Name} says what it does, not \"{string.Join(" | ", card.Written)}\" and \"{card.TooltipText}\"");
             await RestMouseOn(card);
             await Photograph($"{pictures}{id["base:".Length..]}-to-build");
         }
@@ -71,6 +74,7 @@ internal sealed partial class SmokeTest
         });
         int turn = state.Turn;
         int squads = rival.Squads.Count;
+        await ScrollToTheEndOfTheList();
         await EndTurn();
         Check(main.Message.EndsWith($"Rumour: army of {theirs}.", StringComparison.Ordinal), $"the line at the top only names the first rumour, not \"{main.Message}\"");
 
@@ -79,6 +83,7 @@ internal sealed partial class SmokeTest
         await Choose("Enter town");
         await Press(Key.Escape);
         await CheckNewsInTheList($"Rumour: army of {theirs}", $"On turn {turn} on the march, {squads} squads");
+        Check(Find<ScrollContainer>(main.TurnList).Single().ScrollVertical == 0, "the list begins at its first line again in every turn, so nobody misses a warning there");
         await CheckNewsInTheList($"Rumour: {far.Name}", $"On turn {turn} it belonged to {theirs}");
         Check(session.View.SiteAt(far.Position) is { } known && session.View.SeenOn(known) == turn, $"the player remembers {far.Name} as it was on turn {turn}");
         await Photograph(pictures + "rumours");
@@ -143,5 +148,21 @@ internal sealed partial class SmokeTest
         Check(!WarnsOfAnybody() && !main.PlacePanel.Words.Contains("Spies: ", StringComparison.Ordinal), "the spies of a damaged town say nothing");
 
         bool WarnsOfAnybody() => main.TurnList.Rows.Any(row => row.Text.StartsWith("Spies: ", StringComparison.Ordinal));
+    }
+
+    /// <summary>Opens all of the list at the left, and scrolls to its last line.</summary>
+    private async Task ScrollToTheEndOfTheList()
+    {
+        foreach (string way in (string[])["To do: ", "and "])
+        {
+            if (Find<Button>(main.TurnList).SingleOrDefault(button => button.IsVisibleInTree() && button.Text.StartsWith(way, StringComparison.Ordinal)) is { ButtonPressed: false } more)
+            {
+                await ScrollTo(more);
+                await Click(more.GetGlobalRect().GetCenter());
+            }
+        }
+
+        await ScrollTo(Find<Button>(main.TurnList).Last());
+        Check(Find<ScrollContainer>(main.TurnList).Single().ScrollVertical > 0 || !main.Dialog.IsCrowded, "with the largest text the whole list is longer than its room");
     }
 }

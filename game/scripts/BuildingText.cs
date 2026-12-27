@@ -50,7 +50,7 @@ internal static class BuildingText
             // What it stands on costs as much as before, so a later step costs this on top.
             (building.Needs != default, $"Costs {EffectText.Amounts(0, building.Needs)}{(building.Rebuilds ? " more" : string.Empty)} per turn"),
         ];
-        string[] lines = [.. effects.Where(effect => effect.IsPresent).Select(effect => effect.Text)];
+        string[] lines = [.. effects.Where(effect => effect.IsPresent).SelectMany(effect => effect.Text.Split('\n'))];
         if (Array.Exists(effects[1..], effect => effect.IsPresent) && building.Fame == 0)
         {
             return lines;

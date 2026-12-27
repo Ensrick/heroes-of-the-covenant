@@ -305,12 +305,19 @@ public partial class WorldView
 
     /// <summary>
     /// A light on the ground below the place that the mouse points at or where the path on show ends. The one below a place of which
-    /// a message has told is wider, because somebody has to find it who does not know where to look.
+    /// a message has told is wider, because somebody has to find it who does not know where to look. It can also be about open land
+    /// where nothing shows, like that of an army which only spies have seen.
     /// </summary>
     private void DrawGround(GridPoint tile, Vector2 centre)
     {
+        const float OpenLand = 1.2f;
         if (PlaceOn(tile) is not { } shape)
         {
+            if (_pointed == tile)
+            {
+                DrawRing(centre, OpenLand, Widgets.Gilt, width: 5);
+            }
+
             return;
         }
 
