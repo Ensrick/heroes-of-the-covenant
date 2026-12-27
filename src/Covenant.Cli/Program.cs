@@ -140,6 +140,7 @@ const string Usage = """
                                                  "around=4" those who send riders around the wings. With "free:" in front of it they
                                                  only do it if no enemy can catch those riders, and with "wall:" if besides that there
                                                  is a wall and enough others of the own side.
+                                                 "base:archer.price=100" tries another number for a kind of troops.
     covenant plans [battles] [options]           Report whether the captains or the numbers make an army of that table so good. One side
                                                  follows its captain, but simple rules lead its riders, around the wings for example.
                                                  "ours=EF" and "theirs=A" are letters of the table, the words for sizes and
@@ -774,7 +775,7 @@ static int TimeArmies(string[] options)
 static int CompareArmies(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
-    new ArmyTableReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
+    new ArmyTableReport(content, Troops.WithNumbers(Troops.Ordinary(content), options)).Print(options.Length > 0 ? int.Parse(options[0]) : 400, [.. options.Skip(1)]);
     return 0;
 }
 
