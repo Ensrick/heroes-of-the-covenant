@@ -86,13 +86,16 @@ public sealed class LoreTests : IDisposable
         Assert.Equal(archer.Name, content.TitleOf(archer, owner: null));
     }
 
-    [Fact]
-    public void A_captain_is_of_the_race_that_leads_the_faction_and_no_other_champion_is_of_any()
+    /// <summary>That is how they look, too. Champions who follow nobody have no race.</summary>
+    [Theory]
+    [InlineData("base:captain")]
+    [InlineData("base:mage")]
+    public void A_champion_is_of_the_race_that_leads_the_faction(string champion)
     {
-        GameContent content = With(new(Unit: "base:captain", Race: Dwarf, Title: "Thane"), new(Unit: "base:mage", Race: Dwarf, Title: "Nobody"), new(Race: Dwarf, Text: "They dig."));
-        Assert.Equal(("Thane", "They dig."), (content.TitleOf(Base.Units["base:captain"], Owner), content.StoryOf(Base.Units["base:captain"], Owner)));
-        Assert.Equal((Base.Units["base:mage"].Name, string.Empty), (content.TitleOf(Base.Units["base:mage"], Owner), content.StoryOf(Base.Units["base:mage"], Owner)));
-        Assert.Equal(Base.Units["base:captain"].Name, content.TitleOf(Base.Units["base:captain"], owner: null));
+        GameContent content = With(new(Unit: champion, Race: Dwarf, Title: "Thane"), new(Unit: champion, Race: "base:elf", Title: "Nobody"), new(Race: Dwarf, Text: "They dig."));
+        UnitDef unit = Base.Units[champion];
+        Assert.Equal(("Thane", "They dig."), (content.TitleOf(unit, Owner), content.StoryOf(unit, Owner)));
+        Assert.Equal((unit.Name, string.Empty), (content.TitleOf(unit, owner: null), content.StoryOf(unit, owner: null)));
     }
 
     [Fact]

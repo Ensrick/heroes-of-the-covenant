@@ -63,10 +63,16 @@ internal sealed class PortraitPainter
     private const float Length = 1.3f;
     private readonly Brush _brush = new();
     private readonly FigureModel _figures;
+    private readonly bool _fitsAll;
     private (Texture2D Texture, Rect2 Place)? _still;
 
     /// <param name="outline">See <see cref="FigureModel.Outline"/>.</param>
-    public PortraitPainter(float outline = 1.6f) => _figures = new FigureModel(_brush) { Outline = outline };
+    /// <param name="fitsAll">Whether everybody is measured first. On a small card the end of a tail may be cut off, but not on a large picture.</param>
+    public PortraitPainter(float outline = 1.6f, bool fitsAll = false)
+    {
+        _figures = new FigureModel(_brush) { Outline = outline };
+        _fitsAll = fitsAll;
+    }
 
     /// <summary>Whatever draws a still picture should use its smaller copies, because it is much larger than a card.</summary>
     public void DrawOn(CanvasItem item)
@@ -94,7 +100,7 @@ internal sealed class PortraitPainter
         FigurePose pose = new() { Facing = isLong ? LongFacing : hasShield ? ShieldFacing : isGreat && look.Weapon != WeaponShape.Spear ? GreatFacing : Facing, Shoots = look.Shot != WeaponShape.None, Folded = 1 };
         (float aside, float spare) = (0, 0);
         bool isWide = look.Wings != WingShape.None || look.Tail || look.Joined || look.Body is BodyShape.Bird or BodyShape.Dragon or BodyShape.Serpent;
-        if (person.Still is null && (hasShield || isGreat || isWide))
+        if (person.Still is null && (_fitsAll || hasShield || isGreat || isWide))
         {
             // They reach out at one side, so the middle of the picture is not where the feet are. Spears end high above the head. Wings
             // and long tails would not fit otherwise.

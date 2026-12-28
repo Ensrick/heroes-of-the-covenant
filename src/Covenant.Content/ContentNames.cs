@@ -37,7 +37,7 @@ public static class ContentNames
     [
         .. All(content.Themes.Values, theme => theme.Id, theme => [.. Enum.GetValues<Moment>().SelectMany(theme.LinesFor)]),
         .. All(content.RecruitWords.Values, words => words.Id, words => [.. words.Lines]),
-        .. All(content.Lore, record => record.Key.ToString(), record => record.Value.Text is { } text ? [text] : []),
+        .. All(content.Lore, record => record.Key.ToString(), record => record.Value.Text is { } text ? text.Split('\n', StringSplitOptions.RemoveEmptyEntries) : []),
     ];
 
     /// <summary>The same for a map, which also names its places, its people and what happens on it.</summary>

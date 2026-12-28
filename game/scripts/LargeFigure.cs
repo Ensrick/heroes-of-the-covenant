@@ -25,7 +25,7 @@ internal sealed partial class LargeFigure : Control
     private readonly LargeSheet _sheets;
 
     /// <summary>A line as thick as on a card would look like a cord here.</summary>
-    private readonly PortraitPainter _painter = new(outline: 0.8f);
+    private readonly PortraitPainter _painter = new(outline: 0.8f, fitsAll: true);
     private readonly Brush _brush = new();
     private readonly Alive _alive;
     private (Person Person, UnitPictures? Pictures)? _who;

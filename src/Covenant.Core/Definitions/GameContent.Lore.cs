@@ -36,7 +36,7 @@ public sealed partial record GameContent
         return string.Join("\n\n", texts.OfType<string>());
     }
 
-    /// <summary>Captains are of the race that leads their faction, as in <see cref="LookOf"/>.</summary>
+    /// <summary>Champions are of the race that leads their faction, as in <see cref="LookOf"/>.</summary>
     private static string? RaceOf(UnitDef unit, FactionDef? owner) => unit.Race ?? (IsCaptainOf(owner, unit) ? owner!.LeadingRace : null);
 
     /// <param name="unit">Null for what is told of a race alone. Then only records count that name it.</param>
