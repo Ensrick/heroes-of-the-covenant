@@ -6,9 +6,6 @@ namespace Covenant.Core.Campaigns;
 /// <summary>What the champions of a computer player study at schools, and when it builds one for them.</summary>
 internal static class StudyLots
 {
-    /// <summary>A champion goes to a school that is no more marches away than this. They come back alone as well, so more would cost their army too much.</summary>
-    private const int MostMarches = 2;
-
     /// <summary>
     /// A champion who stands at a school begins to study there, and one who can be there soon goes to it. Never the lord, who leads everything,
     /// and nobody whom their army needs today, or who would sit in a town that an enemy can reach. Of all that is worth its price to the leading
@@ -97,8 +94,9 @@ internal static class StudyLots
             && (plan.ReachableSteps == plan.Path.Steps.Count || !threats.CanReach(plan.Path.Steps[plan.ReachableSteps - 1].Point));
     }
 
-    /// <summary>How far a champion goes for a school, with what is left of today and all of the days after it.</summary>
-    private static int ReachOf(CampaignView campaign, Squad champion) => champion.Movement + ((MostMarches - 1) * campaign.Content.Units[champion.Unit].March);
+    /// <summary>How far a champion goes for a school, with what is left of today and all of the days after it, see <see cref="OpponentRules.StudyMarches"/>.</summary>
+    private static int ReachOf(CampaignView campaign, Squad champion) =>
+        campaign.Content.Rules.Opponent.StudyMarches is var most and > 0 ? champion.Movement + ((most - 1) * campaign.Content.Units[champion.Unit].March) : 0;
 
     /// <summary>What the first lesson of somebody costs who joins at a place with a school, and 0 if nothing there is worth it to the leading army.</summary>
     /// <param name="learns">See <see cref="CampaignAi.PlayTurn"/>.</param>

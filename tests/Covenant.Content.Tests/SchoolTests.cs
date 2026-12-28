@@ -68,6 +68,7 @@ public sealed class SchoolTests : IDisposable
     [InlineData("\"more\": 25, \"turns\": 4", "\"more\": 25, \"turns\": 0", "rules: studies.turns is 0, outside 1 to")]
     [InlineData("\"schoolsAfter\": 10", "\"schoolsAfter\": -1", "rules: opponent.schoolsAfter is -1, outside 0 to 1000")]
     [InlineData("\"studyAbsence\": 150", "\"studyAbsence\": -1", "rules: opponent.studyAbsence is -1, outside 0 to 10000")]
+    [InlineData("\"studyMarches\": 2", "\"studyMarches\": -1", "rules: opponent.studyMarches is -1, outside 0 to 10")]
     [InlineData("\"studyWorth\": 20000", "\"studyWorth\": -1", "rules: opponent.studyWorth is -1, outside 0 to 1000000")]
     public void Rules_for_studies_that_make_no_sense_say_what_is_wrong(string before, string after, string problem) => Refuses("rules.json", before, after, problem);
 
