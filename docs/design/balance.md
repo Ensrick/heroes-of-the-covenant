@@ -1862,8 +1862,9 @@ In a campaign it changes little. A careful [beginner](#a-beginner-on-every-level
 109 of 400 games on the normal level, loses 140, and 151 stay open. When it was measured last, with the district of the
 thieves and the mages, it was 97, 148 and 155.
 
-**Provisional**: I should win 35 to 60 of 100 against A in the open, and light walls should not lose more than 8 of 100
-on average. The first holds. The second holds for C and for both together, but D alone loses 11 on average, and 19 with
+**Provisional**: I should win 40 to 65 of 100 against A in the open, and light walls should not lose more than 8 of 100
+on average. The first holds without champions, and with them for 2,436 gold. For 1,218 gold with champions it is only
+35. The second holds for C and for both together, but D alone loses 11 on average, and 19 with
 2,436 gold and no champions. Rangers behind light infantry win 44 of 100 against armies by lot, says `fights 400`, and
 it was 60. That is because of the ride: for 1,218 gold they won 62 of 100 against I before, 56 if only their own captain
 is of today, and 2 if both are, from 200 battles each.
