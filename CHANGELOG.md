@@ -430,6 +430,14 @@ and maps carry their own format versions.
   joins elsewhere takes the first town of yours in which they end a turn. In a saved game everybody keeps what they know.
 - The card of a mage says how many spells they know and which town teaches them. The computer recruits its mages where its
   libraries are, and builds no second set of them.
+- The computer sends its cavalry around both wings at your archers when nobody of yours can catch it and others keep your
+  line busy. Its mounted archers shoot at archers first meanwhile. When your cavalry sets out like that, its infantry
+  turns back to its archers. So a wall of heavy infantry with armoured archers behind it is no longer nearly unbeatable.
+  Your captains do the same in automatic battles, for squads that you leave to them, and in what they expect of a battle.
+- Heavy cavalry costs 410 gold instead of 400, because it is worth more like that. Living armours cost 260 instead of 285
+  and one crystal less in every turn, and walking trees 220 instead of 240 and one crystal less.
+- Quake hurts a little more, and Bind takes 15% of the damage of a squad instead of 10%.
+- Hide of a rogue and Ward of a mage add a little more to the strength of an army that the map shows.
 
 ### Added
 

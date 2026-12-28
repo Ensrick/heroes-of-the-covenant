@@ -15,7 +15,7 @@
     "name": "Hide",
     "units": ["base:rogue"],
     "kind": "order",
-    "worth": 40,
+    "worth": 45,
     "durationMs": 12000,
     "hide": { "clear": 3000, "unhurtMs": 2000, "strikesHardMs": 5000 }
   },
@@ -73,7 +73,7 @@
     "name": "Ward",
     "units": ["base:mage"],
     "kind": "battle",
-    "worth": 40,
+    "worth": 45,
     "radius": 5000,
     "spared": 3000
   }

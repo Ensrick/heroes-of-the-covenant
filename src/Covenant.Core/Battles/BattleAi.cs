@@ -71,7 +71,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
     /// whoever is far weaker only loses more of those who could still get away.
     /// </summary>
     private const int FarWeaker = 6667;
-    private const int FarStronger = 15_000;
+    internal const int FarStronger = 15_000;
 
     public void Act(Battle battle)
     {
@@ -86,7 +86,8 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
         int drawn = dice.Next(BattlePlan.All.Count);
         BattlePlan own = plan ?? BattlePlan.All[drawn];
         int aside = dice.Between(-1, 1) * own.Aside;
-        BattleTargets? targets = choice is null ? new(battle, side, own, ours, dice) : null;
+        BattleRide? ride = choice is null ? BattleRide.Of(battle, side, own) : null;
+        BattleTargets? targets = choice is null ? new(battle, side, own, ours, dice, ride is not null) : null;
         int staying = ours.Length;
         BattleLine line = new(battle, side, ours, enemy => targets?.Teases(enemy) == true, own.Open, () => ShareOf(battle) is > FarWeaker and < FarStronger, targets is null ? 0 : aside, goesToMeet: targets is not null && own.GoesToMeet);
         foreach (BattleSquad squad in battle.Squads)
@@ -96,7 +97,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
                 continue;
             }
 
-            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share, isLast: staying == 1 && battle.HasReserve(side)) ? SquadOrder.Retreat : Decide(battle, squad, line, targets, own);
+            SquadOrder order = squad.CanFlee && ShouldLeave(squad, share, isLast: staying == 1 && battle.HasReserve(side)) ? SquadOrder.Retreat : Decide(battle, squad, line, targets, ride, own);
             staying -= order.Kind == OrderKind.Retreat ? 1 : 0;
             int pace = order.Kind == OrderKind.Advance ? line.PaceOf(squad) : 0;
             if (squad.Order != order || squad.Pace != pace)
@@ -188,11 +189,16 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
 
     private static bool IsFighting(BattleSquad squad) => squad.IsActive && squad.Order.Kind != OrderKind.Retreat;
 
-    private SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line, BattleTargets? targets, BattlePlan own)
+    private SquadOrder Decide(Battle battle, BattleSquad squad, BattleLine line, BattleTargets? targets, BattleRide? ride, BattlePlan own)
     {
         if (squad.CastingMs > 0)
         {
             return squad.Order;
+        }
+
+        if (ride?.OrderFor(squad) is { } around)
+        {
+            return around;
         }
 
         // Whoever goes back behind the others first does for them what helps them too. They hide for nobody any more, and keep what is

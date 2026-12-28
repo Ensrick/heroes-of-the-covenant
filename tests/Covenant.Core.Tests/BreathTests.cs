@@ -697,7 +697,7 @@ public class BreathTests
         UnitDef toad = Toad with { Health = 15_000, Breath = Steam with { PauseMs = 5000 }, Crash = new CrashDef(100, 3000, 5000, 600, 8000, 4) };
         Battle first = Fight();
         Assert.Equal(first.Hash(), Fight().Hash());
-        Assert.Equal(15239543022914215388UL, first.Hash());
+        Assert.Equal(13769964754450753267UL, first.Hash());
 
         Battle Fight()
         {

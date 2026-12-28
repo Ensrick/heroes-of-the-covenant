@@ -132,7 +132,9 @@ const string Usage = """
                                                  world, "only=careful", "only=bold" and "only=home" play beginners against a computer
                                                  on the normal level, "only=idle" somebody who only ends the turn, "from=1000" begins
                                                  with other worlds, and "with:rivalOdds=8000" lets computers decide by other numbers.
-    covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
+    covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads. With
+                                                 "riders=0" also how long they take with captains who have that number, and with "IA"
+                                                 between two armies of the next report for as much gold as so many usual squads cost.
     covenant armytable [battles] [parts]         Let armies that somebody would think of fight each against each for the same gold, and
                                                  report who beats whom, the worst meeting of each, and the mixture that nobody
                                                  can beat. "small", "large" and "crowded" are the sizes, "troops" and
@@ -145,6 +147,10 @@ const string Usage = """
                                                  only do it if no enemy can catch those riders, and with "wall:" if besides that there
                                                  is a wall and enough others of the own side.
                                                  "base:archer.price=100" tries another number for a kind of troops.
+                                                 "former=riders=0" also says what is different from captains with that number, if one
+                                                 side has the captains of the game or both have, and "now=saddle=8" puts others in their
+                                                 place. "against=I" does it only for meetings with these armies, and "against=CD:I" only
+                                                 for those of the first ones with the others.
     covenant plans [battles] [options]           Report whether the captains or the numbers make an army of that table so good. One side
                                                  follows its captain, but simple rules lead its riders, around the wings for example.
                                                  "ours=EF" and "theirs=A" are letters of the table, the words for sizes and
@@ -152,7 +158,8 @@ const string Usage = """
     covenant flanks [battles] [options]          Report when it pays to send the riders around the wings at the archers of the enemy, and
                                                  what a rule is worth that decides it at the start of a battle. Words for sizes and
                                                  "champions" as in the table, "wings" for ways around, "weights" for captains to whom
-                                                 archers are worth more, and "together" for both.
+                                                 archers are worth more, and "together" for both. The riders of the game go around
+                                                 already, so "captains=riders=0" measures it with captains who do not.
     covenant riders [battles] [options]          Report why riders who are led by captains do not reach the archers of the enemy. IA is
                                                  a pair of letters of the table.
     covenant leaders [battles] [options]         Report what changes in that table when both sides have a champion: their strength, their
@@ -776,7 +783,8 @@ static int Home(string[] options)
 static int TimeArmies(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
-    new ArmyReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? [.. options.Select(int.Parse)] : [12, 30, 60, 100]);
+    int[] sizes = [.. options.Where(option => int.TryParse(option, out _)).Select(int.Parse)];
+    new ArmyReport(content, [.. Troops.Ordinary(content)]).Print(sizes.Length > 0 ? sizes : [12, 30, 60, 100], [.. options.Where(option => !int.TryParse(option, out _))]);
     return 0;
 }
 

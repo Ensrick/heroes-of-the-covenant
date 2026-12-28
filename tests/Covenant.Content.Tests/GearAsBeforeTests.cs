@@ -29,7 +29,7 @@ public sealed partial class GearAsBeforeTests : IDisposable
     [InlineData("base:heavy-infantry", 1948659411679658550UL)]
     [InlineData("base:light-cavalry", 17812878996546866694UL)]
     [InlineData("base:mounted-archer", 8019558236475421443UL)]
-    [InlineData("base:heavy-cavalry", 5243394997805966048UL)]
+    [InlineData("base:heavy-cavalry", 2161864867642985590UL)]
     [InlineData("base:archer", 3283389257991176795UL)]
     [InlineData("base:armoured-archer", 9520082782106172552UL)]
     [InlineData("base:ranger", 8393726069347116123UL)]
@@ -79,7 +79,7 @@ public sealed partial class GearAsBeforeTests : IDisposable
     /// </summary>
     [Theory]
     [InlineData("base:light-infantry", 10699656615105733236UL)]
-    [InlineData("base:skirmisher", 10703569020155624564UL)]
+    [InlineData("base:skirmisher", 5142988240106287310UL)]
     [InlineData("base:heavy-infantry", 14697689944430484908UL)]
     [InlineData("base:light-cavalry", 10864610110878635292UL)]
     [InlineData("base:mounted-archer", 10959768273021899367UL)]

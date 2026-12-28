@@ -949,6 +949,19 @@ one of the player. Captains give this order too, in automatic battles and agains
   stop its line nor break it, not even when somebody strikes at them as they pass. Archers shoot at them, and riders of
   its own drive them away. Whoever can catch nobody goes for shooters all the same, because those cannot shoot while
   they ride away, and otherwise waits.
+- **Riders go around the wings at the archers** behind a wall, half of them on each side, and stay 5 tiles away from
+  everybody on the way. That is for riders who fight hand to hand, and only when it
+  [pays](balance.md#when-the-ride-around-pays): nobody among the enemies who fights hand to hand can catch them, at
+  least a quarter of the enemies are archers, who stand behind others, at least a quarter do not shoot, and at most
+  three fifths of the own side ride like that, so that the others keep the wall busy. Champions do not count for that. A
+  side that is one and a half times as strong as the enemy, with its champions, wins anyway and stays together, because
+  it loses less like that. Meanwhile archers count four times as much for mounted archers of the side. Who came to the
+  battle decides all of this, and not who is left, so a captain who takes over in the middle goes on with it.
+- **The other side answers.** Once enemy riders for whom this pays are 2 tiles ahead of all their friends, squads who
+  fight hand to hand go back to the archers, the closest first and from up to 12 tiles away, until they are worth as much
+  as the riders. The same happens for archers at whom riders strike. Whoever can catch nobody waits beside the archers
+  instead of running after shooters. So the riders of the enemy may come around your wings in any battle, and archers
+  whom nobody stands beside are lost then.
 - Archers cannot shoot while they walk. So they take somebody whom they already reach, even when somebody farther away
   would be better, and if they reach nobody, nearly always the closest. Everybody else walks farther for a better one.
 - Several squads go for the same enemy together, but not everybody after the same one. Nobody sets out for an enemy who

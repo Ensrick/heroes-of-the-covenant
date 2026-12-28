@@ -53,9 +53,11 @@ internal static class Flanking
     }
 
     /// <summary>Captains lead both sides, and somebody leads a part of one of them on top, or of both, or nobody.</summary>
-    public static void PlayOut(Battle battle, params ReadOnlySpan<Action<Battle>?> leads)
+    public static void PlayOut(Battle battle, params ReadOnlySpan<Action<Battle>?> leads) => PlayOut(battle, new(Battle.Attacker), new(Battle.Defender), leads);
+
+    /// <summary>The same with other captains.</summary>
+    public static void PlayOut(Battle battle, BattleAi attacker, BattleAi defender, params ReadOnlySpan<Action<Battle>?> leads)
     {
-        (BattleAi attacker, BattleAi defender) = (new(Battle.Attacker), new(Battle.Defender));
         while (!battle.IsOver)
         {
             attacker.Act(battle);
@@ -233,7 +235,7 @@ internal static class Flanking
         BattlePlan plan = BattlePlan.All[dice.Next(BattlePlan.All.Count)];
         dice.Between(-1, 1);
         BattleSquad[] ours = [.. battle.Squads.Where(squad => squad.Side == side && squad.IsActive && squad.Order.Kind != OrderKind.Retreat)];
-        BattleTargets targets = new(battle, side, change(plan), ours, dice);
+        BattleTargets targets = new(battle, side, change(plan), ours, dice, ridesAround: false);
         SquadOrder[] orders = [.. battle.Squads.Select(_ => SquadOrder.Guard)];
         foreach (BattleSquad squad in ours)
         {

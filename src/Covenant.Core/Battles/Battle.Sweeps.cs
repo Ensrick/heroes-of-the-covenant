@@ -108,5 +108,5 @@ public sealed partial class Battle
     internal int BlowOf(BattleSquad squad, BattleSquad others) => Combat.ExpectedDamage(_rules, squad.MeleeAttack, squad.Unit.Melee.Offence, squad.Unit, others.Unit, others.Armour);
 
     /// <summary>Large creatures strike everybody whom they reach, so what is left of a blow after a kill hits nobody else.</summary>
-    private static bool StrikesEverybody(UnitDef unit) => unit.Melee.Sweep is not null || unit.Crash is not null;
+    internal static bool StrikesEverybody(UnitDef unit) => unit.Melee.Sweep is not null || unit.Crash is not null;
 }
