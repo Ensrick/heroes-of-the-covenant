@@ -289,7 +289,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// What a rank of a skill that a champion could study is worth to it, as a share of what it adds to the leading army in gold, in basis
 /// points. It stays for the rest of the game and needs neither followers nor goods, so it is worth more than squads for the same gold.
 /// </param>
-/// <param name="SchoolsAfter">It builds a school once the leading army has this many squads.</param>
+/// <param name="SchoolsAfter">It builds a school, and has champions study there, once the leading army has this many squads. Champions who are somewhere else count.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,

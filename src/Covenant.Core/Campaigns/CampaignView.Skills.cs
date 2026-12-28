@@ -17,7 +17,7 @@ public partial class CampaignView
     {
         Squad[] skilled = [.. squads.Where(squad => squad.Specialization is not null || squad.Skills.Count > 0 || squad.Studied.Count > 0)];
         return skilled.Length == 0 ? []
-            : [.. skilled.SelectMany(squad => squad.Skills.Concat(squad.Studied).Append(squad.Specialization).OfType<string>()).Distinct().Order(StringComparer.Ordinal)
+            : [.. skilled.SelectMany(squad => (squad.Studied.Count == 0 ? squad.Skills : squad.Skills.Concat(squad.Studied)).Append(squad.Specialization).OfType<string>()).Distinct().Order(StringComparer.Ordinal)
                 .Select(id => (Id: id, Best: skilled.MaxBy(squad => RankOf(squad, id))!))
                 .Select(known => new KnownSkill(Content.Skills[known.Id], RankOf(known.Best, known.Id), known.Best.Id))];
     }
@@ -27,9 +27,21 @@ public partial class CampaignView
     /// </summary>
     public int RankOf(Squad champion, string skill)
     {
-        (int most, int studied) = (Content.Rules.Skills.OwnRanks, champion.Studied.Count(learned => learned == skill));
-        return champion.Specialization == skill ? Math.Min(most, champion.Skills.Count(learned => learned == skill) + 1 + studied)
-            : Math.Min(most, Math.Min(Content.Rules.Skills.Ranks, champion.Skills.Count(learned => learned == skill)) + studied);
+        SkillRules rules = Content.Rules.Skills;
+        (int chosen, int studied) = (TimesIn(champion.Skills, skill), TimesIn(champion.Studied, skill));
+        return Math.Min(rules.OwnRanks, (champion.Specialization == skill ? chosen + 1 : Math.Min(rules.Ranks, chosen)) + studied);
+
+        // Every estimate of a strength asks for this many times over, so it leaves nothing behind that has to be cleared away.
+        static int TimesIn(List<string> known, string skill)
+        {
+            int times = 0;
+            foreach (string learned in known)
+            {
+                times += learned == skill ? 1 : 0;
+            }
+
+            return times;
+        }
     }
 
     /// <summary>

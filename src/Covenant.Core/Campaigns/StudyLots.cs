@@ -12,7 +12,8 @@ internal static class StudyLots
     /// <summary>
     /// A champion who stands at a school begins to study there, and one who can be there soon goes to it. Never the lord, who leads everything,
     /// and nobody whom their army needs today, or who would sit in a town that an enemy can reach. Of all that is worth its price to the leading
-    /// army they draw one by lot, as for a new level, so that no two rivals are the same.
+    /// army they draw one by lot, as for a new level, so that no two rivals are the same. Until the army is large enough another squad makes more
+    /// of it than a lesson, see <see cref="OpponentRules.SchoolsAfter"/>.
     /// </summary>
     /// <param name="leading">The leading army of the player.</param>
     /// <param name="learns">See <see cref="CampaignAi.PlayTurn"/>.</param>
@@ -21,7 +22,8 @@ internal static class StudyLots
     public static CampaignCommand? Choose(CampaignView campaign, int player, Army leading, Predicate<SkillDef>? learns, Func<Army, Threats, bool> isBusy)
     {
         Site[] schools = [.. campaign.State.Sites.Where(site => site.Owner == player && !site.IsResting && campaign.HasSchool(site))];
-        if (schools.Length == 0 || campaign.State.Players[player].Lord is not { } lord || campaign.GoldOf(player) < Math.Min(campaign.Content.Rules.Studies.First, campaign.Content.Rules.Studies.Next))
+        if (schools.Length == 0 || !HasSquads(campaign, leading) || campaign.State.Players[player].Lord is not { } lord
+            || campaign.GoldOf(player) < Math.Min(campaign.Content.Rules.Studies.First, campaign.Content.Rules.Studies.Next))
         {
             return null;
         }
@@ -91,7 +93,7 @@ internal static class StudyLots
     public static int PriceToBegin(CampaignView campaign, Army leading, Site place, UnitDef unit, Predicate<SkillDef>? learns)
     {
         int price = campaign.Content.Rules.Studies.First;
-        IReadOnlyList<SkillDef> taught = unit.Role == UnitRole.Champion ? campaign.TaughtAt(place, unit.SchoolDistrict) : [];
+        IReadOnlyList<SkillDef> taught = unit.Role == UnitRole.Champion && HasSquads(campaign, leading) ? campaign.TaughtAt(place, unit.SchoolDistrict) : [];
         return taught.Count > 0 && Squad.Fresh(campaign.Content, id: 0, unit.Id, level: 1) is var newcomer
             && taught.Any(skill => learns?.Invoke(skill) != false && WorthOf(campaign, leading, newcomer, skill) >= price) ? price : 0;
     }
@@ -112,7 +114,7 @@ internal static class StudyLots
         GameContent content = campaign.Content;
 
         // Whoever has no gold for the first lesson needs no school yet. That is most of them, and all the rest takes time to find out.
-        if (leading.Squads.Count < content.Rules.Opponent.SchoolsAfter || campaign.GoldOf(player) <= content.Rules.Studies.First
+        if (!HasSquads(campaign, leading) || campaign.GoldOf(player) <= content.Rules.Studies.First
             || campaign.UnderWayAt(home).Any(building => building.IsSchool || (WorkshopLots.IsForWorkshops(content, building) && !building.WorksForSquads)))
         {
             return null;
@@ -163,6 +165,13 @@ internal static class StudyLots
             return known;
         }
     }
+
+    /// <summary>
+    /// Whether the player has enough squads to think of schools. Champions who are somewhere else count as well, because they come back to the
+    /// leading army. Otherwise somebody who has left it for a school would turn around on the way.
+    /// </summary>
+    private static bool HasSquads(CampaignView campaign, Army leading) => campaign.Content.Rules.Opponent.SchoolsAfter is var least
+        && (leading.Squads.Count >= least || leading.Squads.Count + campaign.ChampionsOf(leading.Owner).Count(squad => !leading.Squads.Contains(squad)) >= least);
 
     /// <summary>Gold that the next rank of a skill is worth to the player, see <see cref="OpponentRules.StudyWorth"/>.</summary>
     private static int WorthOf(CampaignView campaign, Army leading, Squad champion, SkillDef skill) =>

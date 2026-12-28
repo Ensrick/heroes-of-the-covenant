@@ -123,6 +123,21 @@ public sealed class SchoolTests : IDisposable
         Assert.DoesNotContain(CampaignAi.PlayTurn(thrifty, _ => false, joins: _ => false), happened => happened is StudyBegan);
     }
 
+    /// <summary>A small army needs squads more than lessons. Whoever has left it for a school still counts, or they would turn around on the way.</summary>
+    [Theory]
+    [InlineData(6, false)]
+    [InlineData(7, true)]
+    public void The_computer_has_nobody_study_before_its_army_is_large_enough(int squads, bool studies)
+    {
+        Campaign campaign = Computer(squads, gold: 400);
+        Recruit(campaign);
+        Site home = campaign.State.Sites[1];
+        home.Buildings.Add(Academy);
+        Assert.Equal(8, Content.Rules.Opponent.SchoolsAfter);
+        Assert.Equal(studies ? Content.Rules.Studies.First : 0, StudyLots.PriceToBegin(campaign, campaign.State.Armies[1], home, Content.Units[Warrior], learns: null));
+        Assert.Equal(studies, CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false).Any(happened => happened is StudyBegan));
+    }
+
     /// <summary>
     /// What is new there has to be worth the price of all that is missing for it, and there has to be gold to study it as well. The first squads
     /// come before it, and whoever has just joined counts as one of them.
