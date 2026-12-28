@@ -65,7 +65,8 @@ internal sealed class PortraitPainter
     private readonly FigureModel _figures;
     private (Texture2D Texture, Rect2 Place)? _still;
 
-    public PortraitPainter() => _figures = new FigureModel(_brush) { Outline = 1.6f };
+    /// <param name="outline">See <see cref="FigureModel.Outline"/>.</param>
+    public PortraitPainter(float outline = 1.6f) => _figures = new FigureModel(_brush) { Outline = outline };
 
     /// <summary>Whatever draws a still picture should use its smaller copies, because it is much larger than a card.</summary>
     public void DrawOn(CanvasItem item)
@@ -81,7 +82,8 @@ internal sealed class PortraitPainter
     internal Rect2 Shown => _brush.BoundsOf((0, _brush.Mark));
 
     /// <param name="usual">Points of the screen for one of the view. Whoever does not fit into the box is drawn smaller.</param>
-    public void Paint(Person person, Rect2 box, float usual)
+    /// <param name="breath">See <see cref="FigurePose.Breath"/>. A small picture holds its breath.</param>
+    public void Paint(Person person, Rect2 box, float usual, float breath = 0)
     {
         LookDef look = person.Look;
         bool isLong = look.Mount is not null || look.Body != BodyShape.Person;
@@ -111,6 +113,7 @@ internal sealed class PortraitPainter
         _brush.Disc(Vector2.Zero, isLong ? 0.62f : 0.42f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0), corners: 16);
         if (_still is null)
         {
+            pose.Breath = breath;
             _figures.Draw(look, pose, Vector2.Zero, person.Cloth);
         }
     }

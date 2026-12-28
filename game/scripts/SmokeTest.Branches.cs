@@ -189,12 +189,11 @@ internal sealed partial class SmokeTest
         await Photograph($"{size}army-of-a-branch");
         await Choose("Recruit");
         await Choose("Mud troops");
-        string mud = ButtonNamed("Mud Light Infantry").TooltipText;
+        string mud = await ReadAbout("Mud Light Infantry");
         Check(mud.Contains("2 figures, each with 3105 health and 17 armour, 12 of it by nature\n", StringComparison.Ordinal), $"a type of a race has squads of its own size, and armour by nature, not \"{mud}\"");
-        Check(!ButtonNamed("Mud Archer").TooltipText.Contains("by nature", StringComparison.Ordinal), "nobody else says anything about that");
-        await Photograph($"{size}recruit-a-branch");
-        await RestMouseOn(ButtonNamed("Mud Light Infantry"));
         await Photograph($"{size}armour-by-nature");
+        Check(!(await ReadAbout("Mud Archer")).Contains("by nature", StringComparison.Ordinal), "nobody else says anything about that");
+        await Photograph($"{size}recruit-a-branch");
         await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
         if (size.Length > 0)
         {
@@ -265,13 +264,20 @@ internal sealed partial class SmokeTest
         // What an explanation has room for is decided when the window opens.
         await Choose("Back");
         await Choose("Recruit");
-        Button card = ButtonNamed("Mud Light Infantry");
-        await RestMouseOn(card);
+        await ReadAbout("Mud Light Infantry");
         await Photograph("largest-armour-by-nature");
+
+        // The panel says it here, and an explanation says it of everybody who has joined already.
+        UnitDef mud = main.Session!.Content.Units.Values.Single(unit => unit.Name == "Mud Light Infantry");
+        string all = EffectText.Describe(main.Session.Content, mud, level: 1, mud.Needs, owner: faction);
+        Button card = ButtonNamed("Mud Archer");
+        card.TooltipText = all;
+        await RestMouseOn(card);
         (Rect2 screen, Rect2 explanation) = (main.GetViewport().GetVisibleRect(), OpenExplanation());
         Check(screen.Encloses(explanation), $"the whole explanation is on the screen {screen}, not at {explanation}");
         await ClickThroughAnExplanation(card.TooltipText);
-        card = ButtonNamed("Mud Light Infantry");
+        card = ButtonNamed("Mud Archer");
+        card.TooltipText = all;
         await RestMouseOn(card);
         explanation = OpenExplanation();
 
@@ -286,7 +292,7 @@ internal sealed partial class SmokeTest
             Learning = 8500,
         };
         content = content with { Races = content.Races.Values.Select(kept => kept.Id == race.Id ? race : kept).ToFrozenDictionary(kept => kept.Id) };
-        string end = card.TooltipText.Split('\n')[^1];
+        string end = all.Split('\n')[^1];
         const float Frame = 20;
         int lines = main.GetTree().Root.FindChildren("*", nameof(PopupPanel), recursive: true, owned: false).OfType<PopupPanel>()
             .Single(popup => popup.Visible && popup.ThemeTypeVariation == "TooltipPanel").GetChildren().OfType<Label>().Single().GetLineCount();

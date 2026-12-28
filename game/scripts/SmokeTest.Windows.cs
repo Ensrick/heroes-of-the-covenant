@@ -137,7 +137,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         Check(Row() is { Kind: TurnRowKind.Order, Detail: "You have no lord" } && main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Order) == Row(), "the first thing to do is to recruit a champion");
         await Pick(Row().Text);
-        Check(WordsInDialog().Contains($"Recruit: {capital.Name}") && ButtonNamed(NameOf("base:warrior")) is { Disabled: false }, "a click shows the champions who can join");
+        Check(WordsInDialog().Contains($"Recruit: {capital.Name}") && ButtonNamed(NameOf("base:warrior")) is ChoiceButton { State: ChoiceState.Now, IsLit: true }, "a click shows the champions who can join, and all about one of them");
         await Press(Key.Escape);
         GiveGold(session, 0);
         session.RenewView();

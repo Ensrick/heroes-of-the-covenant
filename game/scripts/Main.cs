@@ -1074,26 +1074,21 @@ public partial class Main : Node
         }
 
         RecruitChoices recruits = RecruitsFor(place, AskWhomToRecruit);
-        bool takesFollowers = _session.View.RecruitsAt(place).Any(unit => unit.TakesFollower);
-        Choice[] waiting = [.. recruits.Troops.SelectMany(group => group).Concat(recruits.Heroes).Where(choice => choice.State == ChoiceState.Locked)];
-
-        // The cards of a temple say it themselves.
-        string where = !takesFollowers || _session.View.PlaceOf(place).HasGuilds ? string.Empty : " in a town of yours";
+        (string title, string text) = AboutRecruitsOf(place, recruits);
         _dialog.Ask(
-            $"Recruit: {place.Name}",
-            $"You have {EffectText.Gold(_session.View.State.Players[_session.HumanPlayer].Gold)} gold."
-                + $"{(takesFollowers ? $" Followers here: {place.Followers}." : string.Empty)} {recruits.Text}"
-                + (takesFollowers ? string.Empty : $" {WhoComesHere(place)}")
-                + (Array.Exists(waiting, choice => choice.Pressed is not null) ? $" A click on a dark card shows what to build{where}."
-                    : waiting.Length > 0 && where.Length > 0 ? $" What the others need has to stand{where}." : string.Empty),
+            title,
+            text,
             Nothing,
-            recruits.Troops,
-            recruits.Heroes,
+            WindowOf(recruits),
             [
                 .. recruits.Races.Where(race => !race.IsShown).Select(race => (race.Name, race.Show)),
                 .. recruits.Elites is { } elites ? [(elites.AreShown ? RecruitChoices.AllOthers : RecruitChoices.EliteSquads, elites.Flip)] : Array.Empty<(string, Action)>(),
                 ("Back", Nothing),
             ]);
+        _dialog.AnswerSideBySide();
+
+        // Enter recruits, and that is not one of these answers.
+        _dialog.AnswerByEnter(AskWhomToRecruit);
     }
 
     /// <summary>Everyone whom the player can recruit at a place of theirs one day, with the price, or with what is missing now.</summary>
@@ -1141,33 +1136,30 @@ public partial class Main : Node
             show();
         }
 
-        Choice Offer(UnitDef unit)
+        RecruitOffer Offer(UnitDef unit)
         {
             Choice card = CardOf(unit);
-            return card with { Hint = ThemeText.Below(card.Hint, ThemeText.OfRecruit(campaign, place, unit), _dialog.IsCrowded) };
+            return new RecruitOffer(unit, card, () => SheetOf(place, unit, card));
         }
 
         Choice CardOf(UnitDef unit)
         {
-            (int price, Goods needs, int level) = (campaign.PriceAt(place, unit), campaign.NeedsAt(place, unit), campaign.LevelOfRecruits(place, unit));
+            (int price, int level) = (campaign.PriceAt(place, unit), campaign.LevelOfRecruits(place, unit));
+            string hint = $"{UnitText.Introduce(_session.Content, unit)}\n{HowToRecruit}";
+            string title = TitleOf(place, unit);
 
-            // With the largest text, an explanation of more lines would be too wide to fit beside the mouse in the middle of the window.
-            bool isShort = _dialog.IsCrowded;
-            string hint = Explain(unit, level, _session.HumanPlayer, needs, faith: place.People?.Faith) + CasterText.OfRecruit(campaign, place, unit, level, isShort)
-                + (unit.Role == UnitRole.Champion && _session.Content.Skills.Count > 0 ? $"\nComes with a specialization of their own{(isShort ? string.Empty : ", which you see when they join")}" : string.Empty)
-                + (isShort ? string.Empty : $"\nTakes {(unit.TakesFollower ? "one" : "no")} follower. Joins the army here, or forms a new one");
-            string name = level > 1 ? $"{unit.Name}, level {level}" : unit.Name;
-
-            // The few cards of a temple are wide, those of a town are not.
-            string goodFor = campaign.PlaceOf(place).Kind == PlaceKind.Temple ? UnitText.GoodFor(_session.Content, unit) : UnitText.GoodForInLines(_session.Content, unit);
+            // Whoever has a title of their own has to say what they are, and the panel says what that is good for.
+            string goodFor = title == unit.Name ? UnitText.GoodFor(_session.Content, unit) : unit.Name;
+            string name = level > 1 ? $"{title}, level {level}" : title;
             Person person = PersonOf(unit, place.People?.Faith);
             if (!campaign.RecruitableTroops(place).Contains(unit))
             {
-                return LeadToBuilding(place, unit, new Choice($"{name}\n{MissingFor(place, unit)}\n{goodFor}", null, hint, person, ChoiceState.Locked));
+                // Whoever comes to a temple needs a town to have it, and that takes the last line. The panel says the rest.
+                string missing = MissingFor(place, unit);
+                return new Choice(missing.Contains('\n') ? $"{name}\n{missing}" : $"{name}\n{missing}\n{goodFor}", null, hint, person, ChoiceState.Locked);
             }
 
             int change = ChangeOnTheMarch(campaign.NetIncomeOnTheMarch(place, unit));
-            hint += AboutUpkeep(change, campaign.NetIncomeOf(place, unit));
             return left == 0 ? new Choice($"{name}\nnext turn: {price} gold\n{goodFor}", null, hint, person)
                 : !CampaignView.HasFollowerFor(place, unit) ? new Choice($"{name}\nno followers: {price} gold\n{goodFor}", null, hint, person)
                 : new Choice($"{name}\n{PriceAndUpkeep(price, change)}\n{goodFor}", price > gold ? null : () => Recruit(place, unit), hint, person, IsTooDear: price > gold);
@@ -3159,8 +3151,10 @@ public partial class Main : Node
         _interface.AddChild(_ourReserve);
         _interface.AddChild(_theirReserve);
 
+        AddChild(_largeSheet);
         _townScreen = new TownScreen
         {
+            LargeSheet = _largeSheet,
             FreeArea = AreaBelowTopBar,
             PersonOf = (unit, owner, kit, faith) => PersonOf(unit, owner, kit, faith),
             Build = Build,

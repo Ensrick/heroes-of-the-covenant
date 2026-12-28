@@ -22,7 +22,16 @@ internal static class EffectText
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
     /// <param name="faith">That of the squad, or null if it is that of its faction.</param>
     public static string Describe(
-        GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "", Kit? kit = null, string? faith = null)
+        GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "", Kit? kit = null, string? faith = null) =>
+        string.Join('\n', LinesOf(content, unit, level, needs, now, owner, skills, kit, faith, Widgets.ScreenHeight).Select(line => line.Text));
+
+    /// <summary>The same without whatever <see cref="UnitNumbers.Of"/> says already, for the panel that shows both. It can be scrolled, so nothing is left out.</summary>
+    public static string Besides(GameContent content, UnitDef unit, int level, FactionDef? owner, string skills, Kit? kit, string? faith) =>
+        string.Join('\n', LinesOf(content, unit, level, needs: default, now: string.Empty, owner, skills, kit, faith, height: float.MaxValue).Where(line => !line.IsNumber).Select(line => line.Text));
+
+    /// <param name="height">Of the screen. On a low one an explanation has less room.</param>
+    private static IEnumerable<(bool IsNumber, string Text)> LinesOf(
+        GameContent content, UnitDef unit, int level, Goods needs, string now, FactionDef? owner, string skills, Kit? kit, string? faith, float height)
     {
         GameRules rules = content.Rules;
         bool isOne = unit.Figures == 1;
@@ -34,42 +43,42 @@ internal static class EffectText
         string nature = string.Join(", and ", ((string[])[RaceText.GiftOf(content, owner, unit), RaceText.ResistanceOf(content, unit.Resistance)]).Where(text => text.Length > 0));
 
         // Whoever has a breath has more to say than fits a low screen, which has large text. So the numbers of what they do besides it are left out.
-        bool isShort = unit.Breath is not null && Widgets.ScreenHeight < AbilityText.LowScreen;
-        (bool IsPresent, string Text)[] lines =
+        bool isShort = unit.Breath is not null && height < AbilityText.LowScreen;
+        (bool IsPresent, string Text, bool IsNumber)[] lines =
         [
-            (true, introduction),
-            (who is not null, who is { Text.Length: > 0 } told ? $"{told.Title}: {told.Text}" : who?.Title ?? string.Empty),
-            (true, $"Level {level}{now}{RaceText.LearningOf(content, unit)}"),
-            (now.Length > 0, FallenText.ChanceOf(rules, unit, level)),
-            (skills.Length > 0, skills),
+            (true, introduction, true),
+            (who is not null, who is { Text.Length: > 0 } told ? $"{told.Title}: {told.Text}" : who?.Title ?? string.Empty, false),
+            (true, $"Level {level}{now}{RaceText.LearningOf(content, unit)}", RaceText.LearningOf(content, unit).Length == 0),
+            (now.Length > 0, FallenText.ChanceOf(rules, unit, level), false),
+            (skills.Length > 0, skills, false),
             (true, $"{(isOne ? "One figure with" : $"{unit.Figures} figures, each with")} {AtLevel(unit.Health)} health"
-                + (unit.Defence > 0 ? $", {RaceText.ArmourOf(unit)}{(unit.NaturalArmour > 0 ? "," : string.Empty)} and {unit.Defence} defence" : unit.Armour > 0 ? $" and {RaceText.ArmourOf(unit)}" : " and no armour")),
+                + (unit.Defence > 0 ? $", {RaceText.ArmourOf(unit)}{(unit.NaturalArmour > 0 ? "," : string.Empty)} and {unit.Defence} defence" : unit.Armour > 0 ? $" and {RaceText.ArmourOf(unit)}" : " and no armour"), unit.NaturalArmour == 0),
             (true, $"Hand to hand: {AtLevel(unit.Melee.Attack)} damage{each} every {Tenths(unit.Melee.IntervalMs)} s"
-                + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty) + Offence(unit.Melee.Offence)),
-            (unit.Melee.Sweep is not null && !isShort, $"One swing hits up to {unit.Melee.Sweep?.Targets} in front of them, all but the first for {unit.Melee.Sweep?.Share / 100}% of the damage"),
-            (unit.Ranged is not null, unit.Ranged is { } ranged ? Shots(ranged) : string.Empty),
-            (unit.Charge is not null, $"Charge: {AtLevel(unit.Charge?.Impact ?? 0)} damage{each} to everyone in the way"),
-            (unit.Crash is not null && !isShort, $"Break out when much lighter enemies hem them in: {AtLevel(unit.Crash?.Impact ?? 0)} damage{each} to everyone in the way"),
-            (unit.Melee.Blows is not null && !isShort, $"Strike in turn: {string.Join(", ", (unit.Melee.Blows ?? []).Select(blow => blow.Name.Replace('-', ' ')))}"),
-            (unit.Breath is not null, unit.Breath is { } breath ? Breathes(breath) : string.Empty),
-            (unit.Braces, "Stop a charge if they stand still"),
-            (true, $"{Combat.CriticalChanceOf(rules, unit) / 100}% of {(isOne ? "the" : "their")} hits are critical, for {Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage"),
-            (unit.Avoidance > 0, $"Avoid {unit.Avoidance / 100}% of the blows and shots that would hit"),
-            (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
-            (unit.WorstStagger == Stagger.Heavy, "Nothing throws them back or down"),
-            (nature.Length > 0, $"By nature: {nature}"),
-            (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}{(unit.Ranged?.Element is null ? string.Empty : ", but not with their shots")}"),
-            (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells"),
-            (content.AbilitiesOf(unit).Count > 0, AbilityText.About(content, unit, Widgets.ScreenHeight)),
-            (unit.GripFor(owner) is not null || kit is not null, KitText.Describe(content, unit, owner, kit)),
-            (people != new SquadChange(), $"Culture and races: {Describe(people)}"),
-            (needs != default, $"Needs {Amounts(0, needs)} per turn"),
-            (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn"),
-            (unit.Stealthy, $"Hard to see: others do not notice them in an army, and an army of nobody else is only seen from {Away(CampaignView.SmallestVisibility)}"),
+                + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty) + Offence(unit.Melee.Offence), unit.Melee is { Accuracy: FixedMath.Whole, Offence: 0 }),
+            (unit.Melee.Sweep is not null && !isShort, $"One swing hits up to {unit.Melee.Sweep?.Targets} in front of them, all but the first for {unit.Melee.Sweep?.Share / 100}% of the damage", false),
+            (unit.Ranged is not null, unit.Ranged is { } ranged ? Shots(ranged) : string.Empty, unit.Ranged is { Element: null, Burst: null, Offence: 0 }),
+            (unit.Charge is not null, $"Charge: {AtLevel(unit.Charge?.Impact ?? 0)} damage{each} to everyone in the way", true),
+            (unit.Crash is not null && !isShort, $"Break out when much lighter enemies hem them in: {AtLevel(unit.Crash?.Impact ?? 0)} damage{each} to everyone in the way", false),
+            (unit.Melee.Blows is not null && !isShort, $"Strike in turn: {string.Join(", ", (unit.Melee.Blows ?? []).Select(blow => blow.Name.Replace('-', ' ')))}", false),
+            (unit.Breath is not null, unit.Breath is { } breath ? Breathes(breath) : string.Empty, false),
+            (unit.Braces, "Stop a charge if they stand still", false),
+            (true, $"{Combat.CriticalChanceOf(rules, unit) / 100}% of {(isOne ? "the" : "their")} hits are critical, for {Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage", true),
+            (unit.Avoidance > 0, $"Avoid {unit.Avoidance / 100}% of the blows and shots that would hit", true),
+            (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down", false),
+            (unit.WorstStagger == Stagger.Heavy, "Nothing throws them back or down", false),
+            (nature.Length > 0, $"By nature: {nature}", false),
+            (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}{(unit.Ranged?.Element is null ? string.Empty : ", but not with their shots")}", false),
+            (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells", false),
+            (content.AbilitiesOf(unit).Count > 0, AbilityText.About(content, unit, height), false),
+            (unit.GripFor(owner) is not null || kit is not null, KitText.Describe(content, unit, owner, kit), false),
+            (people != new SquadChange(), $"Culture and races: {Describe(people)}", false),
+            (needs != default, $"Needs {Amounts(0, needs)} per turn", true),
+            (true, $"Marches {unit.March / Torus.StraightStep} tiles of open ground per turn", true),
+            (unit.Stealthy, $"Hard to see: others do not notice them in an army, and an army of nobody else is only seen from {Away(CampaignView.SmallestVisibility)}", false),
             // Many creatures live only in lairs, and nobody can recruit them.
-            (!unit.TakesFollower && unit.Follows is { Count: > 0 }, "Come by magic: recruiting them takes no follower"),
+            (!unit.TakesFollower && unit.Follows is { Count: > 0 }, "Come by magic: recruiting them takes no follower", false),
         ];
-        return string.Join('\n', lines.Where(line => line.IsPresent && line.Text.Length > 0).Select(line => line.Text));
+        return lines.Where(line => line.IsPresent && line.Text.Length > 0).Select(line => (line.IsNumber, line.Text));
 
         int AtLevel(int value) => Combat.AtLevel(rules, unit, value, level);
 

@@ -1,0 +1,194 @@
+using System.Collections.Frozen;
+using Covenant.Content;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <content>The cards of those who can join, and the panel that says all about one of them.</content>
+internal sealed partial class SmokeTest
+{
+    /// <summary>The panel of a recruit, in a town or in the window of a place. Null while nobody is chosen.</summary>
+    private UnitPanel? PanelOfRecruit => main.FindChildren("*", nameof(HBoxContainer), recursive: true, owned: false).OfType<UnitPanel>().SingleOrDefault(panel => panel.IsVisibleInTree());
+
+    /// <summary>Whoever recruits several squads leaves the panel open. This closes it, and the window of a place with it.</summary>
+    /// <param name="name">The first line of their card.</param>
+    private async Task Recruit(string name)
+    {
+        await NextFrames();
+        await ScrollTo(ButtonNamed(name));
+        await DoubleClickAt(ButtonNamed(name).GetGlobalRect().GetCenter());
+        if (PanelOfRecruit is not null)
+        {
+            await Press(Key.Escape);
+        }
+    }
+
+    /// <summary>A click on the card, and another one on the button of the panel, which leads to whatever is missing.</summary>
+    private async Task AskWhatIsMissingFor(string name)
+    {
+        await ReadAbout(name);
+        await Click(PanelOfRecruit!.Action!.GetGlobalRect().GetCenter());
+    }
+
+    /// <summary>Everything that the panel says about somebody, one line for each entry, and a line without anything around all of it.</summary>
+    private async Task<string> ReadAbout(string name)
+    {
+        await NextFrames();
+        await ScrollTo(ButtonNamed(name));
+        if (ButtonNamed(name) is not ChoiceButton { IsLit: true })
+        {
+            await Choose(name);
+        }
+
+        UnitPanel panel = PanelOfRecruit ?? throw new InvalidOperationException($"No panel opens for '{name}'.");
+        Check(name == panel.Sheet!.Title || name.StartsWith($"{panel.Sheet.Title}, level ", StringComparison.Ordinal), $"the panel is about '{name}', not about '{panel.Sheet.Title}'");
+        CheckPanel(panel);
+        return $"\n{string.Join('\n', Find<Label>(panel).Select(label => label.Text))}\n";
+    }
+
+    /// <summary>However long the text is, the figure, the numbers and the button are in the panel, and the panel is on the screen.</summary>
+    private void CheckPanel(UnitPanel panel)
+    {
+        (Rect2 screen, Rect2 all, string who) = (main.GetViewport().GetVisibleRect(), panel.GetGlobalRect().Grow(1), panel.Sheet!.Title);
+        Check(screen.Encloses(all.Grow(-1)), $"the panel of '{who}' at {all} fits the screen {screen}");
+        Control[] parts = [.. panel.Fixed];
+        foreach (Control part in parts)
+        {
+            Check(all.Encloses(part.GetGlobalRect()), $"the panel of '{who}' at {all} has all of {part} at {part.GetGlobalRect()} in it");
+            Check(!Array.Exists(parts, other => other != part && other.GetGlobalRect().Grow(-1).Intersects(part.GetGlobalRect())), $"nothing lies on {part} in the panel of '{who}'");
+        }
+
+        Check(panel.Scrolled.Size is { X: > 150, Y: > 60 }, $"there is room to read about '{who}', not only {panel.Scrolled.Size}");
+        Rect2 figure = new(Vector2.Zero, panel.Figure.Size);
+        Check(figure.Grow(1).Encloses(panel.Figure.Shown) && panel.Figure.Shown.Size.Y > figure.Size.Y * 0.4f, $"all of '{who}' shows, and large: {panel.Figure.Shown} in {figure}");
+    }
+
+    /// <summary>
+    /// A click on the card of a recruit shows all about them, and nobody has joined yet. The button of the panel, Enter and a double click do
+    /// that, and the panel stays open for the next squad. The town is open, and its strip shows the recruits.
+    /// </summary>
+    /// <param name="pictures">What the names of the pictures begin with.</param>
+    private async Task LookAtRecruits(GameSession session, Site town, string pictures)
+    {
+        Campaign campaign = session.Truth;
+        Player player = campaign.State.Players[session.HumanPlayer];
+        PlaceDef place = campaign.PlaceOf(town);
+        UnitDef[] ready = [.. campaign.RecruitableTroops(town).Where(unit => !unit.Elite && unit.Race == player.Faction.LeadingRace)];
+        (UnitDef first, UnitDef second) = (ready[0], ready[^1]);
+        Check(PanelOfRecruit is null && first != second, "nobody is chosen before the player clicks a card");
+        string about = await ReadAbout(first.Name);
+        Check(town.Recruited == 0 && main.TownScreen.Town == town, $"a click only shows '{first.Name}'");
+        int price = campaign.PriceAt(town, first);
+        int perTurn = campaign.NetIncomeOnTheMarch(town, first) - campaign.NetIncomeWithArmies(session.HumanPlayer, areAway: true);
+        Check(about.Contains($"\nFigures\n{first.Figures}\n", StringComparison.Ordinal) && about.Contains($"\n{UnitText.GoodFor(session.Content, first)}\n", StringComparison.Ordinal)
+            && about.Contains($"\nPrice\n{price} gold, one follower\n", StringComparison.Ordinal) && about.Contains($"\n{perTurn} gold on the march, ", StringComparison.Ordinal)
+            && about.Contains($"\nNeeds\n{EffectText.Amounts(0, campaign.NeedsAt(town, first))}\n", StringComparison.Ordinal),
+            $"the panel says how many they are, what they are good for, what they cost now and every turn, and which goods they need, not \"{about}\"");
+        Check(PanelOfRecruit!.Action is { Disabled: false } button && button.Text == $"Recruit for {price} gold", "its button says what a click costs");
+        await Photograph($"{pictures}recruit-panel");
+
+        // The arrows go through all cards, and the panel follows.
+        ChoiceButton[] cards = [.. Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>()];
+        await Press(Key.Left);
+        Check(cards[^1].IsLit && !cards[0].IsLit && cards[^1].TooltipText.Length == 0 && cards[0].TooltipText.Length > 0, "left of the first card is the last one, and it is lit");
+        CheckPanel(PanelOfRecruit!);
+        await Photograph($"{pictures}recruit-panel-locked");
+        await Press(Key.Right);
+        Check(cards[0].IsLit && town.Recruited == 0, "and the other arrow leads back");
+        await Press(Key.Enter);
+        Check(town.Recruited == 1 && PanelOfRecruit is { } open && open.Sheet!.Title == first.Name, "Enter recruits, and the panel stays open");
+        Check(town.Recruited < place.Recruits || PanelOfRecruit!.Action is { Disabled: true, Text: "More recruits come next turn" }, "it says at once whether anybody else can join");
+
+        // Ten equal squads take one click on the card and ten on the button.
+        Arrange(session, () => (town.Recruited, town.Followers) = (place.Recruits - 1, 40));
+        for (int squad = 0; squad < 9; squad++)
+        {
+            await Click(PanelOfRecruit!.Action!.GetGlobalRect().GetCenter());
+            Check(town.Recruited == place.Recruits, $"click {squad + 1} on the button of the panel recruits another squad: \"{main.Message}\"");
+            Arrange(session, () => town.Recruited = place.Recruits - 1);
+        }
+
+        await Press(Key.Escape);
+        Check(PanelOfRecruit is null && main.TownScreen.Town == town, "Esc closes the panel and stays in the town");
+        (int squads, int gold) = (session.HumanArmies.Sum(army => army.Squads.Count), player.Gold);
+        await ScrollTo(ButtonNamed(second.Name));
+        await DoubleClickAt(ButtonNamed(second.Name).GetGlobalRect().GetCenter());
+        Check(session.HumanArmies.Sum(army => army.Squads.Count) == squads + 1 && player.Gold == gold - campaign.PriceAt(town, second), $"a double click on the card of '{second.Name}' recruits them: \"{main.Message}\"");
+        await Photograph($"{pictures}recruit-panel-done");
+
+        // On a large screen the picture of the town shows around the panel, and a click there closes it.
+        if (main.TownScreen.Picture.IsVisibleInTree())
+        {
+            await Click(main.TownScreen.Picture.GetGlobalRect().Position + new Vector2(5, 5));
+            Check(PanelOfRecruit is null && main.TownScreen.Town == town, "a click beside the panel closes it, and does nothing else");
+        }
+        else
+        {
+            await Press(Key.Escape);
+        }
+    }
+
+    /// <summary>Looks at the recruits of a town where many can join, for the pictures of the panel.</summary>
+    private async Task LookCloselyAtRecruits(string pictures)
+    {
+        GameSession session = NewGame("Order");
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        Site capital = session.HumanPlaces.Single();
+        Arrange(session, () =>
+        {
+            GiveGold(session, 20_000);
+            capital.Followers = 40;
+        });
+        await LookAt(capital);
+        await Choose("Enter town");
+        await Open(TownPart.Recruit);
+        await LookAtRecruits(session, capital, pictures);
+        await Press(Key.Escape);
+        Check(main.TownScreen.Town is null, "another Esc leaves the town");
+    }
+
+    /// <summary>
+    /// The squads of a people that has titles for them, on their cards and in the panel. One of them has the longest title and the longest
+    /// text that a pack can have, and still everything has its place.
+    /// </summary>
+    private async Task ReadTitlesOfAPeople(string pictures)
+    {
+        const string LongTitle = "The Wardens of the Wells";
+        const string Heavy = "base:heavy-infantry";
+        GameContent content = GameSession.LoadContent();
+        LoreDef example = content.Lore.Values.Single(record => record is { Unit: Heavy, Title: not null });
+        string story = string.Join("\n\n", Enumerable.Repeat(example.Text, 9))[..900].Trim();
+        content = content with
+        {
+            Lore = content.Lore.Values.Select(record => record == example ? record with { Title = LongTitle, Text = story } : record).ToFrozenDictionary(LoreKey.Of),
+        };
+        MapFile map = GameSession.LoadMaps(content)[0];
+        GameSession session = NewGame("Order", content, map with
+        {
+            Starts = [.. map.Starts.Select(start => start.Faction.Name != "Order" ? start
+                : start with { Faction = start.Faction with { Culture = example.Culture!, Faith = example.Faith!, Races = ["base:dwarf", "base:elf", "base:human"] } })],
+        });
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        await LookAt(session.HumanPlaces.Single());
+        await Choose("Recruit");
+        UnitDef dwarves = content.Units[content.Races["base:dwarf"].VersionOf(Heavy)];
+        string about = await ReadAbout(LongTitle);
+        Check(about.Contains($"\n{LongTitle}\n", StringComparison.Ordinal) && about.Contains(dwarves.Name, StringComparison.Ordinal) && about.Contains(story, StringComparison.Ordinal),
+            $"the panel says the title, the kind of troops and the whole text, not \"{about}\"");
+        Check(ButtonNamed(LongTitle).Text.EndsWith($"\n{dwarves.Name}", StringComparison.Ordinal), $"their card says what they are, not \"{ButtonNamed(LongTitle).Text}\"");
+        await Photograph($"{pictures}recruit-titles");
+        await Press(Key.Right);
+        Check(PanelOfRecruit!.Sheet!.Title != LongTitle, "the arrows go through the cards of the window, too");
+        await Press(Key.Escape);
+        await Choose("Enter town");
+        await Open(TownPart.Recruit);
+        await ReadAbout(LongTitle);
+        await Photograph($"{pictures}recruit-titles-town");
+        await Press(Key.Escape);
+        await Press(Key.Escape);
+    }
+}
