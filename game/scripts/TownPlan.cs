@@ -25,7 +25,7 @@ internal sealed class TownPlan
     /// With more rows than this behind the front one, the sides of a wide screen would stay empty. With fewer, a town with ten or eleven
     /// districts would become a strip of small lots, whose names lie on top of each other at the largest text.
     /// </summary>
-    private const int MostRowsBehind = 4;
+    private const int MostRowsBehind = 5;
 
     private readonly (Vector2 Centre, float Reach, int Plots)[] _lots;
 
