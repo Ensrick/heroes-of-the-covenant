@@ -107,7 +107,7 @@
     "range": 8000,
     "target": "foe",
     "durationMs": 22000,
-    "change": { "attack": -5000, "armour": -20 }
+    "change": { "attack": -5500, "armour": -20 }
   },
   {
     "id": "base:rot",
@@ -475,11 +475,11 @@
     "faiths": ["base:earth", "base:death-earth", "base:order-earth"],
     "building": "base:great-library",
     "mana": 90,
-    "castMs": 4000,
+    "castMs": 3400,
     "range": 8000,
     "target": "foe",
     "radius": 5500,
-    "damage": 1960,
+    "damage": 1860,
     "durationMs": 15000,
     "change": { "armour": -25 }
   },

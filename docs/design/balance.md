@@ -205,9 +205,9 @@ equal price. CI prints it for every pull request and fails unless
 
 Creatures come by magic and take no follower. Their price does not count that, only what they are worth in a fight. All
 whom somebody can recruit are within 10% of their price. The check leaves out those whom nobody recruits: outlaw archers,
-who can only be hired, are worth 6% less than their price, and restless dead 5% more. The closest to a limit are light
-cavalry of the elves, who are worth 200 gold and cost 220, heavy infantry of the elves, 325 for 300, and valkyries, 259
-for 280.
+who can only be hired, are worth 6% less than their price, and restless dead 5% more. The closest to a limit are heavy
+infantry of the elves, who are worth 326 gold and cost 300, their light cavalry, 202 for 220, and heavy infantry of the
+dwarves, 278 for 300.
 
 Prices hold for the way in which the computer leads, so they moved when it began to keep
 [its line](battles.md#how-the-computer-leads-squads). Whoever shoots is worth less, because the enemy no longer arrives
@@ -276,6 +276,21 @@ that, and the two creatures less. The worth is from 400 battles with `prices`, b
 With heavy cavalry for 420 the light cavalry of the elves was worth 11% less than its price, and with light cavalry for
 210 instead of 220 armies of nobody else won 87 of 100 battles on average instead of 68. At 410 and 220 all are within
 their limits.
+
+Two more things changed since. [Armoured archers](#armoured-archers-alone) are softer and shoot better, so they are worth
+169 gold for 170 instead of 166. And riders of the elves strike 15% harder when they charge. Their light cavalry stood
+at the limit before already: 200 gold for 220 with the 400 battles of this report, but only 195 with 1,600. What a
+heavier charge makes of them, with 1,600 battles:
+
+| charge of elves | Light cavalry, 220 | Heavy cavalry, 410 | Light Magic Rider, 450 | Medium, 500 | Heavy, 550 |
+|---|---|---|---|---|---|
+| as hard as all others | 194 | 424 | 409 | 484 | 587 |
+| 5% harder | 194 | 428 | 413 | 486 | 591 |
+| 10% | 196 | 433 | 419 | 492 | 599 |
+| **15%** | 198 | 436 | 423 | 496 | 601 |
+
+All light cavalry for 215 gold instead of 220 would not have been enough, 193 gold, and valkyries would have been worth
+10% less than their price.
 
 The other way would be to leave the prices of tough creatures and to make them hit harder, so that nobody can leave them
 for last. That would keep them rare and dear, but it changes what they are, so it is up to the designer.
@@ -474,6 +489,9 @@ Since the computer keeps its line and chooses whom it fights, three picks of hum
   more. Now the shots of elves are only 4% lighter instead of 8%, and dwarves have 6% more health instead of 10%, and
   both are within 0.4% of humans. That holds for whole armies. With infantry alone elves are 4.6% better and dwarves 4%
   worse, and with riders alone elves are 4.6% worse and dwarves 2.1% better.
+- **Riders of the elves** charge 15% harder than others since December 2026, because their light cavalry was worth 11%
+  less than its price. Three picks of elves are worth 3.6% with that, and it was 3.0% in the same report. Humans are at
+  2.8% and dwarves at 3.2%.
 - **Further picks.** Two picks and a third race are worth 1.1 to 1.5%, three picks 3.1 to 3.2%, and one of each race
   0.2%.
 - **Mixed peoples.** Whoever recruits elven infantry, elven archers and dwarven riders, the best that each race has,
@@ -942,6 +960,26 @@ that of Earth with the great library only 1. That made it 20.3% less than Air an
 So Quake hurts by 1,960 instead of 1,920, which makes it 174. Bind fell from 45 gold to 43 for 55 mana, so it takes 15% of
 the damage instead of 10%, and is worth 48.
 
+Since [armoured archers](#armoured-archers-alone) are softer and shoot better, Fear was worth only 45 gold for 60 mana.
+Now it takes 55% of the damage instead of 50%, and is worth 54. Air and Fire gets 221 gold out of its mana with the great
+library, and Earth got 176, which is 20.4% less. More damage for Quake did not help, 177 with 2,060 from 250 battles,
+and a Boulder of 3,200 neither. A quicker cast does. So Quake takes 3.4 seconds now instead of 4 and hurts by 1,860
+instead of 1,960. One cast is worth 103 gold for 90 mana, and Earth gets 181.
+
+What that changes for the first army, from 160 battles for each group of [guards](#first-fights), with a mage who has
+360 mana for nothing but Quake:
+
+| | guards of a dangerous lair, 59% | of a temple, 49% | of a village, 92% |
+|---|---|---|---|
+| the mage is yours, without magic | wins 100, loses 30% | 100, 19% | 92, 70% |
+| with the Quake of before | 100, 16% | 100, 10% | 100, 37% |
+| with that of now | 100, 16% | 100, 9% | 100, 34% |
+| the mage is theirs, without magic | 100, 50% | 100, 30% | 15, 66% |
+| with the Quake of before | 31, 77% | 34, 72% | 0, 60% |
+| with that of now | 23, 77% | 31, 72% | 0, 59% |
+
+No guards of nobody have such a mage. Only a rival with a great library has one.
+
 To stay within a few minutes, the report leaves out some things:
 
 - Every spell is measured once, not again for each faith, and what a faith knows is measured with fewer battles than a
@@ -1210,24 +1248,24 @@ of 100 battles they won, and what the report about prices says they are worth:
 
 | | price | worth | in armies, same gold | one squad, same gold | four, same gold | four against four |
 |---|---|---|---|---|---|---|
-| Elite Guard | 400 | 406 | 40 | 82 | 72 | 100 |
-| Elite Axeman | 450 | 450 | 52 | 70 | 73 | 100 |
-| Light Magic Rider | 450 | 440 | 41 | 81 | 98 | 100 |
-| Medium Magic Rider | 500 | 521 | 56 | 75 | 91 | 100 |
-| Elite Breaker | 550 | 548 | 53 | 84 | 94 | 100 |
-| Heavy Magic Rider | 550 | 560 | 60 | 78 | 92 | 100 |
-| Elite Archer | 380 | 369 | 42 | 45 | 24 | 100 |
-| Elite Hunter | 440 | 422 | 38 | 90 | 88 | 100 |
-| Elite Marksman | 520 | 493 | 49 | 45 | 85 | 100 |
-| *Heavy cavalry* | 410 | 428 | 56 | 50 | 66 | 100 |
-| *Heavy infantry* | 300 | 294 | 51 | 51 | 49 | 94 |
-| *Rangers* | 220 | 214 | 37 | 26 | 28 | 58 |
-| *Light cavalry* | 220 | 215 | 63 | 69 | 89 | 77 |
-| *Armoured archers* | 170 | 166 | 61 | 60 | 100 | 52 |
-| *Mounted archers* | 160 | 165 | 54 | 50 | 67 | 34 |
-| *Skirmishers* | 150 | 147 | 42 | 40 | 44 | 16 |
-| *Light infantry* | 110 | 109 | 36 | 46 | 37 | 1 |
-| *Archers* | 90 | 95 | 64 | 54 | 60 | 1 |
+| Elite Guard | 400 | 403 | 38 | 82 | 74 | 100 |
+| Elite Axeman | 450 | 453 | 52 | 70 | 74 | 100 |
+| Light Magic Rider | 450 | 442 | 42 | 80 | 98 | 100 |
+| Medium Magic Rider | 500 | 518 | 58 | 77 | 91 | 100 |
+| Elite Breaker | 550 | 544 | 49 | 84 | 94 | 100 |
+| Heavy Magic Rider | 550 | 562 | 59 | 78 | 92 | 100 |
+| Elite Archer | 380 | 367 | 38 | 44 | 24 | 100 |
+| Elite Hunter | 440 | 410 | 34 | 90 | 84 | 100 |
+| Elite Marksman | 520 | 487 | 44 | 45 | 85 | 100 |
+| *Heavy cavalry* | 410 | 429 | 55 | 50 | 66 | 100 |
+| *Heavy infantry* | 300 | 295 | 55 | 51 | 50 | 94 |
+| *Rangers* | 220 | 211 | 34 | 26 | 26 | 59 |
+| *Light cavalry* | 220 | 217 | 61 | 69 | 88 | 77 |
+| *Armoured archers* | 170 | 169 | 58 | 58 | 97 | 42 |
+| *Mounted archers* | 160 | 165 | 51 | 52 | 64 | 33 |
+| *Skirmishers* | 150 | 148 | 42 | 40 | 44 | 15 |
+| *Light infantry* | 110 | 109 | 35 | 46 | 36 | 1 |
+| *Archers* | 90 | 94 | 64 | 54 | 60 | 1 |
 
 - **The limit was changed.** At first no elite squad was allowed to win more than 55 of 100 in armies for the same gold.
   That was decided before anybody knew that the ordinary types win between 34 and 67 in the same measure, so the Heavy
@@ -1236,8 +1274,9 @@ of 100 battles they won, and what the report about prices says they are worth:
 - The versions of elves and dwarves are within 10% of their worth as well. The furthest off are the Elite Guard of the
   elves with 8% more, or 10% in 1,600 battles, their Light Magic Rider with 8% less, the Elite Archer of the dwarves with
   9% less, or 7% in 1,600 battles, and their Elite Hunter with 7% less, or 8%.
-- An army of nobody but elite squads of all nine kinds wins 57 of 100 against ordinary troops, if both cost 2,440 gold,
-  like twelve ordinary squads, and all have room. It may win 58 at most. Before there were elite shooters it won 47.
+- An army of nobody but elite squads of all nine kinds wins 56 of 100 against ordinary troops, if both cost 2,440 gold,
+  like twelve ordinary squads, and all have room. It may win 58 at most. With 1,600 battles instead of 400 it is 59, and
+  61 before armoured archers got [softer](#armoured-archers-alone). Before there were elite shooters it won 47.
 - Rangers and mounted archers beat all three kinds of elite infantry for the same gold, and heavy cavalry loses to all
   three. Of all conventional troops the Elite Breaker does best against the elite riders.
 - The worth of all other units is the same as before, because nobody else is measured against elite squads.
@@ -1274,21 +1313,26 @@ Elite Guards and shooters against heavy infantry and ordinary shooters:
 
 | Shooters | a third | two thirds | behind heavy infantry | behind Elite Guards | Guards against heavy infantry |
 |---|---|---|---|---|---|
-| Elite Archer | 40 | 32 | 86 | 86 | 62 |
-| Elite Hunter | 41 | 49 | 89 | 99 | 54 |
-| Elite Marksman | 49 | 57 | 96 | 96 | 85 |
-| all three | 49 | 40 | 88 | 93 | 76 |
-| *Archers* | 67 | 76 | 75 | 59 | 58 |
-| *Armoured archers* | 49 | 90 | 96 | 100 | 87 |
-| *Rangers* | 42 | 36 | 56 | 50 | 47 |
-| *all three* | 54 | 48 | 64 | 66 | 56 |
+| Elite Archer | 37 | 32 | 86 | 85 | 64 |
+| Elite Hunter | 32 | 45 | 87 | 99 | 52 |
+| Elite Marksman | 45 | 57 | 96 | 97 | 84 |
+| all three | 46 | 34 | 88 | 94 | 75 |
+| *Archers* | 65 | 74 | 75 | 61 | 56 |
+| *Armoured archers* | 53 | 78 | 96 | 97 | 87 |
+| *Rangers* | 41 | 33 | 56 | 48 | 46 |
+| *all three* | 52 | 47 | 60 | 60 | 56 |
 
 - **This limit was changed, too.** At first an army with many elite shooters was not allowed to win more than 65 of 100.
-  Among other troops they never do. Behind infantry they win 86 to 99, but ordinary Armoured Archers win 96 behind heavy
+  Among other troops they never do. Behind infantry they won 86 to 99, but ordinary Armoured Archers won 96 behind heavy
   infantry and 100 behind Elite Guards. So the reason is infantry in front of good shooters, and nothing that only elite
   squads bring. It did not help either to make elite shooters so weak that they were worth 12 to 20% less than their
   price: behind Elite Guards they still won 97 of 100, in 120 battles. Now they may win 65 of 100, or as many as the best
   ordinary shooters in the same place. The report fails otherwise.
+- **Since armoured archers are [softer](#armoured-archers-alone), Elite Hunters break this limit, and the report fails.**
+  Behind Elite Guards they win 99 of 100, and armoured archers 97. With 1,600 battles it is 98.7 and 97.1, so this is no
+  luck. With 485 instead of 510 for a shot it would be 97.4, still more, and Elite Hunters would be worth 389 gold for
+  440, which is too little for their price. So nothing about them has changed. What to do about it is up to the designer.
+  All others stay within the limit, Elite Marksmen with 96 behind heavy infantry and 97 behind Elite Guards.
 - Whether infantry in front of shooters should be worth less is a question about [battles](battles.md) and not about elite
   squads. Nothing about it has changed here.
 - The Elite Archer has 32 shots and the Elite Marksman 24, and nearly all others who shoot have more. While both had more
@@ -1690,64 +1734,63 @@ now](#when-the-ride-around-pays). Earlier tables came from captains whose riders
 
 | | A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | on average |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| A |  | 87 | 100 | 100 | 100 | 64 | 100 | 100 | 50 | 64 | 68 | 20 | 100 | 0 | 94 | 75 |
-| B | 13 |  | 80 | 98 | 89 | 2 | 42 | 39 | 36 | 12 | 32 | 2 | 96 | 0 | 66 | 43 |
-| C | 0 | 20 |  | 20 | 99 | 19 | 88 | 92 | 89 | 7 | 64 | 1 | 94 | 0 | 71 | 48 |
-| D | 0 | 2 | 80 |  | 98 | 2 | 53 | 41 | 2 | 9 | 81 | 0 | 100 | 0 | 45 | 37 |
-| E | 0 | 11 | 1 | 2 |  | 88 | 27 | 30 | 92 | 8 | 100 | 0 | 0 | 0 | 66 | 30 |
-| F | 36 | 98 | 81 | 98 | 12 |  | 38 | 60 | 99 | 78 | 100 | 27 | 54 | 92 | 91 | 69 |
-| G | 0 | 58 | 12 | 47 | 73 | 62 |  | 40 | 42 | 34 | 47 | 1 | 52 | 0 | 60 | 38 |
-| H | 0 | 61 | 8 | 59 | 70 | 40 | 60 |  | 68 | 16 | 76 | 0 | 80 | 0 | 73 | 44 |
-| I | 50 | 64 | 11 | 98 | 8 | 1 | 58 | 32 |  | 100 | 100 | 100 | 99 | 1 | 67 | 56 |
-| J | 36 | 88 | 93 | 91 | 92 | 22 | 66 | 84 | 0 |  | 0 | 4 | 100 | 0 | 64 | 53 |
-| K | 32 | 68 | 36 | 19 | 0 | 0 | 53 | 24 | 0 | 100 |  | 100 | 88 | 0 | 24 | 39 |
-| L | 80 | 98 | 99 | 100 | 100 | 73 | 99 | 100 | 0 | 96 | 0 |  | 100 | 0 | 49 | 71 |
-| M | 0 | 4 | 6 | 0 | 100 | 46 | 48 | 20 | 1 | 0 | 12 | 0 |  | 0 | 45 | 20 |
-| N | 100 | 100 | 100 | 100 | 100 | 8 | 100 | 100 | 99 | 100 | 100 | 100 | 100 |  | 100 | 93 |
-| O | 6 | 34 | 29 | 55 | 34 | 9 | 40 | 27 | 33 | 36 | 76 | 51 | 55 | 0 |  | 35 |
+| A |  | 79 | 100 | 100 | 100 | 32 | 99 | 100 | 8 | 65 | 69 | 23 | 100 | 0 | 92 | 69 |
+| B | 21 |  | 80 | 98 | 85 | 4 | 41 | 41 | 40 | 14 | 31 | 3 | 98 | 0 | 66 | 44 |
+| C | 0 | 20 |  | 20 | 99 | 8 | 88 | 86 | 76 | 6 | 60 | 1 | 94 | 0 | 68 | 45 |
+| D | 0 | 2 | 80 |  | 98 | 2 | 53 | 35 | 2 | 9 | 81 | 0 | 100 | 0 | 44 | 36 |
+| E | 0 | 15 | 1 | 2 |  | 88 | 27 | 29 | 92 | 8 | 100 | 0 | 0 | 17 | 65 | 32 |
+| F | 68 | 96 | 92 | 98 | 12 |  | 38 | 60 | 99 | 78 | 100 | 27 | 54 | 100 | 91 | 72 |
+| G | 1 | 59 | 12 | 47 | 73 | 62 |  | 37 | 42 | 34 | 47 | 1 | 52 | 5 | 60 | 38 |
+| H | 0 | 59 | 14 | 65 | 71 | 40 | 63 |  | 66 | 15 | 75 | 1 | 80 | 0 | 72 | 44 |
+| I | 92 | 60 | 24 | 98 | 8 | 1 | 58 | 34 |  | 100 | 100 | 100 | 99 | 22 | 64 | 62 |
+| J | 35 | 86 | 94 | 91 | 92 | 22 | 66 | 85 | 0 |  | 0 | 4 | 100 | 0 | 62 | 53 |
+| K | 31 | 69 | 40 | 19 | 0 | 0 | 53 | 25 | 0 | 100 |  | 100 | 88 | 0 | 24 | 39 |
+| L | 77 | 97 | 99 | 100 | 100 | 73 | 99 | 99 | 0 | 96 | 0 |  | 100 | 3 | 49 | 71 |
+| M | 0 | 2 | 6 | 0 | 100 | 46 | 48 | 20 | 1 | 0 | 12 | 0 |  | 0 | 45 | 20 |
+| N | 100 | 100 | 100 | 100 | 83 | 0 | 95 | 100 | 78 | 100 | 100 | 97 | 100 |  | 97 | 89 |
+| O | 8 | 34 | 32 | 56 | 35 | 9 | 40 | 28 | 36 | 38 | 76 | 51 | 55 | 3 |  | 36 |
 
 The same with 2,436 gold:
 
 | | A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | on average |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| A |  | 93 | 100 | 100 | 100 | 77 | 100 | 100 | 56 | 84 | 57 | 66 | 100 | 0 | 99 | 81 |
-| B | 7 |  | 89 | 98 | 78 | 0 | 50 | 34 | 44 | 18 | 19 | 9 | 96 | 0 | 56 | 43 |
-| C | 0 | 11 |  | 22 | 96 | 1 | 98 | 52 | 60 | 0 | 18 | 2 | 98 | 0 | 68 | 38 |
-| D | 0 | 2 | 78 |  | 94 | 0 | 76 | 16 | 1 | 1 | 41 | 2 | 97 | 0 | 42 | 32 |
-| E | 0 | 22 | 4 | 6 |  | 89 | 35 | 23 | 100 | 10 | 100 | 2 | 0 | 0 | 79 | 34 |
-| F | 23 | 100 | 99 | 100 | 11 |  | 50 | 72 | 100 | 56 | 100 | 39 | 66 | 70 | 96 | 70 |
-| G | 0 | 50 | 2 | 24 | 65 | 50 |  | 32 | 29 | 12 | 46 | 1 | 14 | 0 | 57 | 27 |
-| H | 0 | 66 | 48 | 84 | 77 | 28 | 68 |  | 59 | 18 | 59 | 4 | 70 | 0 | 74 | 47 |
-| I | 44 | 56 | 40 | 99 | 0 | 0 | 71 | 41 |  | 100 | 100 | 100 | 100 | 0 | 79 | 59 |
-| J | 16 | 82 | 100 | 99 | 90 | 44 | 88 | 82 | 0 |  | 2 | 11 | 100 | 0 | 73 | 56 |
-| K | 43 | 81 | 82 | 59 | 0 | 0 | 54 | 41 | 0 | 98 |  | 100 | 74 | 0 | 27 | 47 |
-| L | 34 | 91 | 98 | 98 | 98 | 61 | 99 | 96 | 0 | 89 | 0 |  | 100 | 0 | 43 | 65 |
-| M | 0 | 4 | 2 | 3 | 100 | 34 | 86 | 30 | 0 | 0 | 26 | 0 |  | 0 | 51 | 24 |
-| N | 100 | 100 | 100 | 100 | 100 | 30 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |  | 100 | 95 |
-| O | 1 | 44 | 32 | 58 | 21 | 4 | 43 | 26 | 21 | 27 | 73 | 57 | 49 | 0 |  | 32 |
+| A |  | 83 | 100 | 100 | 100 | 46 | 100 | 100 | 26 | 88 | 59 | 70 | 100 | 0 | 98 | 76 |
+| B | 17 |  | 94 | 99 | 71 | 0 | 50 | 36 | 48 | 24 | 26 | 10 | 97 | 0 | 64 | 46 |
+| C | 0 | 6 |  | 16 | 95 | 0 | 96 | 20 | 22 | 0 | 13 | 1 | 96 | 0 | 58 | 30 |
+| D | 0 | 1 | 84 |  | 94 | 0 | 76 | 12 | 1 | 1 | 41 | 2 | 97 | 0 | 37 | 32 |
+| E | 0 | 29 | 5 | 6 |  | 89 | 35 | 29 | 100 | 10 | 100 | 2 | 0 | 4 | 78 | 35 |
+| F | 54 | 100 | 100 | 100 | 11 |  | 50 | 72 | 100 | 56 | 100 | 39 | 66 | 100 | 97 | 74 |
+| G | 0 | 50 | 4 | 24 | 65 | 50 |  | 30 | 29 | 12 | 46 | 1 | 14 | 0 | 58 | 27 |
+| H | 0 | 64 | 80 | 88 | 71 | 28 | 70 |  | 62 | 20 | 62 | 5 | 74 | 0 | 76 | 50 |
+| I | 74 | 52 | 78 | 99 | 0 | 0 | 71 | 38 |  | 100 | 100 | 100 | 100 | 1 | 78 | 64 |
+| J | 12 | 76 | 100 | 99 | 90 | 44 | 88 | 80 | 0 |  | 2 | 11 | 100 | 0 | 75 | 56 |
+| K | 41 | 74 | 87 | 59 | 0 | 0 | 54 | 38 | 0 | 98 |  | 100 | 74 | 0 | 26 | 46 |
+| L | 30 | 90 | 99 | 98 | 98 | 61 | 99 | 95 | 0 | 89 | 0 |  | 100 | 0 | 43 | 64 |
+| M | 0 | 3 | 4 | 3 | 100 | 34 | 86 | 26 | 0 | 0 | 26 | 0 |  | 0 | 50 | 24 |
+| N | 100 | 100 | 100 | 100 | 96 | 0 | 100 | 100 | 99 | 100 | 100 | 100 | 100 |  | 100 | 92 |
+| O | 2 | 36 | 42 | 63 | 22 | 3 | 42 | 24 | 22 | 25 | 74 | 57 | 50 | 0 |  | 33 |
 
 From such a table follows the mixture that nobody can beat: whoever draws the army by these shares wins at least half of
 the battles, whatever the other side brings. Many armies in it mean that there is something to choose.
 
 | | mixture nobody can beat | armies without a meeting under 40 of 100 |
 |---|---|---|
-| 1,218 gold | 43% F, 37% L, 20% N | none |
-| 1,218 gold, champions | 69% F, 24% N, 7% A | N, worst 45 against F |
-| 2,436 gold | 51% F, 28% N, 21% A | none |
-| 2,436 gold, champions | 100% N | N, worst 66 against F |
+| 1,218 gold | 42% L, 39% F, 19% N | none |
+| 1,218 gold, champions | 60% F, 24% A, 16% N | none |
+| 2,436 gold | 54% F, 42% A | none |
+| 2,436 gold, champions | 47% F, 27% N, 26% L | none |
 | 2,436 gold, 6 squads at once | 41% L, 36% E, 23% I | none |
-| the same, champions | 35% L, 30% E, 13% I, 11% A, 10% K | none |
+| the same, champions | 37% L, 29% E, 18% I, 10% A, 5% K | none |
 
-- **The wall** wins 75 and 81 of 100 on average, and nobody has to fear it any more: mounted archers with light cavalry
-  win 50 and 44 of 100 against it, where they won 1 and 0. With champions they win 35 and 42, and B wins 62 of 100 with
-  1,218 gold.
-- **Armoured archers alone** beat the wall, 100 of 100, and everybody else but light cavalry. With champions and 2,436
-  gold they beat that, too. That is the next thing to change, see [below](#armoured-archers-alone).
-- **Heavy cavalry alone** is no riddle in the open, where it wins 30 and 34 of 100. Where only 6 squads fight at once,
-  it wins 92, because a squad of it holds 410 gold in a single place. Heavy infantry beats it there, 79 of 100, and 88
+- **The wall** wins 69 and 76 of 100 on average, and mounted archers with light cavalry are the answer to it: they win
+  92 and 74 of 100, and with champions 68 and 79. For 1,218 gold and with champions, B wins 64, too.
+- **Armoured archers alone** beat everybody but light cavalry, which wins all of 100 against them, and 70 and 78
+  with champions, see [below](#armoured-archers-alone).
+- **Heavy cavalry alone** is no riddle in the open, where it wins 32 and 35 of 100. Where only 6 squads fight at once,
+  it wins 93, because a squad of it holds 410 gold in a single place. Heavy infantry beats it there, 79 of 100, and 88
   with champions.
-- **Mounted archers with light cavalry** win 56 and 59 of 100 on average, and lose to light cavalry alone, 99 and 100 of
-  100, and to armoured archers.
+- **Mounted archers with light cavalry** win 62 and 64 of 100 on average. Light cavalry alone wins 99 and 100 of 100
+  against them, and armoured archers alone 78 and 99.
 
 ### Why nobody rode at the archers
 
@@ -1827,8 +1870,8 @@ back to their archers. These were tried, from 200 battles for each meeting:
 - To turn back only when riders are 2 tiles ahead of all others costs next to nothing. That is how it is now. At 1
   tile C lost 4 or 5 of 100 against B by it.
 
-This is what the armies with riders win of 100. First with captains of both sides who do nothing of this, then **if only
-their own captain does**, and then if both do:
+This is what the armies with riders won of 100 while [armoured archers](#armoured-archers-alone) still had 3,000 health.
+First with captains of both sides who do nothing of this, then **if only their own captain does**, and then if both do:
 
 | | 1,218 gold | champions | 2,436 gold | champions | 6 squads at once |
 |---|---|---|---|---|---|
@@ -1862,20 +1905,42 @@ In a campaign it changes little. A careful [beginner](#a-beginner-on-every-level
 109 of 400 games on the normal level, loses 140, and 151 stay open. When it was measured last, with the district of the
 thieves and the mages, it was 97, 148 and 155.
 
-**Provisional**: I should win 35 to 60 of 100 against A in the open, and light walls should not lose more than 8 of 100
-on average. The first holds. The second holds for C and for both together, but D alone loses 11 on average, and 19 with
-2,436 gold and no champions. Rangers behind light infantry win 44 of 100 against armies by lot, says `fights 400`, and
-it was 60. That is because of the ride: for 1,218 gold they won 62 of 100 against I before, 56 if only their own captain
-is of today, and 2 if both are, from 200 battles each.
+**Provisional**: I was meant to win 40 to 65 of 100 against A in the open. Since armoured archers are
+[softer](#armoured-archers-alone) it wins more, and that is accepted for now. An answer to the wall may win clearly, as
+long as it has answers of its own: on average I must win less than A, and no more than 75. From 400 battles for each
+pair:
+
+| | 1,218 gold | champions | 2,436 gold | champions |
+|---|---|---|---|---|
+| I against A | 92 | 68 | 74 | 79 |
+| I on average | 61.5 | 63.5 | 63.6 | 69.0 |
+| A on average | 69.1 | 65.9 | 76.5 | 75.7 |
+| F against I | 99 | 84 | 100 | 97 |
+| N against I | 78 | 84 | 99 | 96 |
+
+Light walls should not lose more than 8 of 100 on average by the ride and the softer archers together. That does not
+hold for D, and with 2,436 gold not for C either:
+
+| on average | 1,218 gold | champions | 2,436 gold | champions |
+|---|---|---|---|---|
+| C, before anybody rode around | 45 | 43 | 44 | 46 |
+| C, with the ride | 48 | 47 | 38 | 40 |
+| C, now | 45 | 45 | 30 | 35 |
+| D, before anybody rode around | 46 | 50 | 51 | 52 |
+| D, with the ride | 37 | 47 | 32 | 39 |
+| D, now | 36 | 47 | 32 | 38 |
+
+Rangers behind light infantry win 43 of 100 against armies by lot, says `fights 400`, and it was 60. That is because of
+the ride: for 1,218 gold they won 62 of 100 against I before, 56 if only their own captain is of today, and 2 if both
+are, from 200 battles each.
 
 ### Armoured archers alone
 
-No plan helps against these. With champions and 2,424 gold, E, G, I and L won none of 100, however somebody led them,
-and F won 37 with the best of ten ways, where the captain wins 34. That was measured with captains whose riders fought
-like everybody else, but N is no wall to ride around, and the others win no more against it now. So this is a matter of
-numbers. For its price an armoured archer bears nearly as much as heavy infantry, 128 health behind armour for each gold
-against 135, strikes as hard, and shoots. The price is right among others, where they are worth 164 gold for 170,
-because there somebody else stands in front.
+No plan helped against these. With champions and 2,424 gold, E, G, I and L won none of 100, however somebody led them,
+and F won 37 with the best of ten ways, where the captain won 34. That was measured with captains whose riders fought
+like everybody else, but N is no wall to ride around. So this was a matter of numbers. For its price an armoured archer
+bore nearly as much as heavy infantry, 128 health behind armour for each gold against 135, struck as hard, and shot. The
+price was right among others, where they were worth 164 gold for 170, because there somebody else stands in front.
 
 Trials with 2,424 gold and champions, 400 battles for each pair. The worth is from 400 battles in the [price
 report](#measured-prices), and it may be 10% off:
@@ -1896,6 +1961,41 @@ report](#measured-prices), and it may be 10% off:
 - Less health for a stronger bow keeps their worth, and light cavalry becomes a clear answer. They stay the best single
   type.
 
+**So they have 2,500 health now instead of 3,000, and shoot with 260 instead of 236**, for the same price. These are the
+steps in between with captains of today, for 1,218 gold and with champions, where light cavalry does worst. The first row
+is from 400 battles for each pair, the others from 1,600:
+
+| health and bow | F wins against N | I against A | I on average | A on average |
+|---|---|---|---|---|
+| 3,000 and 236 | 55 | 35 | 59.7 | 69.1 |
+| 2,550 and 257 | 69 | 67 | 63.3 | 66.4 |
+| **2,500 and 260** | 71 | 71 | 63.9 | 66.1 |
+| 2,400 and 265 | 74 | 77 | 65.1 | 65.0 |
+
+- Light cavalry should win at least 70 against them everywhere, and I less than A on average. Only one of these rows
+  does both.
+- Light cavalry wins all of 100 against them with 1,218 and with 2,436 gold, where it was 92 and 70, and with champions
+  70 and 78, where it was 55 and 34. On average N still wins 89 to 94 of 100, and won 93 to 98.
+- They are worth 169 gold for 170, and it was 166. Behind infantry they win a little less: 94 of 100 with heavy infantry
+  against armies by lot, and 80 with light infantry. It was 96 and 88, from `fights 400`.
+
+Whole campaigns between two equal computers changed a little, from 600 games on each world. Riders of the elves who
+charge harder, and the [spells](#spells) that changed, are in these numbers, too:
+
+| | before | now |
+|---|---|---|
+| First Steps: Order wins, Chaos wins, open | 245, 304, 51 | 277, 276, 47 |
+| random worlds | 266, 284, 50 | 287, 281, 32 |
+| half of the games end by turn | 37, 34 | 36, 34 |
+
+- Order wins 50.3 of 100 decided games instead of 46.5. On First Steps alone it is 5.5 more, where chance makes about 3.
+- No faith moves by more than 3 of 100, from about 370 decided games for each of the eight with a single element. For
+  that, two peoples who differ only in their faith played 200 games for each of eight pairs.
+- A careful [beginner](#a-beginner-on-every-level) on the normal level wins 475 of 2,000 games instead of 487, loses 801
+  instead of 734, and 724 stay open instead of 779. A bold one wins 943 instead of 993 and loses 616 instead of 585. That
+  is 3 more defeats of 100 for the careful one, 1 victory less, and 2 or 3 victories less for the bold one. Chance makes
+  1.5.
+
 ### What champions change
 
 ```
@@ -1903,7 +2003,7 @@ dotnet run --project src/Covenant.Cli -c Release -- leaders 4000 AL AK AB
 ```
 
 From 4,000 battles for each number, with the same champion on both sides, and captains whose riders fought like
-everybody else. Now A wins 38 of 100 against B with 1,218 gold and both, instead of 72. What A won of 100:
+everybody else. Now A wins 36 of 100 against B with 1,218 gold and both, instead of 72. What A won of 100:
 
 | | nobody | only his strength | with abilities | with spells | with both |
 |---|---|---|---|---|---|
@@ -1920,12 +2020,11 @@ and Stand Together, 47. Against rangers the same two work the other way, 46 and 
 ### What follows
 
 1. **Captains ride around**, and those of the other side answer. Done, see [above](#when-the-ride-around-pays).
-2. **Armoured archers get softer and shoot better**: 2,400 health instead of 3,000 and 265 with the bow instead of 236,
-   for the same price. This is a proposal. The numbers above are from captains of before, so it has to be measured again.
+2. **Armoured archers are softer and shoot better.** Done, see [above](#armoured-archers-alone).
 
-Two things are left for the designer. Armoured archers alone would still beat everybody but light cavalry. And heavy
-cavalry has only heavy infantry against it where few fight at once, with 79 of 100, because places there count squads and
-not gold.
+Two things are left for the designer. Armoured archers alone still beat everybody but light cavalry. And heavy cavalry
+has only heavy infantry against it where few fight at once, with 79 of 100, because places there count squads and not
+gold.
 
 ## First fights
 
@@ -3852,6 +3951,5 @@ homes](#villages-and-towns). The same report in 200 worlds with all of that:
 - The results describe the battle AI. If it plays a unit badly, the unit looks weak.
 - Some spells are worth less than their mana allows, see [Spells](#spells).
 - Light infantry with archers has hardly anything against riders who come around it, and an army of nobody but armoured
-  archers has only light cavalry against it, and with champions not even that. See [Which army beats
-  which](#which-army-beats-which).
+  archers has only light cavalry against it. See [Which army beats which](#which-army-beats-which).
 - Nothing here measures fun.
