@@ -506,7 +506,7 @@ to what level.
 
 - Research in a library unlocks spells for its town. Any mage who is recruited there can cast them.
 - A hero's own secondary skills are something else than what a town knows of spells, and than the training of its
-  recruits. Heroes will spend time at the school in question to learn such skills.
+  recruits. Heroes spend time at the [school](#schools) in question to learn such skills.
 
 **Provisional**
 
