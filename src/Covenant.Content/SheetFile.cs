@@ -57,7 +57,7 @@ public static class SheetFile
         return IsPressed(sheet.File) ? ((width + Block - 1) / Block * Block, (height + Block - 1) / Block * Block) : (width, height);
     }
 
-    private static (long Width, long Height)? SizeOfPng(ReadOnlySpan<byte> start) => start.Length >= 24 && start.StartsWith(PngStart)
+    internal static (long Width, long Height)? SizeOfPng(ReadOnlySpan<byte> start) => start.Length >= 24 && start.StartsWith(PngStart)
         ? (BinaryPrimitives.ReadUInt32BigEndian(start[16..]), BinaryPrimitives.ReadUInt32BigEndian(start[20..]))
         : null;
 
