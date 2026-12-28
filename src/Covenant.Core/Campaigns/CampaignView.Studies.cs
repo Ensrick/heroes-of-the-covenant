@@ -24,15 +24,13 @@ public partial class CampaignView
         : [.. (ArmyFor(site)?.Squads ?? []).Where(squad => SchoolOf(site, GuildOf(squad)).Any())];
 
     /// <summary>All that the school of their guild teaches at a place, with whether a champion can study it. Sorted by the id of the skill.</summary>
-    /// <param name="onceThere">Whether to say what it would be like if they had come there already.</param>
-    public IReadOnlyList<StudyOffer> StudiesAt(Site site, Squad champion, bool onceThere = false) => [.. TaughtAt(site, GuildOf(champion)).Select(skill => StudyAt(site, champion, skill, onceThere))];
+    public IReadOnlyList<StudyOffer> StudiesAt(Site site, Squad champion) => [.. TaughtAt(site, GuildOf(champion)).Select(skill => StudyAt(site, champion, skill))];
 
     /// <summary>
     /// The one answer to what a champion can study at a place, for how much, and why not. They only study at the school of their own guild, one
     /// thing at a time, and no rank that they have already, or that this school cannot teach.
     /// </summary>
-    /// <param name="onceThere">See <see cref="StudiesAt"/>.</param>
-    public StudyOffer StudyAt(Site site, Squad champion, SkillDef skill, bool onceThere = false)
+    public StudyOffer StudyAt(Site site, Squad champion, SkillDef skill)
     {
         BuildingDef[] school = [.. SchoolOf(site, GuildOf(champion))];
         int rank = RankOf(champion, skill.Id);
@@ -40,7 +38,7 @@ public partial class CampaignView
         string? refusal = Content.Units[champion.Unit].Role != UnitRole.Champion ? "refusal.cannot-learn"
             : school.Length == 0 ? "refusal.no-school"
             : !Array.Exists(school, building => building.Studies?.Contains(skill.Id) == true) ? "refusal.not-taught"
-            : !onceThere && ArmyFor(site)?.Squads.Exists(squad => squad.Id == champion.Id) != true ? "refusal.not-at-school"
+            : ArmyFor(site)?.Squads.Exists(squad => squad.Id == champion.Id) != true ? "refusal.not-at-school"
             : site.IsResting ? "refusal.damaged"
             : champion.Study is not null ? "refusal.studying"
             : rank >= Content.Rules.Skills.OwnRanks ? "refusal.nothing-more"

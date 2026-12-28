@@ -732,19 +732,20 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
   same turn. It only builds healers where a tower stands already, with gold to spare: once its largest army has enough
   squads, and there is enough for the dearest recruit as well.
-- Its champions study at [schools](settlements.md#schools). Whoever stands at one, or at most two marches away from it,
-  goes there and begins, if there is something to study that is worth its price to the leading army and that it does
-  without them for so long: each turn at the school and on the way there and back costs 1.5% of their own strength. That
-  army must have ten squads, and whoever comes back to it from the school is one of them, because a small army needs
-  squads more than lessons. For the same reason one champion studies after the other, and never two at once. Nobody does
-  so while an enemy could reach the town, and nobody whose army could attack somebody today. The lord never does,
-  because the lord leads everything. What they study is drawn by lot, with more lots for what is worth more. The leading
-  army keeps room for them until they are back.
+- Its champions study at [schools](settlements.md#schools). Whoever stands at one begins there, if there is something
+  to study that is worth its price to the leading army and that it does without them for so long: each of those turns
+  costs 1.5% of their own strength. Nobody goes to a school for it, because the way there and back would cost the army
+  [more than the lesson brings](balance.md#schools). So most who study have just joined. The leading army must have ten
+  squads, and whoever comes to it from the school is one of them, because a small army needs squads more than lessons.
+  For the same reason one champion studies after the other, and never two at once. Nobody does so while an enemy could
+  reach the town, and nobody whose army could attack somebody today. The lord never does, because the lord leads
+  everything. What they study is drawn by lot, with more lots for what is worth more. The leading army keeps room for
+  them until they are back.
 - It builds a school once its leading army has ten squads, in the town in which it builds everything else for its
-  realm. It goes for the step that brings the most, and only if all that is new on the way there is worth more than it
-  costs, to the champions that it has and to one more of each guild who could join. One school is built after the other,
-  and none together with a larger hall. It hires a champion beside a school when it has the gold for the first lesson as
-  well.
+  realm. It goes for the step that brings the most, and only if that is worth more than all that is new on the way there
+  costs. What counts are the best three lessons for the champions who stand there and for one more of each guild who
+  could join, because there is no time for more of them within 15 turns. One school is built after the other, and none
+  together with a larger hall. It hires a champion beside a school when it has the gold for the first lesson as well.
 - It builds a [tavern](settlements.md#the-tavern), and later its next step, when none of its followers is left who could
   join and nobody can be hired, because mercenaries need no follower. It needs gold to spare for that: enough for the
   dearest mercenary as well. It never builds a guildhall for it. It has no use for

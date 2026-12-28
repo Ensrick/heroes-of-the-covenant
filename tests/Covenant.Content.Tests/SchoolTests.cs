@@ -68,7 +68,6 @@ public sealed class SchoolTests : IDisposable
     [InlineData("\"more\": 25, \"turns\": 4", "\"more\": 25, \"turns\": 0", "rules: studies.turns is 0, outside 1 to")]
     [InlineData("\"schoolsAfter\": 10", "\"schoolsAfter\": -1", "rules: opponent.schoolsAfter is -1, outside 0 to 1000")]
     [InlineData("\"studyAbsence\": 150", "\"studyAbsence\": -1", "rules: opponent.studyAbsence is -1, outside 0 to 10000")]
-    [InlineData("\"studyMarches\": 2", "\"studyMarches\": -1", "rules: opponent.studyMarches is -1, outside 0 to 10")]
     [InlineData("\"studyWorth\": 20000", "\"studyWorth\": -1", "rules: opponent.studyWorth is -1, outside 0 to 1000000")]
     public void Rules_for_studies_that_make_no_sense_say_what_is_wrong(string before, string after, string problem) => Refuses("rules.json", before, after, problem);
 
@@ -160,8 +159,8 @@ public sealed class SchoolTests : IDisposable
     [InlineData(14, 6, 20_000, 2000, true)]
     [InlineData(14, 6, 20_000, 100, false)]
     [InlineData(14, 6, 1000, 2000, false)]
-    [InlineData(5, 6, 20_000, 2000, true)]
-    [InlineData(5, 7, 20_000, 2000, false)]
+    [InlineData(5, 6, 40_000, 2000, true)]
+    [InlineData(5, 7, 40_000, 2000, false)]
     public void The_computer_builds_a_school_when_that_is_worth_it(int squads, int after, int worth, int gold, bool builds)
     {
         Campaign campaign = Computer(squads, gold, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { StudyWorth = worth, SchoolsAfter = after } } });
@@ -222,26 +221,23 @@ public sealed class SchoolTests : IDisposable
         Assert.Equal(builds, events.OfType<BuildingBegan>().Any(work => work.Building == Academy));
     }
 
-    /// <summary>The army does without them until they are back, so what helps it only a little is worth neither a long time nor a long way.</summary>
-    [Fact]
-    public void The_computer_counts_what_it_costs_to_do_without_a_champion()
+    /// <summary>The army does without them until they know it, so what helps it only a little is not worth the time.</summary>
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(10_000, false)]
+    public void The_computer_counts_what_it_costs_to_do_without_a_champion(int absence, bool studies)
     {
-        foreach ((int absence, int away, bool studies) in (IEnumerable<(int, int, bool)>)[(0, 0, true), (0, 2, true), (10_000, 0, false), (10_000, 2, false)])
-        {
-            Campaign campaign = Computer(squads: 10, gold: 400, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { StudyAbsence = absence } } });
-            (Site home, Squad warrior) = (campaign.State.Sites[1], Recruit(campaign));
-            home.Buildings.Add(Academy);
-            Army alone = campaign.State.Armies.Single(army => army.Squads.Contains(warrior));
-            alone.Position = new GridPoint(home.Position.X - away, home.Position.Y);
-            Assert.Equal(studies, CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false).Any(happened => happened is StudyBegan));
-        }
+        Campaign campaign = Computer(squads: 10, gold: 400, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { StudyAbsence = absence } } });
+        Recruit(campaign);
+        campaign.State.Sites[1].Buildings.Add(Academy);
+        Assert.Equal(studies, CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false).Any(happened => happened is StudyBegan));
     }
 
-    /// <summary>Whoever can be there today goes to the school and begins at once. The army that they leave stays as it is.</summary>
+    /// <summary>The way there and back would cost their army more than the lesson brings. Whoever comes there anyway can study.</summary>
     [Fact]
-    public void A_champion_of_the_computer_goes_to_a_school_close_by()
+    public void No_champion_of_the_computer_leaves_the_army_for_a_school()
     {
-        Campaign campaign = Computer(squads: 10, gold: 2000);
+        Campaign campaign = Computer(squads: 12, gold: 2000);
         Site home = campaign.State.Sites[1];
         home.Buildings.Add(Academy);
         Army army = campaign.State.Armies[1];
@@ -249,29 +245,8 @@ public sealed class SchoolTests : IDisposable
         Squad warrior = Squad.Fresh(Content, campaign.State.TakeId(), Warrior, level: 1);
         warrior.Specialization = "base:archery";
         army.Squads.Add(warrior);
-        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false);
-        Assert.Contains(events, happened => happened is StudyBegan began && began.Squad == warrior.Id);
-        Assert.Equal(home.Position, campaign.State.Armies.Single(army => army.Squads.Contains(warrior)).Position);
-        Assert.DoesNotContain(warrior, army.Squads);
-    }
-
-    /// <summary>Two marches are not too far. They go on by themselves on the next day, and nobody else goes with them.</summary>
-    [Fact]
-    public void A_champion_of_the_computer_comes_from_two_marches_away()
-    {
-        Campaign campaign = Computer(squads: 10, gold: 2000);
-        Site home = campaign.State.Sites[1];
-        home.Buildings.Add(Academy);
-        Army army = campaign.State.Armies[1];
-        army.Position = new GridPoint(home.Position.X - 4, home.Position.Y);
-        Squad warrior = Squad.Fresh(Content, campaign.State.TakeId(), Warrior, level: 1);
-        (warrior.Specialization, warrior.Movement) = ("base:archery", Torus.StraightStep);
-        army.Squads.Add(warrior);
         Assert.DoesNotContain(CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false), happened => happened is StudyBegan);
-        Army alone = campaign.State.Armies.Single(other => other.Squads.Contains(warrior));
-        Assert.Equal((1, 3 * Torus.StraightStep), (alone.Squads.Count, campaign.Map.Grid.Distance(alone.Position, home.Position)));
-        Others(campaign);
-        Assert.Contains(CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false), happened => happened is StudyBegan began && began.Squad == warrior.Id);
+        Assert.Contains(warrior, army.Squads);
     }
 
     /// <summary>Without the gold for both, nobody would begin anything there before they march off.</summary>

@@ -7,40 +7,36 @@ namespace Covenant.Core.Campaigns;
 internal static class StudyLots
 {
     /// <summary>
-    /// A champion who stands at a school begins to study there, and one who can be there soon goes to it. Never the lord, who leads everything,
-    /// and nobody whom their army needs today, or who would sit in a town that an enemy can reach. Of all that is worth its price to the leading
-    /// army, and that it does without them for so long, they draw one by lot, as for a new level, so that no two rivals are the same. Until the army is large enough another squad makes more
-    /// of it than a lesson, see <see cref="OpponentRules.SchoolsAfter"/>. And one champion after the other, because an army without two of them
-    /// at once conquers too little meanwhile.
+    /// A champion who stands at a school begins to study there. Nobody comes from elsewhere for it, because on the way their army does without them
+    /// even longer. Never the lord, who leads everything, and nobody whom their army needs today, or who would sit in a town that an enemy can reach.
+    /// Of all that is worth its price to the leading army, and that it does without them for so long, they draw one by lot, as for a new level, so
+    /// that no two rivals are the same. Until the army is large enough another squad makes more of it than a lesson, see
+    /// <see cref="OpponentRules.SchoolsAfter"/>. And one champion after the other, because an army without two of them at once conquers too little.
     /// </summary>
     /// <param name="leading">The leading army of the player.</param>
     /// <param name="learns">See <see cref="CampaignAi.PlayTurn"/>.</param>
     /// <param name="isBusy">Whether an army has better things to do for now than to do without somebody.</param>
     /// <returns>Null when nobody can, or should.</returns>
-    public static CampaignCommand? Choose(CampaignView campaign, int player, Army leading, Predicate<SkillDef>? learns, Func<Army, Threats, bool> isBusy)
+    public static StudySkill? Choose(CampaignView campaign, int player, Army leading, Predicate<SkillDef>? learns, Func<Army, Threats, bool> isBusy)
     {
-        Site[] schools = [.. campaign.State.Sites.Where(site => site.Owner == player && !site.IsResting && campaign.HasSchool(site))];
-        if (schools.Length == 0 || !HasSquads(campaign, leading, others: 1) || AnybodyStudies(campaign, player) || campaign.State.Players[player].Lord is not { } lord
+        if (!HasSquads(campaign, leading, others: 1) || AnybodyStudies(campaign, player) || campaign.State.Players[player].Lord is not { } lord
             || campaign.GoldOf(player) < Math.Min(campaign.Content.Rules.Studies.First, campaign.Content.Rules.Studies.Next))
         {
             return null;
         }
 
-        // What the enemies could do takes the most time by far, so nobody asks for it before somebody is close to a school that has something for them.
-        (Army Army, Squad Champion, (Site Site, (StudyOffer Offer, int Worth)[] Offers)[] Schools)[] students =
+        // What the enemies could do takes the most time by far, so nobody asks for it before a school has something for somebody.
+        (Site Site, Army Army, Squad Champion, (StudyOffer Offer, int Worth)[] Offers)[] students =
         [
-            .. from army in campaign.State.Armies
-               where army.Owner == player
+            .. from site in campaign.State.Sites
+               where site.Owner == player && !site.IsResting && campaign.HasSchool(site)
+               let army = campaign.ArmyAt(site.Position)
+               where army is not null && HasSquads(campaign, leading, others: army == leading ? 0 : 1)
                from champion in army.Squads
-               where champion.Id != lord && champion.Study is null && HasSquads(campaign, leading, others: army == leading ? 0 : 1)
-               let theirs = schools.Where(site => campaign.Map.Grid.Distance(army.Position, site.Position) <= ReachOf(campaign, champion)
-                       && campaign.TaughtAt(site, campaign.Content.Units[champion.Unit].SchoolDistrict).Count > 0)
-                   .Select(site => (Site: site, Offers: OffersAt(site, army, champion))).ToArray()
-               where Array.Exists(theirs, school => school.Offers.Length > 0)
-
-               // Whoever has left the others for a school goes first, or they would have gone for nothing.
-               orderby army.Squads.Count
-               select (army, champion, theirs),
+               where champion.Id != lord
+               let offers = OffersAt(site, champion)
+               where offers.Length > 0
+               select (site, army, champion, offers),
         ];
         if (students.Length == 0)
         {
@@ -48,55 +44,17 @@ internal static class StudyLots
         }
 
         Threats threats = new(campaign, player);
-        foreach ((Army army, Squad champion, (Site Site, (StudyOffer Offer, int Worth)[] Offers)[] theirs) in students)
-        {
-            // Whoever stands at a school of theirs looks no further, unless an enemy could come there.
-            (Site Site, (StudyOffer Offer, int Worth)[] Offers)[] safe = Array.FindAll(theirs, school => !threats.CanReach(school.Site.Position));
-            int here = Array.FindIndex(safe, school => school.Site.Position == army.Position);
-            foreach ((Site site, (StudyOffer Offer, int Worth)[] offers) in here < 0 ? safe : [safe[here]])
-            {
-                if (offers.Length > 0 && (here >= 0 || IsClose(campaign, army, champion, site, threats)) && !isBusy(army, threats))
-                {
-                    return here >= 0 ? new StudySkill(site.Id, champion.Id, Draw(campaign, champion, offers).Skill.Id) : new MoveArmy(army.Id, site.Position, [champion.Id]);
-                }
-            }
-        }
+        return students.Where(student => !threats.CanReach(student.Site.Position) && !isBusy(student.Army, threats))
+            .Select(student => new StudySkill(student.Site.Id, student.Champion.Id, Draw(campaign, student.Champion, student.Offers).Skill.Id)).FirstOrDefault();
 
-        return null;
-
-        (StudyOffer Offer, int Worth)[] OffersAt(Site site, Army army, Squad champion) =>
+        (StudyOffer Offer, int Worth)[] OffersAt(Site site, Squad champion) =>
         [
-            .. campaign.StudiesAt(site, champion, onceThere: true)
+            .. campaign.StudiesAt(site, champion)
                 .Where(offer => offer.Refusal is null && learns?.Invoke(offer.Skill) != false && CampaignAi.CanAfford(campaign, player, offer.Price, campaign.NetIncomeOf(player)))
-                .Select(offer => (Offer: offer, Worth: WorthOf(campaign, leading, champion, offer.Skill, MarchesTo(site, army, champion))))
+                .Select(offer => (Offer: offer, Worth: WorthOf(campaign, leading, champion, offer.Skill)))
                 .Where(offer => offer.Worth > 0 && offer.Worth >= offer.Offer.Price),
         ];
-
-        // There and back again.
-        int MarchesTo(Site site, Army army, Squad champion)
-        {
-            (int way, int march) = (campaign.Map.Grid.Distance(army.Position, site.Position), campaign.Content.Units[champion.Unit].March);
-            return 2 * ((way + march - 1) / march);
-        }
     }
-
-    /// <summary>Only they themselves march. No enemy can reach the place where they stop on the way, and an army that stands at the school has room for them.</summary>
-    private static bool IsClose(CampaignView campaign, Army army, Squad champion, Site site, Threats threats)
-    {
-        int most = ReachOf(campaign, champion);
-        if (champion.Movement == 0 || campaign.Map.Grid.Distance(army.Position, site.Position) > most || campaign.ArmyAt(site.Position)?.Squads.Count >= campaign.Content.Rules.Opponent.FullArmy)
-        {
-            return false;
-        }
-
-        Army alone = new() { Id = army.Id, Owner = army.Owner, Position = army.Position, Squads = [champion] };
-        return campaign.PlanTravel(alone, site.Position) is { ReachableSteps: > 0 } plan && plan.Path.TotalCost <= most
-            && (plan.ReachableSteps == plan.Path.Steps.Count || !threats.CanReach(plan.Path.Steps[plan.ReachableSteps - 1].Point));
-    }
-
-    /// <summary>How far a champion goes for a school, with what is left of today and all of the days after it, see <see cref="OpponentRules.StudyMarches"/>.</summary>
-    private static int ReachOf(CampaignView campaign, Squad champion) =>
-        campaign.Content.Rules.Opponent.StudyMarches is var most and > 0 ? champion.Movement + ((most - 1) * campaign.Content.Units[champion.Unit].March) : 0;
 
     /// <summary>What the first lesson of somebody costs who joins at a place with a school, and 0 if nothing there is worth it to the leading army.</summary>
     /// <param name="learns">See <see cref="CampaignAi.PlayTurn"/>.</param>
@@ -110,7 +68,7 @@ internal static class StudyLots
 
     /// <summary>
     /// The next building on the way to one of the steps of the school of a guild, if what is new there is worth the price of all that is missing for
-    /// it. A later step can be worth more than the first one alone. It counts everybody who is close enough to study there, and one more who could still join:
+    /// it. A later step can be worth more than the first one alone. It counts everybody who stands there, and one more who could still join:
     /// whoever joins where a school stands can begin there at once. But nobody studies at the same time as somebody else, so only the best lessons
     /// count for which there is time, see <see cref="OpponentRules.WorkshopTurns"/>. One after the other, as for workshops: none begins while another
     /// one is being built, or a larger hall of a guild, so that there is gold left for squads.
@@ -149,12 +107,7 @@ internal static class StudyLots
         Squad[] newcomers = [.. campaign.RecruitsAt(home).Where(unit => unit.Role == UnitRole.Champion).Select(unit => Squad.Fresh(content, id: 0, unit.Id, level: 1))];
         Squad[] students =
         [
-            .. from army in campaign.State.Armies
-               where army.Owner == player
-               from squad in army.Squads
-               where campaign.Content.Units[squad.Unit].Role == UnitRole.Champion && squad.Id != campaign.State.Players[player].Lord
-                   && campaign.Map.Grid.Distance(army.Position, home.Position) <= ReachOf(campaign, squad)
-               select squad,
+            .. campaign.ArmyAt(home.Position)?.Squads.Where(squad => content.Units[squad.Unit].Role == UnitRole.Champion && squad.Id != campaign.State.Players[player].Lord) ?? [],
             .. newcomers,
         ];
         Dictionary<(int, string), long> worth = [];
@@ -199,12 +152,11 @@ internal static class StudyLots
     /// Gold that the next rank of a skill is worth to the player, see <see cref="OpponentRules.StudyWorth"/>, less what it costs to do without
     /// the champion until then, see <see cref="OpponentRules.StudyAbsence"/>.
     /// </summary>
-    /// <param name="marches">Turns on the way to the school and back.</param>
-    private static int WorthOf(CampaignView campaign, Army leading, Squad champion, SkillDef skill, int marches = 0)
+    private static int WorthOf(CampaignView campaign, Army leading, Squad champion, SkillDef skill)
     {
         GameRules rules = campaign.Content.Rules;
         int worth = FixedMath.ApplyBasisPoints(SkillLots.WorthOf(campaign, leading, champion, skill), rules.Opponent.StudyWorth);
-        return worth == 0 ? 0 : Math.Max(0, worth - FixedMath.ApplyBasisPoints(campaign.StrengthOf([champion]), rules.Opponent.StudyAbsence * (rules.Studies.Turns + marches)));
+        return worth == 0 ? 0 : Math.Max(0, worth - FixedMath.ApplyBasisPoints(campaign.StrengthOf([champion]), rules.Opponent.StudyAbsence * rules.Studies.Turns));
     }
 
     private static StudyOffer Draw(CampaignView campaign, Squad champion, (StudyOffer Offer, int Worth)[] offers)
