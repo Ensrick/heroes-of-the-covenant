@@ -1902,7 +1902,8 @@ report](#measured-prices), and it may be 10% off:
 dotnet run --project src/Covenant.Cli -c Release -- leaders 4000 AL AK AB
 ```
 
-From 4,000 battles for each number, with the same champion on both sides. What A wins of 100:
+From 4,000 battles for each number, with the same champion on both sides, and captains whose riders fought like
+everybody else. Now A wins 38 of 100 against B with 1,218 gold and both, instead of 72. What A won of 100:
 
 | | nobody | only his strength | with abilities | with spells | with both |
 |---|---|---|---|---|---|
