@@ -865,6 +865,7 @@ and maps carry their own format versions.
   to 40 tiles away until your turn ends, with the places and armies there: once every 3 turns, then every 2, then every
   turn. Click on "Scry" in the town or its panel, and then on the map. The list at the left says once when a town is
   ready. Whoever hides, like rangers and rogues, stays hidden, and the rival is not told. The computer does not use it.
+- For packs: `title.png` in the folder of a pack is the name of the game on the first screen.
 - For packs: `scries` in the record of a building gives it that, and `scrying` in the rules says how far it reaches.
   `plume` in a look puts a plume on a head or a helmet, as the Elite Archer has it now. In the report `beginner` the
   beginner uses the chamber, and not with `scrying=off`.
