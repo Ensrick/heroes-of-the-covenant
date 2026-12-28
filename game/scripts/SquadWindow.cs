@@ -19,5 +19,10 @@ internal sealed partial class SquadWindow : MarginContainer, IFillsWindow
 
     public Vector2 Least => new(700, 200);
 
-    public void Fill(Vector2 room) => CustomMinimumSize = new Vector2(Math.Min(room.X, Widest), Math.Min(room.Y, Highest));
+    public void Fill(Vector2 room)
+    {
+        Vector2 size = new(Math.Min(room.X, Widest), Math.Min(room.Y, Highest));
+        Panel.FitTo(size.Y);
+        CustomMinimumSize = size;
+    }
 }

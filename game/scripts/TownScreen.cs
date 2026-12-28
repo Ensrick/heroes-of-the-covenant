@@ -829,7 +829,7 @@ public partial class TownScreen : Control
 
     /// <summary>
     /// The panel of a recruit lies on the picture of the town, and leaves its edges in sight. A low screen has no room for that, so there it
-    /// takes the whole width, between the tabs and one row of cards.
+    /// takes everything above one row of cards, also the place of the tabs.
     /// </summary>
     private void FitPanel(bool isLow)
     {
@@ -852,17 +852,20 @@ public partial class TownScreen : Control
 
         if (isLow)
         {
-            float top = PanelMargin + _tabRow.Size.Y + Gap;
-            float cards = _picker.Card!.GetCombinedMinimumSize().Y + (2 * Gap) + PanelMargin;
-            (_aboutOne.Position, _aboutOne.Size) = (new Vector2(0, top), new Vector2(_room.X, _room.Y - top - cards));
-            _spared.CustomMinimumSize = new Vector2(0, _aboutOne.Size.Y - Gap);
+            float tabs = PanelMargin + _tabRow.Size.Y + Gap;
+            float height = _room.Y - (_picker.Card!.GetCombinedMinimumSize().Y + (2 * Gap) + PanelMargin);
+            UnitPanel.FitTo(height - (2 * PanelMargin));
+            (_aboutOne.Position, _aboutOne.Size) = (Vector2.Zero, new Vector2(_room.X, height));
+            _spared.CustomMinimumSize = new Vector2(0, _aboutOne.Size.Y - tabs - Gap);
             (_beside.Position, _beside.Size) = (_aboutOne.Position, _aboutOne.Size);
         }
         else
         {
             Vector2 most = _picture.Size - new Vector2(2 * AroundPanel, 2 * AroundPanel);
             (_beside.Position, _beside.Size) = (_picture.Position, _picture.Size);
-            _aboutOne.Size = new Vector2(Math.Min(most.X, WidestPanel), Math.Min(most.Y, HighestPanel));
+            Vector2 size = new(Math.Min(most.X, WidestPanel), Math.Min(most.Y, HighestPanel));
+            UnitPanel.FitTo(size.Y - (2 * PanelMargin));
+            _aboutOne.Size = size;
             _aboutOne.Position = (_picture.Position + ((_picture.Size - _aboutOne.Size) / 2)).Round();
         }
 

@@ -8,8 +8,8 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class UnitPanel : HBoxContainer
 {
-    /// <summary>With less room than this, the lines stand closer and the name of the type beside the title.</summary>
-    private const float Low = 330;
+    /// <summary>With less room than this, everything is smaller and the lines stand closer.</summary>
+    private const float Low = 380;
     private const float ShareOfFigure = 0.3f;
     private const float LeastFigure = 130;
     private const float MostFigure = 420;
@@ -28,7 +28,7 @@ internal sealed partial class UnitPanel : HBoxContainer
     private static readonly Color Words = new("c6cbd6");
 
     private readonly LargeFigure _figure;
-    private readonly BoxContainer _head = new() { Vertical = true };
+    private readonly HFlowContainer _head = new();
     private readonly Label _title = Widgets.Heading(28);
     private readonly Label _about = new();
     private readonly Label _goodFor = LongLabel(Words);
@@ -64,7 +64,8 @@ internal sealed partial class UnitPanel : HBoxContainer
             words.AddThemeConstantOverride("paragraph_spacing", BetweenParagraphs);
         }
 
-        _head.AddThemeConstantOverride("separation", 0);
+        _head.AddThemeConstantOverride("h_separation", 14);
+        _head.AddThemeConstantOverride("v_separation", 0);
         _head.AddChild(_title);
         _head.AddChild(_about);
         _words.AddThemeConstantOverride("separation", 10);
@@ -93,7 +94,7 @@ internal sealed partial class UnitPanel : HBoxContainer
         right.AddChild(_head);
         right.AddChild(below);
         AddChild(right);
-        Resized += Fit;
+        Resized += FitFigure;
         _spare.Resized += PlacePeopleLater;
     }
 
@@ -114,8 +115,8 @@ internal sealed partial class UnitPanel : HBoxContainer
     /// <summary>Whatever has to be in sight, however long the text is.</summary>
     internal IEnumerable<Control> Fixed => [_figure, _title, _about, _numbers, _price, _actions];
 
-    /// <summary>For the test: whether nobody has to scroll for what there is to tell of the squad and of its people.</summary>
-    internal bool ShowsWholeStory => _scroll.GetGlobalRect().Grow(1).Encloses(_story.GetGlobalRect()) && (_people.Text.Length == 0 || _people.GetParent() == _spare);
+    /// <summary>For the test: what there is to tell of the squad and of its people.</summary>
+    internal IEnumerable<Label> Texts => [_story, _people];
 
     public void Show(UnitPage sheet)
     {
@@ -143,8 +144,29 @@ internal sealed partial class UnitPanel : HBoxContainer
         }
 
         Fill();
-        Fit();
+        FitFigure();
         PlacePeopleLater();
+    }
+
+    /// <summary>
+    /// Has to come before the panel gets its size. It cannot find out by itself, because what stands in it on a high screen would keep it high.
+    /// </summary>
+    /// <param name="height">How much room there is for it.</param>
+    public void FitTo(float height)
+    {
+        if (height < Low == _isLow)
+        {
+            return;
+        }
+
+        _isLow = height < Low;
+        _title.AddThemeFontSizeOverride("font_size", _isLow ? 22 : 28);
+        _about.AddThemeFontSizeOverride("font_size", _isLow ? SmallText : UsualText);
+        _facts.AddThemeConstantOverride("separation", _isLow ? 1 : 6);
+        if (_sheet is not null)
+        {
+            Fill();
+        }
     }
 
     /// <summary>Does what the button does, if it can be pressed.</summary>
@@ -162,7 +184,7 @@ internal sealed partial class UnitPanel : HBoxContainer
         Clear(_price);
         foreach ((GridContainer grid, IReadOnlyList<(string Name, string Value)> entries) in ((GridContainer, IReadOnlyList<(string Name, string Value)>)[])[(_numbers, _sheet!.Numbers), (_price, _sheet.Price)])
         {
-            grid.AddThemeConstantOverride("v_separation", _isLow ? -1 : 2);
+            grid.AddThemeConstantOverride("v_separation", _isLow ? -3 : 2);
             foreach ((string name, string value) in entries)
             {
                 grid.AddChild(Entry(name, Quiet));
@@ -181,24 +203,8 @@ internal sealed partial class UnitPanel : HBoxContainer
         return label;
     }
 
-    private void Fit()
-    {
-        if (Size.Y < Low != _isLow)
-        {
-            _isLow = Size.Y < Low;
-            _head.Vertical = !_isLow;
-            _head.AddThemeConstantOverride("separation", _isLow ? 14 : 0);
-            _title.AddThemeFontSizeOverride("font_size", _isLow ? 22 : 28);
-            _about.AddThemeFontSizeOverride("font_size", _isLow ? SmallText : UsualText);
-            _facts.AddThemeConstantOverride("separation", _isLow ? 1 : 6);
-            if (_sheet is not null)
-            {
-                Fill();
-            }
-        }
-
+    private void FitFigure() =>
         _figure.CustomMinimumSize = new Vector2(MathF.Round(Mathf.Clamp(Size.X * ShareOfFigure, LeastFigure, Math.Max(LeastFigure, Math.Min(MostFigure, Size.Y)))), 0);
-    }
 
     /// <summary>Only after everything else has its place, it shows how much room is left.</summary>
     private void PlacePeopleLater() => Callable.From(() =>

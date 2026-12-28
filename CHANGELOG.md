@@ -445,7 +445,7 @@ and maps carry their own format versions.
 - A click on a card in the recruit tab of a town now shows all about the squad in a panel over the picture of the town:
   large, seen from the front and breathing, with its text, numbers, price and upkeep. The button there recruits, and says
   what is missing if you cannot. A double click on a card recruits at once. The window of a temple and the one on the map
-  have the same panel. Enter recruits, the arrow keys go through the cards, and Escape closes it.
+  have the same panel. Enter recruits, the arrow keys go through the cards, and Escape or "Back" closes it.
 
 ### Added
 

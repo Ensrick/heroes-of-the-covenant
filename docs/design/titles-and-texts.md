@@ -49,7 +49,8 @@ join them. That every people can have its own titles and texts is **decided**. E
 - The panel stays open after that, so ten squads take eleven clicks. A double click on a card recruits at once.
 - Enter recruits, the arrows to the left and to the right go to the next card, and Escape, "Back" or a click beside the
   panel closes it.
-- Only the text scrolls. The price and the button are always there, also on a small screen with large text.
+- Only the text scrolls. The price and the button are always there, also on a small screen with large text. There the
+  panel takes everything above one row of cards.
 - A double click on a card of the player's army, or on one of those who defend a place, opens the same panel for that
   squad. It has no button to recruit, and says how much of the squad is left. Nobody stays behind or joins the march by
   it.

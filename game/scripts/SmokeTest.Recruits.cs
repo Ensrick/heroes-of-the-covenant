@@ -270,7 +270,15 @@ internal sealed partial class SmokeTest
             string all = await ReadAbout(archers.Title!);
             await NextFrames();
             Check(all.Contains(Usual, StringComparison.Ordinal) && all.Contains(people.Text!, StringComparison.Ordinal), $"the panel tells of the squad and of its people, not \"{all}\"");
-            Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || PanelOfRecruit!.ShowsWholeStory, "on a large screen nobody has to scroll for a usual text");
+            UnitPanel panel = PanelOfRecruit!;
+            Rect2 seen = panel.Scrolled.GetGlobalRect().Grow(1);
+            foreach (Label text in panel.Texts)
+            {
+                Rect2 place = text.GetGlobalRect();
+                Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !panel.Scrolled.IsAncestorOf(text) || seen.Encloses(place), $"on a large screen nobody has to scroll for a usual text at {place}, in {seen}");
+                Check(text.GetParent<Control>().GetGlobalRect().Grow(1).Encloses(place), $"all of the text at {place} has its place");
+            }
+
             await Photograph(picture);
         }
     }

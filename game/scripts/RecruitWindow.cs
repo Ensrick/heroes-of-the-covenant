@@ -9,12 +9,13 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class RecruitWindow : VBoxContainer, IFillsWindow
 {
-    private const float Widest = 1240;
+    private const float Widest = 1320;
     private const float Highest = 640;
 
     /// <summary>Of the height, for the cards. More of them can be scrolled.</summary>
-    private const float MostOfCards = 0.4f;
+    private const float MostOfCards = 0.36f;
     private const int RoomForBar = 12;
+    private const int Gap = 4;
 
     private readonly HFlowContainer _cards = new();
     private readonly ScrollContainer _scroll;
@@ -26,6 +27,9 @@ internal sealed partial class RecruitWindow : VBoxContainer, IFillsWindow
         Panel = new UnitPanel(sheets) { SizeFlagsVertical = SizeFlags.ExpandFill };
         Picker = new RecruitPicker(Panel, Reveal);
         _scroll = Widgets.Scroll(_cards);
+        AddThemeConstantOverride("separation", Gap);
+        _cards.AddThemeConstantOverride("h_separation", Gap);
+        _cards.AddThemeConstantOverride("v_separation", Gap);
         AddChild(Panel);
         AddChild(_scroll);
         foreach (ChoiceButton card in Picker.Fill(recruits.All))
@@ -47,10 +51,16 @@ internal sealed partial class RecruitWindow : VBoxContainer, IFillsWindow
 
     public void Fill(Vector2 room)
     {
-        CustomMinimumSize = new Vector2(Math.Min(room.X, Widest), Math.Min(room.Y, Highest));
-        TownScreen.Spread(Picker.Cards, CustomMinimumSize.X - RoomForBar);
-        float row = Picker.Cards.Max(card => card.GetCombinedMinimumSize().Y);
-        _scroll.CustomMinimumSize = new Vector2(0, Math.Max(row, Math.Min(_cards.GetCombinedMinimumSize().Y, MathF.Floor(CustomMinimumSize.Y * MostOfCards / row) * row)));
+        Vector2 size = new(Math.Min(room.X, Widest), Math.Min(room.Y, Highest));
+        TownScreen.Spread(Picker.Cards, size.X - RoomForBar);
+
+        // Only whole rows of cards are in sight.
+        float row = Picker.Cards.Max(card => card.GetCombinedMinimumSize().Y) + Gap;
+        int columns = Math.Max(1, (int)((size.X - RoomForBar + Gap) / (Picker.Cards.Max(card => card.CustomMinimumSize.X) + Gap)));
+        int rows = Math.Clamp((int)(((size.Y * MostOfCards) + Gap) / row), 1, (Picker.Cards.Count + columns - 1) / columns);
+        float cards = (rows * row) - Gap;
+        Panel.FitTo(size.Y - cards - Gap);
+        (_scroll.CustomMinimumSize, CustomMinimumSize) = (new Vector2(0, cards), size);
         Reveal();
     }
 
