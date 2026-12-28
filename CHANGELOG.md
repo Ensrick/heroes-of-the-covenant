@@ -425,6 +425,11 @@ and maps carry their own format versions.
   nobody can recruit no longer says that recruiting it takes no follower.
 - The picture of a town has room for more districts, in one more row at the back. The name of the chosen district goes on
   in a second line where one is too short.
+- Libraries and mages' towers teach the mages who come from their town, and no longer every mage of the realm. A mage comes
+  from the town that recruited them, learns what is built there later, and forgets nothing if the town is lost. Whoever
+  joins elsewhere takes the first town of yours in which they end a turn. In a saved game everybody keeps what they know.
+- The card of a mage says how many spells they know and which town teaches them. The computer recruits its mages where its
+  libraries are, and builds no second set of them.
 - The computer sends its cavalry around both wings at your archers when nobody of yours can catch it and others keep your
   line busy. Its mounted archers shoot at archers first meanwhile. When your cavalry sets out like that, its infantry
   turns back to its archers. So a wall of heavy infantry with armoured archers behind it is no longer nearly unbeatable.

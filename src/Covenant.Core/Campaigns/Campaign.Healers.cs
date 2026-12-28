@@ -76,6 +76,7 @@ public sealed partial class Campaign
         // They have no strength left for anything else today.
         hero.FigureHealth.Add(1);
         (hero.Movement, hero.StaysToday, hero.HealedToday, hero.Mana) = (0, true, true, 0);
+        Teach(site.Owner, hero);
         Army army = Gather(site, hero);
         _events.Add(new HeroReturned(site.Owner, site.Id, army.Id, army.Position, hero.Id, hero.Unit, hero.Level));
         return null;

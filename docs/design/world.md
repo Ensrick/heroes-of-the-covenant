@@ -746,8 +746,11 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   terms when one of its armies happens to stand with them. It buys sets only for its leading army, there as well.
 - What it builds otherwise goes to a single town, because much of it helps the whole realm only once: the town whose
   people join it most readily, and of those the one with the most buildings. It trains only troops that it can recruit
-  there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody. Where all its towns hate it,
-  that is whatever calls creatures to a temple or troops to a village, even if it belongs to another branch.
+  there already. If nobody joins it anywhere, it saves for a guild that unlocks somebody. Only towers and libraries can
+  have a town of their own, because they [teach nobody else](settlements.md#who-learns-in-a-library): the one where
+  mages can join that teaches the most already, and of those the one that most of its mages come from. It recruits its
+  mages there, and builds no second set of libraries anywhere. Where all its towns hate it, that is whatever calls
+  creatures to a temple or troops to a village, even if it belongs to another branch.
 - Its champions choose a [skill](#heroes) as soon as they can. It draws lots, and a skill has as many of them as its next
   rank is worth to the army of that champion in gold, more or less: Archery more the more squads there can shoot, Scouting
   more in the first twenty turns, and nothing at all what another champion in that army knows as well already.

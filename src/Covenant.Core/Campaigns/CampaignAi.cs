@@ -155,7 +155,8 @@ public static class CampaignAi
     /// Everything else is drawn by lot: a squad, or now and then a building. A draw stays until it has been paid, so expensive
     /// things get their turn too. Whoever has no army left only wants a new one, and whoever can recruit nobody needs a building
     /// for that, unless mercenaries are there. Squads only come where a follower is left to join, unless they come by magic or
-    /// are mercenaries, who come first unless it wants creatures. What is only for those who cast waits for one, see <see cref="CasterLots"/>.
+    /// are mercenaries, who come first unless it wants creatures. What is only for those who cast waits for one, and stands in the town that they
+    /// come from, see <see cref="CasterLots"/>.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds, Predicate<UnitDef>? joins)
@@ -184,7 +185,9 @@ public static class CampaignAi
         // Everybody has a few troops from the start. Those of its own branch make its armies different from others.
         bool wantsOwn = focus is not null && Rng.ForPurpose(state.Seed, $"own-{player}", owned).Chance(rules.OwnOdds);
 
-        bool hasCaster = campaign.HasCaster(player);
+        // Those who cast only learn in the town that they come from, so all of them come from one, and it gets all that is for them.
+        Site? school = CasterLots.SchoolOf(campaign, player, home);
+        bool hasCaster = CasterLots.TeachesAnybody(campaign, school);
 
         // Where the people of a town join nobody, its buildings only bring those who come to villages and temples.
         Lazy<UnitDef[]> elsewhere = new(() => [.. places.Where(site => !campaign.PlaceOf(site).HasGuilds).SelectMany(campaign.RecruitsAt).Distinct().Where(Joins)]);
@@ -236,7 +239,7 @@ public static class CampaignAi
         }
         else
         {
-            projects = [.. projects.Where(project => project.Town == home && !project.Building.Pays && IsWorthIt(project))];
+            projects = [.. projects.Where(project => project.Town == (CasterLots.IsForCasters(content, project.Building) ? school : home) && !project.Building.Pays && IsWorthIt(project))];
             if (wantsCreatures && !Array.Exists(underWay, LeadsToCreatures) && Array.Exists(projects, LeadsToCreatures))
             {
                 projects = Array.FindAll(projects, LeadsToCreatures);
@@ -287,7 +290,7 @@ public static class CampaignAi
             return hero;
         }
 
-        if (leading is not null && CasterLots.Hire(campaign, player, places.Where(site => !KeepsRoom(site)), joins) is { } caster)
+        if (leading is not null && school is not null && !KeepsRoom(school) && CasterLots.Hire(campaign, player, school, joins) is { } caster)
         {
             return caster;
         }
@@ -360,6 +363,19 @@ public static class CampaignAi
             }
 
             UnitDef unit = DrawOne(troops);
+            if (unit.Mana > 0 && school is not null && place != school)
+            {
+                // Whoever casts joins where they learn. If nobody can today, somebody else comes here instead.
+                if (campaign.RecruitsLeftAt(school) > 0 && !KeepsRoom(school) && ReadyAt(school).Contains(unit))
+                {
+                    place = school;
+                }
+                else if (troops.Any(other => other.Mana == 0))
+                {
+                    unit = DrawOne([.. troops.Where(other => other.Mana == 0)]);
+                }
+            }
+
             price = campaign.PriceAt(place, unit);
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);

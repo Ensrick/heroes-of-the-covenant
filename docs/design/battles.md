@@ -713,7 +713,9 @@ automatic battles, and the prices that they measure, stay as they were.
 
 **Provisional**. The numbers are in `content/base/spells.json`, and [Factions](factions.md#spells) says who knows what.
 
-- [Mages cast](#abilities). They need mana, and their realm has to know the spell.
+- [Mages cast](#abilities). They need mana, and [their town](settlements.md#who-learns-in-a-library) has to have taught
+  them the spell. Two mages in one army can know different spells, and the spells on show are those of the one who is
+  selected.
 - The player casts with a selected champion. Its spells are square buttons in the row of actions above the orders, and
   the keys 1 to 9 choose them in the same order.
 - Champions also cast alone, and choose [as the captains do](#how-the-computer-leads-squads). What the player tells them
@@ -754,7 +756,8 @@ automatic battles, and the prices that they measure, stay as they were.
   brings. All of it adds up with spells and [abilities](#abilities), each of them once: infantry whose weapons do 45%
   more damage does 185% of the usual damage beside a warrior who leads from the front.
 - Damage, healing and mana grow with the level of the caster like health does. The mages' tower and the two larger
-  libraries each give all casters of the realm 60 mana on top of the 180 that a mage has, about enough for one more spell.
+  libraries each give 60 mana to the casters who come from their town, on top of the 180 that a mage has, about enough for
+  one more spell.
 - Mana returns at the start of every turn. Whoever fights twice before that has to make do with the rest.
 - A spell costs as much mana as one cast of it is worth in gold, see [Balance](balance.md#spells). So none of them is
   better than the others, and the situation decides.

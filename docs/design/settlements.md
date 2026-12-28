@@ -51,8 +51,9 @@ armies and guard places. Of the travellers, mercenaries and merchants visit the 
   turn, +2 for every new worker", on top of what is being built already, and one that stands what its workers make.
   Others say how many levels, guards, spells or how much mana come with them, and one that does nothing by itself what
   it is needed for.
-- A card promises nothing that would not come. Where nobody joins, it says that the recruits are for your villages. Where
-  another town has the same library or mages' tower, it says that you have its spells and its mana already.
+- A card promises nothing that would not come. Where nobody joins, it says that the recruits are for your villages. A
+  library or a mages' tower names its spells and its mana even where another town of yours has the same one, because they
+  are for [those who come from this town](#who-learns-in-a-library).
 - What stands is green with a check mark, and what can be built now has a gilt frame. Whatever is being built is duller,
   and so is what waits for gold, with its price in red. What needs another building is dark and says what can be built
   [first](#guilds), but it can be read as well as the others, so that the player can plan.
@@ -142,8 +143,8 @@ A little later the designer added:
 
 - A building is paid for when it begins. One that takes 3 turns stands when the third turn after that begins, right
   after the places of its owner have paid. From then on it does whatever it does: followers come to work in it, troops
-  can join, there is room for guards, casters have its mana, workshops work, and the picture shows it. Nothing of that
-  comes sooner, and nobody walks to a workplace that is not there yet.
+  can join, there is room for guards, casters from there have its spells and its mana, workshops work, and the picture
+  shows it. Nothing of that comes sooner, and nobody walks to a workplace that is not there yet.
 - Whatever a building [needs](#guilds) has to stand before it can begin. Being under way is not enough.
 - Whoever takes a place gets what is being built there, and it goes on. Nobody else can see it from outside.
 - A building can be called off. In the turn in which it began all of the gold comes back, and later 50% of it. As soon
@@ -305,8 +306,8 @@ workers. The computer lets none of its villages grow.
   stands only once in a town. Nothing destroys it: whoever takes the town gets its buildings too.
 - Capitals and smaller towns begin with the guildhalls of warriors and thieves, barracks and an archery range. That stands
   in for the basic districts of the [usual start](starts.md) until starts can be chosen.
-- What helps the whole realm counts once, however many towns have it: mana, spells, and what villages and temples
-  recruit.
+- What helps the whole realm counts once, however many towns have it, like what villages and temples recruit. Spells and
+  mana do not: they are for [those who come from the town](#who-learns-in-a-library).
 - A town offers nothing that its ruler cannot use. A faith without spells, which only a content pack can add now, gets
   no libraries, and a people without creatures no circles.
 - These districts can be built today. Each has three buildings, of tiers 1, 2 and 4:
@@ -400,7 +401,7 @@ end. How sieges work, with walls to fight on.
   | | Intelligence | 1 | 75 | guildhall II | its [spies warn](#intelligence) of rivals who could reach the town within 2 turns |
   | | Intelligence II | 2 | 100 | Intelligence | they guess how strong those are |
   | | Intelligence III | 3 | 150 | Intelligence II, guildhall III | they show what stands in places near by |
-  | Mages | Mages' tower | 1 | 75 | | the hero of the guild, and 60 mana for every caster of the realm, for 5 crystal per turn |
+  | Mages | Mages' tower | 1 | 75 | | the hero of the guild, and 60 mana for [every caster from this town](#who-learns-in-a-library), for 5 crystal per turn |
   | | Mages' tower II | 2 | 100 | mages' tower | 1 fame, the Enchanter, and with guildhall II of the warriors or the thieves [what both build together](#what-two-guilds-build-together) |
   | | Mages' tower III | 3 | 150 | tower II | 1 fame, and the last step of the Enchanter |
   | | Enchanter | 1 | 75 | tower II, any one workshop | [magic](equipment.md#enchanting) in weapons, armour, bows and arrows, +1, for 3 crystal per turn |
@@ -434,7 +435,8 @@ end. How sieges work, with walls to fight on.
   campaign, and the rogue 250, because they fight less well. The mage fights worst of all and costs 450, because the
   spells come to every battle for nothing. See [How far levels reach](balance.md#how-far-levels-reach) and
   [What heroes are worth in a campaign](balance.md#what-heroes-are-worth-in-a-campaign).
-- What a guild says about buildings for casters, like a library, says as well when nobody of the player casts yet.
+- What a guild says about buildings for casters, like a library, says as well when nobody who comes from this town casts
+  yet, and who could.
 - A hero who stays in a town, in an army that stands there, gives the recruits of their guild one more level. The number
   is `heroTraining` in `content/base/rules.json`.
 
@@ -485,6 +487,36 @@ end. How sieges work, with walls to fight on.
 
 **Open**: what else can be bought in the guild of the mages. How much training and heroes help, and up
 to what level.
+
+### Who learns in a library
+
+**Decided**
+
+- Research in a library unlocks spells for its town. Any mage who is recruited there can cast them.
+- A hero's own secondary skills are something else than what a town knows of spells, and than the training of its
+  recruits. Heroes will spend time at the school in question to learn such skills.
+
+**Provisional**
+
+- A mage has the spells and the mana of the town that they come from, and keeps both. So the libraries and towers of
+  another town do nothing for them, and a second set of libraries helps only the mages of a second town.
+- They come from the town that recruited them. What it builds later teaches them too, on the day on which it stands and
+  wherever they are.
+- Nobody forgets anything. When their town is lost, burnt or damaged, they go on with what they know. As long as somebody
+  else holds it they learn nothing new, and they never get another town. A mage who is recruited elsewhere learns there.
+- The lord and the first army come from the capital. Whoever has no town yet takes the first one of their side in which
+  they stand at the end of a turn, once and for good: mages who joined on the road, were freed, were hired from a band or
+  were recruited in a village. Until then they know the spell that needs no library, and have no mana but their own.
+- Whoever is brought back from the dead has the same town as before and everything that they knew, and learns what has
+  been built there in the meantime.
+- The card of a mage says how many of the spells of their faith they know and which town teaches them, and the card of a
+  recruit what they would know there.
+- Of a rival's mage a player sees no more than before: the spells of the libraries that they know that rival to have. The
+  game does not tell where such a mage comes from.
+- In a game that began before this rule everybody keeps what they knew, and comes from the capital, or from the first town
+  of their side if the capital is lost.
+
+**Not built yet**: that heroes learn secondary skills at a school.
 
 ### What two guilds build together
 
@@ -702,7 +734,8 @@ if it should cost anything each time.
 - It costs as much as a new hero of the same kind and 100 gold for every level above the first: 300 gold for a warrior,
   500 at level 3, 700 at level 5 and 1,200 at level 10. No follower has to join for it, and it takes no recruit of that
   turn.
-- They keep their level, skills and specialization, whenever and wherever they fell. What they wear is their own, so it
+- They keep their level, skills, specialization and [spells](#who-learns-in-a-library), whenever and wherever they fell.
+  What they wear is their own, so it
   comes back with them. So do their artifacts, if their side held the field. Otherwise the enemy has them.
 - Whoever comes back has one point of health and no mana, and stays for the rest of the turn. They join the army that
   stands there, or are a new one. Healers can do nothing more for them that day.

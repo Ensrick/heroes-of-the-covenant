@@ -34,6 +34,8 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         for (int player = 0; player < State.Players.Count; player++)
         {
+            // Whoever sets out with the lord comes from the capital, where all of them stand now.
+            AdoptStrangers(player);
             foreach (Army army in State.Armies.Where(army => army.Owner == player))
             {
                 Explore(player, army.Position, Content.Rules.Sight.Homeland);
@@ -455,6 +457,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         TakeFollowers(site, unit.TakesFollower ? 1 : 0);
         FactionDef people = PeopleOf(site);
         Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == State.Players[site.Owner].Faction.Faith ? null : people.Faith);
+        Adopt(squad, site.Owner, site);
         Army army = Gather(site, squad);
         _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, army.Position, squad.Id, unit.Id));
         return null;
@@ -836,6 +839,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             PutOnSets(State.ActivePlayer);
             Station(State.ActivePlayer);
+            AdoptStrangers(State.ActivePlayer);
         }
 
         int next = State.ActivePlayer + 1;
@@ -903,9 +907,10 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         bool isFirst = State.Turn == 1;
         bool isPaid = isFirst || PayAndRest(active);
 
-        // What stands from now on pays from the next turn on, so everybody gets just what the last turn said. But it lends its mana,
-        // and those who defend their homes learn from a new guild at once.
+        // What stands from now on pays from the next turn on, so everybody gets just what the last turn said. But it teaches those who
+        // cast, and those who defend their homes learn from a new guild at once.
         FinishWorks(active);
+        TeachEveryone(active);
         Refresh(active);
         ReturnHome(active);
         if (!isFirst)

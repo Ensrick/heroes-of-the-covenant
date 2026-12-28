@@ -229,8 +229,8 @@ public sealed class FactionTests : IDisposable
 
     /// <summary>
     /// Everybody can recruit light infantry, a creature and two heroes here, and likes none of them better. So a quarter of all recruits
-    /// are light infantry. With several races there are more versions of it to choose from, and still no more of it. Its lord is a mage,
-    /// or it would call one first of all because of the tower.
+    /// are light infantry. With several races there are more versions of it to choose from, and still no more of it. Its lord is a mage
+    /// from this town, or it would call one first of all because of the tower.
     /// </summary>
     [Theory]
     [InlineData("human human human")]
@@ -258,6 +258,7 @@ public sealed class FactionTests : IDisposable
             (capital.Owner, capital.Followers) = (0, 10);
             capital.Buildings.Clear();
             capital.Buildings.AddRange([GuildContent.Hall, "base:barracks", "base:mages-tower", "base:summoning-circle"]);
+            campaign.State.Armies.Single(army => army.Owner == 0).Squads[0].HomeTown = capital.Id;
             campaign.GiveGold(0, 10_000);
             return Content.Units[Assert.IsType<RecruitSquad>(CampaignAi.Decide(campaign.ViewOf(0), _ => false)).Unit];
         }
@@ -290,6 +291,7 @@ public sealed class FactionTests : IDisposable
             (capital.Owner, capital.Followers) = (0, 10);
             capital.Buildings.Clear();
             capital.Buildings.AddRange([GuildContent.Hall, "base:barracks", "base:mages-tower", "base:summoning-circle"]);
+            campaign.State.Armies.Single(army => army.Owner == 0).Squads[0].HomeTown = capital.Id;
             campaign.GiveGold(0, 10_000);
             return Content.Units[Assert.IsType<RecruitSquad>(CampaignAi.Decide(campaign.ViewOf(0), _ => false)).Unit];
         }
