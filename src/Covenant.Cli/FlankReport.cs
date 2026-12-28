@@ -24,6 +24,9 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
     private const string Weights = "weights";
     private const string Together = "together";
 
+    /// <summary>With numbers behind it, like "captains=riders=0", the captains of both sides have those.</summary>
+    private const string Captains = "captains=";
+
     /// <summary>All ways to lead some squads that the report knows, and the captain first.</summary>
     /// <param name="Kind">The word with which somebody asks for it.</param>
     /// <param name="Name">What it is called in a table.</param>
@@ -49,6 +52,9 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
 
     private readonly Muster _muster = new(content, troops);
 
+    /// <summary>What is different about the captains of both sides, see <see cref="CaptainReport.Drawn"/>. Null for those of the game, whose riders go around already.</summary>
+    private string? _captains;
+
     /// <summary>One battle in all ways.</summary>
     /// <param name="Meeting">Who meets whom.</param>
     /// <param name="Seen">What a captain can see at the start.</param>
@@ -70,6 +76,7 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
         Stopwatch watch = Stopwatch.StartNew();
         battles = Math.Max(4, battles / 4 * 4);
         _ways = [.. AllWays.Where(way => way == AllWays[0] || options.Contains(way.Kind) || !AllWays.Any(other => options.Contains(other.Kind)))];
+        _captains = options.FirstOrDefault(option => option.StartsWith(Captains, StringComparison.Ordinal))?[Captains.Length..];
         Champions champions = options.Contains("champions") ? Champions.WithBoth : Champions.None;
         Console.WriteLine($"When does it pay to send the riders around the wings? One side is led by its captain, or somebody leads its riders and the captain the rest: around the wings, around the wings while mounted archers shoot at whom the captain would choose if shooters counted 4 or 16 times as much, or to whom the captain himself would send them if shooters counted 4 or 16 times as much for riders, for all who are mounted or for everybody. The other side has its captain alone. {battles} battles for each meeting and way.");
         foreach (Muster.Size size in Muster.Sizes.Where(size => options.Contains(size.Word)).DefaultIfEmpty(Muster.Sizes[1]))
@@ -116,7 +123,7 @@ internal sealed class FlankReport(GameContent content, IReadOnlyList<UnitDef> tr
                     continue;
                 }
 
-                Flanking.PlayOut(battle, led.Lead?.Invoke(side));
+                Flanking.PlayOut(battle, CaptainReport.Drawn(battle, Battle.Attacker, _captains), CaptainReport.Drawn(battle, Battle.Defender, _captains), led.Lead?.Invoke(side));
                 won[way] = battle.HasLost(1 - side) ? 100 : battle.HasLost(side) ? 0 : 50;
             }
 

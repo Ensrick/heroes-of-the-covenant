@@ -177,7 +177,7 @@
     "name": "Heavy Cavalry",
     "role": "cavalry",
     "building": "base:destriers",
-    "price": 400,
+    "price": 410,
     "needs": { "food": 9, "drink": 6, "armaments": 14 },
     "figures": 3,
     "health": 4950,

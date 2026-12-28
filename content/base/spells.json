@@ -212,7 +212,7 @@
     "range": 8000,
     "target": "foe",
     "durationMs": 30000,
-    "change": { "speed": -8000, "attack": -1000 }
+    "change": { "speed": -8000, "attack": -1500 }
   },
   {
     "id": "base:rally",
@@ -479,7 +479,7 @@
     "range": 8000,
     "target": "foe",
     "radius": 5500,
-    "damage": 1920,
+    "damage": 1960,
     "durationMs": 15000,
     "change": { "armour": -25 }
   },

@@ -99,6 +99,11 @@ internal sealed class CaptainReport(GameContent content, IReadOnlyList<UnitDef> 
         return numbers.Deserialize<BattlePlan>(JsonSerializerOptions.Web)!;
     }
 
+    /// <summary>The captain whom a battle gives to a side, with other numbers for him. Everything else about him stays as it is.</summary>
+    /// <param name="change">See <see cref="Changed"/>. Null for the one of the game.</param>
+    internal static BattleAi Drawn(Battle battle, int side, string? change) =>
+        new(side, plan: change is null ? null : Changed(BattlePlan.All[battle.DiceOfCaptain(side).Next(BattlePlan.All.Count)], change));
+
     private void PrintAgainst(int battles, BattlePlan? plan)
     {
         int pairs = Math.Max(1, battles / Swaps);

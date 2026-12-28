@@ -22,9 +22,25 @@ namespace Covenant.Core.Battles;
 /// A champion with a smaller share of their health than this goes back behind the others of their side, when those can win without them.
 /// </param>
 /// <param name="Sure">What the others have to be worth for that, as a share of the enemy.</param>
+/// <param name="Wall">
+/// Riders go around the wings at the archers of the enemy only if at least this share of the enemies is archers, and at least as many
+/// do not shoot, see <see cref="BattleRide"/>. Otherwise it is not worth the way, or there is nobody to go around.
+/// </param>
+/// <param name="Riders">
+/// And only if riders who fight hand to hand are at most this share of the own side, so that others keep the enemy busy. 0 for a captain
+/// whose riders always fight like everybody else.
+/// </param>
+/// <param name="Saddle">Then archers count so many times as much for those who shoot from a horse.</param>
+/// <param name="Rescue">
+/// If enemy riders should go around the side at its archers, somebody who fights hand to hand comes back from this far away once they are on
+/// the way or strike at those. 0 for a captain who never thinks of that.
+/// </param>
+/// <param name="Guards">Then all who stay with the archers or come back for them are worth at least this share of the riders. 0 for one squad.</param>
+/// <param name="Ahead">Riders who are so far ahead of all the others of their side do not keep the line, but are on the way around.</param>
+/// <param name="Stays">Whether those who can catch nobody stay with the archers then, and do not run after shooters.</param>
 /// <param name="MindsSwings">Whether it knows what the wide swings of large creatures do, see <see cref="SwingSense"/>. Only the report asks what happens without.</param>
 public sealed record BattlePlan(
-    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Shooting = 500, int Whim = 1_500, int Stay = 20_000, int Open = 12 * BattlePoint.Tile, int Aside = 2 * BattlePoint.Tile, bool GoesToMeet = false, int Care = 3_333, int Sure = 11_000, bool MindsSwings = true)
+    string Name, int Shooters = 8_000, int Together = 11_000, int Patience = 2_500, int Shooting = 500, int Whim = 1_500, int Stay = 20_000, int Open = 12 * BattlePoint.Tile, int Aside = 2 * BattlePoint.Tile, bool GoesToMeet = false, int Care = 3_333, int Sure = 11_000, int Wall = 2_500, int Riders = 6_000, int Saddle = 4, int Rescue = 12 * BattlePoint.Tile, int Guards = 10_000, int Ahead = 2 * BattlePoint.Tile, bool Stays = true, bool MindsSwings = true)
 {
     /// <summary>The seed of a battle gives each side one of them. They are about equally good, so that nobody has luck with their captain.</summary>
     public static IReadOnlyList<BattlePlan> All { get; } =
