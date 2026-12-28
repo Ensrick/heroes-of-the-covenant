@@ -362,6 +362,52 @@ public class AbilityTests
         Assert.Equal(0, battle.Squads[1].Spared);
     }
 
+    /// <summary>Two who have the same ability do not add up, whoever of them does more with it, and the better one counts.</summary>
+    [Theory]
+    [InlineData(0, 0, 3000)]
+    [InlineData(2500, 0, 3750)]
+    [InlineData(0, 2500, 3750)]
+    [InlineData(2500, 2500, 3750)]
+    public void The_better_of_two_wards_counts(int first, int second, int spared)
+    {
+        Battle battle = Start([(Champion, Ward.BetterBy(first)), (Champion, Ward.BetterBy(second)), (Crowd, null)], [Shooters], At(10, 13), At(12, 13), At(11, 11), At(35, 13));
+        battle.Step();
+        Assert.All(battle.Squads.Take(3), squad => Assert.Equal((spared, 1), (squad.Spared, squad.Auras.Count)));
+    }
+
+    /// <summary>The same for what somebody uses: the best of it counts, for as long as the last one says.</summary>
+    [Theory]
+    [InlineData(0, 0, 40)]
+    [InlineData(2500, 0, 50)]
+    [InlineData(0, 2500, 50)]
+    public void The_better_of_two_who_stand_together_counts(int first, int second, int armour)
+    {
+        Battle battle = Start([(Champion, Stand.BetterBy(first)), (Champion, Stand.BetterBy(second)), (Crowd, null)], [Crowd], At(10, 13), At(12, 13), At(11, 11), At(35, 13));
+        Assert.True(battle.Give(new AbilityCall(Battle.Attacker, 0, 0)));
+        Assert.True(battle.Give(new AbilityCall(Battle.Attacker, 1, 0)));
+        battle.Step();
+        Assert.All(battle.Squads.Take(3), squad => Assert.Equal((armour, 1000, 1), (squad.Armour, squad.Speed, squad.Voices.Count)));
+    }
+
+    /// <summary>Whoever does as much as everybody else has the same number as ever, so battles from before there were paths go on.</summary>
+    [Fact]
+    public void Only_who_does_more_changes_the_number_of_a_battle()
+    {
+        Assert.Equal(Number(Ward), Number(Ward.BetterBy(0)));
+        Assert.NotEqual(Number(Ward), Number(Ward.BetterBy(2500)));
+        Assert.Equal(Used(Stand), Used(Stand.BetterBy(0)));
+        Assert.NotEqual(Used(Stand), Used(Stand.BetterBy(2500)));
+
+        static ulong Number(AbilityDef ability) => new Encounter(Rules, Setups([(Champion, ability)]), Setups([(Crowd, null)])).Hash();
+
+        static ulong Used(AbilityDef ability)
+        {
+            Battle battle = Start([(Champion, ability)], [Crowd], At(10, 13), At(30, 13));
+            Assert.True(battle.Give(new AbilityCall(Battle.Attacker, 0, 0)));
+            return battle.Hash();
+        }
+    }
+
     /// <summary>Whoever lies there injured leads and wards nobody, just like the dead.</summary>
     [Theory]
     [InlineData(0)]

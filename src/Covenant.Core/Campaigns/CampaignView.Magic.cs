@@ -16,18 +16,25 @@ public partial class CampaignView
     public IReadOnlyList<SpellDef> SpellsOf(int owner, Squad squad) =>
         owner == Player.Nobody || Content.Units[squad.Unit].Mana == 0 ? [] : SpellsTaughtBy(owner, TaughtTo(owner, squad));
 
-    /// <summary>Mana of a rested squad. The town that it comes from, artifacts and skills give more to those who have any, whatever their faith.</summary>
+    /// <summary>
+    /// Mana of a rested squad. The town that it comes from, artifacts and skills give more to those who have any, whatever their faith. Whoever
+    /// only has some because of their path casts nothing with it, see <see cref="SpellsOf"/>, but heals with what is left, see <see cref="TendingOf"/>.
+    /// </summary>
     public int FullMana(int owner, Squad squad)
     {
         UnitDef unit = Content.Units[squad.Unit];
-        if (unit.Mana == 0)
+        int learned = ManaOfPath(squad);
+        if (unit.Mana + learned == 0)
         {
             return 0;
         }
 
         int lent = owner == Player.Nobody ? 0 : TaughtTo(owner, squad).Sum(building => Content.Buildings[building].Mana);
-        return Combat.ManaOf(Content.Rules, unit, squad.Level, lent) + BenefitsOf([squad]).Sum(benefit => benefit.Mana);
+        return Combat.AtLevel(Content.Rules, unit, unit.Mana + lent + learned, squad.Level) + BenefitsOf([squad]).Sum(benefit => benefit.Mana);
     }
+
+    /// <summary>Mana that somebody has at level 1 because of their path.</summary>
+    private protected int ManaOfPath(Squad squad) => squad.Path is { } path ? Content.ManaOf(path, squad.PathStep) : 0;
 
     /// <summary>The town that somebody who casts comes from. Null as long as they have none, and for everybody else.</summary>
     public Site? HomeOf(Squad squad) => squad.HomeTown is { } home && Content.Units[squad.Unit].Mana > 0 ? State.Sites.Find(site => site.Id == home) : null;

@@ -85,7 +85,7 @@ public partial class CampaignView
             (army.Squads.Exists(other => other != squad && !Content.Units[other.Unit].Stealthy), DeedHurdle.Company),
         ];
         DeedHurdle[] harder = [.. hurdles.Where(hurdle => hurdle.IsThere).Select(hurdle => hurdle.Hurdle)];
-        int step = harder.Length - rules.EasierAt.Count(level => squad.Level >= level);
+        int step = harder.Length - rules.EasierAt.Count(level => squad.Level >= level) - (ability.Better > 0 ? 1 : 0);
         string? refusal = !IsFor(deed.Value, site, army.Owner) ? "refusal.no-deed-here"
             : Map.Grid.Distance(army.Position, site.Position) > rules.Reach ? "refusal.too-far-for-deed"
             : IsOnWatch(site) ? "refusal.on-watch"

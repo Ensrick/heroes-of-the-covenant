@@ -18,7 +18,7 @@ public partial class Main
             string? study = squad.Study is { } under ? StudyText.About(_session.View, squad, under) : null;
             string about = SkillText.About(_session.View, squad, canLearn);
             string now = Describe(unit, SquadLeft.Of(squad), player, IsLord(squad, player));
-            string hint = Explain(unit, squad.Level, player, _session.View.NeedsOf(player, squad), now, about, squad.Kit, squad.Faith, _session.View.AbilitiesOf(squad))
+            string hint = Explain(unit, squad.Level, player, _session.View.NeedsOf(player, squad), now, about, squad.Kit, squad.Faith, _session.View.AbilitiesOf(squad), PathText.Of(_session.View, squad))
                 + AbilityText.Tending(_session.View.TendingOf(squad), squad.Mana, _dialog.IsCrowded) + CasterText.Learned(_session.View, squad, _dialog.IsCrowded)
 
                 // What they study is worth more than what a click does, and there is no room for a line of its own.

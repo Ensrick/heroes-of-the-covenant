@@ -55,6 +55,8 @@ public sealed record GameRules
 
     public StudyRules Studies { get; init; } = new();
 
+    public PathRules Paths { get; init; } = new();
+
     public HealerRules Healers { get; init; } = new();
 
     public InjuryRules Injuries { get; init; } = new();

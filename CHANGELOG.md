@@ -899,3 +899,12 @@ and maps carry their own format versions.
   prices and turns, `guild` in the record of a champion says whose school takes them in, and `schoolOnly` marks a skill
   that nobody can choose at a new level. The parts `studies` and `schools` of the report `skills` say how much champions
   study and what a school is worth.
+- Champions can take a path from level 3 on, once and for good. Two guilds together can build an academy, where a
+  warrior or a rogue learns something from mages, or a mage something from them, and the third step of a guildhall makes
+  more of what its own champions can do. It takes 200 gold and four turns in the town, and what the later steps of an
+  academy teach comes by itself to everybody on its paths. The names of the paths, and what each of them gives, are
+  stand-ins. Rivals take paths, too.
+- For packs: `paths.json` says which paths there are, who can take them and what each step gives, and `paths` in the
+  rules has their level, price and turns. `paths` in the record of a building now names the steps that champions learn
+  there, with `path` and `step` instead of `from` and `to`. The part `paths` of the report `skills` says which of them
+  champions take and what each is worth.

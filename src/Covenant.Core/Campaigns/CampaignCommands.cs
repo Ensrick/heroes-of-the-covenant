@@ -74,6 +74,14 @@ public sealed record LearnSkill(int Squad, string Skill) : CampaignCommand;
 public sealed record StudySkill(string Site, int Squad, string Skill) : CampaignCommand;
 
 /// <summary>
+/// A champion of one's own begins a path at the place where they stand, once and for good. It costs gold and takes some turns, as for
+/// <see cref="StudySkill"/>, and the same ends it. See <see cref="CampaignView.PathAt"/>.
+/// </summary>
+/// <param name="Squad">Id of the champion.</param>
+/// <param name="Path">Id of the <see cref="Definitions.PathDef"/>, one of those that <see cref="CampaignView.PathsAt"/> names.</param>
+public sealed record TakePath(string Site, int Squad, string Path) : CampaignCommand;
+
+/// <summary>
 /// Sends followers from a place of one's own to another place, those with nothing to do first. They arrive like all followers. At a
 /// place of one's own they come to live there, and stay, or each of them stands guard as one squad. Those who go to a place of
 /// others leave their side at once, and live there for whoever holds it when they arrive.
@@ -432,6 +440,21 @@ public sealed record StudyFinished(int Player, string Site, int Squad, string Sk
 /// <summary>A champion has left the school before they knew what they were studying, or somebody has taken it. Nobody hears of those who have fallen.</summary>
 /// <param name="Paid">Gold that is lost with it.</param>
 public sealed record StudyEnded(int Player, string Site, int Squad, string Skill, int Paid) : CampaignEvent;
+
+/// <summary>A champion has begun to learn the first step of a path.</summary>
+/// <param name="Until">See <see cref="Study.Until"/>.</param>
+public sealed record PathBegan(int Player, string Site, int Squad, string Path, int Until) : CampaignEvent;
+
+/// <summary>A champion is on a path from now on.</summary>
+/// <param name="Site">Id of the place where they have learned it.</param>
+public sealed record PathTaken(int Player, string Site, int Squad, string Path) : CampaignEvent;
+
+/// <summary>A champion can do more because of what an academy of their side teaches now.</summary>
+/// <param name="Steps">How many steps of their path they have taken with it.</param>
+public sealed record PathGrew(int Player, int Squad, string Path, int Steps) : CampaignEvent;
+
+/// <summary>The same as <see cref="StudyEnded"/> for whoever was about to take a path. They can begin one again.</summary>
+public sealed record PathEnded(int Player, string Site, int Squad, string Path, int Paid) : CampaignEvent;
 
 /// <summary>A player has neither an army left nor a town whose people would join them.</summary>
 public sealed record PlayerDefeated(int Player) : CampaignEvent;

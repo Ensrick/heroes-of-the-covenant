@@ -19,20 +19,23 @@ public partial class CampaignView
     /// <param name="guild">Id of the district.</param>
     public IReadOnlyList<SkillDef> TaughtAt(Site site, string? guild) => Content.TaughtBy(SchoolOf(site, guild));
 
-    /// <summary>The champions of the owner who stand at a place and whose guild has a school there, in the order of the army.</summary>
+    /// <summary>The champions of the owner who stand at a place and whose guild has a school there, or the one of their path, in the order of the army.</summary>
     public IReadOnlyList<Squad> StudentsAt(Site site) => !HasSchool(site) ? []
-        : [.. (ArmyFor(site)?.Squads ?? []).Where(squad => SchoolOf(site, GuildOf(squad)).Any())];
+        : [.. (ArmyFor(site)?.Squads ?? []).Where(squad => GuildsOf(squad).Any(guild => SchoolOf(site, guild).Any()))];
 
-    /// <summary>All that the school of their guild teaches at a place, with whether a champion can study it. Sorted by the id of the skill.</summary>
-    public IReadOnlyList<StudyOffer> StudiesAt(Site site, Squad champion) => [.. TaughtAt(site, GuildOf(champion)).Select(skill => StudyAt(site, champion, skill))];
+    /// <summary>All that the schools of their guild and of their path teach at a place, with whether a champion can study it. Sorted by the id of the skill.</summary>
+    public IReadOnlyList<StudyOffer> StudiesAt(Site site, Squad champion) =>
+    [
+        .. Content.TaughtBy(GuildsOf(champion).SelectMany(guild => SchoolOf(site, guild))).Select(skill => StudyAt(site, champion, skill)),
+    ];
 
     /// <summary>
-    /// The one answer to what a champion can study at a place, for how much, and why not. They only study at the school of their own guild, one
-    /// thing at a time, and no rank that they have already, or that this school cannot teach.
+    /// The one answer to what a champion can study at a place, for how much, and why not. They only study at the school of their own guild, or of
+    /// the one that their path opens to them, one thing at a time, and no rank that they have already, or that this school cannot teach.
     /// </summary>
     public StudyOffer StudyAt(Site site, Squad champion, SkillDef skill)
     {
-        BuildingDef[] school = [.. SchoolOf(site, GuildOf(champion))];
+        BuildingDef[] school = SchoolFor(site, champion, skill);
         int rank = RankOf(champion, skill.Id);
         int highest = champion.Specialization == skill.Id || Array.Exists(school, building => building.Masters) ? Content.Rules.Skills.OwnRanks : Content.Rules.Skills.Ranks;
         string? refusal = Content.Units[champion.Unit].Role != UnitRole.Champion ? "refusal.cannot-learn"
@@ -58,7 +61,11 @@ public partial class CampaignView
     /// <summary>Those of an army who go when it marches off, unless somebody says otherwise: everybody who is not studying.</summary>
     public static IReadOnlyList<Squad> FreeToMarch(Army army) => army.Squads.Exists(squad => squad.Study is not null) ? [.. army.Squads.Where(squad => squad.Study is null)] : army.Squads;
 
-    private string? GuildOf(Squad squad) => Content.Units[squad.Unit].SchoolDistrict;
+    /// <summary>Of the schools at a place that take a champion in, the one that teaches a skill, and of two of those the one with masters. The first one if none does.</summary>
+    public BuildingDef[] SchoolFor(Site site, Squad champion, SkillDef skill) =>
+        GuildsOf(champion).Select(guild => SchoolOf(site, guild).ToArray()).Where(school => school.Length > 0)
+            .OrderByDescending(school => Array.Exists(school, building => building.Studies?.Contains(skill.Id) == true))
+            .ThenByDescending(school => Array.Exists(school, building => building.Masters)).FirstOrDefault() ?? [];
 
     private IEnumerable<BuildingDef> SchoolOf(Site site, string? guild) =>
         guild is null ? [] : site.Buildings.Select(building => Content.Buildings[building]).Where(building => building.IsSchool && building.District == guild);

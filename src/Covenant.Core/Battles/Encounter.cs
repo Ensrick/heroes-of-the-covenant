@@ -71,7 +71,16 @@ public sealed class Encounter(
                 hash.Add(squad.CanFlee ? 1 : 0);
                 AddAll(squad.FigureHealth, health => hash.Add(health));
                 AddAll(squad.Spells ?? [], spell => hash.Add(spell.Id));
-                AddAll(squad.Abilities ?? [], ability => hash.Add(ability.Id));
+                AddAll(squad.Abilities ?? [], ability =>
+                {
+                    hash.Add(ability.Id);
+
+                    // Only for those who do more with it, so that all others count as they did before there were any.
+                    if (ability.Better != 0)
+                    {
+                        hash.Add(ability.Better);
+                    }
+                });
                 AddAll(squad.Changes ?? [], change => AddAll(PartsOf(change), number => hash.Add(number)));
                 AddElements(squad.Resistance);
                 AddElements(squad.Magic?.Blows);

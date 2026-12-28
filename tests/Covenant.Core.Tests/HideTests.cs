@@ -324,6 +324,27 @@ public class HideTests
         Assert.False(battle.Give(new BattleCommand(Battle.Attacker, Hidden, SquadOrder.Cast(0, 1))));
     }
 
+    /// <summary>
+    /// A mage who has learned to hide does no more with it than a rogue: whoever hides neither shoots nor casts. A spell on which they are working
+    /// is broken off and costs nothing, and nothing of it happens before they are seen again.
+    /// </summary>
+    [Fact]
+    public void Somebody_who_hides_breaks_off_their_spell()
+    {
+        SquadSetup setup = new(0, Rogue, 1, [Rogue.Health], Rogue.Mana, [Bolt], Abilities: [Hide]);
+        Battle battle = new(Rules, BattleTests.Open(), [setup], BattleTests.Setups([Crowd]), new Rng(1));
+        LeadByHandTests.Give(battle, Hidden, SquadOrder.Cast(0, 1));
+        Assert.DoesNotContain(Run(battle, Bolt.CastMs / 2), happened => happened is SpellCast);
+        Assert.True(battle.Give(new AbilityCall(Battle.Attacker, Hidden, 0)));
+        List<BattleEvent> events = Run(battle, Hide.DurationMs / 2);
+        Assert.True(battle.Squads[Hidden].IsHidden);
+        Assert.DoesNotContain(events, happened => happened is SpellCast);
+        Assert.Equal(Rogue.Mana, battle.Squads[Hidden].Mana);
+        Run(battle, Hide.DurationMs);
+        Assert.False(battle.Squads[Hidden].IsHidden);
+        Assert.True(battle.CanCast(battle.Squads[Hidden], 0, 1));
+    }
+
     [Fact]
     public void Hiding_belongs_to_the_number_of_a_battle()
     {

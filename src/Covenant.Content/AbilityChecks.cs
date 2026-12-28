@@ -10,7 +10,7 @@ namespace Covenant.Content;
 internal static class AbilityChecks
 {
     /// <summary>For so many orders there is room beside a champion in a battle. More would be hard to choose from as well.</summary>
-    private const int MostOrders = 2;
+    internal const int MostOrders = 2;
 
     public static IEnumerable<string> Run(GameContent content) => content.Abilities.Values.OrderBy(ability => ability.Id, StringComparer.Ordinal).SelectMany(ability => Check(ability, content))
         .Concat(content.Units.Values.OrderBy(unit => unit.Id, StringComparer.Ordinal).SelectMany(unit => CheckRoom(unit, content)))

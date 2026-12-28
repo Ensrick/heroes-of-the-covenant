@@ -353,6 +353,22 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             {
                 yield return $"no loaded pack provides the skill '{skill}'.";
             }
+            else if (((string?[])[squad.Path, squad.Study?.Path]).OfType<string>().FirstOrDefault(path => !campaign.Content.Paths.ContainsKey(path)) is { } path)
+            {
+                yield return $"no loaded pack provides the path '{path}'.";
+            }
+            else if (unit.Role != UnitRole.Champion && (squad.Path is not null || squad.Study?.Path is not null))
+            {
+                yield return $"squad {squad.Id} is on a path, and only champions take any.";
+            }
+            else if (squad.Path is null ? squad.PathStep != 0 : squad.PathStep < 1 || squad.Study?.Path is not null)
+            {
+                yield return $"squad {squad.Id} has taken an impossible step of a path.";
+            }
+            else if (squad.Study is { } lesson && (lesson.Skill is null) == (lesson.Path is null))
+            {
+                yield return $"squad {squad.Id} studies two things at once, or nothing.";
+            }
             else if (unit.Role != UnitRole.Champion && (squad.Specialization is not null || squad.Skills.Count > 0 || squad.Studied.Count > 0 || squad.Study is not null))
             {
                 yield return $"squad {squad.Id} has skills, and only champions learn any.";

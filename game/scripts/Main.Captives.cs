@@ -26,7 +26,7 @@ public partial class Main
         Squad squad = _session.View.FindArmy(freed.Army)!.Squads.Single(squad => squad.Id == freed.Squad);
         string hint = Explain(
             _session.Content.Units[squad.Unit], squad.Level, freed.Player, _session.View.NeedsOf(freed.Player, squad), skills: SkillText.About(_session.View, squad), faith: squad.Faith,
-            abilities: _session.View.AbilitiesOf(squad));
+            abilities: _session.View.AbilitiesOf(squad), path: PathText.Of(_session.View, squad));
         return Fighters.Show("Freed, and on your side now", [(StateOf(squad, freed.Player), hint)]);
     });
 

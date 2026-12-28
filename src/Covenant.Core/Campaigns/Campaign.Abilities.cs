@@ -9,13 +9,13 @@ public sealed partial class Campaign
     public IReadOnlyList<UnitDef> StoppedCasting { get; private set; } = [];
 
     /// <summary>
-    /// Takes the mana from everybody whose unit has none, wherever they are, also as somebody remembers them. A saved game keeps what a
+    /// Takes the mana from everybody whose unit and path give none, wherever they are, also as somebody remembers them. A saved game keeps what a
     /// squad had, and some champions cast until they got abilities instead.
     /// </summary>
     public void ForgetMana()
     {
         HashSet<string> stopped = [];
-        foreach ((Squad squad, bool isOfHuman) in Everybody().Where(found => found.Squad.Mana > 0 && Content.Units[found.Squad.Unit].Mana == 0))
+        foreach ((Squad squad, bool isOfHuman) in Everybody().Where(found => found.Squad.Mana > 0 && Content.Units[found.Squad.Unit].Mana == 0 && ManaOfPath(found.Squad) == 0))
         {
             squad.Mana = 0;
             if (isOfHuman)

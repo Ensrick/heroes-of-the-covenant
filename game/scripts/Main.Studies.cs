@@ -10,10 +10,10 @@ public partial class Main
     private Button _study = null!;
 
     /// <summary>
-    /// The turn in which the list has told the player that a champion could study where they are, by the id of the champion, and 0 where they do
-    /// not want to hear it. It tells them once for every visit.
+    /// The turn in which the list has told the player that a champion could study where they are, or take a path, by the id of the champion, and 0
+    /// where they do not want to hear it. It tells them of each once for every visit.
     /// </summary>
-    private readonly Dictionary<int, int> _toldToStudy = [];
+    private readonly Dictionary<(int Champion, bool IsPath), int> _toldToStudy = [];
 
     /// <summary>The button of a town. The first who could begin now comes first.</summary>
     private void AskWhoStudies()
@@ -23,8 +23,8 @@ public partial class Main
             return;
         }
 
-        List<Squad> students = [.. _session.View.StudentsAt(place)];
-        if ((students.Find(squad => CanStudyNow(place, squad)) ?? students.Find(squad => squad.Study is null) ?? students.Find(_ => true)) is { } first)
+        List<Squad> students = [.. StudyText.LearnersAt(_session.View, place)];
+        if ((students.Find(squad => CanStudyNow(place, squad) || CanTakePathNow(place, squad)) ?? students.Find(squad => squad.Study is null) ?? students.Find(_ => true)) is { } first)
         {
             AskWhatToStudy(place, first.Id);
         }
@@ -34,7 +34,7 @@ public partial class Main
     private void AskWhatToStudy(Site place, int squad)
     {
         PlayerView view = _session.View;
-        List<Squad> students = [.. view.StudentsAt(place)];
+        List<Squad> students = [.. StudyText.LearnersAt(view, place)];
         if (_isWatching || _session.IsOver || students.Find(student => student.Id == squad) is not { } champion || view.ArmyFor(place) is not { } army)
         {
             return;
@@ -46,7 +46,7 @@ public partial class Main
             $"{NameOf(champion)}, level {champion.Level}: choose what to study",
             StudyText.Introduce(view, place, champion),
             Nothing,
-            [[.. view.StudiesAt(place, champion).Select(OfferOf)]],
+            [.. ((Choice[][])[[.. view.StudiesAt(place, champion).Select(OfferOf)], [.. view.PathsAt(place, champion).Select(PathOf)]]).Where(row => row.Length > 0)],
             [.. next == champion ? Array.Empty<(string, Action)>() : [($"Next: {NameOf(next)}, level {next.Level}", () => AskWhatToStudy(place, next.Id))], ("Back", Nothing)]);
 
         // As for a new level: what brings this army nothing is less bright, and a click still works.
@@ -64,11 +64,34 @@ public partial class Main
                 : offer.Price > gold ? new Choice(text, null, $"{about}\n{Text("refusal.no-gold")}", Look: ChoiceState.NotNow, IsTooDear: true)
                 : new Choice(text, () => Study(place, champion, offer), about, Look: ChoiceState.NotNow, KeepsLook: !helps);
         }
+
+        Choice PathOf(PathOffer offer)
+        {
+            string text = PathText.Offer(view, place, champion, offer);
+            string about = PathText.Explain(view, place, offer.Path, _dialog.IsCrowded);
+            return offer.Refusal is { } reason ? new Choice(text, null, $"{about}\n{Text(reason)}", Look: ChoiceState.NotNow)
+                : offer.Price > gold ? new Choice(text, null, $"{about}\n{Text("refusal.no-gold")}", Look: ChoiceState.NotNow, IsTooDear: true)
+                : new Choice(text, () => TakePath(place, champion, offer), about, Look: ChoiceState.NotNow);
+        }
     }
 
     private void Study(Site place, Squad champion, StudyOffer offer)
     {
         CommandResult result = _session.Execute(new StudySkill(place.Id, champion.Id, offer.Skill.Id));
+        AfterLesson(result, champion, result.Events.OfType<StudyBegan>().FirstOrDefault() is { } began
+            ? $"Your {NameOf(champion)} studies {offer.Skill.Name} {offer.Rank} at {place.Name} until turn {began.Until}, and stays there until then." : Text(result.Refusal!));
+    }
+
+    private void TakePath(Site place, Squad champion, PathOffer offer)
+    {
+        CommandResult result = _session.Execute(new TakePath(place.Id, champion.Id, offer.Path.Id));
+        AfterLesson(result, champion, result.Events.OfType<PathBegan>().FirstOrDefault() is { } began
+            ? $"Your {NameOf(champion)} becomes {PathText.Small(offer.Path.Name)} at {place.Name} until turn {began.Until}, and stays there until then." : Text(result.Refusal!));
+    }
+
+    /// <param name="said">What the player hears about it.</param>
+    private void AfterLesson(CommandResult result, Squad champion, string said)
+    {
         if (result.IsDone && Selected?.Squads.Exists(squad => squad.Id == champion.Id) == true)
         {
             // The others can go on without them.
@@ -76,8 +99,7 @@ public partial class Main
         }
 
         RefreshWorld();
-        Say(result.Events.OfType<StudyBegan>().FirstOrDefault() is { } began
-            ? $"Your {NameOf(champion)} studies {offer.Skill.Name} {offer.Rank} at {place.Name} until turn {began.Until}, and stays there until then." : Text(result.Refusal!));
+        Say(said);
         SeeWhatHappened();
     }
 
@@ -102,44 +124,57 @@ public partial class Main
     private bool CanStudyNow(Site place, Squad champion) =>
         _session.View.StudiesAt(place, champion).Any(offer => offer.Refusal is null && offer.Price <= _session.View.State.Players[_session.HumanPlayer].Gold);
 
-    /// <summary>Who could study something where they are, and since when the player knows. Whoever leaves the place is new when they come back.</summary>
+    private bool CanTakePathNow(Site place, Squad champion) =>
+        _session.View.PathsAt(place, champion).Any(offer => offer.Refusal is null && offer.Price <= _session.View.State.Players[_session.HumanPlayer].Gold);
+
+    /// <summary>Who could study something where they are or take a path, and since when the player knows. Whoever leaves the place is new when they come back.</summary>
     /// <param name="turn">The turn in which the list tells of the new ones. 0 if it does not.</param>
     private void RemindToStudy(int turn)
     {
         Dictionary<int, Site> visits = [];
         foreach (Site site in _session.HumanPlaces)
         {
-            foreach (Squad champion in _session.View.StudentsAt(site))
+            foreach (Squad champion in StudyText.LearnersAt(_session.View, site))
             {
                 visits.Add(champion.Id, site);
                 if (CanStudyNow(site, champion))
                 {
-                    _toldToStudy.TryAdd(champion.Id, turn);
+                    _toldToStudy.TryAdd((champion.Id, false), turn);
+                }
+
+                if (CanTakePathNow(site, champion))
+                {
+                    _toldToStudy.TryAdd((champion.Id, true), turn);
                 }
             }
         }
 
-        foreach (int champion in _toldToStudy.Keys.Where(champion => !visits.ContainsKey(champion)).ToArray())
+        foreach ((int Champion, bool IsPath) told in _toldToStudy.Keys.Where(told => !visits.ContainsKey(told.Champion)).ToArray())
         {
-            _toldToStudy.Remove(champion);
+            _toldToStudy.Remove(told);
         }
     }
 
-    /// <summary>The lines in the list at the left, one for each champion, and only in the turn in which they could begin for the first time.</summary>
+    /// <summary>
+    /// The lines in the list at the left, one for each champion who could study and one for each who could take a path, and only in the turn in
+    /// which they could begin for the first time.
+    /// </summary>
     private IEnumerable<TurnRow> Studies()
     {
         RemindToStudy(_session.View.State.Turn);
         return from site in _session.HumanPlaces
-               from champion in _session.View.StudentsAt(site)
-               where _toldToStudy.GetValueOrDefault(champion.Id) == _session.View.State.Turn && CanStudyNow(site, champion)
+               from champion in StudyText.LearnersAt(_session.View, site)
+               from isPath in (bool[])[true, false]
+               where _toldToStudy.GetValueOrDefault((champion.Id, isPath)) == _session.View.State.Turn && (isPath ? CanTakePathNow(site, champion) : CanStudyNow(site, champion))
                select new TurnRow(
                    TurnRowKind.Order,
-                   $"Study: {NameOf(champion)}",
-                   "They can learn something at the school here. It takes some turns, and you can also do so in a later one.",
+                   $"{(isPath ? "Path" : "Study")}: {NameOf(champion)}",
+                   isPath ? "They can take a path here and learn more than others of their kind. Everybody takes one at most, so you can also wait."
+                       : "They can learn something at the school here. It takes some turns, and you can also do so in a later one.",
                    () => ShowStudies(site, champion.Id),
                    () =>
                    {
-                       _toldToStudy[champion.Id] = 0;
+                       _toldToStudy[(champion.Id, isPath)] = 0;
                        RefreshTurnList();
                    })
                {
@@ -181,6 +216,41 @@ public partial class Main
         if (_session.View.ChampionsOf(_session.HumanPlayer).FirstOrDefault(champion => champion.Id == ended.Squad) is { } champion)
         {
             _news.Add(new News($"Study lost: {_session.Content.Skills[ended.Skill].Name}", SchoolNamed(ended.Site).Position, $"{NameOf(champion)}, {EffectText.Gold(ended.Paid)} gold"));
+        }
+    }
+
+    private void TellOfPath(PathTaken taken)
+    {
+        if (_session.View.ChampionsOf(_session.HumanPlayer).FirstOrDefault(champion => champion.Id == taken.Squad) is not { } champion)
+        {
+            return;
+        }
+
+        _staying.Remove(taken.Squad);
+        (Site site, string path) = (SchoolNamed(taken.Site), _session.Content.Paths[taken.Path].Name);
+        _news.Add(new News($"Path: {path}", site.Position, $"{NameOf(champion)}, at {site.Name}")
+        {
+            Sentence = $"Your {NameOf(champion)} at {site.Name} is {PathText.Small(path)} now.",
+        });
+    }
+
+    /// <summary>An academy teaches more, and those who are on the path know it wherever they are.</summary>
+    private void TellOfPath(PathGrew grown)
+    {
+        if (_session.HumanArmies.FirstOrDefault(army => army.Squads.Exists(squad => squad.Id == grown.Squad)) is { } army)
+        {
+            PathDef path = _session.Content.Paths[grown.Path];
+            _news.Add(new News($"Learned: {PathText.Gives(_session.Content, path.Steps[grown.Steps - 1])}", army.Position, $"{NameOf(army.Squads.Single(squad => squad.Id == grown.Squad))}, {PathText.Small(path.Name)}"));
+        }
+    }
+
+    /// <summary>As for a study that is lost.</summary>
+    private void TellOfPath(PathEnded ended)
+    {
+        _staying.Remove(ended.Squad);
+        if (_session.View.ChampionsOf(_session.HumanPlayer).FirstOrDefault(champion => champion.Id == ended.Squad) is { } champion)
+        {
+            _news.Add(new News($"Path lost: {_session.Content.Paths[ended.Path].Name}", SchoolNamed(ended.Site).Position, $"{NameOf(champion)}, {EffectText.Gold(ended.Paid)} gold"));
         }
     }
 }
