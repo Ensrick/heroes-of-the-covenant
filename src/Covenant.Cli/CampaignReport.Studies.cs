@@ -21,13 +21,12 @@ internal sealed partial class CampaignReport
         BuildingDef[] schools = [.. _content.Buildings.Values.Where(building => building.IsSchool).OrderBy(building => building.Id, StringComparer.Ordinal)];
         foreach ((string name, Func<int, MapFile> worldOf) in WorldsForStudies())
         {
-            Console.WriteLine($"{games} games between two computer players, {name}, up to turn {LastTurn}.");
-            foreach (bool hasSchools in ((bool[])[false, true]).Where(hasSchools => IsWanted(hasSchools ? "with schools" : "without schools")))
+            foreach (bool hasSchools in ((bool[])[false, true]).Where(hasSchools => IsWanted($"{(hasSchools ? "with" : "without")} schools, {name}")))
             {
                 Studied[] results = new Studied[games];
                 Parallel.For(0, games, Threads, game => results[game] = PlayWithStudies(worldOf(game), (ulong)game, hasSchools));
                 (Squad Hero, int Now, int Before)[] heroes = [.. results.SelectMany(result => result.Heroes)];
-                Console.WriteLine($"{(hasSchools ? "with schools" : "without schools"),-18}ends on turn {Spread(results.Select(result => result.End), "")}, {heroes.Length / (2d * games):F2} heroes for each player on turn {Compared}, "
+                Console.WriteLine($"{(hasSchools ? "with" : "without")} schools, {name}: {games} games between two computer players, up to turn {LastTurn}. They end on turn {Spread(results.Select(result => result.End), "")}, {heroes.Length / (2d * games):F2} heroes for each player on turn {Compared}, "
                     + $"level {Middle(heroes.Select(hero => hero.Hero.Level))}, strength {Middle(heroes.Select(hero => hero.Now))}, skills {heroes.Select(hero => hero.Hero.Skills.Count + hero.Hero.Studied.Count + 1).DefaultIfEmpty().Average():F1}, "
                     + $"strength of the armies on turn {Compared} {Middle(results.SelectMany(result => result.Armies))}");
                 if (!hasSchools)

@@ -85,7 +85,7 @@ const string Usage = """
                                                  only, never, own, pace and rush, and studies and schools for what they learn at
                                                  schools and what a school is worth. Without any it is all, which takes hours.
                                                  "only=never,academy" plays only the rows of studies and schools that have one
-                                                 of these words.
+                                                 of these words, and "only=random" those in random worlds.
     covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever
                                                  is closest ("against", and "same" for the same army on both sides), what riders are
                                                  worth who ride in circles before them ("riders"), how often they change their
