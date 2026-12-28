@@ -59,6 +59,9 @@ internal sealed class PortraitPainter
     /// <summary>Animals and riders are seen more from the side.</summary>
     private const float LongFacing = -0.2f;
 
+    /// <summary>So much below the feet belongs to the picture, for the shadow.</summary>
+    private const float Below = 8;
+
     /// <summary>How long a horse is, or any other animal of the usual size, in tiles.</summary>
     private const float Length = 1.3f;
     private readonly Brush _brush = new();
@@ -98,7 +101,7 @@ internal sealed class PortraitPainter
         bool hasShield = !isLong && look.Shield != ShieldShape.None;
         bool isGreat = !isLong && look.Great;
         FigurePose pose = new() { Facing = isLong ? LongFacing : hasShield ? ShieldFacing : isGreat && look.Weapon != WeaponShape.Spear ? GreatFacing : Facing, Shoots = look.Shot != WeaponShape.None, Folded = 1 };
-        (float aside, float spare) = (0, 0);
+        (float aside, float spare, float below) = (0, 0, Below);
         bool isWide = look.Wings != WingShape.None || look.Tail || look.Joined || look.Body is BodyShape.Bird or BodyShape.Dragon or BodyShape.Serpent;
         if (person.Still is null && (_fitsAll || hasShield || isGreat || isWide))
         {
@@ -106,21 +109,31 @@ internal sealed class PortraitPainter
             // and long tails would not fit otherwise.
             _brush.Clear();
             _brush.Move(Vector2.Zero, 1);
+            if (_fitsAll)
+            {
+                DrawShadow(isLong);
+            }
+
             _figures.Draw(look, pose, Vector2.Zero, person.Cloth);
             Rect2 all = _brush.BoundsOf((0, _brush.Mark));
-            (aside, spare, wide, high) = (-all.GetCenter().X, Spare, all.Size.X, Math.Max(high, -all.Position.Y));
+            (aside, wide, high) = (-all.GetCenter().X, all.Size.X, Math.Max(high, -all.Position.Y));
+
+            // The hooves at the near side stand below the middle of a horse.
+            (spare, below) = _fitsAll ? (0, Math.Max(below, all.End.Y)) : (Spare, below);
         }
 
-        float scale = Math.Min(usual, Math.Min((box.Size.Y + spare) / (high + 8), (box.Size.X + (2 * spare)) / wide));
-        Vector2 feet = new(box.GetCenter().X + (aside * scale), box.End.Y - (8 * scale));
+        float scale = Math.Min(usual, Math.Min((box.Size.Y + spare) / (high + below), (box.Size.X + (2 * spare)) / wide));
+        Vector2 feet = new(box.GetCenter().X + (aside * scale), box.End.Y - (below * scale));
         _still = person.Still is { } still ? (still.Texture, new Rect2(feet - (still.Feet * scale), still.Size * scale)) : null;
         _brush.Clear();
         _brush.Move(feet, scale);
-        _brush.Disc(Vector2.Zero, isLong ? 0.62f : 0.42f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0), corners: 16);
+        DrawShadow(isLong);
         if (_still is null)
         {
             pose.Breath = breath;
             _figures.Draw(look, pose, Vector2.Zero, person.Cloth);
         }
     }
+
+    private void DrawShadow(bool isLong) => _brush.Disc(Vector2.Zero, isLong ? 0.62f : 0.42f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0), corners: 16);
 }
