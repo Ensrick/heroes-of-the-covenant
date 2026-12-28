@@ -97,7 +97,7 @@ public sealed class SquadTitleTests : IDisposable
     [Fact]
     public void A_saved_game_knows_the_people_of_everybody()
     {
-        (Campaign campaign, MapFile map) = Start();
+        (Campaign campaign, MapFile map) = Start(human: 0);
         int foreign = Recruit(campaign, campaign.State.Sites[0]).Id;
         Squad stranger = Squad.Fresh(Content, campaign.State.TakeId(), Archer, level: 1, culture: Squad.OfNoPeople);
         campaign.State.Armies[0].Squads.Add(stranger);
