@@ -130,6 +130,51 @@ internal sealed partial class SmokeTest
         }
     }
 
+    /// <summary>
+    /// Whoever has pictures in a pack stands in the panel, too. Until the sheet has been read in which they move, one frame of it is there. A
+    /// portrait is so large that there is never more than one, and it goes when nobody looks at it any more.
+    /// </summary>
+    /// <param name="folder">Content with pictures of units in it. The usual ones have a portrait.</param>
+    private async Task LookAtPortraits(string folder)
+    {
+        const string Light = "base:light-infantry";
+        const string Archer = "base:archer";
+        string own = GameSession.ContentFolder;
+        GameSession.ContentFolder = folder;
+        GameContent content = GameSession.LoadContent();
+        GameSession.ContentFolder = own;
+
+        // The archers borrow the usual pictures, but not the portrait.
+        SpriteDef usual = content.Sprites[new SpriteKey(Light)];
+        content = content with { Sprites = content.Sprites.Values.Where(sprites => sprites.Unit != Archer).Append(usual with { Unit = Archer, Portrait = null }).ToFrozenDictionary(SpriteKey.Of) };
+        GameSession session = NewGame("Order", content, GameSession.LoadMaps(content)[0]);
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        await LookAt(session.HumanPlaces.Single());
+        await Choose("Recruit");
+        await SeeThemMove(content.Units[Light].Name, usual.Portrait!.File, "recruit-portrait");
+        await SeeThemMove(content.Units[Archer].Name, Stills.SheetOf(usual).File, "recruit-from-battle");
+        LargeSheet sheets = main.GetChildren().OfType<LargeSheet>().Single();
+        Check(!sheets.IsEmpty, "the sheet is there as long as somebody looks at it");
+
+        // The mage of the open set has no pictures, so nobody needs a sheet.
+        await ReadAbout(content.Units["base:mage"].Name);
+        Check(PanelOfRecruit!.Figure is { File: null, IsAlive: true }, "the game draws whoever has no pictures");
+        await WaitUntil(() => sheets.IsEmpty);
+        await Press(Key.Escape);
+
+        async Task SeeThemMove(string name, string file, string picture)
+        {
+            await ReadAbout(name);
+            LargeFigure figure = PanelOfRecruit!.Figure;
+            await WaitUntil(() => figure.IsAlive);
+            await NextFrames();
+            Check(figure.File == file, $"'{name}' moves in {file}, not in {figure.File}");
+            CheckPanel(PanelOfRecruit!);
+            await Photograph(picture);
+        }
+    }
+
     /// <summary>Looks at the recruits of a town where many can join, for the pictures of the panel.</summary>
     private async Task LookCloselyAtRecruits(string pictures)
     {

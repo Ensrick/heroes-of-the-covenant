@@ -3,6 +3,16 @@ using Godot;
 
 namespace Covenant.Game;
 
+/// <summary>What shows somebody large: the portrait that a pack has of them, or else how they stand in a battle, as seen from the front.</summary>
+/// <param name="Scale">How many pixels there are to a point of the view.</param>
+/// <param name="IsPortrait">Whether the camera may have stood lower than that of a battle.</param>
+internal readonly record struct LargeLoop(SpriteSheet Sheet, int Frames, int FramesPerSecond, int Scale, bool IsPortrait)
+{
+    public static LargeLoop Of(SpriteDef sprites) => sprites.Portrait is { } portrait
+        ? new(portrait.Sheet(), portrait.Frames, portrait.FramesPerSecond, portrait.Scale, IsPortrait: true)
+        : new(Stills.SheetOf(sprites), sprites.Motions.First(motion => motion.Action == SpriteAction.Idle).Frames, sprites.FramesPerSecond, sprites.Scale, IsPortrait: false);
+}
+
 /// <summary>
 /// The sheet that shows somebody large and alive. One of them can take as much memory as a whole battle, so there is only ever one, and it goes
 /// soon after nobody looks at it any more. It is read in the background. If the player goes through many squads in a moment, only the last one
@@ -13,9 +23,9 @@ internal sealed partial class LargeSheet : Node
     /// <summary>So long it stays without anybody who looks at it, in milliseconds: the same one often comes back at once.</summary>
     private const ulong Patience = 1000;
     private readonly Shader _shader = new() { Code = BattleSprites.Dye };
-    private (SpriteSheet Sheet, Task<(Image? Picture, Rect2 Body)> Work)? _reading;
-    private (SpriteSheet Sheet, ImageTexture Texture, Rect2 Body)? _kept;
-    private SpriteSheet? _wanted;
+    private (string File, Task<(Image? Picture, Rect2 Body)> Work)? _reading;
+    private (string File, ImageTexture Texture, Rect2 Body)? _kept;
+    private LargeLoop? _wanted;
     private ulong _asked;
 
     /// <summary>A broken file is not read again.</summary>
@@ -30,38 +40,43 @@ internal sealed partial class LargeSheet : Node
     internal bool IsEmpty => _kept is null && _reading is null;
 
     /// <summary>The sheet, or null while it is not there. Whoever shows it asks again for every picture.</summary>
-    /// <returns>Its body is the part of the first frame that is not empty, in pixels from the feet.</returns>
-    public (Texture2D Texture, Rect2 Body)? Find(SpriteSheet sheet)
+    /// <returns>Its body is the part of the frames that is not empty, in pixels from the feet.</returns>
+    public (Texture2D Texture, Rect2 Body)? Find(LargeLoop loop)
     {
-        (_wanted, _asked) = (sheet, Time.GetTicksMsec());
-        return _kept is { } kept && kept.Sheet.File == sheet.File ? (kept.Texture, kept.Body) : null;
+        (_wanted, _asked) = (loop, Time.GetTicksMsec());
+        return _kept is { } kept && kept.File == loop.Sheet.File ? (kept.Texture, kept.Body) : null;
     }
 
     public override void _Process(double delta)
     {
         if (_wanted is not null && Time.GetTicksMsec() - _asked > Patience)
         {
-            LetGo();
             _wanted = null;
+        }
+
+        // The next one only comes into the memory when this one has left it.
+        string? wanted = _wanted?.Sheet.File;
+        if (_kept?.File != wanted)
+        {
+            LetGo();
         }
 
         if (_reading is { Work.IsCompleted: true } done)
         {
             _reading = null;
             (Image? picture, Rect2 body) = done.Work.Result;
-            if (_wanted?.File == done.Sheet.File)
+            if (wanted == done.File)
             {
-                LetGo();
-                _broken = picture is null ? done.Sheet.File : _broken;
-                _kept = picture is null ? null : (done.Sheet, ImageTexture.CreateFromImage(picture), body);
+                _broken = picture is null ? done.File : _broken;
+                _kept = picture is null ? null : (done.File, ImageTexture.CreateFromImage(picture), body);
             }
 
             picture?.Dispose();
         }
 
-        if (_reading is null && _wanted is { } next && next.File != _kept?.Sheet.File && next.File != _broken)
+        if (_reading is null && _wanted is { } next && wanted != _kept?.File && wanted != _broken)
         {
-            _reading = (next, Task.Run(() => Read(next)));
+            _reading = (next.Sheet.File, Task.Run(() => Read(next)));
         }
     }
 
@@ -81,17 +96,28 @@ internal sealed partial class LargeSheet : Node
         _kept = null;
     }
 
-    private static (Image? Picture, Rect2 Body) Read(SpriteSheet sheet)
+    private static (Image? Picture, Rect2 Body) Read(LargeLoop loop)
     {
-        Image? picture = SpriteStore.Read(sheet);
-        using Image? first = picture is null ? null : SheetPress.Cut(picture, SheetPress.PlaceOf(sheet, 0));
-        if (first is null)
+        SpriteSheet sheet = loop.Sheet;
+        if (SpriteStore.Read(sheet) is not { } picture)
         {
-            picture?.Dispose();
             return default;
         }
 
-        Rect2I used = first.GetUsedRect();
+        // A breath moves so little that a few of the frames say how much room all of them need.
+        Rect2I used = default;
+        foreach (int frame in ((int[])[0, loop.Frames / 3, loop.Frames * 2 / 3]).Distinct())
+        {
+            using Image? cut = SheetPress.Cut(picture, SheetPress.PlaceOf(sheet, frame));
+            if (cut is null)
+            {
+                picture.Dispose();
+                return default;
+            }
+
+            used = used.HasArea() ? used.Merge(cut.GetUsedRect()) : cut.GetUsedRect();
+        }
+
         return (picture, new Rect2(used.Position - new Vector2I(sheet.X, sheet.Y), used.Size));
     }
 }

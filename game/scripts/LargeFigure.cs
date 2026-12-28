@@ -18,6 +18,9 @@ internal sealed partial class LargeFigure : Control
 
     /// <summary>The shadow reaches so far below the feet, in points of the view.</summary>
     private const float Shadow = 7;
+
+    /// <summary>The camera of a portrait stands so low that circles on the ground look this much flatter.</summary>
+    private const float Flat = 0.35f;
     private static readonly float Human = -Ground.ToView(0, 0, FigureModel.Height).Y;
     private readonly LargeSheet _sheets;
 
@@ -37,6 +40,9 @@ internal sealed partial class LargeFigure : Control
 
     /// <summary>For the test: whether whoever is on show moves already, and does not only stand there until their sheet has been read.</summary>
     internal bool IsAlive => _who is { } who && (who.Pictures is null || _alive.Drawn is not null);
+
+    /// <summary>For the test: the sheet in which whoever is on show moves, or null if none is there.</summary>
+    internal string? File => _alive.Drawn?.Sheet.File;
 
     /// <summary>For the test: the part that somebody takes, in points of this control.</summary>
     internal Rect2 Shown { get; private set; }
@@ -75,18 +81,21 @@ internal sealed partial class LargeFigure : Control
         }
 
         // One frame of the same picture stands there until the sheet has been read, so nobody sees it come.
-        SpriteSheet sheet = Stills.SheetOf(pictures.Sprites);
-        (Texture2D Texture, Rect2 Body)? found = _sheets.Find(sheet);
-        Vector2 share = SpritePlayer.SizeOf(pictures) / pictures.Sprites.Scale;
+        LargeLoop loop = LargeLoop.Of(pictures.Sprites);
+        (Texture2D Texture, Rect2 Body)? found = _sheets.Find(loop);
+        Vector2 share = SpritePlayer.SizeOf(pictures) / loop.Scale;
         Rect2 body = found is { } read ? new Rect2(read.Body.Position * share, read.Body.Size * share) : still.Body;
-        float below = Math.Max(body.End.Y, Shadow);
+        float flat = found is not null && loop.IsPortrait ? Flat : 1;
+        float below = Math.Max(body.End.Y, Shadow * flat);
         float scale = Math.Min(usual, Math.Min(box.Size.Y / (below - body.Position.Y), box.Size.X / body.Size.X));
         Vector2 feet = new(box.GetCenter().X - (body.GetCenter().X * scale), box.End.Y - (below * scale));
         Shown = new Rect2(feet + (body.Position * scale), body.Size * scale);
         _brush.Clear();
-        _brush.Move(feet, scale);
+        _brush.Move(Vector2.Zero, scale);
         _brush.Disc(Vector2.Zero, 0.42f, new Color(0, 0, 0, 0.35f), new Color(0, 0, 0, 0));
+        DrawSetTransform(feet, rotation: 0, new Vector2(1, flat));
         _brush.DrawOn(this);
+        DrawSetTransform(Vector2.Zero);
         if (found is not { } alive)
         {
             _alive.Show(null);
@@ -94,9 +103,8 @@ internal sealed partial class LargeFigure : Control
             return;
         }
 
-        int frames = pictures.Sprites.Motions.First(motion => motion.Action == SpriteAction.Idle).Frames;
-        int frame = (int)(seconds * pictures.Sprites.FramesPerSecond) % frames;
-        _alive.Show(new Picture(alive.Texture, sheet, frame, feet, share * scale, pictures.Sprites.Dyed ? who.Person.Cloth : Colors.Black));
+        int frame = (int)(seconds * loop.FramesPerSecond) % loop.Frames;
+        _alive.Show(new Picture(alive.Texture, loop.Sheet, frame, feet, share * scale, pictures.Sprites.Dyed ? who.Person.Cloth : Colors.Black));
     }
 
     private sealed record Picture(Texture2D Texture, SpriteSheet Sheet, int Frame, Vector2 Feet, Vector2 Scale, Color Side);

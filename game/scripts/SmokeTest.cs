@@ -2614,6 +2614,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LetPaintedMountsGo(folder);
         await LeadThoseWhoAreDrawn(folder);
         await LeadInPicturesOfLords(folder);
+        await LookAtPortraits(folder);
         Directory.Delete(folder, recursive: true);
 
         Task Watch(Func<bool> isDone, [CallerArgumentExpression(nameof(isDone))] string condition = "") => RunUntil(
