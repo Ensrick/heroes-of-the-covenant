@@ -259,7 +259,8 @@ public abstract partial class TileView : Node2D
             _waves = new LandWaves(Grid);
         }
 
-        _land.Show(PatchesIn(seen.Grow(Outside)), LandAt, Version);
+        GroundPaint? paint = Surfaces;
+        _land.Show(PatchesIn(seen.Grow(Outside)), LandAt, Version, paint);
 
         Pen.DrawSetTransform(origin, 0, Vector2.One * _zoom);
         _places.Clear();
@@ -290,7 +291,8 @@ public abstract partial class TileView : Node2D
         Land LandAt(int x, int y)
         {
             GridPoint tile = Grid.Wrap(x, y);
-            return LandOf(tile) with { Wave = _waves.At(tile) };
+            Land land = LandOf(tile) with { Wave = _waves.At(tile) };
+            return paint?.Under(land, tile) ?? land;
         }
     }
 
@@ -315,6 +317,8 @@ public abstract partial class TileView : Node2D
 
     /// <summary>Another object whenever land may look different than before.</summary>
     protected internal abstract object Version { get; }
+
+    internal virtual GroundPaint? Surfaces => null;
 
     /// <summary>What the land looks like on a tile.</summary>
     internal abstract Land LandOf(GridPoint tile);

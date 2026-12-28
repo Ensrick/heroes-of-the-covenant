@@ -108,6 +108,18 @@ public static partial class ContentLoader
                 problems.Add($"{TitleFile.Name} {problem}");
             }
 
+            if (opensAll)
+            {
+                try
+                {
+                    GroundSheet.Read(folder);
+                }
+                catch (Exception e) when (e is JsonException or IOException or InvalidDataException or UnauthorizedAccessException)
+                {
+                    problems.Add($"{GroundSheet.Name} {e.Message}");
+                }
+            }
+
             string unitFolder = Path.Combine(folder, "units");
             if (Directory.Exists(unitFolder))
             {

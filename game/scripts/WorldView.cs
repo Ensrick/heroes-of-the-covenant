@@ -189,13 +189,31 @@ public partial class WorldView : TileView
 
     protected internal override object Version => Session.View;
 
+    private GameSession? _painted;
+    private GroundPaint? _surfaces;
+
+    internal override GroundPaint? Surfaces
+    {
+        get
+        {
+            if (!ReferenceEquals(Session, _painted))
+            {
+                _surfaces = GroundPaint.Load(Session.Map, Grid);
+                _painted = Session;
+            }
+
+            return _surfaces;
+        }
+    }
+
     internal override Land LandOf(GridPoint tile)
     {
         PlayerView view = Session.View;
         TerrainDef terrain = view.Map.TerrainAt(tile);
         (Color color, LandTint? tint) = Session.Land.Of(terrain, tile);
         (float fog, float haze) = view.IsInSight(tile) ? (0, 0) : Land.Remembered(tint);
-        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), fog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, haze, Tint: tint);
+        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), fog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, haze, Tint: tint,
+            IsDeep: terrain.Shape == LandShape.Water && !terrain.IsPassable);
     }
 
     internal override IEnumerable<Mark> Marks =>

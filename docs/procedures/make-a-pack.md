@@ -1440,6 +1440,31 @@ temple count. A `keep` or a `temple` has its own colours for `walls` and `roof`,
 | `steps` | From 0 to 5. From 4 on they are of the colour of the walls, with a stair in front in that of the roof |
 | `slope` | That of its roof or dome. Without it a `roof` has that of the houses |
 
+#### Ground sheets
+
+Place an optional `ground.json` and `ground.png` next to `pack.json`. The last pack with a manifest supplies the
+whole sheet. A faith omitted from it keeps the usual flat colours. For example, a horizontal strip of three paintings
+can be described like this.
+
+```json
+{
+  "columns": 3,
+  "rows": 1,
+  "padding": 4,
+  "materials": ["heath", "peat", "chalk"],
+  "climates": { "base:order": ["heath", "peat", "chalk"] }
+}
+```
+
+Name the cells once each, left to right and then down. The PNG can be up to 4096 pixels each way, with up to 32 cells.
+Leave at least eight pixels each way after trimming the padding from every edge of every cell. Paint the ground from
+above without objects or shadows. One painting covers about nine steps along each axis. Copies reflect at their edges.
+
+The three names of a climate give the main surface around the home, the secondary surface and smaller patches.
+Repeat a name to use fewer surfaces. The map ID determines their pattern. The campaign view blends neighbouring
+surfaces and lays the coast, water and roads over them. The passability of water determines the kind of shore.
+Movement, map files, battles and the rules of sight keep using the original terrain.
+
 #### The land around a home
 
 The land can fit those who live there. `land` in the record of a culture names other colours for some kinds of it, by the
