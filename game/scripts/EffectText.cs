@@ -193,7 +193,7 @@ internal static class EffectText
             (then.Message.Length > 0, then.Message),
             (then.Gold > 0, $"You get {then.Gold} gold."),
             (then.Gold < 0, $"You lose {-then.Gold} gold."),
-            (then.Troops is { Count: > 0 }, $"An army joins you: {Squads(content, (then.Troops ?? []).Select(squad => content.VersionFor(faction, squad.Unit)))}."),
+            (then.Troops is { Count: > 0 }, $"An army joins you: {Squads((then.Troops ?? []).Select(squad => content.TitleOf(content.Units[content.VersionFor(faction, squad.Unit)], faction)))}."),
             (then.Reveals > 0, "There is new land on your map."),
         ];
         return string.Join('\n', lines.Where(line => line.IsPresent).Select(line => line.Text));
@@ -227,7 +227,7 @@ internal static class EffectText
         .Select(traveller => traveller.Kind switch
         {
             TravellerKind.Mercenaries when traveller.Squads.Count > 0 =>
-                $"{(traveller.Site is null ? "Mercenaries are here" : $"Mercenaries stay until turn {traveller.Until - 1}")}: {Squads(content, traveller.Squads.Select(squad => squad.Unit))}.",
+                $"{(traveller.Site is null ? "Mercenaries are here" : $"Mercenaries stay until turn {traveller.Until - 1}")}: {Squads(traveller.Squads.Select(squad => content.TitleOf(content.Units[squad.Unit], owner: null)))}.",
             TravellerKind.Merchant => $"A merchant {(traveller.Site is null ? "is here" : $"stays until turn {traveller.Until - 1}")}, with " + Listed(
             [
                 .. traveller.Artifact is { } artifact ? (string[])[$"the {content.Artifacts[artifact].Name}"] : [],
