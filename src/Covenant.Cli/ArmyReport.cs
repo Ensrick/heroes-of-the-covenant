@@ -14,7 +14,13 @@ internal sealed class ArmyReport(GameContent content, IReadOnlyList<UnitDef> tro
 {
     private const int Battles = 4;
 
-    public void Print(IReadOnlyList<int> sizes)
+    private readonly Muster _muster = new(content, troops);
+
+    /// <param name="options">
+    /// What is different about other captains whose time it takes as well, see <see cref="CaptainReport.Drawn"/>, and two letters of <see cref="Muster"/>
+    /// for armies that somebody would think of instead of any troops.
+    /// </param>
+    public void Print(IReadOnlyList<int> sizes, IReadOnlyList<string> options)
     {
         Console.WriteLine($"{Battles} battles for every row, between two armies of so many squads, on one thread. Both are led by captains.");
         Console.WriteLine($"The game makes {Battle.TicksPerSecond} steps of a battle in a second. So the longest step says how long the picture stands still at worst.");
@@ -23,14 +29,21 @@ internal sealed class ArmyReport(GameContent content, IReadOnlyList<UnitDef> tro
         Console.WriteLine($"{"squads",6}{"people",8}{"lasts",8}{"a battle",11}{"longest",10}{"a step",10}{"captains",10}{"longest",10}{"a forecast",12}{"of battles",12}{"ending",19}");
 
         // The first battles also pay for the start of the program.
-        Measure(2);
+        Measure(2, null, null);
         foreach (int size in sizes)
         {
-            Console.WriteLine(Measure(size));
+            foreach (string? pair in options.Where(option => !option.Contains('=')).DefaultIfEmpty(null))
+            {
+                Console.WriteLine($"{Measure(size, pair, null)}{(pair is null ? string.Empty : $"  {pair}")}");
+                foreach (string other in options.Where(option => option.Contains('=')))
+                {
+                    Console.WriteLine($"{Measure(size, pair, other)}  {pair} with {other}");
+                }
+            }
         }
     }
 
-    private string Measure(int size)
+    private string Measure(int size, string? pair, string? change)
     {
         List<TimeSpan> battles = [];
         TimeSpan longestStep = TimeSpan.Zero;
@@ -43,10 +56,10 @@ internal sealed class ArmyReport(GameContent content, IReadOnlyList<UnitDef> tro
         for (int number = 0; number < Battles; number++)
         {
             Rng rng = Rng.ForPurpose(7, "armies", (size * 1000) + number);
-            Encounter encounter = new(content.Rules, Draw(size, rng), Draw(size, rng));
+            Encounter encounter = new(content.Rules, Draw(size, rng, pair?[0]), Draw(size, rng, pair?[1]));
             Battle battle = encounter.Begin(seed: 3, number);
             people += battle.Figures.Count;
-            BattleAi[] captains = [new BattleAi(Battle.Attacker), new BattleAi(Battle.Defender)];
+            BattleAi[] captains = [CaptainReport.Drawn(battle, Battle.Attacker, change), CaptainReport.Drawn(battle, Battle.Defender, change)];
             Stopwatch watch = Stopwatch.StartNew();
             while (!battle.IsOver)
             {
@@ -75,9 +88,14 @@ internal sealed class ArmyReport(GameContent content, IReadOnlyList<UnitDef> tro
             + $"{thinking.TotalMilliseconds / ticks,7:F2} ms{longestStep.TotalMilliseconds,7:F1} ms{forecasts.TotalSeconds,10:F1} s{ahead,12}{endings.Value,19:x16}";
     }
 
-    /// <summary>One champion with all that they can do for every ten squads, and any troops.</summary>
-    private SquadSetup[] Draw(int size, Rng rng)
+    /// <summary>One champion with all that they can do for every ten squads, and any troops. With a letter it is that army of the table, without a champion.</summary>
+    private SquadSetup[] Draw(int size, Rng rng, char? letter)
     {
+        if (letter is { } army)
+        {
+            return [.. Duels.Setups([.. _muster.Armies[army - Muster.LetterOf(0)].Draw(_muster.GoldFor(new Muster.Size(string.Empty, size, null)), rng)], [])];
+        }
+
         UnitDef[] champions = [.. content.Units.Values.Where(unit => unit.Role == UnitRole.Champion).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
         FaithDef[] faiths = [.. content.Faiths.Values.Where(faith => content.SpellsOf(faith.Id).Count > 0).OrderBy(faith => faith.Id, StringComparer.Ordinal)];
         return

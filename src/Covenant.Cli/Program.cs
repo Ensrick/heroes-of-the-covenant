@@ -128,7 +128,9 @@ const string Usage = """
                                                  world, "only=careful", "only=bold" and "only=home" play beginners against a computer
                                                  on the normal level, "only=idle" somebody who only ends the turn, "from=1000" begins
                                                  with other worlds, and "with:rivalOdds=8000" lets computers decide by other numbers.
-    covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads.
+    covenant armies [squads] ...                 Report how long battles and forecasts take between armies of so many squads. With
+                                                 "riders=0" also how long they take with captains who have that number, and with "IA"
+                                                 between two armies of the next report for as much gold as so many usual squads cost.
     covenant armytable [battles] [parts]         Let armies that somebody would think of fight each against each for the same gold, and
                                                  report who beats whom, the worst meeting of each, and the mixture that nobody
                                                  can beat. "small", "large" and "crowded" are the sizes, "troops" and
@@ -773,7 +775,8 @@ static int Home(string[] options)
 static int TimeArmies(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
-    new ArmyReport(content, [.. Troops.Ordinary(content)]).Print(options.Length > 0 ? [.. options.Select(int.Parse)] : [12, 30, 60, 100]);
+    int[] sizes = [.. options.Where(option => int.TryParse(option, out _)).Select(int.Parse)];
+    new ArmyReport(content, [.. Troops.Ordinary(content)]).Print(sizes.Length > 0 ? sizes : [12, 30, 60, 100], [.. options.Where(option => !int.TryParse(option, out _))]);
     return 0;
 }
 
