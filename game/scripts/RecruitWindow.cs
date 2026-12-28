@@ -9,7 +9,7 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed partial class RecruitWindow : VBoxContainer, IFillsWindow
 {
-    private const float Widest = 1080;
+    private const float Widest = 1240;
     private const float Highest = 640;
 
     /// <summary>Of the height, for the cards. More of them can be scrolled.</summary>

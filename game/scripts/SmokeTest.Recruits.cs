@@ -122,6 +122,9 @@ internal sealed partial class SmokeTest
 
         await Press(Key.Escape);
         Check(PanelOfRecruit is null && main.TownScreen.Town == town, "Esc closes the panel and stays in the town");
+        await ReadAbout(first.Name);
+        await Click(ButtonNamed("Back").GetGlobalRect().GetCenter());
+        Check(PanelOfRecruit is null && main.TownScreen.Town == town, "the button beside the one that recruits closes the panel, too");
         (int squads, int gold) = (session.HumanArmies.Sum(army => army.Squads.Count), player.Gold);
         await ScrollTo(ButtonNamed(second.Name));
         await DoubleClickAt(ButtonNamed(second.Name).GetGlobalRect().GetCenter());
@@ -213,18 +216,25 @@ internal sealed partial class SmokeTest
 
     /// <summary>
     /// The squads of a people that has titles for them, on their cards and in the panel. One of them has the longest title and the longest
-    /// text that a pack can have, and still everything has its place.
+    /// text that a pack can have, and still everything has its place. Another one has as much to tell as a usual pack: 95 words about the squad,
+    /// and 60 about its people. On a usual screen nobody has to scroll for that.
     /// </summary>
     private async Task ReadTitlesOfAPeople(string pictures)
     {
         const string LongTitle = "The Wardens of the Wells";
         const string Heavy = "base:heavy-infantry";
+        const string Archer = "base:archer";
+        const string Sentence = "Somebody always stands beside the river with a bucket, because the meadow drinks more than anybody would believe.";
+        const string Usual = $"{Sentence} {Sentence} {Sentence}\n\n{Sentence} {Sentence} That is all of it.";
         GameContent content = GameSession.LoadContent();
         LoreDef example = content.Lore.Values.Single(record => record is { Unit: Heavy, Title: not null });
         string story = string.Join("\n\n", Enumerable.Repeat(example.Text, 9))[..900].Trim();
+        LoreDef archers = content.Lore.Values.Single(record => record is { Unit: Archer, Title: not null });
+        LoreDef people = new(example.Culture, example.Faith, Race: "base:dwarf", Text: $"{Sentence} {Sentence} {Sentence} They all like it that way.");
         content = content with
         {
-            Lore = content.Lore.Values.Select(record => record == example ? record with { Title = LongTitle, Text = story } : record).ToFrozenDictionary(LoreKey.Of),
+            Lore = content.Lore.Values.Where(record => LoreKey.Of(record) != LoreKey.Of(people)).Append(people)
+                .Select(record => record == example ? record with { Title = LongTitle, Text = story } : record == archers ? record with { Text = Usual } : record).ToFrozenDictionary(LoreKey.Of),
         };
         MapFile map = GameSession.LoadMaps(content)[0];
         GameSession session = NewGame("Order", content, map with
@@ -242,6 +252,7 @@ internal sealed partial class SmokeTest
             $"the panel says the title, the kind of troops and the whole text, not \"{about}\"");
         Check(ButtonNamed(LongTitle).Text.EndsWith($"\n{dwarves.Name}", StringComparison.Ordinal), $"their card says what they are, not \"{ButtonNamed(LongTitle).Text}\"");
         await Photograph($"{pictures}recruit-titles");
+        await ReadAUsualText($"{pictures}recruit-usual");
         await Press(Key.Right);
         Check(PanelOfRecruit!.Sheet!.Title != LongTitle, "the arrows go through the cards of the window, too");
         await Press(Key.Escape);
@@ -249,9 +260,19 @@ internal sealed partial class SmokeTest
         await Open(TownPart.Recruit);
         await ReadAbout(LongTitle);
         await Photograph($"{pictures}recruit-titles-town");
+        await ReadAUsualText($"{pictures}recruit-usual-town");
         await Press(Key.Escape);
         await Press(Key.Escape);
-        await LookAtOwnSquads(session, content.Units[content.Races["base:dwarf"].VersionOf("base:archer")], pictures);
+        await LookAtOwnSquads(session, content.Units[content.Races["base:dwarf"].VersionOf(Archer)], pictures);
+
+        async Task ReadAUsualText(string picture)
+        {
+            string all = await ReadAbout(archers.Title!);
+            await NextFrames();
+            Check(all.Contains(Usual, StringComparison.Ordinal) && all.Contains(people.Text!, StringComparison.Ordinal), $"the panel tells of the squad and of its people, not \"{all}\"");
+            Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || PanelOfRecruit!.ShowsWholeStory, "on a large screen nobody has to scroll for a usual text");
+            await Photograph(picture);
+        }
     }
 
     /// <summary>

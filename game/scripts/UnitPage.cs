@@ -8,12 +8,13 @@ namespace Covenant.Game;
 /// <param name="About">What it is in plain words, its race and its level.</param>
 /// <param name="GoodFor">In a few words.</param>
 /// <param name="Story">What a pack tells of it, with empty lines between the paragraphs. Empty if it tells nothing.</param>
+/// <param name="People">In the same way what it tells of the people of the squad.</param>
 /// <param name="Numbers">Short entries, two of them side by side.</param>
 /// <param name="Rest">Everything else that matters in a battle or on the march, one line each.</param>
 /// <param name="Price">What it costs, now and every turn.</param>
 /// <param name="Action">What the player can do with it, or what is missing for that. Null for a squad with which nobody can do anything here.</param>
 public sealed record UnitPage(
-    Person Person, UnitPictures? Pictures, string Title, string About, string GoodFor, string Story, IReadOnlyList<(string Name, string Value)> Numbers, string Rest,
+    Person Person, UnitPictures? Pictures, string Title, string About, string GoodFor, string Story, string People, IReadOnlyList<(string Name, string Value)> Numbers, string Rest,
     IReadOnlyList<(string Name, string Value)> Price, Choice? Action);
 
 /// <summary>Somebody who can join the player at a place, one day at least.</summary>

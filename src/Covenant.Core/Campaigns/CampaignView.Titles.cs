@@ -25,6 +25,15 @@ public partial class CampaignView
         return Content.StoryOf(Content.Units[squad.Unit], people, culture, faith);
     }
 
+    /// <summary>What there is to tell of its people, see <see cref="GameContent.StoryOfPeople"/>.</summary>
+    /// <param name="owner">Whom it follows, or <see cref="Player.Nobody"/>.</param>
+    /// <param name="at">The place that it defends, if there is one.</param>
+    public string StoryOfPeople(Squad squad, int owner, Site? at = null)
+    {
+        (FactionDef? people, string? culture, string? faith) = OriginOf(squad, owner, at);
+        return Content.StoryOfPeople(Content.Units[squad.Unit], people, culture, faith);
+    }
+
     /// <summary>
     /// What a squad is called of which an event tells. It can be dead by now, or where the player does not see it. Then it counts as one of the
     /// people of its ruler.

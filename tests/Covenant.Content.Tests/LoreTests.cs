@@ -63,13 +63,13 @@ public sealed class LoreTests : IDisposable
     }
 
     [Fact]
-    public void The_text_about_the_unit_stands_above_the_one_about_the_race()
+    public void There_is_a_text_about_the_unit_and_one_about_its_people()
     {
         GameContent content = With(new(Unit: Archer, Text: "They shoot."), new(Race: Dwarf, Text: "They dig."), new(Norse, Race: Dwarf, Text: "They dig in the north."), new(Race: "base:elf", Text: "They sing."));
-        Assert.Equal("They shoot.\n\nThey dig in the north.", content.StoryOf(VersionOf(Dwarf, Archer), Owner));
-        Assert.Equal("They shoot.\n\nThey sing.", content.StoryOf(VersionOf("base:elf", Archer), Owner));
-        Assert.Equal("They shoot.", content.StoryOf(VersionOf("base:human", Archer), Owner));
-        Assert.Equal("They dig in the north.", content.StoryOf(VersionOf(Dwarf, "base:ranger"), Owner));
+        Assert.Equal(("They shoot.", "They dig in the north."), StoriesOf(content, VersionOf(Dwarf, Archer)));
+        Assert.Equal(("They shoot.", "They sing."), StoriesOf(content, VersionOf("base:elf", Archer)));
+        Assert.Equal(("They shoot.", string.Empty), StoriesOf(content, VersionOf("base:human", Archer)));
+        Assert.Equal((string.Empty, "They dig in the north."), StoriesOf(content, VersionOf(Dwarf, "base:ranger")));
         Assert.Equal(VersionOf(Dwarf, Archer).Name, content.TitleOf(VersionOf(Dwarf, Archer), Owner));
     }
 
@@ -94,8 +94,8 @@ public sealed class LoreTests : IDisposable
     {
         GameContent content = With(new(Unit: champion, Race: Dwarf, Title: "Thane"), new(Unit: champion, Race: "base:elf", Title: "Nobody"), new(Race: Dwarf, Text: "They dig."));
         UnitDef unit = Base.Units[champion];
-        Assert.Equal(("Thane", "They dig."), (content.TitleOf(unit, Owner), content.StoryOf(unit, Owner)));
-        Assert.Equal((unit.Name, string.Empty), (content.TitleOf(unit, owner: null), content.StoryOf(unit, owner: null)));
+        Assert.Equal(("Thane", "They dig."), (content.TitleOf(unit, Owner), content.StoryOfPeople(unit, Owner)));
+        Assert.Equal((unit.Name, string.Empty), (content.TitleOf(unit, owner: null), content.StoryOfPeople(unit, owner: null)));
     }
 
     [Fact]
@@ -105,8 +105,8 @@ public sealed class LoreTests : IDisposable
         string second = Pack("second", ("lore/z.json", [new(Unit: Archer, Text: "Only a text.")]));
         GameContent content = ContentLoader.Load(Folders.BaseContent, first, second);
         UnitDef archer = VersionOf(Dwarf, Archer);
-        Assert.Equal(("Two", "Three."), (content.TitleOf(VersionOf(Dwarf, "base:ranger"), Owner), content.StoryOf(VersionOf(Dwarf, "base:ranger"), Owner)));
-        Assert.Equal((archer.Name, "Only a text.\n\nThree."), (content.TitleOf(archer, Owner), content.StoryOf(archer, Owner)));
+        Assert.Equal(("Two", (string.Empty, "Three.")), (content.TitleOf(VersionOf(Dwarf, "base:ranger"), Owner), StoriesOf(content, VersionOf(Dwarf, "base:ranger"))));
+        Assert.Equal((archer.Name, ("Only a text.", "Three.")), (content.TitleOf(archer, Owner), StoriesOf(content, archer)));
     }
 
     /// <summary>A pack with mistakes hears of all of them at once, in words that say where they are.</summary>
@@ -195,6 +195,8 @@ public sealed class LoreTests : IDisposable
         GameContent content = Base with { Lore = With().Lore };
         Assert.All(content.Units.Values, unit => Assert.Equal((unit.Name, string.Empty), (content.TitleOf(unit, Owner), content.StoryOf(unit, Owner))));
     }
+
+    private static (string Unit, string People) StoriesOf(GameContent content, UnitDef unit) => (content.StoryOf(unit, Owner), content.StoryOfPeople(unit, Owner));
 
     private static UnitDef VersionOf(string race, string type) => Base.Units[Base.Races[race].VersionOf(type)];
 

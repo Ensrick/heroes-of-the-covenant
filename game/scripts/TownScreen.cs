@@ -100,6 +100,9 @@ public partial class TownScreen : Control
     private readonly Control _beside = new();
     private RecruitPicker _picker = null!;
 
+    /// <summary>How far the cards were scrolled before the panel opened.</summary>
+    private int _scrolledBefore;
+
     private WorkTable _work = null!;
     private Control _ground = null!;
     private PanelContainer _strip = null!;
@@ -331,7 +334,7 @@ public partial class TownScreen : Control
     /// <summary>The panel of a recruit, in front of everything else. A click beside it closes it.</summary>
     private void AddPanel()
     {
-        UnitPanel = new UnitPanel(LargeSheet);
+        UnitPanel = new UnitPanel(LargeSheet) { Back = () => _picker.Choose(null) };
         _picker = new RecruitPicker(UnitPanel, Fit);
         _aboutOne.AddChild(UnitPanel);
         _beside.GuiInput += input =>
@@ -831,6 +834,16 @@ public partial class TownScreen : Control
     private void FitPanel(bool isLow)
     {
         bool isOpen = _picker.Chosen is not null && _part == TownPart.Recruit && !(isLow && _showsPicture);
+        if (isOpen && !_aboutOne.Visible)
+        {
+            _scrolledBefore = _scroll.ScrollVertical;
+        }
+        else if (!isOpen && _aboutOne.Visible)
+        {
+            // The cards may have moved so that the one of whoever is chosen shows. Now they are where the player has left them.
+            _scroll.ScrollVertical = _scrolledBefore;
+        }
+
         (_beside.Visible, _aboutOne.Visible, _spared.Visible) = (isOpen, isOpen, isOpen && isLow);
         if (!isOpen)
         {

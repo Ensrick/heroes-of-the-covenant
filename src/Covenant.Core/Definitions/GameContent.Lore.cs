@@ -22,19 +22,19 @@ public sealed partial record GameContent
     public string TitleOf(UnitDef unit, FactionDef? owner, string? culture = null, string? faith = null) =>
         LoreOf(unit.Type ?? unit.Id, RaceOf(unit, owner), culture ?? owner?.Culture, faith ?? owner?.Faith, record => record.Title) ?? unit.Name;
 
-    /// <summary>
-    /// What there is to tell of a squad: the text of the closest record about its unit, and below it that of the closest one about its race
-    /// alone. Empty if no pack tells anything.
-    /// </summary>
+    /// <summary>What there is to tell of a squad: the text of the closest record about its unit. Empty if no pack tells anything.</summary>
     /// <param name="owner">Whom it fights for, or null for nobody.</param>
     /// <param name="culture">That of the squad. Null if it is that of the owner.</param>
     /// <param name="faith">In the same way.</param>
-    public string StoryOf(UnitDef unit, FactionDef? owner, string? culture = null, string? faith = null)
-    {
-        (string? race, culture, faith) = (RaceOf(unit, owner), culture ?? owner?.Culture, faith ?? owner?.Faith);
-        string?[] texts = [LoreOf(unit.Type ?? unit.Id, race, culture, faith, record => record.Text), race is null ? null : LoreOf(unit: null, race, culture, faith, record => record.Text)];
-        return string.Join("\n\n", texts.OfType<string>());
-    }
+    public string StoryOf(UnitDef unit, FactionDef? owner, string? culture = null, string? faith = null) =>
+        LoreOf(unit.Type ?? unit.Id, RaceOf(unit, owner), culture ?? owner?.Culture, faith ?? owner?.Faith, record => record.Text) ?? string.Empty;
+
+    /// <summary>What there is to tell of those among whom a squad has grown up: the text of the closest record about their race alone. Empty like the other one.</summary>
+    /// <param name="owner">Whom it fights for, or null for nobody.</param>
+    /// <param name="culture">That of the squad. Null if it is that of the owner.</param>
+    /// <param name="faith">In the same way.</param>
+    public string StoryOfPeople(UnitDef unit, FactionDef? owner, string? culture = null, string? faith = null) =>
+        (RaceOf(unit, owner) is { } race ? LoreOf(unit: null, race, culture ?? owner?.Culture, faith ?? owner?.Faith, record => record.Text) : null) ?? string.Empty;
 
     /// <summary>Champions are of the race that leads their faction, as in <see cref="LookOf"/>.</summary>
     private static string? RaceOf(UnitDef unit, FactionDef? owner) => unit.Race ?? (IsCaptainOf(owner, unit) ? owner!.LeadingRace : null);

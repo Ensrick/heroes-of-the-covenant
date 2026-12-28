@@ -45,6 +45,7 @@ public partial class Main
             UnitText.About(content, unit, title, squad.Level),
             UnitText.GoodFor(content, unit),
             view.StoryOf(squad, owner, at),
+            view.StoryOfPeople(squad, owner, at),
             UnitNumbers.Of(content.Rules, unit, squad.Level),
             string.Join('\n', rest.Where(line => line.Length > 0)),
             needs == default ? [("Now", now)] : [("Now", now), ("Needs", EffectText.Amounts(0, needs))],

@@ -675,15 +675,16 @@ the squad. The rules are in [titles and texts](../design/titles-and-texts.md).
 - The closest record counts: the one that names the most of `faith`, `culture` and `race`. Of two that name as much, the
   faith comes first, then the culture, then the race. It looks for the title and for the text separately, so a record
   with only a title leaves the text to the next one.
-- Below the text about the unit stands the closest text about the race alone. So write what is true for a whole race only
-  once.
+- Beside the text about the unit stands the closest text about the race alone. So write what is true for a whole people
+  only once.
 - A record with the same `culture`, `faith`, `unit` and `race` as one of an earlier pack replaces all of that one. In one
   pack no two records can be about the same.
 - A title has at most 24 letters, on one line. The plain name of the unit stands beside it where it matters, so the
   title need not say what somebody is. It stands in sentences too, as in "Your Rain Archer is dead", so write it for one
   of them.
 - A text has at most 900 letters. An empty line, `\n\n`, begins a new paragraph, and there are no other line breaks. For
-  the letters the same holds as for [names](#names-in-any-language).
+  the letters the same holds as for [names](#names-in-any-language). Up to about 95 words about a squad and 60 about its
+  people are in sight at once on a usual screen. Players have to scroll for more.
 - Titles and texts change no rule, so a pack with nothing else changes no game. Thousands of them are no problem.
 
 ### How many fight at a place

@@ -9,7 +9,8 @@ join them. That every people can have its own titles and texts is **decided**. E
 - A record is about a unit, about a race, or about both. It can also name a culture and a faith. Whatever it does not
   name fits everybody. A record about a unit counts for the versions of all races.
 - **The title** is that of the closest record that has one. Without any, a squad has the name of its unit.
-- **The text** is that of the closest record about the unit, and below it that of the closest one about the race alone.
+- **The text** is that of the closest record about the unit. What there is to tell of its people is that of the closest
+  record about the race alone, and stands beside it.
 - The closest record is the one that names the most. Of two that name as much, the faith comes before the culture, and
   the culture before the race. So the order is: faith, culture and race; faith and culture; faith and race; culture and
   race; faith; culture; race; none of them.
@@ -41,11 +42,13 @@ join them. That every people can have its own titles and texts is **decided**. E
 - In a town a click on a card chooses somebody and opens the panel over the picture of the town. The cards stay in sight,
   and another one changes the panel at once. For temples and on the map it is a part of the window with the cards.
 - At the left the squad stands large, seen from the front, and breathes. It has the colours of its player. At the right
-  are its title, what it is, its race and its level, the text, its numbers, and what it costs now and every turn.
+  are its title, what it is, its race and its level, the text, its numbers, and what it costs now and every turn. The
+  text about its people stands above the button. If it does not fit there, it goes below the one about the squad.
+- On a usual screen a text of 95 words is in sight as a whole, and so are 60 words about the people.
 - The button at the bottom recruits. If something is missing, it says what, and for a building it leads there.
 - The panel stays open after that, so ten squads take eleven clicks. A double click on a card recruits at once.
-- Enter recruits, the arrows to the left and to the right go to the next card, and Escape or a click beside the panel
-  closes it.
+- Enter recruits, the arrows to the left and to the right go to the next card, and Escape, "Back" or a click beside the
+  panel closes it.
 - Only the text scrolls. The price and the button are always there, also on a small screen with large text.
 - A double click on a card of the player's army, or on one of those who defend a place, opens the same panel for that
   squad. It has no button to recruit, and says how much of the squad is left. Nobody stays behind or joins the march by

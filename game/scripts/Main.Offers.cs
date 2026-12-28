@@ -44,6 +44,7 @@ public partial class Main
             UnitText.About(content, unit, title, level),
             UnitText.GoodFor(content, unit),
             content.StoryOf(unit, faction, place.People?.Culture, place.People?.Faith),
+            content.StoryOfPeople(unit, faction, place.People?.Culture, place.People?.Faith),
             UnitNumbers.Of(content.Rules, unit, level),
             string.Join('\n', rest.Where(line => line.Length > 0)),
             [
