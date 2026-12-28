@@ -104,6 +104,10 @@ report prints a fingerprint of all of them, and it stayed the same.
   | H against C, 40 squads | 91 s | 108 s | 0.132 ms | 0.130 ms | 0.039 ms | 0.038 ms | 1.18 s | 1.37 s |
   | H against C, 100 squads | 125 s | 124 s | 0.444 ms | 0.482 ms | 0.159 ms | 0.167 ms | 3.28 s | 3.28 s |
 
+  Whatever belongs to the ride and the answer takes 2 to 6% of what captains think in those battles. Turns of the computer
+  do not take longer: in ten random worlds with 3 to 12 players, played to turn 40 with `scale`, a round takes 1.9 seconds
+  on average instead of 2.0. The worlds become other games by it, so single ones take up to 21% less or 47% more.
+
 - The game also has to paint everybody. The self-test tells how long it needs to work out one picture in the thick of a
   fight, without a graphics card. On the Windows computers of GitHub, in two runs, that is 7 and 8 ms with 30 squads on
   each side and 19 and 30 ms with 100, so no more than about 120 and 33 to 50 pictures in a second. About two thirds of
@@ -1853,6 +1857,10 @@ If both captains are alike, everybody has an answer to the wall, and archers beh
 | 1,218 gold, champions | 71 | 69 | 43 | 47 | 50 | 47 |
 | 2,436 gold | 85 | 81 | 44 | 38 | 51 | 32 |
 | 2,436 gold, champions | 81 | 78 | 46 | 40 | 52 | 39 |
+
+In a campaign it changes little. A careful [beginner](#a-beginner-on-every-level), whose captains ride around, too, wins
+109 of 400 games on the normal level, loses 140, and 151 stay open. When it was measured last, with the district of the
+thieves and the mages, it was 97, 148 and 155.
 
 **Provisional**: I should win 35 to 60 of 100 against A in the open, and light walls should not lose more than 8 of 100
 on average. The first holds. The second holds for C and for both together, but D alone loses 11 on average, and 19 with
