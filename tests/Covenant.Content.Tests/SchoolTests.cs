@@ -66,7 +66,7 @@ public sealed class SchoolTests : IDisposable
     [Theory]
     [InlineData("\"studies\": { \"first\": 75", "\"studies\": { \"first\": -1", "rules: studies.first is -1, outside 0 to 100000")]
     [InlineData("\"more\": 25, \"turns\": 4", "\"more\": 25, \"turns\": 0", "rules: studies.turns is 0, outside 1 to")]
-    [InlineData("\"schoolsAfter\": 8", "\"schoolsAfter\": -1", "rules: opponent.schoolsAfter is -1, outside 0 to 1000")]
+    [InlineData("\"schoolsAfter\": 10", "\"schoolsAfter\": -1", "rules: opponent.schoolsAfter is -1, outside 0 to 1000")]
     [InlineData("\"studyAbsence\": 150", "\"studyAbsence\": -1", "rules: opponent.studyAbsence is -1, outside 0 to 10000")]
     [InlineData("\"studyWorth\": 20000", "\"studyWorth\": -1", "rules: opponent.studyWorth is -1, outside 0 to 1000000")]
     public void Rules_for_studies_that_make_no_sense_say_what_is_wrong(string before, string after, string problem) => Refuses("rules.json", before, after, problem);
@@ -126,17 +126,29 @@ public sealed class SchoolTests : IDisposable
 
     /// <summary>A small army needs squads more than lessons. Whoever has left it for a school still counts, or they would turn around on the way.</summary>
     [Theory]
-    [InlineData(6, false)]
-    [InlineData(7, true)]
+    [InlineData(8, false)]
+    [InlineData(9, true)]
     public void The_computer_has_nobody_study_before_its_army_is_large_enough(int squads, bool studies)
     {
         Campaign campaign = Computer(squads, gold: 400);
         Recruit(campaign);
         Site home = campaign.State.Sites[1];
         home.Buildings.Add(Academy);
-        Assert.Equal(8, Content.Rules.Opponent.SchoolsAfter);
+        Assert.Equal(10, Content.Rules.Opponent.SchoolsAfter);
         Assert.Equal(studies ? Content.Rules.Studies.First : 0, StudyLots.PriceToBegin(campaign, campaign.State.Armies[1], home, Content.Units[Warrior], learns: null));
         Assert.Equal(studies, CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false).Any(happened => happened is StudyBegan));
+    }
+
+    /// <summary>An army without two champions at once conquers too little meanwhile. Another one has more use for somebody who joins it than for the gold.</summary>
+    [Fact]
+    public void The_computer_has_one_champion_study_after_the_other()
+    {
+        Campaign campaign = Computer(squads: 12, gold: 2000);
+        (Site home, Squad first, Squad second) = (campaign.State.Sites[1], Recruit(campaign), Recruit(campaign));
+        home.Buildings.Add(Academy);
+        Assert.Single(CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false).OfType<StudyBegan>());
+        Assert.Single((Squad[])[first, second], squad => squad.Study is not null);
+        Assert.Equal(0, StudyLots.PriceToBegin(campaign, campaign.State.Armies[1], home, Content.Units[Warrior], learns: null));
     }
 
     /// <summary>

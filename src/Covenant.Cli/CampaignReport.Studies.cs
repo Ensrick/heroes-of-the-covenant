@@ -54,12 +54,14 @@ internal sealed partial class CampaignReport
 
     /// <summary>
     /// Both capitals begin with all steps of the hall of a guild. In that of one player its school stands as well, and the other player has squads
-    /// for the same gold.
+    /// for the same gold. That says what a school is worth, but not what becomes of those who study. So in other rows both begin with the same
+    /// schools, and one of the players never has anybody study and never builds another one, because by their numbers nothing there is worth anything.
     /// </summary>
     private void PrintSchools()
     {
+        BuildingDef[] schools = [.. _content.Buildings.Values.Where(building => building.IsSchool)];
         Console.WriteLine("One player begins with a school, and the other one with squads for the same gold. Both have the hall of its guild with all steps. More than 58 or less than 45 of 100 would be too much.");
-        foreach (IGrouping<string, BuildingDef> guild in _content.Buildings.Values.Where(building => building.IsSchool).GroupBy(building => building.District).OrderBy(guild => guild.Key, StringComparer.Ordinal))
+        foreach (IGrouping<string, BuildingDef> guild in schools.GroupBy(building => building.District).OrderBy(guild => guild.Key, StringComparer.Ordinal))
         {
             foreach (int steps in (int[])[1, 3])
             {
@@ -70,6 +72,18 @@ internal sealed partial class CampaignReport
                     PrintDuels($"begins with {school[^1].Name}, {name}", worldOf, new Handicap(
                         Opening: [.. needed.Concat(school).Select(building => building.Id)], Against: [.. needed.Select(building => building.Id)], Compensation: school.Sum(building => building.Price)));
                 }
+            }
+        }
+
+        Console.WriteLine("Both players begin with the same schools and halls, and one of them never has anybody study. If studying is a fair choice, that player wins about half.");
+        GameContent without = _content with { Rules = _content.Rules with { Opponent = _content.Rules.Opponent with { StudyWorth = 0 } } };
+        foreach ((string which, BuildingDef[] own) in schools.GroupBy(building => building.District).OrderBy(guild => guild.Key, StringComparer.Ordinal)
+            .Select(guild => (guild.MinBy(building => building.Tier)!.Name, guild.ToArray())).Prepend(("all schools", schools)))
+        {
+            string[] standing = [.. own.SelectMany(building => _content.WayTo(building)).Select(building => building.Id).Distinct()];
+            foreach ((string name, Func<int, MapFile> worldOf) in WorldsForStudies())
+            {
+                PrintDuels($"never studies, {which}, {name}", worldOf, new Handicap(Content: without, Opening: standing, Against: standing));
             }
         }
     }

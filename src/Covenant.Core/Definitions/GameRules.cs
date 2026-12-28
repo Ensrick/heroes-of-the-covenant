@@ -290,14 +290,14 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// points. It stays for the rest of the game and needs neither followers nor goods, so it is worth more than squads for the same gold.
 /// </param>
 /// <param name="StudyAbsence">What each turn costs that a champion spends at a school or on the way there and back, as a share of their own strength, in basis points.</param>
-/// <param name="SchoolsAfter">It builds a school, and has champions study there, once the leading army has this many squads. Champions who are somewhere else count.</param>
+/// <param name="SchoolsAfter">It builds a school, and has champions study there, once the leading army has this many squads. A champion who comes back to it from there is one of them.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
     int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000, int SiegeOdds = 0, int SiegeHaste = 0, int ScoutAfter = 6, int Remembers = 10,
-    int EnchantingWorth = FixedMath.Whole, int StudyWorth = 20_000, int SchoolsAfter = 8, int StudyAbsence = 150);
+    int EnchantingWorth = FixedMath.Whole, int StudyWorth = 20_000, int SchoolsAfter = 10, int StudyAbsence = 150);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>
