@@ -50,7 +50,7 @@ public partial class Main
         TurnRow[] heirs = isOpen && IsWithoutLord ? [.. returns, .. temples] : [];
         int first = heirs.Length > 0 && FindALord() is not null ? 1 : 0;
         _turnList.Show(isOpen
-            ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. Deeds(), .. orders.Take(first), .. heirs, .. orders.Skip(first), .. UnderWay(), .. Healers(), .. SpotsToSee(), .. returns.Except(heirs), .. Smiths(), .. Goals(), .. temples.Except(heirs), .. SmithsToCome()]
+            ? [.. Dangers(), .. Told(), .. NewSets(), .. Meetings(), .. Lessons(), .. Deeds(), .. orders.Take(first), .. heirs, .. orders.Skip(first), .. UnderWay(), .. Healers(), .. Studies(), .. SpotsToSee(), .. returns.Except(heirs), .. Smiths(), .. Goals(), .. temples.Except(heirs), .. SmithsToCome()]
             : []);
 
         // Nothing is left to do but this.

@@ -375,6 +375,8 @@ The numbers are in `lord` of `content/base/rules.json`.
   have as theirs. So the first six of a player are all different. You see it when they join, and not before you hire
   them.
 - Champions who join at a higher level, like recruits of a good guild and captives, bring all their choices with them.
+- At a [school](settlements.md#schools) champions learn more ranks for gold and time, on top of those that they choose.
+  Only there can a mage learn Concentration, which gives them 60 more mana for each rank. It is a working title.
 - The strength of an army counts half of what skills do for a squad in battle, because a whole army gets
   [less out of them](balance.md#strength). What only helps on the way does not make it stronger.
 
@@ -386,8 +388,8 @@ much each is worth is told under [Balance](balance.md#skills).
 - How the endurance of heroes goes together with the rule that the slowest squad sets the pace, and with Logistics. For
   a race that marches farther nothing about both is different.
 - If you should see the specialization of a champion before you hire them.
-- If all six skills stay, what they are called, and if there should be more, like one for mana, or for the abilities of a
-  class.
+- If all skills stay, what they are called, and if there should be more, like one for the abilities of a class. If
+  Concentration should also be a choice at a new level.
 
 ### Deeds of rogues
 
@@ -729,6 +731,13 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
   same turn. It only builds healers where a tower stands already, with gold to spare: once its largest army has enough
   squads, and there is enough for the dearest recruit as well.
+- Its champions study at [schools](settlements.md#schools). Whoever stands at one, or can be there on the same day, goes
+  there and begins, if there is something to study that is worth its price to the leading army. Nobody does so while an
+  enemy could reach the town, nobody whose army could attack somebody today, and nobody out of a leading army that goes
+  for its rivals already. The lord never does, because the lord leads everything. What they study is drawn by lot, with
+  more lots for what is worth more. The leading army keeps room for them until they are back. It builds the next step of
+  a school in the town in which it builds everything else for its realm, once what is new there is worth more than all
+  that is missing for it, to the champions that it has and to one more of each guild who could join.
 - It builds a [tavern](settlements.md#the-tavern), and later its next step, when none of its followers is left who could
   join and nobody can be hired, because mercenaries need no follower. It needs gold to spare for that: enough for the
   dearest mercenary as well. It never builds a guildhall for it. It has no use for

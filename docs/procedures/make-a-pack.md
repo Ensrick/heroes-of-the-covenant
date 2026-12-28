@@ -200,6 +200,19 @@ their own: `{ "ranks": 2, "ownRanks": 3 }`. The computer finds out by itself wha
 outside of battle. `skills` as a report shows how well all of them do. A pack cannot take a skill out of the open set, but
 it can replace one, and a game that has no skills at all still works.
 
+A building with `studies`, a list of skills, is a [school](../design/settlements.md#schools): champions of its district
+can study them there. A later step only lists what it adds. With `"masters": true` it teaches all of them up to the last
+rank (`ownRanks`). The district of a champion is that of the building that lets them join. Whoever joins without one can
+name it as their `guild`, like the captain does. A skill with `"schoolOnly": true` can only be studied: nobody chooses
+it at a new level or has it as their specialization. `studies` in `rules.json` has the price of a first rank and of the
+`next` ones, what each rank that a champion has studied before adds to it (`more`), and the turns. `studyWorth` of
+`opponent` says how much the computer pays for what a skill is worth to its army, in hundredths of a percent.
+
+```json
+[{ "id": "marsh:reed-school", "name": "Reed school", "district": "base:thieves-guild", "tier": 1, "price": 75,
+   "turns": 4, "asks": [{ "of": ["base:thieves-hall"], "steps": 2 }], "studies": ["marsh:stalking"] }]
+```
+
 ### What champions can do in battle
 
 `abilities.json` holds the [abilities](../design/battles.md#abilities) of champions, and each one names the units that

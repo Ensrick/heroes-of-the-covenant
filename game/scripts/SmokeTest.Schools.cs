@@ -1,0 +1,129 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>How a player sends a champion to a school, and what they see until the champion has learned something there.</summary>
+internal sealed partial class SmokeTest
+{
+    /// <summary>
+    /// The cards say what each step of a school teaches, the list tells once that somebody could study, and a button there opens the window.
+    /// Whoever studies stays behind when the army marches, and the game asks before anything is lost.
+    /// </summary>
+    /// <param name="pictures">What the names of the pictures begin with.</param>
+    private async Task StudyAtASchool(string pictures)
+    {
+        (GameSession session, _, Site capital) = await BeginWithGold(1000);
+        Army army = session.HumanArmies.Single();
+        Campaign campaign = session.Truth;
+        GameContent content = session.Content;
+        BuildingDef[] steps = [BuildingOf(session, "military-academy"), BuildingOf(session, "military-academy-2"), BuildingOf(session, "military-academy-3")];
+        Squad[] champions = [];
+        Arrange(session, () =>
+        {
+            capital.Buildings.AddRange(content.NeededFor(steps[0], capital.Buildings).SkipLast(1).Select(step => step.Id));
+            army.Position = capital.Position;
+            army.Squads.RemoveRange(2, army.Squads.Count - 2);
+            champions = [.. ((string[])["base:warrior", "base:warrior", MageId]).Select(unit => Squad.Fresh(content, campaign.State.TakeId(), unit, level: 5))];
+
+            // Somebody who knows as much as a champion can has the longest explanation, and what they study has to fit into it.
+            champions[0].Skills.AddRange(["base:archery", "base:healing", "base:scouting", "base:protection"]);
+            (champions[0].Specialization, champions[1].Specialization, champions[2].Specialization) = ("base:logistics", "base:archery", "base:healing");
+            champions[1].Skills.AddRange(Enumerable.Repeat("base:scouting", 2).Concat(Enumerable.Repeat("base:healing", 2)));
+            champions[2].Skills.AddRange(["base:archery", "base:fighting", "base:scouting", "base:protection"]);
+            army.Squads.AddRange(champions);
+        });
+        (Squad hero, Squad mage) = (champions[0], champions[2]);
+        string lord = content.Units[army.Squads[0].Unit].Name;
+        string warrior = content.Units[hero.Unit].Name;
+        await LookAt(capital);
+        Check(!ButtonsNamed("Study").Any(), "there is no button where nobody teaches");
+        await Choose("Enter town");
+        await ShowGuildOf(steps[0]);
+        foreach ((BuildingDef step, string taught) in steps.Zip((string[])["Teaches champions Fighting and Logistics", "Teaches champions Protection", "Teaches its skills up to rank 3"]))
+        {
+            string written = string.Join(' ', CardOf(step).Written);
+            Check(written.Contains(taught, StringComparison.Ordinal), $"the card of '{step.Name}' says what it teaches, not \"{written}\"");
+            Check(CardOf(step).TooltipText.Contains("Each rank takes 4 turns and at least 75 gold", StringComparison.Ordinal), $"its explanation says what that takes, not \"{CardOf(step).TooltipText}\"");
+        }
+
+        await ScrollTo(CardOf(steps[0]));
+        await RestMouseOn(CardOf(steps[0]));
+        CheckAllOfItIsSeen("a school that can be built");
+        await Photograph($"{pictures}school-to-build");
+        await Press(Key.Escape);
+        await Press(Key.Escape);
+
+        // It stands since this turn, among as many other services as a town can have, so there is the least room for its button.
+        Arrange(session, () =>
+        {
+            capital.Buildings.AddRange(campaign.BuildingsFor(capital).Where(building => building.WorksForSquads || building.Healing > 0 || building.Scries > 0).Select(building => building.Id).Except(capital.Buildings).ToArray());
+            capital.Buildings.Add(steps[0].Id);
+        });
+        await LookAt(capital);
+        string row = $"Study: {warrior}";
+        Check(main.TurnList.Rows.Count(entry => entry.Text == row && entry.Detail == $"At {capital.Name}") == 2 && RowOf($"Study: {content.Units[MageId].Name}") is null, $"the list tells who could study here, and nobody from another guild: {RowsInTheList()}");
+        await Photograph($"{pictures}school-place");
+        await Choose("Study");
+        Check(WordsInDialog().First() == $"{lord}, level 1: choose what to study", $"the window says who studies: {string.Join(" | ", WordsInDialog())}");
+        await Choose($"Next: {warrior}, level 5");
+        ChoiceButton[] offered = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>()];
+        Check(offered.Length == 2 && ButtonNamed("Fighting 1").Text.EndsWith("\n150 gold, 4 turns", StringComparison.Ordinal) && ButtonNamed("Logistics 2 (specialization)").Text.EndsWith("\n75 gold, 4 turns", StringComparison.Ordinal),
+            $"each skill has its price and its time: {string.Join(" | ", offered.Select(button => button.Text))}");
+        Check(offered.All(button => button.LeastWidth <= button.Size.X), "the words of each of them fit");
+        await RestMouseOn(ButtonNamed("Fighting 1"));
+        await Photograph($"{pictures}school");
+        await Choose($"Next: {warrior}, level 5");
+        await Choose($"Next: {lord}, level 1");
+        await Choose($"Next: {warrior}, level 5");
+        await Choose("Fighting 1");
+        int until = session.View.State.Turn + content.Rules.Studies.Turns;
+        Check(!main.Dialog.Visible && hero.Study == new Study(capital.Id, "base:fighting", until, 150) && session.View.State.Players[session.HumanPlayer].Gold == 850, $"one click pays, and they begin: \"{main.Message}\"");
+        Check(main.Message.Contains($"studies Fighting 1 at {capital.Name} until turn {until}", StringComparison.Ordinal), $"the line at the top says until when, not \"{main.Message}\"");
+
+        // The card says it too, and the squad stays behind.
+        SquadCard card = main.Squads.ElementAt(army.Squads.IndexOf(hero));
+        await RestMouseOn(card);
+        Check(!card.ButtonPressed && card.TooltipText.Contains($"Studies Fighting 1 until turn {until}. A click takes it along", StringComparison.Ordinal), $"the card says what they study, not \"{card.TooltipText}\"");
+        CheckAllOfItIsSeen("a champion who studies");
+        await Photograph($"{pictures}school-studying");
+        SquadCard longest = main.Squads.ElementAt(army.Squads.IndexOf(mage));
+        await RestMouseOn(longest);
+        CheckAllOfItIsSeen("a mage with five skills");
+        await Choose("Study");
+        Check(WordsInDialog().First() == $"{lord}, level 1: choose what to study", "whoever does not study yet comes first in the window");
+        await Choose($"Next: {warrior}, level 5");
+        Check(ButtonNamed("Fighting 1") is ChoiceButton { State: ChoiceState.NotNow, Disabled: true } under && under.Text == $"Fighting 1\nuntil turn {until}", $"the window says what is under way, not \"{ButtonNamed("Fighting 1").Text}\"");
+        await Photograph($"{pictures}school-under-way");
+        await Choose("Back");
+
+        // Nobody breaks it off by mistake. The others march without a question.
+        GridPoint beside = StepsFrom(campaign, capital.Position).First(tile => campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null);
+        card = main.Squads.ElementAt(army.Squads.IndexOf(hero));
+        await RestMouseOn(card);
+        await Click(card.GetGlobalRect().GetCenter());
+        await SendTo(beside);
+        Check(main.Dialog.Visible && WordsInDialog().Any(words => words.Contains("150 gold is lost", StringComparison.Ordinal)) && hero.Study is not null, $"the game asks before a study is lost: {string.Join(" | ", WordsInDialog())}");
+        await Photograph($"{pictures}school-break-off");
+        await Choose("Go on studying");
+        Check(army.Position == capital.Position && hero.Study is not null, "nobody has marched, and nothing is lost");
+
+        // Four turns later they know it, and the list says so.
+        for (int turn = 0; turn < content.Rules.Studies.Turns; turn++)
+        {
+            await EndTurn();
+        }
+
+        await LookAt(capital);
+        Check(hero.Study is null && session.View.RankOf(hero, "base:fighting") == 1, "they have learned it");
+        await CheckNewsInTheList("Learned: Fighting 1", $"{warrior}, at {capital.Name}");
+        Check(RowOf(row) is null, $"the list does not tell again who could study: {RowsInTheList()}");
+        await Photograph($"{pictures}school-learned");
+        await Choose("Enter town");
+        Check(ButtonsNamed("Study").Any(button => button is { Disabled: false }), "the town has the same button");
+        await Photograph($"{pictures}school-in-the-town");
+        await Press(Key.Escape);
+    }
+}

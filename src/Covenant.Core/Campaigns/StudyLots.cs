@@ -85,7 +85,23 @@ internal static class StudyLots
         CampaignView campaign, int player, Army leading, Site home, bool needsSquads, Predicate<BuildingDef>? builds, Predicate<SkillDef>? learns)
     {
         GameContent content = campaign.Content;
-        if (needsSquads || !home.Buildings.Exists(building => HasSchool(content.Buildings[building].District)))
+
+        // Whoever has no gold for the first lesson needs no school yet. That is most of them, and all the rest takes time to find out.
+        if (needsSquads || campaign.GoldOf(player) <= content.Rules.Studies.First)
+        {
+            return null;
+        }
+
+        int perTurn = campaign.NetIncomeOf(player);
+        (BuildingDef Step, BuildingDef[] Way)[] plans =
+        [
+            .. content.Buildings.Values.Where(building => building.IsSchool && builds?.Invoke(building) != false && !home.Buildings.Contains(building.Id))
+                .GroupBy(building => building.District).Where(school => home.Buildings.Exists(building => content.Buildings[building].District == school.Key) && !home.UnderWay.Exists(work => IsOf(work, school.Key)))
+                .Select(school => school.MinBy(building => building.Tier)!).Select(step => (Step: step, Way: content.NeededFor(step, home.Buildings).ToArray()))
+                .Where(plan => plan.Way.All(building => building.District == plan.Step.District && builds?.Invoke(building) != false)
+                    && CampaignAi.CanAfford(campaign, player, plan.Way[0].Price + content.Rules.Studies.First, perTurn)),
+        ];
+        if (plans.Length == 0)
         {
             return null;
         }
@@ -93,21 +109,9 @@ internal static class StudyLots
         // Whoever comes along with a guild comes to where it stands.
         Squad[] newcomers = [.. campaign.RecruitsAt(home).Where(unit => unit.Role == UnitRole.Champion).Select(unit => Squad.Fresh(content, id: 0, unit.Id, level: 1))];
         Squad[] students = [.. campaign.ChampionsOf(player).Where(squad => squad.Id != campaign.State.Players[player].Lord), .. newcomers];
-        if (students.Length == 0)
-        {
-            return null;
-        }
-
-        return content.Buildings.Values.Where(building => building.IsSchool && builds?.Invoke(building) != false && !home.Buildings.Contains(building.Id))
-            .GroupBy(building => building.District).Where(school => home.Buildings.Exists(building => content.Buildings[building].District == school.Key) && !home.UnderWay.Exists(work => IsOf(work, school.Key)))
-            .Select(school => school.MinBy(building => building.Tier)!).Select(step => (Step: step, Way: content.NeededFor(step, home.Buildings)))
-            .Where(plan => plan.Way.All(building => building.District == plan.Step.District && builds?.Invoke(building) != false))
-            .Select(plan => (plan.Way, Gain: WorthOfStep(plan.Step) - plan.Way.Sum(building => building.Price)))
-            .Where(plan => plan.Gain >= 0 && CampaignAi.CanAfford(campaign, player, plan.Way[0].Price + content.Rules.Studies.First, campaign.NetIncomeOf(player)))
+        return plans.Select(plan => (plan.Way, Gain: WorthOfStep(plan.Step) - plan.Way.Sum(building => building.Price))).Where(plan => plan.Gain >= 0)
             .OrderByDescending(plan => plan.Gain).ThenBy(plan => plan.Way[0].Id, StringComparer.Ordinal)
             .Where(plan => campaign.OffersAt(home).Contains(plan.Way[0])).Select(plan => new ConstructBuilding(home.Id, plan.Way[0].Id)).FirstOrDefault();
-
-        bool HasSchool(string district) => content.Buildings.Values.Any(building => building.IsSchool && building.District == district);
 
         bool IsOf(Construction work, string district) => work.Building is { } building && content.Buildings[building].District == district;
 

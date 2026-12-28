@@ -38,6 +38,7 @@ internal static class BuildingText
             (building.Enchants > 0, $"Enchants weapons and armour, up to +{EnchantText.StepsWith(campaign, building)}"),
             (building.Enchants > 0 && Limits(campaign, town, building).Length > 0, string.Join('\n', Limits(campaign, town, building))),
             (building.Healing > 0, HealerText.Heals(building)),
+            (building.IsSchool, StudyText.Teaches(campaign.Content, building)),
             (building.Hosts is not null, building.Hosts is { } hosts ? ServiceText.Hosts(hosts) : string.Empty),
             (building.Spies is not null, building.Spies is { } spies ? ServiceText.Spies(campaign.Content, spies) : string.Empty),
             (building.Scries > 0, ServiceText.Scries(campaign.Content, building)),
@@ -105,8 +106,9 @@ internal static class BuildingText
             .. Kit.Kinds.Where(kind => campaign.EnchantmentAt(town, kind) > 0 && finished.Any(building => building.Enchants > 0 || building.Crafts?.Of(kind) > 0))
                 .GroupBy(kind => campaign.EnchantmentAt(town, kind)).Select(kinds => $"Enchants {EffectText.Listed([.. kinds.Select(KitText.NameOf)])}, up to +{kinds.Key}"),
         ];
+        string[] taught = [.. finished.Where(building => building.IsSchool).SelectMany(building => StudyText.Teaches(campaign.Content, building).Split('\n'))];
         (string About, string[] Names)[] news = [(isForVillages ? "In your villages" : "Can join now", joining), ("Can come back", returning)];
-        return string.Join('\n', [.. news.Where(entry => entry.Names.Length > 0).Select(entry => InShort(entry.About, entry.Names)), .. made, .. enchanted, .. opened.Length > 0 ? [InShort("Opens", opened)] : Array.Empty<string>()]);
+        return string.Join('\n', [.. news.Where(entry => entry.Names.Length > 0).Select(entry => InShort(entry.About, entry.Names)), .. made, .. enchanted, .. taught, .. opened.Length > 0 ? [InShort("Opens", opened)] : Array.Empty<string>()]);
     }
 
     /// <summary>As many names as fit in one line of the list at the left, at least one, and how many more there are.</summary>
@@ -139,6 +141,7 @@ internal static class BuildingText
             (building.Crafts is not null, string.Join('\n', Kit.Kinds.Where(kind => StepsWith(campaign, building, kind) > 0).Select(kind => AboutCraft(campaign, building, kind)))),
             (building.Enchants > 0, EnchantText.About(campaign, town, building)),
             (building.Healing > 0, HealerText.About(campaign.Content, building)),
+            (building.IsSchool, StudyText.About(campaign.Content, building)),
             (building.Hosts is not null, building.Hosts is { } hosts ? ServiceText.AboutHosts(hosts) : string.Empty),
             (building.Spies is not null, building.Spies is { } spies ? ServiceText.AboutSpies(campaign.Content, spies) : string.Empty),
             (building.Scries > 0, ServiceText.AboutScrying(campaign.Content, building)),

@@ -35,13 +35,14 @@ internal static class SkillText
     /// else in the army knows as much already, it says that instead, because the army would gain nothing.
     /// </summary>
     /// <param name="helps">Whether anybody in this army would gain something now.</param>
-    public static string Offer(CampaignView campaign, Army army, Squad champion, SkillDef skill, out bool helps)
+    /// <param name="highest">The last rank that somebody teaches them. Without it, the last that they can choose.</param>
+    public static string Offer(CampaignView campaign, Army army, Squad champion, SkillDef skill, out bool helps, int? highest = null)
     {
         helps = false;
         GameContent content = campaign.Content;
         int rank = campaign.RankOf(champion, skill.Id);
         string own = champion.Specialization == skill.Id ? " (specialization)" : string.Empty;
-        if (rank == campaign.HighestRankOf(champion, skill.Id))
+        if (rank >= (highest ?? campaign.HighestRankOf(champion, skill.Id)))
         {
             return $"{skill.Name} {rank}{own}\nnothing more to learn";
         }
@@ -86,12 +87,13 @@ internal static class SkillText
     }
 
     /// <summary>The whole sentence about a skill, for the explanation of its button.</summary>
-    public static string Explain(CampaignView campaign, Squad champion, SkillDef skill)
+    /// <param name="highest">As for <see cref="Offer"/>.</param>
+    public static string Explain(CampaignView campaign, Squad champion, SkillDef skill, int? highest = null)
     {
         int rank = campaign.RankOf(champion, skill.Id);
-        int next = Math.Min(rank + 1, campaign.HighestRankOf(champion, skill.Id));
+        int next = Math.Min(rank + 1, highest ?? campaign.HighestRankOf(champion, skill.Id));
         string about = $"{skill.Name} {next}: {EffectText.EffectOf(skill, next, " for them alone")}";
-        return champion.Specialization == skill.Id ? $"{about}\nOnly their specialization has a rank {campaign.Content.Rules.Skills.OwnRanks}." : about;
+        return champion.Specialization == skill.Id && highest is null ? $"{about}\nOnly their specialization has a rank {campaign.Content.Rules.Skills.OwnRanks}." : about;
     }
 
     /// <summary>So many tiles of open ground.</summary>

@@ -193,6 +193,9 @@ A little later the designer added:
 | | Bowyer, Fletcher | 1 | 50 each | 3 | the first step of a workshop |
 | | Bowyer II, Fletcher II | 2 | 75 each | 5 | a large step for a small house |
 | | Bowyer III, Fletcher III | 3 | 100 each | 7 | the last step |
+| All three guilds | Military academy, Rogues' school, Mages' school | 1 | 75 each | 4 | the first step of a [school](#schools) |
+| | The same, II | 2 | 100 each | 6 | a large step: more to learn there |
+| | The same, III | 3 | 150 each | 8 | the last step, for the third rank |
 | Mages' guild | Mages' tower | 1 | 75 | 4 | the main building of the guild, but higher than a guildhall, and it brings mana |
 | | Library | 2 | 75 | 3 | the first spells. Nobody should wait long for something new, so it takes no longer than a barracks |
 | | Larger library | 3 | 125 | 6 | a large step: more spells and more mana |
@@ -383,6 +386,9 @@ end. How sieges work, with walls to fight on.
   | | Weaponsmith II | 2 | 100 | Weaponsmith | +2, for 2 more armaments |
   | | Weaponsmith III | 3 | 150 | Weaponsmith II, guildhall III | +3, for 2 more armaments |
   | | Armourer, II and III | 1, 2, 3 | 75, 100, 150 | like the Weaponsmith | better armour, for as many armaments |
+  | | Military academy | 1 | 75 | guildhall II | champions [study](#schools) Fighting and Logistics |
+  | | Military academy II | 2 | 100 | Military academy | and Protection |
+  | | Military academy III | 3 | 150 | Military academy II, guildhall III | up to the third rank |
   | Thieves | Thieves' guildhall | 1 | 50 | | the hero of the guild |
   | | Archery range | 1 | 75 | guildhall | archers |
   | | Archers' armoury | 2 | 75 | archery range | armoured archers |
@@ -401,6 +407,9 @@ end. How sieges work, with walls to fight on.
   | | Intelligence | 1 | 75 | guildhall II | its [spies warn](#intelligence) of rivals who could reach the town within 2 turns |
   | | Intelligence II | 2 | 100 | Intelligence | they guess how strong those are |
   | | Intelligence III | 3 | 150 | Intelligence II, guildhall III | they show what stands in places near by |
+  | | Rogues' school | 1 | 75 | guildhall II | champions [study](#schools) Archery |
+  | | Rogues' school II | 2 | 100 | Rogues' school | and Scouting |
+  | | Rogues' school III | 3 | 150 | Rogues' school II, guildhall III | up to the third rank |
   | Mages | Mages' tower | 1 | 75 | | the hero of the guild, and 60 mana for [every caster from this town](#who-learns-in-a-library), for 5 crystal per turn |
   | | Mages' tower II | 2 | 100 | mages' tower | 1 fame, the Enchanter, and with guildhall II of the warriors or the thieves [what both build together](#what-two-guilds-build-together) |
   | | Mages' tower III | 3 | 150 | tower II | 1 fame, and the last step of the Enchanter |
@@ -416,6 +425,9 @@ end. How sieges work, with walls to fight on.
   | | Tamers | 3 | 75 | summoning circle | one level |
   | | Master tamers | 4 | 150 | tamers | one more level |
   | | Healers | 2 | 75 | mages' tower | they [heal armies](#healers), for 2 crystal per turn |
+  | | Mages' school | 1 | 75 | tower II | champions [study](#schools) Healing |
+  | | Mages' school II | 2 | 100 | Mages' school | and Concentration, which nobody can learn anywhere else |
+  | | Mages' school III | 3 | 150 | Mages' school II, tower III | up to the third rank |
 
 - Every guild begins with a main building, and everything else there waits for it: the guildhalls of the warriors and the
   thieves, and the tower of the mages. A guildhall costs 50 gold and takes 3 turns. It brings the hero of the guild and
@@ -516,8 +528,6 @@ to what level.
 - In a game that began before this rule everybody keeps what they knew, and comes from the capital, or from the first town
   of their side if the capital is lost.
 
-**Not built yet**: that heroes learn secondary skills at a school.
-
 ### What two guilds build together
 
 **Decided**
@@ -575,6 +585,53 @@ to what level.
 
 **Open**: what the last steps ask for. Which elite squads, riders and mounts each faction has, and what stands in the
 middle of each district.
+
+## Schools
+
+**Decided**
+
+- Heroes spend time at the relevant school to learn personal secondary skills. The Military Academy teaches troop
+  leadership, tactics and individual martial skills. Rogues study ranged combat, subterfuge, spying and diplomacy. Mages
+  study magical secondary skills.
+- Hero skills take time to study. They are separate from what a town knows of spells and from the training of its
+  recruits.
+- No school, and no step of one, ever needs an industry.
+
+**Provisional**. The numbers are in `studies` of `content/base/rules.json`, and what a school teaches is in its
+building.
+
+- Each guild has a school with three steps: the Military academy, the Rogues' school and the Mages' school. These are
+  working titles. The first two steps teach skills. The third one teaches nothing new, but the third rank of all that is
+  taught there, which nobody else than a champion with that specialization can reach otherwise.
+- A champion studies at the school of their own guild, in a town of their player: warriors, captains and warlords at the
+  Military academy, rogues at the Rogues' school, mages at the Mages' school. They have to stand in that town. The lord
+  can study like everybody else.
+- It costs gold at once and takes 4 turns for each rank. The first rank of a skill costs 150 gold and every further one
+  75, and 50 more for each rank that the same champion has studied before. So nobody learns everything there.
+- What they study comes on top of what they choose at a new level, and leaves them all of those choices. Of a skill in
+  which they have the last rank that the school can teach, nobody can study more, and nobody pays for a rank that
+  they have.
+- They stay in the town meanwhile, defend it with the others, and are healed there. The rest of the army can march
+  without them. If they march, or somebody else takes the town, what they were studying is lost with its gold. So the
+  game asks before they march. They stay behind when the army of which they are a part gets an order.
+- What they have learned stays theirs, whatever becomes of the school. Whoever falls and is brought back from the dead
+  knows it still, but a study that was under way is over.
+- While the town is [damaged](world.md#deeds-of-rogues) nobody can begin there. What is under way takes as many turns
+  longer as the damage lasts.
+- Rivals see what a champion has learned, like all of their skills, and not what they are studying.
+- A button beside the one for healers opens the window of the school, on the map and in the town. The list at the left
+  leads there once for each champion and visit, when there is something that they could study for the gold there is, and
+  says when they have learned something. Their card says what they study and until when.
+- The computer uses schools too, see [The computer player](world.md#the-computer-player), and
+  [Balance](balance.md#schools) has what they change.
+
+**Open**
+
+- What the schools of the rogues and the mages are called.
+- Subterfuge, spying and diplomacy. There is no skill for any of them yet, so the Rogues' school teaches Archery and
+  Scouting. Troop leadership and tactics are what Protection and Logistics stand for until they have skills of their
+  own.
+- If a champion with two classes studies at both schools. There are none yet.
 
 ## Healers
 

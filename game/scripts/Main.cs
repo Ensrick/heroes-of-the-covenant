@@ -507,6 +507,7 @@ public partial class Main : Node
         {
             _world.Selected = value;
             _staying.Clear();
+            LeaveStudents();
         }
     }
 
@@ -550,6 +551,7 @@ public partial class Main : Node
         _restful.Clear();
         _scryFrom = null;
         _toldToScry.Clear();
+        _toldToStudy.Clear();
         _sighted.Clear();
         _letGo.Clear();
         _isWatching = false;
@@ -560,6 +562,7 @@ public partial class Main : Node
         {
             // The list has told of that before the game was saved.
             RemindToScry(turn: 0);
+            RemindToStudy(turn: 0);
         }
 
         // While the editor waits, the player can also load a real game or begin one on another map.
@@ -1577,8 +1580,14 @@ public partial class Main : Node
     private string CompareStrength(List<Squad> ours, List<Squad> theirs) =>
         $"Your strength {_session.View.StrengthOf(ours)}, theirs {_session.View.StrengthOf(theirs)}.";
 
-    private void Travel(Army army, GridPoint tile)
+    /// <param name="isSure">Whether the player has agreed already to what somebody loses who marches.</param>
+    private void Travel(Army army, GridPoint tile, bool isSure = false)
     {
+        if (!isSure && AsksAboutStudies(() => Travel(army, tile, isSure: true)))
+        {
+            return;
+        }
+
         CommandResult result = _session.Execute(new MoveArmy(army.Id, tile, [.. Marching.Select(squad => squad.Id)]));
         _world.Plan = null;
         _goals.Remove(army.Id);
@@ -2114,16 +2123,22 @@ public partial class Main : Node
     private bool IsIdle(Army army)
     {
         PlayerView view = _session.View;
+        IReadOnlyList<Squad> free = CampaignView.FreeToMarch(army);
+        if (free.Count == 0)
+        {
+            return false;
+        }
+
         if (_goals.TryGetValue(army.Id, out GridPoint goal))
         {
-            return goal != army.Position && view.PlanTravel(army, goal) is { } plan && IsAttack(plan);
+            return goal != army.Position && view.PlanTravel(army, goal, free) is { } plan && IsAttack(plan);
         }
 
         // The same goes for a way that is only shown so far, and begins with a step for which too little movement is left.
         bool isMarkedTooFar = army.Id == Selected?.Id && _world.Plan is { ReachableSteps: 0 };
-        return !isMarkedTooFar && CampaignView.MovementLeft(army.Squads) > 0
+        return !isMarkedTooFar && CampaignView.MovementLeft(free) > 0
             && Torus.Directions.Select(step => view.Map.Grid.Offset(army.Position, step))
-                .Any(tile => view.Map.TerrainAt(tile).IsPassable && view.PlanTravel(army, tile) is { Path.Steps.Count: 1, ReachableSteps: 1 });
+                .Any(tile => view.Map.TerrainAt(tile).IsPassable && view.PlanTravel(army, tile, free) is { Path.Steps.Count: 1, ReachableSteps: 1 });
     }
 
     /// <summary>Whether this way ends in a battle that could begin this turn.</summary>
@@ -2197,8 +2212,8 @@ public partial class Main : Node
             return true;
         }
 
-        // Of the army on show, those whom the player told to stay do.
-        List<Squad> marching = id == Selected?.Id ? Marching : army.Squads;
+        // Of the army on show, those whom the player told to stay do. Of all others those who study.
+        IReadOnlyList<Squad> marching = id == Selected?.Id ? Marching : CampaignView.FreeToMarch(army);
         if (marching.Count == 0)
         {
             return true;
@@ -2335,6 +2350,12 @@ public partial class Main : Node
                 break;
             case BuildingFinished finished when finished.Player == _session.HumanPlayer:
                 TellOfBuilding(finished);
+                break;
+            case StudyFinished finished when finished.Player == _session.HumanPlayer:
+                TellOfStudy(finished);
+                break;
+            case StudyEnded ended when ended.Player == _session.HumanPlayer:
+                TellOfStudy(ended);
                 break;
             case SettlementGrew grown when grown.Player == _session.HumanPlayer:
                 TellOfGrowth(grown);
@@ -2850,6 +2871,7 @@ public partial class Main : Node
         _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
         SmithText.Dress(_equip, campaign, site, isOurs);
         HealerText.Dress(_healers, campaign, site, isOurs);
+        StudyText.Dress(_study, campaign, site, isOurs);
         ServiceText.Dress(_scry, campaign, site, isOurs);
         FallenText.Dress(_returns, campaign, site, isOurs);
 
@@ -2945,6 +2967,12 @@ public partial class Main : Node
         "refusal.no-healers" => "No healers work here.",
         "refusal.nobody-wounded" => "Nobody here is wounded.",
         "refusal.healed-today" => "Healers can only help the same squad once in a turn.",
+        "refusal.no-school" => "The guild of this champion has no school here.",
+        "refusal.not-taught" => "Nobody teaches that here.",
+        "refusal.not-at-school" => "They have to be in the town for that.",
+        "refusal.studying" => "They are studying something now.",
+        "refusal.nothing-more" => "They know all of it already.",
+        "refusal.needs-masters" => "This school cannot teach them more of it.",
         "refusal.no-scrying" => "Nothing here lets you see far away.",
         "refusal.scried" => "This town has shown you a spot already. It takes some turns until the next one.",
         "refusal.too-far-to-scry" => "That spot is too far away. Choose one within the ring, or press Esc.",
@@ -3060,6 +3088,7 @@ public partial class Main : Node
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
         _equip = Widgets.Button("Equip", AskWhomToEquip);
         _healers = Widgets.Button("Healers", AskHealers);
+        _study = Widgets.Button("Study", AskWhoStudies);
         _scry = Widgets.Button("Scry", AskWhereToScry);
         _returns = Widgets.Button("Bring back", AskTemple);
         _deeds = Widgets.Button(string.Empty, AskAboutDeeds);
@@ -3074,7 +3103,7 @@ public partial class Main : Node
 
         // What is done in the town, side by side. With large text one more line would leave no room for the list above it.
         HBoxContainer inTown = new();
-        foreach (Button button in (Button[])[_build, _equip, _healers, _scry])
+        foreach (Button button in (Button[])[_build, _equip, _healers, _study, _scry])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             inTown.AddChild(button);
@@ -3147,6 +3176,7 @@ public partial class Main : Node
             Travellers = AskAboutTravellers,
             Equip = AskWhomToEquip,
             Healers = AskHealers,
+            Study = AskWhoStudies,
             Scry = AskWhereToScry,
             BringBack = AskTemple,
             NextTown = ShowNextTown,
