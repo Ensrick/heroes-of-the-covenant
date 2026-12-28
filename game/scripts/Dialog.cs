@@ -68,6 +68,9 @@ public partial class Dialog : Control
     /// <summary>Everything about the open question.</summary>
     private Control? _body;
     private Label? _heading;
+
+    /// <summary>Stands in the place of the heading on the first screen, if a pack brings one.</summary>
+    private TextureRect? _picture;
     private Control? _line;
 
     /// <summary>A little more room between the text and what follows it, if anything does.</summary>
@@ -312,6 +315,13 @@ public partial class Dialog : Control
         _onEnter = usual;
         _isTitle = true;
         _title.Show();
+        if (TitlePage.Picture() is { } picture)
+        {
+            _picture = picture;
+            _content.AddChild(picture);
+            _content.MoveChild(picture, _heading!.GetIndex());
+            _heading.Hide();
+        }
     }
 
     /// <param name="body">
@@ -327,6 +337,7 @@ public partial class Dialog : Control
             child.QueueFree();
         }
 
+        _picture = null;
         _heading = Widgets.Heading(32, title);
         _heading.HorizontalAlignment = HorizontalAlignment.Center;
         _content.AddChild(_heading);
@@ -511,6 +522,11 @@ public partial class Dialog : Control
             _line!.Hide();
             _answers!.Hide();
             TitlePage.Write(_heading!, Size, _isWide);
+            if (_picture is not null)
+            {
+                TitlePage.Fit(_picture, _heading!, Size);
+            }
+
             TitlePage.Arrange(_body!.GetChild<Control>(0), _isWide);
             _content.AddThemeConstantOverride("separation", between);
             return;

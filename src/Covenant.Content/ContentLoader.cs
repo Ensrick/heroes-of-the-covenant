@@ -103,6 +103,11 @@ public static partial class ContentLoader
             PackFiles files = new(folder);
             CollectSounds(folder, files, sounds, problems);
             SpriteFiles.Collect(folder, files, opensAll, sprites, problems);
+            if (opensAll && TitleFile.In([folder]) is { } title && TitleFile.ProblemOf(File.ReadAllBytes(title)) is { } problem)
+            {
+                problems.Add($"{TitleFile.Name} {problem}");
+            }
+
             string unitFolder = Path.Combine(folder, "units");
             if (Directory.Exists(unitFolder))
             {

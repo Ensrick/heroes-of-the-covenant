@@ -573,6 +573,30 @@ public sealed class ContentTests : IDisposable
             error.Problems.Distinct());
     }
 
+    /// <summary>The first screen shows the one of the last pack. What is no picture, or a huge one, has to be named before somebody plays.</summary>
+    [Fact]
+    public void A_pack_brings_the_name_of_the_game_as_a_picture()
+    {
+        Assert.Null(TitleFile.In([Folders.BaseContent, _folder]));
+        WritePack();
+        WritePng("title.png", width: 200, height: 60);
+        ContentLoader.Load(Folders.BaseContent, _folder);
+        Assert.Equal(Path.Combine(_folder, "title.png"), TitleFile.In([Folders.BaseContent, _folder]));
+        Assert.Equal(Path.Combine(_folder, "title.png"), TitleFile.In([_folder, Folders.BaseContent]));
+
+        WritePng("title.png", width: 200, height: 0);
+        Assert.Equal(["title.png is 200 x 0 pixels. It can be up to 4096 each way."], Problems());
+        WritePng("title.png", width: 200, height: 60);
+        byte[] huge = File.ReadAllBytes(Path.Combine(_folder, "title.png"));
+        huge[18] = 0x10;
+        File.WriteAllBytes(Path.Combine(_folder, "title.png"), huge);
+        Assert.Equal(["title.png is 4296 x 60 pixels. It can be up to 4096 each way."], Problems());
+        Write("title.png", "This is not a picture, but it is long enough to be one.");
+        Assert.Equal(["title.png is not a .png file."], Problems());
+
+        IReadOnlyList<string> Problems() => Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder)).Problems;
+    }
+
     /// <summary>A pressed sheet goes to the graphics card as it is. Its frames of 40 x 30 pixels need 10 x 8 whole blocks.</summary>
     [Fact]
     public void A_pressed_sheet_has_to_be_complete()
