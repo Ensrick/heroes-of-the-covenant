@@ -71,7 +71,7 @@ public sealed partial class BattleAi(int side, Func<Battle, BattleSquad, int>? c
     /// whoever is far weaker only loses more of those who could still get away.
     /// </summary>
     private const int FarWeaker = 6667;
-    private const int FarStronger = 15_000;
+    internal const int FarStronger = 15_000;
 
     public void Act(Battle battle)
     {

@@ -94,7 +94,19 @@ internal sealed class BattleRide
 
         // Few archers are not worth the way, and without a wall there is nobody to go around.
         bool isWorthIt = shooting > 0 && Math.Min(shooting, theirs - shooting) * FixedMath.Whole >= theirs * plan.Wall;
-        return isWorthIt && riding * FixedMath.Whole <= ours * plan.Riders ? riders : [];
+        return isWorthIt && riding * FixedMath.Whole <= ours * plan.Riders && !IsFarStronger(battle, side, viewer) ? riders : [];
+    }
+
+    /// <summary>Whoever is far stronger wins anyway, and loses less when everybody stays together. This counts champions, and those who are still to come.</summary>
+    private static bool IsFarStronger(Battle battle, int side, int viewer)
+    {
+        long[] worth = [battle.StrengthInReserve(Battle.Attacker), battle.StrengthInReserve(Battle.Defender)];
+        foreach (BattleSquad squad in battle.Squads.Where(squad => Battle.CanSee(viewer, squad)))
+        {
+            worth[squad.Side] += squad.StrengthAtStart;
+        }
+
+        return worth[side] * FixedMath.Whole >= worth[1 - side] * BattleAi.FarStronger;
     }
 
     /// <summary>What a squad does for the ride. Null for everybody who does not take part in it, and once no archers are left.</summary>

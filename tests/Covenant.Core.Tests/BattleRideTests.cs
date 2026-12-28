@@ -56,6 +56,8 @@ public class BattleRideTests
         { "Nobody but archers is there", [Foot, Foot, Riders, Riders], [Bows, Bows, Bows, Bows] },
         { "There are no archers", [Foot, Foot, Riders, Riders], [Foot, Foot, Foot, Foot] },
         { "Nobody would keep the wall busy", [Foot, Riders, Riders, Riders, Riders], [Foot, Foot, Bows, Bows] },
+        { "Too few of them shoot", [Foot, Foot, Riders, Riders], [Foot, Foot, Foot, Foot, Foot, Bows] },
+        { "They win anyway", [Foot, Foot, Foot, Foot, Riders, Riders], [Foot, Bows] },
     };
 
     [Theory]
