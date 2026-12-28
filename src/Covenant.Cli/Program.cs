@@ -46,7 +46,9 @@ const string Usage = """
                                                  everybody plays by these numbers. Both work for the next three, too.
                                                  "with:steps.weapon.change.blows=2000" is a number of the equipment.
     covenant handicaps [games] [packs]           The same for two players of whom one has another income, all artifacts,
-                                                 or fewer buildings to choose from.
+                                                 or fewer buildings to choose from. It takes long, so "part=1/2" plays
+                                                 every second row, and "part=2/2" the others. That works for the report
+                                                 before it and the one behind it, too.
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures, their races or
                                                  whether their infantry has shields. "only=faith" plays rows in which each
                                                  faith of a single element meets another one.
@@ -85,7 +87,8 @@ const string Usage = """
                                                  only, never, own, pace and rush, and studies and schools for what they learn at
                                                  schools and what a school is worth. Without any it is all, which takes hours.
                                                  "only=never,academy" plays only the rows of studies and schools that have one
-                                                 of these words, and "only=random" those in random worlds.
+                                                 of these words, "only=random" those in random worlds, and "part=1/4"
+                                                 every fourth one.
     covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever
                                                  is closest ("against", and "same" for the same army on both sides), what riders are
                                                  worth who ride in circles before them ("riders"), how often they change their
@@ -601,12 +604,36 @@ static int Play(string file, string[] options)
 
 static int PlayMany(string[] options, Action<CampaignReport> print)
 {
-    const string Only = "only=";
-    string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
+    if (!TakeRows(ref options, out string[] words, out (int Number, int Of)? part))
+    {
+        return 1;
+    }
+
     string? change = ForEverybody(ref options);
-    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))];
-    print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words, change));
+    print(new CampaignReport(OrAll([.. options.Skip(1)]), options.Length > 0 ? int.Parse(options[0]) : 100, words, change, part));
     return 0;
+}
+
+// Takes the options out that say which rows of a report are played: "only=" with words, and "part=1/2".
+static bool TakeRows(ref string[] options, out string[] words, out (int Number, int Of)? part)
+{
+    const string Only = "only=";
+    const string Part = "part=";
+    words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
+    part = null;
+    if (options.FirstOrDefault(option => option.StartsWith(Part, StringComparison.Ordinal))?[Part.Length..] is { } wanted)
+    {
+        if (wanted.Split('/') is not [string first, string last] || !int.TryParse(first, out int number) || !int.TryParse(last, out int of) || number < 1 || number > of)
+        {
+            Console.Error.WriteLine($"\"part={wanted}\" is no part of a report. The first of two is \"part=1/2\".");
+            return false;
+        }
+
+        part = (number, of);
+    }
+
+    options = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal) && !option.StartsWith(Part, StringComparison.Ordinal))];
+    return true;
 }
 
 static int PlayOpponents(int games, string[] changes)
@@ -627,11 +654,13 @@ static string? ForEverybody(ref string[] options)
 
 static int PlayWithSkills(string[] options)
 {
+    if (!TakeRows(ref options, out string[] words, out (int Number, int Of)? part))
+    {
+        return 1;
+    }
+
     string? change = ForEverybody(ref options);
-    const string Only = "only=";
-    string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
-    options = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))];
-    new CampaignReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100, words, change).PrintSkills([.. options.Skip(1)]);
+    new CampaignReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100, words, change, part).PrintSkills([.. options.Skip(1)]);
     return 0;
 }
 

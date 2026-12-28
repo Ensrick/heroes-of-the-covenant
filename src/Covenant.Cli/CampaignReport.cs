@@ -13,7 +13,8 @@ namespace Covenant.Cli;
 /// <summary>Plays many whole campaigns without a human and sums up how the computer does in them.</summary>
 /// <param name="words">Only rows with one of these words are played. Without any it is all of them.</param>
 /// <param name="numbers">Other numbers for all computer players, like "patience=20,rivalOdds=8000", or null for the usual ones.</param>
-internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int games, IReadOnlyList<string> words, string? numbers = null)
+/// <param name="part">Which part of the rows is played, from 1 on, and how many parts there are. A long report can run in several places at once.</param>
+internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int games, IReadOnlyList<string> words, string? numbers = null, (int Number, int Of)? part = null)
 {
     private const int LastTurn = 60;
 
@@ -21,6 +22,9 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     private const int Early = 20;
 
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
+
+    /// <summary>The names of all rows so far that this report has one part of.</summary>
+    private readonly List<string> _rows = [];
 
     private readonly GameContent _content = numbers is null ? ContentLoader.Load(packs) : Changes.Apply(ContentLoader.Load(packs), numbers);
 
@@ -307,7 +311,21 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <summary>Whether a building draws travellers or has spies.</summary>
     private static bool IsForNews(BuildingDef building) => building.Hosts is not null || building.Spies is not null;
 
-    private bool IsWanted(string row) => words.Count == 0 || words.Any(word => row.Contains(word, StringComparison.OrdinalIgnoreCase));
+    private bool IsWanted(string row)
+    {
+        if (words.Count > 0 && !words.Any(word => row.Contains(word, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        // What belongs to one row has the same name, so it stays in the same part. The parts take turns, because long rows stand close together.
+        if (!_rows.Contains(row))
+        {
+            _rows.Add(row);
+        }
+
+        return part is not { } mine || _rows.IndexOf(row) % mine.Of == mine.Number - 1;
+    }
 
     private void PrintDuels(string name, Func<int, MapFile> worldOf, Handicap handicap)
     {
