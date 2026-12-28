@@ -46,7 +46,9 @@ const string Usage = """
                                                  everybody plays by these numbers. Both work for the next three, too.
                                                  "with:steps.weapon.change.blows=2000" is a number of the equipment.
     covenant handicaps [games] [packs]           The same for two players of whom one has another income, all artifacts,
-                                                 or fewer buildings to choose from.
+                                                 or fewer buildings to choose from. It takes long, so "part=1/2" plays
+                                                 every second row, and "part=2/2" the others. That works for the report
+                                                 before it and the one behind it, too.
     covenant peoples [games] [packs]             The same for two players who differ only in their cultures, their races or
                                                  whether their infantry has shields. "only=faith" plays rows in which each
                                                  faith of a single element meets another one.
@@ -599,10 +601,24 @@ static int Play(string file, string[] options)
 static int PlayMany(string[] options, Action<CampaignReport> print)
 {
     const string Only = "only=";
+    const string Part = "part=";
     string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
+    string? part = options.FirstOrDefault(option => option.StartsWith(Part, StringComparison.Ordinal))?[Part.Length..];
+    (int Number, int Of)? parts = null;
+    if (part is not null)
+    {
+        if (part.Split('/') is not [string first, string last] || !int.TryParse(first, out int number) || !int.TryParse(last, out int of) || number < 1 || number > of)
+        {
+            Console.Error.WriteLine($"\"part={part}\" is no part of a report. The first of two is \"part=1/2\".");
+            return 1;
+        }
+
+        parts = (number, of);
+    }
+
     string? change = ForEverybody(ref options);
-    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))];
-    print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words, change));
+    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal) && !option.StartsWith(Part, StringComparison.Ordinal))];
+    print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words, change, parts));
     return 0;
 }
 
