@@ -295,8 +295,9 @@ public class SightTests
     public void A_view_gives_nothing_away_that_its_player_cannot_see()
     {
         Campaign campaign = MapGenerator.Generate(Content, new MapSettings(128, Content.ReadyMadeFactions()), seed: 1).StartCampaign(Content, 1, humanStart: null);
-        while (campaign.State.Turn < 12 || campaign.State.ActivePlayer != 0)
+        while (campaign.State.Turn < 12 || campaign.State.ActivePlayer != 0 || !campaign.State.Armies.Except(campaign.ViewOf(0).State.Armies).Any())
         {
+            Assert.InRange(campaign.State.Turn, 1, 20);
             CampaignAi.Step(campaign);
         }
 

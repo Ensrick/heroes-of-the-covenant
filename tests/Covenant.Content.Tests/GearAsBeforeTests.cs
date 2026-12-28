@@ -78,16 +78,16 @@ public sealed partial class GearAsBeforeTests : IDisposable
     /// since then, so this uses what it gave until December 2026.
     /// </summary>
     [Theory]
-    [InlineData("base:light-infantry", 10699656615105733236UL)]
-    [InlineData("base:skirmisher", 5142988240106287310UL)]
-    [InlineData("base:heavy-infantry", 14697689944430484908UL)]
-    [InlineData("base:light-cavalry", 10864610110878635292UL)]
-    [InlineData("base:mounted-archer", 10959768273021899367UL)]
-    [InlineData("base:heavy-cavalry", 10153681455129703693UL)]
-    [InlineData("base:archer", 733156062417554857UL)]
-    [InlineData("base:armoured-archer", 11640027185259901848UL)]
-    [InlineData("base:ranger", 2419489598582006037UL)]
-    [InlineData("base:goblin", 15215588915558867826UL)]
+    [InlineData("base:light-infantry", 10819703410453930304UL)]
+    [InlineData("base:skirmisher", 12097518779180303935UL)]
+    [InlineData("base:heavy-infantry", 5972573822815949297UL)]
+    [InlineData("base:light-cavalry", 15218836731639404653UL)]
+    [InlineData("base:mounted-archer", 10524905978924708659UL)]
+    [InlineData("base:heavy-cavalry", 9949802023683019896UL)]
+    [InlineData("base:archer", 1664313043311862168UL)]
+    [InlineData("base:armoured-archer", 11529070132775396655UL)]
+    [InlineData("base:ranger", 4599204011010997815UL)]
+    [InlineData("base:goblin", 8639402419245110461UL)]
     public void Everything_enchanted_together_fights_as_consecrated_things_did(string unit, ulong expected)
     {
         BlessingDef now = Content.Rules.Equipment.Blessing!;
@@ -134,18 +134,26 @@ public sealed partial class GearAsBeforeTests : IDisposable
 
     /// <summary>
     /// A file that knows only one number for everything that a squad carries is read and written again. Since the number below was written
-    /// down, captains have lost their mana, there have been two more editions, and a save also says who has built a place, who is on watch,
-    /// what is damaged, where magic has shown something, and what squads have learned in libraries. Without that it is the same to the last
-    /// letter.
+    /// down, captains have lost their mana and armoured archers some of their health, there have been two more editions, and a save also
+    /// says who has built a place, who is on watch, what is damaged, where magic has shown something, and what squads have learned in
+    /// libraries. Without that it is the same to the last letter.
     /// </summary>
     [Fact]
     public void An_old_game_is_written_as_it_always_was()
     {
         const int ManaOfACaptain = 180;
+        const int HealthOfAnArmouredArcher = 3000;
         (MapFile map, Campaign campaign) = SaveFile.Load(Path.Combine(Folders.OldSaves, "before-guildhalls.json"), Content);
         Squad[] captains = [.. campaign.State.Armies.SelectMany(army => army.Squads).Where(squad => Content.Units[squad.Unit].Role == UnitRole.Champion)];
         Assert.Equal([0, 0], captains.Select(captain => captain.Mana));
         Array.ForEach(captains, captain => captain.Mana = ManaOfACaptain);
+        foreach (Squad archers in campaign.State.Sites.SelectMany(site => site.Home).Where(squad => squad.Unit == "base:armoured-archer"))
+        {
+            int figures = archers.FigureHealth.Count;
+            archers.FigureHealth.Clear();
+            archers.FigureHealth.AddRange(Enumerable.Repeat(HealthOfAnArmouredArcher, figures));
+        }
+
         string file = Path.Combine(_folder, "again.json");
         SaveFile.Write(file, map, campaign.State);
         string written = SinceThen().Replace(File.ReadAllText(file), string.Empty).Replace("\"edition\": 4", "\"edition\": 2", StringComparison.Ordinal);

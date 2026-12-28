@@ -438,6 +438,10 @@ and maps carry their own format versions.
   and one crystal less in every turn, and walking trees 220 instead of 240 and one crystal less.
 - Quake hurts a little more, and Bind takes 15% of the damage of a squad instead of 10%.
 - Hide of a rogue and Ward of a mage add a little more to the strength of an army that the map shows.
+- Armoured archers have 2,500 health instead of 3,000 and shoot harder, with 260 instead of 236, for the same price. An
+  army of nobody else has a clear answer now: light cavalry. Armoured archers in a saved game have the new numbers, too.
+- Riders of the elves strike 15% harder when they charge. Quake is cast faster and hurts a little less, and Fear takes 55%
+  of the damage of a squad instead of 50%.
 
 ### Added
 
