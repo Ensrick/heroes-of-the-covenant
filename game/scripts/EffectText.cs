@@ -21,9 +21,12 @@ internal static class EffectText
     /// <param name="skills">What a champion knows, see <see cref="SkillText.About"/>. The numbers do not count that either.</param>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
     /// <param name="faith">That of the squad, or null if it is that of its faction.</param>
+    /// <param name="abilities">What a champion can do, see <see cref="CampaignView.AbilitiesOf"/>. Null for what everybody of this kind can.</param>
     public static string Describe(
-        GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "", Kit? kit = null, string? faith = null)
+        GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "", Kit? kit = null, string? faith = null,
+        IReadOnlyList<AbilityDef>? abilities = null)
     {
+        abilities ??= content.AbilitiesOf(unit);
         GameRules rules = content.Rules;
         bool isOne = unit.Figures == 1;
         string each = isOne ? string.Empty : " each";
@@ -60,7 +63,7 @@ internal static class EffectText
             (nature.Length > 0, $"By nature: {nature}"),
             (unit.StrongAgainst.Count > 0, $"{(rules.AdvantageDamage - FixedMath.Whole) / 100}% more damage against {string.Join(" and ", unit.StrongAgainst.Select(Name))}{(unit.Ranged?.Element is null ? string.Empty : ", but not with their shots")}"),
             (unit.Mana > 0 && !introduction.Contains("spells", StringComparison.Ordinal), "Casts spells"),
-            (content.AbilitiesOf(unit).Count > 0, AbilityText.About(content, unit, Widgets.ScreenHeight)),
+            (abilities.Count > 0, AbilityText.About(content, abilities, Widgets.ScreenHeight)),
             (unit.GripFor(owner) is not null || kit is not null, KitText.Describe(content, unit, owner, kit)),
             (people != new SquadChange(), $"Culture and races: {Describe(people)}"),
             (needs != default, $"Needs {Amounts(0, needs)} per turn"),

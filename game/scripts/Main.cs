@@ -1053,7 +1053,7 @@ public partial class Main : Node
             return new Choice(
                 $"{unit.Name}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}{(skills.Length > 0 ? $"\n{skills}" : string.Empty)}",
                 () => Promote(champion),
-                Explain(unit, champion.Level, _session.HumanPlayer, skills: SkillText.About(_session.View, champion), kit: champion.Kit),
+                Explain(unit, champion.Level, _session.HumanPlayer, skills: SkillText.About(_session.View, champion), kit: champion.Kit, abilities: _session.View.AbilitiesOf(champion)),
                 PersonOf(unit, _session.HumanPlayer, champion.Kit, champion.Faith));
         }
     }
@@ -1255,7 +1255,7 @@ public partial class Main : Node
             UnitDef unit = _session.Content.Units[guard.Unit];
             int price = campaign.PriceOf(player, guard);
             int change = ChangeOnTheMarch(campaign.NetIncomeOnTheMarch(place, guard));
-            string hint = Explain(unit, guard.Level, player, campaign.NeedsOf(player, guard), kit: guard.Kit, faith: guard.Faith) + "\nCan join the army here instead of a recruit" + AboutUpkeep(change, campaign.NetIncomeOf(place, guard));
+            string hint = Explain(unit, guard.Level, player, campaign.NeedsOf(player, guard), kit: guard.Kit, faith: guard.Faith, abilities: campaign.AbilitiesOf(guard)) + "\nCan join the army here instead of a recruit" + AboutUpkeep(change, campaign.NetIncomeOf(place, guard));
             string name = $"{unit.Name}, level {guard.Level}";
             Person person = PersonOf(unit, player, guard.Kit, guard.Faith);
             return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\njoins next turn: {price} gold", null, hint, person)
@@ -1429,7 +1429,7 @@ public partial class Main : Node
                 $"{unit.Name}, level {squad.Level}\n{PriceAndUpkeep(price, change)}\n{UnitText.GoodForInLines(_session.Content, unit)}",
                 price > gold ? null : () => HireMercenary(meeting, squad),
                 ThemeText.Below(
-                    Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad), kit: squad.Kit, faith: squad.Faith) + $"\nTakes no follower. {meeting.Joins.Squad}" + AboutUpkeep(change, now),
+                    Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad), kit: squad.Kit, faith: squad.Faith, abilities: campaign.AbilitiesOf(squad)) + $"\nTakes no follower. {meeting.Joins.Squad}" + AboutUpkeep(change, now),
                     ThemeText.OfMercenary(campaign, squad),
                     _dialog.IsCrowded),
                 PersonOf(unit, player, squad.Kit, squad.Faith),
@@ -1782,9 +1782,10 @@ public partial class Main : Node
             bool isLord = IsLord(squad, owner);
             string[] artifacts = [.. _session.View.ArtifactsOf([squad]).Select(artifact => artifact.Name)];
             string skills = SkillText.About(_session.View, squad);
+            IReadOnlyList<AbilityDef> abilities = _session.View.AbilitiesOf(squad);
             return new Fighter(SquadLeft.Of(squad), now => (
                 StateOf(unit, now, owner, fullMana, isLord, squad.Kit, squad.Faith),
-                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord), skills: skills, kit: squad.Kit, faith: squad.Faith)
+                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord), skills: skills, kit: squad.Kit, faith: squad.Faith, abilities: abilities)
                     + (artifacts.Length == 0 ? string.Empty : $"\n{(now.Figures == 0 ? "Carried" : "Carries")}: {string.Join(", ", artifacts)}")));
         }
     }
@@ -1792,12 +1793,14 @@ public partial class Main : Node
     /// <summary>What a squad can do, what it carries, and what the culture and races of its side change about it.</summary>
     /// <param name="owner">Whom it fights for, or would fight for.</param>
     /// <param name="needs">Goods that it needs every turn, if they matter here.</param>
-    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?, string, Kit?, string?)"/>.</param>
+    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?, string, Kit?, string?, IReadOnlyList{AbilityDef}?)"/>.</param>
     /// <param name="skills">See <see cref="SkillText.About"/>.</param>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
     /// <param name="faith">That of the squad, or null if it is that of the owner.</param>
-    private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "", string skills = "", Kit? kit = null, string? faith = null) => EffectText.Describe(
-        _session.Content, unit, level, needs, now, _session.FactionOf(owner), skills, kit, faith);
+    /// <param name="abilities">What a champion can do. Null for what everybody of this kind can, because a recruit has learned nothing yet.</param>
+    private string Explain(
+        UnitDef unit, int level, int owner, Goods needs = default, string now = "", string skills = "", Kit? kit = null, string? faith = null, IReadOnlyList<AbilityDef>? abilities = null) =>
+        EffectText.Describe(_session.Content, unit, level, needs, now, _session.FactionOf(owner), skills, kit, faith, abilities);
 
     private static ScrollContainer Above(IEnumerable<Control> parts)
     {

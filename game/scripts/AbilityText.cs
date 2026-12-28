@@ -15,14 +15,14 @@ internal static class AbilityText
     public const int LowScreen = 600;
 
     /// <summary>
-    /// What somebody of this kind can do, for their explanation. Empty for whoever has no abilities. An explanation that is higher than
+    /// What somebody can do, for their explanation. Empty for whoever has no abilities. An explanation that is higher than
     /// the room above or below the mouse would lie under it, so on lower screens it is shorter: what a champion does when told to has a
     /// button in battle, which explains it as well.
     /// </summary>
+    /// <param name="all">Everything that they can do, see <see cref="CampaignView.AbilitiesOf"/>.</param>
     /// <param name="height">Of the screen, as large as the text makes it.</param>
-    public static string About(GameContent content, UnitDef unit, float height)
+    public static string About(GameContent content, IReadOnlyList<AbilityDef> all, float height)
     {
-        IReadOnlyList<AbilityDef> all = content.AbilitiesOf(unit);
         if (all.Count == 0)
         {
             return string.Empty;

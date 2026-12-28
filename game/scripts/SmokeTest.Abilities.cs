@@ -81,7 +81,7 @@ internal sealed partial class SmokeTest
             UnitDef unit = session.Content.Units[squad.Unit];
             SquadCard card = main.Squads.ElementAt(number);
             await RestMouseOn(card);
-            Check(session.Content.AbilitiesOf(unit) is { Count: > 0 } all && all.All(ability => card.TooltipText.Contains(ability.Name)), $"the card of a {unit.Name} names every ability, not \"{card.TooltipText}\"");
+            Check(session.View.AbilitiesOf(squad) is { Count: > 0 } all && all.All(ability => card.TooltipText.Contains(ability.Name)), $"the card of a {unit.Name} names every ability, not \"{card.TooltipText}\"");
             CheckAllOfItIsSeen(unit.Name);
             await Photograph($"{pictures}abilities-of-{unit.Id.Split(':')[1]}");
         }
