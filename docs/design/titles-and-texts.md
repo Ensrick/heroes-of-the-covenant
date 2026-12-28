@@ -48,6 +48,7 @@ join them. That every people can have its own titles and texts is **decided**. E
   closes it.
 - Only the text scrolls. The price and the button are always there, also on a small screen with large text.
 - A double click on a card of the player's army, or on one of those who defend a place, opens the same panel for that
-  squad. It has no button to recruit, and says how much of the squad is left. Nobody stays behind or joins the march by it.
+  squad. It has no button to recruit, and says how much of the squad is left. Nobody stays behind or joins the march by
+  it.
 - A pack can have [a large picture](../procedures/make-a-pack.md#a-portrait-for-the-panel) for it. Without one the first
   motion of its usual pictures is shown larger, and without any pictures the figure that the game draws.
