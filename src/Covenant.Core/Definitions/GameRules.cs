@@ -296,7 +296,7 @@ public sealed record OpponentRules(
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
     int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000, int SiegeOdds = 0, int SiegeHaste = 0, int ScoutAfter = 6, int Remembers = 10,
-    int EnchantingWorth = FixedMath.Whole, int StudyWorth = 20_000, int SchoolsAfter = 6);
+    int EnchantingWorth = FixedMath.Whole, int StudyWorth = 20_000, int SchoolsAfter = 8);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

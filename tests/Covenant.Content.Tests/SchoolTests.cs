@@ -66,7 +66,7 @@ public sealed class SchoolTests : IDisposable
     [Theory]
     [InlineData("\"studies\": { \"first\": 75", "\"studies\": { \"first\": -1", "rules: studies.first is -1, outside 0 to 100000")]
     [InlineData("\"more\": 25, \"turns\": 4", "\"more\": 25, \"turns\": 0", "rules: studies.turns is 0, outside 1 to")]
-    [InlineData("\"schoolsAfter\": 6", "\"schoolsAfter\": -1", "rules: opponent.schoolsAfter is -1, outside 0 to 1000")]
+    [InlineData("\"schoolsAfter\": 8", "\"schoolsAfter\": -1", "rules: opponent.schoolsAfter is -1, outside 0 to 1000")]
     [InlineData("\"studyWorth\": 20000", "\"studyWorth\": -1", "rules: opponent.studyWorth is -1, outside 0 to 1000000")]
     public void Rules_for_studies_that_make_no_sense_say_what_is_wrong(string before, string after, string problem) => Refuses("rules.json", before, after, problem);
 
@@ -142,6 +142,27 @@ public sealed class SchoolTests : IDisposable
         string[] began = [.. CampaignAi.PlayTurn(campaign, building => building.IsSchool, joins: _ => false).OfType<BuildingBegan>().Select(work => work.Building).OfType<string>()];
         Assert.Equal(builds, began.Contains(Academy));
         Assert.All(began, building => Assert.True(Content.Buildings[building].IsSchool));
+    }
+
+    /// <summary>A larger hall of any guild comes first, and two schools at once would leave no gold for squads.</summary>
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("base:thieves-hall-2", false)]
+    [InlineData("base:mages-school", false)]
+    [InlineData("base:barracks", true)]
+    public void The_computer_builds_one_school_at_a_time(string underWay, bool builds)
+    {
+        Campaign campaign = Computer(squads: 14, gold: 2000);
+        Site home = campaign.State.Sites[1];
+        home.Buildings.AddRange(Content.WayTo(Content.Buildings["base:warriors-hall-2"]).Select(step => step.Id).Except(home.Buildings).ToArray());
+        if (underWay.Length > 0)
+        {
+            home.Buildings.Remove(underWay);
+            home.UnderWay.Add(new Construction(underWay, campaign.State.Turn, campaign.State.Turn + 3, 100));
+        }
+
+        Recruit(campaign);
+        Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.IsSchool, joins: _ => false).OfType<BuildingBegan>().Any(work => work.Building == Academy));
     }
 
     /// <summary>The first step can be worth its price although only a later one teaches what helps, and nobody builds it if none does.</summary>
