@@ -256,7 +256,7 @@ internal sealed partial class SmokeTest
         Squad mage = army.Squads[^1];
         int healing = session.Truth.TendingOf(mage);
         SquadCard card = main.Squads.Last();
-        Check(healing > 0 && card.TooltipText.Replace('\n', ' ').Contains($"Heals {EffectText.Gold(healing)} health in this army when your next turn begins, if {mage.Mana} mana are left."), $"the card of a mage says how much they will heal, not \"{card.TooltipText}\"");
+        Check(healing > 0 && card.TooltipText.Contains(AbilityText.Tending(healing, mage.Mana, main.Dialog.IsCrowded), StringComparison.Ordinal), $"the card of a mage says how much they will heal, not \"{card.TooltipText}\"");
         await PutTheMouseAway();
         await Photograph($"{pictures}wounded");
         int before = hurt.FigureHealth.Sum();

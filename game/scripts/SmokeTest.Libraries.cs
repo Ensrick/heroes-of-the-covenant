@@ -28,8 +28,8 @@ internal sealed partial class SmokeTest
         bool isShort = main.Dialog.IsCrowded;
         (string Picture, int Spells, string Words)[] expected =
         [
-            ("with-a-library", 3, isShort ? $"Knows 3 of 6 spells. Learns in {capital.Name}" : $"Knows 3 of 6 spells, from {capital.Name}, and learns what you build there"),
-            ("without-a-library", 1, isShort ? $"Knows 1 of 6 spells. Learns in {other.Name}" : $"Knows 1 of 6 spells, from {other.Name}, and learns what you build there"),
+            ("with-a-library", 3, $"Knows 3 of 6 spells, from {capital.Name}{(isShort ? string.Empty : ", and learns what you build there")}"),
+            ("without-a-library", 1, $"Knows 1 of 6 spells, from {other.Name}{(isShort ? string.Empty : ", and learns what you build there")}"),
             ("without-a-town", 1, isShort ? "Knows 1 of 6 spells. Needs a town to learn" : "Knows 1 of 6 spells. The first town of yours where they end a turn teaches them more, and only that one"),
         ];
         foreach ((Squad mage, (string picture, int spells, string words)) in mages.Zip(expected))

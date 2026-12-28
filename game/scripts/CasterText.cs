@@ -21,7 +21,7 @@ internal static class CasterText
         string known = Known(campaign, campaign.SpellsOf(campaign.Viewer, squad));
         Site? home = campaign.HomeOf(squad);
         return home is null ? OfHomeless(known, isShort)
-            : home.Owner == campaign.Viewer ? isShort ? $"\n{known}. Learns in {home.Name}" : $"\n{known}, from {home.Name}, and learns what you build there"
+            : home.Owner == campaign.Viewer ? $"\n{known}, from {home.Name}{(isShort ? string.Empty : ", and learns what you build there")}"
             : isShort ? $"\n{known}. {home.Name} is lost" : $"\n{known} and forgets none, but learns no more, because {home.Name} is not yours now";
     }
 

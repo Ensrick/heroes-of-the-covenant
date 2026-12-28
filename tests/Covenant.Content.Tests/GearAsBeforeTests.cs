@@ -153,6 +153,6 @@ public sealed partial class GearAsBeforeTests : IDisposable
     }
 
     /// <summary>Whole lines of a save, each with its usual value: who is on watch, what is damaged or robbed, that nobody has learned in a library, and who has built a place.</summary>
-    [GeneratedRegex("""^ *"(?:(?:watchUntil|rests)": 0|(?:isRobbed|isResting)": false|taught": \[\]|builtBy": \{[^}]*\}),\n""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex("""^ *"(?:(?:watchUntil|rests)": 0|(?:isRobbed|isResting)": false|homeTown": null|taught": \[\]|builtBy": \{[^}]*\}),\n""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex SinceThen();
 }
