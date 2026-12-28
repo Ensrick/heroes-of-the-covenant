@@ -28,12 +28,12 @@ internal static class CasterLots
     /// <param name="home">The town that gets what helps the whole realm.</param>
     /// <returns>Without a town in which somebody who casts could join it is that one.</returns>
     public static Site? SchoolOf(CampaignView campaign, int player, Site? home) =>
-        campaign.State.Sites.Where(site => site.Owner == player && BringsCasters(campaign, site))
+        campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).HasGuilds)
             .OrderByDescending(town => campaign.LessonsAt(town).Count())
             .ThenByDescending(town => campaign.CastersFrom(town))
             .ThenByDescending(town => campaign.UnderWayAt(town).Count(campaign.Content.Teaches))
             .ThenBy(town => town == home ? 0 : 1)
-            .FirstOrDefault() ?? home;
+            .FirstOrDefault(town => campaign.RecruitsAt(town).Any(unit => unit.Mana > 0)) ?? home;
 
     /// <summary>Whether somebody casts who learns what is built in a town.</summary>
     public static bool TeachesAnybody(CampaignView campaign, Site? school) => school is not null && campaign.CastersFrom(school) > 0;
@@ -58,7 +58,4 @@ internal static class CasterLots
             .Select(offer => new RecruitSquad(school.Id, offer.Unit.Id))
             .FirstOrDefault();
     }
-
-    /// <summary>Whether somebody who casts can join in a town one day, and learn there.</summary>
-    private static bool BringsCasters(CampaignView campaign, Site site) => campaign.PlaceOf(site).HasGuilds && campaign.RecruitsAt(site).Any(unit => unit.Mana > 0);
 }
