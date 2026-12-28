@@ -235,5 +235,39 @@ internal sealed partial class SmokeTest
         await Photograph($"{pictures}recruit-titles-town");
         await Press(Key.Escape);
         await Press(Key.Escape);
+        await LookAtOwnSquads(session, content.Units[content.Races["base:dwarf"].VersionOf("base:archer")], pictures);
+    }
+
+    /// <summary>
+    /// Whoever has joined keeps the title, in the news and on the card of the army. A double click there shows all about them, and changes
+    /// nothing about who marches. It is the same for whoever defends a place.
+    /// </summary>
+    private async Task LookAtOwnSquads(GameSession session, UnitDef unit, string pictures)
+    {
+        Site capital = session.HumanPlaces.Single();
+        string title = session.Content.TitleOf(unit, session.FactionOf(session.HumanPlayer));
+        Check(title != unit.Name, $"{unit.Name} have a title of their own");
+        await Choose("Recruit");
+        await Recruit(title);
+        Check(main.Message.StartsWith($"New at {capital.Name}: {title}.", StringComparison.Ordinal), $"the message says the title, not \"{main.Message}\"");
+        SquadCard card = main.Squads.Last();
+        Check(card.TooltipText.StartsWith($"{title} ({unit.Name}): ", StringComparison.Ordinal), $"the card in the army says the title and the kind, not \"{card.TooltipText}\"");
+        bool[] marching = [.. main.Squads.Select(squad => squad.ButtonPressed)];
+        await ScrollTo(card);
+        await DoubleClickAt(card.GetGlobalRect().GetCenter());
+        await NextFrames();
+        UnitPanel panel = PanelOfRecruit ?? throw new InvalidOperationException("No panel opens for a squad of the army.");
+        Check(panel.Sheet!.Title == title && panel.Sheet.Story.Length > 0 && panel.Action is null, $"it is about the squad, and nobody recruits it again: '{panel.Sheet.Title}'");
+        CheckPanel(panel);
+        await Photograph($"{pictures}squad-panel");
+        await Press(Key.Escape);
+        Check(main.Squads.Select(squad => squad.ButtonPressed).SequenceEqual(marching), "everybody marches who did before");
+
+        // Their own town has a home defence.
+        Squad guard = capital.Defenders()[0];
+        await DoubleClickAt(main.PlacePanel.Cards.First().GetGlobalRect().GetCenter());
+        await NextFrames();
+        Check(PanelOfRecruit?.Sheet!.Title == session.View.TitleOf(guard, session.HumanPlayer, capital), "the cards of the defenders open the panel, too");
+        await Press(Key.Escape);
     }
 }

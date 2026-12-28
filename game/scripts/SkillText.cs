@@ -28,12 +28,13 @@ internal static class SkillText
     }
 
     /// <summary>What the skills of an army do, one line each. What helps champions alone has a line for each of them who knows it.</summary>
-    public static IEnumerable<string> Explain(CampaignView campaign, IReadOnlyCollection<Squad> squads) =>
+    /// <param name="owner">Whom they follow.</param>
+    public static IEnumerable<string> Explain(CampaignView campaign, int owner, IReadOnlyCollection<Squad> squads) =>
         from known in campaign.SkillsOf(squads)
         from champion in squads
         where known.Skill.HelpsAlone ? campaign.RankOf(champion, known.Skill.Id) > 0 : champion.Id == known.Champion
         let rank = campaign.RankOf(champion, known.Skill.Id)
-        select $"{known.Skill.Name} {rank} ({campaign.Content.Units[champion.Unit].Name}): {EffectText.EffectOf(known.Skill, rank, " for them alone")}";
+        select $"{known.Skill.Name} {rank} ({campaign.TitleOf(champion, owner)}): {EffectText.EffectOf(known.Skill, rank, " for them alone")}";
 
     /// <summary>
     /// The next rank of a skill, as it stands on a button: its name, what it adds, and for whom or instead of what. If somebody
@@ -53,7 +54,7 @@ internal static class SkillText
         }
 
         string more = rank > 0 ? "another " : string.Empty;
-        string alone = $"for the {content.Units[champion.Unit].Name} alone";
+        string alone = $"for the {campaign.TitleOf(champion, army.Owner)} alone";
         int healing = content.Rules.HealingPerTurn + campaign.BenefitsOf(army.Squads).Sum(benefit => benefit.Healing);
         int march = campaign.FullMovement(army.Squads);
         (bool IsPresent, bool IsForArmy, string Effect, string Compared)[] all =
@@ -71,7 +72,7 @@ internal static class SkillText
         helps = effects.Any(effect => effect.Compared != Nobody);
         string[] lines = effects.Length switch
         {
-            0 => ["nothing new for this army", $"the {content.Units[other!.Unit].Name} here knows it already"],
+            0 => ["nothing new for this army", $"the {campaign.TitleOf(other!, army.Owner)} here knows it already"],
             1 => [effects[0].Effect, effects[0].Compared],
             _ => [.. effects.Select(effect => effect.Effect)],
         };

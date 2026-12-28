@@ -19,7 +19,7 @@ public partial class Main
         {
             yield return new TurnRow(
                 TurnRowKind.Goal,
-                $"{EffectText.One(_session.Content.Units[best.Squad.Unit])} is near {best.Site.Name}",
+                $"{EffectText.One(NameOf(best.Squad))} is near {best.Site.Name}",
                 $"{(best.Site.Owner == Player.Nobody ? "They can steal there." : "They can steal there or damage the place.")} The odds are {DeedText.Odds(best.Odds)}.\nA click shows the place.",
                 () => ShowPlace(best.Site));
         }
@@ -77,7 +77,7 @@ public partial class Main
     /// <summary>Somebody has done something at a place of the player.</summary>
     private News NewsOf(DeedDone done, Site site)
     {
-        string who = $"{EffectText.One(_session.Content.Units[done.Unit])} of {_session.NameOf(done.Player)}";
+        string who = $"{EffectText.One(_session.View.TitleOf(done.Player, done.Squad, done.Unit))} of {_session.NameOf(done.Player)}";
         (string text, string detail, string whole) = DeedText.News(done, _session.Content.Abilities[done.Ability].Deed!.Value, who, site.Name, _session.Content.Rules.Deeds!);
         return new News(text, site.Position, detail) { Sentence = whole, Explanation = $"{whole}\n{DeedText.WhatHelps(_session.Content.Rules.Deeds!)}" };
     }

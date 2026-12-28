@@ -21,24 +21,25 @@ internal static class EffectText
     /// <param name="skills">What a champion knows, see <see cref="SkillText.About"/>. The numbers do not count that either.</param>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
     /// <param name="faith">That of the squad, or null if it is that of its faction.</param>
+    /// <param name="title">What the squad is called, or null for what is said of all troops of its kind.</param>
     public static string Describe(
-        GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "", Kit? kit = null, string? faith = null) =>
-        string.Join('\n', LinesOf(content, unit, level, needs, now, owner, skills, kit, faith, Widgets.ScreenHeight).Select(line => line.Text));
+        GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "", Kit? kit = null, string? faith = null, string? title = null) =>
+        string.Join('\n', LinesOf(content, unit, level, needs, now, owner, skills, kit, faith, title, Widgets.ScreenHeight).Select(line => line.Text));
 
     /// <summary>The same without whatever <see cref="UnitNumbers.Of"/> says already, for the panel that shows both. It can be scrolled, so nothing is left out.</summary>
     public static string Besides(GameContent content, UnitDef unit, int level, FactionDef? owner, string skills, Kit? kit, string? faith) =>
-        string.Join('\n', LinesOf(content, unit, level, needs: default, now: string.Empty, owner, skills, kit, faith, height: float.MaxValue).Where(line => !line.IsNumber).Select(line => line.Text));
+        string.Join('\n', LinesOf(content, unit, level, needs: default, now: string.Empty, owner, skills, kit, faith, title: null, height: float.MaxValue).Where(line => !line.IsNumber).Select(line => line.Text));
 
     /// <param name="height">Of the screen. On a low one an explanation has less room.</param>
     private static IEnumerable<(bool IsNumber, string Text)> LinesOf(
-        GameContent content, UnitDef unit, int level, Goods needs, string now, FactionDef? owner, string skills, Kit? kit, string? faith, float height)
+        GameContent content, UnitDef unit, int level, Goods needs, string now, FactionDef? owner, string skills, Kit? kit, string? faith, string? title, float height)
     {
         GameRules rules = content.Rules;
         bool isOne = unit.Figures == 1;
         string each = isOne ? string.Empty : " each";
         SquadChange people = SquadChange.Sum(owner is null ? [] : content.ChangesOf(owner, unit));
         people = unit.Ranged is null ? people with { Range = 0, Shots = 0, Aim = 0, Supply = 0 } : people;
-        string introduction = UnitText.Introduce(content, unit);
+        string introduction = UnitText.Introduce(content, unit, title);
         PeopleWords? who = content.PeopleOf(unit, faith ?? owner?.Faith);
         string nature = string.Join(", and ", ((string[])[RaceText.GiftOf(content, owner, unit), RaceText.ResistanceOf(content, unit.Resistance)]).Where(text => text.Length > 0));
 
@@ -154,7 +155,7 @@ internal static class EffectText
     };
 
     /// <summary>Like "A Rogue", for the beginning of a sentence.</summary>
-    public static string One(UnitDef unit) => $"A{A(unit.Name)[1..]}";
+    public static string One(string name) => $"A{A(name)[1..]}";
 
     /// <summary>Like "a Market", for the middle of a sentence.</summary>
     public static string A(string name) => $"{("AEIOU".Contains(name[0]) ? "an" : "a")} {name}";
@@ -212,7 +213,10 @@ internal static class EffectText
     public static long PercentOf(long health, long full) => health > 0 ? Math.Max(1, health * 100 / full) : 0;
 
     /// <summary>Squads of the same name together, like "Bandit (2), Outlaw Archer". Several units of a pack can share a name.</summary>
-    public static string Squads(GameContent content, IEnumerable<string> units) => string.Join(", ", units.Select(unit => content.Units[unit].Name).GroupBy(name => name)
+    public static string Squads(GameContent content, IEnumerable<string> units) => Squads(units.Select(unit => content.Units[unit].Name));
+
+    /// <summary>The same for squads whose people are known, by their titles.</summary>
+    public static string Squads(IEnumerable<string> names) => string.Join(", ", names.GroupBy(name => name)
         .Select(group => group.Key + (group.Count() > 1 ? $" ({group.Count()})" : string.Empty)));
 
     /// <summary>

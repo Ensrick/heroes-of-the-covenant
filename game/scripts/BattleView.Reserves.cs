@@ -72,6 +72,15 @@ public partial class BattleView
         };
     }
 
+    /// <summary>What everybody here is called, by the ids of their squads. The campaign knows it, see <see cref="CampaignView.TitleOf(Squad, int, Site)"/>.</summary>
+    public IReadOnlyDictionary<int, string> Titles { get; set; } = new Dictionary<int, string>();
+
+    /// <summary>What somebody is called who fights here.</summary>
+    internal string TitleOf(BattleSquad squad) => Titles.GetValueOrDefault(squad.SquadId, squad.Unit.Name);
+
+    /// <summary>The same for somebody who still waits.</summary>
+    internal string TitleOf(SquadSetup squad) => Titles.GetValueOrDefault(squad.SquadId, squad.Unit.Name);
+
     /// <summary>Everybody keeps them until the battle ends. So whoever led a side when it began falls as its lord.</summary>
     private UnitPictures? PicturesOf(UnitDef unit, int side, int squad) =>
         Session.Content.PicturesOf(unit, Session.FactionOf(OwnerOf(side)), Known.GetValueOrDefault(squad)?.Kit, IsLord(side, squad));

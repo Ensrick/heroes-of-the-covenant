@@ -22,17 +22,18 @@ internal static class SlotText
     public static string Share(int? slots, int squads) => slots < squads ? $"{slots} of your {squads} squads fight at once" : string.Empty;
 
     /// <summary>How many of a side wait, and who comes in next.</summary>
-    public static string Waiting(Battle battle, int side) => battle.Waiting(side) is not { Count: > 0 } waiting ? "Nobody waits any more"
+    /// <param name="nameOf">What somebody is called who waits.</param>
+    public static string Waiting(Battle battle, int side, Func<SquadSetup, string> nameOf) => battle.Waiting(side) is not { Count: > 0 } waiting ? "Nobody waits any more"
         : battle.IsCalledOff(side) ? $"All retreat: {waiting.Count} stay out"
-        : $"{waiting.Count} wait, next: {waiting[0].Unit.Name}";
+        : $"{waiting.Count} wait, next: {nameOf(waiting[0])}";
 
     /// <summary>All of them in order, for whoever wants to know more.</summary>
-    public static string Order(Battle battle, int side)
+    public static string Order(Battle battle, int side, Func<SquadSetup, string> nameOf)
     {
         IReadOnlyList<SquadSetup> waiting = battle.Waiting(side);
         return waiting.Count == 0 ? "Everybody has come in who was there."
             : battle.IsCalledOff(side) ? "Nobody else comes in while everybody on the field retreats."
-            : $"When a squad has fallen or left, the next one comes in:\n{string.Join('\n', waiting.Take(MostListed).Select(squad => $"{squad.Unit.Name}, level {squad.Level}"))}"
+            : $"When a squad has fallen or left, the next one comes in:\n{string.Join('\n', waiting.Take(MostListed).Select(squad => $"{nameOf(squad)}, level {squad.Level}"))}"
                 + (waiting.Count > MostListed ? $"\nand {waiting.Count - MostListed} more" : string.Empty);
     }
 }

@@ -1051,9 +1051,9 @@ public partial class Main : Node
             int others = _session.HumanArmies.Single(army => army.Squads.Contains(champion)).Squads.Count - 1;
             string skills = SkillText.Listed(_session.View, [champion]);
             return new Choice(
-                $"{unit.Name}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}{(skills.Length > 0 ? $"\n{skills}" : string.Empty)}",
+                $"{NameOf(champion)}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}{(skills.Length > 0 ? $"\n{skills}" : string.Empty)}",
                 () => Promote(champion),
-                Explain(unit, champion.Level, _session.HumanPlayer, skills: SkillText.About(_session.View, champion), kit: champion.Kit),
+                Explain(champion, _session.HumanPlayer, skills: SkillText.About(_session.View, champion)),
                 PersonOf(unit, _session.HumanPlayer, champion.Kit, champion.Faith));
         }
     }
@@ -1061,7 +1061,7 @@ public partial class Main : Node
     private void Promote(Squad champion)
     {
         CommandResult result = _session.Execute(new PromoteLord(champion.Id));
-        Say(result.IsDone ? $"{_session.Content.Units[champion.Unit].Name} is your lord now." : Text(result.Refusal!));
+        Say(result.IsDone ? $"{NameOf(champion)} is your lord now." : Text(result.Refusal!));
         RefreshWorld();
         SeeWhatHappened();
     }
@@ -1145,8 +1145,8 @@ public partial class Main : Node
         Choice CardOf(UnitDef unit)
         {
             (int price, int level) = (campaign.PriceAt(place, unit), campaign.LevelOfRecruits(place, unit));
-            string hint = $"{UnitText.Introduce(_session.Content, unit)}\n{HowToRecruit}";
             string title = TitleOf(place, unit);
+            string hint = $"{UnitText.Introduce(_session.Content, unit, title)}\n{HowToRecruit}";
 
             // Whoever has a title of their own has to say what they are, and the panel says what that is good for.
             string goodFor = title == unit.Name ? UnitText.GoodFor(_session.Content, unit) : unit.Name;
@@ -1190,7 +1190,7 @@ public partial class Main : Node
             Selected = _session.View.FindArmy(recruited.Army);
         }
 
-        Say(recruited is not null ? ThemeText.And($"New at {place.Name}: {unit.Name}.{OwnSkillOf(recruited.Squad)}", ThemeText.OfRecruit(_session.View, place, unit)) : Text(result.Refusal!));
+        Say(recruited is not null ? ThemeText.And($"New at {place.Name}: {TitleOf(place, unit)}.{OwnSkillOf(recruited.Squad)}", ThemeText.OfRecruit(_session.View, place, unit)) : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();
     }
@@ -1247,8 +1247,8 @@ public partial class Main : Node
             UnitDef unit = _session.Content.Units[guard.Unit];
             int price = campaign.PriceOf(player, guard);
             int change = ChangeOnTheMarch(campaign.NetIncomeOnTheMarch(place, guard));
-            string hint = Explain(unit, guard.Level, player, campaign.NeedsOf(player, guard), kit: guard.Kit, faith: guard.Faith) + "\nCan join the army here instead of a recruit" + AboutUpkeep(change, campaign.NetIncomeOf(place, guard));
-            string name = $"{unit.Name}, level {guard.Level}";
+            string hint = Explain(guard, player, campaign.NeedsOf(player, guard)) + "\nCan join the army here instead of a recruit" + AboutUpkeep(change, campaign.NetIncomeOf(place, guard));
+            string name = $"{NameOf(guard)}, level {guard.Level}";
             Person person = PersonOf(unit, player, guard.Kit, guard.Faith);
             return campaign.RecruitsLeftAt(place) == 0 ? new Choice($"{name}\njoins next turn: {price} gold", null, hint, person)
                 : new Choice($"{name}\njoins the army: {PriceAndUpkeep(price, change)}", price > gold ? null : () => Enlist(place, guard), hint, person, IsTooDear: price > gold);
@@ -1263,10 +1263,12 @@ public partial class Main : Node
         PlayerView campaign = _session.View;
         string missing = from.Followers < fewest ? "\nneeds a follower" : campaign.FreeRoomAt(to) < fewest ? $"\n{WhyNoRoomAt(to)}" : string.Empty;
         return campaign.GuardsOffered(from, to).Select(unit => new Choice(
-            $"Stand guard as {unit.Name}{missing}",
+            $"Stand guard as {campaign.TitleOfGuard(from, to, unit)}{missing}",
             missing.Length > 0 ? null : () => Send(from, to, followers(), unit.Id),
-            Explain(unit, campaign.LevelOfRecruits(to, unit), _session.HumanPlayer, faith: campaign.FaithOfGuard(from, to, unit)),
-            PersonOf(unit, campaign.FaithOfGuard(from, to, unit))));
+            EffectText.Describe(
+                _session.Content, unit, campaign.LevelOfRecruits(to, unit), needs: default, owner: _session.FactionOf(_session.HumanPlayer),
+                faith: campaign.PeopleOfGuard(from, to, unit)?.Faith, title: campaign.TitleOfGuard(from, to, unit)),
+            PersonOf(unit, campaign.PeopleOfGuard(from, to, unit)?.Faith)));
     }
 
     /// <summary>Asks how many followers of a place go, and where to: places of the player first, then those of others, the closest first.</summary>
@@ -1364,7 +1366,7 @@ public partial class Main : Node
             Selected = _session.View.FindArmy(result.Events.OfType<GuardEnlisted>().Single().Army);
         }
 
-        Say(result.IsDone ? $"A guard of {place.Name} has joined the army: {_session.Content.Units[guard.Unit].Name}." : Text(result.Refusal!));
+        Say(result.IsDone ? $"A guard of {place.Name} has joined the army: {NameOf(guard)}." : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened();
     }
@@ -1418,10 +1420,10 @@ public partial class Main : Node
             (int onTheMarch, int now) = meeting.Income(squad);
             (int price, int change) = (campaign.WorthOf(squad), ChangeOnTheMarch(onTheMarch));
             return new Choice(
-                $"{unit.Name}, level {squad.Level}\n{PriceAndUpkeep(price, change)}\n{UnitText.GoodForInLines(_session.Content, unit)}",
+                $"{NameOf(squad)}, level {squad.Level}\n{PriceAndUpkeep(price, change)}\n{UnitText.GoodForInLines(_session.Content, unit)}",
                 price > gold ? null : () => HireMercenary(meeting, squad),
                 ThemeText.Below(
-                    Explain(unit, squad.Level, player, campaign.NeedsOf(player, squad), kit: squad.Kit, faith: squad.Faith) + $"\nTakes no follower. {meeting.Joins.Squad}" + AboutUpkeep(change, now),
+                    Explain(squad, player, campaign.NeedsOf(player, squad)) + $"\nTakes no follower. {meeting.Joins.Squad}" + AboutUpkeep(change, now),
                     ThemeText.OfMercenary(campaign, squad),
                     _dialog.IsCrowded),
                 PersonOf(unit, player, squad.Kit, squad.Faith),
@@ -1441,7 +1443,7 @@ public partial class Main : Node
             Selected = _session.View.FindArmy(result.Events.OfType<MercenaryHired>().Single().Army);
         }
 
-        Say(result.IsDone ? ThemeText.And($"Hired: {_session.Content.Units[squad.Unit].Name}.", ThemeText.OfMercenary(_session.View, squad)) : Text(result.Refusal!));
+        Say(result.IsDone ? ThemeText.And($"Hired: {NameOf(squad)}.", ThemeText.OfMercenary(_session.View, squad)) : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened(meeting.Again);
     }
@@ -1713,7 +1715,8 @@ public partial class Main : Node
         _place = campaign.SiteAt(battle.Target)?.Id;
         RefreshStatus();
         _sounds.Play(SoundCue.Battle);
-        string warning = GuardText.Warning(campaign, isOurAttack ? campaign.DefendersAt(battle.Target) : attacker.Squads);
+        string warning = isOurAttack ? GuardText.Warning(campaign, campaign.DefendersAt(battle.Target), campaign.OwnerAt(battle.Target), campaign.SiteAt(battle.Target))
+            : GuardText.Warning(campaign, attacker.Squads, attacker.Owner);
         string seen = SeenOf(battle);
         const string Automatic = "The computer leads, by the same rules.";
         string wayOut = WayOut(isOurAttack ? Battle.Attacker : Battle.Defender);
@@ -1757,12 +1760,14 @@ public partial class Main : Node
         Army attacker = _session.View.FindArmy(battle.AttackingArmy)!;
         List<Squad> defenders = _session.View.DefendersAt(battle.Target);
         int defender = _session.View.OwnerAt(battle.Target);
+        Site? place = _session.View.SiteAt(battle.Target);
         return attacker.Owner == _session.HumanPlayer
-            ? [FightersOf("Your side", attacker.Squads, attacker.Owner), FightersOf(NameOfDefender(battle.Target), defenders, defender)]
-            : [FightersOf("Your side", defenders, defender), FightersOf(ThemeText.NameOf(_session, attacker), attacker.Squads, attacker.Owner)];
+            ? [FightersOf("Your side", attacker.Squads, attacker.Owner), FightersOf(NameOfDefender(battle.Target), defenders, defender, place)]
+            : [FightersOf("Your side", defenders, defender, place), FightersOf(ThemeText.NameOf(_session, attacker), attacker.Squads, attacker.Owner)];
     }
 
-    private Fighters FightersOf(string name, List<Squad> squads, int owner)
+    /// <param name="at">The place that they defend, if there is one.</param>
+    private Fighters FightersOf(string name, List<Squad> squads, int owner, Site? at = null)
     {
         return new(name, _session.View.StrengthOf(squads), [.. squads.Select(FighterOf)], _session.View.SlotsAt(_session.View.State.Pending!.Target));
 
@@ -1776,7 +1781,7 @@ public partial class Main : Node
             string skills = SkillText.About(_session.View, squad);
             return new Fighter(SquadLeft.Of(squad), now => (
                 StateOf(unit, now, owner, fullMana, isLord, squad.Kit, squad.Faith),
-                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord), skills: skills, kit: squad.Kit, faith: squad.Faith)
+                Explain(squad, owner, now: Describe(unit, now, owner, isLord), skills: skills, level: now.Level, at: at)
                     + (artifacts.Length == 0 ? string.Empty : $"\n{(now.Figures == 0 ? "Carried" : "Carries")}: {string.Join(", ", artifacts)}")));
         }
     }
@@ -1784,12 +1789,12 @@ public partial class Main : Node
     /// <summary>What a squad can do, what it carries, and what the culture and races of its side change about it.</summary>
     /// <param name="owner">Whom it fights for, or would fight for.</param>
     /// <param name="needs">Goods that it needs every turn, if they matter here.</param>
-    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?, string, Kit?, string?)"/>.</param>
+    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?, string, Kit?, string?, string?)"/>.</param>
     /// <param name="skills">See <see cref="SkillText.About"/>.</param>
-    /// <param name="kit">What it carries instead of the usual things, or null.</param>
-    /// <param name="faith">That of the squad, or null if it is that of the owner.</param>
-    private string Explain(UnitDef unit, int level, int owner, Goods needs = default, string now = "", string skills = "", Kit? kit = null, string? faith = null) => EffectText.Describe(
-        _session.Content, unit, level, needs, now, _session.FactionOf(owner), skills, kit, faith);
+    /// <param name="level">If it has another one now.</param>
+    /// <param name="at">The place that it defends, if there is one.</param>
+    private string Explain(Squad squad, int owner, Goods needs = default, string now = "", string skills = "", int? level = null, Site? at = null) => EffectText.Describe(
+        _session.Content, _session.Content.Units[squad.Unit], level ?? squad.Level, needs, now, _session.FactionOf(owner), skills, squad.Kit, squad.Faith, _session.View.TitleOf(squad, owner, at));
 
     private static ScrollContainer Above(IEnumerable<Control> parts)
     {
@@ -1818,6 +1823,7 @@ public partial class Main : Node
             Place = view.SiteAt(place) is { } site ? view.PlaceOf(site).Appearance : null,
             Houses = view.SiteAt(place) is { } attacked ? _session.Content.StyleOf(attacked).Building : default,
             Known = SquadsAt(view.State.Pending!),
+            Titles = TitlesAt(view.State.Pending!),
         };
         _battleView.Begin(_session.CreatePendingBattle(), side);
         _battleView.Finished += () => Callable.From(EndBattle).CallDeferred();
@@ -1870,7 +1876,7 @@ public partial class Main : Node
         float beside = (screen.X - _orders.GetCombinedMinimumSize().X) / 2 - 24;
         bool isBeside = CardLayout.FitsBeside(beside);
         float least = ActionBar.LeastHeight + (isBeside ? _battleBar.Size.Y - (2 * CardLayout.Margin) : -2 * CardLayout.Gap);
-        float width = isBeside ? beside - (2 * CardLayout.Margin) : ((screen.X - _actions.WidestIn(view.Battle, view.Side)) / 2) - (3 * CardLayout.Gap);
+        float width = isBeside ? beside - (2 * CardLayout.Margin) : ((screen.X - _actions.WidestIn(view)) / 2) - (3 * CardLayout.Gap);
         CardLayout ours = CardLayout.For(_ourCards.Count, width - _ourCards.RoomForBar, least, screen.Y, isBeside);
         CardLayout theirs = CardLayout.For(_theirCards.Count, width - _theirCards.RoomForBar, least, screen.Y, isBeside);
 
@@ -3034,7 +3040,7 @@ public partial class Main : Node
             _traits.AddChild(trait);
         }
 
-        _squads = new ArmyCards { Take = Take, Arrange = Arrange, Learn = AskWhatToLearn, TakenUp = TellHowToArrange };
+        _squads = new ArmyCards { Take = Take, Arrange = Arrange, Learn = AskWhatToLearn, Look = LookAtSquad, TakenUp = TellHowToArrange };
         VBoxContainer sideColumn = new();
         sideColumn.AddChild(_details);
         sideColumn.AddChild(_traits);
@@ -3070,7 +3076,7 @@ public partial class Main : Node
         _worldBar.Resized += ShowWhatIsKept;
         _placeBar.Resized += ShowWhatIsKept;
         VBoxContainer placeColumn = new();
-        _placePanel = new PlacePanel();
+        _placePanel = new PlacePanel { Look = squad => ShowAllAbout(squad, Place!.Owner, Place) };
         placeColumn.AddChild(_placePanel);
         // With large text the buttons go below each other rather than widen the panel.
         HFlowContainer placeButtons = new();

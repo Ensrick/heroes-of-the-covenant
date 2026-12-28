@@ -17,7 +17,7 @@ public partial class Main
     private UnitDef? _looksAt;
 
     /// <summary>What a squad would be called that joins at a place. The people there give it their name.</summary>
-    private string TitleOf(Site place, UnitDef unit) => _session.Content.TitleOf(unit, _session.FactionOf(_session.HumanPlayer), place.People?.Culture, place.People?.Faith);
+    private string TitleOf(Site place, UnitDef unit) => _session.View.TitleOf(unit, place);
 
     /// <summary>All about somebody who can join at a place, one day at least.</summary>
     /// <param name="card">What stands on their card.</param>
