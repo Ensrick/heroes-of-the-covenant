@@ -1988,7 +1988,7 @@ charge harder, and the [spells](#spells) that changed, are in these numbers, too
 | random worlds | 266, 284, 50 | 287, 281, 32 |
 | half of the games end by turn | 37, 34 | 36, 34 |
 
-- Order wins 50 of 100 decided games instead of 46. On First Steps alone it is 5.5 more, where chance makes about 3.
+- Order wins 50.3 of 100 decided games instead of 46.5. On First Steps alone it is 5.5 more, where chance makes about 3.
 - No faith moves by more than 3 of 100, from about 370 decided games for each of the eight with a single element. For
   that, two peoples who differ only in their faith played 200 games for each of eight pairs.
 - A careful [beginner](#a-beginner-on-every-level) on the normal level wins 475 of 2,000 games instead of 487, loses 801
