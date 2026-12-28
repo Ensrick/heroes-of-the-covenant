@@ -193,6 +193,19 @@ public sealed class SchoolTests : IDisposable
         Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.IsSchool, joins: _ => false).OfType<BuildingBegan>().Any(work => work.Building == Academy));
     }
 
+    /// <summary>Nobody studies at the same time as somebody else, so a school is only worth the lessons for which there is time.</summary>
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(8, true)]
+    public void The_computer_counts_only_the_lessons_for_which_there_is_time(int turns, bool builds)
+    {
+        Campaign campaign = Computer(squads: 14, gold: 2000, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { StudyWorth = 14_000, WorkshopTurns = turns } } });
+        Site home = campaign.State.Sites[1];
+        home.Buildings.AddRange(Content.WayTo(Content.Buildings["base:warriors-hall-2"]).Select(step => step.Id).Except(home.Buildings).ToArray());
+        Recruit(campaign);
+        Assert.Equal(builds, CampaignAi.PlayTurn(campaign, building => building.IsSchool, joins: _ => false).OfType<BuildingBegan>().Any(work => work.Building == Academy));
+    }
+
     /// <summary>The first step can be worth its price although only a later one teaches what helps, and nobody builds it if none does.</summary>
     [Theory]
     [InlineData("base:fighting", true)]

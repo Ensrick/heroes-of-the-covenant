@@ -272,7 +272,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="TempleAfter">It builds a temple that brings champions back once one of this level has fallen. Before that only if it pays.</param>
 /// <param name="HeroPremium">What it pays at most to bring back a champion, as a share of what squads of the same strength would cost, in basis points.</param>
 /// <param name="WorkshopsAfter">Once the leading army has this many squads, it can want a workshop for them. Until then another squad is worth more.</param>
-/// <param name="WorkshopTurns">So many turns it expects to have something of a workshop, and to pay the goods for it.</param>
+/// <param name="WorkshopTurns">So many turns it expects to have something of a workshop, and to pay the goods for it. A school has to be worth its price by the lessons for which they are enough.</param>
 /// <param name="WorkshopWorth">
 /// What better squads are worth to it for every gold that they are worth more, in basis points. They need no more followers and no
 /// more goods than others, so they are worth more than new squads for the same gold.

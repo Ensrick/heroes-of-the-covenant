@@ -735,11 +735,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - Its champions study at [schools](settlements.md#schools). Whoever stands at one, or at most two marches away from it,
   goes there and begins, if there is something to study that is worth its price to the leading army and that it does
   without them for so long: each turn at the school and on the way there and back costs 1.5% of their own strength. That
-  army must have eight squads, and champions who are elsewhere count, because a small army needs squads more than
-  lessons. Nobody does so while an enemy could reach the town, and nobody whose army could attack somebody today. The
-  lord never does, because the lord leads everything. What they study is drawn by lot, with more lots for what is worth
-  more. The leading army keeps room for them until they are back.
-- It builds a school once its leading army has eight squads, in the town in which it builds everything else for its
+  army must have ten squads, and whoever comes back to it from the school is one of them, because a small army needs
+  squads more than lessons. For the same reason one champion studies after the other, and never two at once. Nobody does
+  so while an enemy could reach the town, and nobody whose army could attack somebody today. The lord never does,
+  because the lord leads everything. What they study is drawn by lot, with more lots for what is worth more. The leading
+  army keeps room for them until they are back.
+- It builds a school once its leading army has ten squads, in the town in which it builds everything else for its
   realm. It goes for the step that brings the most, and only if all that is new on the way there is worth more than it
   costs, to the champions that it has and to one more of each guild who could join. One school is built after the other,
   and none together with a larger hall. It hires a champion beside a school when it has the gold for the first lesson as
