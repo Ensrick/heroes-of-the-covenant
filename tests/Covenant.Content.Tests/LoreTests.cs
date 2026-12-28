@@ -109,7 +109,6 @@ public sealed class LoreTests : IDisposable
         Assert.Equal((archer.Name, ("Only a text.", "Three.")), (content.TitleOf(archer, Owner), StoriesOf(content, archer)));
     }
 
-    /// <summary>A pack with mistakes hears of all of them at once, in words that say where they are.</summary>
     /// <summary>That is several thousand of them, in a file for each people.</summary>
     [Fact]
     public void A_pack_can_tell_of_every_unit_of_every_people()
@@ -124,6 +123,7 @@ public sealed class LoreTests : IDisposable
             Assert.Equal($"{unit.Role} {people.Index}", content.TitleOf(unit, owner: null, people.Item.Culture, people.Item.Faith))));
     }
 
+    /// <summary>A pack with mistakes hears of all of them at once, in words that say where they are.</summary>
     [Fact]
     public void Every_mistake_in_a_record_has_a_message()
     {

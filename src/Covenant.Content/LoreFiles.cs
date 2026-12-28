@@ -15,20 +15,24 @@ internal static class LoreFiles
     /// <summary>One file of a pack, and as many more as it likes in a folder. A later pack replaces the records about the same people.</summary>
     public static void Collect(string pack, Dictionary<LoreKey, LoreDef> into, List<string> problems)
     {
-        string folder = Path.Combine(pack, "lore");
+        (string file, string folder) = (Path.Combine(pack, "lore.json"), Path.Combine(pack, "lore"));
         Dictionary<LoreKey, string> seen = [];
-        foreach (string file in Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal).Prepend(Path.Combine(pack, "lore.json")) : [Path.Combine(pack, "lore.json")])
+
+        // A pack can have hundreds of files, so they are read side by side. Their order counts all the same.
+        string[] more = Directory.Exists(folder) ? [.. Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal)] : [];
+        string[] all = File.Exists(file) ? [file, .. more] : more;
+        foreach (FileOfLore read in all.AsParallel().AsOrdered().Select(Read))
         {
-            foreach (LoreDef record in File.Exists(file) ? ContentLoader.Read<List<LoreDef>>(file, problems) ?? [] : [])
+            problems.AddRange(read.Problems);
+            foreach ((LoreDef record, string[] wrong) in read.Records)
             {
                 LoreKey key = LoreKey.Of(record);
-                string name = Path.GetFileName(file);
-                if (!seen.TryAdd(key, name))
+                if (!seen.TryAdd(key, read.Name))
                 {
-                    problems.Add($"{name}: {NameOf(key)} appears twice in this pack{(seen[key] == name ? string.Empty : $", also in {seen[key]}")}.");
+                    problems.Add($"{read.Name}: {NameOf(key)} appears twice in this pack{(seen[key] == read.Name ? string.Empty : $", also in {seen[key]}")}.");
                 }
 
-                problems.AddRange(Check(record).Select(problem => $"{name}: {NameOf(key)} {problem}"));
+                problems.AddRange(wrong.Select(problem => $"{read.Name}: {NameOf(key)} {problem}"));
                 into[key] = record;
             }
         }
@@ -47,6 +51,13 @@ internal static class LoreFiles
         .. key.Culture is { } culture && !content.Cultures.ContainsKey(culture) ? (string[])[$"there is no culture '{culture}'."] : [],
         .. key.Faith is { } faith && !content.Faiths.ContainsKey(faith) ? (string[])[$"there is no faith '{faith}'."] : [],
     ];
+
+    private static FileOfLore Read(string file)
+    {
+        List<string> problems = [];
+        List<LoreDef> records = ContentLoader.Read<List<LoreDef>>(file, problems) ?? [];
+        return new(Path.GetFileName(file), [.. records.Select(record => (record, Check(record).ToArray()))], problems);
+    }
 
     /// <summary>What is wrong with a record by itself, to be said after its name.</summary>
     private static IEnumerable<string> Check(LoreDef record) =>
@@ -81,7 +92,7 @@ internal static class LoreFiles
     }
 
     /// <summary>Whom a record is about, as messages say it.</summary>
-    private static string NameOf(LoreKey key)
+    internal static string NameOf(LoreKey key)
     {
         string[] parts =
         [
@@ -92,4 +103,8 @@ internal static class LoreFiles
         ];
         return parts.Length == 0 ? "a record about nobody" : string.Join(", ", parts);
     }
+
+    /// <param name="Records">In the order of the file, and what is wrong with each of them by itself.</param>
+    /// <param name="Problems">Why the file could not be read.</param>
+    private sealed record FileOfLore(string Name, (LoreDef Record, string[] Problems)[] Records, List<string> Problems);
 }
