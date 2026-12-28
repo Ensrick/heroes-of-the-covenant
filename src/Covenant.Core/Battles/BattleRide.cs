@@ -92,8 +92,9 @@ internal sealed class BattleRide
             (theirs, shooting) = (theirs + enemy.StrengthAtStart, shoots ? shooting + enemy.StrengthAtStart : shooting);
         }
 
-        bool isWall = shooting > 0 && (theirs - shooting) * FixedMath.Whole >= theirs * plan.Wall;
-        return isWall && riding * FixedMath.Whole <= ours * plan.Riders ? riders : [];
+        // Few archers are not worth the way, and without a wall there is nobody to go around.
+        bool isWorthIt = shooting > 0 && Math.Min(shooting, theirs - shooting) * FixedMath.Whole >= theirs * plan.Wall;
+        return isWorthIt && riding * FixedMath.Whole <= ours * plan.Riders ? riders : [];
     }
 
     /// <summary>What a squad does for the ride. Null for everybody who does not take part in it, and once no archers are left.</summary>
