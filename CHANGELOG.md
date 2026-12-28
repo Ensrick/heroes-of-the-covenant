@@ -401,8 +401,8 @@ and maps carry their own format versions.
   per turn at first, a pasture 8, a vineyard 9 and a mine 14, and with the right building they are always worth more.
   The panel of a hamlet says both, also for one that you do not hold yet. In games that you play now, hamlets simply pay
   more from the next turn on.
-- If the maps of a pack lie on a disk that is not there any more, the game names the folder and lets you try again. Before,
-  it failed without a word about why.
+- If the maps of a pack lie on a disk that is not there any more, the game names the folder and lets you try again.
+  Before, it failed without a word about why.
 - The computer leads large battles better. Its archers shoot at whom they can reach instead of walking to somebody better,
   its squads leave their line before they are shot at, and its rogues hide in time for the first blows. The same goes for
   your captains.
@@ -425,6 +425,14 @@ and maps carry their own format versions.
   nobody can recruit no longer says that recruiting it takes no follower.
 - The picture of a town has room for more districts, in one more row at the back. The name of the chosen district goes on
   in a second line where one is too short.
+- The computer sends its cavalry around both wings at your archers when nobody of yours can catch it and others keep your
+  line busy. Its mounted archers shoot at archers first meanwhile. When your cavalry sets out like that, its infantry
+  turns back to its archers. So a wall of heavy infantry with armoured archers behind it is no longer nearly unbeatable.
+  Your captains do the same in automatic battles, for squads that you leave to them, and in what they expect of a battle.
+- Heavy cavalry costs 410 gold instead of 400, because it is worth more like that. Living armours cost 260 instead of 285
+  and one crystal less in every turn, and walking trees 220 instead of 240 and one crystal less.
+- Quake hurts a little more, and Bind takes 15% of the damage of a squad instead of 10%.
+- Hide of a rogue and Ward of a mage add a little more to the strength of an army that the map shows.
 
 ### Added
 
@@ -852,10 +860,10 @@ and maps carry their own format versions.
   that come on top of the ordinary ones, and `shines` in a look lets weapons shine in the colour of the faith.
 - The report `elites` says how elite squads do against ordinary troops for the same gold and in the same number, and with
   numbers like `base:mages-tower-2.stands=1` simulated games begin with a building.
-- The report `armytable` lets fifteen armies for the same gold fight each other in three sizes, with champions and without,
-  and says who has an answer to whom and which mixture nobody can beat. With `search` it looks for the best answer among
-  495 armies. The reports `plans`, `riders`, `flanks` and `leaders` say why: what somebody wins who leads the riders by
-  hand, what captains tell them, when it pays to ride around the wings, and what champions change.
+- The report `armytable` lets fifteen armies for the same gold fight each other in three sizes, with champions and
+  without, and says who has an answer to whom and which mixture nobody can beat. With `search` it looks for the best
+  answer among 495 armies. The reports `plans`, `riders`, `flanks` and `leaders` say why: what somebody wins who leads
+  the riders by hand, what captains tell them, when it pays to ride around the wings, and what champions change.
 - A district that the thieves and the mages build together, with a Shared hall and an elite range in three steps. They
   bring the Elite Archer, who shoots far and hits often, the Elite Hunter, who is as hard to see as rangers, and the
   Elite Marksman, whose heavy shots go through the tough hide of large creatures. A town with all three guilds can have
