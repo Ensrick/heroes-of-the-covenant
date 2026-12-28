@@ -68,10 +68,11 @@ internal static class StudyLots
 
     /// <summary>
     /// The next building on the way to one of the steps of the school of a guild, if what is new there is worth the price of all that is missing for
-    /// it. A later step can be worth more than the first one alone. It counts everybody who stands there, and one more who could still join:
-    /// whoever joins where a school stands can begin there at once. But nobody studies at the same time as somebody else, so only the best lessons
-    /// count for which there is time, see <see cref="OpponentRules.WorkshopTurns"/>. One after the other, as for workshops: none begins while another
-    /// one is being built, or a larger hall of a guild, so that there is gold left for squads.
+    /// it. A later step can be worth more than the first one alone. It counts everybody who could study there, and one more who could still join:
+    /// whoever joins where a school stands can begin there at once, and the others come by one day. With only those who stand there today, hardly
+    /// anybody would build a second step, and nobody would learn what that teaches. But nobody studies at the same time as somebody else, so only the
+    /// best lessons count for which there is time, see <see cref="OpponentRules.WorkshopTurns"/>. One after the other, as for workshops: none begins
+    /// while another one is being built, or a larger hall of a guild, so that there is gold left for squads.
     /// </summary>
     /// <param name="home">The town where the player builds what helps the whole realm.</param>
     /// <param name="builds">See <see cref="CampaignAi.PlayTurn"/>.</param>
@@ -105,11 +106,7 @@ internal static class StudyLots
 
         // Whoever comes along with a guild comes to where it stands.
         Squad[] newcomers = [.. campaign.RecruitsAt(home).Where(unit => unit.Role == UnitRole.Champion).Select(unit => Squad.Fresh(content, id: 0, unit.Id, level: 1))];
-        Squad[] students =
-        [
-            .. campaign.ArmyAt(home.Position)?.Squads.Where(squad => content.Units[squad.Unit].Role == UnitRole.Champion && squad.Id != campaign.State.Players[player].Lord) ?? [],
-            .. newcomers,
-        ];
+        Squad[] students = [.. campaign.ChampionsOf(player).Where(squad => squad.Id != campaign.State.Players[player].Lord), .. newcomers];
         Dictionary<(int, string), long> worth = [];
         int lessons = Math.Max(1, content.Rules.Opponent.WorkshopTurns / Math.Max(1, content.Rules.Studies.Turns));
         return plans.Select(plan => (plan.Way, Gain: WorthOfAll(plan.Step, plan.Way) - plan.Way.Sum(building => building.Price))).Where(plan => plan.Gain >= 0)

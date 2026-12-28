@@ -743,8 +743,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   them until they are back.
 - It builds a school once its leading army has ten squads, in the town in which it builds everything else for its
   realm. It goes for the step that brings the most, and only if that is worth more than all that is new on the way there
-  costs. What counts are the best three lessons for the champions who stand there and for one more of each guild who
-  could join, because there is no time for more of them within 15 turns. One school is built after the other, and none
+  costs. What counts are the best three lessons for its champions and for one more of each guild who could join, because
+  there is no time for more of them within 15 turns. One school is built after the other, and none
   together with a larger hall. It hires a champion beside a school when it has the gold for the first lesson as well.
 - It builds a [tavern](settlements.md#the-tavern), and later its next step, when none of its followers is left who could
   join and nobody can be hired, because mercenaries need no follower. It needs gold to spare for that: enough for the

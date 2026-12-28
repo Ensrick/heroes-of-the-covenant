@@ -608,6 +608,10 @@ building.
   can study like everybody else.
 - It costs gold at once and takes 4 turns for each rank. The first rank of a skill costs 75 gold and every further one
   50, and 25 more for each rank that the same champion has studied before. So nobody learns everything there.
+- For the price of the first rank there are two thirds of a squad of light infantry, or a quarter of the squad in the
+  middle of the price list, and the army does without the champion for four turns. In return it [fights like one that is
+  3 to 9% larger](balance.md#schools): half a squad to a whole one among twelve, without a follower and without goods.
+  So it is worth it at a quiet moment for whoever stands at the school anyway, and seldom worth a long way.
 - What they study comes on top of what they choose at a new level, and leaves them all of those choices. Of a skill in
   which they have the last rank that the school can teach, nobody can study more, and nobody pays for a rank that
   they have.
