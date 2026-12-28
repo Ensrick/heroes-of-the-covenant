@@ -55,7 +55,7 @@ internal static class EffectText
             (true, $"{(isOne ? "One figure with" : $"{unit.Figures} figures, each with")} {AtLevel(unit.Health)} health"
                 + (unit.Defence > 0 ? $", {RaceText.ArmourOf(unit)}{(unit.NaturalArmour > 0 ? "," : string.Empty)} and {unit.Defence} defence" : unit.Armour > 0 ? $" and {RaceText.ArmourOf(unit)}" : " and no armour"), unit.NaturalArmour == 0),
             (true, $"Hand to hand: {AtLevel(unit.Melee.Attack)} damage{each} every {Tenths(unit.Melee.IntervalMs)} s"
-                + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty) + Offence(unit.Melee.Offence), unit.Melee is { Accuracy: FixedMath.Whole, Offence: 0 }),
+                + (unit.Melee.Accuracy < FixedMath.Whole ? $", {unit.Melee.Accuracy / 100}% hit" : string.Empty) + Offence(unit.Melee.Offence), unit.Melee.Offence == 0),
             (unit.Melee.Sweep is not null && !isShort, $"One swing hits up to {unit.Melee.Sweep?.Targets} in front of them, all but the first for {unit.Melee.Sweep?.Share / 100}% of the damage", false),
             (unit.Ranged is not null, unit.Ranged is { } ranged ? Shots(ranged) : string.Empty, unit.Ranged is { Element: null, Burst: null, Offence: 0 }),
             (unit.Charge is not null, $"Charge: {AtLevel(unit.Charge?.Impact ?? 0)} damage{each} to everyone in the way", true),

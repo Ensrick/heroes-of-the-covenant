@@ -91,23 +91,33 @@ internal sealed partial class SmokeTest
 
         // The arrows go through all cards, and the panel follows.
         ChoiceButton[] cards = [.. Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>()];
-        await Press(Key.Left);
+        int at = Array.FindIndex(cards, card => card.IsLit);
+        for (int card = 0; card <= at; card++)
+        {
+            await Press(Key.Left);
+        }
+
         Check(cards[^1].IsLit && !cards[0].IsLit && cards[^1].TooltipText.Length == 0 && cards[0].TooltipText.Length > 0, "left of the first card is the last one, and it is lit");
         CheckPanel(PanelOfRecruit!);
         await Photograph($"{pictures}recruit-panel-locked");
         await Press(Key.Right);
         Check(cards[0].IsLit && town.Recruited == 0, "and the other arrow leads back");
+        for (int card = 0; card < at; card++)
+        {
+            await Press(Key.Right);
+        }
+
         await Press(Key.Enter);
         Check(town.Recruited == 1 && PanelOfRecruit is { } open && open.Sheet!.Title == first.Name, "Enter recruits, and the panel stays open");
         Check(town.Recruited < place.Recruits || PanelOfRecruit!.Action is { Disabled: true, Text: "More recruits come next turn" }, "it says at once whether anybody else can join");
 
         // Ten equal squads take one click on the card and ten on the button.
-        Arrange(session, () => (town.Recruited, town.Followers) = (place.Recruits - 1, 40));
+        LetOneMoreJoin();
         for (int squad = 0; squad < 9; squad++)
         {
             await Click(PanelOfRecruit!.Action!.GetGlobalRect().GetCenter());
             Check(town.Recruited == place.Recruits, $"click {squad + 1} on the button of the panel recruits another squad: \"{main.Message}\"");
-            Arrange(session, () => town.Recruited = place.Recruits - 1);
+            LetOneMoreJoin();
         }
 
         await Press(Key.Escape);
@@ -127,6 +137,12 @@ internal sealed partial class SmokeTest
         else
         {
             await Press(Key.Escape);
+        }
+
+        void LetOneMoreJoin()
+        {
+            Arrange(session, () => (town.Recruited, town.Followers) = (place.Recruits - 1, 40));
+            main.TownScreen.Refresh();
         }
     }
 

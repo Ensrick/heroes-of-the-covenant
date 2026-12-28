@@ -18,6 +18,7 @@ internal static class UnitNumbers
             (true, "Armour", unit.Armour == 0 ? "none" : $"{unit.Armour}"),
             (unit.Defence > 0, "Defence", $"{unit.Defence}"),
             (true, "Blows", $"{AtLevel(unit.Melee.Attack)} every {EffectText.Tenths(unit.Melee.IntervalMs)} s"),
+            (unit.Melee.Accuracy < FixedMath.Whole, "Blows that hit", Percent(unit.Melee.Accuracy)),
             (unit.Charge is not null, "Charge", $"{AtLevel(unit.Charge?.Impact ?? 0)}"),
             (unit.Ranged is not null, "Shots", $"{unit.Ranged?.Shots} of {AtLevel(unit.Ranged?.Attack ?? 0)}"),
             (unit.Ranged is not null, "Range", $"{EffectText.Tenths(unit.Ranged?.Range ?? 0)} tiles"),
