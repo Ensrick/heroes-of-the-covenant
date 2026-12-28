@@ -94,6 +94,21 @@ internal sealed partial class SmokeTest
         SquadCard longest = main.Squads.ElementAt(army.Squads.IndexOf(mage));
         await RestMouseOn(longest);
         CheckAllOfItIsSeen("a mage with five skills");
+
+        // Somebody can know even more, and then the lines get longer than those that are easy to read. The screen still has to show all of them.
+        Arrange(session, () =>
+        {
+            mage.Studied.AddRange(["base:healing", "base:concentration", "base:concentration"]);
+            (mage.Level, mage.Kit) = (14, new Kit(1, Blessing: 1, Armour: 2));
+        });
+        await LookAt(capital);
+        longest = main.Squads.ElementAt(army.Squads.IndexOf(mage));
+        Check(longest.TooltipText.Contains("Concentration 2", StringComparison.Ordinal) && longest.TooltipText.Contains("Can learn one more: click on the plus", StringComparison.Ordinal), $"the card lists what has been studied with everything else, not \"{longest.TooltipText}\"");
+        await ScrollTo(longest);
+        await MoveMouse(longest.GetGlobalRect().GetCenter(), by: Vector2.One, held: 0);
+        await main.ToSignal(main.GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
+        CheckAllOfItIsSeen("a mage who knows six skills, carries something and can learn more");
+        await Photograph($"{pictures}school-longest");
         await Choose("Study");
         Check(WordsInDialog().First() == $"{lord}, level 1: choose what to study", "whoever does not study yet comes first in the window");
         await Choose($"Next: {warrior}, level 5");
@@ -120,14 +135,23 @@ internal sealed partial class SmokeTest
             await EndTurn();
         }
 
-        await LookAt(capital);
+        const string Learned = "Learned: Protection 1";
         Check(hero.Study is null && session.View.RankOf(hero, "base:protection") == 1, "they have learned it");
-        await CheckNewsInTheList("Learned: Protection 1", $"{warrior}, at {capital.Name}");
-        Check(RowOf(row) is null, $"the list does not tell again who could study: {RowsInTheList()}");
+        Check(main.Message.Contains($"Your {warrior} at {capital.Name} knows Protection 1 now.", StringComparison.Ordinal), $"the top line says it at the beginning of the turn, not \"{main.Message}\"");
         await Photograph($"{pictures}school-learned");
+
+        // A click on the line opens the school. The town has the same button.
+        (RowOf(Learned) ?? throw new InvalidOperationException($"The list does not say what has been learned: {RowsInTheList()}")).Pressed!();
+        await NextFrames();
+        Check(main.Place?.Id == capital.Id && WordsInDialog().First() == $"{warrior}, level 5: choose what to study", $"the line leads to the next thing to study: {string.Join(" | ", WordsInDialog())}");
+        await Choose("Back");
         await Choose("Enter town");
         Check(ButtonsNamed("Study").Any(button => button is { Disabled: false }), "the town has the same button");
         await Photograph($"{pictures}school-in-the-town");
         await Press(Key.Escape);
+
+        // After that the top line is empty, and only then there is room for the list beside a town with all services.
+        await CheckNewsInTheList(Learned, $"{warrior}, at {capital.Name}");
+        Check(RowOf(row) is null, $"the list does not tell again who could study: {RowsInTheList()}");
     }
 }

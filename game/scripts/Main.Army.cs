@@ -16,7 +16,7 @@ public partial class Main
             bool isMarching = !_staying.Contains(squad.Id);
             bool canLearn = !_session.IsOver && _session.View.ChoicesLeft(squad) > 0;
             string? study = squad.Study is { } under ? StudyText.About(_session.View, squad, under) : null;
-            string about = SkillText.About(_session.View, squad) + (canLearn ? "\nCan learn a skill: click on the plus" : string.Empty);
+            string about = SkillText.About(_session.View, squad, canLearn);
             string now = Describe(unit, SquadLeft.Of(squad), player, IsLord(squad, player));
             string hint = Explain(unit, squad.Level, player, _session.View.NeedsOf(player, squad), now, about, squad.Kit, squad.Faith)
                 + AbilityText.Tending(_session.View.TendingOf(squad), squad.Mana, _dialog.IsCrowded) + CasterText.Learned(_session.View, squad, _dialog.IsCrowded)
