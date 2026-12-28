@@ -12,7 +12,7 @@ internal static class StudyLots
     /// <summary>
     /// A champion who stands at a school begins to study there, and one who can be there soon goes to it. Never the lord, who leads everything,
     /// and nobody whom their army needs today, or who would sit in a town that an enemy can reach. Of all that is worth its price to the leading
-    /// army they draw one by lot, as for a new level, so that no two rivals are the same. Until the army is large enough another squad makes more
+    /// army, and that it does without them for so long, they draw one by lot, as for a new level, so that no two rivals are the same. Until the army is large enough another squad makes more
     /// of it than a lesson, see <see cref="OpponentRules.SchoolsAfter"/>.
     /// </summary>
     /// <param name="leading">The leading army of the player.</param>
@@ -37,7 +37,7 @@ internal static class StudyLots
                where champion.Id != lord && champion.Study is null
                let theirs = schools.Where(site => campaign.Map.Grid.Distance(army.Position, site.Position) <= ReachOf(campaign, champion)
                        && campaign.TaughtAt(site, campaign.Content.Units[champion.Unit].SchoolDistrict).Count > 0)
-                   .Select(site => (Site: site, Offers: OffersAt(site, champion))).ToArray()
+                   .Select(site => (Site: site, Offers: OffersAt(site, army, champion))).ToArray()
                where Array.Exists(theirs, school => school.Offers.Length > 0)
                select (army, champion, theirs),
         ];
@@ -63,12 +63,20 @@ internal static class StudyLots
 
         return null;
 
-        (StudyOffer Offer, int Worth)[] OffersAt(Site site, Squad champion) =>
+        (StudyOffer Offer, int Worth)[] OffersAt(Site site, Army army, Squad champion) =>
         [
             .. campaign.StudiesAt(site, champion, onceThere: true)
                 .Where(offer => offer.Refusal is null && learns?.Invoke(offer.Skill) != false && CampaignAi.CanAfford(campaign, player, offer.Price, campaign.NetIncomeOf(player)))
-                .Select(offer => (Offer: offer, Worth: WorthOf(campaign, leading, champion, offer.Skill))).Where(offer => offer.Worth > 0 && offer.Worth >= offer.Offer.Price),
+                .Select(offer => (Offer: offer, Worth: WorthOf(campaign, leading, champion, offer.Skill, MarchesTo(site, army, champion))))
+                .Where(offer => offer.Worth > 0 && offer.Worth >= offer.Offer.Price),
         ];
+
+        // There and back again.
+        int MarchesTo(Site site, Army army, Squad champion)
+        {
+            (int way, int march) = (campaign.Map.Grid.Distance(army.Position, site.Position), campaign.Content.Units[champion.Unit].March);
+            return 2 * ((way + march - 1) / march);
+        }
     }
 
     /// <summary>Only they themselves march. No enemy can reach the place where they stop on the way, and an army that stands at the school has room for them.</summary>
@@ -173,9 +181,17 @@ internal static class StudyLots
     private static bool HasSquads(CampaignView campaign, Army leading) => campaign.Content.Rules.Opponent.SchoolsAfter is var least
         && (leading.Squads.Count >= least || leading.Squads.Count + campaign.ChampionsOf(leading.Owner).Count(squad => !leading.Squads.Contains(squad)) >= least);
 
-    /// <summary>Gold that the next rank of a skill is worth to the player, see <see cref="OpponentRules.StudyWorth"/>.</summary>
-    private static int WorthOf(CampaignView campaign, Army leading, Squad champion, SkillDef skill) =>
-        FixedMath.ApplyBasisPoints(SkillLots.WorthOf(campaign, leading, champion, skill), campaign.Content.Rules.Opponent.StudyWorth);
+    /// <summary>
+    /// Gold that the next rank of a skill is worth to the player, see <see cref="OpponentRules.StudyWorth"/>, less what it costs to do without
+    /// the champion until then, see <see cref="OpponentRules.StudyAbsence"/>.
+    /// </summary>
+    /// <param name="marches">Turns on the way to the school and back.</param>
+    private static int WorthOf(CampaignView campaign, Army leading, Squad champion, SkillDef skill, int marches = 0)
+    {
+        GameRules rules = campaign.Content.Rules;
+        int worth = FixedMath.ApplyBasisPoints(SkillLots.WorthOf(campaign, leading, champion, skill), rules.Opponent.StudyWorth);
+        return worth == 0 ? 0 : Math.Max(0, worth - FixedMath.ApplyBasisPoints(campaign.StrengthOf([champion]), rules.Opponent.StudyAbsence * (rules.Studies.Turns + marches)));
+    }
 
     private static StudyOffer Draw(CampaignView campaign, Squad champion, (StudyOffer Offer, int Worth)[] offers)
     {

@@ -67,6 +67,7 @@ public sealed class SchoolTests : IDisposable
     [InlineData("\"studies\": { \"first\": 75", "\"studies\": { \"first\": -1", "rules: studies.first is -1, outside 0 to 100000")]
     [InlineData("\"more\": 25, \"turns\": 4", "\"more\": 25, \"turns\": 0", "rules: studies.turns is 0, outside 1 to")]
     [InlineData("\"schoolsAfter\": 8", "\"schoolsAfter\": -1", "rules: opponent.schoolsAfter is -1, outside 0 to 1000")]
+    [InlineData("\"studyAbsence\": 0", "\"studyAbsence\": -1", "rules: opponent.studyAbsence is -1, outside 0 to 10000")]
     [InlineData("\"studyWorth\": 20000", "\"studyWorth\": -1", "rules: opponent.studyWorth is -1, outside 0 to 1000000")]
     public void Rules_for_studies_that_make_no_sense_say_what_is_wrong(string before, string after, string problem) => Refuses("rules.json", before, after, problem);
 
@@ -193,6 +194,21 @@ public sealed class SchoolTests : IDisposable
         Recruit(campaign);
         IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, building => building.IsSchool, learns: skill => skill.Id == only, joins: _ => false);
         Assert.Equal(builds, events.OfType<BuildingBegan>().Any(work => work.Building == Academy));
+    }
+
+    /// <summary>The army does without them until they are back, so what helps it only a little is worth neither a long time nor a long way.</summary>
+    [Fact]
+    public void The_computer_counts_what_it_costs_to_do_without_a_champion()
+    {
+        foreach ((int absence, int away, bool studies) in (IEnumerable<(int, int, bool)>)[(0, 0, true), (0, 2, true), (10_000, 0, false), (10_000, 2, false)])
+        {
+            Campaign campaign = Computer(squads: 10, gold: 400, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { StudyAbsence = absence } } });
+            (Site home, Squad warrior) = (campaign.State.Sites[1], Recruit(campaign));
+            home.Buildings.Add(Academy);
+            Army alone = campaign.State.Armies.Single(army => army.Squads.Contains(warrior));
+            alone.Position = new GridPoint(home.Position.X - away, home.Position.Y);
+            Assert.Equal(studies, CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false).Any(happened => happened is StudyBegan));
+        }
     }
 
     /// <summary>Whoever can be there today goes to the school and begins at once. The army that they leave stays as it is.</summary>
