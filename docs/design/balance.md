@@ -92,7 +92,7 @@ report prints a fingerprint of all of them, and it stayed the same.
   and nobody waits for them.
 - Captains who [ride around the wall](#when-the-ride-around-pays) hardly think longer. `armies 40 100 riders=0` compares
   them with those of before, and tells the fastest of five times. Where nobody rides, the battles are the same ones, a
-  step costs less than 1% more and the captains 1 to 3%. Where somebody does, battles take longer to win, and so do
+  step costs less than 1% more and the captains 1 to 3%. Where somebody does, most battles take longer to win, and so do
   forecasts:
 
   | on a computer of GitHub | a battle lasts, before | now | a step, before | now | captains in it, before | now | a forecast, before | now |
@@ -1856,8 +1856,9 @@ If both captains are alike, everybody has an answer to the wall, and archers beh
 
 **Provisional**: I should win 35 to 60 of 100 against A in the open, and light walls should not lose more than 8 of 100
 on average. The first holds. The second holds for C and for both together, but D alone loses 11 on average, and 19 with
-2,436 gold and no champions. Rangers behind light infantry win 44 of 100 against armies by lot, says `fights 400`, and it
-was 60.
+2,436 gold and no champions. Rangers behind light infantry win 44 of 100 against armies by lot, says `fights 400`, and
+it was 60. That is because of the ride: for 1,218 gold they won 62 of 100 against I before, 56 if only their own captain
+is of today, and 2 if both are, from 200 battles each.
 
 ### Armoured archers alone
 
