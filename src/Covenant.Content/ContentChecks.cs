@@ -64,7 +64,7 @@ internal static class ContentChecks
             .Concat(CheckWhoBringsBack(content))
             .Concat(content.Spells.Values.OrderBy(spell => spell.Id, StringComparer.Ordinal).SelectMany(spell => CheckSpell(spell, content)))
             .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
-            .Concat(content.Skills.Values.OrderBy(skill => skill.Id, StringComparer.Ordinal).SelectMany(CheckSkill))
+            .Concat(content.Skills.Values.OrderBy(skill => skill.Id, StringComparer.Ordinal).SelectMany(skill => CheckSkill(skill).Concat(SchoolChecks.CheckSkill(skill, content))))
             .Concat(AbilityChecks.Run(content))
             .Concat(content.Sprites.Values.Where(sprites => !sprites.FigureOnly).Select(sprites => sprites.Unit).Where(unit => content.ShownAs(unit) is null).Distinct().Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
             .Concat(content.Sprites.Keys.Select(key => key.Culture).OfType<string>().Where(culture => !content.Cultures.ContainsKey(culture)).Distinct().Order(StringComparer.Ordinal)
@@ -258,6 +258,10 @@ internal static class ContentChecks
         .. InRange("rules", "lord.relief", rules.Lord.Relief, 0, FixedMath.Whole),
         .. InRange("rules", "skills.ranks", rules.Skills.Ranks, 1, 10),
         .. InRange("rules", "skills.ownRanks", rules.Skills.OwnRanks, rules.Skills.Ranks, 10),
+        .. InRange("rules", "studies.first", rules.Studies.First, 0, 100_000),
+        .. InRange("rules", "studies.next", rules.Studies.Next, 0, 100_000),
+        .. InRange("rules", "studies.more", rules.Studies.More, 0, 100_000),
+        .. InRange("rules", "studies.turns", rules.Studies.Turns, 1, MostStay),
         .. InRange("rules", "healers.price", rules.Healers.Price, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "healers.perLevel", rules.Healers.PerLevel, 0, 100_000),
         .. CheckInjuries("champions", rules.Injuries.Champions),
@@ -295,6 +299,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.workshopTurns", rules.Opponent.WorkshopTurns, 0, 1000),
         .. InRange("rules", "opponent.workshopWorth", rules.Opponent.WorkshopWorth, 0, 100 * FixedMath.Whole),
         .. InRange("rules", "opponent.enchantingWorth", rules.Opponent.EnchantingWorth, 0, 100 * FixedMath.Whole),
+        .. InRange("rules", "opponent.studyWorth", rules.Opponent.StudyWorth, 0, 100 * FixedMath.Whole),
         .. InRange("rules", "opponent.siegeOdds", rules.Opponent.SiegeOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.siegeHaste", rules.Opponent.SiegeHaste, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.scoutAfter", rules.Opponent.ScoutAfter, 0, 1000),
@@ -627,6 +632,7 @@ internal static class ContentChecks
         .. InRange(building.Id, "scries", building.Scries, 0, MostStay),
         .. building.Scries > 0 && building.After is { } first && content.Buildings.TryGetValue(first, out BuildingDef? slower) && slower.Scries > 0 && slower.Scries <= building.Scries
             ? (string[])[$"{building.Id}: 'scries' has to be less than the {slower.Scries} turns of what it extends."] : [],
+        .. SchoolChecks.CheckSchool(building, content),
     ];
 
     /// <summary>The more something is worth, the longer it takes. Small things that extend others can be done sooner.</summary>
@@ -679,6 +685,7 @@ internal static class ContentChecks
         .. (unit.Follows ?? []).SelectMany(allegiance => CheckAllegiance(unit.Id, allegiance, content)),
         .. CheckSource(unit.Id, unit.Building, content),
         .. CheckGuild(unit, content),
+        .. SchoolChecks.CheckStudent(unit, content),
         .. CheckElite(unit),
         .. InRange(unit.Id, "price", unit.Price, 10, 10_000),
         .. CheckGoods(unit.Id, "needs", unit.Needs),
@@ -755,7 +762,7 @@ internal static class ContentChecks
 
     private static IEnumerable<string> CheckSkill(SkillDef skill) =>
     [
-        .. skill with { Id = string.Empty, Name = string.Empty, Shoots = null } == new SkillDef(string.Empty, string.Empty) ? (string[])[$"{skill.Id}: does nothing."] : [],
+        .. skill with { Id = string.Empty, Name = string.Empty, Shoots = null, SchoolOnly = false } == new SkillDef(string.Empty, string.Empty) ? (string[])[$"{skill.Id}: does nothing."] : [],
         .. CheckBenefit(skill.Id, skill),
     ];
 

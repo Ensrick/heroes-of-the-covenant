@@ -18,6 +18,8 @@ internal static class Changes
     /// The price and the turns of a building stand behind its id, like "base:tavern.price=75" and "base:tavern.turns=4". With
     /// "base:mages-tower-2.stands=1" it stands from the beginning wherever others do, for games that are over before anybody could pay for it.
     /// With "base:warriors-and-mages=0" nobody has this district, with everything that stands there and all who join because of it.
+    /// Numbers of <see cref="StudyRules"/> are written like "studies.first=150". The mana of a skill stands behind its id, like
+    /// "base:concentration.mana=40", and with "base:concentration.schoolOnly=0" champions can choose it at a new level as well.
     /// The chances of <see cref="InjuryRules"/> are "championsFirst", "squadsMost" and so on, and "injuries=200" doubles all of them.
     /// </param>
     public static GameContent Apply(GameContent content, string change)
@@ -29,7 +31,8 @@ internal static class Changes
         JsonObject equipment = ToJson(content.Rules.Equipment);
         InjuryRules usual = content.Rules.Injuries;
         JsonObject injuries = ToJson(new Injuries(usual.Champions.First, usual.Champions.PerLevel, usual.Champions.Most, usual.Squads.First, usual.Squads.PerLevel, usual.Squads.Most));
-        JsonObject[] all = [opponent, pricing, sharing, garrisons, equipment, injuries];
+        JsonObject studies = new() { ["studies"] = ToJson(content.Rules.Studies) };
+        JsonObject[] all = [opponent, pricing, sharing, garrisons, equipment, injuries, studies];
         foreach (string[] pair in change.Split(',').Select(part => part.Split('=')))
         {
             if (pair[0] == "slots")
@@ -63,6 +66,18 @@ internal static class Changes
             }
 
             string[] names = pair[0].Split('.');
+            if (content.Skills.TryGetValue(names[0], out SkillDef? skill))
+            {
+                SkillDef other = names[^1] switch
+                {
+                    "mana" => skill with { Mana = int.Parse(pair[1]) },
+                    "schoolOnly" => skill with { SchoolOnly = pair[1] != "0" },
+                    _ => throw new ContentException([$"Of a skill only \"mana\" and \"schoolOnly\" can differ, and not \"{names[^1]}\"."]),
+                };
+                content = content with { Skills = content.Skills.ToFrozenDictionary(entry => entry.Key, entry => entry.Key == skill.Id ? other : entry.Value) };
+                continue;
+            }
+
             if (content.Buildings.TryGetValue(names[0], out BuildingDef? building))
             {
                 int number = int.Parse(pair[1]);
@@ -101,6 +116,7 @@ internal static class Changes
                 Sharing = sharing.Deserialize<SharingRules>(JsonSerializerOptions.Web)!,
                 Garrisons = garrisons.Deserialize<GarrisonRules>(JsonSerializerOptions.Web)!,
                 Equipment = equipment.Deserialize<EquipmentRules>(JsonSerializerOptions.Web)!,
+                Studies = studies["studies"].Deserialize<StudyRules>(JsonSerializerOptions.Web)!,
                 Injuries = new InjuryRules
                 {
                     Champions = new InjuryChance(chances.ChampionsFirst, chances.ChampionsPerLevel, chances.ChampionsMost),

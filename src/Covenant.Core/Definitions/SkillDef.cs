@@ -46,9 +46,13 @@ public interface IBenefit
 /// <param name="Healing">See <see cref="IBenefit.Healing"/>.</param>
 /// <param name="Mana">See <see cref="IBenefit.Mana"/>.</param>
 /// <param name="Loot">See <see cref="IBenefit.Loot"/>.</param>
+/// <param name="SchoolOnly">
+/// Whether champions only learn it at a school, see <see cref="BuildingDef.Studies"/>. Then nobody chooses it at a new level, and it is
+/// never the skill that is somebody's own. It is for what only some of them could use.
+/// </param>
 public sealed record SkillDef(
     string Id, string Name, bool? Shoots = null, SquadChange? Army = null, SquadChange? Bearer = null, int March = 0, int Sight = 0, int Healing = 0, int Mana = 0,
-    int Loot = 0) : IBenefit
+    int Loot = 0, bool SchoolOnly = false) : IBenefit
 {
     /// <summary>Whether it helps in battle. All others help on the way.</summary>
     public bool IsForBattle => Army is not null || Bearer is not null || Mana > 0;

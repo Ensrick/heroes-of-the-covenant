@@ -65,6 +65,15 @@ public sealed record PromoteLord(int Squad) : CampaignCommand;
 public sealed record LearnSkill(int Squad, string Skill) : CampaignCommand;
 
 /// <summary>
+/// A champion of one's own begins to study the next rank of a skill at a school of the place where they stand. That costs gold at once,
+/// and they know it after some turns. If they march before that, or the place is lost, it was for nothing.
+/// See <see cref="CampaignView.StudyAt"/>.
+/// </summary>
+/// <param name="Squad">Id of the champion.</param>
+/// <param name="Skill">Id of the <see cref="Definitions.SkillDef"/>, one of those that <see cref="CampaignView.StudiesAt"/> names.</param>
+public sealed record StudySkill(string Site, int Squad, string Skill) : CampaignCommand;
+
+/// <summary>
 /// Sends followers from a place of one's own to another place, those with nothing to do first. They arrive like all followers. At a
 /// place of one's own they come to live there, and stay, or each of them stands guard as one squad. Those who go to a place of
 /// others leave their side at once, and live there for whoever holds it when they arrive.
@@ -412,6 +421,17 @@ public sealed record LordPromoted(int Player, int Squad) : CampaignEvent;
 
 /// <param name="Rank">How well the champion knows the skill now.</param>
 public sealed record SkillLearned(int Player, int Squad, string Skill, int Rank) : CampaignEvent;
+
+/// <summary>A champion has begun to study at a school.</summary>
+/// <param name="Until">See <see cref="Study.Until"/>.</param>
+public sealed record StudyBegan(int Player, string Site, int Squad, string Skill, int Until) : CampaignEvent;
+
+/// <param name="Rank">How well the champion knows the skill now.</param>
+public sealed record StudyFinished(int Player, string Site, int Squad, string Skill, int Rank) : CampaignEvent;
+
+/// <summary>A champion has left the school before they knew what they were studying, or somebody has taken it. Nobody hears of those who have fallen.</summary>
+/// <param name="Paid">Gold that is lost with it.</param>
+public sealed record StudyEnded(int Player, string Site, int Squad, string Skill, int Paid) : CampaignEvent;
 
 /// <summary>A player has neither an army left nor a town whose people would join them.</summary>
 public sealed record PlayerDefeated(int Player) : CampaignEvent;

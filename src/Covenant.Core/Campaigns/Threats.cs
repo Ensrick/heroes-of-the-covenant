@@ -24,8 +24,12 @@ internal sealed class Threats
     public bool IsDangerous(GridPoint tile, Army army)
     {
         int? slots = _campaign.SlotsAt(tile);
-        (int ours, int squads) = (_campaign.StrengthOf(army.Squads), army.Squads.Count);
-        if (_campaign.ArmyAt(tile) is { } friend && friend != army && friend.Owner == army.Owner)
+        Army? friend = _campaign.ArmyAt(tile);
+
+        // Where an army stands it has everybody with it, also those who would stay there if it marched off.
+        List<Squad> together = friend?.Id == army.Id ? friend.Squads : army.Squads;
+        (int ours, int squads) = (_campaign.StrengthOf(together), together.Count);
+        if (friend is not null && friend.Id != army.Id && friend.Owner == army.Owner)
         {
             (ours, squads) = (ours + _campaign.StrengthOf(friend.Squads), squads + friend.Squads.Count);
         }
@@ -39,6 +43,9 @@ internal sealed class Threats
         long needed = (long)Combat.StrengthWithSlots(ours, squads, slots) * _campaign.Content.Rules.Opponent.DangerOdds;
         return _enemies.Exists(enemy => enemy.StrengthWith(slots) * (long)FixedMath.Whole >= needed && enemy.CanReach(tile));
     }
+
+    /// <summary>Whether anybody at all who is an enemy could attack somebody here, however weak they are.</summary>
+    public bool CanReach(GridPoint tile) => _enemies.Exists(enemy => enemy.CanReach(tile));
 
     /// <summary>Whether the enemy on this tile could be at a place of the player next.</summary>
     public bool IsAlarming(GridPoint tile) => _enemies.Exists(enemy => enemy.Position == tile && Places.Any(enemy.CanReach));

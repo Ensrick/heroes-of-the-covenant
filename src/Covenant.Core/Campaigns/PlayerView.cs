@@ -130,7 +130,7 @@ public sealed class PlayerView : CampaignView
         Lookout lookout = new(truth, player);
         Dictionary<string, Site> remembered = knowledge.Sites.ToDictionary(seen => seen.Site.Id, seen => seen.Site, StringComparer.Ordinal);
         List<Army> armies = [.. state.Armies.Where(army => army.Owner == player || lookout.Sees(army))
-            .Select(army => army.Owner == player || army.Squads.TrueForAll(squad => squad is { HomeTown: null, Taught.Count: 0 }) ? army : army.AsSeen())];
+            .Select(army => army.Owner == player || army.Squads.TrueForAll(squad => !squad.HasSecrets) ? army : army.AsSeen())];
 
         // Whoever sees their tile sees who they are, on the way and where they stay. Only the owner of that place knows more, and
         // whoever stands with them on the road.

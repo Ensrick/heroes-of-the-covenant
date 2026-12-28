@@ -82,7 +82,10 @@ const string Usage = """
                                                  with it takes ("time"). Without any part it is all of them.
     covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
                                                  how often computer players choose them. The parts are duels, levels, none,
-                                                 only, never, own, pace and rush. Without any it is all, which takes hours.
+                                                 only, never, own, pace and rush, and studies and schools for what they learn at
+                                                 schools and what a school is worth. Without any it is all, which takes hours.
+                                                 "only=never,academy" plays only the rows of studies and schools that have one
+                                                 of these words.
     covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever
                                                  is closest ("against", and "same" for the same army on both sides), what riders are
                                                  worth who ride in circles before them ("riders"), how often they change their
@@ -617,7 +620,11 @@ static string? ForEverybody(ref string[] options)
 
 static int PlayWithSkills(string[] options)
 {
-    new CampaignReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100, []).PrintSkills([.. options.Skip(1)]);
+    string? change = ForEverybody(ref options);
+    const string Only = "only=";
+    string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
+    options = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))];
+    new CampaignReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100, words, change).PrintSkills([.. options.Skip(1)]);
     return 0;
 }
 
