@@ -29,6 +29,7 @@ public static class ContentNames
         .. All(content.Abilities.Values, ability => ability.Id, ability => [ability.Name]),
         .. All(content.Themes.Values, theme => theme.Id, theme => [theme.Name, .. theme.Home is { } home ? (string[])[home] : []]),
         .. All(content.Rules.Difficulties, level => level.Id, level => [level.Name]),
+        .. All(content.Lore, record => record.Key.ToString(), record => record.Value.Title is { } title ? [title] : []),
     ];
 
     /// <summary>What one sees or hears of those whom one meets, in the same order.</summary>
@@ -36,6 +37,7 @@ public static class ContentNames
     [
         .. All(content.Themes.Values, theme => theme.Id, theme => [.. Enum.GetValues<Moment>().SelectMany(theme.LinesFor)]),
         .. All(content.RecruitWords.Values, words => words.Id, words => [.. words.Lines]),
+        .. All(content.Lore, record => record.Key.ToString(), record => record.Value.Text is { } text ? [text] : []),
     ];
 
     /// <summary>The same for a map, which also names its places, its people and what happens on it.</summary>

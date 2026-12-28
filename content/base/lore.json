@@ -1,0 +1,106 @@
+[
+  {
+    "unit": "base:light-infantry",
+    "text": "Most of them have worked in a field until last week. A spear, a round shield and a helmet are all that they have been given, and a morning to learn which end points forward.\n\nThey are cheap, and there are always more of them. Where a gap opens, they are the ones who run to fill it."
+  },
+  {
+    "unit": "base:skirmisher",
+    "text": "They carry a bundle of javelins and as little else as they can. They run up, throw, and are gone before anybody has turned a shield.\n\nWhen the javelins are used up they still have a sword, but nobody has ever praised them for how they use it."
+  },
+  {
+    "unit": "base:heavy-infantry",
+    "text": "It takes a smith a whole season to dress one of them, and they know what they are worth. They walk slowly, because the way back is as long as the way there.\n\nWhoever wants to get past them has to go through them."
+  },
+  {
+    "unit": "base:light-cavalry",
+    "text": "They ride small, quick horses and sleep beside them. On the march they are far ahead of everybody else, and in a battle they are where nobody has looked.\n\nThey like to come from behind. They do not like spears."
+  },
+  {
+    "unit": "base:mounted-archer",
+    "text": "They have learned to let go of the reins, which is harder than to shoot. After that everything else is easy: ride close, let fly, ride away.\n\nThey can be chased for a whole day, and most of those who tried have been sorry in the evening."
+  },
+  {
+    "unit": "base:heavy-cavalry",
+    "text": "One horse in a hundred can carry so much iron, and one rider in a hundred can pay for it. Together they need a wide field and a long run.\n\nWhen they arrive, the ground can be heard before they can be seen."
+  },
+  {
+    "unit": "base:archer",
+    "text": "Bows cost little, and arrows even less. What costs is time: they have been shooting at the same old post since they were children.\n\nThey stand behind others and count on them. If somebody comes through, they have a dagger, and good legs."
+  },
+  {
+    "unit": "base:armoured-archer",
+    "text": "They shoot as well as others and can also stay where they are when somebody comes for them. That is why they stand at gates and on bridges.\n\nThey complain about the weight, all day long, and never take any of it off."
+  },
+  {
+    "unit": "base:ranger",
+    "text": "They live in the woods for most of the year and know every way through them that is not a way. An army sees them when they want it to.\n\nThey shoot from where nobody expects anybody. In the open, by daylight, they feel poor."
+  },
+  {
+    "unit": "base:elite-guard",
+    "text": "They were chosen from all who carry a shield, and then half of them were sent home again. The others have sworn to stay where they are put.\n\nNobody has ever knocked one of them down. Many have tried it once."
+  },
+  {
+    "unit": "base:elite-axeman",
+    "text": "Their axes are as long as a man, and it takes years to swing one without harm to the friends beside. So they stand wide apart.\n\nOne blow is meant for three. They are proud of that, and a little sorry for the third."
+  },
+  {
+    "unit": "base:elite-breaker",
+    "text": "They are larger than anybody has a right to be, and each of them eats like a family. They carry hammers, because doors are what they have practised on.\n\nWhoever surrounds them has made a mistake."
+  },
+  {
+    "unit": "base:light-magic-rider",
+    "text": "Their horses have drunk from a spring that mages keep behind a wall. Since then neither of them needs much sleep.\n\nThey ride like others do, only sooner, and something of the light stays where they have been."
+  },
+  {
+    "unit": "base:medium-magic-rider",
+    "text": "The mages have woven something into the bridles that glows when it gets dark. The riders say that it is warm.\n\nThey are not the fastest of their kind and not the strongest. They are those whom one can send anywhere."
+  },
+  {
+    "unit": "base:heavy-magic-rider",
+    "text": "Horse, rider and iron weigh as much as a small house, and it needs a spell to let them gallop. When it begins to work, the grass lies down.\n\nThere are never many of them. Mostly there is no need for more."
+  },
+  {
+    "unit": "base:elite-archer",
+    "text": "They can hit a ring on a string, in the wind, and do not turn round to see whether it fell. Their arrows leave a thin light behind.\n\nThey see farther than others and shoot as far as they see. Keep somebody with a shield near them."
+  },
+  {
+    "unit": "base:elite-hunter",
+    "text": "They have hunted things that other hunters only tell of. They wait for hours, and then everything is over in a moment.\n\nWhen something does get close, there is a spear, which is longer than most of what comes."
+  },
+  {
+    "unit": "base:elite-marksman",
+    "text": "Their bows are so heavy that no two of them can be bent by the same person. An arrow goes through a shield, and through whoever had hoped for it.\n\nThey were made for large creatures with thick hides. They are not wasted on others."
+  },
+  {
+    "unit": "base:captain",
+    "text": "Somebody has to go first, and they always have. They know the names of all who march with them, and of those who do not any more.\n\nAn army without one is only a crowd on a road."
+  },
+  {
+    "unit": "base:warlord",
+    "text": "They have won more fights than they can count, and lost a few that they remember very well. Others stand straighter when they are near.\n\nThey do not make long speeches. They point."
+  },
+  {
+    "unit": "base:warrior",
+    "text": "They fight because they are better at it than at anything else. In the guild they have beaten everybody who wanted to know, and now they want to know about the rest of the world."
+  },
+  {
+    "unit": "base:rogue",
+    "text": "They know how doors work, and people. In a battle one sees them seldom, and mostly too late.\n\nThe guild says that they are honest with those who pay them. It says so rather often."
+  },
+  {
+    "unit": "base:mage",
+    "text": "They have read more books than there are houses in the town, and they still look things up. What they say in a battle nobody understands, but everybody can see what comes of it.\n\nThey tire like others do, and need quiet afterwards."
+  },
+  {
+    "race": "base:human",
+    "text": "Humans can live nearly everywhere, and do. They learn quickly, forget quickly, and make up in number and in stubbornness what others have in years."
+  },
+  {
+    "race": "base:elf",
+    "text": "Elves are light and quick, and see farther than others. They grow old so slowly that they keep a quarrel for longer than a human kingdom lasts."
+  },
+  {
+    "race": "base:dwarf",
+    "text": "Dwarves are short, broad and hard to move, in every sense. What they build stands for a long time, and what they strike does not."
+  }
+]
