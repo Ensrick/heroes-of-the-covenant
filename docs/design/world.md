@@ -733,11 +733,12 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   same turn. It only builds healers where a tower stands already, with gold to spare: once its largest army has enough
   squads, and there is enough for the dearest recruit as well.
 - Its champions study at [schools](settlements.md#schools). Whoever stands at one, or at most two marches away from it,
-  goes there and begins, if there is something to study that is worth its price to the leading army. That army must have
-  eight squads, and champions who are elsewhere count, because a small army needs squads more than lessons. Nobody does
-  so while an enemy could reach the town, and nobody whose army could attack somebody today. The lord never does,
-  because the lord leads everything. What they study is drawn by lot, with more lots for what is worth more. The leading
-  army keeps room for them until they are back.
+  goes there and begins, if there is something to study that is worth its price to the leading army and that it does
+  without them for so long: each turn at the school and on the way there and back costs 1.5% of their own strength. That
+  army must have eight squads, and champions who are elsewhere count, because a small army needs squads more than
+  lessons. Nobody does so while an enemy could reach the town, and nobody whose army could attack somebody today. The
+  lord never does, because the lord leads everything. What they study is drawn by lot, with more lots for what is worth
+  more. The leading army keeps room for them until they are back.
 - It builds a school once its leading army has eight squads, in the town in which it builds everything else for its
   realm. It goes for the step that brings the most, and only if all that is new on the way there is worth more than it
   costs, to the champions that it has and to one more of each guild who could join. One school is built after the other,

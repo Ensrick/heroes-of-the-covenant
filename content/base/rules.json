@@ -128,7 +128,7 @@
     "workshopWorth": 25000,
     "schoolsAfter": 8,
     "studyWorth": 20000,
-    "studyAbsence": 0,
+    "studyAbsence": 150,
     "siegeOdds": 12000,
     "siegeHaste": 200,
     "scoutAfter": 6,

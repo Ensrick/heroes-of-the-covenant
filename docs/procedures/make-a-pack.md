@@ -207,7 +207,8 @@ name it as their `guild`, like the captain does. A skill with `"schoolOnly": tru
 it at a new level or has it as their specialization. `studies` in `rules.json` has the price of a first rank and of the
 `next` ones, what each rank that a champion has studied before adds to it (`more`), and the turns. `studyWorth` of
 `opponent` says how much the computer pays for what a skill is worth to its army, in hundredths of a percent,
-and `schoolsAfter` how many squads its leading army has before it builds a school.
+`studyAbsence` what each turn without the champion costs it, as a share of their own strength, and `schoolsAfter` how
+many squads its leading army has before anybody studies or it builds a school.
 
 ```json
 [{ "id": "marsh:reed-school", "name": "Reed school", "district": "base:thieves-guild", "tier": 1, "price": 75,
