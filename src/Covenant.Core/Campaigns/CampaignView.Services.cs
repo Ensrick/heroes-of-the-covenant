@@ -12,7 +12,13 @@ namespace Covenant.Core.Campaigns;
 /// <param name="Strength">How strong it will be then, about. Null where the spies cannot tell.</param>
 public sealed record SpyWarning(string Town, int Owner, GridPoint Position, int Turns, int? Strength);
 
-/// <content>What a tavern does for its owner, and what spies find out. The rules, the windows and the computer all ask here.</content>
+/// <summary>What the owner of a town can do there to look at a spot through magic.</summary>
+/// <param name="Every">Once in so many turns. 1 for every turn.</param>
+/// <param name="Wait">In how many turns they can do so again. 0 if they can now, but for what the refusal says.</param>
+/// <param name="Refusal">Why they cannot do so now, as the key of a text. Null if they can.</param>
+public sealed record ScryOffer(int Every, int Wait, string? Refusal);
+
+/// <content>What a tavern does for its owner, what spies find out, and what magic shows. The rules, the windows and the computer all ask here.</content>
 public partial class CampaignView
 {
     /// <summary>
@@ -45,7 +51,7 @@ public partial class CampaignView
             .FirstOrDefault(site => from is not { } start || start == site.Position || Pathfinder.Find(Map, start, site.Position) is not null);
 
     /// <summary>
-    /// Whether an army keeps out of sight, so that no spy ever tells of it: one of nobody but stealthy squads, or one that somebody leads
+    /// Whether an army keeps out of sight, so that no spy ever tells of it and no magic shows it: one of nobody but stealthy squads, or one that somebody leads
     /// quietly. Whoever sees it from close by does so all the same, see <see cref="VisibilityOf"/>.
     /// </summary>
     public bool Hides(IReadOnlyCollection<Squad> squads) => squads.All(squad => Content.Units[squad.Unit].Stealthy) || QuietestOf(squads) is not null;
@@ -84,6 +90,26 @@ public partial class CampaignView
 
         int Guess(int strength) => Math.Max(1, (strength + (rules.Guess / 2)) / rules.Guess) * rules.Guess;
     }
+
+    /// <summary>
+    /// Whether the owner of a place can look at a spot through magic now, and how often. Null where nothing is for that. The turns since the
+    /// last time count even while the place is damaged, or if it has become quicker since then.
+    /// </summary>
+    public ScryOffer? ScryingAt(Site site)
+    {
+        int every = site.Buildings.Select(building => Content.Buildings[building].Scries).Where(turns => turns > 0).DefaultIfEmpty().Min();
+        int wait = site.Vision is { } last ? Math.Max(0, last.Turn + every - State.Turn) : 0;
+        return every == 0 ? null : new ScryOffer(every, wait, DamagedFor(site) > 0 ? "refusal.damaged" : wait > 0 ? "refusal.scried" : null);
+    }
+
+    /// <summary>Whether a spot is close enough to a place to look at it from there. It can be anywhere, also where nobody has ever been.</summary>
+    public bool CanScry(Site site, GridPoint spot) => Map.Grid.Distance(site.Position, spot) <= Content.Rules.Scrying.Reach;
+
+    /// <summary>
+    /// The spots that a player sees through magic right now. It ends with their turn, and when they lose the town or somebody damages it.
+    /// </summary>
+    public IReadOnlyList<GridPoint> VisionsOf(int player) => State.ActivePlayer != player ? [] :
+        [.. State.Sites.Where(site => site.Owner == player && site.Vision?.Turn == State.Turn && DamagedFor(site) == 0).Select(site => site.Vision!.Spot)];
 
     /// <summary>The places of others of which the spies of a player know what stands there.</summary>
     public IReadOnlyList<Site> SpiedPlaces(int player)

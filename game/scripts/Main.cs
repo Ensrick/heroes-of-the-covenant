@@ -344,6 +344,10 @@ public partial class Main : Node
             {
                 LeaveTown();
             }
+            else if (_scryFrom is not null)
+            {
+                StopScrying();
+            }
             else if (_battleView?.AimedSpell is null)
             {
                 OpenMenu();
@@ -544,12 +548,19 @@ public partial class Main : Node
         _heard.Clear();
         _told.Clear();
         _restful.Clear();
+        _scryFrom = null;
+        _toldToScry.Clear();
         _sighted.Clear();
         _letGo.Clear();
         _isWatching = false;
         _arrival = null;
         _knowsTheEnd = false;
         _isNewTurn = session.LastSaved is null;
+        if (!_isNewTurn)
+        {
+            // The list has told of that before the game was saved.
+            RemindToScry(turn: 0);
+        }
 
         // While the editor waits, the player can also load a real game or begin one on another map.
         _isTrial = _editor is { } editor && editor.Map.Id == session.Map.Id;
@@ -692,6 +703,7 @@ public partial class Main : Node
                 _told.Clear();
                 _told.AddRange(news);
                 _arrivals.Clear();
+                RemindToScry(state.Turn);
                 SaveQuietly(hasJustBegun: true);
             }
 
@@ -813,7 +825,18 @@ public partial class Main : Node
             return;
         }
 
-        if (isOrder)
+        if (_scryFrom is not null)
+        {
+            if (isOrder)
+            {
+                StopScrying();
+            }
+            else
+            {
+                ScryAt(tile);
+            }
+        }
+        else if (isOrder)
         {
             OrderTo(tile);
         }
@@ -2153,6 +2176,7 @@ public partial class Main : Node
             _news.Clear();
             _heard.Clear();
             _told.Clear();
+            _scryFrom = null;
             GoOn();
         }
     }
@@ -2809,6 +2833,7 @@ public partial class Main : Node
 
     private void RefreshPlace()
     {
+        RefreshScrying();
         _placeBar.Visible = Place is not null && _world.Visible;
         if (Place is not { } site)
         {
@@ -2825,6 +2850,7 @@ public partial class Main : Node
         _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
         SmithText.Dress(_equip, campaign, site, isOurs);
         HealerText.Dress(_healers, campaign, site, isOurs);
+        ServiceText.Dress(_scry, campaign, site, isOurs);
         FallenText.Dress(_returns, campaign, site, isOurs);
 
         // It shows the ways of all their followers, but only next to the followers of their own places. W works everywhere.
@@ -2919,6 +2945,9 @@ public partial class Main : Node
         "refusal.no-healers" => "No healers work here.",
         "refusal.nobody-wounded" => "Nobody here is wounded.",
         "refusal.healed-today" => "Healers can only help the same squad once in a turn.",
+        "refusal.no-scrying" => "Nothing here lets you see far away.",
+        "refusal.scried" => "This town has shown you a spot already. It takes some turns until the next one.",
+        "refusal.too-far-to-scry" => "That spot is too far away. Choose one within the ring, or press Esc.",
         "refusal.nobody-fallen" => "None of your champions has fallen.",
         "refusal.nobody-returns" => "Nobody comes back here. That takes a temple.",
         "refusal.other-faith" => "They only come back in a temple of their own faith.",
@@ -3031,6 +3060,7 @@ public partial class Main : Node
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
         _equip = Widgets.Button("Equip", AskWhomToEquip);
         _healers = Widgets.Button("Healers", AskHealers);
+        _scry = Widgets.Button("Scry", AskWhereToScry);
         _returns = Widgets.Button("Bring back", AskTemple);
         _deeds = Widgets.Button(string.Empty, AskAboutDeeds);
 
@@ -3044,7 +3074,7 @@ public partial class Main : Node
 
         // What is done in the town, side by side. With large text one more line would leave no room for the list above it.
         HBoxContainer inTown = new();
-        foreach (Button button in (Button[])[_build, _equip, _healers])
+        foreach (Button button in (Button[])[_build, _equip, _healers, _scry])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             inTown.AddChild(button);
@@ -3117,6 +3147,7 @@ public partial class Main : Node
             Travellers = AskAboutTravellers,
             Equip = AskWhomToEquip,
             Healers = AskHealers,
+            Scry = AskWhereToScry,
             BringBack = AskTemple,
             NextTown = ShowNextTown,
             Leave = LeaveTown,

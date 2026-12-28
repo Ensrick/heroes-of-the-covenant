@@ -202,8 +202,9 @@
   promise: the army may have left, so neither the captains nor the colour of danger count it.
 - Others can tell you what they know. Travellers who come to a [tavern](settlements.md#the-tavern) of yours tell what they
   saw on the way, and you remember it with the turn on which they saw it. The spies of
-  [Intelligence](settlements.md#intelligence) warn of armies near their town, and later show the places around it. Neither
-  of them ever sees somebody who hides from you.
+  [Intelligence](settlements.md#intelligence) warn of armies near their town, and later show the places around it. A
+  [scrying chamber](settlements.md#scrying) lets you look at a spot of your choice for a turn. None of them ever sees
+  somebody who hides from you.
 - Whoever sees an army knows who is in it, how hurt they are, how much mana they have left and what artifacts they
   carry. All of that counts for the strength that the map shows.
 - Whoever loses a place hears at once who has it now, and that a lair of theirs has new creatures.
@@ -731,7 +732,7 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - It builds a [tavern](settlements.md#the-tavern), and later its next step, when none of its followers is left who could
   join and nobody can be hired, because mercenaries need no follower. It needs gold to spare for that: enough for the
   dearest mercenary as well. It never builds a guildhall for it. It has no use for
-  [Intelligence](settlements.md#intelligence) yet, and does not build it.
+  [Intelligence](settlements.md#intelligence) and [scrying](settlements.md#scrying) yet, and builds neither.
 - In a [temple](settlements.md#temples-bring-back-the-dead) it brings back the fallen hero who adds the most strength to
   its leading army for the gold, if they cost no more than 1.6 times what that strength is worth
   (`opponent.heroPremium`). That comes before a mage for hire. When a hero of level 3 or more has fallen and none of its

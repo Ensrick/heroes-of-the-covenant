@@ -16,11 +16,14 @@ public sealed class EliteTests
 
     private static readonly UnitDef[] Elites = [.. Content.Units.Values.Where(unit => unit.Elite && unit.Id == unit.Type).OrderBy(unit => unit.Price).ThenBy(unit => unit.Id, StringComparer.Ordinal)];
 
-    /// <summary>The main building brings nobody, not even a hero. Every other step brings one squad and does nothing else.</summary>
+    /// <summary>
+    /// The main building brings nobody, not even a hero. Every other step brings one squad and does nothing else, unless it is a service
+    /// for the whole town, like a place to scry.
+    /// </summary>
     [Fact]
     public void Each_step_brings_one_squad_and_nothing_else()
     {
-        Assert.Equal(Shared.Where(building => !Content.IsMain(building)).Select(building => building.Id), Elites.Select(unit => unit.Building!).Order(StringComparer.Ordinal));
+        Assert.Equal(Shared.Where(building => !Content.IsMain(building) && !building.IsService).Select(building => building.Id), Elites.Select(unit => unit.Building!).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(Content.Units.Values, unit => unit.Building is { } from && Content.IsMain(Content.Buildings[from]) && Content.IsShared(Content.Buildings[from].District));
         Assert.DoesNotContain(Content.Units.Values, unit => unit.District is { } guild && Content.IsShared(guild));
         Assert.All(Shared, building => Assert.Equal((0, 0, 0, 0, false), (building.Training, building.Room, building.Mana, building.Healing, building.Pays || building.WorksForSquads)));

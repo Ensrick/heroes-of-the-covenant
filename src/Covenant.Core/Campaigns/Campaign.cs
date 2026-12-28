@@ -117,6 +117,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 ForgeKit order => Forge(order),
                 EnchantKit order => Enchant(order),
                 HealArmy order => Heal(order),
+                Scry order => Look(order),
                 BringBackHero order => BringBack(order),
                 DoDeed order => Do(order),
                 FightAutomatically => FightPending(),
@@ -404,6 +405,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         ForgetDeeds(site);
         site.Settled = 0;
         site.KeepsEveryone = false;
+        site.Vision = null;
         site.Work.Clear();
         PassOnWorks(site);
         LoseHome(site);

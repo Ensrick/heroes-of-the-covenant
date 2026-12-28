@@ -9,7 +9,7 @@ public class TraitTests
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
     /// <summary>These only make sense behind another one.</summary>
-    private static readonly UnitTrait[] NeverFirst = [UnitTrait.WeakHandToHand, UnitTrait.HardToSee, UnitTrait.Slow, UnitTrait.HeavyArmour, UnitTrait.StopsRiders, UnitTrait.StrongAgainst, UnitTrait.OftenCritical, UnitTrait.BreaksOut];
+    private static readonly UnitTrait[] NeverFirst = [UnitTrait.WeakHandToHand, UnitTrait.HardToSee, UnitTrait.Slow, UnitTrait.HeavyArmour, UnitTrait.StopsRiders, UnitTrait.StrongAgainst, UnitTrait.OftenCritical, UnitTrait.BreaksOut, UnitTrait.HeavyShots, UnitTrait.SeldomMisses];
 
     [Theory]
     [InlineData("base:archer", UnitTrait.ShootsFar, UnitTrait.WeakHandToHand)]
@@ -25,6 +25,9 @@ public class TraitTests
     [InlineData("base:rogue", UnitTrait.ShootsFar, UnitTrait.OftenCritical)]
     [InlineData("base:mage", UnitTrait.Spells, UnitTrait.WeakHandToHand)]
     [InlineData("base:ranger", UnitTrait.ShootsVeryFar, UnitTrait.HardToSee)]
+    [InlineData("base:elite-archer", UnitTrait.ShootsVeryFar, UnitTrait.SeldomMisses)]
+    [InlineData("base:elite-hunter", UnitTrait.ShootsFar, UnitTrait.HardToSee)]
+    [InlineData("base:elite-marksman", UnitTrait.ShootsVeryFar, UnitTrait.HeavyShots)]
     public void A_unit_says_first_what_it_is_there_for(string unit, params UnitTrait[] expected) => Assert.Equal(expected, Content.TraitsOf(Content.Units[unit]));
 
     [Fact]
@@ -50,6 +53,8 @@ public class TraitTests
         Assert.Equal([UnitTrait.ShootsFar, UnitTrait.Fast], Content.TraitsOf(archer with { Speed = archer.Speed * 2 }));
         Assert.Equal([UnitTrait.ShootsFar, UnitTrait.StrongHandToHand], Content.TraitsOf(archer with { Melee = archer.Melee with { Attack = archer.Melee.Attack * 2 } }));
         Assert.Equal([UnitTrait.ShootsFar, UnitTrait.StrongAgainst], Content.TraitsOf(archer with { StrongAgainst = [UnitRole.Creature] }));
+        Assert.Equal([UnitTrait.ShootsFar, UnitTrait.HeavyShots], Content.TraitsOf(archer with { Ranged = bow with { Attack = bow.Attack * 8 } }));
+        Assert.Equal([UnitTrait.ShootsFar, UnitTrait.SeldomMisses], Content.TraitsOf(archer with { Ranged = bow with { Accuracy = 9700 } }));
 
         // Light infantry does a little more damage hand to hand for its price than most others, so this one does less.
         UnitDef light = Content.Units["base:light-infantry"];

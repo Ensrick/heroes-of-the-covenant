@@ -12,6 +12,8 @@ internal sealed class VisitorRecord(Campaign campaign)
 
     private readonly List<int> _arrivals = [];
 
+    private readonly List<int> _looks = [];
+
     private readonly List<(int Turn, int Price)> _hired = [];
 
     private (int Turn, bool IsHearsay)? _found;
@@ -41,7 +43,13 @@ internal sealed class VisitorRecord(Campaign campaign)
         }
     }
 
-    public void Watch(IEnumerable<CampaignEvent> events) => _arrivals.AddRange(events.OfType<TravellerArrived>().Where(arrived => arrived.Player == 0).Select(_ => campaign.State.Turn));
+    public void Watch(IEnumerable<CampaignEvent> events)
+    {
+        foreach (CampaignEvent happened in events)
+        {
+            (happened switch { TravellerArrived { Player: 0 } => _arrivals, SpotScried { Player: 0 } => _looks, _ => null })?.Add(campaign.State.Turn);
+        }
+    }
 
     /// <summary>Call it when the first player has hired somebody.</summary>
     public void Hire(int price) => _hired.Add((campaign.State.Turn, price));
@@ -50,11 +58,13 @@ internal sealed class VisitorRecord(Campaign campaign)
     {
         double count = games.Count;
         int[] found = [.. games.Select(game => game._found?.Turn).OfType<int>().Order()];
+        int[] looks = [.. games.Where(game => game._looks.Count > 0).Select(game => game._looks[0]).Order()];
         int[] taverns = [.. games.Select(game => game._tavern).Where(turn => turn > 0).Order()];
         return string.Join("; ", Turns.Select(turn => $"up to turn {turn}: {games.Sum(game => game._arrivals.Count(arrival => arrival <= turn)) / count:F2} visits, "
                 + $"{games.Sum(game => game._hired.Count(hired => hired.Turn <= turn)) / count:F2} hired for {games.Sum(game => game._hired.Where(hired => hired.Turn <= turn).Sum(hired => hired.Price)) / count:F0} gold, "
                 + $"knows the capital of the rival in {games.Count(game => game._found?.Turn <= turn)} games"))
-            + $"; first on turn {Middle(found)}, in {games.Count(game => game._found is { IsHearsay: true })} games from what somebody told; tavern on turn {Middle(taverns)}, in {taverns.Length} games";
+            + $"; first on turn {Middle(found)}, in {games.Count(game => game._found is { IsHearsay: true })} games from what somebody told; tavern on turn {Middle(taverns)}, in {taverns.Length} games"
+            + (looks.Length == 0 ? string.Empty : $"; first look through magic on turn {Middle(looks)}, in {looks.Length} games, {games.Sum(game => game._looks.Count) / count:F1} looks in a game");
     }
 
     private static string Middle(int[] sorted) => sorted.Length == 0 ? "-" : $"{sorted[sorted.Length / 10]}, {sorted[sorted.Length / 2]}, {sorted[sorted.Length * 9 / 10]}";

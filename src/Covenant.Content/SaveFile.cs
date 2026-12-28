@@ -319,6 +319,11 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "somebody is on watch, or a place is damaged, for an impossible time.";
         }
 
+        if (!state.Sites.TrueForAll(site => site.Vision is null || (site.Vision.Turn >= 1 && site.Vision.Turn <= state.Turn && campaign.Map.Grid.Wrap(site.Vision.Spot) == site.Vision.Spot)))
+        {
+            yield return "a player has looked at a spot that does not exist, or in a turn that has not come yet.";
+        }
+
         if (!state.Players.TrueForAll(player => player.TradeDeal is >= 0 and <= LongestDeal))
         {
             yield return "a player trades with a merchant for an impossible time.";

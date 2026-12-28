@@ -153,6 +153,14 @@ internal sealed partial class SmokeTest
     /// <summary>Opens all of the list at the left, and scrolls to its last line.</summary>
     private async Task ScrollToTheEndOfTheList()
     {
+        await ShowAllOfTheList();
+        await ScrollTo(Find<Button>(main.TurnList).Last());
+        Check(Find<ScrollContainer>(main.TurnList).Single().ScrollVertical > 0 || !main.Dialog.IsCrowded, "with the largest text the whole list is longer than its room");
+    }
+
+    /// <summary>With the largest text the list is folded away, and with a lot of news its last line can stand for the rest of it.</summary>
+    private async Task ShowAllOfTheList()
+    {
         foreach (string way in (string[])["To do: ", "and "])
         {
             if (Find<Button>(main.TurnList).SingleOrDefault(button => button.IsVisibleInTree() && button.Text.StartsWith(way, StringComparison.Ordinal)) is { ButtonPressed: false } more)
@@ -161,8 +169,5 @@ internal sealed partial class SmokeTest
                 await Click(more.GetGlobalRect().GetCenter());
             }
         }
-
-        await ScrollTo(Find<Button>(main.TurnList).Last());
-        Check(Find<ScrollContainer>(main.TurnList).Single().ScrollVertical > 0 || !main.Dialog.IsCrowded, "with the largest text the whole list is longer than its room");
     }
 }

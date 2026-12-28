@@ -286,6 +286,14 @@ public sealed class CampaignState
         AddSquads(hash, site.Home);
         hash.Add(site.HomeBack ?? -1);
         hash.Add(site.HomeFor ?? -2);
+
+        // Only where somebody has done so, so that all others have the same state as before anybody could.
+        if (site.Vision is { } vision)
+        {
+            hash.Add(vision.Turn);
+            hash.Add(vision.Spot.X);
+            hash.Add(vision.Spot.Y);
+        }
     }
 
     private static void AddSquads(StateHash hash, List<Squad> squads)
@@ -707,6 +715,9 @@ public sealed class Site
     /// <summary>The player whom the home defence has served last, or null. Nobody else knows.</summary>
     public int? HomeFor { get; set; }
 
+    /// <summary>Where its owner has last looked through magic, see <see cref="Campaigns.Scry"/>. Null if they never did. Nobody else knows of it.</summary>
+    public Vision? Vision { get; set; }
+
     /// <summary>Whether anybody would defend it without an army.</summary>
     internal bool IsDefended => Guards.Count > 0 || Home.Count > 0;
 
@@ -743,6 +754,10 @@ public sealed class Site
         Folk = Folk,
     };
 }
+
+/// <summary>A look at a spot through magic. What the player has seen there they remember like everything else.</summary>
+/// <param name="Turn">It lasts until the turn of the player ends.</param>
+public sealed record Vision(int Turn, GridPoint Spot);
 
 /// <summary>Those who have built a place. They may be long gone.</summary>
 /// <param name="Culture">Id of a <see cref="CultureDef"/>. A save can name one that no loaded pack provides.</param>
