@@ -23,8 +23,8 @@ namespace Covenant.Core.Battles;
 /// </param>
 /// <param name="Sure">What the others have to be worth for that, as a share of the enemy.</param>
 /// <param name="Wall">
-/// Riders go around the wings at the archers of the enemy only if at least this share of the enemies shoots, and at least as many do
-/// not, see <see cref="BattleRide"/>. Otherwise it is not worth the way, or there is nobody to go around.
+/// Riders go around the wings at the archers of the enemy only if at least this share of the enemies is archers, and at least as many
+/// do not shoot, see <see cref="BattleRide"/>. Otherwise it is not worth the way, or there is nobody to go around.
 /// </param>
 /// <param name="Riders">
 /// And only if riders who fight hand to hand are at most this share of the own side, so that others keep the enemy busy. 0 for a captain

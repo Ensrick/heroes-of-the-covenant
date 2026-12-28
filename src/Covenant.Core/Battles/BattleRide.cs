@@ -80,7 +80,7 @@ internal sealed class BattleRide
             }
         }
 
-        (long theirs, long shooting) = (0, 0);
+        (long theirs, long archers, long wall) = (0, 0, 0);
         foreach (BattleSquad enemy in battle.Squads.Where(squad => squad.Side != side && !IsChampion(squad) && Battle.CanSee(viewer, squad)))
         {
             bool shoots = enemy.Unit.Ranged is not null && !Battle.StrikesEverybody(enemy.Unit);
@@ -89,11 +89,13 @@ internal sealed class BattleRide
                 return [];
             }
 
-            (theirs, shooting) = (theirs + enemy.StrengthAtStart, shoots ? shooting + enemy.StrengthAtStart : shooting);
+            theirs += enemy.StrengthAtStart;
+            archers += IsArcher(enemy) ? enemy.StrengthAtStart : 0;
+            wall += shoots ? 0 : enemy.StrengthAtStart;
         }
 
         // Few archers are not worth the way, and without a wall there is nobody to go around.
-        bool isWorthIt = shooting > 0 && Math.Min(shooting, theirs - shooting) * FixedMath.Whole >= theirs * plan.Wall;
+        bool isWorthIt = archers > 0 && Math.Min(archers, wall) * FixedMath.Whole >= theirs * plan.Wall;
         return isWorthIt && riding * FixedMath.Whole <= ours * plan.Riders && !IsFarStronger(battle, side, viewer) ? riders : [];
     }
 
