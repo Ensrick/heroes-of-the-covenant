@@ -269,5 +269,27 @@ internal sealed partial class SmokeTest
         await NextFrames();
         Check(PanelOfRecruit?.Sheet!.Title == session.View.TitleOf(guard, session.HumanPlayer, capital), "the cards of the defenders open the panel, too");
         await Press(Key.Escape);
+        await MeetSquadsWithTitles(session, unit, title);
+    }
+
+    /// <summary>A rival who has recruited in a town of theirs has squads with the same title, and the window before the battle and the battle itself say it.</summary>
+    private async Task MeetSquadsWithTitles(GameSession session, UnitDef unit, string title)
+    {
+        FactionDef people = session.FactionOf(session.HumanPlayer)!;
+        (Army ours, Army rival) = (session.HumanArmies.First(), RivalOf(session));
+        Meet(session, ours, rival);
+        Arrange(session, () =>
+        {
+            CampaignState state = session.Truth.State;
+            ours.Squads.Add(Squad.Fresh(session.Content, state.TakeId(), unit.Id, level: 1));
+            rival.Squads.Add(Squad.Fresh(session.Content, state.TakeId(), unit.Id, level: 2, people.Faith, people.Culture));
+        });
+        await SendToArmy(rival.Position);
+        string[] said = [.. Find<Button>(main.Dialog).OfType<SquadCard>().Select(card => card.TooltipText.Split(':')[0])];
+        Check(said.Count(words => words == $"{title} ({unit.Name})") >= 2, $"the cards before the battle say the title of both sides, not \"{string.Join(", ", said)}\"");
+        await Choose("Fight");
+        BattleView view = main.CurrentBattle!;
+        string[] archers = [.. view.Battle.Squads.Where(squad => squad.Unit.Id == unit.Id).OrderBy(squad => squad.Level).Select(squad => view.WordsAbout(squad, spell: null))];
+        Check(archers.Length >= 2 && Array.TrueForAll(archers, words => words.StartsWith($"{title} ({unit.Name}), level ", StringComparison.Ordinal)), $"and so does the battle, not \"{string.Join(", ", archers)}\"");
     }
 }
