@@ -557,9 +557,9 @@ to what level.
   | Magic stables | 1 | 100 | 4 | Monument | Light Magic Rider, for 3 crystal per turn |
   | Magic stables II | 2 | 150 | 6 | Magic stables, guildhall III, tower III | Medium Magic Rider, for 3 more crystal |
   | Magic stables III | 3 | 200 | 8 | Magic stables II | Heavy Magic Rider, for 3 more crystal |
-  | Monument academy | 1 | 100 | 6 | Monument | the first step of two [paths](#paths) |
-  | Monument academy II | 2 | 150 | 8 | Monument academy, guildhall III, tower III | their second step |
-  | Monument academy III | 3 | 200 | 10 | Monument academy II | their third step |
+  | Magic academy | 1 | 100 | 5 | Monument | the first step of two [paths](#paths) |
+  | Magic academy II | 2 | 150 | 6 | Magic academy, guildhall III, tower III | their second step |
+  | Magic academy III | 3 | 200 | 8 | Magic academy II | their third step |
   | Shared hall | 2 | 100 | 5 | Thieves' guildhall II, Mages' tower II | 1 fame, and the rest of the district |
   | Elite range | 1 | 100 | 4 | Shared hall | Elite Archer, for 3 crystal per turn |
   | Elite range II | 2 | 150 | 6 | Elite range, guildhall III, tower III | Elite Hunter, for 3 more crystal |
@@ -567,9 +567,9 @@ to what level.
   | Scrying chamber | 1 | 100 | 4 | Shared hall | it [shows a spot](#scrying) up to 40 tiles away, once every 3 turns, for 3 crystal per turn |
   | Scrying chamber II | 2 | 150 | 6 | Scrying chamber, guildhall III, tower III | the same every 2 turns, for 3 more crystal |
   | Scrying chamber III | 3 | 200 | 8 | Scrying chamber II | the same every turn, for 3 more crystal |
-  | Shared academy | 1 | 100 | 6 | Shared hall | the first step of two [paths](#paths) |
-  | Shared academy II | 2 | 150 | 8 | Shared academy, guildhall III, tower III | their second step |
-  | Shared academy III | 3 | 200 | 10 | Shared academy II | their third step |
+  | Shared academy | 1 | 100 | 5 | Shared hall | the first step of two [paths](#paths) |
+  | Shared academy II | 2 | 150 | 6 | Shared academy, guildhall III, tower III | their second step |
+  | Shared academy III | 3 | 200 | 8 | Shared academy II | their third step |
 
 - The third steps ask for nothing but the second ones, because it is still open what else they need.
 - A town with all three guilds can have both districts.

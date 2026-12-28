@@ -204,7 +204,7 @@ internal sealed class TownPlan
             <= 1 => ([new(-0.2f, -0.2f)], 1.1f),
             2 => ([new(-0.45f, 0.4f), new(0.4f, -0.45f)], 0.95f),
             3 => ([new(-0.48f, -0.48f), new(0.5f, -0.46f), new(-0.46f, 0.5f)], 0.88f),
-            4 => ([new(-0.47f, -0.47f), new(0.47f, -0.47f), new(-0.47f, 0.47f), new(0.47f, 0.47f)], 0.85f),
+            4 => ([new(-0.6f, -0.6f), new(0.6f, -0.6f), Vector2.Zero, new(-0.6f, 0.6f)], 0.7f),
             5 => ([new(-0.6f, -0.6f), new(0.6f, -0.6f), Vector2.Zero, new(-0.6f, 0.6f), new(0.6f, 0.6f)], 0.66f),
             _ => ([.. Enumerable.Range(0, count).Select(plot => (new Vector2(plot % side, plot / side) * Across / (side - 1)) - (Vector2.One * Across / 2))], 0.9f * Across / (side - 1)),
         };
