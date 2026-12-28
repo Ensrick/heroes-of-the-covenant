@@ -68,11 +68,15 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="SharesLibraries">See <see cref="PrintLibraries"/>.</param>
     /// <param name="Against">What stands in the capital of the other player from the start, or null for the same as always. See <see cref="PrintSchools"/>.</param>
     /// <param name="Compensation">Squads worth about this much gold join the army of the other player before the first turn.</param>
+    /// <param name="Takes">Which paths the player's champions are willing to take, or null for all.</param>
+    /// <param name="Hero">One more champion of the player from the start, or null for none.</param>
+    /// <param name="OtherHero">The same for the other player.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
         Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null, Predicate<UnitDef>? Joins = null,
-        Predicate<BuildingDef>? First = null, bool SharesLibraries = false, IReadOnlyList<string>? Against = null, int Compensation = 0);
+        Predicate<BuildingDef>? First = null, bool SharesLibraries = false, IReadOnlyList<string>? Against = null, int Compensation = 0,
+        Predicate<PathDef>? Takes = null, HeroAtStart? Hero = null, HeroAtStart? OtherHero = null);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -492,9 +496,17 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
                 capital.AddRange(opening);
             }
 
-            if (handicap.Against is { } against)
+            if (handicap.Against is not null || handicap.Compensation > 0)
             {
-                Reinforce(campaign, 1 - handicapped, against, handicap.Compensation);
+                Reinforce(campaign, 1 - handicapped, handicap.Against ?? [.. state.Sites.Single(site => site.Owner == 1 - handicapped).Buildings], handicap.Compensation);
+            }
+
+            foreach ((int player, HeroAtStart? hero) in ((int, HeroAtStart?)[])[(handicapped, handicap.Hero), (1 - handicapped, handicap.OtherHero)])
+            {
+                if (hero is not null)
+                {
+                    AddHero(campaign, player, hero);
+                }
             }
         }
 
@@ -554,7 +566,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
                     ShareLibraries(state, handicapped);
                 }
 
-                events.AddRange(mover != handicapped ? CampaignAi.Step(campaign) : state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns, handicap.Joins) : CampaignAi.Step(fought));
+                events.AddRange(mover != handicapped ? CampaignAi.Step(campaign) : state.Pending is null ? CampaignAi.Step(changed, handicap.Builds, handicap.Learns, handicap.Joins, handicap.Takes) : CampaignAi.Step(fought));
             }
 
             result = result with

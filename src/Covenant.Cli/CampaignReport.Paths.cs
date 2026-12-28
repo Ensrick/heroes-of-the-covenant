@@ -1,0 +1,124 @@
+using Covenant.Content;
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+
+namespace Covenant.Cli;
+
+/// <content>Which paths champions take, and whether any of them is worth more than its price or than another one.</content>
+internal sealed partial class CampaignReport
+{
+    /// <summary>A champion whom a player has from the start, beside everybody else.</summary>
+    /// <param name="Path">Id of the path that the champion is on, or null for none.</param>
+    /// <param name="Steps">How many steps of it.</param>
+    private sealed record HeroAtStart(string Unit, string? Path = null, int Steps = 0);
+
+    private IReadOnlyList<PathDef> Paths => [.. _content.Paths.Values.OrderBy(path => path.Id, StringComparer.Ordinal)];
+
+    /// <summary>
+    /// First what computers take in ordinary games, and in games in which all halls stand from the start. Then both players have one more champion of
+    /// the same kind. That of one player is on a path, and the other one has squads for its price, or a champion on another path.
+    /// </summary>
+    private void PrintPaths()
+    {
+        BuildingDef[] taught = [.. _content.Buildings.Values.Where(building => building.Paths is not null)];
+        string[] halls = [.. taught.SelectMany(building => _content.NeededFor(building, [])).Where(building => !_content.IsAcademy(building)).Select(building => building.Id).Distinct()];
+        string[] academies = [.. halls, .. taught.Select(building => building.Id).Except(halls)];
+        foreach ((string start, string[]? opening) in ((string, string[]?)[])[("an ordinary start", null), ("all halls stand", halls), ("all academies stand", academies)])
+        {
+            foreach ((string name, Func<int, MapFile> worldOf) in WorldsForStudies().Where(world => IsWanted($"paths taken, {start}, {world.Name}")))
+            {
+                PrintTaken($"paths taken, {start}, {name}", worldOf, opening);
+            }
+        }
+
+        int price = _content.Rules.Paths.Price;
+        foreach ((string name, Func<int, MapFile> worldOf) in WorldsForStudies())
+        {
+            foreach (PathDef path in Paths)
+            {
+                foreach (int steps in ((int[])[1, path.Steps.Count]).Distinct())
+                {
+                    PrintDuels($"{path.Name} {steps} for its price, {name}", worldOf, new Handicap(Hero: new(path.Units[0], path.Id, steps), OtherHero: new(path.Units[0]), Compensation: price));
+                }
+
+                foreach (PathDef other in Paths.Where(other => other.Units.Contains(path.Units[0]) && string.CompareOrdinal(path.Id, other.Id) < 0))
+                {
+                    PrintDuels($"{path.Name} against {other.Name}, {name}", worldOf, new Handicap(
+                        Hero: new(path.Units[0], path.Id, path.Steps.Count), OtherHero: new(path.Units[0], other.Id, other.Steps.Count)));
+                }
+            }
+
+            PrintDuels($"never takes a path, {name}", worldOf, new Handicap(Takes: _ => false));
+            PrintDuels($"never takes a path, all academies stand, {name}", worldOf, new Handicap(Takes: _ => false, Opening: academies, Against: academies));
+        }
+    }
+
+    private void PrintTaken(string row, Func<int, MapFile> worldOf, string[]? opening)
+    {
+        List<PathTaken>[] taken = new List<PathTaken>[games];
+        (int Built, int Ended, int Champions)[] counted = new (int, int, int)[games];
+        Parallel.For(0, games, Threads, game =>
+        {
+            Campaign campaign = worldOf(game).StartCampaign(_content, (ulong)game, humanStart: null);
+            CampaignState state = campaign.State;
+            foreach (Site capital in state.Sites.Where(site => site.Owner != Player.Nobody && opening is not null))
+            {
+                capital.Buildings.Clear();
+                capital.Buildings.AddRange(opening!);
+            }
+
+            taken[game] = [];
+            HashSet<int> champions = [];
+            while (state.Winner is null && state.Turn <= LastTurn)
+            {
+                foreach (CampaignEvent happened in CampaignAi.PlayTurn(campaign))
+                {
+                    switch (happened)
+                    {
+                        case PathTaken begun:
+                            taken[game].Add(begun);
+                            break;
+                        case PathEnded:
+                            counted[game].Ended++;
+                            break;
+                        case BuildingBegan { Building: { } building } when _content.IsAcademy(_content.Buildings[building]):
+                            counted[game].Built++;
+                            break;
+                    }
+                }
+
+                champions.UnionWith(state.Armies.Where(army => army.Owner != Player.Nobody).SelectMany(army => army.Squads)
+                    .Where(squad => _content.Units[squad.Unit].Role == UnitRole.Champion && squad.Level >= _content.Rules.Paths.Level).Select(squad => squad.Id));
+            }
+
+            counted[game].Champions = champions.Count;
+        });
+
+        PathTaken[] all = [.. taken.SelectMany(game => game)];
+        Console.WriteLine($"{row}: {all.Length} in {games} games of two computer players, {100d * taken.Count(game => game.Count > 0) / games:F0}% of the games with one, {counted.Sum(game => game.Ended)} came to nothing, "
+            + $"{counted.Sum(game => game.Champions)} champions of level {_content.Rules.Paths.Level} or above, {counted.Sum(game => game.Built)} steps of academies begun");
+        foreach (PathDef path in Paths)
+        {
+            int ofClass = all.Count(begun => _content.Paths[begun.Path].Units[0] == path.Units[0]);
+            int count = all.Count(begun => begun.Path == path.Id);
+            Console.WriteLine($"  {path.Name,-20}{count,6}{100d * count / Math.Max(1, all.Length),7:F1}% of all{100d * count / Math.Max(1, ofClass),7:F1}% of its class");
+        }
+    }
+
+    /// <summary>One more champion for a player, who stands with the lord and comes from the capital.</summary>
+    private void AddHero(Campaign campaign, int player, HeroAtStart hero)
+    {
+        Squad squad = Squad.Fresh(campaign.Content, campaign.State.TakeId(), hero.Unit, campaign.Content.Rules.Paths.Level);
+        Site capital = campaign.State.Sites.Single(site => site.Owner == player);
+        (squad.Path, squad.PathStep, squad.Specialization) = (hero.Path, hero.Steps, Skills[0].Id);
+        if (campaign.Content.Units[hero.Unit].Mana > 0)
+        {
+            squad.HomeTown = capital.Id;
+            squad.Taught.AddRange(capital.Buildings.Where(building => campaign.Content.Teaches(campaign.Content.Buildings[building])));
+        }
+
+        squad.Mana = campaign.FullMana(player, squad);
+        squad.Movement = campaign.Content.Units[hero.Unit].March;
+        campaign.ArmyOfLord(player)!.Squads.Add(squad);
+    }
+}
