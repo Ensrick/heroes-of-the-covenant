@@ -110,7 +110,7 @@ internal static class StudyLots
 
     /// <summary>
     /// The next building on the way to one of the steps of the school of a guild, if what is new there is worth the price of all that is missing for
-    /// it. A later step can be worth more than the first one alone. It counts everybody who could study there, and one more who could still join:
+    /// it. A later step can be worth more than the first one alone. It counts everybody who is close enough to study there, and one more who could still join:
     /// whoever joins where a school stands can begin there at once. But nobody studies at the same time as somebody else, so only the best lessons
     /// count for which there is time, see <see cref="OpponentRules.WorkshopTurns"/>. One after the other, as for workshops: none begins while another
     /// one is being built, or a larger hall of a guild, so that there is gold left for squads.
@@ -147,7 +147,16 @@ internal static class StudyLots
 
         // Whoever comes along with a guild comes to where it stands.
         Squad[] newcomers = [.. campaign.RecruitsAt(home).Where(unit => unit.Role == UnitRole.Champion).Select(unit => Squad.Fresh(content, id: 0, unit.Id, level: 1))];
-        Squad[] students = [.. campaign.ChampionsOf(player).Where(squad => squad.Id != campaign.State.Players[player].Lord), .. newcomers];
+        Squad[] students =
+        [
+            .. from army in campaign.State.Armies
+               where army.Owner == player
+               from squad in army.Squads
+               where campaign.Content.Units[squad.Unit].Role == UnitRole.Champion && squad.Id != campaign.State.Players[player].Lord
+                   && campaign.Map.Grid.Distance(army.Position, home.Position) <= ReachOf(campaign, squad)
+               select squad,
+            .. newcomers,
+        ];
         Dictionary<(int, string), long> worth = [];
         int lessons = Math.Max(1, content.Rules.Opponent.WorkshopTurns / Math.Max(1, content.Rules.Studies.Turns));
         return plans.Select(plan => (plan.Way, Gain: WorthOfAll(plan.Step, plan.Way) - plan.Way.Sum(building => building.Price))).Where(plan => plan.Gain >= 0)
