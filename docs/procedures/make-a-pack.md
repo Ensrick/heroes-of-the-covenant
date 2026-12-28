@@ -206,7 +206,8 @@ rank (`ownRanks`). The district of a champion is that of the building that lets 
 name it as their `guild`, like the captain does. A skill with `"schoolOnly": true` can only be studied: nobody chooses
 it at a new level or has it as their specialization. `studies` in `rules.json` has the price of a first rank and of the
 `next` ones, what each rank that a champion has studied before adds to it (`more`), and the turns. `studyWorth` of
-`opponent` says how much the computer pays for what a skill is worth to its army, in hundredths of a percent.
+`opponent` says how much the computer pays for what a skill is worth to its army, in hundredths of a percent,
+and `schoolsAfter` how many squads its leading army has before it builds a school.
 
 ```json
 [{ "id": "marsh:reed-school", "name": "Reed school", "district": "base:thieves-guild", "tier": 1, "price": 75,

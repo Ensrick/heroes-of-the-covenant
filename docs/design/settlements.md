@@ -386,8 +386,8 @@ end. How sieges work, with walls to fight on.
   | | Weaponsmith II | 2 | 100 | Weaponsmith | +2, for 2 more armaments |
   | | Weaponsmith III | 3 | 150 | Weaponsmith II, guildhall III | +3, for 2 more armaments |
   | | Armourer, II and III | 1, 2, 3 | 75, 100, 150 | like the Weaponsmith | better armour, for as many armaments |
-  | | Military academy | 1 | 75 | guildhall II | champions [study](#schools) Fighting and Logistics |
-  | | Military academy II | 2 | 100 | Military academy | and Protection |
+  | | Military academy | 1 | 75 | guildhall II | champions [study](#schools) Protection and Logistics |
+  | | Military academy II | 2 | 100 | Military academy | and Fighting |
   | | Military academy III | 3 | 150 | Military academy II, guildhall III | up to the third rank |
   | Thieves | Thieves' guildhall | 1 | 50 | | the hero of the guild |
   | | Archery range | 1 | 75 | guildhall | archers |

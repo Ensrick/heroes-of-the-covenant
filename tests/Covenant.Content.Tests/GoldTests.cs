@@ -67,8 +67,8 @@ public sealed class GoldTests
         {
             HomeOf(campaign).Buildings.Add("base:military-academy");
             Squad captain = campaign.State.Armies[0].Squads[0];
-            SkillDef fighting = Content.Skills["base:fighting"];
-            return (new StudySkill(Home.Id, captain.Id, fighting.Id), campaign.StudyAt(HomeOf(campaign), captain, fighting).Price);
+            SkillDef protection = Content.Skills["base:protection"];
+            return (new StudySkill(Home.Id, captain.Id, protection.Id), campaign.StudyAt(HomeOf(campaign), captain, protection).Price);
         },
     };
 

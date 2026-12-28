@@ -44,7 +44,7 @@ internal sealed partial class SmokeTest
         Check(!ButtonsNamed("Study").Any(), "there is no button where nobody teaches");
         await Choose("Enter town");
         await ShowGuildOf(steps[0]);
-        foreach ((BuildingDef step, string taught) in steps.Zip((string[])["Teaches champions Logistics and Protection", "Teaches champions Fighting", "Teaches its skills up to rank 3"]))
+        foreach ((BuildingDef step, string taught) in steps.Zip((string[])["Teaches champions Protection and Logistics", "Teaches champions Fighting", "Teaches its skills up to rank 3"]))
         {
             string written = string.Join(' ', CardOf(step).Written);
             Check(written.Contains(taught, StringComparison.Ordinal), $"the card of '{step.Name}' says what it teaches, not \"{written}\"");

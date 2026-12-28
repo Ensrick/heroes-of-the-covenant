@@ -732,13 +732,15 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
   same turn. It only builds healers where a tower stands already, with gold to spare: once its largest army has enough
   squads, and there is enough for the dearest recruit as well.
-- Its champions study at [schools](settlements.md#schools). Whoever stands at one, or can be there on the same day, goes
-  there and begins, if there is something to study that is worth its price to the leading army. Nobody does so while an
-  enemy could reach the town, nobody whose army could attack somebody today, and nobody out of a leading army that goes
-  for its rivals already. The lord never does, because the lord leads everything. What they study is drawn by lot, with
-  more lots for what is worth more. The leading army keeps room for them until they are back. It builds the next step of
-  a school in the town in which it builds everything else for its realm, once what is new there is worth more than all
-  that is missing for it, to the champions that it has and to one more of each guild who could join.
+- Its champions study at [schools](settlements.md#schools). Whoever stands at one, or at most two marches away from it,
+  goes there and begins, if there is something to study that is worth its price to the leading army. Nobody does so
+  while an enemy could reach the town, and nobody whose army could attack somebody today. The lord never does, because
+  the lord leads everything. What they study is drawn by lot, with more lots for what is worth more. The leading army
+  keeps room for them until they are back.
+- It builds the next step of a school once its leading army has six squads, in the town in which it builds everything
+  else for its realm, and only if what is new there is worth more than all that is missing for it, to the champions that
+  it has and to one more of each guild who could join. It hires a champion beside a school when it has the gold for the
+  first lesson as well.
 - It builds a [tavern](settlements.md#the-tavern), and later its next step, when none of its followers is left who could
   join and nobody can be hired, because mercenaries need no follower. It needs gold to spare for that: enough for the
   dearest mercenary as well. It never builds a guildhall for it. It has no use for

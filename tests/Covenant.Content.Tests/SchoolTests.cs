@@ -162,10 +162,8 @@ public sealed class SchoolTests : IDisposable
     }
 
     /// <summary>Two marches are not too far. They go on by themselves on the next day, and nobody else goes with them.</summary>
-    [Theory]
-    [InlineData(1, true)]
-    [InlineData(0, false)]
-    public void A_champion_of_the_computer_comes_from_two_marches_away(int steps, bool goes)
+    [Fact]
+    public void A_champion_of_the_computer_comes_from_two_marches_away()
     {
         Campaign campaign = Computer(squads: 10, gold: 2000);
         Site home = campaign.State.Sites[1];
@@ -173,16 +171,13 @@ public sealed class SchoolTests : IDisposable
         Army army = campaign.State.Armies[1];
         army.Position = new GridPoint(home.Position.X - 4, home.Position.Y);
         Squad warrior = Squad.Fresh(Content, campaign.State.TakeId(), Warrior, level: 1);
-        (warrior.Specialization, warrior.Movement) = ("base:archery", steps * Torus.StraightStep);
+        (warrior.Specialization, warrior.Movement) = ("base:archery", Torus.StraightStep);
         army.Squads.Add(warrior);
-        CampaignCommand first = CampaignAi.Decide(campaign, _ => false, joins: _ => false);
-        Assert.Equal(goes, first is MoveArmy { Squads: [int only] } march && only == warrior.Id && march.To == home.Position);
-        if (goes)
-        {
-            Assert.DoesNotContain(CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false), happened => happened is StudyBegan);
-            Others(campaign);
-            Assert.Contains(CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false), happened => happened is StudyBegan began && began.Squad == warrior.Id);
-        }
+        Assert.DoesNotContain(CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false), happened => happened is StudyBegan);
+        Army alone = campaign.State.Armies.Single(other => other.Squads.Contains(warrior));
+        Assert.Equal((1, 3 * Torus.StraightStep), (alone.Squads.Count, campaign.Map.Grid.Distance(alone.Position, home.Position)));
+        Others(campaign);
+        Assert.Contains(CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false), happened => happened is StudyBegan began && began.Squad == warrior.Id);
     }
 
     /// <summary>Without the gold for both, nobody would begin anything there before they march off.</summary>
@@ -196,7 +191,10 @@ public sealed class SchoolTests : IDisposable
             home.Buildings.AddRange(Content.WayTo(Content.Buildings[Academy]).Select(step => step.Id).Except(home.Buildings).ToArray());
             campaign.State.Armies[1].Position = new GridPoint(Away.X - 8, Away.Y - 8);
             UnitDef warrior = Content.Units[Warrior];
-            campaign.GiveGold(1, campaign.PriceAt(home, warrior) + Content.Rules.Studies.First - missing);
+
+            // It also keeps enough for what everybody needs in the next turns.
+            int needs = Math.Max(0, -campaign.NetIncomeOnTheMarch(home, warrior) * Content.Rules.Opponent.PlannedTurns);
+            campaign.GiveGold(1, campaign.PriceAt(home, warrior) + Content.Rules.Studies.First + needs - missing);
             IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, _ => false, joins: unit => unit == warrior);
             Assert.Equal(missing == 0, events.Any(happened => happened is SquadRecruited));
             Assert.Equal(missing == 0, events.Any(happened => happened is StudyBegan));
