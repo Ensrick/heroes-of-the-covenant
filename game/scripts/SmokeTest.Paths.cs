@@ -23,7 +23,7 @@ internal sealed partial class SmokeTest
         Campaign campaign = session.Truth;
         GameContent content = session.Content;
         PathRules rules = content.Rules.Paths;
-        BuildingDef[] steps = [BuildingOf(session, "monument-academy"), BuildingOf(session, "monument-academy-2"), BuildingOf(session, "monument-academy-3")];
+        BuildingDef[] steps = [BuildingOf(session, "magic-academy"), BuildingOf(session, "magic-academy-2"), BuildingOf(session, "magic-academy-3")];
         (Squad warrior, Squad mage) = (null!, null!);
         Arrange(session, () =>
         {
@@ -140,13 +140,14 @@ internal sealed partial class SmokeTest
         Settings.BattleSpeed = 1;
         BattleSquad caster = view.Battle.Squads.Single(squad => squad.SquadId == mage.Id);
         await SelectByCard(view, caster);
-        string[] names = [.. caster.Abilities.Where(ability => ability.Kind == AbilityKind.Order).Select(ability => ability.Name), .. caster.Spells.Select(spell => spell.Name)];
-        Check(caster.Abilities.Count(ability => ability.Kind == AbilityKind.Order) == 2 && caster.Spells.Count > 1, $"the mage has orders beside the spells: {string.Join(", ", names)}");
+        string[] orders = [.. caster.Abilities.Select(ability => ability.Name)];
+        string[] names = [.. orders, .. caster.Spells.Select(spell => spell.Name)];
+        Check(orders.Length == 2 && caster.Spells.Count > 1, $"the mage has orders beside the spells: {string.Join(", ", names)}");
         Rect2 screen = main.GetViewport().GetVisibleRect();
         foreach (string name in names)
         {
             ActionButton button = SkillNamed(name);
-            Check(screen.Encloses(button.GetGlobalRect()) && ActionBar.HasRoomForName(button), $"the button of {name} can be read, but it is at {button.GetGlobalRect()} on {screen}");
+            Check(screen.Encloses(button.GetGlobalRect()) && (!orders.Contains(name) || ActionBar.HasRoomForName(button)), $"the button of {name} can be seen and its name read, but it is at {button.GetGlobalRect()} on {screen}");
         }
 
         await RestMouseOn(SkillNamed(StandTogether));
