@@ -827,6 +827,8 @@ nobody is immune.
 [tend the wounded](world.md) with the mana that they have left.
 
 - A captain and a warlord are warriors.
+- A champion who has taken a [path](settlements.md#paths) can have abilities of another class as well, or do more with
+  their own. In battle those work like everybody else's.
 - What a champion does when told to is there once in every battle. It has a button in the row of actions above the
   orders, and the keys 1 to 9 count through the abilities and then through the spells. It costs nothing, works at once,
   and changes no order. Other abilities work by themselves.
@@ -839,7 +841,8 @@ nobody is immune.
   | Hide | rogues | once, for up to 12 s | No enemy sees them, and the blows out of hiding are critical |
   | Ward | mages | by itself | They and all own squads within 5 tiles take 30% less damage from shots, spells and the breath of creatures |
 
-- Two champions with the same ability do not add up. The second one only makes it last longer.
+- Two champions with the same ability do not add up. The second one only makes it last longer. If one of them does more
+  with it, that counts.
 - Stand Together belongs to those who are there when it is called, wherever they go afterwards. It ends for whoever
   retreats, because they would be too slow to get away.
 - What the first blow of Heavy Blows does beyond a kill goes on to the next enemy as always. What it does to the others
@@ -856,8 +859,8 @@ Hiding:
 - On the field, an enemy who hides is gone, with their banner. A line above the field says that somebody has hidden, and
   their card says so as long as it lasts. The player still sees who of their own side hides, and reads above them for how
   long.
-- They do not shoot or cast then, and strike only at the squad that they were told to attack. With any other order they
-  walk past everybody without a blow.
+- They do not shoot or cast then, and whoever is casting when they hide breaks it off. They strike only at the squad
+  that they were told to attack. With any other order they walk past everybody without a blow.
 - Their body is still there. Whatever hits them all the same, like a spell on somebody beside them, a shot that bursts
   there or an arrow that is already on its way, ends it.
 - So does their own first blow. This one and all others in the next 5 s are [critical](#blows-and-shots), and until then

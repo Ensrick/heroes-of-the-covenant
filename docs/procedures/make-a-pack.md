@@ -454,8 +454,9 @@ All of it has to stand in the same town before the building can begin:
 - `becomes` names buildings that a town with this one gets for nothing in a game from before December 2026, when smiths
   moved from an industry to the guilds, and the magic in weapons from the temples to an Enchanter. Only a pack that had
   `craft` or `blessing` in its buildings before needs it.
-- `paths` says which champions could learn from another guild at the building. Each entry has the district of their own
-  guild in `from` and that of the other one in `to`. The game reads and checks it, but nobody can learn that way yet.
+- `paths` says which steps of which [paths](#paths) champions learn at the building. Each entry has the id of one in
+  `path` and the number of the `step`, from 1. The building that teaches a later step has to extend the one with the
+  step before it. Until December 2026 the entries had `from` and `to`, and nothing came of them.
 
 The game does not load a pack in which a building waits for itself, asks for more steps than a branch has, or fits into a
 place that has no room for what it needs. Two more things are refused:
@@ -463,10 +464,10 @@ place that has no room for what it needs. Two more things are refused:
 - A building without workers in a district whose `main` has none either, which is a guild, if it needs a building in which
   followers work. That also counts if something else would be enough, or if only something that it needs asks for it.
 - A building that does nothing, unless something that does something needs it. A building does something with
-  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `healing`, `spies` or `bringsBack`, with `hosts` if the world has
-  travellers, with `crafts` or `enchants` if somebody there could use what it works on, if a unit or a spell names it in
-  `building`, or with `training` if the building of any unit is in its district. `paths` alone are not enough as long as
-  nobody can learn that way.
+  `incomePerWorker`, `yieldsPerWorker`, `room`, `mana`, `healing`, `spies` or `bringsBack`, with `hosts` if the world
+  has travellers, with `crafts` or `enchants` if somebody there could use what it works on, if a unit or a spell names
+  it in `building`, or with `training` if the building of any unit is in its district. `paths` are enough for a branch
+  of its own.
 
 The guilds of the open set have a `main` since December 2026: `base:warriors-hall`, `base:thieves-hall` and
 `base:mages-tower`. Your pack does not have to change for that. A building that it adds to one of these guilds waits for
@@ -478,6 +479,30 @@ Games that go on after such a change are not lost. In a game from before the hal
 something else in a town stands as soon as the game is opened. That only happens for the change that brought the halls
 for the one that brought the workshops, and for the one that brought the Enchanter, so what your own pack needs in a
 later version is missing in games that run already.
+
+### Paths
+
+`paths.json` says what champions can become besides what they are, once and for good, see
+[Paths](../design/settlements.md#paths):
+
+```json
+[
+  {
+    "id": "marsh:warrior-and-mage", "name": "Reed warden", "units": ["marsh:warrior"], "guild": "base:mages-guild",
+    "steps": [{ "abilities": ["base:ward"] }, { "abilities": ["base:tend-the-wounded"], "mana": 60 }]
+  }
+]
+```
+
+- `units` are the champions who can take it. A pack that brings champions of its own names them here, or has paths of
+  its own for them. If it replaces a record of the open set, it has to name those again.
+- Each entry in `steps` gives something: `abilities` that nobody of their kind has already, more `mana` at level 1, or
+  `better`, by how much what their kind can do does more, 2500 for a quarter. Whoever has no mana of their own learns no
+  spell with that mana. It is only there for abilities with `tends`, and is refused without one.
+- `guild` is the district of another guild whose schools teach them as well from then on.
+- Every step needs a building with it in `paths`. The level, the price and the turns for all of them are in `paths` of
+  `rules.json`: `"paths": { "level": 3, "price": 200, "turns": 4 }`.
+- With a path nobody can have more than two abilities for orders, as without one.
 
 ### Hamlets
 

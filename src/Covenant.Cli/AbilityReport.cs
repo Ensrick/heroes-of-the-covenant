@@ -15,6 +15,9 @@ internal sealed class AbilityReport(GameContent content, IReadOnlyList<UnitDef> 
     private const int Tolerance = 20;
     private const int LeastGold = 5;
 
+    /// <summary>What an ability may be worth at most to a champion of another class, in percent of what it is worth to those whose own it is.</summary>
+    private const int MostForOthers = 150;
+
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
 
     /// <param name="ids">Of the only abilities and units that count. Empty for all of them.</param>
@@ -36,6 +39,18 @@ internal sealed class AbilityReport(GameContent content, IReadOnlyList<UnitDef> 
                let own = abilities.Where(ability => ability.Units.Contains(unit.Id)).ToArray()
                where own.Length > 1 && own.Any(ability => IsMeant(ability, unit))
                select (unit, own, string.Join(", ", own.Select(ability => ability.Id))),
+
+            // What a champion has from a path should do about as much for them as for the class from which it comes.
+            .. from path in content.Paths.Values.OrderBy(path => path.Id, StringComparer.Ordinal)
+               from unit in path.Units.Select(id => content.Units[id])
+               from ability in path.Steps.SelectMany(step => step.Abilities ?? []).Select(id => content.Abilities[id])
+               where abilities.Contains(ability) && IsMeant(ability, unit)
+               select (unit, (AbilityDef[])[ability], $"{ability.Id}, {path.Name}"),
+            .. from path in content.Paths.Values.OrderBy(path => path.Id, StringComparer.Ordinal)
+               from unit in path.Units.Select(id => content.Units[id])
+               let all = content.AbilitiesOf(unit, path.Id, path.Steps.Count).Where(ability => ability.Kind is AbilityKind.Order or AbilityKind.Battle).ToArray()
+               where all.Length > 0 && all.Any(ability => IsMeant(ability, unit))
+               select (unit, all, $"all of {path.Name}"),
         ];
         AbilityWorth[] worth = new AbilityWorth[rows.Count];
         Parallel.For(0, rows.Count, Threads, row => worth[row] = Appraiser.WorthOfAbilities(content.Rules, rows[row].Champion, rows[row].Abilities, troops, battles, edge, seed: 1));
@@ -52,11 +67,19 @@ internal sealed class AbilityReport(GameContent content, IReadOnlyList<UnitDef> 
 
         foreach (AbilityDef ability in abilities)
         {
-            int[] golds = [.. Enumerable.Range(0, rows.Count).Where(row => rows[row].Abilities.Length == 1 && rows[row].Abilities[0] == ability).Select(row => worth[row].Gold)];
+            int[] golds = [.. Enumerable.Range(0, rows.Count).Where(row => rows[row].Abilities.Length == 1 && rows[row].Abilities[0] == ability && ability.Units.Contains(rows[row].Champion.Id)).Select(row => worth[row].Gold)];
             int average = golds.Length == 0 ? ability.Worth : golds.Sum() / golds.Length;
             if (Math.Abs(average - ability.Worth) > Math.Max(LeastGold, ability.Worth * Tolerance / 100))
             {
                 problems.Add($"{ability.Id} is worth {average} gold and not {ability.Worth}.");
+            }
+
+            foreach (int row in Enumerable.Range(0, rows.Count).Where(row => golds.Length > 0 && rows[row].Abilities.Length == 1 && rows[row].Abilities[0] == ability && !ability.Units.Contains(rows[row].Champion.Id)))
+            {
+                if (worth[row].Gold * 100L > Math.Max(1, average) * (long)MostForOthers)
+                {
+                    problems.Add($"{ability.Id} is worth {worth[row].Gold} gold to {rows[row].Champion.Id}, and {average} to those whose own it is.");
+                }
             }
         }
 

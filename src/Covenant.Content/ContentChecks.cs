@@ -66,6 +66,7 @@ internal static class ContentChecks
             .Concat(content.Artifacts.Values.OrderBy(artifact => artifact.Id, StringComparer.Ordinal).SelectMany(CheckArtifact))
             .Concat(content.Skills.Values.OrderBy(skill => skill.Id, StringComparer.Ordinal).SelectMany(skill => CheckSkill(skill).Concat(SchoolChecks.CheckSkill(skill, content))))
             .Concat(AbilityChecks.Run(content))
+            .Concat(PathChecks.Run(content))
             .Concat(content.Sprites.Values.Where(sprites => !sprites.FigureOnly).Select(sprites => sprites.Unit).Where(unit => content.ShownAs(unit) is null).Distinct().Order(StringComparer.Ordinal).Select(unit => $"sprites.json: unknown unit '{unit}'."))
             .Concat(content.Sprites.Keys.Select(key => key.Culture).OfType<string>().Where(culture => !content.Cultures.ContainsKey(culture)).Distinct().Order(StringComparer.Ordinal)
                 .Select(culture => $"sprites.json: unknown culture '{culture}'."))
@@ -262,6 +263,9 @@ internal static class ContentChecks
         .. InRange("rules", "studies.next", rules.Studies.Next, 0, 100_000),
         .. InRange("rules", "studies.more", rules.Studies.More, 0, 100_000),
         .. InRange("rules", "studies.turns", rules.Studies.Turns, 1, MostStay),
+        .. InRange("rules", "paths.level", rules.Paths.Level, 1, Combat.MaximumLevel),
+        .. InRange("rules", "paths.price", rules.Paths.Price, 0, 100_000),
+        .. InRange("rules", "paths.turns", rules.Paths.Turns, 1, MostStay),
         .. InRange("rules", "healers.price", rules.Healers.Price, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "healers.perLevel", rules.Healers.PerLevel, 0, 100_000),
         .. CheckInjuries("champions", rules.Injuries.Champions),

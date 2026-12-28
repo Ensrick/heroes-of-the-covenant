@@ -58,11 +58,6 @@ public sealed record DistrictDef(string Id, string Name, DistrictShape Shape = D
 /// <param name="Steps">How many buildings of the branch have to stand.</param>
 public sealed record AskDef(IReadOnlyList<string> Of, int Steps = 1);
 
-/// <summary>A champion of one guild can learn from another one at a building.</summary>
-/// <param name="From">Id of the <see cref="DistrictDef"/> that brings the champion.</param>
-/// <param name="To">Id of the one from which they can learn.</param>
-public sealed record PathDef(string From, string To);
-
 /// <summary>
 /// What a tavern offers to mercenaries and merchants. Even with nothing in it they go there when they visit the owner of the place,
 /// and tell what they have seen on the way. What several buildings of a place offer adds up.
@@ -98,7 +93,10 @@ public sealed record SpyDef(bool Armies = false, bool Strength = false, bool Pla
 /// pack says "blessing" for what its temples do, and gets an error, because no temple does it any more.
 /// </param>
 /// <param name="Asks">What has to stand before it begins, besides what it extends and the main building of its district. All of it. Null if there is nothing.</param>
-/// <param name="Paths">What champions can learn there from other guilds. Null if they cannot. No rule asks for it yet.</param>
+/// <param name="Paths">
+/// Which steps of which paths champions learn there. Null for none. See <see cref="Campaigns.CampaignView.PathAt"/> for who can begin one, and
+/// for how much.
+/// </param>
 /// <param name="Healing">
 /// The share of their full health that its healers give back once in a turn to those who stand at this very place, in basis points.
 /// They bring nobody back who is dead. See <see cref="HealerRules"/> for what they ask for.
@@ -144,7 +142,7 @@ public sealed record BuildingDef(
     int Mana = 0,
     int Enchants = 0,
     IReadOnlyList<AskDef>? Asks = null,
-    IReadOnlyList<PathDef>? Paths = null,
+    IReadOnlyList<PathLesson>? Paths = null,
     int Healing = 0,
     bool BringsBack = false,
     CraftDef? Crafts = null,
@@ -176,4 +174,7 @@ public sealed record BuildingDef(
 
     /// <summary>Whether champions study there. What libraries teach those who cast is something else.</summary>
     public bool IsSchool => Studies is { Count: > 0 } || Masters;
+
+    /// <summary>Whether champions can begin a path there.</summary>
+    public bool BeginsPaths => Paths?.Any(lesson => lesson.Step == 1) == true;
 }

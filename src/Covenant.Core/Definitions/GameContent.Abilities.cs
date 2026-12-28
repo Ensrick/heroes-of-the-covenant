@@ -18,11 +18,13 @@ public sealed partial record GameContent
         {
             _abilities = value;
             _abilitiesOfUnits = value.Values.SelectMany(ability => ability.Units.Distinct().Select(unit => (Unit: unit, Ability: ability))).GroupBy(pair => pair.Unit, pair => pair.Ability)
-                .ToFrozenDictionary(unit => unit.Key, unit => (IReadOnlyList<AbilityDef>)[.. unit
-                    .OrderBy(ability => ability.Kind).ThenByDescending(ability => ability.Worth).ThenBy(ability => ability.Id, StringComparer.Ordinal)]);
+                .ToFrozenDictionary(unit => unit.Key, Sorted);
         }
     }
 
     /// <summary>What a unit can do: first what it is told to do, then what works by itself, and of each the most precious first.</summary>
     public IReadOnlyList<AbilityDef> AbilitiesOf(UnitDef unit) => _abilitiesOfUnits.GetValueOrDefault(unit.Id) ?? [];
+
+    private static IReadOnlyList<AbilityDef> Sorted(IEnumerable<AbilityDef> abilities) =>
+        [.. abilities.OrderBy(ability => ability.Kind).ThenByDescending(ability => ability.Worth).ThenBy(ability => ability.Id, StringComparer.Ordinal)];
 }

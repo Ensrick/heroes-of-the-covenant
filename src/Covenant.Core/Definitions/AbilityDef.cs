@@ -1,3 +1,5 @@
+using Covenant.Core.Numerics;
+
 namespace Covenant.Core.Definitions;
 
 /// <summary>When an ability does something.</summary>
@@ -58,4 +60,36 @@ public sealed record HideDef(int Clear, int UnhurtMs, int StrikesHardMs);
 /// <param name="Deed">What the champion does at places of others, or null. How that goes says <see cref="GameRules.Deeds"/>.</param>
 public sealed record AbilityDef(
     string Id, string Name, IReadOnlyList<string> Units, AbilityKind Kind, int Worth = 0, int Radius = 0, int DurationMs = 0, SquadChange? Change = null,
-    Stagger? Worst = null, SweepDef? Sweep = null, int? Force = null, int Spared = 0, int WhileFightingMs = 0, HideDef? Hide = null, int Quiet = 0, int Tends = 0, DeedKind? Deed = null);
+    Stagger? Worst = null, SweepDef? Sweep = null, int? Force = null, int Spared = 0, int WhileFightingMs = 0, HideDef? Hide = null, int Quiet = 0, int Tends = 0, DeedKind? Deed = null)
+{
+    /// <summary>By how much it does more for this champion than for others, in basis points. Only <see cref="BetterBy"/> gives it, and no file can.</summary>
+    public int Better { get; private init; }
+
+    /// <summary>
+    /// The same ability of a champion who does more with it, see <see cref="PathStepDef.Better"/>: all that helps grows by the same share. How long
+    /// it lasts, how far it reaches and what is bad about it stay as they are. A deed has no number to grow, so it goes a step easier.
+    /// </summary>
+    /// <param name="share">In basis points.</param>
+    public AbilityDef BetterBy(int share)
+    {
+        return this with
+        {
+            Better = share,
+            Worth = More(Worth),
+            Change = Change is null ? null : Change with
+            {
+                Speed = Gain(Change.Speed), Attack = Gain(Change.Attack), Armour = Gain(Change.Armour), Interval = -Gain(-Change.Interval), Range = Gain(Change.Range),
+                Blows = Gain(Change.Blows), Shots = Gain(Change.Shots), Aim = Gain(Change.Aim),
+            },
+            Spared = Math.Min(FixedMath.Whole, More(Spared)),
+            Hide = Hide is null ? null : Hide with { StrikesHardMs = More(Hide.StrikesHardMs) },
+            Quiet = Quiet == 0 ? 0 : Math.Max(1, FixedMath.Whole - More(FixedMath.Whole - Quiet)),
+            Tends = More(Tends),
+        };
+
+        int More(int value) => value + FixedMath.ApplyBasisPoints(value, share);
+
+        // What is below 0 is the price of the ability.
+        int Gain(int value) => value > 0 ? More(value) : value;
+    }
+}

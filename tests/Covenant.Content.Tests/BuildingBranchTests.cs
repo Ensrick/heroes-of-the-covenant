@@ -143,11 +143,17 @@ public sealed class BuildingBranchTests
     [Fact]
     public void Both_guilds_can_learn_from_each_other_at_the_same_building()
     {
-        BuildingDef academy = WithAcademy.Buildings["test:academy"];
-        Assert.Equal([(academy, new PathDef(Warriors, Mages))], WithAcademy.PathsFor(Warriors));
-        Assert.Equal([(academy, new PathDef(Mages, Warriors))], WithAcademy.PathsFor(Mages));
-        Assert.Empty(WithAcademy.PathsFor("base:thieves-guild"));
-        Assert.Empty(Content.PathsFor(Warriors));
+        BuildingDef[] academies = [.. Content.Buildings.Values.Where(Content.IsAcademy)];
+        Assert.Equal(6, academies.Length);
+        foreach (BuildingDef academy in academies)
+        {
+            // Whose champions take each path, and from whom they learn there.
+            PathDef[] paths = [.. academy.Paths!.Select(lesson => Content.Paths[lesson.Path])];
+            Assert.Equal(paths.Select(path => Content.Units[path.Units[0]].SchoolDistrict).Order(), paths.Select(path => path.Guild).Order());
+            Assert.Equal(paths.Select(path => path.Guild!).Append(academy.District).Order(), Content.NeededFor(academy, []).Select(step => step.District).Distinct().Order());
+        }
+
+        Assert.DoesNotContain(Content.Buildings.Values, building => building.Paths is not null && building.BeginsPaths && !Content.IsAcademy(building) && !building.Id.EndsWith("-3", StringComparison.Ordinal));
     }
 
     /// <summary>The first building of a guild brings its hero, and with a main building nothing else can be the first.</summary>

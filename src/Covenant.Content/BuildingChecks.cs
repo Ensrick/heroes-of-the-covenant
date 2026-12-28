@@ -55,10 +55,6 @@ internal static class BuildingChecks
         .. building.After is not { } before
             || (content.Buildings.TryGetValue(before, out BuildingDef? extended) && extended.District == building.District && extended.Tier < building.Tier)
             ? (string[])[] : [$"{building.Id}: can only extend a building of a lower tier in the same district, and '{before}' is none."],
-        .. (building.Paths ?? []).SelectMany(path => new[] { path.From, path.To }).Where(district => !content.Districts.ContainsKey(district)).Distinct()
-            .Select(district => $"{building.Id}: unknown district '{district}' in 'paths'."),
-        .. (building.Paths ?? []).Any(path => path.From == path.To) || (building.Paths ?? []).Distinct().Count() < (building.Paths ?? []).Count
-            ? (string[])[$"{building.Id}: each entry in 'paths' leads from one district to another, and no two are the same."] : [],
         .. building is { Rebuilds: true, After: null } ? (string[])[$"{building.Id}: 'rebuilds' is for a building that extends another one, and this one does not."] : [],
         .. building.After is not null && building.Rebuilds
             && content.Buildings.Values.Where(other => other.Rebuilds && other.After == building.After).MinBy(other => other.Id, StringComparer.Ordinal) is { } first && first.Id != building.Id

@@ -125,6 +125,11 @@ public sealed partial class BattleSquad
         foreach (Voice voice in VoiceList)
         {
             hash.Add(voice.Ability.Id);
+            if (voice.Ability.Better != 0)
+            {
+                hash.Add(voice.Ability.Better);
+            }
+
             hash.Add(voice.EndsAt);
             hash.Add(voice.IsOwn ? 1 : 0);
         }

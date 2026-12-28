@@ -339,9 +339,9 @@ public sealed class ContentTests : IDisposable
         "base:town: has room for 'mod:hut' but not for 'base:mint', which can have to stand first.")]
     [InlineData(
         "buildings.json",
-        """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 1, "paths": [{ "from": "base:mages-guild", "to": "mod:nowhere" }, { "from": "base:garrison", "to": "base:garrison" }] }]""",
-        "mod:hut: unknown district 'mod:nowhere' in 'paths'.",
-        "mod:hut: each entry in 'paths' leads from one district to another, and no two are the same.")]
+        """[{ "id": "mod:hut", "name": "Hut", "district": "base:treasury", "tier": 1, "price": 10, "turns": 1, "paths": [{ "path": "base:warrior-and-mage", "step": 2 }, { "path": "mod:nowhere", "step": 1 }] }]""",
+        "mod:hut: teaches step 2 of base:warrior-and-mage, so it has to extend a building that teaches the one before it.",
+        "mod:hut: teaches step 1 of 'mod:nowhere', and there is none.")]
     [InlineData(
         "places.json",
         """
@@ -836,12 +836,12 @@ public sealed class ContentTests : IDisposable
             [{ "id": "mod:quay", "name": "Quay", "district": "mod:harbour", "tier": 1, "price": 50, "turns": 2 },
              { "id": "mod:school", "name": "School", "district": "mod:harbour", "tier": 3, "price": 100, "turns": 3, "room": 1,
                "asks": [{ "of": ["base:barracks", "base:range"], "steps": 2 }, { "of": ["base:guardhouse"] }],
-               "paths": [{ "from": "base:warriors-guild", "to": "base:thieves-guild" }] }]
+               "paths": [{ "path": "base:warrior-and-mage", "step": 1 }] }]
             """);
         GameContent content = ContentLoader.Load(Folders.BaseContent, _folder);
         BuildingDef school = content.Buildings["mod:school"];
         Assert.Equal([2, 1], school.Asks!.Select(ask => ask.Steps));
-        Assert.Equal([new PathDef("base:warriors-guild", "base:thieves-guild")], school.Paths!);
+        Assert.Equal([new PathLesson("base:warrior-and-mage", 1)], school.Paths!);
         Assert.Equal(["mod:quay", "base:guardhouse", "base:archers-armoury", "mod:school"], content.NeededFor(school, ["base:range"]).Select(building => building.Id));
     }
 

@@ -32,14 +32,16 @@ public static class CampaignAi
     /// <param name="builds">What the player is willing to build, or null for everything. Reports find out with it what a building is worth.</param>
     /// <param name="learns">What its champions are willing to learn, or null for everything.</param>
     /// <param name="joins">Whom the player is willing to pay for, or null for everybody. Whoever is there from the start stays.</param>
+    /// <param name="takes">Which paths its champions are willing to take, or null for all.</param>
     public static IReadOnlyList<CampaignEvent> PlayTurn(
-        Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null, Predicate<UnitDef>? joins = null)
+        Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null, Predicate<UnitDef>? joins = null,
+        Predicate<PathDef>? takes = null)
     {
         List<CampaignEvent> events = [];
         int player = campaign.State.ActivePlayer;
         while (campaign.State.Winner is null && campaign.State.ActivePlayer == player && !campaign.IsHumanAttacked)
         {
-            events.AddRange(Step(campaign, builds, learns, joins));
+            events.AddRange(Step(campaign, builds, learns, joins, takes));
         }
 
         return events;
@@ -49,11 +51,13 @@ public static class CampaignAi
     /// <param name="builds">See <see cref="PlayTurn"/>.</param>
     /// <param name="learns">See <see cref="PlayTurn"/>.</param>
     /// <param name="joins">See <see cref="PlayTurn"/>.</param>
+    /// <param name="takes">See <see cref="PlayTurn"/>.</param>
     public static IReadOnlyList<CampaignEvent> Step(
-        Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null, Predicate<UnitDef>? joins = null)
+        Campaign campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null, Predicate<UnitDef>? joins = null,
+        Predicate<PathDef>? takes = null)
     {
         int player = campaign.State.ActivePlayer;
-        CommandResult result = campaign.Execute(Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player), builds, learns, joins));
+        CommandResult result = campaign.Execute(Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player), builds, learns, joins, takes));
 
         // A command that was refused once would be refused for ever.
         return result.IsDone ? result.Events : campaign.Execute(new EndTurn()).Events;
@@ -66,8 +70,10 @@ public static class CampaignAi
     /// <param name="builds">See <see cref="PlayTurn"/>.</param>
     /// <param name="learns">See <see cref="PlayTurn"/>.</param>
     /// <param name="joins">See <see cref="PlayTurn"/>.</param>
+    /// <param name="takes">See <see cref="PlayTurn"/>.</param>
     public static CampaignCommand Decide(
-        CampaignView campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null, Predicate<UnitDef>? joins = null)
+        CampaignView campaign, Predicate<BuildingDef>? builds = null, Predicate<SkillDef>? learns = null, Predicate<UnitDef>? joins = null,
+        Predicate<PathDef>? takes = null)
     {
         if (campaign.State.Pending is not null)
         {
@@ -94,7 +100,7 @@ public static class CampaignAi
                 return order;
             }
 
-            if (ChoosePurchase(campaign, player, builds, joins, learns) is { } purchase)
+            if (ChoosePurchase(campaign, player, builds, joins, learns, takes) is { } purchase)
             {
                 return purchase;
             }
@@ -160,7 +166,7 @@ public static class CampaignAi
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
     private static CampaignCommand? ChoosePurchase(
-        CampaignView campaign, int player, Predicate<BuildingDef>? builds, Predicate<UnitDef>? joins, Predicate<SkillDef>? learns)
+        CampaignView campaign, int player, Predicate<BuildingDef>? builds, Predicate<UnitDef>? joins, Predicate<SkillDef>? learns, Predicate<PathDef>? takes)
     {
         CampaignState state = campaign.State;
         OpponentRules rules = campaign.Content.Rules.Opponent;
@@ -173,7 +179,7 @@ public static class CampaignAi
 
         // Services like healers and taverns bring no troops, so they are never a branch, and neither is what an Enchanter needs of the mages.
         // Nobody draws lots for them either, see HealerLots, TavernLots and WorkshopLots. Only what the own branch needs of them is different.
-        HashSet<string> branch = [.. content.Buildings.Values.Where(building => !building.IsService && !WorkshopLots.IsForWorkshops(content, building) && focus?.Contains(content.BranchOf(building).Id) == true).Select(building => building.Id)];
+        HashSet<string> branch = [.. content.Buildings.Values.Where(building => !content.IsService(building) && !WorkshopLots.IsForWorkshops(content, building) && focus?.Contains(content.BranchOf(building).Id) == true).Select(building => building.Id)];
         int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count + site.UnderWay.Count);
 
         // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
@@ -200,7 +206,7 @@ public static class CampaignAi
         Ways branchWays = new(content, town => branch.Where(building => campaign.PlaceOf(town).HasRoomFor(content.Buildings[building])));
         Project[] underWay = [.. towns.SelectMany(campaign.UnderWayAt, (town, building) => new Project(town, building))];
         Project[] offers = [.. towns.SelectMany(town => campaign.OffersAt(town), (town, building) => new Project(town, building))
-            .Where(project => !project.Building.IsService && builds?.Invoke(project.Building) != false && (hasCaster || !CasterLots.IsForCasters(content, project.Building))
+            .Where(project => !content.IsService(project.Building) && builds?.Invoke(project.Building) != false && (hasCaster || !CasterLots.IsForCasters(content, project.Building))
                 && (project.Building.Mana > 0 || LeadsToTroops(project)
                     || !campaign.TroopsOf(project.Town).Any(unit => unit.Building == project.Building.Id)))];
         Project[] projects = [.. offers.Where(project => (!WorkshopLots.IsForWorkshops(content, project.Building) || (focus is null ? troopWays : branchWays).Contain(project))
@@ -303,6 +309,11 @@ public static class CampaignAi
         }
 
         // What a champion learns stays theirs, and costs neither a follower nor goods.
+        if (leading is not null && PathLots.Choose(campaign, player, leading, takes, (army, threats) => WillFight(campaign, army, threats)) is { } path)
+        {
+            return path;
+        }
+
         if (leading is not null && StudyLots.Choose(campaign, player, leading, learns, (army, threats) => WillFight(campaign, army, threats)) is { } study)
         {
             return study;
@@ -332,6 +343,11 @@ public static class CampaignAi
         if (leading is not null && home is not null && StudyLots.ChooseBuilding(campaign, player, leading, home, builds, learns) is { } lessons)
         {
             return lessons;
+        }
+
+        if (leading is not null && home is not null && PathLots.ChooseBuilding(campaign, player, leading, home, builds, takes) is { } academy)
+        {
+            return academy;
         }
 
         // Nobody can join at all, and mercenaries need no follower.

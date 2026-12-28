@@ -7,10 +7,11 @@ namespace Covenant.Core.Campaigns;
 public partial class CampaignView
 {
     /// <summary>
-    /// What a squad can do. Everybody asks this and nobody asks the unit, so whatever a champion can learn one day is known everywhere
-    /// as soon as it is known here.
+    /// What a squad can do, because of what it is and of its path. Everybody asks this and nobody asks the unit: battles and forecasts, the
+    /// strength of an army, deeds, cards, buttons and the computer.
     /// </summary>
-    public IReadOnlyList<AbilityDef> AbilitiesOf(Squad squad) => Content.AbilitiesOf(Content.Units[squad.Unit]);
+    public IReadOnlyList<AbilityDef> AbilitiesOf(Squad squad) =>
+        squad.Path is { } path ? Content.AbilitiesOf(Content.Units[squad.Unit], path, squad.PathStep) : Content.AbilitiesOf(Content.Units[squad.Unit]);
 
     /// <summary>
     /// Who leads these squads so quietly that others only see them from close by, and from how much of the usual distance, in basis

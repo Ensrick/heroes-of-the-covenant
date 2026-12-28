@@ -85,8 +85,9 @@ const string Usage = """
     covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
                                                  how often computer players choose them. The parts are duels, levels, none,
                                                  only, never, own, pace and rush, and studies and schools for what they learn at
-                                                 schools and what a school is worth. Without any it is all, which takes hours.
-                                                 "only=never,academy" plays only the rows of studies and schools that have one
+                                                 schools and what a school is worth, and paths for which of those champions
+                                                 take and what each is worth. Without any it is all, which takes hours.
+                                                 "only=never,academy" plays only the rows of these three that have one
                                                  of these words, "only=random" those in random worlds, and "part=1/4"
                                                  every fourth one.
     covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever

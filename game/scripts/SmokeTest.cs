@@ -156,6 +156,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LetMountsGo();
         await LeadByHand();
         await UseAbilities(string.Empty);
+        await FightWithMoreAbilities(string.Empty);
         await LearnInALibrary(string.Empty);
         await FightInACrowd(string.Empty);
         await OpenAGameFromBefore();
@@ -195,6 +196,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await UseEliteSquads(string.Empty);
         await HaveHealersHelp(string.Empty);
         await StudyAtASchool(string.Empty);
+        await TakeAPath(string.Empty);
         await HearOfOthers(string.Empty);
         await ScryForOthers(string.Empty);
         await LoseAHeroInAVictory(string.Empty);
@@ -224,6 +226,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await FightForACapital("large-");
         await ChooseWhoIsThere("large-");
         await UseAbilities("large-");
+        await FightWithMoreAbilities("large-");
         await LearnInALibrary("large-");
         await FightInACrowd("large-");
         await DoDeeds("large-");
@@ -2313,6 +2316,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await UseEliteSquads("large-");
         await HaveHealersHelp("large-");
         await StudyAtASchool("large-");
+        await TakeAPath("large-");
         await HearOfOthers("large-");
         await ScryForOthers("large-");
         await LoseAHeroInAVictory("large-");

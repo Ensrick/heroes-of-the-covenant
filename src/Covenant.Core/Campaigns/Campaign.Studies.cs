@@ -41,7 +41,10 @@ public sealed partial class Campaign
         return null;
     }
 
-    /// <summary>When a player's turn begins, those know what they were studying whose time is over, before they march and have their mana back.</summary>
+    /// <summary>
+    /// When a player's turn begins, those know what they were studying whose time is over, and those are on a path who have learned its first
+    /// step, before they march and have their mana back.
+    /// </summary>
     private void FinishStudies(int player)
     {
         foreach (Squad champion in State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads))
@@ -49,8 +52,15 @@ public sealed partial class Campaign
             if (champion.Study is { } study && study.Until <= State.Turn)
             {
                 champion.Study = null;
-                champion.Studied.Add(study.Skill);
-                _events.Add(new StudyFinished(player, study.Site, champion.Id, study.Skill, RankOf(champion, study.Skill)));
+                if (study.Path is { } path)
+                {
+                    SetOut(player, champion, study, path);
+                }
+                else if (study.Skill is { } skill)
+                {
+                    champion.Studied.Add(skill);
+                    _events.Add(new StudyFinished(player, study.Site, champion.Id, skill, RankOf(champion, skill)));
+                }
             }
         }
     }
@@ -75,7 +85,8 @@ public sealed partial class Campaign
         if (champion.Study is { } study)
         {
             champion.Study = null;
-            _events.Add(new StudyEnded(player, study.Site, champion.Id, study.Skill, study.Paid));
+            _events.Add(study.Path is { } path ? new PathEnded(player, study.Site, champion.Id, path, study.Paid)
+                : new StudyEnded(player, study.Site, champion.Id, study.Skill ?? string.Empty, study.Paid));
         }
     }
 

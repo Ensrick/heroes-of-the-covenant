@@ -102,6 +102,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 PromoteLord order => Promote(order),
                 LearnSkill order => Learn(order),
                 StudySkill order => Begin(order),
+                TakePath order => Begin(order),
                 SendFollowers order => Send(order),
                 EnlistGuard order => Enlist(order),
                 HireMercenary order => Hire(order),
@@ -919,6 +920,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         // cast, and those who defend their homes learn from a new guild at once.
         FinishWorks(active);
         FinishStudies(active);
+        TeachSteps(active);
         TeachEveryone(active);
         Refresh(active);
         ReturnHome(active);

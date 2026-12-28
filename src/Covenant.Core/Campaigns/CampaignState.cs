@@ -334,6 +334,16 @@ public sealed class CampaignState
                 hash.Add(squad.Study?.Skill ?? string.Empty);
                 hash.Add(squad.Study?.Until ?? 0);
                 hash.Add(squad.Study?.Paid ?? 0);
+                if (squad.Study?.Path is { } begun)
+                {
+                    hash.Add(begun);
+                }
+            }
+
+            if (squad.Path is { } path)
+            {
+                hash.Add(path);
+                hash.Add(squad.PathStep);
             }
 
             AddKit(hash, squad.Kit);
@@ -512,12 +522,13 @@ public sealed record SeenSite(int Turn, Site Site);
 /// <param name="Army">See <see cref="Army.AsSeen"/>.</param>
 public sealed record SeenArmy(int Turn, Army Army);
 
-/// <summary>A champion studies the next rank of a skill, and stays in the town for it.</summary>
+/// <summary>A champion studies the next rank of a skill, or the first step of a path, and stays in the town for it.</summary>
 /// <param name="Site">Id of the town.</param>
-/// <param name="Skill">Id of the <see cref="SkillDef"/>.</param>
+/// <param name="Skill">Id of the <see cref="SkillDef"/>. Null for whoever begins a path.</param>
 /// <param name="Until">They know it when their side begins this turn.</param>
 /// <param name="Paid">Gold that is lost if they leave before that.</param>
-public sealed record Study(string Site, string Skill, int Until, int Paid);
+/// <param name="Path">Id of the <see cref="PathDef"/> on which they will be. Null for whoever studies a skill.</param>
+public sealed record Study(string Site, string? Skill, int Until, int Paid, string? Path = null);
 
 public sealed class Squad
 {
@@ -575,6 +586,15 @@ public sealed class Squad
     /// </summary>
     public List<string> Studied { get; init; } = [];
 
+    /// <summary>
+    /// Id of the <see cref="PathDef"/> that a champion has taken, once and for good. Null for everybody else. Others see it like skills. Who asks
+    /// what somebody can do asks <see cref="CampaignView.AbilitiesOf"/>.
+    /// </summary>
+    public string? Path { get; set; }
+
+    /// <summary>How many steps of their path they have taken. 0 without a path.</summary>
+    public int PathStep { get; set; }
+
     /// <summary>What a champion is studying now. Null for everybody else, and wherever others look at them.</summary>
     public Study? Study { get; set; }
 
@@ -600,6 +620,8 @@ public sealed class Squad
         Specialization = Specialization,
         Skills = [.. Skills],
         Studied = [.. Studied],
+        Path = Path,
+        PathStep = PathStep,
         Study = Study,
         Kit = Kit,
         FigureHealth = [.. FigureHealth],

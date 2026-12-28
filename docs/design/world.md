@@ -347,7 +347,8 @@ The numbers are in `lord` of `content/base/rules.json`.
 - Endurance decides how far someone can march in a turn. That is not built yet. What is built is something else: in a
   pack the troops of a race can [march farther](factions.md#race) than others.
 - What a hero can do in battle beside fighting belongs to their class: mages cast spells, and warriors and rogues have
-  [abilities](battles.md#abilities).
+  [abilities](battles.md#abilities). Once in their life they can learn more of that, or something of another class, see
+  [Paths](settlements.md#paths).
 
 **Provisional**: which skills there are, and how a hero learns them
 
@@ -410,9 +411,10 @@ much each is worth is told under [Balance](balance.md#skills).
   - Somebody who is hard to notice guards it: rangers, Elite Hunters, ghosts, or another rogue. People who
     [defend their homes](settlements.md#home-defence) count like guards, but none of them walks that quietly.
   - Somebody is with them in their army whom others notice.
-- It gets a step easier at level 3, and one more at level 5. It never gets better than the best odds or worse than the
-  worst. How many guard the place makes no difference, and neither does how many defend their homes there. A rogue who
-  goes alone should be of use where an army cannot win yet.
+- It gets a step easier at level 3, one more at level 5, and one more on the [path](settlements.md#paths) of a pure
+  rogue. It never gets better than the best odds or worse than the worst. How many guard the place makes no difference,
+  and neither does how many defend their homes there. A rogue who goes alone should be of use where an army cannot win
+  yet.
 - Whoever steals from a rival takes what the place itself makes in two turns, with goods at one gold each: 130 gold from
   the town where somebody began, 60 from any other, 50 from a village and 40 from a temple. The owner loses as much of
   that as they have. The thief gets all of it, even if the owner has less.
@@ -746,6 +748,13 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   costs. What counts are the best three lessons for its champions and for one more of each guild who could join, because
   there is no time for more of them within 15 turns. One school is built after the other, and none
   together with a larger hall. It hires a champion beside a school when it has the gold for the first lesson as well.
+- Its champions take a [path](settlements.md#paths) on the same terms, once they have the level for one and stand where
+  it is taught. That comes before a lesson, because a path stays theirs for good and its later steps come by themselves.
+  It is drawn by lot among all that are worth their price, with more lots for what is worth more. What counts is what
+  the steps that its academies teach already add to the leading army, and half of what the others would. The lord never
+  takes one.
+- It builds the next step of an academy if that is worth more than it costs to those of its champions who have the level
+  for a path or are on one. It never builds a hall for it.
 - It builds a [tavern](settlements.md#the-tavern), and later its next step, when none of its followers is left who could
   join and nobody can be hired, because mercenaries need no follower. It needs gold to spare for that: enough for the
   dearest mercenary as well. It never builds a guildhall for it. It has no use for

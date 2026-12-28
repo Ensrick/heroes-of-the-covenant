@@ -1053,7 +1053,7 @@ public partial class Main : Node
             return new Choice(
                 $"{unit.Name}, level {champion.Level}\nwith {others} other {(others == 1 ? "squad" : "squads")}{(skills.Length > 0 ? $"\n{skills}" : string.Empty)}",
                 () => Promote(champion),
-                Explain(unit, champion.Level, _session.HumanPlayer, skills: SkillText.About(_session.View, champion), kit: champion.Kit, abilities: _session.View.AbilitiesOf(champion)),
+                Explain(unit, champion.Level, _session.HumanPlayer, skills: SkillText.About(_session.View, champion), kit: champion.Kit, abilities: _session.View.AbilitiesOf(champion), path: PathText.Of(_session.View, champion)),
                 PersonOf(unit, _session.HumanPlayer, champion.Kit, champion.Faith));
         }
     }
@@ -1783,9 +1783,10 @@ public partial class Main : Node
             string[] artifacts = [.. _session.View.ArtifactsOf([squad]).Select(artifact => artifact.Name)];
             string skills = SkillText.About(_session.View, squad);
             IReadOnlyList<AbilityDef> abilities = _session.View.AbilitiesOf(squad);
+            string path = PathText.Of(_session.View, squad);
             return new Fighter(SquadLeft.Of(squad), now => (
                 StateOf(unit, now, owner, fullMana, isLord, squad.Kit, squad.Faith),
-                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord), skills: skills, kit: squad.Kit, faith: squad.Faith, abilities: abilities)
+                Explain(unit, now.Level, owner, now: Describe(unit, now, owner, isLord), skills: skills, kit: squad.Kit, faith: squad.Faith, abilities: abilities, path: path)
                     + (artifacts.Length == 0 ? string.Empty : $"\n{(now.Figures == 0 ? "Carried" : "Carries")}: {string.Join(", ", artifacts)}")));
         }
     }
@@ -1793,14 +1794,16 @@ public partial class Main : Node
     /// <summary>What a squad can do, what it carries, and what the culture and races of its side change about it.</summary>
     /// <param name="owner">Whom it fights for, or would fight for.</param>
     /// <param name="needs">Goods that it needs every turn, if they matter here.</param>
-    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?, string, Kit?, string?, IReadOnlyList{AbilityDef}?)"/>.</param>
+    /// <param name="now">See <see cref="EffectText.Describe(GameContent, UnitDef, int, Goods, string, FactionDef?, string, Kit?, string?, IReadOnlyList{AbilityDef}?, string)"/>.</param>
     /// <param name="skills">See <see cref="SkillText.About"/>.</param>
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
     /// <param name="faith">That of the squad, or null if it is that of the owner.</param>
     /// <param name="abilities">What a champion can do. Null for what everybody of this kind can, because a recruit has learned nothing yet.</param>
+    /// <param name="path">What a champion is as well, see <see cref="PathText.Of"/>.</param>
     private string Explain(
-        UnitDef unit, int level, int owner, Goods needs = default, string now = "", string skills = "", Kit? kit = null, string? faith = null, IReadOnlyList<AbilityDef>? abilities = null) =>
-        EffectText.Describe(_session.Content, unit, level, needs, now, _session.FactionOf(owner), skills, kit, faith, abilities);
+        UnitDef unit, int level, int owner, Goods needs = default, string now = "", string skills = "", Kit? kit = null, string? faith = null, IReadOnlyList<AbilityDef>? abilities = null,
+        string path = "") =>
+        EffectText.Describe(_session.Content, unit, level, needs, now, _session.FactionOf(owner), skills, kit, faith, abilities, path);
 
     private static ScrollContainer Above(IEnumerable<Control> parts)
     {
@@ -2360,6 +2363,15 @@ public partial class Main : Node
             case StudyEnded ended when ended.Player == _session.HumanPlayer:
                 TellOfStudy(ended);
                 break;
+            case PathTaken taken when taken.Player == _session.HumanPlayer:
+                TellOfPath(taken);
+                break;
+            case PathGrew grown when grown.Player == _session.HumanPlayer:
+                TellOfPath(grown);
+                break;
+            case PathEnded ended when ended.Player == _session.HumanPlayer:
+                TellOfPath(ended);
+                break;
             case SettlementGrew grown when grown.Player == _session.HumanPlayer:
                 TellOfGrowth(grown);
                 break;
@@ -2853,7 +2865,7 @@ public partial class Main : Node
                 : (now.IsInjured ? ": went down and was only injured, " : ": ")
                 + (unit.Figures > 1 ? $"{now.Figures} of {unit.Figures}, " : string.Empty)
                 + $"{EffectText.PercentOf(now.Health, FullHealth(unit, now.Level))}% health"
-                + (unit.Mana > 0 ? $", {now.Mana} mana" : string.Empty));
+                + (unit.Mana > 0 || now.Mana > 0 ? $", {now.Mana} mana" : string.Empty));
 
     private void RefreshPlace()
     {
@@ -2975,6 +2987,10 @@ public partial class Main : Node
         "refusal.not-at-school" => "They have to be in the town for that.",
         "refusal.studying" => "They are studying something now.",
         "refusal.nothing-more" => "They know all of it already.",
+        "refusal.other-path" => "That path is not for them.",
+        "refusal.has-path" => "They are on a path already, and nobody ever leaves one.",
+        "refusal.path-not-taught" => "Nobody teaches that path here.",
+        "refusal.level-for-path" => "They have to reach a higher level before they can take a path.",
         "refusal.needs-masters" => "This school cannot teach them more of it.",
         "refusal.no-scrying" => "Nothing here lets you see far away.",
         "refusal.scried" => "This town has shown you a spot already. It takes some turns until the next one.",

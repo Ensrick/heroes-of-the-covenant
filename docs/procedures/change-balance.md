@@ -19,7 +19,8 @@
    and the names of spells, elements or faiths if you want only those. For the skills of champions use `skills`, with a
    number of games and, if you want only some of its parts, their names: `duels`, `levels`, `none`, `only`, `never`,
    `own`, `pace` and `rush`. `studies` tells what computers study at schools and how much stronger that makes their
-   champions, and `schools` what a school is worth at the beginning. Both take other numbers, like
+   champions, `schools` what a school is worth at the beginning, and `paths` which
+   [paths](../design/settlements.md#paths) they take and what each is worth. All three take other numbers, like
    `with:studies.first=100`, and play only some of their rows with `part=1/4` or words like `only=academy,never`.
    Compare rows of `never studies` with the same rows and `with:studyWorth=0`, where both players are the same.
    `learning` tells how fast armies of all sizes gain levels, also with other numbers like `absent=2,usual=8`, and with

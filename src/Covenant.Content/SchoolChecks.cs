@@ -53,7 +53,7 @@ internal static class SchoolChecks
             ? [$"{skill.Id}: 'schoolOnly' says that only schools teach it, and none does."] : [];
 
     /// <summary>All that a building extends. What it extends is of a lower tier, so this comes to an end even where the rest is wrong.</summary>
-    private static IEnumerable<BuildingDef> Before(BuildingDef building, GameContent content)
+    internal static IEnumerable<BuildingDef> Before(BuildingDef building, GameContent content)
     {
         while (building.After is { } before && content.Buildings.TryGetValue(before, out BuildingDef? extended) && extended.Tier < building.Tier)
         {

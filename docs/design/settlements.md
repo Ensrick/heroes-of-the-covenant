@@ -539,7 +539,8 @@ to what level.
 - Light, medium and heavy magic riders do less harm and take more, the heavier they are, and all of them are dear. Elite
   infantry stands in few and strong figures, two or three to a squad.
 - The thieves and the mages have an elite range, from which elite shooters come. It does not replace the ordinary archery
-  range. They also have a scrying chamber, and later they will have an academy.
+  range. They also have a scrying chamber.
+- Each of the two districts has an academy, where heroes of both of its guilds [learn from the other one](#paths).
 - Elite squads never need a hero who was promoted, and the ordinary troops stay as they are.
 
 **Provisional**
@@ -556,6 +557,9 @@ to what level.
   | Magic stables | 1 | 100 | 4 | Monument | Light Magic Rider, for 3 crystal per turn |
   | Magic stables II | 2 | 150 | 6 | Magic stables, guildhall III, tower III | Medium Magic Rider, for 3 more crystal |
   | Magic stables III | 3 | 200 | 8 | Magic stables II | Heavy Magic Rider, for 3 more crystal |
+  | Monument academy | 1 | 100 | 6 | Monument | the first step of two [paths](#paths) |
+  | Monument academy II | 2 | 150 | 8 | Monument academy, guildhall III, tower III | their second step |
+  | Monument academy III | 3 | 200 | 10 | Monument academy II | their third step |
   | Shared hall | 2 | 100 | 5 | Thieves' guildhall II, Mages' tower II | 1 fame, and the rest of the district |
   | Elite range | 1 | 100 | 4 | Shared hall | Elite Archer, for 3 crystal per turn |
   | Elite range II | 2 | 150 | 6 | Elite range, guildhall III, tower III | Elite Hunter, for 3 more crystal |
@@ -563,14 +567,17 @@ to what level.
   | Scrying chamber | 1 | 100 | 4 | Shared hall | it [shows a spot](#scrying) up to 40 tiles away, once every 3 turns, for 3 crystal per turn |
   | Scrying chamber II | 2 | 150 | 6 | Scrying chamber, guildhall III, tower III | the same every 2 turns, for 3 more crystal |
   | Scrying chamber III | 3 | 200 | 8 | Scrying chamber II | the same every turn, for 3 more crystal |
+  | Shared academy | 1 | 100 | 6 | Shared hall | the first step of two [paths](#paths) |
+  | Shared academy II | 2 | 150 | 8 | Shared academy, guildhall III, tower III | their second step |
+  | Shared academy III | 3 | 200 | 10 | Shared academy II | their third step |
 
 - The third steps ask for nothing but the second ones, because it is still open what else they need.
 - A town with all three guilds can have both districts.
 - The Monument and the Shared hall bring no hero. The cards of the second rank of the guilds say what they open together,
   like "Opens Warriors and mages, with Mages' tower II". Before that a district is empty ground with its name, like every
   other one in which nothing stands.
-- A step brings one squad and does nothing else. The drill ground and the weapon masters train the recruits of their own
-  guild, so elite squads start at the first level.
+- A step of the barracks, the stables or the range brings one squad and does nothing else. The drill ground and the
+  weapon masters train the recruits of their own guild, so elite squads start at the first level.
 - Elite squads take a follower, have the race of their town, take gear and learn like all other troops, see
   [Troops](factions.md#troops) for what each of them is good for. They never become guards by themselves, because a new
   guard costs no gold. Whoever wants them on guard leaves them in a town.
@@ -580,8 +587,6 @@ to what level.
 - A computer player can choose such a district as its own branch like any other. The way there is long, so it chooses a
   branch of one of the two guilds as well, and has troops of its own until then.
 - The warriors and the thieves can have such a district in the same way.
-
-**Not built yet**: the academy of the thieves and the mages.
 
 **Open**: what the last steps ask for. Which elite squads, riders and mounts each faction has, and what stands in the
 middle of each district.
@@ -635,7 +640,67 @@ building.
 - Subterfuge, spying and diplomacy. There is no skill for any of them yet, so the Rogues' school teaches Scouting and
   Archery. Troop leadership and tactics are what Protection and Logistics stand for until they have skills of their
   own.
-- If a champion with two classes studies at both schools. There are none yet.
+
+## Paths
+
+**Decided**
+
+- A hero can be promoted, once and for good, and there are three choices for each class. One makes more of what the
+  class can do. The two others give the hero something that another class can do.
+- The original class stays the primary one, so it makes a difference which way somebody goes. A warrior who learned from
+  mages is not the same as a mage who learned from warriors.
+- Pure and mixed choices should be equally attractive.
+- Heroes who are there are promoted. Whoever joins has one of the three original classes.
+- The academy of two guilds serves the heroes of both. Recruits and services never depend on whether a hero was
+  promoted.
+- Warriors and rogues get no spells that way, only abilities.
+- No academy, and no step of one, ever needs an industry.
+
+**Provisional**. The numbers are in `paths` of `content/base/rules.json`, what each path gives is in
+`content/base/paths.json`, and who teaches it is in the buildings.
+
+- The game calls such a choice a path. A champion can take one from level 3 on. It costs 200 gold at once and takes 4
+  turns, in the town where it is taught. Everything else is as for [somebody who studies](#schools): they stay in the
+  town, the gold is lost if they march or somebody else takes it, and nobody studies something else meanwhile.
+- Nobody leaves a path or takes a second one. Whoever falls and is brought back from the dead is still on it.
+- Their unit, their guild, what they cost every turn and what they look like stay the same.
+- Mixed paths are taught at the academy of the two guilds. The first step is what a champion learns there. What the
+  second and third step of an academy teach, everybody on its paths knows from the next turn on, wherever they are. That
+  costs nothing more and takes nobody out of the army. Of several academies the best one counts, and nobody forgets a
+  step when it is lost.
+- Pure paths have one step, and the third rank of the hall of the own guild teaches it.
+
+  | Path | For | Step 1 | Step 2 | Step 3 |
+  |---|---|---|---|---|
+  | Warrior and mage | warriors, captains, warlords | Tend the Wounded, and 60 mana for it | Ward | 60 more mana |
+  | Mage and warrior | mages | Stand Together | Leads From the Front | Heavy Blows |
+  | Rogue and mage | rogues | Ward | Tend the Wounded, and 60 mana for it | 60 more mana |
+  | Mage and rogue | mages | Quiet March | Hide | Steal and Sabotage |
+  | Pure warrior | warriors, captains, warlords | a quarter more of all that they can do | | |
+  | Pure rogue | rogues | a quarter more of all that they can do | | |
+  | Pure mage | mages | a quarter more of all that they can do, and 60 mana | | |
+
+- These names and lists are stand-ins. An ability that somebody has from a path is the same as that of the class which
+  it comes from.
+- Warriors and rogues know no spell, so all that their mana is good for is to tend the wounded. It is back every turn
+  like that of a mage, Concentration gives them more of it, and it does not count as magic in the strength of an army.
+- "A quarter more" is a quarter more damage, armour, health or protection, and an army that others see from closer by.
+  For a rogue a deed is as easy as with one step less. How long something lasts, how far it reaches and what is bad
+  about it stay the same.
+- If two champions of one army have the same ability, it does not add up, as always. The better one counts.
+- Whoever is on a mixed path can study at the [schools](#schools) of both guilds.
+- Rivals see the path of a champion, like their skills, and not one that is still under way.
+- The window of the schools has the paths below the skills, and opens with the same button. The list at the left tells
+  once for each champion and visit that they could take one. Their card says in the line of their level what they have
+  become.
+- The computer takes paths too, see [The computer player](world.md#the-computer-player).
+
+**Open**
+
+- The names of the paths, and which abilities each of them gives.
+- If a warrior or a rogue who learned from mages may cast after all.
+- Where the pure paths are taught, and what else a champion needs before they can take any.
+- The path between warriors and rogues. Their guilds have no district together yet.
 
 ## Healers
 

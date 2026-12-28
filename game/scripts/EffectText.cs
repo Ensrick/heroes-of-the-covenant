@@ -22,9 +22,10 @@ internal static class EffectText
     /// <param name="kit">What it carries instead of the usual things, or null.</param>
     /// <param name="faith">That of the squad, or null if it is that of its faction.</param>
     /// <param name="abilities">What a champion can do, see <see cref="CampaignView.AbilitiesOf"/>. Null for what everybody of this kind can.</param>
+    /// <param name="path">What a champion is as well, see <see cref="PathText.Of"/>.</param>
     public static string Describe(
         GameContent content, UnitDef unit, int level, Goods needs, string now = "", FactionDef? owner = null, string skills = "", Kit? kit = null, string? faith = null,
-        IReadOnlyList<AbilityDef>? abilities = null)
+        IReadOnlyList<AbilityDef>? abilities = null, string path = "")
     {
         abilities ??= content.AbilitiesOf(unit);
         GameRules rules = content.Rules;
@@ -42,7 +43,7 @@ internal static class EffectText
         [
             (true, introduction),
             (who is not null, who is { Text.Length: > 0 } told ? $"{told.Title}: {told.Text}" : who?.Title ?? string.Empty),
-            (true, $"Level {level}{now}{RaceText.LearningOf(content, unit)}"),
+            (true, $"Level {level}{path}{now}{RaceText.LearningOf(content, unit)}"),
             (now.Length > 0, FallenText.ChanceOf(rules, unit, level)),
             (skills.Length > 0, skills),
             (true, $"{(isOne ? "One figure with" : $"{unit.Figures} figures, each with")} {AtLevel(unit.Health)} health"

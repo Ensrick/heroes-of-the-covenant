@@ -19,22 +19,43 @@ internal static class StudyLots
     /// <returns>Null when nobody can, or should.</returns>
     public static StudySkill? Choose(CampaignView campaign, int player, Army leading, Predicate<SkillDef>? learns, Func<Army, Threats, bool> isBusy)
     {
-        if (!HasSquads(campaign, leading, others: 1) || AnybodyStudies(campaign, player) || campaign.State.Players[player].Lord is not { } lord
-            || campaign.GoldOf(player) < Math.Min(campaign.Content.Rules.Studies.First, campaign.Content.Rules.Studies.Next))
+        return campaign.GoldOf(player) >= Math.Min(campaign.Content.Rules.Studies.First, campaign.Content.Rules.Studies.Next)
+            && WhoStays(campaign, player, leading, campaign.HasSchool, OffersAt, isBusy) is { } found
+            ? new StudySkill(found.Site.Id, found.Champion.Id, Draw(campaign, $"study-{found.Champion.Id}", found.Champion.Studied.Count, found.Offers).Skill.Id) : null;
+
+        (StudyOffer Offer, int Worth)[] OffersAt(Site site, Squad champion) =>
+        [
+            .. campaign.StudiesAt(site, champion)
+                .Where(offer => offer.Refusal is null && learns?.Invoke(offer.Skill) != false && CampaignAi.CanAfford(campaign, player, offer.Price, campaign.NetIncomeOf(player)))
+                .Select(offer => (Offer: offer, Worth: WorthOf(campaign, leading, champion, offer.Skill)))
+                .Where(offer => offer.Worth > 0 && offer.Worth >= offer.Offer.Price),
+        ];
+    }
+
+    /// <summary>
+    /// The first champion of a player who stands where they can learn something that is worth it, and whom the player can do without. Studies and
+    /// paths ask the same, see <see cref="Choose"/>.
+    /// </summary>
+    /// <param name="isThere">Whether champions can learn anything of the kind at a place.</param>
+    /// <param name="offersAt">What a champion could learn there and what it is worth, only what the player would take.</param>
+    public static (Site Site, Squad Champion, (T Offer, int Worth)[] Offers)? WhoStays<T>(
+        CampaignView campaign, int player, Army leading, Predicate<Site> isThere, Func<Site, Squad, (T Offer, int Worth)[]> offersAt, Func<Army, Threats, bool> isBusy)
+    {
+        if (!HasSquads(campaign, leading, others: 1) || AnybodyStudies(campaign, player) || campaign.State.Players[player].Lord is not { } lord)
         {
             return null;
         }
 
-        // What the enemies could do takes the most time by far, so nobody asks for it before a school has something for somebody.
-        (Site Site, Army Army, Squad Champion, (StudyOffer Offer, int Worth)[] Offers)[] students =
+        // What the enemies could do takes the most time by far, so nobody asks for it before a place has something for somebody.
+        (Site Site, Army Army, Squad Champion, (T Offer, int Worth)[] Offers)[] students =
         [
             .. from site in campaign.State.Sites
-               where site.Owner == player && !site.IsResting && campaign.HasSchool(site)
+               where site.Owner == player && !site.IsResting && isThere(site)
                let army = campaign.ArmyAt(site.Position)
                where army is not null && HasSquads(campaign, leading, others: army == leading ? 0 : 1)
                from champion in army.Squads
                where champion.Id != lord
-               let offers = OffersAt(site, champion)
+               let offers = offersAt(site, champion)
                where offers.Length > 0
                select (site, army, champion, offers),
         ];
@@ -45,16 +66,27 @@ internal static class StudyLots
 
         Threats threats = new(campaign, player);
         return students.Where(student => !threats.CanReach(student.Site.Position) && !isBusy(student.Army, threats))
-            .Select(student => new StudySkill(student.Site.Id, student.Champion.Id, Draw(campaign, student.Champion, student.Offers).Skill.Id)).FirstOrDefault();
-
-        (StudyOffer Offer, int Worth)[] OffersAt(Site site, Squad champion) =>
-        [
-            .. campaign.StudiesAt(site, champion)
-                .Where(offer => offer.Refusal is null && learns?.Invoke(offer.Skill) != false && CampaignAi.CanAfford(campaign, player, offer.Price, campaign.NetIncomeOf(player)))
-                .Select(offer => (Offer: offer, Worth: WorthOf(campaign, leading, champion, offer.Skill)))
-                .Where(offer => offer.Worth > 0 && offer.Worth >= offer.Offer.Price),
-        ];
+            .Select(student => ((Site, Squad, (T, int)[])?)(student.Site, student.Champion, student.Offers)).FirstOrDefault();
     }
+
+    /// <summary>One of several by lot, and each has as many lots as it is worth in gold.</summary>
+    /// <param name="purpose">What the dice are for, see <see cref="Rng.ForPurpose"/>, with <paramref name="number"/>.</param>
+    public static T Draw<T>(CampaignView campaign, string purpose, int number, (T Offer, int Worth)[] offers)
+    {
+        long drawn = Rng.ForPurpose(campaign.State.Seed, purpose, number).Next(offers.Sum(offer => offer.Worth));
+        int chosen = 0;
+        while (drawn >= offers[chosen].Worth)
+        {
+            drawn -= offers[chosen].Worth;
+            chosen++;
+        }
+
+        return offers[chosen].Offer;
+    }
+
+    /// <summary>Whether a town is being made better for champions, or for other squads by a larger hall of a guild. One after the other.</summary>
+    public static bool BuildsForChampions(CampaignView campaign, Site home) => campaign.UnderWayAt(home)
+        .Any(building => building.IsSchool || campaign.Content.IsAcademy(building) || (WorkshopLots.IsForWorkshops(campaign.Content, building) && !building.WorksForSquads));
 
     /// <summary>What the first lesson of somebody costs who joins at a place with a school, and 0 if nothing there is worth it to the leading army.</summary>
     /// <param name="learns">See <see cref="CampaignAi.PlayTurn"/>.</param>
@@ -85,7 +117,7 @@ internal static class StudyLots
 
         // Whoever has no gold for the first lesson needs no school yet. That is most of them, and all the rest takes time to find out.
         if (!HasSquads(campaign, leading, others: 0) || campaign.GoldOf(player) <= content.Rules.Studies.First
-            || campaign.UnderWayAt(home).Any(building => building.IsSchool || (WorkshopLots.IsForWorkshops(content, building) && !building.WorksForSquads)))
+            || BuildsForChampions(campaign, home))
         {
             return null;
         }
@@ -119,7 +151,7 @@ internal static class StudyLots
             bool hasMasters = Array.Exists(way, building => building.Masters);
             HashSet<string> isNew = [.. content.TaughtBy(way).Select(skill => skill.Id)];
             IReadOnlyList<SkillDef> taught = content.TaughtBy(hasMasters ? [.. way, .. home.Buildings.Select(id => content.Buildings[id]).Where(other => other.District == step.District)] : way);
-            return students.Index().Where(student => content.Units[student.Item.Unit].SchoolDistrict == step.District).SelectMany(student => taught
+            return students.Index().Where(student => campaign.GuildsOf(student.Item).Contains(step.District)).SelectMany(student => taught
                 .Where(skill => learns?.Invoke(skill) != false && campaign.RankOf(student.Item, skill.Id) is var rank && rank < content.Rules.Skills.OwnRanks
                     && (isNew.Contains(skill.Id) ? rank < content.Rules.Skills.Ranks || hasMasters : rank == content.Rules.Skills.Ranks && student.Item.Specialization != skill.Id))
                 .Select(skill => WorthOfNext(student.Index, student.Item, skill))).OrderDescending().Take(lessons).Sum();
@@ -143,7 +175,7 @@ internal static class StudyLots
     /// <param name="others">
     /// 1 for a champion who is not with it but comes back to it from the school, or somebody who has left it for one would turn around on the way.
     /// </param>
-    private static bool HasSquads(CampaignView campaign, Army leading, int others) => leading.Squads.Count + others >= campaign.Content.Rules.Opponent.SchoolsAfter;
+    public static bool HasSquads(CampaignView campaign, Army leading, int others) => leading.Squads.Count + others >= campaign.Content.Rules.Opponent.SchoolsAfter;
 
     /// <summary>
     /// Gold that the next rank of a skill is worth to the player, see <see cref="OpponentRules.StudyWorth"/>, less what it costs to do without
@@ -154,18 +186,5 @@ internal static class StudyLots
         GameRules rules = campaign.Content.Rules;
         int worth = FixedMath.ApplyBasisPoints(SkillLots.WorthOf(campaign, leading, champion, skill), rules.Opponent.StudyWorth);
         return worth == 0 ? 0 : Math.Max(0, worth - FixedMath.ApplyBasisPoints(campaign.StrengthOf([champion]), rules.Opponent.StudyAbsence * rules.Studies.Turns));
-    }
-
-    private static StudyOffer Draw(CampaignView campaign, Squad champion, (StudyOffer Offer, int Worth)[] offers)
-    {
-        long drawn = Rng.ForPurpose(campaign.State.Seed, $"study-{champion.Id}", champion.Studied.Count).Next(offers.Sum(offer => offer.Worth));
-        int chosen = 0;
-        while (drawn >= offers[chosen].Worth)
-        {
-            drawn -= offers[chosen].Worth;
-            chosen++;
-        }
-
-        return offers[chosen].Offer;
     }
 }

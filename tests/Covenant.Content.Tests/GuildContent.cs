@@ -20,7 +20,7 @@ internal static class GuildContent
     /// <summary>With buildings that ask for more: ranks of a guild and workshops, or one of several.</summary>
     public static GameContent WithAcademy { get; } = OpenSet.And(
         new BuildingDef("test:academy", "Academy", Warriors, 3, 200, 6, Training: 1, Asks: [new AskDef(["base:barracks", "base:stables"], Steps: 2), new AskDef(["base:smithy"])],
-            Paths: [new PathDef(Warriors, Mages), new PathDef(Mages, Warriors)]),
+            Paths: [new PathLesson("base:warrior-and-mage", 1), new PathLesson("base:mage-and-warrior", 1)]),
         new BuildingDef("test:workshop", "Workshop", Warriors, 1, 60, 2, Training: 1, Asks: [new AskDef(["base:smithy", "base:guardhouse"])]),
         new BuildingDef("test:shed", "Shed", Warriors, 1, 40, 2, Training: 1));
 

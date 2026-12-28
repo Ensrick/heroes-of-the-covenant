@@ -165,7 +165,7 @@ public sealed partial class Battle
         }
     }
 
-    /// <summary>The same ability a second time only makes it last longer.</summary>
+    /// <summary>The same ability a second time only makes it last longer. If one of the two champions does more with it, that counts.</summary>
     private static void Raise(BattleSquad squad, Voice voice)
     {
         int known = squad.VoiceList.FindIndex(other => other.Ability.Id == voice.Ability.Id);
@@ -176,7 +176,7 @@ public sealed partial class Battle
         }
 
         Voice before = squad.VoiceList[known];
-        squad.VoiceList[known] = voice with { EndsAt = Math.Max(before.EndsAt, voice.EndsAt), IsOwn = before.IsOwn || voice.IsOwn };
+        squad.VoiceList[known] = new Voice(before.Ability.Better > voice.Ability.Better ? before.Ability : voice.Ability, Math.Max(before.EndsAt, voice.EndsAt), before.IsOwn || voice.IsOwn);
     }
 
     /// <summary>Lets time go by for everything that champions have used, and looks whom the others help by themselves.</summary>
@@ -245,16 +245,17 @@ public sealed partial class Battle
         }
     }
 
+    /// <summary>Two who have the same ability do not add up. If one of them does more with it, that counts.</summary>
     private static void Surround(BattleSquad squad, Aura aura)
     {
         int known = squad.AuraList.FindIndex(other => other.Ability.Id == aura.Ability.Id);
         if (known < 0)
         {
             squad.AuraList.Add(aura);
+            return;
         }
-        else if (!aura.IsOwn)
-        {
-            squad.AuraList[known] = aura;
-        }
+
+        Aura before = squad.AuraList[known];
+        squad.AuraList[known] = new Aura(aura.Ability.Better > before.Ability.Better ? aura.Ability : before.Ability, before.IsOwn && aura.IsOwn);
     }
 }
