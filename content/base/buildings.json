@@ -615,7 +615,7 @@
     "tier": 1,
     "price": 75,
     "turns": 4,
-    "studies": ["base:healing"],
+    "studies": ["base:concentration"],
     "asks": [{ "of": ["base:mages-tower"], "steps": 2 }]
   },
   {
@@ -626,7 +626,7 @@
     "price": 100,
     "turns": 6,
     "after": "base:mages-school",
-    "studies": ["base:concentration"],
+    "studies": ["base:healing"],
     "rebuilds": true
   },
   {

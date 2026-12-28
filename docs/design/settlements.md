@@ -425,8 +425,8 @@ end. How sieges work, with walls to fight on.
   | | Tamers | 3 | 75 | summoning circle | one level |
   | | Master tamers | 4 | 150 | tamers | one more level |
   | | Healers | 2 | 75 | mages' tower | they [heal armies](#healers), for 2 crystal per turn |
-  | | Mages' school | 1 | 75 | tower II | champions [study](#schools) Healing |
-  | | Mages' school II | 2 | 100 | Mages' school | and Concentration, which nobody can learn anywhere else |
+  | | Mages' school | 1 | 75 | tower II | champions [study](#schools) Concentration, which nobody can learn anywhere else |
+  | | Mages' school II | 2 | 100 | Mages' school | and Healing |
   | | Mages' school III | 3 | 150 | Mages' school II, tower III | up to the third rank |
 
 - Every guild begins with a main building, and everything else there waits for it: the guildhalls of the warriors and the
