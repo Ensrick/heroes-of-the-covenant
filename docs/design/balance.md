@@ -1138,7 +1138,7 @@ decides by it, and the player sees it before a battle. **Provisional**:
   mana of a mage of level 1 counts 126, somewhat more than another squad of light infantry, and with the library, the
   larger and the great one 168, 210 and 252. Nobody else has any.
 - Abilities count three quarters of what each of them [is worth](#champions-with-abilities) (`pricing.abilities`), and
-  more with the level: 130 for a warrior of level 1, and 33 for a rogue or a mage. It does not matter whether they
+  more with the level: 130 for a warrior of level 1, and 34 for a rogue or a mage. It does not matter whether they
   have been used, because they are there again in the next battle.
 - An artifact counts for what it does in battle: half of what it adds to the attack, and half of how much longer
   somebody lives with more armour, because prices are the root of both together. Faster blows count like harder ones.
@@ -3616,10 +3616,10 @@ has changed.
 
 The warrior of the warriors' guild fights like the champions of today. The rogue costs 250 instead of 300, and as a
 fighter alone the mage would cost 225: what they lack in a fight is worth about 70 gold for the rogue, whose bow and
-stealth do not count here, and for the mage about 100. What [spells](#spells) and
-[abilities](#champions-with-abilities) are worth beyond that only counts in the price of the mage: about 135 gold and 40
-for a mage without any library. It is 128 for a warrior and 40 for a rogue. Now that champions learn [skills](#skills),
-too, the designer may want to look at that again: five of the six help an army just as much whoever knows them, and only
+stealth do not count here, and for the mage about 100. What [spells](#spells) and [abilities](#champions-with-abilities)
+are worth beyond that only counts in the price of the mage: about 135 gold and 40 for a mage without any library. It is
+128 for a warrior and 40 for a rogue, and since then both 40 became 45. Now that champions learn [skills](#skills), too,
+the designer may want to look at that again: five of the six help an army just as much whoever knows them, and only
 Fighting depends on how well the champion fights. The next part says what all of them bring in a campaign.
 
 ## What heroes are worth in a campaign
