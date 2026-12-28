@@ -475,11 +475,11 @@
     "faiths": ["base:earth", "base:death-earth", "base:order-earth"],
     "building": "base:great-library",
     "mana": 90,
-    "castMs": 3000,
+    "castMs": 3400,
     "range": 8000,
     "target": "foe",
     "radius": 5500,
-    "damage": 1800,
+    "damage": 1860,
     "durationMs": 15000,
     "change": { "armour": -25 }
   },
