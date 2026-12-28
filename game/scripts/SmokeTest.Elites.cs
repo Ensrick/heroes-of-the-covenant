@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+using Covenant.Content;
 using Covenant.Core.Battles;
 using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
@@ -12,8 +14,73 @@ internal sealed partial class SmokeTest
     /// <param name="pictures">What the names of the pictures begin with.</param>
     private async Task UseEliteSquads(string pictures)
     {
+        await ShowTwelveDistricts(pictures);
         await BuildForTwoGuilds(pictures);
         await RecruitEliteSquads(pictures);
+    }
+
+    /// <summary>A trial, never for the game: a town with one more district of two guilds, and with a place to learn in each guild and in each such district.</summary>
+    private async Task ShowTwelveDistricts(string pictures)
+    {
+        GameContent usual = GameSession.LoadContent();
+        BuildingDef monument = usual.Buildings["base:monument"];
+        List<BuildingDef> buildings = [.. usual.Buildings.Values];
+        const string third = "test:warriors-and-thieves";
+        buildings.Add(monument with
+        {
+            Id = "test:common-house", Name = "Common house", District = third,
+            Asks = [new AskDef(["base:warriors-hall"], 2), new AskDef(["base:thieves-hall"], 2)],
+        });
+        AddSteps("First service", third);
+        AddSteps("Second service", third);
+        AddSteps("Academy of both", third);
+        AddSteps("Academy", "base:warriors-and-mages");
+        AddSteps("School of both", "base:thieves-and-mages");
+        AddSteps("School of warriors", "base:warriors-guild");
+        AddSteps("School of thieves", "base:thieves-guild");
+        AddSteps("School of mages", "base:mages-guild");
+        GameContent content = usual with
+        {
+            Districts = usual.Districts.Values.Append(new DistrictDef(third, "Warriors and thieves", DistrictShape.Barracks, "test:common-house")).ToFrozenDictionary(district => district.Id),
+            Buildings = buildings.ToFrozenDictionary(building => building.Id),
+        };
+        MapFile map = GameSession.LoadMaps(content)[0];
+        main.StartSession(GameSession.OnMap(content, map, map.Starts.ToList().FindIndex(start => start.Faction.Name == "Order"), seed: 1, content.Rules.Difficulties.First(level => level.IsFair)));
+        await WaitUntil(() => main.IsPlayersTurn);
+        GameSession session = main.Session!;
+        Site capital = session.HumanPlaces.Single();
+        await LookAt(capital);
+        await Choose("Enter town");
+        Check(main.TownScreen.Picture.Names.Count == content.Districts.Count, $"all twelve districts have their names in the picture, not only {main.TownScreen.Picture.Names.Count}");
+        await Photograph($"{pictures}twelve-districts-empty");
+        await Press(Key.Escape);
+
+        // Everything that a town could have, so that no picture is ever more crowded than this one.
+        Arrange(session, () =>
+        {
+            GiveGold(session, 2000);
+            capital.Buildings.Clear();
+            capital.Buildings.AddRange(content.Buildings.Keys.Order(StringComparer.Ordinal));
+        });
+        await LookAt(capital);
+        await Choose("Enter town");
+        await Photograph($"{pictures}twelve-districts-full");
+        await Choose("Warriors and thieves");
+        await Photograph($"{pictures}twelve-districts-third");
+        await Press(Key.Escape);
+
+        void AddSteps(string name, string district)
+        {
+            string id = $"test:{name.ToLowerInvariant().Replace(' ', '-')}";
+            for (int step = 1; step <= 3; step++)
+            {
+                buildings.Add(usual.Buildings["base:elite-barracks"] with
+                {
+                    Id = $"{id}-{step}", Name = step == 1 ? name : $"{name} {new string('I', step)}", District = district, Tier = step,
+                    After = step == 1 ? null : $"{id}-{step - 1}", Rebuilds = step > 1, Healing = 100,
+                });
+            }
+        }
     }
 
     /// <summary>
