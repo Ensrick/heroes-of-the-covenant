@@ -25,7 +25,7 @@ internal sealed partial class PlacePanel : VBoxContainer
     private readonly GridContainer _guards = new();
     private readonly ScrollContainer _guardList;
     private readonly Label _words = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-    private IReadOnlyList<Squad> _there = [];
+    private List<Squad> _there = [];
     private bool _hasDefenders;
     private bool _isShort;
 
