@@ -1,3 +1,4 @@
+using Covenant.Content;
 using Godot;
 
 namespace Covenant.Game;
@@ -77,6 +78,47 @@ internal sealed partial class TitlePage : Control
         ContentMarginRight = 0,
         ContentMarginBottom = 12,
     };
+
+    /// <summary>
+    /// The name as a picture, if a pack brings one. Null without one, and for one that is broken: the log says so, and the name stands there
+    /// in letters.
+    /// </summary>
+    public static TextureRect? Picture()
+    {
+        if (TitleFile.In(ContentLoader.PacksIn(GameSession.ContentFolder)) is not { } path)
+        {
+            return null;
+        }
+
+        byte[] file = Godot.FileAccess.GetFileAsBytes(path);
+        using Image image = new();
+        if (TitleFile.ProblemOf(file) is not null || image.LoadPngFromBuffer(file) != Error.Ok)
+        {
+            GD.PushWarning($"{path} is no picture that the game can show.");
+            return null;
+        }
+
+        // Most screens show it much smaller than it is.
+        image.GenerateMipmaps();
+        return new TextureRect
+        {
+            Texture = ImageTexture.CreateFromImage(image),
+            TextureFilter = TextureFilterEnum.LinearWithMipmaps,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspect,
+            SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
+            MouseFilter = MouseFilterEnum.Ignore,
+        };
+    }
+
+    /// <summary>The picture takes as much height as the letters would, and never more than half of the width of the screen.</summary>
+    /// <param name="name">The letters, in the size that <see cref="Write"/> has given them.</param>
+    public static void Fit(TextureRect picture, Label name, Vector2 screen)
+    {
+        Vector2 full = picture.Texture.GetSize();
+        float scale = Math.Min(name.GetCombinedMinimumSize().Y / full.Y, screen.X / 2 / full.X);
+        picture.CustomMinimumSize = (full * scale).Floor();
+    }
 
     /// <summary>The name in the size that fits the screen, with a shadow, because it reaches onto the land.</summary>
     public static void Write(Label name, Vector2 screen, bool isWide)

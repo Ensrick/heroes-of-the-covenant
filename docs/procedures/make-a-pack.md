@@ -1492,6 +1492,13 @@ they can be seen in the sun.
 building shows what it is for: riders come from a barn, `training` happens in a yard, and spells are taught under a
 dome.
 
+### The name of your game
+
+A `title.png` in the folder of your pack stands on the first screen in place of the name of the game. It takes as much height
+there as the plain letters would, at most half of the width of the screen, and keeps its shape. So draw it wide, with
+nothing behind the letters, and about 500 pixels high for large screens. It can have up to 4096 each way. Of several
+packs with one, the last shows. The window keeps the name of the game.
+
 ### What it sounds like
 
 `sounds.json` says which files belong to what. This one has two sounds for a shot, and chance picks one of them each time:

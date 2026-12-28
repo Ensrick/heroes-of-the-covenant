@@ -231,6 +231,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private async Task ChooseNothingYet()
     {
         await Photograph("start");
+        CheckTheNameOfTheGame();
         Check(!ButtonsNamed("Continue").Any() && ButtonNamed("Load (F9)").Disabled && ButtonNamed("First Steps").Text == "First Steps\nStart here, it explains the game", "whoever plays for the first time reads where to start");
         await Press(Key.Enter);
         await Press(Key.F5);
@@ -328,6 +329,17 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         }
     }
 
+    /// <summary>It stands there in letters, or as the picture of a pack that brings one, and never twice.</summary>
+    private void CheckTheNameOfTheGame()
+    {
+        Rect2 screen = main.GetViewport().GetVisibleRect();
+        bool isPicture = TitleFile.In(ContentLoader.PacksIn(GameSession.ContentFolder)) is not null;
+        bool isWritten = Find<Label>(main.Dialog.Panel).Any(label => label.IsVisibleInTree() && label.Text.Replace('\n', ' ') == TitlePage.NameOfTheGame.Replace('\n', ' '));
+        Check(isWritten == !isPicture, "the first screen says the name of the game unless a pack shows it");
+        TextureRect[] pictures = [.. Find<TextureRect>(main.Dialog.Panel).Where(picture => picture.IsVisibleInTree())];
+        Check(pictures.Length == (isPicture ? 1 : 0) && pictures.All(picture => screen.Encloses(picture.GetGlobalRect()) && picture.Size is { X: > 60, Y: > 20 }), $"that picture fits: {string.Join(", ", pictures.Select(picture => picture.GetGlobalRect()))}");
+    }
+
     /// <summary>All of it has to fit, even with the largest text.</summary>
     private async Task EnlargeTheFirstScreen()
     {
@@ -336,6 +348,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await EnlargeTheText();
         await Choose("Back");
         await Photograph("large-start");
+        CheckTheNameOfTheGame();
         Rect2 screen = main.GetViewport().GetVisibleRect();
         Check(((string[])["First Steps", "First Steps with other factions", "Random world", "Your own maps", "Load (F9)", "Options", "Help and controls (F1)", "Quit"]).All(name => screen.Encloses(ButtonNamed(name).GetGlobalRect())), "the whole first screen shows with the largest text");
         Settings.InterfaceScale = 1;
