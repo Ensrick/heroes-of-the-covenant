@@ -2,12 +2,59 @@ using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
+using Godot;
 
 namespace Covenant.Game;
 
-/// <summary>Says in words what a tavern and the spies of a town do for its owner, and what they tell.</summary>
+/// <summary>Says in words what a tavern, the spies and the magic of a town do for its owner, and what they tell.</summary>
 internal static class ServiceText
 {
+    /// <summary>The button for a look at a spot through magic: only where a town can do that, and locked while it cannot do so now.</summary>
+    /// <param name="isOurs">Whether the place belongs to the player.</param>
+    public static void Dress(Button button, PlayerView campaign, Site site, bool isOurs)
+    {
+        ScryOffer? offer = isOurs ? campaign.ScryingAt(site) : null;
+        button.Visible = offer is not null;
+        if (offer is not null)
+        {
+            button.Disabled = offer.Refusal is not null;
+            button.TooltipText = offer.Refusal is null ? $"{WhatToScry(campaign.Content)} {Capital(Often(offer.Every))}."
+                : offer.Wait > 0 ? $"This town can show you the next spot in {ConstructionText.Turns(offer.Wait)}."
+                : DeedText.Damaged;
+        }
+    }
+
+    public static string WhatToScry(GameContent content) => $"See any spot up to {EffectText.Distance(content.Rules.Scrying.Reach)} away until your turn ends.";
+
+    /// <summary>The short lines about a building from which its owner sees a spot far away.</summary>
+    public static string Scries(GameContent content, BuildingDef building) => $"Shows a spot up to {EffectText.Distance(content.Rules.Scrying.Reach)} away\n{Capital(Often(building.Scries))}";
+
+    /// <summary>The same with all details, in four lines of the largest text. The way to the last step is so long that there is room for no more.</summary>
+    public static string AboutScrying(GameContent content, BuildingDef building)
+    {
+        ScryRules rules = content.Rules.Scrying;
+        return $"{Capital(Often(building.Scries))} you can look at a spot up to {EffectText.Distance(rules.Reach)} away, and {EffectText.Distance(rules.Sight)} around it, until your turn ends.\n"
+            + "Whoever hides, like rogues, stays hidden";
+    }
+
+    /// <summary>What there is around the spot that the player has just chosen, for the line at the top, without what is their own.</summary>
+    public static string Scried(PlayerView view, GridPoint spot)
+    {
+        int places = view.State.Sites.Count(site => site.Owner != view.Viewer && IsThere(site.Position));
+        int armies = view.State.Armies.Count(army => army.Owner != view.Viewer && IsThere(army.Position));
+        string[] found = [Count(places, "place"), armies == 0 ? "no army" : armies == 1 ? "1 army" : $"{armies} armies"];
+        return $"You see this land until your turn ends: {EffectText.Listed(found)} of others.";
+
+        bool IsThere(GridPoint tile) => view.Map.Grid.Distance(spot, tile) <= view.Content.Rules.Scrying.Sight;
+
+        static string Count(int number, string what) => number == 0 ? $"no {what}" : number == 1 ? $"1 {what}" : $"{number} {what}s";
+    }
+
+    /// <summary>Like "once every 3 turns".</summary>
+    private static string Often(int turns) => turns == 1 ? "once every turn" : $"once every {ConstructionText.Turns(turns)}";
+
+    private static string Capital(string text) => char.ToUpperInvariant(text[0]) + text[1..];
+
     /// <summary>The short lines about a tavern. A later step only says what it adds.</summary>
     public static string Hosts(HostDef hosts)
     {

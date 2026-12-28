@@ -166,6 +166,12 @@ public sealed record EnchantKit(string Site, int Squad, GearKinds Kinds = GearKi
 public sealed record HealArmy(string Site) : CampaignCommand;
 
 /// <summary>
+/// Looks at a spot through the magic of a town of one's own. Until the end of the turn the player sees the land around it, and who is
+/// there, but for whoever hides. See <see cref="CampaignView.ScryingAt"/> for how often, and <see cref="CampaignView.CanScry"/> for where.
+/// </summary>
+public sealed record Scry(string Site, GridPoint Spot) : CampaignCommand;
+
+/// <summary>
 /// Pays the temple at a place of one's own to bring back a champion who has fallen, with all that they have learned, but hardly
 /// alive. They join the army there, or form a new one, and stay for the rest of the turn. See <see cref="CampaignView.BringsBack"/> for
 /// who can come back where, and <see cref="CampaignView.PriceOfReturn"/>.
@@ -344,6 +350,9 @@ public sealed record KitEnchanted(int Player, string Site, int Squad, Kit Kit, K
 /// <summary>Healers have healed an army.</summary>
 /// <param name="Squads">How many of its squads they have worked for.</param>
 public sealed record ArmyHealed(int Player, string Site, int Army, int Squads) : CampaignEvent;
+
+/// <summary>A player looks at a spot through magic. Nobody else hears of it, not even whoever is there.</summary>
+public sealed record SpotScried(int Player, string Site, GridPoint Spot) : CampaignEvent;
 
 /// <summary>A champion who had fallen has come back in a temple.</summary>
 /// <param name="Army">The army they belong to now, which may be new.</param>

@@ -303,6 +303,11 @@ public partial class WorldView : TileView
         {
             // Somebody else may be there now, or another army may be selected.
             Pointer.Shape = CursorOn(tile);
+            if (ScriesFrom is { } town && Session.View.CanScry(town, tile))
+            {
+                DrawReach(tile, Session.Content.Rules.Scrying.Sight, Widgets.Gilt);
+            }
+
             if (Session.View.TravellersOn(tile) is { Count: > 0 } travellers)
             {
                 // Just above their signs.

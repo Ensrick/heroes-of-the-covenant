@@ -93,6 +93,8 @@ public sealed record GameRules
 
     public SpyRules Spies { get; init; } = new();
 
+    public ScryRules Scrying { get; init; } = new();
+
     /// <summary>In a pack that says nothing about it, everybody fights as the unit files say.</summary>
     public EquipmentRules Equipment { get; init; } = new();
 
@@ -379,3 +381,8 @@ public sealed record TravellerRules(
 /// <param name="Turns">They warn of whoever could reach the town within so many turns.</param>
 /// <param name="Guess">They tell how strong somebody is to the nearest multiple of this.</param>
 public sealed record SpyRules(int Reach = 1400, int Turns = 2, int Guess = 100);
+
+/// <summary>How far away a spot can be at which a player looks through magic, and how much they see there. See <see cref="BuildingDef.Scries"/> for how often.</summary>
+/// <param name="Reach">How far from the town the spot can be, in movement points.</param>
+/// <param name="Sight">How far they see from there, in movement points, as if they had a place there.</param>
+public sealed record ScryRules(int Reach = 2000, int Sight = 700);

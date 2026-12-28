@@ -251,6 +251,7 @@
     "blessingPrice": 10
   },
   "spies": { "reach": 1400, "turns": 2, "guess": 100 },
+  "scrying": { "reach": 2000, "sight": 700 },
   "deeds": {
     "reach": 142,
     "movement": 300,

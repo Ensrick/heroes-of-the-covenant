@@ -166,7 +166,7 @@
     "mass": 95,
     "march": 650,
     "strongAgainst": [],
-    "look": { "weapon": "dagger", "shot": "bow", "size": 11200, "helmet": true, "cape": true, "shines": true },
+    "look": { "weapon": "dagger", "shot": "bow", "size": 11200, "helmet": true, "plume": true, "cape": true, "shines": true },
     "arms": {},
     "glyph": "Er",
     "conventional": true,

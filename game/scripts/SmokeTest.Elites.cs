@@ -163,6 +163,10 @@ internal sealed partial class SmokeTest
                 [.. role.Select(type => (LookFor(race.Id, usual.Faith, type), new FigurePose { Facing = 0.7f, Shoots = type.Ranged is not null }, gold))]))]);
         }
 
+        // From far away only the outline of somebody and what is on their head tell who they are.
+        await ShowFigures("elite-squads-from-afar", 0.6f, [.. races.Select(race => new FigureSheet.Row(race.Name,
+            [.. types.Select(type => (LookFor(race.Id, usual.Faith, type), new FigurePose { Facing = 0.7f, Shoots = type.Ranged is not null }, gold))]))]);
+
         FaithDef[] faiths = [.. content.Faiths.Values.DistinctBy(faith => faith.Elements[0]).OrderBy(faith => faith.Id, StringComparer.Ordinal).Take(4)];
         UnitDef[] elites = [.. types.Where(type => type.Elite)];
         await ShowFigures("elite-squads-of-every-faith", 1.3f, [.. faiths.Select(faith => new FigureSheet.Row(content.Elements[faith.Elements[0]].Name, [.. elites.Select(type =>

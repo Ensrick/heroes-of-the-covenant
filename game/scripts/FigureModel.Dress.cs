@@ -9,11 +9,15 @@ namespace Covenant.Game;
 /// </content>
 internal sealed partial class FigureModel
 {
+    private const float RiseOfPlume = 0.1f;
+
     /// <summary>The colour of helmets and armour.</summary>
     private Color _metal = Metal;
 
     /// <summary>How far something on a head stands above the head itself, in tiles for somebody of the usual size.</summary>
-    private static float CrestOf(LookDef look) => look.Headgear is not { } own ? 0 : own.Top switch
+    private static float CrestOf(LookDef look) => Math.Max(look.Plume ? RootOfPlume(look).Z + RiseOfPlume - 0.06f : 0, look.Headgear is { } own ? CrestOf(own) : 0);
+
+    private static float CrestOf(HeadDef own) => own.Top switch
     {
         HeadTop.Point or HeadTop.Flat => RiseOf(own),
         HeadTop.Fan => 0.08f + RiseOf(own),
@@ -25,6 +29,31 @@ internal sealed partial class FigureModel
     };
 
     private static float RiseOf(HeadDef head) => 0.1f + (0.25f * head.Height / HeadDef.MostHeight);
+
+    /// <summary>One soft plume that sweeps backwards. It is lower than a helmet is high.</summary>
+    /// <param name="head">The middle of the head.</param>
+    private void Plume(LookDef look, Color color, Vector3 head)
+    {
+        Vector3 root = head + RootOfPlume(look);
+        Vector3 high = root + new Vector3(-0.08f, 0, RiseOfPlume);
+        Vector3 back = root + new Vector3(-0.21f, 0, 0.06f);
+        Part(high, () =>
+        {
+            Add(color, 12, Still(back, 0.065f), Still(root + new Vector3(-0.3f, 0, -0.1f), 0.025f));
+            Add(color, 12, Still(root, 0.035f), Still(high, 0.065f), Still(back, 0.065f));
+        });
+    }
+
+    /// <summary>Where a plume begins, from the middle of the head: on top of whatever is there, or behind feathers.</summary>
+    private static Vector3 RootOfPlume(LookDef look) => look.Headgear is not { } own ? new Vector3(-0.055f, 0, 0.17f) : own.Top switch
+    {
+        HeadTop.Point => new Vector3(-0.055f, 0, 0.11f + RiseOf(own)),
+        HeadTop.Flat => new Vector3(-0.13f, 0, 0.12f + RiseOf(own)),
+        HeadTop.Knot => new Vector3(-0.13f, 0, 0.27f),
+        HeadTop.Comb => new Vector3(-0.1f, 0, 0.24f),
+        HeadTop.Fan => new Vector3(-0.13f, 0, 0.12f),
+        _ => new Vector3(-0.055f, 0, 0.18f),
+    };
 
     /// <summary>What is below the belt, but for the legs. It lies over them.</summary>
     /// <param name="own">The colour of the coat.</param>

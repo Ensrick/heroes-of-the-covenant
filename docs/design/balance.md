@@ -3060,6 +3060,48 @@ same as those of the version before, to the last number. Both columns are the sa
 - A careful beginner loses 60 of 100 games that somebody has won, and it was 61. A bold one wins 62, and it was 65.
 - The columns "without" for one of two computers and for beginners are those of the first district above.
 
+### Scrying in whole games
+
+**Provisional**
+
+What the [scrying chamber](settlements.md#scrying) is worth to a [beginner](#a-beginner-on-every-level) on the normal
+level. The beginner looks where most land is unseen, as long as a quarter of such a circle or more is new. After that
+they look at the closest army or place of the rival in reach that they know. The same 400 games for each row, with the
+options behind `beginner 400`:
+
+| won, lost, open | careful | bold | one who never leaves home |
+|---|---|---|---|
+| no chamber (`income=5500,home=8000`) | 97, 148, 155 | 198, 121, 81 | 0, 373, 27 |
+| a chamber from the start, and nobody looks (`scrying=off income=5500,home=8000,base:scrying-chamber.stands=1`) | 97, 130, 173 | 221, 99, 80 | 0, 372, 28 |
+| the same, with a look every 3 turns (without `scrying=off`) | 104, 122, 174 | 213, 110, 77 | 0, 372, 28 |
+| with a look every turn (`base:scrying-chamber-3.stands=1`) | 104, 138, 158 | 220, 99, 81 | 0, 372, 28 |
+| **no tavern** (`never=base:tavern`), and no chamber | 64, 196, 140 | 145, 141, 114 | 0, 376, 24 |
+| no tavern, a chamber from the start, and nobody looks | 55, 178, 167 | 142, 137, 121 | 0, 366, 34 |
+| **no tavern, with a look every 3 turns** | **81, 143, 176** | **187, 109, 104** | 0, 366, 34 |
+| no tavern, with a look every turn | 96, 148, 156 | 186, 108, 106 | 0, 366, 34 |
+| the whole way to the chamber before anything else (`first=base:scrying-chamber`) | 76, 174, 150 | 185, 124, 91 | 0, 381, 19 |
+
+- With `stands=1` the building stands in both capitals from the first turn on, and both pay its crystal. So only the
+  rows with and without looks can be compared with each other. Beginners who leave home look 17 to 18 times in a game
+  with the first step, and 36 to 38 times with the third.
+- **Whoever has a tavern wins no more games by looking.** The careful and the bold one together win 318 games of 800
+  without a look, 317 with one every 3 turns and 324 with one every turn. Travellers tell on turn 13, in the middle,
+  where the rival lives, and these beginners probably need to know little more.
+- **Without a tavern it is worth much.** There it is 197 games without a look, 268 with one every 3 turns and 282 with
+  one every turn. Chance alone puts two such sums about 20 apart, and up to 40 in 19 of 20 cases. By turn 60 the two
+  know the capital of the rival in 547 games instead of 436, although it is out of reach from their own. They only go to
+  places that they know, and a look probably shows them more of those.
+- So for somebody who plays like this, the chamber is a second way to what a tavern tells for 50 gold. It takes much
+  longer. Whoever goes for it before anything else looks for the first time on turn 23, in the middle, and has an army
+  of 2328 instead of 2706 on turn 20 (careful), or 2444 instead of 2761 (bold). They win 34 games of 800 fewer, which
+  chance alone could make as well.
+- Whoever never leaves home gains nothing by it, because they do nothing with what they see.
+- **Nothing changes for anybody who does not build it.** `campaigns 400 only=none` and `beginner 400
+  never=base:scrying-chamber income=5500,home=8000` give the same numbers as the version before, to the last one. The
+  beginner never gets that far without being told to, and the computer does not build it.
+- No report can say what it is worth to a person who looks before they march, or who sees an army come. The simple rules
+  of the beginner do neither, and nobody has measured it.
+
 ### The fallen
 
 **Provisional**
