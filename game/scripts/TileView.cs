@@ -294,6 +294,9 @@ public abstract partial class TileView : Node2D
         }
     }
 
+    /// <summary>Draws again only what lies on top, and not the whole map.</summary>
+    protected void RedrawTop() => _over.QueueRedraw();
+
     private void DrawOver()
     {
         Pen = _over;
@@ -318,6 +321,9 @@ public abstract partial class TileView : Node2D
 
     /// <summary>What a small map shows besides the land.</summary>
     internal virtual IEnumerable<Mark> Marks => [];
+
+    /// <summary>The land within reach of a tile that the player needs to know right now, see <see cref="Torus.Distance"/>. Null if there is none.</summary>
+    internal virtual (GridPoint Centre, int Distance)? LandInReach => null;
 
     /// <summary>The part of the plane that is on the screen.</summary>
     internal Rect2 Seen => new(_camera - (GetViewportRect().Size / 2 / _zoom), GetViewportRect().Size / _zoom);
@@ -485,8 +491,31 @@ public abstract partial class TileView : Node2D
     {
         const int Corners = 48;
         Vector2[] circle = [.. Enumerable.Range(0, Corners).Select(corner => Vector2.FromAngle(corner * Mathf.Tau / Corners) * radius).Select(way => centre + Ground.ToView(way.X, way.Y))];
-        Vector2[] line = [.. circle, circle[0]];
         Pen.DrawColoredPolygon(circle, color with { A = 0.22f });
+        DrawLine([.. circle, circle[0]], color, width);
+    }
+
+    /// <summary>A line around all tiles that are no further away than this.</summary>
+    protected void DrawReach(GridPoint centre, int distance, Color color)
+    {
+        Vector2 middle = NearestCentreOf(centre);
+        Vector2[] corners = [.. CornersOf(distance).Select(corner => middle + PointOf(corner))];
+        DrawLine([.. corners, corners[0]], color, width: 2.5f);
+    }
+
+    /// <summary>
+    /// The corners of the land that is no further away than this, in cells from its middle. Steps to the side cost more than straight ones, so
+    /// it has eight of them. The line runs half a tile outside of the middles of the last tiles.
+    /// </summary>
+    internal static Vector2[] CornersOf(int distance)
+    {
+        float straight = ((float)distance / Torus.StraightStep) + 0.5f;
+        float aside = ((float)distance / Torus.DiagonalStep) + 0.5f;
+        return [new(0, -straight), new(aside, -aside), new(straight, 0), new(aside, aside), new(0, straight), new(-aside, aside), new(-straight, 0), new(-aside, -aside)];
+    }
+
+    private void DrawLine(Vector2[] line, Color color, float width)
+    {
         Pen.DrawPolyline(line, new Color(0, 0, 0, 0.55f), WidthOf(width) + 2.5f, antialiased: true);
         Pen.DrawPolyline(line, color, WidthOf(width), antialiased: true);
     }

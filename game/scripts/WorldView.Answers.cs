@@ -33,6 +33,7 @@ public partial class WorldView
     private (Rect2 Free, Rect2[] Panels) _room = (default, []);
     private TravelPlan? _plan;
     private GridPoint? _pointed;
+    private Site? _scriesFrom;
 
     /// <summary>How many steps of the plan are done at the end of each turn, this one first.</summary>
     private IReadOnlyList<int> _stages = [];
@@ -69,6 +70,23 @@ public partial class WorldView
             QueueRedraw();
         }
     }
+
+    /// <summary>The town for which the player chooses a spot that its magic shows them. A line shows how far that can be, and another one how much they would see.</summary>
+    public Site? ScriesFrom
+    {
+        get => _scriesFrom;
+        set
+        {
+            bool isNew = value?.Id != _scriesFrom?.Id;
+            _scriesFrom = value;
+            if (isNew)
+            {
+                QueueRedraw();
+            }
+        }
+    }
+
+    internal override (GridPoint Centre, int Distance)? LandInReach => ScriesFrom is { } town ? (town.Position, Session.Content.Rules.Scrying.Reach) : null;
 
     /// <summary>The path on show, waiting for a second click.</summary>
     public TravelPlan? Plan
@@ -187,6 +205,11 @@ public partial class WorldView
         {
             Pointer.Shape = CursorOn(there);
         }
+
+        if (ScriesFrom is not null)
+        {
+            RedrawTop();
+        }
     }
 
     private bool HoldsSomething(GridPoint? tile) =>
@@ -196,7 +219,8 @@ public partial class WorldView
     private Input.CursorShape CursorOn(GridPoint tile)
     {
         PlayerView view = Session.View;
-        return IsHeldByOthers(tile) ? Selected is null ? Input.CursorShape.PointingHand : Input.CursorShape.Cross
+        return ScriesFrom is { } town ? view.CanScry(town, tile) ? Input.CursorShape.Cross : Input.CursorShape.Forbidden
+            : IsHeldByOthers(tile) ? Selected is null ? Input.CursorShape.PointingHand : Input.CursorShape.Cross
             : view.ArmyAt(tile) is not null || view.SiteAt(tile) is not null || view.TravellersOn(tile).Count > 0 ? Input.CursorShape.PointingHand
             : Selected is not null && !view.Map.TerrainAt(tile).IsPassable ? Input.CursorShape.Forbidden
             : Input.CursorShape.Arrow;
@@ -237,9 +261,14 @@ public partial class WorldView
         bool HaveGrown() => view.SiteAt(tile) is { } place && view.HaveGrownSince(place, view.SeenOn(place));
     }
 
-    /// <summary>The path lies in front of buildings, and behind figures and names.</summary>
+    /// <summary>The path lies in front of buildings, and behind figures and names, and so does the line around the land in reach.</summary>
     protected override void DrawBetween()
     {
+        if (LandInReach is { } reach)
+        {
+            DrawReach(reach.Centre, reach.Distance, Colors.White);
+        }
+
         if (_plan is not { } plan)
         {
             return;

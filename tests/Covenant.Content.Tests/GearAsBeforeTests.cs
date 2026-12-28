@@ -134,8 +134,8 @@ public sealed partial class GearAsBeforeTests : IDisposable
 
     /// <summary>
     /// A file that knows only one number for everything that a squad carries is read and written again. Since the number below was written
-    /// down, captains have lost their mana, there has been another edition, and a save also says who has built a place, who is on watch and
-    /// what is damaged. Without that it is the same to the last letter.
+    /// down, captains have lost their mana, there has been another edition, and a save also says who has built a place, who is on watch,
+    /// what is damaged and where magic has shown something. Without that it is the same to the last letter.
     /// </summary>
     [Fact]
     public void An_old_game_is_written_as_it_always_was()
@@ -152,7 +152,7 @@ public sealed partial class GearAsBeforeTests : IDisposable
         Assert.StartsWith("EC288A103B490FA3692BD7DA046513048A8DBD9187B1C19E", number, StringComparison.Ordinal);
     }
 
-    /// <summary>Whole lines of a save, each with its usual value: who is on watch, what is damaged or robbed, and who has built a place.</summary>
-    [GeneratedRegex("""^ *"(?:(?:watchUntil|rests)": 0|(?:isRobbed|isResting)": false|builtBy": \{[^}]*\}),\n""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    /// <summary>Whole lines of a save, each with its usual value: who is on watch, what is damaged or robbed, where magic has shown something, and who has built a place.</summary>
+    [GeneratedRegex("""^ *"(?:(?:watchUntil|rests)": 0|(?:isRobbed|isResting)": false|vision": null|builtBy": \{[^}]*\}),\n""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex SinceThen();
 }

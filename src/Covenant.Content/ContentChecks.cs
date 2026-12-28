@@ -351,6 +351,8 @@ internal static class ContentChecks
         .. InRange("rules", "spies.reach", rules.Spies.Reach, 0, MostSight),
         .. InRange("rules", "spies.turns", rules.Spies.Turns, 1, 10),
         .. InRange("rules", "spies.guess", rules.Spies.Guess, 1, 10_000),
+        .. InRange("rules", "scrying.reach", rules.Scrying.Reach, 0, MostSight),
+        .. InRange("rules", "scrying.sight", rules.Scrying.Sight, 0, MostSight),
         .. InRange("rules", "travellers.trade.surplusStep", rules.Travellers.Trade.SurplusStep, 1, 1000),
         .. InRange("rules", "travellers.trade.discount", rules.Travellers.Trade.Discount, 0, FixedMath.Whole),
         .. InRange("rules", "travellers.trade.shortageStep", rules.Travellers.Trade.ShortageStep, 1, 1000),
@@ -622,6 +624,9 @@ internal static class ContentChecks
         .. InRange(building.Id, "room", building.Room, 0, MapFile.MostGuards),
         .. building.Hosts is { } hosts ? CheckHosts(building, hosts, content) : [],
         .. building.Spies is { } spies ? CheckSpies(building, spies, content) : [],
+        .. InRange(building.Id, "scries", building.Scries, 0, MostStay),
+        .. building.Scries > 0 && building.After is { } first && content.Buildings.TryGetValue(first, out BuildingDef? slower) && slower.Scries > 0 && slower.Scries <= building.Scries
+            ? (string[])[$"{building.Id}: 'scries' has to be less than the {slower.Scries} turns of what it extends."] : [],
     ];
 
     /// <summary>The more something is worth, the longer it takes. Small things that extend others can be done sooner.</summary>
