@@ -82,10 +82,12 @@ public sealed class RaceByNatureTests : IDisposable
         UnitDef rider = Version(Stilt, content.Units[Riders]);
         Assert.InRange((rider.Charge!.Impact * rider.Figures) - (content.Units[Riders].Charge!.Impact * content.Units[Riders].Figures), 0, 1);
 
-        // The open set has nothing of all this, with the pack or without it.
+        // The open set has nothing of all this but riders of the elves, who charge harder. It is the same with the pack or without it.
         Assert.All(Base.Units.Values, unit => Assert.Equal((unit.Armour, unit.March, unit.Charge, 0), Numbers(content.Units[unit.Id])));
-        Assert.All(Base.Races.Values.Select(race => race.Traits).OfType<RaceTraits>(), traits =>
-            Assert.Equal((FixedMath.Whole, FixedMath.Whole, FixedMath.Whole, 0), (traits.March, traits.Armour, traits.Impact, traits.NaturalArmour)));
+        Assert.All(Base.Races.Values.Where(race => race.Traits is not null), race =>
+            Assert.Equal(
+                (FixedMath.Whole, FixedMath.Whole, race.Id == "base:elf" ? 11500 : FixedMath.Whole, 0),
+                (race.Traits!.March, race.Traits.Armour, race.Traits.Impact, race.Traits.NaturalArmour)));
 
         UnitDef Version(string race, UnitDef type) => content.Units[content.Races[race].VersionOf(type.Id)];
 
