@@ -39,7 +39,7 @@ internal sealed partial class SmokeTest
         Check(heights[30] <= heights[12] && heights[100] <= heights[12], $"a hundred squads take no more of the screen than twelve, {heights[100]} and {heights[12]}");
         await ScrollTo(main.Squads.Last());
         await RestMouseOn(main.Squads.Last());
-        Check(main.Squads.Last().TooltipText.Contains("Number 100 in the order", StringComparison.Ordinal), "the explanation of a squad says where it stands");
+        Check(main.Squads.Last().TooltipText.Contains("Number 100 in the army", StringComparison.Ordinal), "the explanation of a squad says where it stands");
 
         Arrange(session, () => Resize(session, army.Squads, 30));
         await ClickOnArmy(army.Position);

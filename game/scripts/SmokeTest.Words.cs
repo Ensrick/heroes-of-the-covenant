@@ -103,8 +103,8 @@ internal sealed partial class SmokeTest
     }
 
     /// <summary>
-    /// The cards of buildings promise nothing that would not come: nobody who joins where nobody does, and no spells and no mana
-    /// that the player has already from another town.
+    /// The cards of buildings promise nothing that would not come: nobody who joins where nobody does. The spells and the mana of a town
+    /// are for those who come from there, whatever stands in another one.
     /// </summary>
     private async Task ReadTheCardsOfAHostileTown(GameSession session, Site capital, string picture)
     {
@@ -116,15 +116,16 @@ internal sealed partial class SmokeTest
 
         const string Mages = "Mages' guild";
         await Choose(Mages);
-        string casters = $"+{tower.Mana} mana for all your casters";
+        string casters = $"+{tower.Mana} mana for casters from here";
         Check(CardOf(tower).Contains(casters, StringComparison.Ordinal) && CardOf(library).Contains("New spells: ", StringComparison.Ordinal), $"a hostile town can teach spells, not only \"{CardOf(tower)}\"");
         string[] creatures = [.. session.View.UnlockedBy(main.TownScreen.Town!, circle).Select(unit => unit.Name)];
         Check(creatures.Length > 0 && CardOf(circle).Contains($"New recruits in your villages: {string.Join(", ", creatures)}", StringComparison.Ordinal), $"nobody joins here, but elsewhere, not \"{CardOf(circle)}\"");
 
         Arrange(session, () => capital.Buildings.AddRange([tower.Id, library.Id]));
         await Choose(Mages);
-        Check(CardOf(tower).Contains("You have its mana already", StringComparison.Ordinal) && !CardOf(tower).Contains(casters, StringComparison.Ordinal), $"a second tower brings no more mana, not \"{CardOf(tower)}\"");
-        Check(CardOf(library).EndsWith("\nYou have its spells already", StringComparison.Ordinal), $"a second library brings no more spells, not \"{CardOf(library)}\"");
+        Check(CardOf(tower).Contains(casters, StringComparison.Ordinal) && !CardOf(tower).Contains("already", StringComparison.Ordinal), $"a second tower has mana for others, not \"{CardOf(tower)}\"");
+        Check(CardOf(library).Contains("New spells: ", StringComparison.Ordinal) && CardOf(library).Contains("Nobody from here casts spells yet.", StringComparison.Ordinal) && !CardOf(library).Contains("already", StringComparison.Ordinal),
+            $"a second library teaches others, not \"{CardOf(library)}\"");
         await Photograph(picture);
 
         string CardOf(BuildingDef building) => Find<Button>(main.TownScreen).OfType<BuildingCard>().Single(card => card.Text == building.Name).Words;

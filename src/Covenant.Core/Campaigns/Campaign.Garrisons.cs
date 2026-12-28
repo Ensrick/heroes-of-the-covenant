@@ -145,6 +145,8 @@ public sealed partial class Campaign
     private void StandGuard(Site place, UnitDef unit, Site origin)
     {
         string? faith = FaithOfGuard(origin, place, unit);
-        place.Guards.Add(Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfGuards(place, unit), faith == State.Players[place.Owner].Faction.Faith ? null : faith));
+        Squad guard = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfGuards(place, unit), faith == State.Players[place.Owner].Faction.Faith ? null : faith);
+        Adopt(guard, place.Owner, GuardsFrom(place).Contains(unit) ? place : origin);
+        place.Guards.Add(guard);
     }
 }

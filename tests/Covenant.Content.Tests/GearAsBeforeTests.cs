@@ -134,8 +134,9 @@ public sealed partial class GearAsBeforeTests : IDisposable
 
     /// <summary>
     /// A file that knows only one number for everything that a squad carries is read and written again. Since the number below was written
-    /// down, captains have lost their mana, there has been another edition, and a save also says who has built a place, who is on watch,
-    /// what is damaged and where magic has shown something. Without that it is the same to the last letter.
+    /// down, captains have lost their mana, there have been two more editions, and a save also says who has built a place, who is on watch,
+    /// what is damaged, where magic has shown something, and what squads have learned in libraries. Without that it is the same to the last
+    /// letter.
     /// </summary>
     [Fact]
     public void An_old_game_is_written_as_it_always_was()
@@ -147,12 +148,15 @@ public sealed partial class GearAsBeforeTests : IDisposable
         Array.ForEach(captains, captain => captain.Mana = ManaOfACaptain);
         string file = Path.Combine(_folder, "again.json");
         SaveFile.Write(file, map, campaign.State);
-        string written = SinceThen().Replace(File.ReadAllText(file), string.Empty).Replace("\"edition\": 3", "\"edition\": 2", StringComparison.Ordinal);
+        string written = SinceThen().Replace(File.ReadAllText(file), string.Empty).Replace("\"edition\": 4", "\"edition\": 2", StringComparison.Ordinal);
         string number = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(written)));
         Assert.StartsWith("EC288A103B490FA3692BD7DA046513048A8DBD9187B1C19E", number, StringComparison.Ordinal);
     }
 
-    /// <summary>Whole lines of a save, each with its usual value: who is on watch, what is damaged or robbed, where magic has shown something, and who has built a place.</summary>
-    [GeneratedRegex("""^ *"(?:(?:watchUntil|rests)": 0|(?:isRobbed|isResting)": false|vision": null|builtBy": \{[^}]*\}),\n""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    /// <summary>
+    /// Whole lines of a save, each with its usual value: who is on watch, what is damaged or robbed, where magic has shown something, that nobody
+    /// has learned in a library, and who has built a place.
+    /// </summary>
+    [GeneratedRegex("""^ *"(?:(?:watchUntil|rests)": 0|(?:isRobbed|isResting)": false|vision": null|homeTown": null|taught": \[\]|builtBy": \{[^}]*\}),\n""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex SinceThen();
 }

@@ -17,7 +17,7 @@ public sealed class CampaignState
     /// How often the content of the game has changed in a way that running games follow. New games begin with it, and
     /// <see cref="Campaign.CatchUp"/> does for all others what they have missed.
     /// </summary>
-    public const int NewestEdition = 3;
+    public const int NewestEdition = 4;
 
     public required ulong Seed { get; init; }
 
@@ -314,6 +314,13 @@ public sealed class CampaignState
             }
 
             hash.Add(squad.Mana);
+            if (squad.HomeTown is not null || squad.Taught.Count > 0)
+            {
+                hash.Add(squad.HomeTown ?? string.Empty);
+                hash.Add(squad.Taught.Count);
+                squad.Taught.ForEach(hash.Add);
+            }
+
             hash.Add(squad.Specialization ?? string.Empty);
             hash.Add(squad.Skills.Count);
             squad.Skills.ForEach(hash.Add);
@@ -523,6 +530,18 @@ public sealed class Squad
     public int Mana { get; set; }
 
     /// <summary>
+    /// For somebody who casts, the id of the town that they come from. It never changes, whoever holds it. Null as long as they have
+    /// none, for everybody who casts nothing, and wherever others look at them.
+    /// </summary>
+    public string? HomeTown { get; set; }
+
+    /// <summary>
+    /// Ids of the buildings there that have taught somebody who casts, the oldest first. Nobody forgets any of it. Who asks what they
+    /// know and what mana they have asks <see cref="CampaignView.SpellsOf"/> and <see cref="CampaignView.FullMana"/>.
+    /// </summary>
+    public List<string> Taught { get; init; } = [];
+
+    /// <summary>
     /// The skill that is a champion's own: they know its first rank from the day they join, and can learn more of it than others.
     /// Null for everyone who is no champion of a player.
     /// </summary>
@@ -548,11 +567,22 @@ public sealed class Squad
         StaysToday = StaysToday,
         HealedToday = HealedToday,
         Mana = Mana,
+        HomeTown = HomeTown,
+        Taught = [.. Taught],
         Specialization = Specialization,
         Skills = [.. Skills],
         Kit = Kit,
         FigureHealth = [.. FigureHealth],
     };
+
+    /// <summary>What anyone can see of it right now. Nobody sees where somebody has learned, or what.</summary>
+    internal Squad AsSeen()
+    {
+        Squad seen = Copy();
+        seen.HomeTown = null;
+        seen.Taught.Clear();
+        return seen;
+    }
 
     /// <summary>A rested squad at full strength.</summary>
     /// <param name="faith">See <see cref="Faith"/>.</param>
@@ -594,7 +624,7 @@ public sealed class Army
     public string? Folk { get; init; }
 
     /// <summary>What it is like right now, for those who remember it later.</summary>
-    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Folk = Folk, Squads = [.. Squads.Select(squad => squad.Copy())] };
+    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Folk = Folk, Squads = [.. Squads.Select(squad => squad.AsSeen())] };
 }
 
 public sealed class Site
@@ -719,8 +749,8 @@ public sealed class Site
         WatchUntil = WatchUntil,
         IsRobbed = IsRobbed,
         Rests = Rests,
-        Guards = [.. Guards.Select(squad => squad.Copy())],
-        Home = [.. Home.Select(squad => squad.Copy())],
+        Guards = [.. Guards.Select(squad => squad.AsSeen())],
+        Home = [.. Home.Select(squad => squad.AsSeen())],
         Folk = Folk,
     };
 }

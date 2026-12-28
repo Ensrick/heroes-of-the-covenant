@@ -34,6 +34,11 @@ public sealed partial class Campaign
             LetNeedsStand();
         }
 
+        if (State.Edition < 4)
+        {
+            LetTownsTeach();
+        }
+
         State.Edition = CampaignState.NewestEdition;
     }
 

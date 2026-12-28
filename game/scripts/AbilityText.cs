@@ -106,8 +106,11 @@ internal static class AbilityText
     public static string Quieter(UnitDef unit, int quiet) => $"{EffectText.One(unit)} {(quiet == Half ? "halves that" : $"makes that {100 - (quiet / 100)}% less")}.";
 
     /// <summary>What a champion of the player will do for the wounded of the army, as a line of its own. Empty for whoever does nothing.</summary>
-    public static string Tending(int health, int mana) =>
-        health == 0 ? string.Empty : $"\nHeals {EffectText.Gold(health)} health in this army when your next turn begins, if {mana} mana are left.";
+    /// <param name="isShort">With the largest text there is room for a single line.</param>
+    public static string Tending(int health, int mana, bool isShort) =>
+        health == 0 ? string.Empty
+            : isShort ? $"\nHeals {EffectText.Gold(health)} health next turn with {mana} mana"
+            : $"\nHeals {EffectText.Gold(health)} health in this army when your next turn begins, if {mana} mana are left.";
 
     private const int Half = FixedMath.Whole / 2;
 

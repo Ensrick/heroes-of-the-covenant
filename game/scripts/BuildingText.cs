@@ -31,7 +31,7 @@ internal static class BuildingText
             (!isBuilt && !isUnderWay && !IsNext(campaign, town, building), ConstructionText.CostOf(building.Price, building.Turns)),
             (troops.Length > 0 && (isNews || !isForVillages), Capital($"{fresh}recruits{where}: {Few(troops)}")),
             (heroes.Length > 0, Capital($"{fresh}champion{where}: {Few(heroes)}")),
-            (spells.Length > 0 && isNews, Capital($"{fresh}spells: {Few(spells)}")),
+            (spells.Length > 0, Capital($"{fresh}spells: {Few(spells)}")),
             (building.Pays, Pay(campaign, town, building, isBuilt)),
             (building.Training > 0 && (isNews || !isForVillages), $"+{Levels(building.Training)} for {(isForVillages ? "recruits" : "these recruits")}{where}"),
             (building.Crafts is not null, string.Join('\n', MadeWith(campaign, building).Select(made => $"Better {made.What} here, up to +{made.Steps}"))),
@@ -43,9 +43,9 @@ internal static class BuildingText
             (building.Scries > 0, ServiceText.Scries(campaign.Content, building)),
             (building.BringsBack, FallenText.Returns),
             (building.Room > 0, $"Room for {building.Room}{(isBuilt ? string.Empty : " more")} squads of guards"),
-            (building.Mana > 0 && isNews, $"+{building.Mana} mana for all your casters"),
+            (building.Mana > 0, $"+{building.Mana} mana for casters from here"),
             (building.Fame > 0 && isNews, $"{building.Fame} more fame"),
-            (nobody.Length > 0 && isNews, nobody),
+            (nobody.Length > 0, nobody),
             (!isNews, $"You {(campaign.StandsElsewhere(town, building) ? "have" : "get")} its {known} already"),
 
             // What it stands on costs as much as before, so a later step costs this on top.
@@ -132,7 +132,7 @@ internal static class BuildingText
         (bool IsPresent, string Text)[] effects =
         [
             (troops.Length > 0, $"Recruits{where}: {string.Join(", ", troops)}"),
-            (spells.Length > 0, $"Spells for all your casters:\n{string.Join('\n', spells.Select(spell => $"{spell.Name}, {spell.Mana} mana: {EffectText.Describe(spell, strength => strength)}"))}"),
+            (spells.Length > 0, $"Spells for casters from {town.Name}:\n{string.Join('\n', spells.Select(spell => $"{spell.Name}, {spell.Mana} mana: {EffectText.Describe(spell, strength => strength)}"))}"),
             (building.Pays, $"+{EffectText.Amounts(building.IncomePerWorker, building.YieldsPerWorker)} per turn from everyone who works in this district"),
             (building.Pays && IsFirst(campaign, town, building), $"Work for up to {campaign.PlaceOf(town).Workplaces} followers"),
             (building.Training > 0, $"Recruits of this district start {Levels(building.Training)} higher{where}"),
@@ -144,7 +144,7 @@ internal static class BuildingText
             (building.Scries > 0, ServiceText.AboutScrying(campaign.Content, building)),
             (building.BringsBack, FallenText.About(campaign.Content)),
             (building.Room > 0, $"Room for {building.Room} more squads of guards beside its home defence, each of them a follower"),
-            (building.Mana > 0, $"+{building.Mana} mana for all your casters"),
+            (building.Mana > 0, $"+{building.Mana} mana for casters from {town.Name}"),
             (building.Fame > 0, $"{building.Fame} more fame. Every {campaign.Content.Rules.Followers.Fame} points bring you a new follower each turn"),
             (nobody.Length > 0, nobody),
             (known.Length > 0, campaign.StandsElsewhere(town, building) ? $"You have its {known} already, because another town of yours has one" : $"You get its {known} already, because another town of yours is building one"),
@@ -208,21 +208,21 @@ internal static class BuildingText
     }
 
     /// <summary>
-    /// That spells and mana are of no use yet to a player none of whose champions casts, and who does. Empty for every other player and
-    /// every other building.
+    /// That spells and mana are of no use yet to a player none of whose champions comes from this town and casts, and who could. Empty for
+    /// every other player and every other building.
     /// </summary>
     private static string NobodyCasts(PlayerView campaign, Site town, BuildingDef building)
     {
-        if ((building.Mana == 0 && SpellsOf(campaign, town, building).Length == 0) || campaign.HasCaster(town.Owner))
+        if ((building.Mana == 0 && SpellsOf(campaign, town, building).Length == 0) || campaign.CastersFrom(town) > 0)
         {
             return string.Empty;
         }
 
-        UnitDef? caster = campaign.State.Sites.Where(site => site.Owner == town.Owner).SelectMany(campaign.RecruitsAt).Where(unit => unit.Mana > 0).MinBy(unit => unit.Price);
-        return "Nobody of yours casts spells yet." + (caster is null ? string.Empty : $" {EffectText.One(caster)} does.");
+        UnitDef? caster = campaign.RecruitsAt(town).Where(unit => unit.Mana > 0).MinBy(unit => unit.Price);
+        return "Nobody from here casts spells yet." + (caster is null ? string.Empty : $" {EffectText.One(caster)} does.");
     }
 
-    /// <summary>What another building of the same kind does for the whole realm, or will do once it stands, like "spells and mana". Empty when all of it would be new.</summary>
+    /// <summary>What another building of the same kind does for the whole realm, or will do once it stands, like "training and fame". Empty when all of it would be new.</summary>
     private static string KnownOf(PlayerView campaign, Site town, BuildingDef building)
     {
         if (town.Buildings.Contains(building.Id) || (!campaign.StandsElsewhere(town, building) && !campaign.IsUnderWayElsewhere(town, building)))
@@ -235,8 +235,6 @@ internal static class BuildingText
         [
             (isForVillages && campaign.UnlockedBy(town, building).Count > 0, "recruits"),
             (isForVillages && building.Training > 0, "training"),
-            (SpellsOf(campaign, town, building).Length > 0, "spells"),
-            (building.Mana > 0, "mana"),
             (building.Fame > 0, "fame"),
         ];
         return EffectText.Listed([.. all.Where(entry => entry.IsPresent).Select(entry => entry.Name)]);

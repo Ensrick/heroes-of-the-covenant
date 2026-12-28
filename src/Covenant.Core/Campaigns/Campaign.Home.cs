@@ -32,7 +32,9 @@ public sealed partial class Campaign
     private void StandUp(Site site, string unit)
     {
         string? faith = site.Owner == Player.Nobody || site.People?.Faith == State.Players[site.Owner].Faction.Faith ? null : site.People?.Faith;
-        site.Home.Add(Squad.Fresh(Content, State.TakeId(), unit, LevelOfHome(site, Content.Units[unit]), faith));
+        Squad squad = Squad.Fresh(Content, State.TakeId(), unit, LevelOfHome(site, Content.Units[unit]), faith);
+        Adopt(squad, site.Owner, site);
+        site.Home.Add(squad);
         site.HomeFor = site.Owner;
 
         // Whoever held it for nobody before is gone, so the people speak for themselves.

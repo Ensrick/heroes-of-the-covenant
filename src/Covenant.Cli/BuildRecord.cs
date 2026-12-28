@@ -11,7 +11,7 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
 
     private readonly int _players = campaign.State.Players.Count;
     private readonly HashSet<string>[] _first = [.. campaign.State.Players.Select((_, player) => campaign.State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Buildings).ToHashSet())];
-    private readonly int[] _firstSpells = [.. campaign.State.Players.Select((_, player) => campaign.SpellsOf(player).Count)];
+    private readonly int[] _firstSpells = [.. campaign.State.Players.Select((_, player) => SpellsTaughtBy(content, campaign, player))];
 
     /// <summary>What a player can have for the first time.</summary>
     public enum First
@@ -133,7 +133,7 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
             return;
         }
 
-        if (campaign.SpellsOf(mover).Count > _firstSpells[mover])
+        if (SpellsTaughtBy(content, campaign, mover) > _firstSpells[mover])
         {
             Note(First.Spells, mover);
         }
@@ -160,6 +160,10 @@ internal sealed class BuildRecord(GameContent content, Campaign campaign)
 
         void Note(First first, int player, int? when = null) => Firsts[first][player] = Firsts[first][player] == 0 ? when ?? turn : Firsts[first][player];
     }
+
+    /// <summary>How many spells of their faith somebody could know who came from any town of a player.</summary>
+    private static int SpellsTaughtBy(GameContent content, Campaign campaign, int player) => content.SpellsOf(campaign.State.Players[player].Faction.Faith)
+        .Count(spell => spell.Building is not { } building || campaign.State.Sites.Exists(site => site.Owner == player && site.Buildings.Contains(building)));
 
     private void WatchRawGoods(int turn, int player, IEnumerable<CampaignEvent> events)
     {

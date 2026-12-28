@@ -13,20 +13,20 @@ public class MagicTests
 
     private static readonly GameContent Content = TestContent.WithoutSkills;
 
-    /// <summary>One spell needs no library at all. The others come with the libraries, wherever they stand in the realm.</summary>
+    /// <summary>One spell needs no library at all. The others come with the libraries that have taught somebody, see <see cref="TownLibraryTests"/> for which those are.</summary>
     [Fact]
-    public void Every_library_teaches_the_casters_of_a_realm_more_spells_of_their_faith()
+    public void Every_library_teaches_those_who_cast_more_spells_of_their_faith()
     {
         Campaign campaign = AtTheGates();
-        Site town = campaign.State.Sites[2];
+        Squad mage = campaign.State.Armies[0].Squads[0];
         IReadOnlyList<BuildingDef> way = Content.NeededFor(Content.Buildings["base:great-library"], []);
         IReadOnlyList<SpellDef> all = Content.SpellsOf("base:order");
         int known = 0;
         for (int built = 0; built <= way.Count; built++)
         {
-            town.Buildings.AddRange(built == 0 ? [] : [way[built - 1].Id]);
+            mage.Taught.AddRange(built == 0 ? [] : [way[built - 1].Id]);
             Battle battle = campaign.CreatePendingBattle();
-            Assert.Equal(all.Where(spell => spell.Building is not { } library || town.Buildings.Contains(library)), battle.Squads[0].Spells);
+            Assert.Equal(all.Where(spell => spell.Building is not { } library || mage.Taught.Contains(library)), battle.Squads[0].Spells);
             Assert.True(battle.Squads[0].Spells.Count > known || Content.Spells.Values.All(spell => spell.Building != way[built - 1].Id));
             known = battle.Squads[0].Spells.Count;
 
@@ -35,7 +35,7 @@ public class MagicTests
         }
 
         Assert.Equal(all.Count, known);
-        Assert.All(campaign.SpellsOf(0), spell => Assert.Contains("base:order", spell.Faiths));
+        Assert.All(campaign.SpellsOf(0, mage), spell => Assert.Contains("base:order", spell.Faiths));
     }
 
     /// <summary>Faiths differ in what their spells do, not in how many they have or when.</summary>
@@ -111,10 +111,13 @@ public class MagicTests
         CampaignTests.PlayRound(campaign);
         Assert.Equal(campaign.FullMana(0, mage), mage.Mana);
 
-        // A tower lends strength to everyone who casts, and to nobody else. What helps the whole realm counts once, however many towns have it.
+        // A tower lends strength to everyone who casts and comes from its town, and to nobody else. That of another town adds nothing.
         Squad soldiers = campaign.State.Armies[0].Squads[1];
         campaign.State.Sites[2].Buildings.Add(Tower);
         campaign.State.Sites[3].Buildings.Add(Tower);
+        CampaignTests.PlayRound(campaign);
+        Assert.Equal(Content.Units["base:mage"].Mana, mage.Mana);
+        mage.HomeTown = campaign.State.Sites[2].Id;
         CampaignTests.PlayRound(campaign);
         Assert.Equal(Content.Units["base:mage"].Mana + Content.Buildings[Tower].Mana, mage.Mana);
         Assert.Equal(0, soldiers.Mana);
