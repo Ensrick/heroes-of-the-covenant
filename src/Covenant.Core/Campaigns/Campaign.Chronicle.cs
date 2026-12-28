@@ -77,11 +77,11 @@ public sealed partial class Campaign
 
                 // Of those who led their side, the entry above tells.
                 case HeroFell { IsLord: false } fallen when fallen.Player == player:
-                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.HeroFell, battle is null ? null : [WhereIs(player, battle.Target)], enemy ?? Player.Nobody, [Content.Units[fallen.Unit].Name]));
+                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.HeroFell, battle is null ? null : [WhereIs(player, battle.Target)], enemy ?? Player.Nobody, [TitleOf(player, fallen.Squad, fallen.Unit)]));
                     break;
 
                 case HeroReturned returned when returned.Player == player:
-                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.HeroReturned, [Named(player, State.Sites.Single(site => site.Id == returned.Site))], Units: [Content.Units[returned.Unit].Name]));
+                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.HeroReturned, [Named(player, State.Sites.Single(site => site.Id == returned.Site))], Units: [TitleOf(player, returned.Squad, returned.Unit)]));
                     break;
 
                 // Everybody hears of it, but only those who were there know where it was. Whoever follows a lord can fall in the same
@@ -107,7 +107,7 @@ public sealed partial class Campaign
                     break;
 
                 case LordPromoted promoted when promoted.Player == player && ArmyOfLord(player)?.Squads.Find(squad => squad.Id == promoted.Squad) is { } lord:
-                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.LordFollowed, Units: [Content.Units[lord.Unit].Name]));
+                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.LordFollowed, Units: [TitleOf(lord, player)]));
                     break;
 
                 case SettlementGrew grown when grown.Player == player:
@@ -119,12 +119,12 @@ public sealed partial class Campaign
 
                 // Nobody knows what was the first in a game that began before its chronicle.
                 case SquadRecruited recruited when recruited.Player == player && chronicle.Since == 1:
-                    TellOfTheFirst(chronicle, Content.Units[recruited.Unit], [Named(player, State.Sites.Single(site => site.Id == recruited.Site))]);
+                    TellOfTheFirst(chronicle, Content.Units[recruited.Unit], TitleOf(player, recruited.Squad, recruited.Unit), [Named(player, State.Sites.Single(site => site.Id == recruited.Site))]);
                     break;
 
                 case CaptiveFreed freed when freed.Player == player:
                     Site lair = State.Sites.Single(site => site.Id == freed.Site);
-                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CaptiveFreed, [Named(player, lair)], Units: [Content.Units[freed.Unit].Name], Ids: [freed.Unit]));
+                    chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CaptiveFreed, [Named(player, lair)], Units: [TitleOf(player, freed.Squad, freed.Unit)], Ids: [freed.Unit]));
                     break;
 
                 case SetFound found when found.Player == player:
@@ -179,15 +179,15 @@ public sealed partial class Campaign
         }
     }
 
-    private void TellOfTheFirst(Chronicle chronicle, UnitDef unit, IReadOnlyList<ChroniclePlace> where)
+    private void TellOfTheFirst(Chronicle chronicle, UnitDef unit, string title, IReadOnlyList<ChroniclePlace> where)
     {
         if (unit.Role == UnitRole.Champion && !chronicle.Entries.Exists(entry => entry.Kind == ChronicleKind.FirstHero))
         {
-            chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.FirstHero, where, Units: [unit.Name]));
+            chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.FirstHero, where, Units: [title]));
         }
-        else if (!unit.TakesFollower && !chronicle.Entries.Exists(entry => entry.Kind is ChronicleKind.CreaturesCalled or ChronicleKind.CaptiveFreed && entry.IsAbout(unit)))
+        else if (!unit.TakesFollower && !chronicle.Entries.Exists(entry => entry.Kind is ChronicleKind.CreaturesCalled or ChronicleKind.CaptiveFreed && entry.IsAbout(unit, title)))
         {
-            chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CreaturesCalled, where, Units: [unit.Name], Ids: [unit.Id]));
+            chronicle.Add(new ChronicleEntry(State.Turn, ChronicleKind.CreaturesCalled, where, Units: [title], Ids: [unit.Id]));
         }
     }
 

@@ -110,7 +110,8 @@ public sealed record ChronicleEntry(
     /// Whether it tells that this unit joined, or another one of the same name. Whoever reads the story only sees the name, and
     /// would read twice that they joined for the first time.
     /// </summary>
-    internal bool IsAbout(UnitDef unit) => Units?.Contains(unit.Name) == true || Ids?.Contains(unit.Id) == true;
+    /// <param name="title">What the player calls them.</param>
+    internal bool IsAbout(UnitDef unit, string title) => Units?.Contains(title) == true || Ids?.Contains(unit.Id) == true;
 }
 
 /// <summary>
