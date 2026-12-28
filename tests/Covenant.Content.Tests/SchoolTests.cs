@@ -66,6 +66,7 @@ public sealed class SchoolTests : IDisposable
     [Theory]
     [InlineData("\"studies\": { \"first\": 150", "\"studies\": { \"first\": -1", "rules: studies.first is -1, outside 0 to 100000")]
     [InlineData("\"more\": 50, \"turns\": 4", "\"more\": 50, \"turns\": 0", "rules: studies.turns is 0, outside 1 to")]
+    [InlineData("\"schoolsAfter\": 6", "\"schoolsAfter\": -1", "rules: opponent.schoolsAfter is -1, outside 0 to 1000")]
     [InlineData("\"studyWorth\": 20000", "\"studyWorth\": -1", "rules: opponent.studyWorth is -1, outside 0 to 1000000")]
     public void Rules_for_studies_that_make_no_sense_say_what_is_wrong(string before, string after, string problem) => Refuses("rules.json", before, after, problem);
 
@@ -122,14 +123,18 @@ public sealed class SchoolTests : IDisposable
         Assert.DoesNotContain(CampaignAi.PlayTurn(thrifty, _ => false, joins: _ => false), happened => happened is StudyBegan);
     }
 
-    /// <summary>What is new there has to be worth the price of all that is missing for it, and there has to be gold to study it as well.</summary>
+    /// <summary>
+    /// What is new there has to be worth the price of all that is missing for it, and there has to be gold to study it as well. The first squads
+    /// come before it.
+    /// </summary>
     [Theory]
-    [InlineData(20_000, 2000, true)]
-    [InlineData(20_000, 200, false)]
-    [InlineData(1000, 2000, false)]
-    public void The_computer_builds_a_school_when_that_is_worth_it(int worth, int gold, bool builds)
+    [InlineData(14, 20_000, 2000, true)]
+    [InlineData(14, 20_000, 100, false)]
+    [InlineData(14, 1000, 2000, false)]
+    [InlineData(5, 20_000, 2000, false)]
+    public void The_computer_builds_a_school_when_that_is_worth_it(int squads, int worth, int gold, bool builds)
     {
-        Campaign campaign = Computer(squads: 14, gold, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { StudyWorth = worth } } });
+        Campaign campaign = Computer(squads, gold, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { StudyWorth = worth } } });
         Site home = campaign.State.Sites[1];
         home.Buildings.AddRange(Content.WayTo(Content.Buildings["base:warriors-hall-2"]).Select(step => step.Id).Except(home.Buildings).ToArray());
         Recruit(campaign);
@@ -154,6 +159,56 @@ public sealed class SchoolTests : IDisposable
         Assert.Contains(events, happened => happened is StudyBegan began && began.Squad == warrior.Id);
         Assert.Equal(home.Position, campaign.State.Armies.Single(army => army.Squads.Contains(warrior)).Position);
         Assert.DoesNotContain(warrior, army.Squads);
+    }
+
+    /// <summary>Two marches are not too far. They go on by themselves on the next day, and nobody else goes with them.</summary>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    public void A_champion_of_the_computer_comes_from_two_marches_away(int steps, bool goes)
+    {
+        Campaign campaign = Computer(squads: 10, gold: 2000);
+        Site home = campaign.State.Sites[1];
+        home.Buildings.Add(Academy);
+        Army army = campaign.State.Armies[1];
+        army.Position = new GridPoint(home.Position.X - 4, home.Position.Y);
+        Squad warrior = Squad.Fresh(Content, campaign.State.TakeId(), Warrior, level: 1);
+        (warrior.Specialization, warrior.Movement) = ("base:archery", steps * Torus.StraightStep);
+        army.Squads.Add(warrior);
+        CampaignCommand first = CampaignAi.Decide(campaign, _ => false, joins: _ => false);
+        Assert.Equal(goes, first is MoveArmy { Squads: [int only] } march && only == warrior.Id && march.To == home.Position);
+        if (goes)
+        {
+            Assert.DoesNotContain(CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false), happened => happened is StudyBegan);
+            Others(campaign);
+            Assert.Contains(CampaignAi.PlayTurn(campaign, _ => false, joins: _ => false), happened => happened is StudyBegan began && began.Squad == warrior.Id);
+        }
+    }
+
+    /// <summary>Without the gold for both, nobody would begin anything there before they march off.</summary>
+    [Fact]
+    public void The_computer_hires_a_champion_beside_a_school_when_it_can_pay_for_the_first_lesson_too()
+    {
+        foreach (int missing in (int[])[1, 0])
+        {
+            Campaign campaign = Computer(squads: 10, gold: 0);
+            Site home = campaign.State.Sites[1];
+            home.Buildings.AddRange(Content.WayTo(Content.Buildings[Academy]).Select(step => step.Id).Except(home.Buildings).ToArray());
+            campaign.State.Armies[1].Position = new GridPoint(Away.X - 8, Away.Y - 8);
+            UnitDef warrior = Content.Units[Warrior];
+            campaign.GiveGold(1, campaign.PriceAt(home, warrior) + Content.Rules.Studies.First - missing);
+            IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, _ => false, joins: unit => unit == warrior);
+            Assert.Equal(missing == 0, events.Any(happened => happened is SquadRecruited));
+            Assert.Equal(missing == 0, events.Any(happened => happened is StudyBegan));
+        }
+
+        Campaign other = Computer(squads: 10, gold: 0);
+        Site town = other.State.Sites[1];
+        Assert.Equal(0, PriceFor(Warrior));
+        town.Buildings.Add(Academy);
+        Assert.Equal((Content.Rules.Studies.First, 0, 0), (PriceFor(Warrior), PriceFor("base:rogue"), PriceFor(Light)));
+
+        int PriceFor(string unit) => StudyLots.PriceToBegin(other, other.State.Armies[1], town, Content.Units[unit], learns: null);
     }
 
     private void Refuses(string file, string before, string after, string problem)
