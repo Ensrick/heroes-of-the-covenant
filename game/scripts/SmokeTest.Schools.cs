@@ -33,6 +33,7 @@ internal sealed partial class SmokeTest
             (champions[0].Specialization, champions[1].Specialization, champions[2].Specialization) = ("base:logistics", "base:archery", "base:healing");
             champions[1].Skills.AddRange(Enumerable.Repeat("base:scouting", 2).Concat(Enumerable.Repeat("base:healing", 2)));
             champions[2].Skills.AddRange(["base:archery", "base:fighting", "base:scouting", "base:protection"]);
+            Array.ForEach(champions, champion => champion.Movement = content.Units[champion.Unit].March);
             army.Squads.AddRange(champions);
         });
         (Squad hero, Squad mage) = (champions[0], champions[2]);
@@ -100,12 +101,14 @@ internal sealed partial class SmokeTest
         await Choose("Back");
 
         // Nobody breaks it off by mistake. The others march without a question.
-        GridPoint beside = StepsFrom(campaign, capital.Position).First(tile => campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null);
+        GridPoint beside = await LookAtOpen(campaign.Map.Grid.TilesWithin(capital.Position, 4 * Torus.StraightStep)
+            .Where(tile => campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null && campaign.PlanTravel(army, tile) is { } plan && plan.ReachableSteps == plan.Path.Steps.Count)
+            .OrderBy(tile => campaign.Map.Grid.Distance(capital.Position, tile)));
         card = main.Squads.ElementAt(army.Squads.IndexOf(hero));
         await RestMouseOn(card);
         await Click(card.GetGlobalRect().GetCenter());
         await SendTo(beside);
-        Check(main.Dialog.Visible && WordsInDialog().Any(words => words.Contains("150 gold is lost", StringComparison.Ordinal)) && hero.Study is not null, $"the game asks before a study is lost: {string.Join(" | ", WordsInDialog())}");
+        Check(main.Dialog.Visible && WordsInDialog().Any(words => words.Contains("150 gold is lost", StringComparison.Ordinal)) && hero.Study is not null, $"the game asks before a study is lost: {string.Join(" | ", WordsInDialog())}, and \"{main.Message}\"");
         await Photograph($"{pictures}school-break-off");
         await Choose("Go on studying");
         Check(army.Position == capital.Position && hero.Study is not null, "nobody has marched, and nothing is lost");

@@ -352,10 +352,11 @@ The numbers are in `lord` of `content/base/rules.json`.
 **Provisional**: which skills there are, and how a hero learns them
 
 - With every new level a champion learns a skill, which you choose. Of each skill, only the best in an army counts.
-- There are six skills. Fighting, Archery and Protection help in battle. Logistics, Scouting and Healing help on the way.
+- There are six skills to choose from. Fighting, Archery and Protection help in battle. Logistics, Scouting and Healing
+  help on the way. A seventh one is taught only at a school.
 - Each has two ranks. A champion who chooses the same skill again gets its next rank.
-- Every champion has a specialization, one of the six skills. They know its first rank from the day they join, and only
-  they can reach its third.
+- Every champion has a specialization, one of the six skills. They know its first rank from the day they join, and can
+  choose it once more often than any other, up to its third. Only the last step of a school teaches others that much.
 - A choice can wait as long as you like. A line in the list at the left and a plus on the card of the champion say that
   there is one, and the end of a turn does not ask about it. What has been learned stays. Skills that would bring the
   army nothing now are less bright, and can be chosen all the same.

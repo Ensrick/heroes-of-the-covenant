@@ -2212,8 +2212,8 @@ public partial class Main : Node
             return true;
         }
 
-        // Of the army on show, those whom the player told to stay do. Of all others those who study.
-        IReadOnlyList<Squad> marching = id == Selected?.Id ? Marching : CampaignView.FreeToMarch(army);
+        // Of the army on show, those whom the player told to stay do. Nobody breaks off what they study by going on, because nothing asks here.
+        IReadOnlyList<Squad> marching = id == Selected?.Id ? Marching.FindAll(squad => squad.Study is null) : CampaignView.FreeToMarch(army);
         if (marching.Count == 0)
         {
             return true;
