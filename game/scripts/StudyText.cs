@@ -23,7 +23,7 @@ internal static class StudyText
     public static string Introduce(PlayerView campaign, Site site, Squad champion) =>
         $"You have {EffectText.Gold(campaign.State.Players[site.Owner].Gold)} gold. "
             + (champion.Study is { } study ? $"They study {Of(campaign, champion, study)}. " : string.Empty)
-            + "Whoever studies stays here and defends the town. If they march before it is done, or the town is lost, so is the gold.";
+            + "Whoever studies stays and defends the town. The gold is lost if they march too early, or if the town falls.";
 
     /// <summary>What a school offers a champion, as it stands on a button: what it is, whom it helps, and the price or why not.</summary>
     /// <param name="helps">Whether anybody in this army would gain something then.</param>

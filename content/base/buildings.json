@@ -179,7 +179,7 @@
     "tier": 1,
     "price": 75,
     "turns": 4,
-    "studies": ["base:fighting", "base:logistics"],
+    "studies": ["base:protection", "base:logistics"],
     "asks": [{ "of": ["base:warriors-hall"], "steps": 2 }]
   },
   {
@@ -190,7 +190,7 @@
     "price": 100,
     "turns": 6,
     "after": "base:military-academy",
-    "studies": ["base:protection"],
+    "studies": ["base:fighting"],
     "rebuilds": true
   },
   {

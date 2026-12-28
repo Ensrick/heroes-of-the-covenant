@@ -26,7 +26,7 @@ public partial class Main
                     : _dialog.IsCrowded ? study is null ? $"\nNumber {number + 1}{(isMarching ? " in the army. A click leaves it behind" : ", and stays here. A click takes it along")}, a drag moves it."
                         : $"\n{study}. A click {(isMarching ? "leaves it here" : "takes it along")}, a drag moves it."
                     : (study is null ? isMarching ? "\nA click leaves this squad behind." : "\nStays here when the army marches. A click takes it along."
-                        : $"\n{study}. A click {(isMarching ? "leaves this squad here" : "takes it along, and it learns nothing")}.")
+                        : $"\n{study}. A click {(isMarching ? "leaves this squad here" : "takes it along")}.")
                         + $"\nNumber {number + 1} in the army. Drag it to another place, or take it with a right-click.");
             return new ArmyCard(squad.Id, StateOf(squad, player) with { CanLearn = canLearn }, isMarching, hint);
         })]);

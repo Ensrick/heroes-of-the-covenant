@@ -285,7 +285,9 @@ public partial class TownScreen : Control
         _study = Widgets.Button("Study", () => Study());
         _scry = Widgets.Button("Scry", () => Scry());
         _returns = Widgets.Button("Bring back", () => BringBack());
-        HBoxContainer visits = new();
+
+        // A town with everything has more of them than fit side by side.
+        HFlowContainer visits = new();
         foreach (Button button in (Button[])[_equip, _healers, _study, _scry, _returns, _travellers])
         {
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;

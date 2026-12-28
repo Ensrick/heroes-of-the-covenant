@@ -53,11 +53,11 @@ public sealed class SchoolTests : IDisposable
     }
 
     [Theory]
-    [InlineData("\"studies\": [\"base:fighting\", \"base:logistics\"]", "\"studies\": [\"base:fighting\", \"base:cooking\"]", "base:military-academy: teaches unknown skill 'base:cooking'")]
-    [InlineData("\"studies\": [\"base:fighting\", \"base:logistics\"]", "\"studies\": []", "base:military-academy: 'studies' says what champions can study there, and it is empty")]
-    [InlineData("\"studies\": [\"base:protection\"]", "\"studies\": [\"base:fighting\"]", "base:military-academy-2: 'studies' names what is new there, so no skill twice")]
-    [InlineData("\"studies\": [\"base:protection\"]", "\"studies\": [\"base:protection\", \"base:protection\"]", "base:military-academy-2: 'studies' names what is new there, so no skill twice")]
-    [InlineData("\"studies\": [\"base:protection\"]", "\"masters\": true", "base:military-academy-3: 'masters' is for one step of a school")]
+    [InlineData("\"studies\": [\"base:protection\", \"base:logistics\"]", "\"studies\": [\"base:protection\", \"base:cooking\"]", "base:military-academy: teaches unknown skill 'base:cooking'")]
+    [InlineData("\"studies\": [\"base:protection\", \"base:logistics\"]", "\"studies\": []", "base:military-academy: 'studies' says what champions can study there, and it is empty")]
+    [InlineData("\"studies\": [\"base:fighting\"]", "\"studies\": [\"base:protection\"]", "base:military-academy-2: 'studies' names what is new there, so no skill twice")]
+    [InlineData("\"studies\": [\"base:fighting\"]", "\"studies\": [\"base:fighting\", \"base:fighting\"]", "base:military-academy-2: 'studies' names what is new there, so no skill twice")]
+    [InlineData("\"studies\": [\"base:fighting\"]", "\"masters\": true", "base:military-academy-3: 'masters' is for one step of a school")]
     [InlineData("\"studies\": [\"base:concentration\"]", "\"studies\": [\"base:logistics\"]", "base:concentration: 'schoolOnly' says that only schools teach it, and none does")]
     [InlineData("\"id\": \"base:smithy\",", "\"id\": \"base:smithy\", \"masters\": true,", "base:smithy: 'masters' is for one step of a school, and something has to be taught there or before it")]
     [InlineData("\"id\": \"base:smithy\",", "\"id\": \"base:smithy\", \"studies\": [\"base:fighting\"],", "base:smithy: no champion belongs to")]

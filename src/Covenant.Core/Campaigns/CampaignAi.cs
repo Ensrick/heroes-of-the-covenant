@@ -303,7 +303,7 @@ public static class CampaignAi
         }
 
         // What a champion learns stays theirs, and costs neither a follower nor goods.
-        if (leading is not null && StudyLots.Choose(campaign, player, leading, learns, (army, threats) => (army.Id == leading.Id && IsHunting(campaign, army)) || WillFight(campaign, army, threats)) is { } study)
+        if (leading is not null && StudyLots.Choose(campaign, player, leading, learns, (army, threats) => WillFight(campaign, army, threats)) is { } study)
         {
             return study;
         }
@@ -329,7 +329,7 @@ public static class CampaignAi
             return healers;
         }
 
-        if (leading is not null && home is not null && StudyLots.ChooseBuilding(campaign, player, leading, home, needsSquads, builds, learns) is { } lessons)
+        if (leading is not null && home is not null && StudyLots.ChooseBuilding(campaign, player, leading, home, builds, learns) is { } lessons)
         {
             return lessons;
         }
@@ -388,7 +388,9 @@ public static class CampaignAi
                 }
             }
 
-            price = campaign.PriceAt(place, unit);
+
+            // A champion who joins where their school stands begins there on the same day, so there has to be enough for both.
+            price = campaign.PriceAt(place, unit) + (leading is null ? 0 : StudyLots.PriceToBegin(campaign, leading, place, unit, learns));
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);
         }

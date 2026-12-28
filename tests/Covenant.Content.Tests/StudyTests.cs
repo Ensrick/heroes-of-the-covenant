@@ -48,7 +48,7 @@ public sealed class StudyTests : IDisposable
         Assert.Equal([new StudyBegan(0, "home", captain.Id, Logistics, until)], result.Events);
         Assert.Equal(new Study("home", Logistics, until, Rules.First), captain.Study);
         Assert.Equal(10_000 - Rules.First, campaign.State.Players[0].Gold);
-        Assert.Equal("refusal.studying", campaign.Execute(new StudySkill("home", captain.Id, Fighting)).Refusal);
+        Assert.Equal("refusal.studying", campaign.Execute(new StudySkill("home", captain.Id, Protection)).Refusal);
         for (int turn = 1; turn < Rules.Turns; turn++)
         {
             Assert.DoesNotContain(CampaignTests.PlayRound(campaign), happened => happened is StudyFinished or StudyEnded);
@@ -68,12 +68,12 @@ public sealed class StudyTests : IDisposable
     {
         Campaign campaign = Start([Captain], Academy);
         (Site home, Squad captain) = (campaign.State.Sites[0], campaign.State.Armies[0].Squads[0]);
-        captain.Skills.Add(Protection);
-        Assert.Equal((Rules.First, Rules.Next), (PriceOf(Fighting), PriceOf(Protection)));
-        Study(campaign, captain, Fighting);
-        Assert.Equal((Rules.Next + Rules.More, Rules.First + Rules.More, Rules.Next + Rules.More), (PriceOf(Fighting), PriceOf(Logistics), PriceOf(Protection)));
-        Study(campaign, captain, Fighting);
-        Assert.Equal((Rules.Next + (2 * Rules.More), Rules.First + (2 * Rules.More)), (PriceOf(Fighting), PriceOf(Logistics)));
+        captain.Skills.Add(Fighting);
+        Assert.Equal((Rules.First, Rules.Next), (PriceOf(Protection), PriceOf(Fighting)));
+        Study(campaign, captain, Protection);
+        Assert.Equal((Rules.Next + Rules.More, Rules.First + Rules.More, Rules.Next + Rules.More), (PriceOf(Protection), PriceOf(Logistics), PriceOf(Fighting)));
+        Study(campaign, captain, Protection);
+        Assert.Equal((Rules.Next + (2 * Rules.More), Rules.First + (2 * Rules.More)), (PriceOf(Protection), PriceOf(Logistics)));
 
         int PriceOf(string skill) => campaign.StudyAt(home, captain, Content.Skills[skill]).Price;
     }
@@ -85,13 +85,13 @@ public sealed class StudyTests : IDisposable
         Campaign campaign = Start([Captain], Academy[0]);
         Squad captain = campaign.State.Armies[0].Squads[0];
         captain.Level = 4;
-        Study(campaign, captain, Fighting);
+        Study(campaign, captain, Protection);
         Assert.Equal(3, campaign.ChoicesLeft(captain));
-        Assert.Equal(new SkillLearned(0, captain.Id, Fighting, 2), campaign.Execute(new LearnSkill(captain.Id, Fighting)).Events[0]);
-        Assert.Equal((2, 2), (campaign.RankOf(captain, Fighting), campaign.ChoicesLeft(captain)));
-        Assert.DoesNotContain(Content.Skills[Fighting], campaign.LearnableBy(captain));
-        Assert.Equal("refusal.nothing-to-learn", campaign.Execute(new LearnSkill(captain.Id, Fighting)).Refusal);
-        Assert.Contains(Fighting, campaign.SkillsOf([captain]).Select(known => known.Skill.Id));
+        Assert.Equal(new SkillLearned(0, captain.Id, Protection, 2), campaign.Execute(new LearnSkill(captain.Id, Protection)).Events[0]);
+        Assert.Equal((2, 2), (campaign.RankOf(captain, Protection), campaign.ChoicesLeft(captain)));
+        Assert.DoesNotContain(Content.Skills[Protection], campaign.LearnableBy(captain));
+        Assert.Equal("refusal.nothing-to-learn", campaign.Execute(new LearnSkill(captain.Id, Protection)).Refusal);
+        Assert.Contains(Protection, campaign.SkillsOf([captain]).Select(known => known.Skill.Id));
     }
 
     /// <summary>A rank that has been paid is as good as learned, so a new level offers nothing that would make it worth nothing.</summary>
@@ -101,24 +101,24 @@ public sealed class StudyTests : IDisposable
         Campaign campaign = Start([Captain], Academy[0], Academy[1]);
         (Site home, Squad captain) = (campaign.State.Sites[0], campaign.State.Armies[0].Squads[0]);
         captain.Level = 3;
-        captain.Skills.Add(Fighting);
-        Assert.True(campaign.Execute(new StudySkill("home", captain.Id, Fighting)).IsDone);
-        Assert.DoesNotContain(Content.Skills[Fighting], campaign.LearnableBy(captain));
-        Assert.Equal("refusal.nothing-to-learn", campaign.Execute(new LearnSkill(captain.Id, Fighting)).Refusal);
+        captain.Skills.Add(Protection);
+        Assert.True(campaign.Execute(new StudySkill("home", captain.Id, Protection)).IsDone);
+        Assert.DoesNotContain(Content.Skills[Protection], campaign.LearnableBy(captain));
+        Assert.Equal("refusal.nothing-to-learn", campaign.Execute(new LearnSkill(captain.Id, Protection)).Refusal);
         Wait(campaign);
-        Assert.Equal(Ranks, campaign.RankOf(captain, Fighting));
+        Assert.Equal(Ranks, campaign.RankOf(captain, Protection));
 
         // Only the last step teaches more than two ranks of what is not their own.
         ulong before = campaign.State.Hash();
-        Assert.Equal(new StudyOffer(Content.Skills[Fighting], Ranks, 0, 0, "refusal.needs-masters"), campaign.StudyAt(home, captain, Content.Skills[Fighting]));
-        Assert.Equal("refusal.needs-masters", campaign.Execute(new StudySkill("home", captain.Id, Fighting)).Refusal);
+        Assert.Equal(new StudyOffer(Content.Skills[Protection], Ranks, 0, 0, "refusal.needs-masters"), campaign.StudyAt(home, captain, Content.Skills[Protection]));
+        Assert.Equal("refusal.needs-masters", campaign.Execute(new StudySkill("home", captain.Id, Protection)).Refusal);
         Assert.Equal(before, campaign.State.Hash());
 
         // Three choices of one skill are still not more than two ranks, and nobody loses what a master has taught them.
         home.Buildings.Add(Academy[2]);
-        Study(campaign, captain, Fighting);
-        Assert.Equal((OwnRanks, OwnRanks), (campaign.RankOf(captain, Fighting), campaign.HighestRankOf(captain, Fighting)));
-        Assert.Equal("refusal.nothing-more", campaign.StudyAt(home, captain, Content.Skills[Fighting]).Refusal);
+        Study(campaign, captain, Protection);
+        Assert.Equal((OwnRanks, OwnRanks), (campaign.RankOf(captain, Protection), campaign.HighestRankOf(captain, Protection)));
+        Assert.Equal("refusal.nothing-more", campaign.StudyAt(home, captain, Content.Skills[Protection]).Refusal);
     }
 
     /// <summary>Of what is their own they know three ranks in any case, so they need no masters for it.</summary>
@@ -127,11 +127,11 @@ public sealed class StudyTests : IDisposable
     {
         Campaign campaign = Start([Captain], Academy[0]);
         (Site home, Squad captain) = (campaign.State.Sites[0], campaign.State.Armies[0].Squads[0]);
-        captain.Specialization = Fighting;
-        Study(campaign, captain, Fighting);
-        Study(campaign, captain, Fighting);
-        Assert.Equal(OwnRanks, campaign.RankOf(captain, Fighting));
-        Assert.Equal("refusal.nothing-more", campaign.StudyAt(home, captain, Content.Skills[Fighting]).Refusal);
+        captain.Specialization = Protection;
+        Study(campaign, captain, Protection);
+        Study(campaign, captain, Protection);
+        Assert.Equal(OwnRanks, campaign.RankOf(captain, Protection));
+        Assert.Equal("refusal.nothing-more", campaign.StudyAt(home, captain, Content.Skills[Protection]).Refusal);
     }
 
     /// <summary>Captains and warlords come without a guild, and the warriors take them in. Nobody studies at the school of others.</summary>
@@ -147,10 +147,10 @@ public sealed class StudyTests : IDisposable
         Assert.Equal([Concentration, Healing], Taught(squads[3]));
         Assert.Equal("refusal.not-taught", campaign.Execute(new StudySkill("home", squads[1].Id, Archery)).Refusal);
         Assert.Equal("refusal.not-taught", campaign.Execute(new StudySkill("home", squads[1].Id, "mod:cooking")).Refusal);
-        Assert.Equal("refusal.cannot-learn", campaign.Execute(new StudySkill("home", squads[4].Id, Fighting)).Refusal);
+        Assert.Equal("refusal.cannot-learn", campaign.Execute(new StudySkill("home", squads[4].Id, Protection)).Refusal);
         home.Buildings.RemoveAll(Academy.Contains);
         Assert.Equal(squads.Skip(2).Take(2), campaign.StudentsAt(home));
-        Assert.Equal("refusal.no-school", campaign.Execute(new StudySkill("home", squads[1].Id, Fighting)).Refusal);
+        Assert.Equal("refusal.no-school", campaign.Execute(new StudySkill("home", squads[1].Id, Protection)).Refusal);
 
         string[] Taught(Squad squad) => [.. campaign.StudiesAt(home, squad).Select(offer => offer.Skill.Id)];
     }
@@ -176,9 +176,9 @@ public sealed class StudyTests : IDisposable
         home.IsResting = false;
         army.Position = new GridPoint(6, 4);
         Refuse("refusal.not-at-school", "home", captain);
-        Assert.Equal("refusal.not-at-school", campaign.StudyAt(home, army.Squads[0], Content.Skills[Fighting]).Refusal);
+        Assert.Equal("refusal.not-at-school", campaign.StudyAt(home, army.Squads[0], Content.Skills[Protection]).Refusal);
 
-        void Refuse(string refusal, string site, int squad) => Assert.Equal(refusal, campaign.Execute(new StudySkill(site, squad, Fighting)).Refusal);
+        void Refuse(string refusal, string site, int squad) => Assert.Equal(refusal, campaign.Execute(new StudySkill(site, squad, Protection)).Refusal);
     }
 
     /// <summary>Others can go without them. Whoever marches knows nothing of it afterwards, and the gold is gone.</summary>
@@ -188,7 +188,7 @@ public sealed class StudyTests : IDisposable
         Campaign campaign = Start([Captain, Warrior, Infantry], Academy);
         Army army = campaign.State.Armies[0];
         (Squad captain, Squad warrior, Squad infantry) = (army.Squads[0], army.Squads[1], army.Squads[2]);
-        Begin(captain, Fighting);
+        Begin(captain, Protection);
         Begin(warrior, Logistics);
         Assert.Equal([infantry], CampaignView.FreeToMarch(army));
         CommandResult result = campaign.Execute(new MoveArmy(army.Id, new GridPoint(6, 4), [infantry.Id]));
@@ -205,7 +205,7 @@ public sealed class StudyTests : IDisposable
         Army rivals = campaign.State.Armies.Single(other => other.Owner == 1);
         rivals.Position = new GridPoint(4, 5);
         rivals.Squads.Add(Squad.Fresh(Content, campaign.State.TakeId(), "base:ogre", level: 9));
-        Assert.Contains(new StudyEnded(0, "home", captain.Id, Fighting, Rules.First), campaign.Execute(new MoveArmy(army.Id, rivals.Position)).Events);
+        Assert.Contains(new StudyEnded(0, "home", captain.Id, Protection, Rules.First), campaign.Execute(new MoveArmy(army.Id, rivals.Position)).Events);
 
         void Begin(Squad squad, string skill) => Assert.True(campaign.Execute(new StudySkill("home", squad.Id, skill)).IsDone);
     }
@@ -217,8 +217,8 @@ public sealed class StudyTests : IDisposable
         Campaign campaign = Start([Captain, Warrior], Academy);
         (Site home, Squad captain, Squad warrior) = (campaign.State.Sites[0], campaign.State.Armies[0].Squads[0], campaign.State.Armies[0].Squads[1]);
         Study(campaign, captain, Logistics);
-        Assert.True(campaign.Execute(new StudySkill("home", captain.Id, Fighting)).IsDone);
-        Assert.True(campaign.Execute(new StudySkill("home", warrior.Id, Fighting)).IsDone);
+        Assert.True(campaign.Execute(new StudySkill("home", captain.Id, Protection)).IsDone);
+        Assert.True(campaign.Execute(new StudySkill("home", warrior.Id, Protection)).IsDone);
         home.Owner = 1;
         IReadOnlyList<CampaignEvent> events = campaign.Execute(new EndTurn()).Events;
         Assert.Equal([captain.Id, warrior.Id], events.OfType<StudyEnded>().Select(ended => ended.Squad));
@@ -229,7 +229,7 @@ public sealed class StudyTests : IDisposable
         campaign = Start([Captain, Warrior], Academy);
         (home, captain) = (campaign.State.Sites[0], campaign.State.Armies[0].Squads[0]);
         Study(campaign, captain, Logistics);
-        Assert.True(campaign.Execute(new StudySkill("home", captain.Id, Fighting)).IsDone);
+        Assert.True(campaign.Execute(new StudySkill("home", captain.Id, Protection)).IsDone);
         home.Home.Clear();
         home.Guards.Clear();
         campaign.State.Armies[0].Squads.ForEach(squad => squad.FigureHealth[0] = 1);
@@ -258,10 +258,10 @@ public sealed class StudyTests : IDisposable
         MapFile map = CampaignTests.Map(Home, Away);
         Campaign campaign = (map with { Starts = [map.Starts[0] with { X = Away.X + 1, Y = Away.Y + 1, Squads = [new SquadSpec(Rogue)] }, map.Starts[1] with { Squads = [new SquadSpec(Captain)] }] }).StartCampaign(lucky, seed: 1, humanStart: 0);
         (Army thief, Squad captain) = (campaign.State.Armies[0], campaign.State.Armies[1].Squads[0]);
-        captain.Study = new Study("away", Fighting, 5, Rules.First);
+        captain.Study = new Study("away", Protection, 5, Rules.First);
         string sabotage = Content.Abilities.Values.Single(ability => ability.Deed == DeedKind.Sabotage).Id;
         Assert.Null(campaign.Execute(new DoDeed(thief.Id, thief.Squads[0].Id, sabotage, "away")).Refusal);
-        Assert.Equal(new Study("away", Fighting, 5 + deeds.SabotagedTurns, Rules.First), captain.Study);
+        Assert.Equal(new Study("away", Protection, 5 + deeds.SabotagedTurns, Rules.First), captain.Study);
     }
 
     /// <summary>Whoever sees a champion sees what they know, and not what they are doing at home.</summary>
@@ -270,13 +270,13 @@ public sealed class StudyTests : IDisposable
     {
         Campaign campaign = Start([Captain], Academy);
         Squad captain = campaign.State.Armies[0].Squads[0];
-        Study(campaign, captain, Fighting);
+        Study(campaign, captain, Protection);
         Assert.True(campaign.Execute(new StudySkill("home", captain.Id, Logistics)).IsDone);
         campaign.State.Armies[1].Position = new GridPoint(6, 4);
         campaign.Execute(new ArrangeArmy(campaign.State.Armies[0].Id, captain.Id, 0));
         CampaignTests.PlayRound(campaign);
         Squad seen = campaign.ViewOf(1).FindArmy(campaign.State.Armies[0].Id)!.Squads[0];
-        Assert.Equal((null, 1), (seen.Study, campaign.RankOf(seen, Fighting)));
+        Assert.Equal((null, 1), (seen.Study, campaign.RankOf(seen, Protection)));
         Assert.NotNull(campaign.ViewOf(0).FindArmy(campaign.State.Armies[0].Id)!.Squads[0].Study);
         Assert.True(captain.HasSecrets && !seen.HasSecrets);
     }
@@ -289,7 +289,7 @@ public sealed class StudyTests : IDisposable
         ulong untouched = campaign.State.Hash();
         captain.Studied.Add(Logistics);
         ulong studied = campaign.State.Hash();
-        captain.Study = new Study("home", Fighting, 3, 150);
+        captain.Study = new Study("home", Protection, 3, 150);
         Assert.Equal(3, new[] { untouched, studied, campaign.State.Hash() }.Distinct().Count());
         string file = Path.Combine(_folder, "studies.save.json");
         SaveFile.Write(file, CampaignTests.Map(Home, Away), campaign.State);
@@ -314,11 +314,11 @@ public sealed class StudyTests : IDisposable
     {
         foreach ((Action<Squad, Squad> change, string problem) in ((Action<Squad, Squad>, string)[])
         [
-            ((captain, _) => captain.Study = new Study("away", Fighting, 3, 150), "studies somewhere else"),
-            ((captain, _) => captain.Study = new Study("home", Fighting, 100_000, 150), "studies somewhere else"),
+            ((captain, _) => captain.Study = new Study("away", Protection, 3, 150), "studies somewhere else"),
+            ((captain, _) => captain.Study = new Study("home", Protection, 100_000, 150), "studies somewhere else"),
             ((captain, _) => captain.Study = new Study("home", "mod:cooking", 3, 150), "no loaded pack provides the skill 'mod:cooking'"),
             ((captain, _) => captain.Studied.Add("mod:cooking"), "no loaded pack provides the skill 'mod:cooking'"),
-            ((_, infantry) => infantry.Studied.Add(Fighting), "only champions learn any"),
+            ((_, infantry) => infantry.Studied.Add(Protection), "only champions learn any"),
         ])
         {
             Campaign campaign = Start([Captain, Infantry], Academy);

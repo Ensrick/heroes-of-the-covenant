@@ -300,6 +300,7 @@ internal static class ContentChecks
         .. InRange("rules", "opponent.workshopWorth", rules.Opponent.WorkshopWorth, 0, 100 * FixedMath.Whole),
         .. InRange("rules", "opponent.enchantingWorth", rules.Opponent.EnchantingWorth, 0, 100 * FixedMath.Whole),
         .. InRange("rules", "opponent.studyWorth", rules.Opponent.StudyWorth, 0, 100 * FixedMath.Whole),
+        .. InRange("rules", "opponent.schoolsAfter", rules.Opponent.SchoolsAfter, 0, 1000),
         .. InRange("rules", "opponent.siegeOdds", rules.Opponent.SiegeOdds, 0, 10 * FixedMath.Whole),
         .. InRange("rules", "opponent.siegeHaste", rules.Opponent.SiegeHaste, 0, FixedMath.Whole),
         .. InRange("rules", "opponent.scoutAfter", rules.Opponent.ScoutAfter, 0, 1000),

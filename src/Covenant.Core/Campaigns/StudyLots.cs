@@ -6,8 +6,11 @@ namespace Covenant.Core.Campaigns;
 /// <summary>What the champions of a computer player study at schools, and when it builds one for them.</summary>
 internal static class StudyLots
 {
+    /// <summary>A champion goes to a school that is no more marches away than this. They come back alone as well, so more would cost their army too much.</summary>
+    private const int MostMarches = 2;
+
     /// <summary>
-    /// A champion who stands at a school begins to study there, and one who can be there today goes to it. Never the lord, who leads everything,
+    /// A champion who stands at a school begins to study there, and one who can be there soon goes to it. Never the lord, who leads everything,
     /// and nobody whom their army needs today, or who would sit in a town that an enemy can reach. Of all that is worth its price to the leading
     /// army they draw one by lot, as for a new level, so that no two rivals are the same.
     /// </summary>
@@ -49,7 +52,7 @@ internal static class StudyLots
                         return new StudySkill(site.Id, champion.Id, Draw(campaign, champion, offers).Skill.Id);
                     }
 
-                    if (CanBeThereToday(campaign, army, champion, site))
+                    if (IsClose(campaign, army, champion, site, threats))
                     {
                         return new MoveArmy(army.Id, site.Position, [champion.Id]);
                     }
@@ -60,16 +63,28 @@ internal static class StudyLots
         return null;
     }
 
-    /// <summary>Only they themselves march, and an army that stands there has room for them.</summary>
-    private static bool CanBeThereToday(CampaignView campaign, Army army, Squad champion, Site site)
+    /// <summary>Only they themselves march. No enemy can reach the place where they stop on the way, and an army that stands at the school has room for them.</summary>
+    private static bool IsClose(CampaignView campaign, Army army, Squad champion, Site site, Threats threats)
     {
-        if (campaign.Map.Grid.Distance(army.Position, site.Position) > champion.Movement || campaign.ArmyAt(site.Position)?.Squads.Count >= campaign.Content.Rules.Opponent.FullArmy)
+        int most = champion.Movement + ((MostMarches - 1) * campaign.Content.Units[champion.Unit].March);
+        if (champion.Movement == 0 || campaign.Map.Grid.Distance(army.Position, site.Position) > most || campaign.ArmyAt(site.Position)?.Squads.Count >= campaign.Content.Rules.Opponent.FullArmy)
         {
             return false;
         }
 
         Army alone = new() { Id = army.Id, Owner = army.Owner, Position = army.Position, Squads = [champion] };
-        return campaign.PlanTravel(alone, site.Position) is { } plan && plan.ReachableSteps == plan.Path.Steps.Count;
+        return campaign.PlanTravel(alone, site.Position) is { ReachableSteps: > 0 } plan && plan.Path.TotalCost <= most
+            && (plan.ReachableSteps == plan.Path.Steps.Count || !threats.CanReach(plan.Path.Steps[plan.ReachableSteps - 1].Point));
+    }
+
+    /// <summary>What the first lesson of somebody costs who joins at a place with a school, and 0 if nothing there is worth it to the leading army.</summary>
+    /// <param name="learns">See <see cref="CampaignAi.PlayTurn"/>.</param>
+    public static int PriceToBegin(CampaignView campaign, Army leading, Site place, UnitDef unit, Predicate<SkillDef>? learns)
+    {
+        int price = campaign.Content.Rules.Studies.First;
+        IReadOnlyList<SkillDef> taught = unit.Role == UnitRole.Champion ? campaign.TaughtAt(place, unit.SchoolDistrict) : [];
+        return taught.Count > 0 && Squad.Fresh(campaign.Content, id: 0, unit.Id, level: 1) is var newcomer
+            && taught.Any(skill => learns?.Invoke(skill) != false && WorthOf(campaign, leading, newcomer, skill) >= price) ? price : 0;
     }
 
     /// <summary>
@@ -77,17 +92,16 @@ internal static class StudyLots
     /// It counts everybody who could study there, and one more who could still join: whoever joins where a school stands can begin there at once.
     /// </summary>
     /// <param name="home">The town where the player builds what helps the whole realm.</param>
-    /// <param name="needsSquads">Whether other squads come first for now.</param>
     /// <param name="builds">See <see cref="CampaignAi.PlayTurn"/>.</param>
     /// <param name="learns">See <see cref="CampaignAi.PlayTurn"/>.</param>
     /// <returns>Null for nothing.</returns>
     public static ConstructBuilding? ChooseBuilding(
-        CampaignView campaign, int player, Army leading, Site home, bool needsSquads, Predicate<BuildingDef>? builds, Predicate<SkillDef>? learns)
+        CampaignView campaign, int player, Army leading, Site home, Predicate<BuildingDef>? builds, Predicate<SkillDef>? learns)
     {
         GameContent content = campaign.Content;
 
         // Whoever has no gold for the first lesson needs no school yet. That is most of them, and all the rest takes time to find out.
-        if (needsSquads || campaign.GoldOf(player) <= content.Rules.Studies.First)
+        if (leading.Squads.Count < content.Rules.Opponent.SchoolsAfter || campaign.GoldOf(player) <= content.Rules.Studies.First)
         {
             return null;
         }
