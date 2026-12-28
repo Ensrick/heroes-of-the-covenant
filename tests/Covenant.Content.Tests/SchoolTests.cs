@@ -64,8 +64,8 @@ public sealed class SchoolTests : IDisposable
     public void A_school_that_makes_no_sense_says_what_is_wrong(string before, string after, string problem) => Refuses("buildings.json", before, after, problem);
 
     [Theory]
-    [InlineData("\"studies\": { \"first\": 150", "\"studies\": { \"first\": -1", "rules: studies.first is -1, outside 0 to 100000")]
-    [InlineData("\"more\": 50, \"turns\": 4", "\"more\": 50, \"turns\": 0", "rules: studies.turns is 0, outside 1 to")]
+    [InlineData("\"studies\": { \"first\": 75", "\"studies\": { \"first\": -1", "rules: studies.first is -1, outside 0 to 100000")]
+    [InlineData("\"more\": 25, \"turns\": 4", "\"more\": 25, \"turns\": 0", "rules: studies.turns is 0, outside 1 to")]
     [InlineData("\"schoolsAfter\": 6", "\"schoolsAfter\": -1", "rules: opponent.schoolsAfter is -1, outside 0 to 1000")]
     [InlineData("\"studyWorth\": 20000", "\"studyWorth\": -1", "rules: opponent.studyWorth is -1, outside 0 to 1000000")]
     public void Rules_for_studies_that_make_no_sense_say_what_is_wrong(string before, string after, string problem) => Refuses("rules.json", before, after, problem);
@@ -125,22 +125,38 @@ public sealed class SchoolTests : IDisposable
 
     /// <summary>
     /// What is new there has to be worth the price of all that is missing for it, and there has to be gold to study it as well. The first squads
-    /// come before it.
+    /// come before it, and whoever has just joined counts as one of them.
     /// </summary>
     [Theory]
-    [InlineData(14, 20_000, 2000, true)]
-    [InlineData(14, 20_000, 100, false)]
-    [InlineData(14, 1000, 2000, false)]
-    [InlineData(5, 20_000, 2000, false)]
-    public void The_computer_builds_a_school_when_that_is_worth_it(int squads, int worth, int gold, bool builds)
+    [InlineData(14, 6, 20_000, 2000, true)]
+    [InlineData(14, 6, 20_000, 100, false)]
+    [InlineData(14, 6, 1000, 2000, false)]
+    [InlineData(5, 6, 20_000, 2000, true)]
+    [InlineData(5, 7, 20_000, 2000, false)]
+    public void The_computer_builds_a_school_when_that_is_worth_it(int squads, int after, int worth, int gold, bool builds)
     {
-        Campaign campaign = Computer(squads, gold, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { StudyWorth = worth } } });
+        Campaign campaign = Computer(squads, gold, Content with { Rules = Content.Rules with { Opponent = Content.Rules.Opponent with { StudyWorth = worth, SchoolsAfter = after } } });
         Site home = campaign.State.Sites[1];
         home.Buildings.AddRange(Content.WayTo(Content.Buildings["base:warriors-hall-2"]).Select(step => step.Id).Except(home.Buildings).ToArray());
         Recruit(campaign);
         string[] began = [.. CampaignAi.PlayTurn(campaign, building => building.IsSchool, joins: _ => false).OfType<BuildingBegan>().Select(work => work.Building).OfType<string>()];
         Assert.Equal(builds, began.Contains(Academy));
         Assert.All(began, building => Assert.True(Content.Buildings[building].IsSchool));
+    }
+
+    /// <summary>The first step can be worth its price although only a later one teaches what helps, and nobody builds it if none does.</summary>
+    [Theory]
+    [InlineData("base:fighting", true)]
+    [InlineData("base:archery", false)]
+    public void The_computer_builds_the_first_step_of_a_school_for_what_a_later_one_teaches(string only, bool builds)
+    {
+        Assert.DoesNotContain(only, Content.Buildings[Academy].Studies!);
+        Campaign campaign = Computer(squads: 14, gold: 2000);
+        Site home = campaign.State.Sites[1];
+        home.Buildings.AddRange(Content.WayTo(Content.Buildings["base:warriors-hall-2"]).Select(step => step.Id).Except(home.Buildings).ToArray());
+        Recruit(campaign);
+        IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign, building => building.IsSchool, learns: skill => skill.Id == only, joins: _ => false);
+        Assert.Equal(builds, events.OfType<BuildingBegan>().Any(work => work.Building == Academy));
     }
 
     /// <summary>Whoever can be there today goes to the school and begins at once. The army that they leave stays as it is.</summary>

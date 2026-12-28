@@ -737,10 +737,10 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   while an enemy could reach the town, and nobody whose army could attack somebody today. The lord never does, because
   the lord leads everything. What they study is drawn by lot, with more lots for what is worth more. The leading army
   keeps room for them until they are back.
-- It builds the next step of a school once its leading army has six squads, in the town in which it builds everything
-  else for its realm, and only if what is new there is worth more than all that is missing for it, to the champions that
-  it has and to one more of each guild who could join. It hires a champion beside a school when it has the gold for the
-  first lesson as well.
+- It builds a school once its leading army has six squads, in the town in which it builds everything else for its realm.
+  It goes for the step that brings the most, and only if all that is new on the way there is worth more than it costs,
+  to the champions that it has and to one more of each guild who could join. It hires a champion beside a school when it
+  has the gold for the first lesson as well.
 - It builds a [tavern](settlements.md#the-tavern), and later its next step, when none of its followers is left who could
   join and nobody can be hired, because mercenaries need no follower. It needs gold to spare for that: enough for the
   dearest mercenary as well. It never builds a guildhall for it. It has no use for

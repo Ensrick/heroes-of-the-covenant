@@ -8,4 +8,4 @@ namespace Covenant.Core.Definitions;
 /// <param name="Next">Gold for every further rank.</param>
 /// <param name="More">Gold that every rank costs in addition for each one that the same champion has studied before, whatever it was.</param>
 /// <param name="Turns">How many turns one rank takes. The champion stays in the town for all of them.</param>
-public sealed record StudyRules(int First = 150, int Next = 75, int More = 50, int Turns = 4);
+public sealed record StudyRules(int First = 75, int Next = 50, int More = 25, int Turns = 4);

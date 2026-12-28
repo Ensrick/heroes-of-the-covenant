@@ -23,7 +23,7 @@
   "mountsLive": 5000,
   "lord": { "experience": 2500, "relief": 1500 },
   "skills": { "ranks": 2, "ownRanks": 3 },
-  "studies": { "first": 150, "next": 75, "more": 50, "turns": 4 },
+  "studies": { "first": 75, "next": 50, "more": 25, "turns": 4 },
   "healers": { "price": 1000, "perLevel": 100 },
   "injuries": {
     "champions": { "first": 2500, "perLevel": 100, "most": 7500 },

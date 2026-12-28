@@ -88,8 +88,9 @@ internal static class StudyLots
     }
 
     /// <summary>
-    /// The next building on the way to the next step of the school of a guild, if what is new there is worth the price of all that is missing for it.
-    /// It counts everybody who could study there, and one more who could still join: whoever joins where a school stands can begin there at once.
+    /// The next building on the way to one of the steps of the school of a guild, if what is new there is worth the price of all that is missing for
+    /// it. A later step can be worth more than the first one alone. It counts everybody who could study there, and one more who could still join:
+    /// whoever joins where a school stands can begin there at once.
     /// </summary>
     /// <param name="home">The town where the player builds what helps the whole realm.</param>
     /// <param name="builds">See <see cref="CampaignAi.PlayTurn"/>.</param>
@@ -111,7 +112,7 @@ internal static class StudyLots
         [
             .. content.Buildings.Values.Where(building => building.IsSchool && builds?.Invoke(building) != false && !home.Buildings.Contains(building.Id))
                 .GroupBy(building => building.District).Where(school => home.Buildings.Exists(building => content.Buildings[building].District == school.Key) && !home.UnderWay.Exists(work => IsOf(work, school.Key)))
-                .Select(school => school.MinBy(building => building.Tier)!).Select(step => (Step: step, Way: content.NeededFor(step, home.Buildings).ToArray()))
+                .SelectMany(school => school).Select(step => (Step: step, Way: content.NeededFor(step, home.Buildings).ToArray()))
                 .Where(plan => plan.Way.All(building => building.District == plan.Step.District && builds?.Invoke(building) != false)
                     && CampaignAi.CanAfford(campaign, player, plan.Way[0].Price + content.Rules.Studies.First, perTurn)),
         ];
@@ -123,20 +124,34 @@ internal static class StudyLots
         // Whoever comes along with a guild comes to where it stands.
         Squad[] newcomers = [.. campaign.RecruitsAt(home).Where(unit => unit.Role == UnitRole.Champion).Select(unit => Squad.Fresh(content, id: 0, unit.Id, level: 1))];
         Squad[] students = [.. campaign.ChampionsOf(player).Where(squad => squad.Id != campaign.State.Players[player].Lord), .. newcomers];
-        return plans.Select(plan => (plan.Way, Gain: WorthOfStep(plan.Step) - plan.Way.Sum(building => building.Price))).Where(plan => plan.Gain >= 0)
+        Dictionary<(int, string), long> worth = [];
+        return plans.Select(plan => (plan.Way, Gain: WorthOfAll(plan.Step, plan.Way) - plan.Way.Sum(building => building.Price))).Where(plan => plan.Gain >= 0)
             .OrderByDescending(plan => plan.Gain).ThenBy(plan => plan.Way[0].Id, StringComparer.Ordinal)
             .Where(plan => campaign.OffersAt(home).Contains(plan.Way[0])).Select(plan => new ConstructBuilding(home.Id, plan.Way[0].Id)).FirstOrDefault();
 
         bool IsOf(Construction work, string district) => work.Building is { } building && content.Buildings[building].District == district;
 
-        // What everything that is new there is worth to the army, less what it costs to study it: the next rank of each skill for each of them.
-        long WorthOfStep(BuildingDef building)
+        // What everything that is new on the way is worth to the army, less what it costs to study it: the next rank of each skill for each of them.
+        long WorthOfAll(BuildingDef step, BuildingDef[] way)
         {
-            IReadOnlyList<SkillDef> taught = content.TaughtBy(building.Masters ? [building, .. home.Buildings.Select(id => content.Buildings[id]).Where(other => other.District == building.District)] : [building]);
-            return students.Where(squad => content.Units[squad.Unit].SchoolDistrict == building.District).SelectMany(squad => taught
-                .Where(skill => learns?.Invoke(skill) != false && campaign.RankOf(squad, skill.Id) is var rank && rank < content.Rules.Skills.OwnRanks
-                    && (building.Studies?.Contains(skill.Id) == true ? rank < content.Rules.Skills.Ranks || building.Masters : rank == content.Rules.Skills.Ranks && squad.Specialization != skill.Id))
-                .Select(skill => Math.Max(0L, WorthOf(campaign, leading, squad, skill) - campaign.PriceOfStudy(squad, skill)))).Sum();
+            bool hasMasters = Array.Exists(way, building => building.Masters);
+            HashSet<string> isNew = [.. content.TaughtBy(way).Select(skill => skill.Id)];
+            IReadOnlyList<SkillDef> taught = content.TaughtBy(hasMasters ? [.. way, .. home.Buildings.Select(id => content.Buildings[id]).Where(other => other.District == step.District)] : way);
+            return students.Index().Where(student => content.Units[student.Item.Unit].SchoolDistrict == step.District).SelectMany(student => taught
+                .Where(skill => learns?.Invoke(skill) != false && campaign.RankOf(student.Item, skill.Id) is var rank && rank < content.Rules.Skills.OwnRanks
+                    && (isNew.Contains(skill.Id) ? rank < content.Rules.Skills.Ranks || hasMasters : rank == content.Rules.Skills.Ranks && student.Item.Specialization != skill.Id))
+                .Select(skill => WorthOfNext(student.Index, student.Item, skill))).Sum();
+        }
+
+        // Several steps teach the same, and nobody has to find out twice what it is worth.
+        long WorthOfNext(int number, Squad squad, SkillDef skill)
+        {
+            if (!worth.TryGetValue((number, skill.Id), out long known))
+            {
+                known = worth[(number, skill.Id)] = Math.Max(0L, WorthOf(campaign, leading, squad, skill) - campaign.PriceOfStudy(squad, skill));
+            }
+
+            return known;
         }
     }
 

@@ -407,8 +407,8 @@ end. How sieges work, with walls to fight on.
   | | Intelligence | 1 | 75 | guildhall II | its [spies warn](#intelligence) of rivals who could reach the town within 2 turns |
   | | Intelligence II | 2 | 100 | Intelligence | they guess how strong those are |
   | | Intelligence III | 3 | 150 | Intelligence II, guildhall III | they show what stands in places near by |
-  | | Rogues' school | 1 | 75 | guildhall II | champions [study](#schools) Archery |
-  | | Rogues' school II | 2 | 100 | Rogues' school | and Scouting |
+  | | Rogues' school | 1 | 75 | guildhall II | champions [study](#schools) Scouting |
+  | | Rogues' school II | 2 | 100 | Rogues' school | and Archery |
   | | Rogues' school III | 3 | 150 | Rogues' school II, guildhall III | up to the third rank |
   | Mages | Mages' tower | 1 | 75 | | the hero of the guild, and 60 mana for [every caster from this town](#who-learns-in-a-library), for 5 crystal per turn |
   | | Mages' tower II | 2 | 100 | mages' tower | 1 fame, the Enchanter, and with guildhall II of the warriors or the thieves [what both build together](#what-two-guilds-build-together) |
@@ -606,8 +606,8 @@ building.
 - A champion studies at the school of their own guild, in a town of their player: warriors, captains and warlords at the
   Military academy, rogues at the Rogues' school, mages at the Mages' school. They have to stand in that town. The lord
   can study like everybody else.
-- It costs gold at once and takes 4 turns for each rank. The first rank of a skill costs 150 gold and every further one
-  75, and 50 more for each rank that the same champion has studied before. So nobody learns everything there.
+- It costs gold at once and takes 4 turns for each rank. The first rank of a skill costs 75 gold and every further one
+  50, and 25 more for each rank that the same champion has studied before. So nobody learns everything there.
 - What they study comes on top of what they choose at a new level, and leaves them all of those choices. Of a skill in
   which they have the last rank that the school can teach, nobody can study more, and nobody pays for a rank that
   they have.
@@ -628,8 +628,8 @@ building.
 **Open**
 
 - What the schools of the rogues and the mages are called.
-- Subterfuge, spying and diplomacy. There is no skill for any of them yet, so the Rogues' school teaches Archery and
-  Scouting. Troop leadership and tactics are what Protection and Logistics stand for until they have skills of their
+- Subterfuge, spying and diplomacy. There is no skill for any of them yet, so the Rogues' school teaches Scouting and
+  Archery. Troop leadership and tactics are what Protection and Logistics stand for until they have skills of their
   own.
 - If a champion with two classes studies at both schools. There are none yet.
 
