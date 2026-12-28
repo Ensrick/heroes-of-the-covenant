@@ -62,9 +62,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        report: [balance, campaigns, handicaps part=1/2, handicaps part=2/2, peoples]
+        report: [balance, campaigns, handicaps part=1/3, handicaps part=2/3, handicaps part=3/3, peoples]
     runs-on: ubuntu-latest
-    # The handicaps are more than two hours on a usual runner, so two of them share the rows.
+    # The handicaps are more than four hours on a usual runner, so three of them share the rows.
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
