@@ -36,8 +36,7 @@ internal static class LoreFiles
 
     /// <summary>Whether everybody whom the records are about exists.</summary>
     public static IEnumerable<string> CheckUse(GameContent content) => content.Lore.Keys
-        .Select(key => (Name: NameOf(key), Key: key)).OrderBy(record => record.Name, StringComparer.Ordinal)
-        .SelectMany(record => CheckUse(content, record.Key).Select(problem => $"lore: {record.Name}: {problem}"));
+        .SelectMany(key => CheckUse(content, key).Select(problem => $"lore: {NameOf(key)}: {problem}")).Order(StringComparer.Ordinal);
 
     private static IEnumerable<string> CheckUse(GameContent content, LoreKey key) =>
     [

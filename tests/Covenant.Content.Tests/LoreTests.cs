@@ -110,6 +110,20 @@ public sealed class LoreTests : IDisposable
     }
 
     /// <summary>A pack with mistakes hears of all of them at once, in words that say where they are.</summary>
+    /// <summary>That is several thousand of them, in a file for each people.</summary>
+    [Fact]
+    public void A_pack_can_tell_of_every_unit_of_every_people()
+    {
+        string text = string.Join(' ', Enumerable.Repeat("words", 90));
+        UnitDef[] types = [.. Base.Units.Values.Where(unit => unit.Race is null && unit.Type is null)];
+        (string Culture, string Faith)[] peoples = [.. Base.Cultures.Keys.SelectMany(culture => Base.Faiths.Keys.Select(faith => (culture, faith)))];
+        string pack = Pack("all", [.. peoples.Select((people, number) => ($"lore/{number}.json", types.Select(unit => new LoreDef(people.Culture, people.Faith, unit.Id, Title: $"{unit.Role} {number}", Text: text)).ToArray()))]);
+        GameContent content = ContentLoader.Load(Folders.BaseContent, pack);
+        Assert.True(content.Lore.Count > types.Length * peoples.Length, $"{types.Length} units of {peoples.Length} peoples");
+        Assert.All(peoples.Index(), people => Assert.All(types, unit =>
+            Assert.Equal($"{unit.Role} {people.Index}", content.TitleOf(unit, owner: null, people.Item.Culture, people.Item.Faith))));
+    }
+
     [Fact]
     public void Every_mistake_in_a_record_has_a_message()
     {
