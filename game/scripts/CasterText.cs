@@ -6,7 +6,8 @@ namespace Covenant.Game;
 /// <summary>Says in words where somebody who casts has their spells from, and what would teach them more.</summary>
 internal static class CasterText
 {
-    private const string Homeless = "The first town of yours where they end a turn teaches them more, and only that one";
+    // With the longest names each of these still fits on one line, once an explanation is as wide as it can be.
+    private const string Homeless = "The first town of yours where they end a turn teaches them";
     private const string HomelessInShort = "Needs a town to learn";
 
     /// <summary>A line for the explanation of a squad of the player. Empty for everybody who casts nothing.</summary>
@@ -22,7 +23,7 @@ internal static class CasterText
         Site? home = campaign.HomeOf(squad);
         return home is null ? OfHomeless(known, isShort)
             : home.Owner == campaign.Viewer ? $"\n{known}, from {home.Name}{(isShort ? string.Empty : ", and learns what you build there")}"
-            : isShort ? $"\n{known}. {home.Name} is lost" : $"\n{known} and forgets none, but learns no more, because {home.Name} is not yours now";
+            : isShort ? $"\n{known}. {home.Name} is lost" : $"\n{known}. Learns no more, because {home.Name} is lost";
     }
 
     /// <summary>The same for somebody whom the player can recruit at a place: what they would know there, and with how much mana.</summary>

@@ -20,8 +20,9 @@ public partial class Main
             string hint = Explain(unit, squad.Level, player, _session.View.NeedsOf(player, squad), now, about, squad.Kit, squad.Faith)
                 + AbilityText.Tending(_session.View.TendingOf(squad), squad.Mana, _dialog.IsCrowded) + CasterText.Learned(_session.View, squad, _dialog.IsCrowded)
                 + (squads.Count == 1 ? string.Empty
+                    : _dialog.IsCrowded ? $"\nNumber {number + 1}{(isMarching ? " in the army. A click leaves it behind" : ", and stays here. A click takes it along")}, a drag moves it."
                     : (isMarching ? "\nA click leaves this squad behind." : "\nStays here when the army marches. A click takes it along.")
-                        + (_dialog.IsCrowded ? $"\nNumber {number + 1} in the army. Drag it to move it." : $"\nNumber {number + 1} in the order of the army. Drag it to another place, or take it with a right-click."));
+                        + $"\nNumber {number + 1} in the army. Drag it to another place, or take it with a right-click.");
             return new ArmyCard(squad.Id, StateOf(squad, player) with { CanLearn = canLearn }, isMarching, hint);
         })]);
     }

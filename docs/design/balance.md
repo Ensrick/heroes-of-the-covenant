@@ -844,7 +844,7 @@ Most spells cost 60 mana, those of the great library 90 or more. That is on purp
 from each library. A spell of 65 mana leaves over so much that a faith full of them gets a fifth less than the others.
 
 Until December 2026 every champion cast, and all but the mage had 120 mana. Since then only mages do, and the report
-measures all of this with their mana. What a single spell is worth is the same to the gold. But without a library a realm
+measures all of this with their mana. What a single spell is worth is the same to the gold. But without a library a mage
 knows one spell, and now it is cast three times instead of twice. To heal the same squads again helps less than another
 bolt, so Life got 118 gold out of its mana there and Air 150, which is too little. Now Soothe heals by 2,500 instead of
 2,200. That was worth 63 gold for one cast instead of 61, and 126 for three. In the last run it was 71 and 129.
@@ -1101,8 +1101,8 @@ battle and lowered by their wounds, and what the mana that they have left, and t
 decides by it, and the player sees it before a battle. **Provisional**:
 
 - Every point of mana counts 0.7 gold, and more with the level of its caster, because spells grow with it. So all the
-  mana of a mage of level 1 counts 126, somewhat more than another squad of light infantry, and with the library, the
-  larger and the great one 168, 210 and 252. Nobody else has any.
+  mana of a mage of level 1 counts 126, somewhat more than another squad of light infantry. With the tower of their town
+  it is 168, with its larger library 210, and with the great one 252. Nobody else has any.
 - Abilities count three quarters of what each of them [is worth](#champions-with-abilities) (`pricing.abilities`), and
   more with the level: 130 for a warrior of level 1, and 30 for a rogue or a mage. It does not matter whether they
   have been used, because they are there again in the next battle.
@@ -3101,6 +3101,77 @@ options behind `beginner 400`:
   beginner never gets that far without being told to, and the computer does not build it.
 - No report can say what it is worth to a person who looks before they march, or who sees an army come. The simple rules
   of the beginner do neither, and nobody has measured it.
+
+### Libraries of one town in whole games
+
+**Provisional**
+
+What it changes that a [library only teaches the mages of its town](settlements.md#who-learns-in-a-library). Before, every
+library and every tower was there for all mages of a realm, as long as it had them.
+
+**One rule against the other.** `handicaps 400 only=libraries` plays two computers that are equal, except that one of them
+still has the old rule. These are the games that this one won, lost and left open:
+
+| won, lost, open for the old rule | First Steps | random worlds |
+|---|---|---|
+| spells and mana only for the mages of a town (**the rule**) | 178, 187, 35 | 197, 176, 27 |
+| the same in 1,600 games | | 743, 770, 87 |
+| spells only for them, mana for all mages of the realm on both sides | 179, 187, 34 | 200, 176, 24 |
+
+- **Neither rule is better for a computer.** In the 1,600 games the old one wins 27 games fewer than it loses, and chance
+  alone makes up to 76.
+- **Whose mana it is makes no difference either.** So there is one rule for both, which a player can say in a sentence: a
+  mage has the spells and the mana of the town that they come from.
+- Both computers hire their mages in one town and build everything for them there, so the old rule had little to give
+  them. These games say nothing about somebody who spreads mages and libraries over several towns.
+
+**The version before against this one**, the same 400 games for each row:
+
+| won, lost, open | before | now |
+|---|---|---|
+| First Steps, Order against Chaos (`campaigns 400 only=none`) | 169, 202, 29 | 171, 195, 34 |
+| random worlds, Order against Chaos | 160, 216, 24 | 163, 209, 28 |
+| a careful [beginner](#a-beginner-on-every-level) on the normal level (`beginner 400`) | 97, 148, 155 | 97, 147, 156 |
+| a bold one | 198, 121, 81 | 197, 122, 81 |
+| one who never leaves home | 0, 373, 27 | 0, 374, 26 |
+| Air against Chaos (`peoples 400 only=faith`) | 197, 183, 20 | 187, 192, 21 |
+| Chaos against Death | 182, 198, 20 | 192, 182, 26 |
+| Death against Earth | 185, 190, 25 | 181, 198, 21 |
+| Earth against Fire | 189, 192, 19 | 188, 196, 16 |
+| Fire against Life | 194, 184, 22 | 195, 182, 23 |
+| Life against Order | 185, 193, 22 | 175, 197, 28 |
+| Order against Water | 182, 186, 32 | 188, 188, 24 |
+
+- **No faith gains or loses by it.** Of the games that somebody has won, no row moves by more than 4 of 100, and chance
+  alone moves one by up to 7. The last row, Water against Air, was 191, 188 and 21 before. The run with the new rule was
+  over its time before it got there.
+- **Beginners win as often as before**, on every level: on the easy one 349 and 361 games instead of 348 and 363, and on
+  "Even" 5 and 56 instead of 6 and 58.
+
+**What a mage of a second town is worth.** All of this is for level 1, and a mage costs 450 gold in either town. The
+last column is measured like [the spells](#spells), from 300 battles, on average for the eight faiths with a single
+element:
+
+| the town has | spells | mana | gold that all of the mana is worth |
+|---|---|---|---|
+| only a mages' tower | 1 of 6 | 240 | 153, from 142 to 161 |
+| a library as well | 3 | 240 | 154, from 146 to 172 |
+| the larger one | 5 | 300 | 175, from 159 to 190 |
+| the great one | 6 | 360 | 192, from 172 to 214 |
+
+- **A mage from a town with nothing but a tower gets a fifth less out of their mana** than one from a town with all
+  libraries, 39 gold of 192. For somebody who costs 450 that is a weaker mage, but no useless one: they fight, ward and
+  tend the wounded like any other, only with less mana. In the [strength](#strength) of an army their mana counts 168
+  instead of 252.
+- The first library adds next to nothing in the hands of a captain, because the mana stays the same. A player gets two
+  more spells to choose from, and this does not measure what that is worth.
+- The other town can also have libraries of its own. All three cost 400 gold and 10 crystal per turn, take 19 turns, and
+  teach everybody who has come from there, also those who are far away.
+- So it pays to have one town for the mages, and to call the next one there, even if it is a longer way to the army.
+
+**The turn of a computer takes no longer.** 60 whole games (`campaigns 30 only=none`) took 702 and 724 seconds of
+processor time before, and 656 and 695 now, in turns on the same computer. A single game can take longer or shorter,
+because it goes on in another way.
 
 ### The fallen
 

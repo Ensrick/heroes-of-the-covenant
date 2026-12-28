@@ -114,6 +114,25 @@ public sealed class TownLibraryTests : IDisposable
         Assert.Equal((mana + Content.Buildings[Larger].Mana, spells.Length + 2), (mage.Mana, SpellsOf(campaign, mage).Count));
     }
 
+    /// <summary>A town that a rival takes stays the home of its mages, also in what their player can see. So a card never says that they have none.</summary>
+    [Fact]
+    public void A_player_knows_which_town_their_mages_have_lost()
+    {
+        Campaign campaign = Start([Soldiers]);
+        Site first = campaign.State.Sites[0];
+        first.Buildings.AddRange([Tower, Library]);
+        Squad mage = Recruit(campaign, first);
+        campaign.State.Armies.Single(army => army.Squads.Contains(mage)).Position = new GridPoint(20, 30);
+        campaign.Execute(new EndTurn());
+        Army rival = campaign.State.Armies.Single(army => army.Owner == 1);
+        rival.Position = new GridPoint(first.Position.X + 1, first.Position.Y);
+        first.Guards.Clear();
+        first.Home.Clear();
+        Assert.Contains(campaign.Execute(new MoveArmy(rival.Id, first.Position)).Events, happened => happened is SiteTaken);
+        Site? home = campaign.ViewOf(0).HomeOf(mage);
+        Assert.Equal((first.Id, 1), (home?.Id, home?.Owner));
+    }
+
     /// <summary>
     /// Whoever joins in a village, is freed or was hired on the road comes from nowhere. The first town of their side in which they are at the
     /// end of a turn is theirs, and no other one after that. A village teaches nobody, and neither does the town of a rival.
