@@ -63,6 +63,13 @@ public sealed class GoldTests
             campaign.State.Players[0].Fallen.Add(new FallenHero(1, hero));
             return (new BringBackHero(Home.Id, hero.Id), campaign.PriceOfReturn(hero));
         },
+        [typeof(StudySkill)] = campaign =>
+        {
+            HomeOf(campaign).Buildings.Add("base:military-academy");
+            Squad captain = campaign.State.Armies[0].Squads[0];
+            SkillDef fighting = Content.Skills["base:fighting"];
+            return (new StudySkill(Home.Id, captain.Id, fighting.Id), campaign.StudyAt(HomeOf(campaign), captain, fighting).Price);
+        },
     };
 
     /// <summary>Orders that cost nothing. Whoever adds one decides here or above whether it does.</summary>
