@@ -449,6 +449,7 @@ and maps carry their own format versions.
 
 ### Added
 
+- A pack can take away what an earlier one tells of a squad: a record in `lore.json` with neither a title nor a text.
 - A pack can keep a culture for later with `"later": true`. Nobody can choose it and no rival has it, but games that
   already run with it go on. Maps and ready-made factions that name it begin with the first culture that is open.
 - A place of a rival that you no longer see says which army stood there when you last looked, and on which turn. Before,

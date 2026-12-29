@@ -669,8 +669,8 @@ the squad. The rules are in [titles and texts](../design/titles-and-texts.md).
 ]
 ```
 
-- Every record needs a `unit` or a `race`, and a `title`, a `text` or both. `culture` and `faith` can stand with either
-  of them. Only a record with a `unit` can have a `title`.
+- Every record needs a `unit` or a `race`, and a `title`, a `text` or both, unless it takes another one away. `culture`
+  and `faith` can stand with either of them. Only a record with a `unit` can have a `title`.
 - For a type of troops write the type, like `base:archer`, and it counts for the versions of all races. For the version
   of one race add its `race`.
 - The closest record counts: the one that names the most of `faith`, `culture` and `race`. Of two that name as much, the
@@ -680,6 +680,8 @@ the squad. The rules are in [titles and texts](../design/titles-and-texts.md).
   only once.
 - A record with the same `culture`, `faith`, `unit` and `race` as one of an earlier pack replaces all of that one. In one
   pack no two records can be about the same.
+- With neither a `title` nor a `text` it takes that one away, like `{ "unit": "base:archer" }` for the text of the open
+  set. Then the next closest record counts, and without any the panel only has the name and the numbers.
 - A title has at most 24 letters, on one line. The plain name of the unit stands beside it where it matters, so the
   title need not say what somebody is. It stands in sentences too, as in "Your Rain Archer is dead", so write it for one
   of them.

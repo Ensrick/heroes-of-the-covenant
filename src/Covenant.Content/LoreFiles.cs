@@ -12,7 +12,10 @@ internal static class LoreFiles
     internal const int LongestText = 900;
     private const string Break = "\n\n";
 
-    /// <summary>One file of a pack, and as many more as it likes in a folder. A later pack replaces the records about the same people.</summary>
+    /// <summary>
+    /// One file of a pack, and as many more as it likes in a folder. A later pack replaces the records about the same people. If it says nothing in
+    /// place of one, that one is gone.
+    /// </summary>
     public static void Collect(string pack, Dictionary<LoreKey, LoreDef> into, List<string> problems)
     {
         string folder = Path.Combine(pack, "lore");
@@ -23,7 +26,13 @@ internal static class LoreFiles
             {
                 LoreKey key = LoreKey.Of(record);
                 string name = Path.GetFileName(file);
-                if (!seen.TryAdd(key, name))
+                bool isFirst = seen.TryAdd(key, name);
+                if (isFirst && record is { Title: null, Text: null } && into.Remove(key))
+                {
+                    continue;
+                }
+
+                if (!isFirst)
                 {
                     problems.Add($"{name}: {NameOf(key)} appears twice in this pack{(seen[key] == name ? string.Empty : $", also in {seen[key]}")}.");
                 }
@@ -52,7 +61,7 @@ internal static class LoreFiles
     private static IEnumerable<string> Check(LoreDef record) =>
     [
         .. record.Unit is null && record.Race is null ? (string[])["needs a 'unit' or a 'race'."] : [],
-        .. record.Title is null && record.Text is null ? (string[])["has neither a 'title' nor a 'text'."] : [],
+        .. record.Title is null && record.Text is null ? (string[])["has neither a 'title' nor a 'text', and no earlier pack has a record that it could take away."] : [],
         .. record.Title is not null && record.Unit is null ? (string[])["has a 'title' without a 'unit'. Only squads of a unit can have one."] : [],
         .. record.Title is { } title ? ProblemsOfTitle(title) : [],
         .. record.Text is { } text ? ProblemsOfText(text) : [],

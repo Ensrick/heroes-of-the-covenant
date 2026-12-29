@@ -14,6 +14,7 @@ join them. That every people can have its own titles and texts is **decided**. E
 - The closest record is the one that names the most. Of two that name as much, the faith comes before the culture, and
   the culture before the race. So the order is: faith, culture and race; faith and culture; faith and race; culture and
   race; faith; culture; race; none of them.
+- A pack can also take away what an earlier one says, and put nothing in its place.
 - No rule asks for a title or a text. A world with other words goes on exactly as before, and so does the computer.
 
 ## Whose people a squad belongs to
