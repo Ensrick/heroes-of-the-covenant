@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 
 namespace Covenant.Content;
 
@@ -9,19 +10,33 @@ public static class SceneryFiles
     private const int Largest = 4096;
     private const int MostParts = 16;
 
+    /// <summary>How close a terrain has to be to count for the picture of a place: two tiles, in any direction.</summary>
+    private const int Close = 2 * Torus.DiagonalStep;
+
     /// <summary>
     /// The last usable picture of each place, for one culture or for all, and for one terrain or for all. The game can draw any place without one.
     /// </summary>
     public static IReadOnlyDictionary<(string Place, string? Culture, string? Terrain), SceneryDef> In(IReadOnlyList<string> packFolders) => Read(packFolders, []);
 
     /// <summary>
-    /// The picture that fits a place best: one of the culture that has built it comes before one for everybody, and then one for its terrain before one
+    /// The picture that fits a place best: one of the culture that has built it comes before one for everybody, and then one for a terrain before one
     /// for all of them. Null if there is none.
     /// </summary>
+    /// <param name="terrains">The first of them with a picture counts. See <see cref="TerrainsAround"/>.</param>
     public static SceneryDef? For(
-        this IReadOnlyDictionary<(string Place, string? Culture, string? Terrain), SceneryDef> pictures, string place, string? culture, string? terrain) =>
-        pictures.GetValueOrDefault((place, culture, terrain)) ?? pictures.GetValueOrDefault((place, culture, null))
-        ?? pictures.GetValueOrDefault((place, null, terrain)) ?? pictures.GetValueOrDefault((place, null, null));
+        this IReadOnlyDictionary<(string Place, string? Culture, string? Terrain), SceneryDef> pictures, string place, string? culture,
+        IReadOnlyList<string> terrains)
+    {
+        return Of(culture) ?? (culture is null ? null : Of(null));
+
+        SceneryDef? Of(string? builder) =>
+            terrains.Select(terrain => pictures.GetValueOrDefault((place, builder, terrain))).FirstOrDefault(picture => picture is not null)
+            ?? pictures.GetValueOrDefault((place, builder, null));
+    }
+
+    /// <summary>The terrain of a tile and then those close to it, the closest first.</summary>
+    public static IReadOnlyList<string> TerrainsAround(Torus grid, GridPoint tile, Func<GridPoint, TerrainDef> terrainAt) =>
+        [.. grid.TilesWithin(tile, Close).OrderBy(other => grid.Distance(tile, other)).Select(other => terrainAt(other).Id).Distinct()];
 
     /// <summary>Whether a picture still has the measures of its manifest when the game opens it.</summary>
     public static bool Fits(ReadOnlySpan<byte> file, int width, int height) => SheetFile.SizeOfPng(file) == (width, height);

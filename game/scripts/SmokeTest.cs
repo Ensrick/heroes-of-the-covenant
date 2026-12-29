@@ -160,15 +160,16 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
                 int tier = picture.TierWith(place.Buildings);
                 IReadOnlyList<int> shown = main.World.PlacePictures.TiersOf(picture);
                 Check(shown.Contains(tier), $"{site.Place} at {at} shows its picture {tier} of {Path.GetFileName(Path.GetDirectoryName(picture.Tiers[1]))}, not {string.Join(" and ", shown)}");
-                GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on {TerrainOf(map, site)} shows picture {tier} of {Path.GetFileName(Path.GetDirectoryName(picture.Tiers[1]))} with {building ?? "what stood there"}.");
+                GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on {TerrainsOf(map, site)[0]} shows picture {tier} of {Path.GetFileName(Path.GetDirectoryName(picture.Tiers[1]))} with {building ?? "what stood there"}.");
             }
         }
 
         static int PhaseOf(MapSite site) => (int)(LandPainter.HashOf(site.X, site.Y) % 8);
 
-        static string TerrainOf(MapFile world, MapSite site) => world.Legend[$"{world.Rows[site.Y][site.X]}"];
+        IReadOnlyList<string> TerrainsOf(MapFile world, MapSite site) => SceneryFiles.TerrainsAround(
+            new Torus(world.Rows[0].Length, world.Rows.Count), new GridPoint(site.X, site.Y), tile => content.Terrains[world.Legend[$"{world.Rows[tile.Y][tile.X]}"]]);
 
-        SceneryDef? PictureOf(MapFile world, MapSite site) => pictures.For(site.Place, world.BuildersOf(site)?.Culture, TerrainOf(world, site));
+        SceneryDef? PictureOf(MapFile world, MapSite site) => pictures.For(site.Place, world.BuildersOf(site)?.Culture, TerrainsOf(world, site));
     }
 
     /// <summary>Everything from the first screen on. The other parts begin in a game, and none needs what happened in the one before it.</summary>

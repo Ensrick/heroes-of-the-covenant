@@ -1,3 +1,6 @@
+using Covenant.Core.Definitions;
+using Covenant.Core.World;
+
 namespace Covenant.Content.Tests;
 
 public sealed class SceneryTests : IDisposable
@@ -144,10 +147,40 @@ public sealed class SceneryTests : IDisposable
         IReadOnlyDictionary<(string Place, string? Culture, string? Terrain), SceneryDef> pictures = SceneryFiles.In([_folder]);
         Assert.Equal("wooded", Chosen("base:norse", "base:forest"));
         Assert.Equal("wooded", Chosen(null, "base:marsh"));
-        Assert.Equal("wheels", Chosen("base:norse", "base:hills"));
-        Assert.Equal("wheels", Chosen(null, null));
+        Assert.Equal("wooded", Chosen(null, "base:hills", "base:grass", "base:forest"));
+        Assert.Equal("wheels", Chosen("base:norse", "base:hills", "base:grass"));
 
-        string? Chosen(string? culture, string? terrain) => FolderOf(pictures.For("base:village", culture, terrain));
+        string? Chosen(string? culture, params string[] terrains) => FolderOf(pictures.For("base:village", culture, terrains));
+    }
+
+    [Fact]
+    public void The_closest_of_several_terrains_with_a_picture_counts()
+    {
+        Write(_folder, OnTerrains("\"base:forest\""));
+        Write(_folder, OnTerrains("\"base:marsh\""), "marshy");
+        IReadOnlyDictionary<(string Place, string? Culture, string? Terrain), SceneryDef> pictures = SceneryFiles.In([_folder]);
+        Assert.Equal("marshy", FolderOf(pictures.For("base:village", null, ["base:hills", "base:marsh", "base:forest"])));
+        Assert.Equal("wheels", FolderOf(pictures.For("base:village", null, ["base:forest", "base:marsh"])));
+        Assert.Null(pictures.For("base:village", null, ["base:hills"]));
+    }
+
+    /// <summary>The forest lies this far to the right and below. The map has no edges, so the corner is close, too.</summary>
+    [Theory]
+    [InlineData(0, 0, true)]
+    [InlineData(1, 0, true)]
+    [InlineData(2, 2, true)]
+    [InlineData(-2, -1, true)]
+    [InlineData(3, 0, false)]
+    [InlineData(-3, 2, false)]
+    public void A_terrain_counts_up_to_two_tiles_away(int right, int below, bool isClose)
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent);
+        Torus grid = new(20, 20);
+        GridPoint place = new(1, 1);
+        GridPoint forest = grid.Offset(place, new GridPoint(right, below));
+        IReadOnlyList<string> terrains = SceneryFiles.TerrainsAround(grid, place, tile => content.Terrains[tile == forest ? "base:forest" : "base:hills"]);
+        Assert.Equal(isClose, terrains.Contains("base:forest"));
+        Assert.Equal(forest == place ? "base:forest" : "base:hills", terrains[0]);
     }
 
     [Fact]
@@ -159,10 +192,10 @@ public sealed class SceneryTests : IDisposable
         Write(_folder, OnTerrains("\"base:marsh\"", Growing), "own-on-marsh");
         ContentLoader.Load(Folders.BaseContent, _folder);
         IReadOnlyDictionary<(string Place, string? Culture, string? Terrain), SceneryDef> pictures = SceneryFiles.In([_folder]);
-        Assert.Equal("own", FolderOf(pictures.For("base:village", "base:norse", "base:forest")));
-        Assert.Equal("own-on-marsh", FolderOf(pictures.For("base:village", "base:norse", "base:marsh")));
-        Assert.Equal("wooded", FolderOf(pictures.For("base:village", "base:celtic", "base:forest")));
-        Assert.Null(pictures.For("base:town", "base:norse", "base:forest"));
+        Assert.Equal("own", FolderOf(pictures.For("base:village", "base:norse", ["base:forest"])));
+        Assert.Equal("own-on-marsh", FolderOf(pictures.For("base:village", "base:norse", ["base:marsh"])));
+        Assert.Equal("wooded", FolderOf(pictures.For("base:village", "base:celtic", ["base:forest"])));
+        Assert.Null(pictures.For("base:town", "base:norse", ["base:forest"]));
     }
 
     [Theory]

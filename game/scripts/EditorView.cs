@@ -104,14 +104,14 @@ internal sealed partial class EditorView : TileView
         return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: Covered.ContainsKey(tile), Tint: tint);
     }
 
-    private TerrainDef TerrainOn(GridPoint tile) => _lands[_map.Rows[tile.Y][tile.X]];
+    private protected override TerrainDef TerrainOn(GridPoint tile) => _lands[_map.Rows[tile.Y][tile.X]];
 
     protected override void DrawOn(GridPoint tile, Vector2 centre)
     {
         if (_sites.TryGetValue(tile, out MapSite? site))
         {
             PlaceDef place = _content.Places[site.Place];
-            DrawPlace(centre, place, TerrainOn(tile), _map.HousesOf(_content, site), site.Name, owner: null, site.Guards.Count > 0 || place.Home is { Count: > 0 } ? Danger.Unknown : Danger.None, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8),
+            DrawPlace(centre, tile, place, _map.HousesOf(_content, site), site.Name, owner: null, site.Guards.Count > 0 || place.Home is { Count: > 0 } ? Danger.Unknown : Danger.None, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8),
                 culture: _map.BuildersOf(site)?.Culture);
         }
 

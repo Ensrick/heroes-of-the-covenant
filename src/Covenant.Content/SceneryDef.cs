@@ -10,7 +10,7 @@ public sealed record SceneryPart(int FromTier, IReadOnlyList<float> Centre, int 
 /// <param name="Atlas">Null if nothing moves in it.</param>
 /// <param name="GrownBy">Each of these buildings that stands there shows the next tier. Without any it stays the first.</param>
 /// <param name="Culture">Only for places that this culture has built. Null for those of everybody without a picture of their own.</param>
-/// <param name="Terrains">Only for places that stand on one of these terrains. Null for all others.</param>
+/// <param name="Terrains">Only for places on one of these terrains or close to it. Null for all others.</param>
 /// <param name="WidthPixels">The width of the first picture without transparent margins. By default the whole canvas counts.</param>
 public sealed record SceneryDef(
     string Place, IReadOnlyList<int> Canvas, IReadOnlyList<float> Pivot, IReadOnlyDictionary<int, string> Tiers, int Fps = 0, SceneryAtlas? Atlas = null,

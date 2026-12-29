@@ -34,12 +34,12 @@ internal sealed class MapScenery : IDisposable
 
     /// <summary>The painted part of the place. A missing or broken picture leaves the place to the usual painter.</summary>
     /// <param name="culture">Whoever has built it. Null if nobody knows.</param>
-    /// <param name="terrain">The id of the one it stands on.</param>
+    /// <param name="terrains">The id of the one it stands on and of those close to it, the closest first.</param>
     /// <param name="buildings">What stands there, as far as the player knows.</param>
     public Rect2? Add(
-        PlaceDef place, string? culture, string terrain, IReadOnlyCollection<string>? buildings, int phase, Vector2 centre, int mark, Color tint)
+        PlaceDef place, string? culture, IReadOnlyList<string> terrains, IReadOnlyCollection<string>? buildings, int phase, Vector2 centre, int mark, Color tint)
     {
-        if (Definitions.For(place.Id, culture, terrain) is not { } definition)
+        if (Definitions.For(place.Id, culture, terrains) is not { } definition)
         {
             return null;
         }

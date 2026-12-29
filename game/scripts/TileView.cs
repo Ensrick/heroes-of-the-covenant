@@ -351,6 +351,9 @@ public abstract partial class TileView : Node2D
     /// <summary>Draws all that stands on a tile. Those in front come later.</summary>
     protected abstract void DrawOn(GridPoint tile, Vector2 centre);
 
+    /// <summary>As far as the player knows.</summary>
+    private protected abstract TerrainDef TerrainOn(GridPoint tile);
+
     /// <summary>Draws what lies in front of buildings, and behind figures and names.</summary>
     protected virtual void DrawBetween()
     {
@@ -602,17 +605,17 @@ public abstract partial class TileView : Node2D
     /// <param name="isRemembered">Nobody sees it at the moment, so it is pale.</param>
     /// <param name="isLit">Whether the mouse points at it.</param>
     /// <param name="culture">Whoever has built it, for a pack with pictures of their places.</param>
-    /// <param name="terrain">What it stands on, for a pack with other pictures there.</param>
+    /// <param name="tile">Where it stands. The land there can decide about its picture.</param>
     /// <param name="buildings">What stands there, as far as the player knows.</param>
     private protected void DrawPlace(
-        Vector2 centre, PlaceDef place, TerrainDef terrain, BuildStyle houses, string name, Color? owner, Danger danger, int kind, bool isRemembered = false, bool isLit = false,
+        Vector2 centre, GridPoint tile, PlaceDef place, BuildStyle houses, string name, Color? owner, Danger danger, int kind, bool isRemembered = false, bool isLit = false,
         string? culture = null, IReadOnlyCollection<string>? buildings = null)
     {
         PlaceShape shape = place.Appearance;
         (_scenery.Fog, _scenery.Haze) = isRemembered ? (Land.RememberedFog, Land.RememberedHaze) : (0, 0);
         _scenery.Fog -= isLit ? Light : 0;
         float below = NameLine(shape);
-        if (_pictures.Add(place, culture, terrain.Id, buildings, kind, centre, _places.Mark, Land.Dim(Colors.White, _scenery.Fog, _scenery.Haze)) is { } box)
+        if (_pictures.Add(place, culture, SceneryFiles.TerrainsAround(Grid, tile, TerrainOn), buildings, kind, centre, _places.Mark, Land.Dim(Colors.White, _scenery.Fog, _scenery.Haze)) is { } box)
         {
             _boxes.Add((Depth.Place, box));
             below = Math.Max(below, NameUnder(Around(-centre, box)));
