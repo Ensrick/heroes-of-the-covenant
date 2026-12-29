@@ -176,6 +176,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LeadThePeopleOfATown(string.Empty);
         await LookCloselyAtRecruits(string.Empty);
         await ReadTitlesOfAPeople(string.Empty);
+        await ReadWhereNothingIsTold();
         await WithTheLargestText(async () =>
         {
             await LookCloselyAtRecruits("large-");
