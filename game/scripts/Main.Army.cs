@@ -18,14 +18,14 @@ public partial class Main
             string? study = squad.Study is { } under ? StudyText.About(_session.View, squad, under) : null;
             string about = SkillText.About(_session.View, squad, canLearn);
             string now = Describe(unit, SquadLeft.Of(squad), player, IsLord(squad, player));
-            string hint = Explain(unit, squad.Level, player, _session.View.NeedsOf(player, squad), now, about, squad.Kit, squad.Faith)
+            string hint = Explain(squad, player, _session.View.NeedsOf(player, squad), now, about)
                 + AbilityText.Tending(_session.View.TendingOf(squad), squad.Mana, _dialog.IsCrowded) + CasterText.Learned(_session.View, squad, _dialog.IsCrowded)
 
                 // What they study is worth more than what a click does, and there is no room for a line of its own.
                 + (squads.Count == 1 ? study is null ? string.Empty : $"\n{study}"
                     : _dialog.IsCrowded ? study is null ? $"\nNumber {number + 1}{(isMarching ? " in the army. A click leaves it behind" : ", and stays here. A click takes it along")}, a drag moves it."
                         : $"\n{study}. A click {(isMarching ? "leaves it here" : "takes it along")}, a drag moves it."
-                    : (study is null ? isMarching ? "\nA click leaves this squad behind." : "\nStays here when the army marches. A click takes it along."
+                    : (study is null ? isMarching ? "\nA click leaves this squad behind, a double click shows it." : "\nStays here when the army marches. A click takes it along."
                         : $"\n{study}. A click {(isMarching ? "leaves this squad here" : "takes it along")}.")
                         + $"\nNumber {number + 1} in the army. Drag it to another place, or take it with a right-click.");
             return new ArmyCard(squad.Id, StateOf(squad, player) with { CanLearn = canLearn }, isMarching, hint);

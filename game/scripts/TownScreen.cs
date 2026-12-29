@@ -43,6 +43,11 @@ public partial class TownScreen : Control
     /// <summary>Two halves of the strip stand side by side when each of them can be this wide.</summary>
     private const int LeastHalf = 400;
 
+    /// <summary>How much of the picture shows on every side of the panel of a recruit, at least.</summary>
+    private const float AroundPanel = 16;
+    private const float WidestPanel = 1200;
+    private const float HighestPanel = 620;
+
     /// <summary>With more than this under way, the last line of the list only counts the others.</summary>
     private const int MostUnderWay = 4;
 
@@ -75,6 +80,9 @@ public partial class TownScreen : Control
     private readonly VBoxContainer _recruiting = new();
     private readonly Label _aboutRecruits = LongLabel();
     private readonly HFlowContainer _recruits = new();
+
+    /// <summary>On a low screen: keeps the room of the panel free, between the tabs and the cards.</summary>
+    private readonly Control _spared = new() { MouseFilter = MouseFilterEnum.Ignore };
     private readonly VBoxContainer _working = new();
     private readonly Label _aboutWork = LongLabel();
     private readonly GridContainer _guarding = new();
@@ -85,7 +93,15 @@ public partial class TownScreen : Control
     private readonly HFlowContainer _waysToGuard = new();
 
     /// <summary>The choices of each part. Those of one part are all as wide as each other.</summary>
-    private readonly List<(List<ChoiceButton> Buttons, bool IsHalf)> _choices = [];
+    private readonly List<(IReadOnlyList<ChoiceButton> Buttons, bool IsHalf)> _choices = [];
+
+    // Above the picture: all about the recruit whose card the player has clicked. Beside it nobody can click anything but that.
+    private readonly PanelContainer _aboutOne = Widgets.Panel();
+    private readonly Control _beside = new();
+    private RecruitPicker _picker = null!;
+
+    /// <summary>How far the cards were scrolled before the panel opened.</summary>
+    private int _scrolledBefore;
 
     private WorkTable _work = null!;
     private Control _ground = null!;
@@ -148,6 +164,9 @@ public partial class TownScreen : Control
     /// <summary>Whom the player can recruit in a town.</summary>
     public Func<Site, RecruitChoices> RecruitsOf { get; set; } = null!;
 
+    /// <summary>Has the pictures of whoever is shown large.</summary>
+    internal LargeSheet LargeSheet { get; set; } = null!;
+
     /// <summary>Sends so many followers to work in a district of a town, or lets them go by themselves without a number.</summary>
     public Action<Site, string, int?> Assign { get; set; } = null!;
 
@@ -207,7 +226,10 @@ public partial class TownScreen : Control
     internal ScrollContainer Strip => _scroll;
 
     /// <summary>The picture, the strip below it, and the panel beside them. On a low screen the picture lies on the strip.</summary>
-    public IEnumerable<Control> Panels => _room.Y < LowScreen ? [_strip, _side] : [_picture, _strip, _side];
+    public IEnumerable<Control> Panels => _room.Y < LowScreen ? _aboutOne.Visible ? [_aboutOne] : [_strip, _side] : [_aboutOne.Visible ? _aboutOne : _picture, _strip, _side];
+
+    /// <summary>All about the recruit whom the player looks at. It only shows while there is one.</summary>
+    internal UnitPanel UnitPanel { get; private set; } = null!;
 
     public override void _Ready()
     {
@@ -215,6 +237,7 @@ public partial class TownScreen : Control
         VBoxContainer lines = new();
         FillTabRow();
         lines.AddChild(_tabRow);
+        lines.AddChild(_spared);
         VBoxContainer parts = new();
         AddRecruits();
         AddWork();
@@ -305,6 +328,55 @@ public partial class TownScreen : Control
         column.AddChild(buttons);
         _side.AddChild(column);
         AddChild(_side);
+        AddPanel();
+    }
+
+    /// <summary>The panel of a recruit, in front of everything else. A click beside it closes it.</summary>
+    private void AddPanel()
+    {
+        UnitPanel = new UnitPanel(LargeSheet) { Back = () => _picker.Choose(null) };
+        _picker = new RecruitPicker(UnitPanel, Fit);
+        _aboutOne.AddChild(UnitPanel);
+        _beside.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right })
+            {
+                _beside.AcceptEvent();
+                _picker.Choose(null);
+            }
+        };
+        AddChild(_beside);
+        AddChild(_aboutOne);
+        (_beside.Visible, _aboutOne.Visible) = (false, false);
+        _picker.KeepInSight(_scroll, _recruits);
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (IsVisibleInTree() && _picker.Click(@event))
+        {
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    /// <summary>Keys for the panel of a recruit. Everything else has to get past it.</summary>
+    public override void _UnhandledKeyInput(InputEvent @event)
+    {
+        if (!IsVisibleInTree() || !_aboutOne.Visible)
+        {
+            return;
+        }
+
+        if (@event.IsActionPressed("ui_cancel"))
+        {
+            _picker.Choose(null);
+        }
+        else if (!_picker.Press(@event))
+        {
+            return;
+        }
+
+        GetViewport().SetInputAsHandled();
     }
 
     public override void _Process(double delta)
@@ -327,6 +399,7 @@ public partial class TownScreen : Control
         {
             _picture.Forget();
             _scroll.ScrollVertical = 0;
+            _picker.Choose(null);
         }
 
         // Whoever comes in wants to see the town first.
@@ -549,6 +622,7 @@ public partial class TownScreen : Control
             _scroll.ScrollVertical = 0;
         }
 
+        _picker.Choose(null);
         Fit();
     }
 
@@ -605,11 +679,11 @@ public partial class TownScreen : Control
     private void ShowRecruits(Site town, RecruitChoices recruits)
     {
         Button tab = _tabs[TownPart.Recruit];
-        Choice[] all = [.. recruits.Troops.Append(recruits.Heroes).SelectMany(group => group).OrderBy(choice => choice.State).Select(InThreeLines)];
-        tab.Text = $"Recruit: {(all.Length == 0 ? 0 : Session.View.RecruitsLeftAt(town))} left";
+        IReadOnlyList<ChoiceButton> all = _picker.Fill(recruits.All);
+        tab.Text = $"Recruit: {(all.Count == 0 ? 0 : Session.View.RecruitsLeftAt(town))} left";
         tab.TooltipText = recruits.Rules;
         _aboutRecruits.Text = recruits.Text;
-        _aboutRecruits.Visible = all.Length == 0;
+        _aboutRecruits.Visible = all.Count == 0;
         Clear(_races);
         foreach ((string name, bool isShown, Action show) in recruits.Races.Where(_ => recruits.Races.Count > 1))
         {
@@ -663,18 +737,12 @@ public partial class TownScreen : Control
         _switch.SetPressedNoSignal(followers.GoByThemselves);
     }
 
-    /// <summary>What a squad is good for has one line here instead of two, so that all recruits of a town are in sight on a usual screen.</summary>
-    private static Choice InThreeLines(Choice choice)
-    {
-        string[] lines = choice.Text.Split('\n');
-        return lines.Length <= 3 ? choice : choice with { Text = string.Join('\n', [lines[0], lines[1], string.Join(' ', lines[2..])]) };
-    }
-
     /// <summary>Puts a button for each choice into a row, in place of those that were there.</summary>
-    private static List<ChoiceButton> Fill(HFlowContainer row, IEnumerable<Choice> choices)
+    private static IReadOnlyList<ChoiceButton> Fill(HFlowContainer row, IEnumerable<Choice> choices) => Fill(row, [.. choices.Select(choice => Widgets.Button(choice, pressed => pressed()))]);
+
+    private static IReadOnlyList<ChoiceButton> Fill(HFlowContainer row, IReadOnlyList<ChoiceButton> buttons)
     {
         Clear(row);
-        List<ChoiceButton> buttons = [.. choices.Select(choice => Widgets.Button(choice, pressed => pressed()))];
         foreach (ChoiceButton button in buttons)
         {
             // They get their width from here, see Fit.
@@ -735,13 +803,71 @@ public partial class TownScreen : Control
         bool hasHalves = inside >= (2 * LeastHalf) + (3 * Gap);
         _guarding.Columns = hasHalves ? 2 : 1;
         _work.Columns = inside >= (2 * _work.LeastWidth) + Gap ? 2 : 1;
-        foreach ((List<ChoiceButton> choices, bool isHalf) in _choices.Where(choices => choices.Buttons.Count > 0))
+        foreach ((IReadOnlyList<ChoiceButton> choices, bool isHalf) in _choices)
         {
-            float room = isHalf && hasHalves ? (inside - (3 * Gap)) / 2 : inside;
-            float widest = choices.Max(choice => choice.LeastWidth);
-            int columns = Math.Clamp((int)((room + Gap) / (widest + Gap)), 1, MostColumns);
-            float each = MathF.Floor((room + Gap) / columns) - Gap;
-            choices.ForEach(choice => choice.CustomMinimumSize = new Vector2(each, 0));
+            Spread(choices, isHalf && hasHalves ? (inside - (3 * Gap)) / 2 : inside);
+        }
+
+        FitPanel(isLow);
+    }
+
+    /// <summary>Makes buttons as wide as each other, so that they fill rows of a certain width.</summary>
+    internal static void Spread(IReadOnlyList<ChoiceButton> choices, float room)
+    {
+        if (choices.Count == 0)
+        {
+            return;
+        }
+
+        float widest = choices.Max(choice => choice.LeastWidth);
+        int columns = Math.Clamp((int)((room + Gap) / (widest + Gap)), 1, MostColumns);
+        float each = MathF.Floor((room + Gap) / columns) - Gap;
+        foreach (ChoiceButton choice in choices)
+        {
+            choice.CustomMinimumSize = new Vector2(each, 0);
+        }
+    }
+
+    /// <summary>
+    /// The panel of a recruit lies on the picture of the town, and leaves its edges in sight. A low screen has no room for that, so there it
+    /// takes everything above one row of cards, also the place of the tabs.
+    /// </summary>
+    private void FitPanel(bool isLow)
+    {
+        bool isOpen = _picker.Chosen is not null && _part == TownPart.Recruit && !(isLow && _showsPicture);
+        if (isOpen && !_aboutOne.Visible)
+        {
+            _scrolledBefore = _scroll.ScrollVertical;
+        }
+        else if (!isOpen && _aboutOne.Visible)
+        {
+            // The cards may have moved so that the one of whoever is chosen shows. Now they are where the player has left them.
+            _scroll.ScrollVertical = _scrolledBefore;
+        }
+
+        (_beside.Visible, _aboutOne.Visible, _spared.Visible) = (isOpen, isOpen, isOpen && isLow);
+        if (!isOpen)
+        {
+            return;
+        }
+
+        if (isLow)
+        {
+            float tabs = PanelMargin + _tabRow.Size.Y + Gap;
+            float height = _room.Y - (_picker.Card!.GetCombinedMinimumSize().Y + (2 * Gap) + PanelMargin);
+            UnitPanel.FitTo(height - (2 * PanelMargin));
+            (_aboutOne.Position, _aboutOne.Size) = (Vector2.Zero, new Vector2(_room.X, height));
+            _spared.CustomMinimumSize = new Vector2(0, _aboutOne.Size.Y - tabs - Gap);
+            (_beside.Position, _beside.Size) = (_aboutOne.Position, _aboutOne.Size);
+        }
+        else
+        {
+            Vector2 most = _picture.Size - new Vector2(2 * AroundPanel, 2 * AroundPanel);
+            (_beside.Position, _beside.Size) = (_picture.Position, _picture.Size);
+            Vector2 size = new(Math.Min(most.X, WidestPanel), Math.Min(most.Y, HighestPanel));
+            UnitPanel.FitTo(size.Y - (2 * PanelMargin));
+            _aboutOne.Size = size;
+            _aboutOne.Position = (_picture.Position + ((_picture.Size - _aboutOne.Size) / 2)).Round();
         }
     }
 
@@ -841,6 +967,8 @@ public partial class TownScreen : Control
     /// <summary>Opens a district, by its id.</summary>
     public void Choose(string district)
     {
+        // Whoever goes to a district wants to see it.
+        _picker.Choose(null);
         _districts[_town!.Id] = district;
         Refresh();
     }

@@ -442,6 +442,10 @@ and maps carry their own format versions.
   army of nobody else has a clear answer now: light cavalry. Armoured archers in a saved game have the new numbers, too.
 - Riders of the elves strike 15% harder when they charge. Quake is cast faster and hurts a little less, and Fear takes 55%
   of the damage of a squad instead of 50%.
+- A click on a card in the recruit tab of a town now shows all about the squad in a panel over the picture of the town:
+  large, seen from the front and breathing, with its text, numbers, price and upkeep. The button there recruits, and says
+  what is missing if you cannot. A double click on a card recruits at once. The window of a temple and the one on the map
+  have the same panel. Enter recruits, the arrow keys go through the cards, and Escape or "Back" closes it.
 
 ### Added
 
@@ -899,3 +903,12 @@ and maps carry their own format versions.
   prices and turns, `guild` in the record of a champion says whose school takes them in, and `schoolOnly` marks a skill
   that nobody can choose at a new level. The parts `studies` and `schools` of the report `skills` say how much champions
   study and what a school is worth.
+- Every troop, elite squad, champion, mercenary and magical creature has a short text now, and so has every race.
+- Peoples can have their own names for their squads. The Celtic people of Earth and Water in the open set are an example:
+  their archers are called Rain Archers. The name stands wherever the game speaks of the squad, with its kind beside it
+  where that matters. Recruits and guards from a town that you have taken keep the name that their own people give them.
+- A double click on a squad of your army, or on one that defends a place, shows all about it in the same panel.
+- For packs: `lore.json` and the files in the folder `lore` have titles and texts of squads, for a unit, a race, a
+  culture, a faith, or several of them. The closest record counts.
+- For packs: `portrait` in a record of `sprites.json` is a large picture for the panel, on one sheet with its own speed
+  and scale. The game reads it when somebody looks at the squad. Without one the usual picture is enlarged.

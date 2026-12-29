@@ -103,7 +103,7 @@ internal static class SmithText
         };
         string way = offer.IsDrawn && unit.GripFor(campaign.State.Players[place.Owner].Faction, squad.Kit) is { } usual
             ? $"\n{KitText.NameOf(grip ?? usual).ToLowerInvariant()}{(WeaponsOf(campaign.Content, unit).Length > 1 ? ", weapon by lot" : string.Empty)}" : string.Empty;
-        return $"{unit.Name}, level {squad.Level}\n{change}{way}";
+        return $"{campaign.TitleOf(squad, place.Owner)}, level {squad.Level}\n{change}{way}";
     }
 
     /// <summary>The same with everything that it changes, while the mouse rests on it, and with what keeps the Enchanter from more for this squad.</summary>
@@ -112,7 +112,7 @@ internal static class SmithText
     {
         (GameContent content, FactionDef faction) = (campaign.Content, campaign.State.Players[place.Owner].Faction);
         (Squad squad, UnitDef unit) = (offer.Squad, content.Units[offer.Squad.Unit]);
-        string now = $"{unit.Name}, level {squad.Level}\nNow: {KitText.ThingsOf(content, unit, faction, squad.Kit)}";
+        string now = $"{UnitText.WithKind(campaign.TitleOf(squad, place.Owner), unit)}, level {squad.Level}\nNow: {KitText.ThingsOf(content, unit, faction, squad.Kit)}";
         string limits = !by.Enchants || campaign.EnchantedAt(place) == GearKinds.None ? string.Empty
             : string.Concat(EnchantText.LimitsAt(campaign, place, campaign.EnchanterAt(place), Kit.Kinds.Where(kind => GameContent.Uses(unit, kind)).Together()).Select(limit => $"\nEnchanter: {char.ToLowerInvariant(limit[0])}{limit[1..]}."));
         if (offer.Refusal is not null)
@@ -140,13 +140,14 @@ internal static class SmithText
     /// <summary>What the workshops have made and what the Enchanter has done, for the line at the top.</summary>
     /// <param name="forged">What the workshops have done, for each squad that they have equipped.</param>
     /// <param name="enchanted">The same for the Enchanter. Many squads are in both.</param>
-    public static string Tell(GameContent content, FactionDef faction, IReadOnlyDictionary<Squad, KitImproved> forged, IReadOnlyDictionary<Squad, KitEnchanted> enchanted)
+    public static string Tell(PlayerView campaign, IReadOnlyDictionary<Squad, KitImproved> forged, IReadOnlyDictionary<Squad, KitEnchanted> enchanted)
     {
+        (GameContent content, FactionDef faction) = (campaign.Content, campaign.State.Players[campaign.Viewer].Faction);
         if (forged.Keys.Union(enchanted.Keys).ToArray() is [{ } only])
         {
             (UnitDef unit, Kit kit) = (content.Units[only.Unit], enchanted.GetValueOrDefault(only)?.Kit ?? forged[only].Kit);
             string things = KitText.NameOf(content, unit, faction, kit);
-            return $"{unit.Name}: {KitText.ThingsOf(things, unit, kit)}.";
+            return $"{campaign.TitleOf(only, campaign.Viewer)}: {KitText.ThingsOf(things, unit, kit)}.";
         }
 
         List<string> news = [];
@@ -213,8 +214,8 @@ internal static class SmithText
     }
 
     /// <summary>Whom a player pays for who has not enough gold for everybody, like "2 Light Infantry and Archer".</summary>
-    public static string NamesOf(GameContent content, IReadOnlyList<KitOffer> paid) =>
-        EffectText.Listed([.. paid.GroupBy(offer => offer.Squad.Unit).Select(squads => $"{(squads.Count() > 1 ? $"{squads.Count()} " : string.Empty)}{content.Units[squads.Key].Name}")]);
+    public static string NamesOf(PlayerView campaign, IReadOnlyList<KitOffer> paid) =>
+        EffectText.Listed([.. paid.GroupBy(offer => campaign.TitleOf(offer.Squad, campaign.Viewer)).Select(squads => $"{(squads.Count() > 1 ? $"{squads.Count()} " : string.Empty)}{squads.Key}")]);
 
     /// <summary>
     /// Everybody who works at a place for an army: the workshops in the order of what they make, and then the Enchanter. Whoever makes better

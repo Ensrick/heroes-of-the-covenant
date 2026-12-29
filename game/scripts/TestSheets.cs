@@ -21,6 +21,9 @@ internal static partial class TestSheets
     private const int Height = 150;
     private const int Columns = 4;
 
+    /// <summary>So much larger the usual soldier is in their portrait.</summary>
+    public const int Enlarged = 4;
+
     /// <summary>How wide and high a frame of what flies is.</summary>
     private const int Missile = 40;
 
@@ -75,10 +78,11 @@ internal static partial class TestSheets
         ];
         string[] those = [.. throwers];
         string[] all = [.. units];
+        PortraitDef? portrait = all.Length == 0 ? null : Portrait(pack);
         SpriteMotion[] throws = those.Length == 0 ? [] : [.. motions, Motion(SpriteAction.Shoot, frames: 9, contact: 4), Motion(SpriteAction.Shot, frames: 2)];
         File.WriteAllText(Path.Combine(pack, "pack.json"), JsonSerializer.Serialize(new PackInfo("painted", "Painted", "1.0.0"), ContentJson.Options));
         File.WriteAllText(Path.Combine(pack, "sprites.json"), JsonSerializer.Serialize(
-            all.Where(unit => unit != Riders).Select(unit => new SpriteDef(unit, FramesPerSecond: 12, Scale: 1, motions))
+            all.Where(unit => unit != Riders).Select(unit => new SpriteDef(unit, FramesPerSecond: 12, Scale: 1, motions, Portrait: portrait))
                 .Concat(those.Select(unit => new SpriteDef(unit, FramesPerSecond: 12, Scale: 1, throws)))
                 .Concat(Others(free, Painted.Free, sprites => sprites with { Grip = Grip.BothHands }))
                 .Concat(Others(armoured, Painted.Armoured, sprites => sprites with { Armour = BetterArmour }))
@@ -116,6 +120,21 @@ internal static partial class TestSheets
 
         SpriteMotion Motion(SpriteAction action, int frames, int contact = 0, int stride = 0, Painted painted = Painted.Soldier) =>
             new(action, frames, [.. Enumerable.Range(0, 8).Select(view => Sheet(pack, action, frames, view, painted))], contact, stride);
+    }
+
+    /// <summary>The usual soldier, as they stand and look at whoever looks at them.</summary>
+    private static PortraitDef Portrait(string pack)
+    {
+        const int Frames = 6;
+        using Image image = Image.CreateEmpty(Width * Columns, Height * Mathf.CeilToInt(Frames / (float)Columns), useMipmaps: false, Image.Format.Rgba8);
+        for (int frame = 0; frame < Frames; frame++)
+        {
+            Soldier(image, (new Vector2(frame % Columns, frame / Columns) * new Vector2(Width, Height)) + Feet, Vector2.FromAngle(Mathf.Tau / 8), SpriteAction.Idle, (float)frame / (Frames - 1), Painted.Soldier);
+        }
+
+        image.Resize(image.GetWidth() * Enlarged, image.GetHeight() * Enlarged, Image.Interpolation.Nearest);
+        image.SavePng(Path.Combine(pack, "portrait.png"));
+        return new PortraitDef("portrait.png", Width * Enlarged, Height * Enlarged, Columns, (int)Feet.X * Enlarged, (int)Feet.Y * Enlarged, Frames, FramesPerSecond: 8, Scale: Enlarged);
     }
 
     private static SpriteSheet Sheet(string pack, SpriteAction action, int frames, int view, Painted painted)

@@ -32,6 +32,7 @@ internal static class ContentChecks
             .Concat(MountChecks.Run(content))
             .Concat(StyleChecks.Run(content))
             .Concat(ThemeChecks.Run(content))
+            .Concat(LoreFiles.CheckUse(content))
             .Concat(content.Factions.Values.OrderBy(faction => faction.Id, StringComparer.Ordinal).SelectMany(faction => CheckFaction(faction, content)));
         foreach (TerrainDef terrain in content.Terrains.Values.OrderBy(terrain => terrain.Id, StringComparer.Ordinal))
         {

@@ -19,8 +19,8 @@ internal static class BuildingText
         bool isForVillages = campaign.IsForVillages(town);
         string where = isForVillages ? " in your villages" : string.Empty;
         IReadOnlyList<UnitDef> unlocked = campaign.UnlockedBy(town, building);
-        string[] troops = NamesOf(unlocked.Where(unit => unit.District is null));
-        string[] heroes = NamesOf(unlocked.Where(unit => unit.District is not null));
+        string[] troops = NamesOf(campaign, town, unlocked.Where(unit => unit.District is null));
+        string[] heroes = NamesOf(campaign, town, unlocked.Where(unit => unit.District is not null));
         string[] spells = [.. SpellsOf(campaign, town, building).Select(spell => spell.Name)];
         string known = KnownOf(campaign, town, building);
         string nobody = NobodyCasts(campaign, town, building);
@@ -93,9 +93,9 @@ internal static class BuildingText
     public static string OpenedBy(PlayerView campaign, Site town, IReadOnlyCollection<BuildingDef> finished)
     {
         bool isForVillages = campaign.IsForVillages(town);
-        string[] joining = NamesOf(finished.Where(building => !isForVillages || !campaign.StandsElsewhere(town, building)).SelectMany(building => campaign.UnlockedBy(town, building)));
-        string[] returning = NamesOf(finished.Any(building => building.BringsBack)
-            ? campaign.State.Players[town.Owner].Fallen.Where(fallen => campaign.TemplesFor(town.Owner, fallen.Hero, town.Position) is [{ } only] && only == town).Select(fallen => campaign.Content.Units[fallen.Hero.Unit]) : []);
+        string[] joining = NamesOf(campaign, town, finished.Where(building => !isForVillages || !campaign.StandsElsewhere(town, building)).SelectMany(building => campaign.UnlockedBy(town, building)));
+        string[] returning = !finished.Any(building => building.BringsBack) ? []
+            : [.. campaign.State.Players[town.Owner].Fallen.Where(fallen => campaign.TemplesFor(town.Owner, fallen.Hero, town.Position) is [{ } only] && only == town).Select(fallen => FallenText.NameOf(campaign, town.Owner, fallen.Hero)).Distinct()];
         string[] before = [.. town.Buildings.Except(finished.Select(building => building.Id))];
         string[] opened = [.. campaign.OffersAt(town).Where(offer => campaign.Content.LacksOf(offer, before).Count > 0).Select(offer => offer.Name)];
         string[] made = [.. Kit.Kinds.Where(kind => finished.Any(building => building.Crafts?.Of(kind) > 0)).Select(kind => $"Better {WhatOf(kind)} here, up to +{campaign.CraftAt(town, kind)}")];
@@ -127,7 +127,7 @@ internal static class BuildingText
         int change = isOffered ? campaign.GainOf(town, building).Net : 0;
         bool isForVillages = campaign.IsForVillages(town);
         string where = isForVillages ? " in your villages" : string.Empty;
-        string[] troops = NamesOf(campaign.UnlockedBy(town, building));
+        string[] troops = NamesOf(campaign, town, campaign.UnlockedBy(town, building));
         SpellDef[] spells = SpellsOf(campaign, town, building);
         string known = KnownOf(campaign, town, building);
         string nobody = NobodyCasts(campaign, town, building);
@@ -222,7 +222,7 @@ internal static class BuildingText
         }
 
         UnitDef? caster = campaign.RecruitsAt(town).Where(unit => unit.Mana > 0).MinBy(unit => unit.Price);
-        return "Nobody from here casts spells yet." + (caster is null ? string.Empty : $" {EffectText.One(caster)} does.");
+        return "Nobody from here casts spells yet." + (caster is null ? string.Empty : $" {EffectText.One(campaign.TitleOf(caster, town))} does.");
     }
 
     /// <summary>What another building of the same kind does for the whole realm, or will do once it stands, like "training and fame". Empty when all of it would be new.</summary>
@@ -280,7 +280,8 @@ internal static class BuildingText
     private static SpellDef[] SpellsOf(PlayerView campaign, Site town, BuildingDef building) =>
         [.. campaign.Content.SpellsOf(campaign.State.Players[town.Owner].Faction.Faith).Where(spell => spell.Building == building.Id)];
 
-    private static string[] NamesOf(IEnumerable<UnitDef> units) => [.. units.Select(unit => unit.Name).Distinct()];
+    /// <summary>What those are called who can join in a town.</summary>
+    private static string[] NamesOf(PlayerView campaign, Site town, IEnumerable<UnitDef> units) => [.. units.Select(unit => campaign.TitleOf(unit, town)).Distinct()];
 
     private static string Few(string[] names) => names.Length <= MostNames ? string.Join(", ", names) : $"{string.Join(", ", names[..(MostNames - 1)])} and {names.Length - MostNames + 1} more";
 

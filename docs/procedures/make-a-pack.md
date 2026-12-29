@@ -650,6 +650,43 @@ comes from.
 `words` names every group and every recruit of whom only a line speaks that fits anybody, and `validate` says how many
 there are. That is no mistake.
 
+### Titles and texts
+
+What a squad is called by its people, and what there is to tell of it, stands in `lore.json`, or in as many `.json` files
+as you like in the folder `lore`. The panel of a recruit shows both, and the title stands wherever the game speaks of
+the squad. The rules are in [titles and texts](../design/titles-and-texts.md).
+
+```json
+[
+  {
+    "culture": "base:celtic", "faith": "base:earth-water", "unit": "base:archer",
+    "title": "Rain Archer",
+    "text": "They shoot when it rains, because then nobody looks up.\n\nThey keep the strings dry under their caps."
+  },
+  { "unit": "base:archer", "text": "Archers win a battle before it comes to them, or not at all." },
+  { "race": "base:dwarf", "text": "Dwarves live under the hills and come out when there is a reason." }
+]
+```
+
+- Every record needs a `unit` or a `race`, and a `title`, a `text` or both. `culture` and `faith` can stand with either
+  of them. Only a record with a `unit` can have a `title`.
+- For a type of troops write the type, like `base:archer`, and it counts for the versions of all races. For the version
+  of one race add its `race`.
+- The closest record counts: the one that names the most of `faith`, `culture` and `race`. Of two that name as much, the
+  faith comes first, then the culture, then the race. It looks for the title and for the text separately, so a record
+  with only a title leaves the text to the next one.
+- Beside the text about the unit stands the closest text about the race alone. So write what is true for a whole people
+  only once.
+- A record with the same `culture`, `faith`, `unit` and `race` as one of an earlier pack replaces all of that one. In one
+  pack no two records can be about the same.
+- A title has at most 24 letters, on one line. The plain name of the unit stands beside it where it matters, so the
+  title need not say what somebody is. It stands in sentences too, as in "Your Rain Archer is dead", so write it for one
+  of them.
+- A text has at most 900 letters. An empty line, `\n\n`, begins a new paragraph, and there are no other line breaks. For
+  the letters the same holds as for [names](#names-in-any-language). Up to about 95 words about a squad and 60 about its
+  people are in sight at once on a usual screen. Players have to scroll for more.
+- Titles and texts change no rule, so a pack with nothing else changes no game. Thousands of them are no problem.
+
 ### How many fight at a place
 
 Every place in `places.json` needs `slots`, from 4 to 40. So many squads of each side fight there at once, and the size
@@ -1302,6 +1339,34 @@ one sees the figure that the game draws, or somebody stays as they were in the m
 you give your pack to others.
 
 Cards and buttons show the first frame of the second view of `idle`.
+
+#### A portrait for the panel
+
+The panel of a recruit shows a squad large and from the front. Without anything else it takes the second view of `idle`
+and enlarges it. For a sharp picture give the record a `portrait` beside its `motions`:
+
+```json
+{
+  "unit": "marsh:frogman", "framesPerSecond": 24, "scale": 2,
+  "portrait": {
+    "file": "frogman/portrait.png", "width": 512, "height": 640, "columns": 8, "x": 256, "y": 612,
+    "frames": 32, "framesPerSecond": 12, "scale": 6
+  },
+  "motions": []
+}
+```
+
+- It is one sheet with one view, like those above, and its frames go round and round. The last one goes on to the first,
+  so let them breathe.
+- It has its own `framesPerSecond` and its own `scale`, from 1 to 16. `x` and `y` are the point between the feet. The
+  game places it only by that point and by its size, so the camera may stand lower than for a battle, at the height of
+  the eyes.
+- Clear blue takes the colour of the side here as well, unless the record says `"dyed": false`.
+- The game reads the sheet when somebody looks at the squad, beside everything else, and lets go of it when they look at
+  another one. Until it is there, the enlarged picture stands in. There is only one of them in memory at a time. A sheet
+  can be up to 8192 pixels wide and high, but one of 4200 by 5200 already takes 90 megabytes, and a quarter of that once
+  it is pressed. `--press-sheets` presses portraits too.
+- A record with `figureOnly`, for a mount alone, cannot have one, because nobody ever looks at it in the panel.
 
 **Races and cultures.** The version of a troop that a race has is a unit of its own, like `base:dwarf-light-infantry`.
 Without pictures of its own it borrows those of `base:light-infantry` and is only drawn smaller or larger. A race that

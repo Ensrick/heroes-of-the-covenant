@@ -10,7 +10,7 @@ internal readonly record struct ArmyCard(int Id, SquadState State, bool IsMarchi
 
 /// <summary>
 /// The squads of the selected army in their order. A click on a card leaves the squad behind or takes it along, and with Shift
-/// everybody up to the last one that was clicked. Whoever drags a card to another place changes the order. For everybody who
+/// everybody up to the last one that was clicked. A double click shows all about the squad. Whoever drags a card to another place changes the order. For everybody who
 /// cannot drag, a right-click takes a card up, and a click puts it down again. While a card is on its way, the others stand as
 /// they will stand when it is put down. A large army scrolls, see <see cref="CardRows"/>.
 /// </summary>
@@ -59,6 +59,9 @@ internal sealed partial class ArmyCards : ScrollContainer
 
     /// <summary>The player wants to teach a champion something.</summary>
     public required Action<int> Learn { get; init; }
+
+    /// <summary>The player wants to know all about a squad.</summary>
+    public required Action<int> Look { get; init; }
 
     /// <summary>The player has taken up a card with a right-click, or null once they have put it back where it was.</summary>
     public required Action<int?> TakenUp { get; init; }
@@ -159,6 +162,16 @@ internal sealed partial class ArmyCards : ScrollContainer
         {
             if (input is not InputEventMouseButton { Pressed: true } click)
             {
+                return;
+            }
+
+            if (click is { ButtonIndex: MouseButton.Left, DoubleClick: true } && _moved is null)
+            {
+                // The first click has left the squad behind or taken it along, and nobody meant that.
+                card.AcceptEvent();
+                int squad = _squads[number].Id;
+                Take([squad], !_squads[number].IsMarching);
+                Look(squad);
                 return;
             }
 

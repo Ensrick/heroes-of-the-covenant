@@ -117,7 +117,7 @@ public class CapturedTownTests
         foreach ((Site from, Site to, string faith) in (ValueTuple<Site, Site, string>[])[
             (town, village, "base:order-fire"), (home, village, "base:order"), (home, town, "base:order-fire"), (town, home, "base:order")])
         {
-            Assert.All(campaign.GuardsOffered(from, to), unit => Assert.Equal(faith, campaign.FaithOfGuard(from, to, unit)));
+            Assert.All(campaign.GuardsOffered(from, to), unit => Assert.Equal(faith, campaign.PeopleOfGuard(from, to, unit)?.Faith));
             Assert.NotEmpty(campaign.GuardsOffered(from, to));
         }
 

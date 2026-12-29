@@ -37,7 +37,7 @@ public partial class Main
             return new Choice(
                 FallenText.Describe(campaign, place, hero),
                 isTooDear || !campaign.BringsBack(place, hero.Hero) ? null : () => BringBack(place, hero),
-                Explain(unit, hero.Hero.Level, _session.HumanPlayer, campaign.NeedsOf(_session.HumanPlayer, hero.Hero), skills: SkillText.About(campaign, hero.Hero), kit: hero.Hero.Kit)
+                Explain(hero.Hero, _session.HumanPlayer, campaign.NeedsOf(_session.HumanPlayer, hero.Hero), skills: SkillText.About(campaign, hero.Hero))
                     + CasterText.Learned(campaign, hero.Hero, _dialog.IsCrowded) + $"\nFell in turn {hero.Turn}. Joins the army here, or forms a new one" + AboutUpkeep(change, campaign.NetIncomeOf(place, hero.Hero)),
                 PersonOf(unit, _session.HumanPlayer, hero.Hero.Kit, hero.Hero.Faith),
                 IsTooDear: isTooDear);
@@ -48,7 +48,7 @@ public partial class Main
     {
         CommandResult result = _session.Execute(new BringBackHero(place.Id, fallen.Hero.Id));
         Selected = _session.View.ArmyFor(place) ?? Selected;
-        string name = _session.Content.Units[fallen.Hero.Unit].Name;
+        string name = NameOf(fallen.Hero);
         Say(result.IsDone ? $"{name}, level {fallen.Hero.Level}, is back at {place.Name}, hardly alive. {(IsWithoutLord ? "They can be your lord now." : "They rest there until the next turn.")}" : Text(result.Refusal!));
         RefreshWorld();
         SeeWhatHappened();
@@ -94,7 +94,7 @@ public partial class Main
 
     private TurnRow RowFor(FallenHero hero, TurnRowKind kind, string detail, string hint, Action pressed) => new(
         kind,
-        $"Bring back: {_session.Content.Units[hero.Hero.Unit].Name}",
+        $"Bring back: {NameOf(hero.Hero)}",
         hint,
         pressed,
         () =>

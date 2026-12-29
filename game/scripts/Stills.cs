@@ -6,7 +6,8 @@ namespace Covenant.Game;
 /// <summary>Somebody who does not move, cut out of the sheets of a battle.</summary>
 /// <param name="Size">In points of the view.</param>
 /// <param name="Feet">Where they stand in it, from the upper left corner.</param>
-public sealed record Still(Texture2D Texture, Vector2 Size, Vector2 Feet);
+/// <param name="Body">The part of it that is not empty, from the feet.</param>
+public sealed record Still(Texture2D Texture, Vector2 Size, Vector2 Feet, Rect2 Body);
 
 /// <summary>
 /// Pictures of units for cards and buttons. Each is a single frame out of a sheet that is far too large to keep it for that.
@@ -20,7 +21,7 @@ internal sealed class Stills : IDisposable
     /// <summary>Whoever is dead lies across the picture. From their feet they would look as if they stood there.</summary>
     private const int ViewOfTheDead = 3;
     private readonly Dictionary<(string File, int Frame), Task<Image?>> _cut = [];
-    private readonly Dictionary<(string File, int Frame, Color Side), Texture2D?> _dyed = [];
+    private readonly Dictionary<(string File, int Frame, Color Side), (Texture2D Texture, Rect2 Used)?> _dyed = [];
 
     /// <param name="units">All pictures of the content. A mount without a rider is on no card, and does not stand still.</param>
     public void Prepare(IEnumerable<SpriteDef> units)
@@ -43,21 +44,23 @@ internal sealed class Stills : IDisposable
         SpriteMotion? death = isDead ? unit.Sprites.Motions.First(motion => motion.Action == SpriteAction.Die) : null;
         (SpriteSheet sheet, int frame) = death is null ? (SheetOf(unit.Sprites), 0) : (death.Views[ViewOfTheDead], death.Frames - 1);
         Color paint = unit.Sprites.Dyed ? side : Colors.Black;
-        if (!_dyed.TryGetValue((sheet.File, frame, paint), out Texture2D? texture))
+        if (!_dyed.TryGetValue((sheet.File, frame, paint), out (Texture2D Texture, Rect2 Used)? dyed))
         {
-            texture = Cut(sheet, frame).Result is { } image ? Dye(image, paint) : null;
-            _dyed[(sheet.File, frame, paint)] = texture;
+            dyed = Cut(sheet, frame).Result is { } image ? (Dye(image, paint), image.GetUsedRect()) : null;
+            _dyed[(sheet.File, frame, paint)] = dyed;
         }
 
         Vector2 scale = SpritePlayer.SizeOf(unit) / unit.Sprites.Scale;
-        return texture is null ? null : new Still(texture, new Vector2(sheet.Width, sheet.Height) * scale, new Vector2(sheet.X, sheet.Y) * scale);
+        Vector2 feet = new(sheet.X, sheet.Y);
+        return dyed is not { } picture ? null
+            : new Still(picture.Texture, new Vector2(sheet.Width, sheet.Height) * scale, feet * scale, new Rect2((picture.Used.Position - feet) * scale, picture.Used.Size * scale));
     }
 
     public void Dispose()
     {
-        foreach (Texture2D? texture in _dyed.Values)
+        foreach ((Texture2D Texture, Rect2 Used)? dyed in _dyed.Values)
         {
-            texture?.Dispose();
+            dyed?.Texture.Dispose();
         }
 
         foreach (Task<Image?> cut in _cut.Values)
@@ -69,7 +72,8 @@ internal sealed class Stills : IDisposable
         _cut.Clear();
     }
 
-    private static SpriteSheet SheetOf(SpriteDef unit) => unit.Motions.First(motion => motion.Action == SpriteAction.Idle).Views[View];
+    /// <summary>How somebody stands who looks at whoever looks at them.</summary>
+    public static SpriteSheet SheetOf(SpriteDef unit) => unit.Motions.First(motion => motion.Action == SpriteAction.Idle).Views[View];
 
     private Task<Image?> Cut(SpriteSheet sheet, int frame)
     {

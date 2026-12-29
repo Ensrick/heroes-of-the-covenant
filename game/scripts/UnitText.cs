@@ -21,12 +21,30 @@ internal static class UnitText
         return comma < 0 ? words : $"{words[..(comma + 1)]}\n{words[(comma + 2)..]}";
     }
 
+    /// <summary>What stands below the title of a squad, like "Heavy Infantry, Human, level 2". It says nothing that the title says already.</summary>
+    public static string About(GameContent content, UnitDef unit, string title, int level)
+    {
+        RaceDef? race = unit.Race is { } id ? content.Races[id] : null;
+        string[] parts =
+        [
+            .. title == unit.Name ? Array.Empty<string>() : [unit.Name],
+            .. race is null || unit.Name.Contains(race.Adjective, StringComparison.Ordinal) ? Array.Empty<string>() : [race.Name],
+            $"level {level}",
+        ];
+        string about = string.Join(", ", parts);
+        return $"{char.ToUpperInvariant(about[0])}{about[1..]}";
+    }
+
     /// <summary>The same after the name, for the beginning of an explanation, like "Archer: shoots far, weak hand to hand".</summary>
-    public static string Introduce(GameContent content, UnitDef unit)
+    /// <param name="title">What a squad is called, or null for what is said of all troops of its kind.</param>
+    public static string Introduce(GameContent content, UnitDef unit, string? title = null)
     {
         string words = GoodFor(content, unit);
-        return $"{unit.Name}: {char.ToLowerInvariant(words[0])}{words[1..]}";
+        return $"{WithKind(title ?? unit.Name, unit)}: {char.ToLowerInvariant(words[0])}{words[1..]}";
     }
+
+    /// <summary>A title, and in brackets what kind of troops that is, if the title does not say it. For wherever the player has to know both.</summary>
+    public static string WithKind(string title, UnitDef unit) => title == unit.Name ? title : $"{title} ({unit.Name})";
 
     private static string First(UnitTrait trait, UnitDef unit) => trait switch
     {

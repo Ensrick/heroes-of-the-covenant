@@ -321,7 +321,7 @@ public sealed partial class Campaign
         UnitDef[] units = [.. Content.Units.Values.Where(unit => unit is { Mercenary: true, Form: null }).OrderBy(unit => unit.Id, StringComparer.Ordinal)];
         int level = Math.Min(1 + (State.Turn / Content.Rules.Wild.TurnsPerLevel), Combat.MaximumLevel);
         return units.Length == 0 ? []
-            : [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, State.TakeId(), units[dice.Next(units.Length)].Id, level))];
+            : [.. Enumerable.Range(0, squads).Select(_ => Squad.Fresh(Content, State.TakeId(), units[dice.Next(units.Length)].Id, level, culture: Squad.OfNoPeople))];
     }
 
     /// <summary>

@@ -79,6 +79,7 @@ public static partial class ContentLoader
         Dictionary<string, RecruitWordsDef> recruits = [];
         Dictionary<SoundCue, SoundDef> sounds = [];
         Dictionary<SpriteKey, SpriteDef> sprites = [];
+        Dictionary<LoreKey, LoreDef> lore = [];
         foreach (string folder in packFolders)
         {
             Read<PackInfo>(Path.Combine(folder, "pack.json"), problems);
@@ -100,6 +101,7 @@ public static partial class ContentLoader
             Collect(Path.Combine(folder, "abilities.json"), records, abilities, ability => ability.Id, [], problems);
             Collect(Path.Combine(folder, "themes.json"), records, themes, theme => theme.Id, [], problems);
             Collect(Path.Combine(folder, "recruits.json"), records, recruits, words => words.Id, [], problems);
+            LoreFiles.Collect(folder, lore, problems);
             PackFiles files = new(folder);
             CollectSounds(folder, files, sounds, problems);
             SpriteFiles.Collect(folder, files, opensAll, sprites, problems);
@@ -190,6 +192,7 @@ public static partial class ContentLoader
             RecruitWords = recruits.ToFrozenDictionary(),
             Sounds = sounds.ToFrozenDictionary(),
             Sprites = sprites.ToFrozenDictionary(),
+            Lore = lore.ToFrozenDictionary(),
         };
 
         // A ready-made faction is a choice like one that somebody remembers, and can come from a pack that is older than this.

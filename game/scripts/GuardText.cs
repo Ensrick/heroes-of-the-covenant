@@ -20,16 +20,17 @@ internal static class GuardText
         ? $"{army.Squads.Count} {(army.Squads.Count == 1 ? "squad" : "squads")}, strength {view.StrengthOf(army.Squads)}" : string.Empty;
 
     /// <summary>One line, or nothing. It only comes up if at least a quarter of their strength is like that.</summary>
-    public static string Warning(PlayerView campaign, IReadOnlyCollection<Squad> enemies)
+    /// <param name="owner">Whom they follow.</param>
+    /// <param name="at">The place that they defend, if there is one.</param>
+    public static string Warning(PlayerView campaign, IReadOnlyCollection<Squad> enemies, int owner, Site? at = null)
     {
         if (enemies.Where(IsElusive).ToArray() is not { Length: > 0 } few || campaign.StrengthOf(few) * 4 < campaign.StrengthOf(enemies))
         {
             return string.Empty;
         }
 
-        UnitDef unit = campaign.Content.Units[few[0].Unit];
-        int missed = MissedBy(unit);
-        return $"{unit.Name}: {(missed == FixedMath.Whole / 2 ? "half" : $"{missed / 100}%")} of blows and shots miss. Spells do not.";
+        int missed = MissedBy(campaign.Content.Units[few[0].Unit]);
+        return $"{campaign.TitleOf(few[0], owner, at)}: {(missed == FixedMath.Whole / 2 ? "half" : $"{missed / 100}%")} of blows and shots miss. Spells do not.";
 
         bool IsElusive(Squad squad) => MissedBy(campaign.Content.Units[squad.Unit]) >= Elusive;
 
