@@ -44,7 +44,7 @@ internal sealed partial class SmokeTest
         // Before anybody pays, the panel of a recruit says what they would know here.
         await LookAt(capital);
         await Choose("Recruit");
-        string offer = await ReadAbout(session.Content.Units[MageId].Name);
+        string offer = await ReadAbout(TitleOf(MageId));
         Check(offer.Contains("Knows 3 of 6 spells here with 240 mana", StringComparison.Ordinal), $"the panel of a recruit says what they would know, not \"{offer}\"");
         await Photograph($"{pictures}mage-for-hire");
         await Choose("Back");

@@ -32,7 +32,7 @@ internal sealed partial class SmokeTest
             $"and the window says what it gets, not \"{string.Join(" | ", WordsIn(picker))}\"");
 
         // Whoever has no choice between shields and both hands does not say what they carry now, but that it is nothing special.
-        Check(HintOf("Archer").Contains("\nNow: plain weapons and armour\nWith these: +10 armour, +15% damage of blows, +10% range, +8% hit, +15% damage of shots, +25% shots", StringComparison.Ordinal) && HintOf("Heavy Infantry").Contains("\nNow: swords and shields (", StringComparison.Ordinal),
+        Check(HintOf("base:archer").Contains("\nNow: plain weapons and armour\nWith these: +10 armour, +15% damage of blows, +10% range, +8% hit, +15% damage of shots, +25% shots", StringComparison.Ordinal) && HintOf("base:heavy-infantry").Contains("\nNow: swords and shields (", StringComparison.Ordinal),
             $"the cards say what the squads have now, not \"{string.Join(" | ", CardsIn(picker).Select(card => card.TooltipText))}\"");
 
         // One click, and somebody else has them.
@@ -48,7 +48,7 @@ internal sealed partial class SmokeTest
         row.Pressed!();
         await NextFrames();
         await Photograph(pictures + "set-window");
-        await Click(CenterOf(CardsIn(PickerInDialog()).Single(card => card.TooltipText.StartsWith($"{taker}, ", StringComparison.Ordinal))));
+        await Click(CenterOf(CardsIn(PickerInDialog()).Single(card => card.TooltipText.StartsWith($"{WithKind(session.View.FindSquad(set.Squad)!)}, ", StringComparison.Ordinal))));
         Check(session.View.NewSetsOf(session.HumanPlayer).Single() == set, "the same window gives them back");
         await Press(Key.Escape);
         Check(!main.Dialog.Visible && RowOfSet().Text == $"New weapons +1: {taker}", "and the list follows");
@@ -106,9 +106,9 @@ internal sealed partial class SmokeTest
         Check(view.Known[best.Id].Kit == best.Kit && fighting.Armour >= Math.Min(Combat.MostArmour, unit.Armour + usual + (3 * session.Content.Rules.Equipment.EveryStep!.Armour)), $"{unit.Name} have the armour that they wear, not only {fighting.Armour}");
         await Photograph(pictures + "set-battle");
 
-        string NameOf(NewSet set) => session.Content.Units[session.View.FindSquad(set.Squad)!.Unit].Name;
+        string NameOf(NewSet set) => TitleOf(session.View.FindSquad(set.Squad)!);
 
-        string HintOf(string unit) => CardsIn(picker).Single(card => card.TooltipText.StartsWith($"{unit}, ", StringComparison.Ordinal)).TooltipText;
+        string HintOf(string unit) => CardsIn(picker).Single(card => card.TooltipText.StartsWith($"{WithKind(unit)}, ", StringComparison.Ordinal)).TooltipText;
 
         TurnRow RowOfSet() => main.TurnList.Rows.Single(row => row.Text.StartsWith("New weapons ", StringComparison.Ordinal));
     }

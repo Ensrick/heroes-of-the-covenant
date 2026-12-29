@@ -57,7 +57,7 @@ internal sealed partial class SmokeTest
         Check(line.Text.Split('\n').Contains(expected), $"the window names everybody who has learned another amount: \"{expected}\", not \"{line.Text}\"");
         await ScrollTo(line);
         await Photograph($"{size}experience-of-each-race");
-        SquadCard card = main.Dialog.FindChildren("*", "Button", recursive: true, owned: false).OfType<SquadCard>().First(own => own.TooltipText.StartsWith("Low Stilter Light Infantry", StringComparison.Ordinal));
+        SquadCard card = main.Dialog.FindChildren("*", "Button", recursive: true, owned: false).OfType<SquadCard>().First(own => own.TooltipText.StartsWith($"{WithKind(army.Squads[4])}, ", StringComparison.Ordinal));
         Check(card.TooltipText.Contains("% health, learns 20% less than others\n", StringComparison.Ordinal) && card.TooltipText.Contains($"\nLearned {low} experience, ", StringComparison.Ordinal),
             $"and the card says why, not \"{card.TooltipText}\"");
         if (size.Length > 0)
@@ -91,8 +91,8 @@ internal sealed partial class SmokeTest
         PlayerView view = session.View;
         int[] ids = [.. army.Squads.Select(squad => squad.Id)];
         (int lord, int mage, int human, int low, int archer, int mud) = (ids[0], ids[1], ids[2], ids[4], ids[5], ids[6]);
-        CheckLearning(view, "Experience: 64 for your Low Stilter Light Infantry.", new() { [low] = 64 });
-        CheckLearning(view, "Experience: 100 for your Mage.", new() { [mage] = 100 });
+        CheckLearning(view, $"Experience: 64 for your {view.TitleOf(army.Squads[4], view.Viewer)}.", new() { [low] = 64 });
+        CheckLearning(view, $"Experience: 100 for your {view.TitleOf(army.Squads[1], view.Viewer)}.", new() { [mage] = 100 });
         CheckLearning(view, "Experience, shared by 3: 64 each, 125 for your lord.", new() { [lord] = 125, [low] = 64, [archer] = 64 });
         CheckLearning(view, "Experience, shared by 3: 64 each, 100 for champions, 125 for your lord.", new() { [lord] = 125, [mage] = 100, [low] = 64 });
         CheckLearning(view, "Experience, shared by 2: 100 each, 125 for your lord.", new() { [lord] = 125, [mage] = 100 });
@@ -121,18 +121,18 @@ internal sealed partial class SmokeTest
                 "\nBellfounder troops do 4% more damage of Air and 4% of Earth by nature.\nYou recruit Bellfounder, Human and Dwarven troops, who keep 80% of their experience.\n", StringComparison.Ordinal),
             $"the window says what they do by nature, not \"{about}\"");
         const string Gift = "\nBy nature: +4% damage of Air, +4% of Earth\n";
-        Control[] army = [.. Summary().Explained.Where(figure => figure.TooltipText.StartsWith("Bellfounder ", StringComparison.Ordinal))];
+        Control[] army = [.. Summary().Explained.Where(figure => figure.TooltipText.Split(':')[0].Contains("Bellfounder ", StringComparison.Ordinal))];
         Check(army.Length > 0 && army.All(figure => figure.TooltipText.Contains(Gift, StringComparison.Ordinal)), "and so does the first army");
         await ScrollTo(Summary().Explained[^1]);
         await Photograph($"{size}faith-in-a-race");
         await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
         await Choose("Recruit");
-        string bell = await ReadAbout("Bellfounder Heavy Infantry");
+        string bell = await ReadAbout(TitleOf("marsh:bellfolk-heavy-infantry"));
         Check(bell.Contains(Gift, StringComparison.Ordinal), $"each of their cards says it, not \"{bell}\"");
         await Photograph($"{size}faith-by-nature");
         await Choose("Human troops");
-        Check(!(await ReadAbout("Heavy Infantry")).Contains("By nature: ", StringComparison.Ordinal), "and nobody else's does");
+        Check(!(await ReadAbout(TitleOf("base:heavy-infantry"))).Contains("By nature: ", StringComparison.Ordinal), "and nobody else's does");
         await Choose("Back");
 
         // A pure faith has its element twice, and whoever serves nobody has no faith. What an Enchanter adds has a line of its own.

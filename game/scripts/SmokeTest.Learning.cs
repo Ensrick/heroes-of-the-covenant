@@ -44,7 +44,7 @@ internal sealed partial class SmokeTest
         int[] troops = [.. army.Select(squad => squad.Id).Where(squad => squad != lord)];
         int[] gone = [.. Enumerable.Range(1, 2).Select(number => -number)];
         CheckLearning(view, "Experience: 50 for your lord.", new() { [lord] = 50 });
-        CheckLearning(view, "Experience: 40 for your " + view.Content.Units[army.Single(squad => squad.Id == troops[0]).Unit].Name + ".", new() { [troops[0]] = 40 });
+        CheckLearning(view, $"Experience: 40 for your {view.TitleOf(army.Single(squad => squad.Id == troops[0]), view.Viewer)}.", new() { [troops[0]] = 40 });
         CheckLearning(view, "Experience, shared by 2: 32 each, 50 for your lord.", new() { [lord] = 50, [troops[0]] = 32 });
         CheckLearning(view, "Experience, shared by 3: 32 each, 50 for your lord. One squad is lost, and its share with it.", new() { [lord] = 50, [troops[0]] = 32, [gone[0]] = 0 });
         CheckLearning(view, "Experience, shared by 4: 32 each, 50 for your lord. 2 squads are lost, and their shares with them.", new() { [lord] = 50, [troops[0]] = 32, [gone[0]] = 0, [gone[1]] = 0 });

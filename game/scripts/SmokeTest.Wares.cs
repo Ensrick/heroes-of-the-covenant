@@ -55,7 +55,8 @@ internal sealed partial class SmokeTest
         await SendTo(capital.Position);
         await WaitUntil(() => main.Dialog.Visible);
         sets = Sets();
-        Check(Array.TrueForAll(sets, set => !set.Disabled) && EndsWith(sets[0], "For your Heavy Cavalry, or great swords for infantry") && EndsWith(sets[1], "Enchanted +2, swords and shields, for your Heavy Infantry")
+        (string riders, string heavy) = (TitleOf("base:heavy-cavalry"), TitleOf("base:heavy-infantry"));
+        Check(Array.TrueForAll(sets, set => !set.Disabled) && EndsWith(sets[0], $"For your {riders}, or great swords for infantry") && EndsWith(sets[1], $"Enchanted +2, swords and shields, for your {heavy}")
             && WordsInDialog().Any(words => words.Contains("better weapons and better trade.", StringComparison.Ordinal) && words.Contains(" The Weaponsmith can equip your army, up to +1.", StringComparison.Ordinal)),
             $"the window says who would take a set, and that riders keep their lances, not \"{string.Join(" | ", sets.Select(set => set.Text).Concat(WordsInDialog()))}\"");
         await ScrollTo(sets[0]);
@@ -63,9 +64,9 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "wares");
         await Click(CenterOf(sets[0]));
         NewSet bought = session.View.NewSetsOf(session.HumanPlayer).Single();
-        Check(player.Gold == 500 - 50 && bought.Set == great && session.View.FindSquad(bought.Squad)!.Unit == "base:heavy-cavalry" && merchant.Sets.Count == 1 && main.Message == "Bought: weapons and armour, +2. Your Heavy Cavalry puts them on when the turn ends.",
+        Check(player.Gold == 500 - 50 && bought.Set == great && session.View.FindSquad(bought.Squad)!.Unit == "base:heavy-cavalry" && merchant.Sets.Count == 1 && main.Message == $"Bought: weapons and armour, +2. Your {riders} puts them on when the turn ends.",
             $"a click buys it for whoever gains the most: \"{main.Message}\"");
-        Check(main.TurnList.Rows.Any(row => row.Text == "New weapons +2: Heavy Cavalry"), "and the list tells it until the turn ends");
+        Check(main.TurnList.Rows.Any(row => row.Text == $"New weapons +2: {riders}"), "and the list tells it until the turn ends");
         await Photograph(pictures + "ware-bought");
         Check(main.World.Plates.All(plate => main.World.FreeArea().Encloses(plate)), "the line at the top has grown, and the plate over the town has made room for it");
 
@@ -75,7 +76,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await Choose("Travellers");
         Button left = Sets().Single();
-        Check(left.Disabled && EndsWith(left, "Enchanted +2, swords and shields, for your Heavy Infantry"), $"the other set is for the same squad as before, not \"{left.Text}\"");
+        Check(left.Disabled && EndsWith(left, $"Enchanted +2, swords and shields, for your {heavy}"), $"the other set is for the same squad as before, not \"{left.Text}\"");
         await Photograph(pictures + "ware-too-dear");
         await Press(Key.Escape);
 

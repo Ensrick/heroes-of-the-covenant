@@ -246,12 +246,12 @@ internal sealed partial class SmokeTest
             await LookAt(capital);
             await Choose("Recruit");
             string line = Themes.ForRecruit(game.Content, unit, game.View.PeopleOf(capital), game.Truth.State.Players[game.HumanPlayer].Faction, capital.Id);
-            string about = await ReadAbout(unit.Name);
+            string about = await ReadAbout(TitleOf(unit, capital));
             Check(line.Length > 0 && about.Contains($"\n{line}\n", StringComparison.Ordinal), $"the panel of {unit.Name} has a line about them, not \"{about}\"");
             string who = role.ToString().ToLowerInvariant();
             await Photograph($"{pictures}words-recruit-{who}");
-            await Recruit(unit.Name);
-            Check(main.Message.StartsWith($"New at {capital.Name}: {unit.Name}.", StringComparison.Ordinal) && main.Message.EndsWith($" {line}", StringComparison.Ordinal), $"the message says it when they join, not \"{main.Message}\"");
+            await Recruit(TitleOf(unit, capital));
+            Check(main.Message.StartsWith($"New at {capital.Name}: {TitleOf(unit, capital)}.", StringComparison.Ordinal) && main.Message.EndsWith($" {line}", StringComparison.Ordinal), $"the message says it when they join, not \"{main.Message}\"");
             CheckTheMessageShows(main.Message);
             await Photograph($"{pictures}words-recruited-{who}");
         }
@@ -266,7 +266,7 @@ internal sealed partial class SmokeTest
         foreach (string unit in friends)
         {
             string line = Themes.ForRecruit(session.Content, session.Content.Units[unit], people: null, state.Players[session.HumanPlayer].Faction, "test:friends");
-            Check(SaidInDialog($"{NameOf(unit)}: {line}"), $"the window of an event has a line for each of those who come, not \"{string.Join(" | ", WordsInDialog())}\"");
+            Check(SaidInDialog($"{TitleOf(unit)}: {line}"), $"the window of an event has a line for each of those who come, not \"{string.Join(" | ", WordsInDialog())}\"");
         }
 
         await Photograph(pictures + "words-friends");

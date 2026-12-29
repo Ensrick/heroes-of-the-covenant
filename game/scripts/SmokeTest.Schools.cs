@@ -38,8 +38,8 @@ internal sealed partial class SmokeTest
             army.Squads.AddRange(champions);
         });
         (Squad hero, Squad mage) = (champions[0], champions[2]);
-        string lord = content.Units[army.Squads[0].Unit].Name;
-        string warrior = content.Units[hero.Unit].Name;
+        string lord = TitleOf(army.Squads[0]);
+        string warrior = TitleOf(hero);
         await LookAt(capital);
         Check(!ButtonsNamed("Study").Any(), "there is no button where nobody teaches");
         await Choose("Enter town");
@@ -66,7 +66,7 @@ internal sealed partial class SmokeTest
         });
         await LookAt(capital);
         string row = $"Study: {warrior}";
-        Check(main.TurnList.Rows.Count(entry => entry.Text == row && entry.Detail == $"At {capital.Name}") == 2 && RowOf($"Study: {content.Units[MageId].Name}") is null, $"the list tells who could study here, and nobody from another guild: {RowsInTheList()}");
+        Check(main.TurnList.Rows.Count(entry => entry.Text == row && entry.Detail == $"At {capital.Name}") == 2 && RowOf($"Study: {TitleOf(mage)}") is null, $"the list tells who could study here, and nobody from another guild: {RowsInTheList()}");
         await Photograph($"{pictures}school-place");
         await Choose("Study");
         Check(WordsInDialog().First() == $"{lord}, level 1: choose what to study", $"the window says who studies: {string.Join(" | ", WordsInDialog())}");

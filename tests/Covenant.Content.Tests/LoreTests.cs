@@ -196,6 +196,21 @@ public sealed class LoreTests : IDisposable
         Assert.All(Base.Units.Values.Where(unit => unit.Race is not null), unit => Assert.NotEmpty(Base.StoryOfPeople(unit, owner: null)));
     }
 
+    /// <summary>
+    /// GitHub plays the self-test with this pack. Whatever says the plain name of somebody where their title belongs fails there, but only as
+    /// long as really everybody has one, and some are as long as a title can be.
+    /// </summary>
+    [Fact]
+    public void Everybody_in_the_pack_for_the_self_test_has_a_title_and_a_text()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent, Folders.PackForTheSelfTest);
+        Assert.All(content.Units.Values, unit => Assert.NotEqual(unit.Name, content.TitleOf(unit, owner: null)));
+        Assert.All(content.Units.Values, unit => Assert.NotEmpty(content.StoryOf(unit, owner: null)));
+        string[] titles = [.. content.Lore.Values.Where(record => record is { Title: not null, Culture: null }).Select(record => record.Title!)];
+        Assert.Distinct(titles);
+        Assert.True(titles.Count(title => title.Length == 24) > 4, "only a few titles are as long as they can be");
+    }
+
     /// <summary>A pack that gives nobody a title changes no name.</summary>
     [Fact]
     public void Without_records_everybody_has_the_name_of_their_unit()

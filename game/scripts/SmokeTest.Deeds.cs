@@ -9,7 +9,9 @@ namespace Covenant.Game;
 /// <summary>What champions steal and damage at places of others, as a player reads and does it.</summary>
 internal sealed partial class SmokeTest
 {
-    private const string Send = "Send the Rogue";
+    private string Rogue => TitleOf("base:rogue");
+
+    private string Send => $"Send the {Rogue}";
 
     /// <summary>
     /// Somebody alone at a village of a rival steals there, comes back to damage it, and is caught the third time. Then the same at a
@@ -35,7 +37,7 @@ internal sealed partial class SmokeTest
             state.Armies.Add(army);
         });
         await ClickOn(village.Position);
-        Check(main.TurnList.Rows.Any(row => row.Text == $"A Rogue is near {village.Name}" && row.Hint.Contains("The odds are 9 in 10.")), $"the list says that there is something to steal, not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
+        Check(main.TurnList.Rows.Any(row => row.Text == $"{EffectText.One(Rogue)} is near {village.Name}" && row.Hint.Contains("The odds are 9 in 10.")), $"the list says that there is something to steal, not \"{string.Join(" | ", main.TurnList.Rows.Select(row => row.Text))}\"");
         Check(ButtonNamed(Send) is { Disabled: false } button && button.TooltipText.Contains("9 in 10"), "the panel of the village has a button for it, which says how likely it is");
         await Photograph($"{pictures}deeds-near");
 
@@ -53,10 +55,10 @@ internal sealed partial class SmokeTest
         (int ours, int theirs) = (us.Gold, them.Gold);
         await Choose(Send);
         await Choose($"Steal {gold} gold");
-        Check((us.Gold, them.Gold) == (ours + gold, Math.Max(0, theirs - gold)) && main.Message == $"Your Rogue brings {gold} gold from {village.Name}.", $"the gold is there at once, and the top line says so, not \"{main.Message}\"");
+        Check((us.Gold, them.Gold) == (ours + gold, Math.Max(0, theirs - gold)) && main.Message == $"Your {Rogue} brings {gold} gold from {village.Name}.", $"the gold is there at once, and the top line says so, not \"{main.Message}\"");
         Check(ButtonNamed(Send) is { Disabled: true, TooltipText: "Everybody there is on watch. Wait until that is over." }, $"the button says why nobody can go again, not \"{ButtonNamed(Send).TooltipText}\"");
         CheckThePanel($"On watch until turn {state.Turn + rules.Watch - 1}. No deed can be done here.");
-        Check(!main.TurnList.Rows.Any(row => row.Text.StartsWith("A Rogue is near", StringComparison.Ordinal)), "nothing is left to do there");
+        Check(!main.TurnList.Rows.Any(row => row.Text.Contains($" {Rogue} is near ", StringComparison.Ordinal)), "nothing is left to do there");
         await RestMouseOn(ButtonNamed(Send));
         await Photograph($"{pictures}stolen");
         await PutTheMouseAway();
@@ -75,7 +77,7 @@ internal sealed partial class SmokeTest
         await ClickOn(village.Position);
         await Choose(Send);
         await Choose($"Steal {gold} gold");
-        Check(army.Squads[0].FigureHealth[0] == health - (health / 2) && us.Gold == ours && main.Message == $"Your Rogue was caught at {village.Name} and has lost half of their health.", $"whoever is caught brings nothing home, and the top line says so, not \"{main.Message}\"");
+        Check(army.Squads[0].FigureHealth[0] == health - (health / 2) && us.Gold == ours && main.Message == $"Your {Rogue} was caught at {village.Name} and has lost half of their health.", $"whoever is caught brings nothing home, and the top line says so, not \"{main.Message}\"");
 
         await GoWhereItIsHard(session, army, pictures);
         await StealFromALair(session, army, pictures);
@@ -111,7 +113,7 @@ internal sealed partial class SmokeTest
             capital.Guards.Add(Squad.Fresh(session.Content, state.TakeId(), "base:ranger", level: 1));
         });
         await ClickOn(capital.Position);
-        Check(!main.TurnList.Rows.Any(row => row.Text.StartsWith("A Rogue is near", StringComparison.Ordinal)), "the list does not lead anybody to where it would go wrong");
+        Check(!main.TurnList.Rows.Any(row => row.Text.Contains($" {Rogue} is near ", StringComparison.Ordinal)), "the list does not lead anybody to where it would go wrong");
         await Choose(Send);
         CheckTheWindow(
             capital,
@@ -179,8 +181,9 @@ internal sealed partial class SmokeTest
         });
         int gold = session.Truth.StealableAt(village);
         int watch = session.Content.Rules.Deeds!.Watch;
+        string who = $"{EffectText.One(TitleOf("base:rogue", 1 - session.HumanPlayer))} of Chaos";
         await HearOf(isCaught: false, $"Stolen from {village.Name}", $"{gold} gold, on watch for {watch} turns", $"Somebody has stolen {gold} gold at {village.Name}.", "robbed");
-        await HearOf(isCaught: true, $"Caught at {village.Name}", $"A Rogue of Chaos, on watch for {watch} turns", $"A Rogue of Chaos was caught at {village.Name}.", "thief-caught");
+        await HearOf(isCaught: true, $"Caught at {village.Name}", $"{who}, on watch for {watch} turns", $"{who} was caught at {village.Name}.", "thief-caught");
 
         async Task HearOf(bool isCaught, string news, string detail, string whole, string picture)
         {
@@ -249,7 +252,7 @@ internal sealed partial class SmokeTest
         await NextFrames();
         Control seenFrom = Find<Control>(main).Single(control => control.IsVisibleInTree() && control.TooltipText.StartsWith("Others see this army from ", StringComparison.Ordinal));
         await RestMouseOn(seenFrom);
-        Check(seenFrom.TooltipText.Replace('\n', ' ').Contains(" A Rogue halves that. "), $"the explanation says who leads the army so quietly, not \"{seenFrom.TooltipText}\"");
+        Check(seenFrom.TooltipText.Replace('\n', ' ').Contains($" {EffectText.One(Rogue)} halves that. "), $"the explanation says who leads the army so quietly, not \"{seenFrom.TooltipText}\"");
         CheckAllOfItIsSeen("how far others see the army");
         await Photograph($"{pictures}quiet-march");
 
@@ -281,7 +284,7 @@ internal sealed partial class SmokeTest
     private void CheckTheWindow(Site site, string words, params string[] choices)
     {
         string[] said = [.. WordsInDialog()];
-        Check(main.Dialog.Visible && said.Contains($"Rogue, level 1, at {site.Name}") && Array.Exists(said, text => text.Contains(words)), $"the window says who goes where, and what counts, not \"{string.Join("\", \"", said)}\"");
+        Check(main.Dialog.Visible && said.Contains($"{OnCard("base:rogue", 1)}, at {site.Name}") && Array.Exists(said, text => text.Contains(words)), $"the window says who goes where, and what counts, not \"{string.Join("\", \"", said)}\"");
         ChoiceButton[] offered = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>()];
         Check(offered.Select(button => button.Text.Split('\n')[0]).SequenceEqual(choices) && Array.TrueForAll(offered, button => !button.Disabled && button.LeastWidth <= button.Size.X), $"it offers {string.Join(" and ", choices)}, and all words fit");
     }

@@ -177,7 +177,7 @@ internal sealed partial class SmokeTest
         Check(!main.TurnList.Rows.Any(row => row.Text == Creatures) && session.View.RecruitableTroops(temple).Count > 0, "once somebody can join, the list has done its work");
         await LookAt(temple);
         await Choose("Recruit");
-        Check(WordsInDialog().Any(text => text.Contains("Only magical creatures come here.", StringComparison.Ordinal) && !text.Contains(" comes once ", StringComparison.Ordinal)) && ButtonNamed(session.View.RecruitableTroops(temple)[0].Name) is ChoiceButton { State: ChoiceState.Now }, "the first creature can join at the temple");
+        Check(WordsInDialog().Any(text => text.Contains("Only magical creatures come here.", StringComparison.Ordinal) && !text.Contains(" comes once ", StringComparison.Ordinal)) && ButtonNamed(TitleOf(session.View.RecruitableTroops(temple)[0], temple)) is ChoiceButton { State: ChoiceState.Now }, "the first creature can join at the temple");
         await Photograph("temple-creature");
         await Choose("Back");
     }
@@ -279,7 +279,7 @@ internal sealed partial class SmokeTest
         await LookAt(village);
         await Choose("Recruit");
         UnitDef waiting = session.Truth.RecruitsAt(village).Except(session.Truth.RecruitableTroops(village)).First(unit => !unit.Elite && unit.Race == session.FactionOf(session.HumanPlayer)!.LeadingRace);
-        await ReadAbout(waiting.Name);
+        await ReadAbout(TitleOf(waiting, village));
         await Photograph("large-recruit-village");
         Check(PanelOfRecruit?.Action is { Disabled: false } missing && missing.Text.EndsWith(" in a town of yours", StringComparison.Ordinal), $"the panel in the window of a village says where to build what is missing, not \"{PanelOfRecruit?.Action?.Text}\"");
         await Press(Key.Escape);

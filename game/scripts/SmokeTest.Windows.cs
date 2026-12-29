@@ -138,8 +138,8 @@ internal sealed partial class SmokeTest
         Check(Row() is { Kind: TurnRowKind.Order, Detail: "You have no lord" } && main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Order) == Row(), "the first thing to do is to recruit a champion");
         await Pick(Row().Text);
         string shown = PanelOfRecruit?.Sheet!.Title ?? "nobody";
-        Check(WordsInDialog().Contains($"Recruit: {capital.Name}") && ButtonNamed(NameOf("base:warrior")) is ChoiceButton { State: ChoiceState.Now }, "a click shows the champions who can join");
-        Check(session.Truth.RecruitableTroops(capital).Any(unit => unit.Role == UnitRole.Champion && unit.Name == shown) && ButtonNamed(shown) is ChoiceButton { IsLit: true }, $"and all about one of them, not about '{shown}'");
+        Check(WordsInDialog().Contains($"Recruit: {capital.Name}") && ButtonNamed(TitleOf("base:warrior")) is ChoiceButton { State: ChoiceState.Now }, "a click shows the champions who can join");
+        Check(session.Truth.RecruitableTroops(capital).Any(unit => unit.Role == UnitRole.Champion && TitleOf(unit, capital) == shown) && ButtonNamed(shown) is ChoiceButton { IsLit: true }, $"and all about one of them, not about '{shown}'");
         await Press(Key.Escape);
         GiveGold(session, 0);
         session.RenewView();

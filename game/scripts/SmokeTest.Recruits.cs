@@ -72,7 +72,10 @@ internal sealed partial class SmokeTest
 
         Check(panel.Scrolled.Size is { X: > 150, Y: > 60 }, $"there is room to read about '{who}', not only {panel.Scrolled.Size}");
         Rect2 figure = new(Vector2.Zero, panel.Figure.Size);
-        Check(figure.Grow(1).Encloses(panel.Figure.Shown) && panel.Figure.Shown.Size.Y > figure.Size.Y * 0.4f, $"all of '{who}' shows, and large: {panel.Figure.Shown} in {figure}");
+
+        // Whoever is long and low takes most of the width and cannot be any larger.
+        Vector2 share = panel.Figure.Shown.Size / figure.Size;
+        Check(figure.Grow(1).Encloses(panel.Figure.Shown) && (share.Y > 0.4f || share.X > 0.8f), $"all of '{who}' shows, and large: {panel.Figure.Shown} in {figure}");
     }
 
     /// <summary>
@@ -87,9 +90,10 @@ internal sealed partial class SmokeTest
         PlaceDef place = campaign.PlaceOf(town);
         UnitDef[] ready = [.. campaign.RecruitableTroops(town).Where(unit => !unit.Elite && unit.Race == player.Faction.LeadingRace)];
         (UnitDef first, UnitDef second) = (ready[0], ready[^1]);
+        (string title, string other) = (TitleOf(first, town), TitleOf(second, town));
         Check(PanelOfRecruit is null && first != second, "nobody is chosen before the player clicks a card");
-        string about = await ReadAbout(first.Name);
-        Check(town.Recruited == 0 && main.TownScreen.Town == town, $"a click only shows '{first.Name}'");
+        string about = await ReadAbout(title);
+        Check(town.Recruited == 0 && main.TownScreen.Town == town, $"a click only shows '{title}'");
         int price = campaign.PriceAt(town, first);
         int perTurn = campaign.NetIncomeOnTheMarch(town, first) - campaign.NetIncomeWithArmies(session.HumanPlayer, areAway: true);
         Check(about.Contains($"\nFigures\n{first.Figures}\n", StringComparison.Ordinal) && about.Contains($"\n{UnitText.GoodFor(session.Content, first)}\n", StringComparison.Ordinal)
@@ -118,7 +122,7 @@ internal sealed partial class SmokeTest
         }
 
         await Press(Key.Enter);
-        Check(town.Recruited == 1 && PanelOfRecruit is { } open && open.Sheet!.Title == first.Name, "Enter recruits, and the panel stays open");
+        Check(town.Recruited == 1 && PanelOfRecruit is { } open && open.Sheet!.Title == title, "Enter recruits, and the panel stays open");
         Check(town.Recruited < place.Recruits || PanelOfRecruit!.Action is { Disabled: true, Text: "More recruits come next turn" }, "it says at once whether anybody else can join");
 
         // Ten equal squads take one click on the card and ten on the button.
@@ -132,13 +136,13 @@ internal sealed partial class SmokeTest
 
         await Press(Key.Escape);
         Check(PanelOfRecruit is null && main.TownScreen.Town == town, "Esc closes the panel and stays in the town");
-        await ReadAbout(first.Name);
+        await ReadAbout(title);
         await Click(ButtonNamed("Back").GetGlobalRect().GetCenter());
         Check(PanelOfRecruit is null && main.TownScreen.Town == town, "the button beside the one that recruits closes the panel, too");
         (int squads, int gold) = (session.HumanArmies.Sum(army => army.Squads.Count), player.Gold);
-        await ScrollTo(ButtonNamed(second.Name));
-        await DoubleClickAt(ButtonNamed(second.Name).GetGlobalRect().GetCenter());
-        Check(session.HumanArmies.Sum(army => army.Squads.Count) == squads + 1 && player.Gold == gold - campaign.PriceAt(town, second), $"a double click on the card of '{second.Name}' recruits them: \"{main.Message}\"");
+        await ScrollTo(ButtonNamed(other));
+        await DoubleClickAt(ButtonNamed(other).GetGlobalRect().GetCenter());
+        Check(session.HumanArmies.Sum(army => army.Squads.Count) == squads + 1 && player.Gold == gold - campaign.PriceAt(town, second), $"a double click on the card of '{other}' recruits them: \"{main.Message}\"");
         await Photograph($"{pictures}recruit-panel-done");
 
         // On a large screen the picture of the town shows around the panel, and a click there closes it.
@@ -168,26 +172,28 @@ internal sealed partial class SmokeTest
     {
         const string Light = "base:light-infantry";
         const string Archer = "base:archer";
-        string own = GameSession.ContentFolder;
-        GameSession.ContentFolder = folder;
-        GameContent content = GameSession.LoadContent();
-        GameSession.ContentFolder = own;
+        const string Heavy = "base:heavy-infantry";
+        (GameContent content, MapFile map) = LoadFrom(folder);
 
-        // The archers borrow the usual pictures, but not the portrait.
+        // Others borrow the usual pictures, but not the portrait: the archers have none, and that of the heavy infantry shows something long and low.
         SpriteDef usual = content.Sprites[new SpriteKey(Light)];
-        content = content with { Sprites = content.Sprites.Values.Where(sprites => sprites.Unit != Archer).Append(usual with { Unit = Archer, Portrait = null }).ToFrozenDictionary(SpriteKey.Of) };
-        GameSession session = NewGame("Order", content, GameSession.LoadMaps(content)[0]);
+        SpriteDef[] others = [usual with { Unit = Archer, Portrait = null }, usual with { Unit = Heavy, Portrait = TestSheets.LongAndLow(folder) }];
+        content = content with { Sprites = content.Sprites.Values.Where(sprites => sprites.Unit is not (Archer or Heavy)).Concat(others).ToFrozenDictionary(SpriteKey.Of) };
+        GameSession session = NewGame("Order", content, map);
         main.StartSession(session);
         await WaitUntil(() => main.IsPlayersTurn);
         await LookAt(session.HumanPlaces.Single());
         await Choose("Recruit");
-        await SeeThemMove(content.Units[Light].Name, usual.Portrait!.File, "recruit-portrait");
-        await SeeThemMove(content.Units[Archer].Name, Stills.SheetOf(usual).File, "recruit-from-battle");
+        await SeeThemMove(TitleOf(Light), usual.Portrait!.File, "recruit-portrait");
+        await SeeThemMove(TitleOf(Heavy), others[1].Portrait!.File, "recruit-long-and-low");
+        LargeFigure low = PanelOfRecruit!.Figure;
+        Check(low.Shown.Size.Y < low.Size.Y * 0.4f, $"the animal is so low that only its width can say whether it is large: {low.Shown} in {low.Size}");
+        await SeeThemMove(TitleOf(Archer), Stills.SheetOf(usual).File, "recruit-from-battle");
         LargeSheet sheets = main.GetChildren().OfType<LargeSheet>().Single();
         Check(!sheets.IsEmpty, "the sheet is there as long as somebody looks at it");
 
         // The mage of the open set has no pictures, so nobody needs a sheet.
-        await ReadAbout(content.Units["base:mage"].Name);
+        await ReadAbout(TitleOf("base:mage"));
         Check(PanelOfRecruit!.Figure is { File: null, IsAlive: true }, "the game draws whoever has no pictures");
         await WaitUntil(() => sheets.IsEmpty);
         await Press(Key.Escape);
@@ -227,40 +233,38 @@ internal sealed partial class SmokeTest
     /// <summary>
     /// The squads of a people that has titles for them, on their cards and in the panel. One of them has the longest title and the longest
     /// text that a pack can have, and still everything has its place. Another one has as much to tell as a usual pack: 95 words about the squad,
-    /// and 60 about its people. On a usual screen nobody has to scroll for that.
+    /// and 60 about its people. On a large screen nobody has to scroll for that. The scene brings all of this along, as the closest records that
+    /// there can be, so it does not matter what the packs say of these people, or who stands in for the dwarves among them.
     /// </summary>
     private async Task ReadTitlesOfAPeople(string pictures)
     {
         const string LongTitle = "The Wardens of the Wells";
+        const string OtherTitle = "Reed Archer";
         const string Heavy = "base:heavy-infantry";
         const string Archer = "base:archer";
         const string Sentence = "Somebody always stands beside the river with a bucket, because the meadow drinks more than anybody would believe.";
         const string Usual = $"{Sentence} {Sentence} {Sentence}\n\n{Sentence} {Sentence} That is all of it.";
         GameContent content = GameSession.LoadContent();
-        LoreDef example = content.Lore.Values.Single(record => record is { Unit: Heavy, Title: not null });
-        string story = string.Join("\n\n", Enumerable.Repeat(example.Text, 9))[..900].Trim();
-        LoreDef archers = content.Lore.Values.Single(record => record is { Unit: Archer, Title: not null });
-        LoreDef people = new(example.Culture, example.Faith, Race: "base:dwarf", Text: $"{Sentence} {Sentence} {Sentence} They all like it that way.");
-        content = content with
-        {
-            Lore = content.Lore.Values.Where(record => LoreKey.Of(record) != LoreKey.Of(people)).Append(people)
-                .Select(record => record == example ? record with { Title = LongTitle, Text = story } : record == archers ? record with { Text = Usual } : record).ToFrozenDictionary(LoreKey.Of),
-        };
+        string story = string.Join("\n\n", Enumerable.Repeat(Usual, 2))[..900].Trim();
         MapFile map = GameSession.LoadMaps(content)[0];
+        FactionDef faction = content.AsPlayed(map.Starts.Single(start => start.Faction.Name == "Order").Faction with { Culture = "base:celtic", Faith = "base:earth-water", Races = ["base:dwarf", "base:elf", "base:human"] });
+        RaceDef race = content.Races[faction.LeadingRace];
+        LoreDef people = new(faction.Culture, faction.Faith, Race: race.Id, Text: $"{Sentence} {Sentence} {Sentence} They all like it that way.");
+        LoreDef[] told = [people, people with { Unit = Heavy, Title = LongTitle, Text = story }, people with { Unit = Archer, Title = OtherTitle, Text = Usual }];
+        content = content with { Lore = content.Lore.Values.ExceptBy(told.Select(LoreKey.Of), LoreKey.Of).Concat(told).ToFrozenDictionary(LoreKey.Of) };
         GameSession session = NewGame("Order", content, map with
         {
-            Starts = [.. map.Starts.Select(start => start.Faction.Name != "Order" ? start
-                : start with { Faction = start.Faction with { Culture = example.Culture!, Faith = example.Faith!, Races = ["base:dwarf", "base:elf", "base:human"] } })],
+            Starts = [.. map.Starts.Select(start => start.Faction.Name == faction.Name ? start with { Faction = faction } : start)],
         });
         main.StartSession(session);
         await WaitUntil(() => main.IsPlayersTurn);
         await LookAt(session.HumanPlaces.Single());
         await Choose("Recruit");
-        UnitDef dwarves = content.Units[content.Races["base:dwarf"].VersionOf(Heavy)];
+        UnitDef heavy = content.Units[race.VersionOf(Heavy)];
         string about = await ReadAbout(LongTitle);
-        Check(about.Contains($"\n{LongTitle}\n", StringComparison.Ordinal) && about.Contains(dwarves.Name, StringComparison.Ordinal) && about.Contains(story, StringComparison.Ordinal),
+        Check(about.Contains($"\n{LongTitle}\n", StringComparison.Ordinal) && about.Contains(heavy.Name, StringComparison.Ordinal) && about.Contains(story, StringComparison.Ordinal),
             $"the panel says the title, the kind of troops and the whole text, not \"{about}\"");
-        Check(ButtonNamed(LongTitle).Text.EndsWith($"\n{dwarves.Name}", StringComparison.Ordinal), $"their card says what they are, not \"{ButtonNamed(LongTitle).Text}\"");
+        Check(ButtonNamed(LongTitle).Text.EndsWith($"\n{heavy.Name}", StringComparison.Ordinal), $"their card says what they are, not \"{ButtonNamed(LongTitle).Text}\"");
         await Photograph($"{pictures}recruit-titles");
         await ReadAUsualText($"{pictures}recruit-usual");
         await Press(Key.Right);
@@ -273,11 +277,11 @@ internal sealed partial class SmokeTest
         await ReadAUsualText($"{pictures}recruit-usual-town");
         await Press(Key.Escape);
         await Press(Key.Escape);
-        await LookAtOwnSquads(session, content.Units[content.Races["base:dwarf"].VersionOf(Archer)], pictures);
+        await LookAtOwnSquads(session, content.Units[race.VersionOf(Archer)], pictures);
 
         async Task ReadAUsualText(string picture)
         {
-            string all = await ReadAbout(archers.Title!);
+            string all = await ReadAbout(OtherTitle);
             await NextFrames();
             Check(all.Contains(Usual, StringComparison.Ordinal) && all.Contains(people.Text!, StringComparison.Ordinal), $"the panel tells of the squad and of its people, not \"{all}\"");
             CheckThatTextsShow(PanelOfRecruit!);

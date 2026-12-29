@@ -1,0 +1,51 @@
+{
+  "formatVersion": 3, "id": "heath:two-banks", "name": "Two Banks",
+  "legend": {".": "base:grass", "f": "base:forest", "h": "base:hills", "w": "base:marsh", "s": "base:shallows", "~": "base:sea"},
+  "rows": [
+    "ss............s~~~s............s",
+    "ss..fff.......s~~~s............s",
+    "sssfffff.......s~~~s.fff........",
+    "sssfffff.......s~~~sfffff.......",
+    "sssfffff.......s~~~sfffff.......",
+    ".sssfff.........s~~~sffff.......",
+    ".sss............s~~~sfff........",
+    ".sss............sssss...........",
+    ".sss............sssss...........",
+    ".sss............sssss...........",
+    ".sss............s~~~s......www..",
+    ".sss............s~~~s.....wwwww.",
+    "sss.......fff..s~~~s......wwwww.",
+    "sss......fffff.s~~~s......wwwww.",
+    "sss......fffff.s~~~s.......www..",
+    "ss.......fffffs~~~s............s",
+    "ss........fff.s~~~s.hhh........s",
+    "ss............s~~~shhhhh.......s",
+    "s..hhh.......s~~~s.hhhhh......ss",
+    "s.hhhhh......s~~~s.hhhhh......ss",
+    "s.hhhhh......s~~~s..hhh.......ss",
+    "..hhhhh.....s~~~s............sss",
+    "...hhh......s~~~s............sss",
+    "............sssss............sss",
+    "............sssss............sss",
+    ".........fffsssss............sss",
+    "........ffffs~~~s............sss",
+    "........ffffs~~~s........fff.sss",
+    "s.......fffffs~~~s......fffff.ss",
+    "s........fff.s~~~s......fffff.ss",
+    "s............s~~~s......fffff.ss",
+    "ss............s~~~s......fff...s"
+  ],
+  "starts": [
+    {"faction": {"id": "heath:mudlings", "name": "Mudlings", "color": "6fae8a", "faith": "base:life", "culture": "heath:delta", "races": ["heath:mudfolk", "heath:mudfolk", "base:elf"]}, "x": 7, "y": 8, "squads": [{"unit": "base:captain", "level": 1}, {"unit": "heath:mudfolk-light-infantry", "level": 1}, {"unit": "heath:mudfolk-light-infantry", "level": 1}, {"unit": "heath:mudfolk-archer", "level": 1}]},
+    {"faction": {"id": "heath:kilns", "name": "Kilnfolk", "color": "b5653a", "faith": "base:earth", "culture": "base:celtic", "races": ["heath:kilnfolk", "heath:kilnfolk", "base:dwarf"]}, "x": 24, "y": 24, "squads": [{"unit": "base:captain", "level": 1}, {"unit": "heath:kilnfolk-light-infantry", "level": 1}, {"unit": "heath:kilnfolk-heavy-infantry", "level": 1}, {"unit": "heath:kilnfolk-archer", "level": 1}]}
+  ],
+  "sites": [
+    {"id": "west-capital", "place": "base:capital", "name": "Reed Hall", "x": 7, "y": 8, "loot": 0, "guards": []},
+    {"id": "east-capital", "place": "base:capital", "name": "Kiln Hall", "x": 24, "y": 24, "loot": 0, "guards": []},
+    {"id": "temple", "place": "base:temple", "name": "Temple at the ford", "x": 11, "y": 8, "loot": 0, "guards": [{"unit": "base:ghost", "level": 1}, {"unit": "base:skeleton", "level": 1}]},
+    {"id": "west-village", "place": "base:village", "name": "Bucket End", "x": 8, "y": 20, "loot": 0, "guards": [{"unit": "heath:mudfolk-archer", "level": 1}, {"unit": "heath:mudfolk-light-infantry", "level": 1}]},
+    {"id": "east-village", "place": "base:village", "name": "Ember Row", "x": 26, "y": 8, "loot": 0, "guards": [{"unit": "heath:kilnfolk-archer", "level": 1}, {"unit": "heath:kilnfolk-light-infantry", "level": 1}]},
+    {"id": "camp", "place": "base:bandit-camp", "name": "Bandit camp", "x": 21, "y": 13, "loot": 100, "guards": [{"unit": "base:bandit", "level": 1}, {"unit": "base:bandit", "level": 1}]}
+  ],
+  "events": []
+}
