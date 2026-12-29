@@ -118,12 +118,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         CheckTheNameOfTheGame();
         GD.Print($"Menu ready at {Time.GetTicksMsec()} ms, display {DisplayServer.GetName()}, audio {AudioServer.GetDriverName()}.");
         GameContent content = GameSession.LoadContent();
-        IReadOnlyDictionary<string, SceneryDef> pictures = SceneryFiles.In(ContentLoader.PacksIn(GameSession.ContentFolder));
-        MapFile map = GameSession.LoadMaps(content).First(candidate => candidate.Sites.Any(site => pictures.ContainsKey(site.Place)));
+        IReadOnlyDictionary<(string Place, string? Culture), SceneryDef> pictures = SceneryFiles.In(ContentLoader.PacksIn(GameSession.ContentFolder));
+        MapFile map = GameSession.LoadMaps(content).First(candidate => candidate.Sites.Any(site => PictureOf(candidate, site) is not null));
         GameSession session = GameSession.OnMap(content, map, start: 0, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
         session.Reveal();
         main.StartSession(session);
-        foreach (MapSite site in map.Sites.Where(site => pictures.ContainsKey(site.Place)).DistinctBy(site => (site.Place, PhaseOf(site))))
+        foreach (MapSite site in map.Sites.Where(site => PictureOf(map, site)?.Atlas is not null).DistinctBy(site => (site.Place, PhaseOf(site))))
         {
             int phase = PhaseOf(site);
             main.World.Focus(new GridPoint(site.X, site.Y));
@@ -134,10 +134,30 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             await WaitUntil(() => shown.FrameOf(site.Place, phase) != first);
             (int next, byte[] after) = shown.Sample(site.Place, phase);
             Check(!before.AsSpan().SequenceEqual(after), "the pictures in the moving part differ");
-            GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on the world map at {Time.GetTicksMsec()} ms, atlas of {pictures[site.Place].Atlas.Frames} frames, phase {phase}, distinct cells {first} and {next}.");
+            GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on the world map at {Time.GetTicksMsec()} ms, atlas of {PictureOf(map, site)!.Atlas!.Frames} frames, phase {phase}, distinct cells {first} and {next}.");
+        }
+
+        foreach (MapSite site in map.Sites.Where(site => PictureOf(map, site)?.GrownBy is not null).DistinctBy(site => site.Place))
+        {
+            SceneryDef picture = PictureOf(map, site)!;
+            GridPoint at = new(site.X, site.Y);
+            Site place = session.Truth.State.Sites.Single(other => other.Position == at);
+            foreach (string? building in picture.GrownBy!.Prepend(null))
+            {
+                Arrange(session, () => place.Buildings.AddRange(building is null ? [] : [building]));
+                main.World.Focus(at);
+                await NextFrames();
+                int tier = picture.TierWith(place.Buildings);
+                IReadOnlyList<int> shown = main.World.PlacePictures.TiersOf(site.Place);
+                Check(shown.Contains(tier), $"{site.Place} at {at} shows its picture {tier}, not {string.Join(" and ", shown)}");
+                GD.Print($"Scenery {site.Place} at {site.X},{site.Y} shows picture {tier} with {building ?? "what stood there"}.");
+            }
         }
 
         static int PhaseOf(MapSite site) => (int)(LandPainter.HashOf(site.X, site.Y) % 8);
+
+        SceneryDef? PictureOf(MapFile world, MapSite site) =>
+            pictures.GetValueOrDefault((site.Place, world.BuildersOf(site)?.Culture)) ?? pictures.GetValueOrDefault((site.Place, null));
     }
 
     /// <summary>Everything from the first screen on. The other parts begin in a game, and none needs what happened in the one before it.</summary>

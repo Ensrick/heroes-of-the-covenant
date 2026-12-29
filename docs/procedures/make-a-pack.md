@@ -1242,7 +1242,7 @@ one tells friend from foe. Whoever has long `ears` or `longHair` shows them unde
 ears are longer there, and two strands fall over the chest. On the screen somebody is as high as four lines of this
 text. So choose what makes another outline from afar, and one strong colour rather than three.
 
-### Moving pictures for a place
+### Pictures for a place
 
 Give each kind of place a folder under `scenery`. For example, `scenery/wheels/manifest.json` can give the villages
 of the open set a turning wheel. Put the two PNG files beside it and follow [the camera for sprites](add-an-asset.md#the-camera-for-sprites).
@@ -1260,16 +1260,21 @@ of the open set a turning wheel. Put the two PNG files beside it and follow [the
   the usual width of this kind of place. Leave it out to count the full canvas, including any transparent margins.
 - The sheet of the example is 192 by 144 pixels. Count cells from zero across each row, beginning at the upper left.
   Show at least two frames. After `frames` the sheet begins again, so the last row can end early. Use straight alpha.
-  No PNG can exceed 4096 pixels in either direction.
+  No PNG can exceed 4096 pixels in either direction. Leave out `atlas`, `parts` and `fps` if nothing moves.
 - Each part puts the cell's `pivot` at its `centre` on the canvas and keeps its proportions at a width of `sizePixels`.
   The game samples the motion `fps` times a second, from 1 to 120. Each part has its own starting cell and speed.
   The tile adds up to seven eighths of the sheet to all its parts so that neighbouring places can move out of step.
   A speed that skips a whole number of loops every sample would stand still, so the checker refuses it.
-- Include tier 1 and at least one part that starts there. Up to 16 parts can share a sheet. The game checks the pictures
-  of later tiers too, but only shows tier 1 today. The danger of a place has no bearing on its picture.
-- The last usable manifest for each place wins. Run `validate` to check file names and sizes. With a map containing
-  one of these places, `godot --headless --audio-driver Dummy --path game -- --smoke-test --scenery-only` checks
-  that the first moving part shows different frames on the world map.
+- Include tier 1 and, with a sheet, at least one part that starts there. Up to 16 parts can share a sheet. The danger of a
+  place has no bearing on its picture.
+- `"grownBy": ["base:guardhouse", "base:guards-quarters"]` lets the picture grow with the place: every one of these
+  buildings that stands there counts one tier more, and without a picture for it the one below stays. A player sees what
+  stood there when they last looked. Without `grownBy` the game only shows tier 1, and checks the other files.
+- `"culture": "base:norse"` keeps the picture for places that this culture has built, whoever rules there now. Others get
+  the picture without a culture, or the usual drawing.
+- The last usable manifest for each place and culture wins. Run `validate` to check file names and sizes. With a map
+  containing one of these places, `godot --headless --audio-driver Dummy --path game -- --smoke-test --scenery-only`
+  checks that the first moving part shows different frames on the world map, and that pictures grow with the buildings.
 
 ### Pictures for a unit
 

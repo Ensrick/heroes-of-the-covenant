@@ -14,6 +14,13 @@ public sealed class SceneryTests : IDisposable
         }
         """;
 
+    private const string Growing = """
+        {
+          "place": "base:village", "culture": "base:norse", "canvas": [96, 48], "pivot": [48, 21.5],
+          "grownBy": ["base:guardhouse", "base:guards-quarters"], "tiers": { "1": "one.png", "3": "two.png" }
+        }
+        """;
+
     private readonly string _folder = Directory.CreateTempSubdirectory("covenant-scenery-").FullName;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
@@ -23,10 +30,10 @@ public sealed class SceneryTests : IDisposable
     {
         string folder = Write(_folder, Manifest.Replace("\"fps\": 4", "\"fps\": 4, \"widthPixels\": 72", StringComparison.Ordinal));
         ContentLoader.Load(Folders.BaseContent, _folder);
-        SceneryDef picture = SceneryFiles.In([_folder])["base:village"];
-        Assert.Equal(Path.Combine(folder, "wheel.png"), picture.Atlas.File);
+        SceneryDef picture = SceneryFiles.In([_folder])[("base:village", null)];
+        Assert.Equal(Path.Combine(folder, "wheel.png"), picture.Atlas!.File);
         Assert.Equal(Path.Combine(folder, "two.png"), picture.Tiers[2]);
-        Assert.Equal(64.25f, picture.Parts[1].Centre[0]);
+        Assert.Equal(64.25f, picture.Parts![1].Centre[0]);
         Assert.Equal(72, picture.WidthPixels);
         Assert.Equal((4, 0), FramesAt(0));
         Assert.Equal((4, 0), FramesAt(0.24));
@@ -41,8 +48,8 @@ public sealed class SceneryTests : IDisposable
     public void Two_places_can_start_at_different_points_and_keep_the_same_speed()
     {
         Write(_folder);
-        SceneryDef picture = SceneryFiles.In([_folder])["base:village"];
-        SceneryPart wheel = picture.Parts[0];
+        SceneryDef picture = SceneryFiles.In([_folder])[("base:village", null)];
+        SceneryPart wheel = picture.Parts![0];
         Assert.Equal((0, 2), FramesAt(0));
         Assert.Equal((2, 4), FramesAt(0.25));
         Assert.Equal((4, 1), FramesAt(0.5));
@@ -73,7 +80,7 @@ public sealed class SceneryTests : IDisposable
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Contains("scenery/broken/manifest.json", error.Message, StringComparison.Ordinal);
         ContentLoader.LoadToPlay([Folders.BaseContent, _folder]);
-        Assert.Equal("base:village", Assert.Single(SceneryFiles.In([_folder])).Key);
+        Assert.Equal(("base:village", null), Assert.Single(SceneryFiles.In([_folder])).Key);
     }
 
     [Theory]
@@ -101,6 +108,47 @@ public sealed class SceneryTests : IDisposable
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
         Assert.Contains(problem, error.Message, StringComparison.Ordinal);
         Assert.Empty(SceneryFiles.In([_folder]));
+    }
+
+    [Fact]
+    public void A_picture_without_moving_parts_grows_with_the_buildings_of_the_place()
+    {
+        Write(_folder, Growing);
+        ContentLoader.Load(Folders.BaseContent, _folder);
+        SceneryDef picture = SceneryFiles.In([_folder])[("base:village", "base:norse")];
+        Assert.Null(picture.Atlas);
+        Assert.Equal(1, picture.TierWith(null));
+        Assert.Equal(1, picture.TierWith(["base:barracks"]));
+        Assert.Equal(1, picture.TierWith(["base:guardhouse"]));
+        Assert.Equal(3, picture.TierWith(["base:guards-quarters", "base:barracks", "base:guardhouse"]));
+    }
+
+    [Fact]
+    public void One_culture_can_have_a_picture_of_its_own_beside_that_of_everybody()
+    {
+        Write(_folder);
+        string own = Directory.CreateDirectory(Path.Combine(_folder, "scenery", "own")).FullName;
+        File.WriteAllText(Path.Combine(own, "manifest.json"), Growing);
+        File.Copy(Path.Combine(_folder, "scenery", "wheels", "one.png"), Path.Combine(own, "one.png"));
+        File.Copy(Path.Combine(_folder, "scenery", "wheels", "two.png"), Path.Combine(own, "two.png"));
+        ContentLoader.Load(Folders.BaseContent, _folder);
+        IReadOnlyDictionary<(string Place, string? Culture), SceneryDef> pictures = SceneryFiles.In([_folder]);
+        Assert.Equal(2, pictures.Count);
+        Assert.NotNull(pictures[("base:village", null)].Atlas);
+        Assert.Null(pictures[("base:village", "base:norse")].Atlas);
+    }
+
+    [Theory]
+    [InlineData("base:norse", "other:missing", "unknown culture 'other:missing'")]
+    [InlineData("base:guardhouse", "other:missing", "unknown building 'other:missing'")]
+    [InlineData("base:guardhouse", "base:guards-quarters", "different buildings")]
+    [InlineData("\"tiers\"", "\"fps\": 4, \"tiers\"", "need an atlas")]
+    [InlineData("\"1\":", "\"2\":", "tiers must include 1")]
+    public void The_checker_names_what_is_wrong_with_a_picture_that_grows(string right, string wrong, string problem)
+    {
+        Write(_folder, Growing.Replace(right, wrong, StringComparison.Ordinal));
+        ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, _folder));
+        Assert.Contains(problem, error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -109,7 +109,8 @@ internal sealed partial class EditorView : TileView
         if (_sites.TryGetValue(tile, out MapSite? site))
         {
             PlaceDef place = _content.Places[site.Place];
-            DrawPlace(centre, place, _map.HousesOf(_content, site), site.Name, owner: null, site.Guards.Count > 0 || place.Home is { Count: > 0 } ? Danger.Unknown : Danger.None, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
+            DrawPlace(centre, place, _map.HousesOf(_content, site), site.Name, owner: null, site.Guards.Count > 0 || place.Home is { Count: > 0 } ? Danger.Unknown : Danger.None, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8),
+                culture: _map.BuildersOf(site)?.Culture);
         }
 
         if (_starts.TryGetValue(tile, out MapStart? start))

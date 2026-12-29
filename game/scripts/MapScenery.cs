@@ -10,12 +10,12 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed class MapScenery : IDisposable
 {
-    private readonly Dictionary<string, Picture?> _loaded = [];
+    private readonly Dictionary<(string Place, string? Culture, int Tier), Picture?> _loaded = [];
     private readonly HashSet<(Picture Picture, int Phase)> _visible = [];
     private readonly List<Place> _places = [];
     private double _seconds;
 
-    public IReadOnlyDictionary<string, SceneryDef> Definitions { get; } = SceneryFiles.In(ContentLoader.PacksIn(GameSession.ContentFolder));
+    public IReadOnlyDictionary<(string Place, string? Culture), SceneryDef> Definitions { get; } = SceneryFiles.In(ContentLoader.PacksIn(GameSession.ContentFolder));
 
     public void Clear()
     {
@@ -33,17 +33,20 @@ internal sealed class MapScenery : IDisposable
     }
 
     /// <summary>The painted part of the place. A missing or broken picture leaves the place to the usual painter.</summary>
-    public Rect2? Add(PlaceDef place, int phase, Vector2 centre, int mark, Color tint)
+    /// <param name="culture">Whoever has built it. Null if nobody knows.</param>
+    /// <param name="buildings">What stands there, as far as the player knows.</param>
+    public Rect2? Add(PlaceDef place, string? culture, IReadOnlyCollection<string>? buildings, int phase, Vector2 centre, int mark, Color tint)
     {
-        if (!Definitions.TryGetValue(place.Id, out SceneryDef? definition))
+        if (!Definitions.TryGetValue((place.Id, culture), out SceneryDef? definition) && !Definitions.TryGetValue((place.Id, null), out definition))
         {
             return null;
         }
 
-        if (!_loaded.TryGetValue(place.Id, out Picture? picture))
+        // A place's Tier measures danger, so it says nothing about how far the place has grown.
+        int tier = definition.TierWith(buildings);
+        if (!_loaded.TryGetValue((place.Id, definition.Culture, tier), out Picture? picture))
         {
-            // A place's Tier measures danger. There is no count of its producers yet.
-            _loaded[place.Id] = picture = Picture.Read(definition, tier: 1);
+            _loaded[(place.Id, definition.Culture, tier)] = picture = Picture.Read(definition, tier);
         }
 
         if (picture is null)
@@ -116,6 +119,9 @@ internal sealed class MapScenery : IDisposable
         return (part.Frame, part.Cell.GetData());
     }
 
+    /// <summary>For the headless test. The tiers of all pictures of such a place on the screen. None if the usual painter has drawn it.</summary>
+    internal IReadOnlyList<int> TiersOf(string place) => [.. _places.Where(entry => entry.Picture.Place == place).Select(entry => entry.Picture.Tier).Distinct().Order()];
+
     private Moving FirstPart(string place, int phase) => _places.First(entry => entry.Picture.Place == place && entry.Phase == phase).Picture.Parts[phase][0];
 
     public void Dispose()
@@ -133,9 +139,12 @@ internal sealed class MapScenery : IDisposable
 
     private readonly record struct Place(int Mark, Picture Picture, int Phase, Vector2 Centre, Vector2 Origin, float Scale, Color Tint);
 
-    private sealed class Picture(SceneryDef definition, int tier, ImageTexture still, Rect2 bounds, Bitmap mask, Image sheet, Vector2I cell) : IDisposable
+    /// <param name="sheet">Null if nothing moves.</param>
+    private sealed class Picture(SceneryDef definition, int tier, ImageTexture still, Rect2 bounds, Bitmap mask, Image? sheet, Vector2I cell) : IDisposable
     {
         public string Place => definition.Place;
+
+        public int Tier => tier;
 
         public Rect2 Bounds => bounds;
 
@@ -152,9 +161,25 @@ internal sealed class MapScenery : IDisposable
                 return null;
             }
 
+            Image? sheet = null;
+            Vector2I cell = Vector2I.Zero;
+            if (definition.Atlas is { } atlas && (sheet = SheetOf(atlas, out cell)) is null)
+            {
+                return null;
+            }
+
+            Bitmap mask = new();
+            mask.CreateFromImageAlpha(still, 0.5f);
+            Rect2 bounds = still.GetUsedRect();
+            still.FixAlphaEdges();
+            still.GenerateMipmaps();
+            return new Picture(definition, tier, ImageTexture.CreateFromImage(still), bounds, mask, sheet, cell);
+        }
+
+        private static Image? SheetOf(SceneryAtlas atlas, out Vector2I cell)
+        {
             Image sheet = new();
-            SceneryAtlas atlas = definition.Atlas;
-            Vector2I cell = new(atlas.Cell[0], atlas.Cell[1]);
+            cell = new Vector2I(atlas.Cell[0], atlas.Cell[1]);
             if (!Load(sheet, atlas.File, cell.X * atlas.Columns, cell.Y * atlas.Rows))
             {
                 sheet.Dispose();
@@ -175,25 +200,22 @@ internal sealed class MapScenery : IDisposable
                 sheet.Resize(cell.X * atlas.Columns, cell.Y * atlas.Rows, Image.Interpolation.Bilinear);
             }
 
-            Bitmap mask = new();
-            mask.CreateFromImageAlpha(still, 0.5f);
-            Rect2 bounds = still.GetUsedRect();
-            still.FixAlphaEdges();
-            still.GenerateMipmaps();
             sheet.FixAlphaEdges();
-            return new Picture(definition, tier, ImageTexture.CreateFromImage(still), bounds, mask, sheet, cell);
+            return sheet;
         }
 
         public void Move(int phase, double seconds)
         {
             if (!Parts.TryGetValue(phase, out Moving[]? parts))
             {
-                Parts[phase] = parts = [.. definition.Parts.Where(part => part.FromTier <= tier).Select(part => new Moving(part, definition.Atlas, cell, sheet.GetFormat()))];
+                Parts[phase] = parts = sheet is null
+                    ? []
+                    : [.. (definition.Parts ?? []).Where(part => part.FromTier <= tier).Select(part => new Moving(part, definition.Atlas!, cell, sheet.GetFormat()))];
             }
 
             foreach (Moving part in parts)
             {
-                part.Show(sheet, definition.FrameAt(part.Part, seconds, phase));
+                part.Show(sheet!, definition.FrameAt(part.Part, seconds, phase));
             }
         }
 
@@ -216,7 +238,7 @@ internal sealed class MapScenery : IDisposable
 
             still.Dispose();
             mask.Dispose();
-            sheet.Dispose();
+            sheet?.Dispose();
         }
 
         private static bool Load(Image image, string path, int width, int height)

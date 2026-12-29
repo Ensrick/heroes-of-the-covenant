@@ -23,6 +23,7 @@ internal sealed partial class StartPicture : TileView
     private readonly Dictionary<char, TerrainDef> _lands;
     private readonly Dictionary<GridPoint, PlaceDef> _places;
     private readonly Dictionary<GridPoint, BuildStyle> _houses;
+    private readonly Dictionary<GridPoint, string?> _builders;
     private readonly Dictionary<GridPoint, Color> _owners;
 
     public StartPicture(GameContent content, MapFile map)
@@ -34,6 +35,7 @@ internal sealed partial class StartPicture : TileView
         _lands = map.Legend.ToDictionary(land => land.Key[0], land => content.Terrains[land.Value]);
         _places = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => content.Places[site.Place]);
         _houses = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => map.HousesOf(content, site));
+        _builders = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => map.BuildersOf(site)?.Culture);
         _owners = map.Starts.ToDictionary(start => new GridPoint(start.X, start.Y), start => new Color(start.Faction.Color));
         Cover([.. _places.Select(place => (place.Key, place.Value.Appearance))]);
     }
@@ -84,7 +86,7 @@ internal sealed partial class StartPicture : TileView
 
     protected override void DrawOn(GridPoint tile, Vector2 centre) => DrawPlace(
         centre, _places[tile], _houses[tile], name: string.Empty, _owners.TryGetValue(tile, out Color owner) ? owner : null, Danger.None,
-        (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
+        (int)(LandPainter.HashOf(tile.X, tile.Y) % 8), culture: _builders[tile]);
 
     protected override PlaceShape? PlaceOn(GridPoint tile) => _places.GetValueOrDefault(tile)?.Appearance;
 

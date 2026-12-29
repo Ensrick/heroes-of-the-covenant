@@ -7,17 +7,28 @@ public sealed record SceneryAtlas(string File, IReadOnlyList<int> Cell, int Colu
 public sealed record SceneryPart(int FromTier, IReadOnlyList<float> Centre, int InitialCell, int CellsPerSecond, float SizePixels);
 
 /// <summary>One still picture per tier of a place on the map. All moving parts share one sheet.</summary>
+/// <param name="Atlas">Null if nothing moves in it.</param>
+/// <param name="GrownBy">Each of these buildings that stands there shows the next tier. Without any it stays the first.</param>
+/// <param name="Culture">Only for places that this culture has built. Null for those of everybody without a picture of their own.</param>
 /// <param name="WidthPixels">The width of the first picture without transparent margins. By default the whole canvas counts.</param>
 public sealed record SceneryDef(
-    string Place, IReadOnlyList<int> Canvas, IReadOnlyList<float> Pivot, int Fps, SceneryAtlas Atlas, IReadOnlyList<SceneryPart> Parts,
-    IReadOnlyDictionary<int, string> Tiers, int? WidthPixels = null)
+    string Place, IReadOnlyList<int> Canvas, IReadOnlyList<float> Pivot, IReadOnlyDictionary<int, string> Tiers, int Fps = 0, SceneryAtlas? Atlas = null,
+    IReadOnlyList<SceneryPart>? Parts = null, IReadOnlyList<string>? GrownBy = null, string? Culture = null, int? WidthPixels = null)
 {
+    /// <summary>The largest tier with a picture that the buildings of a place have reached.</summary>
+    public int TierWith(IReadOnlyCollection<string>? buildings)
+    {
+        int reached = 1 + (buildings is null ? 0 : (GrownBy ?? []).Count(buildings.Contains));
+        return Tiers.Keys.Where(tier => tier <= reached).Max();
+    }
+
     /// <summary>All parts step together, even if one crosses several cells in a step and another takes several steps per cell.</summary>
     /// <param name="phase">Where this place begins in the loop, in eighths, from 0 to 7.</param>
     public int FrameAt(SceneryPart part, double seconds, int phase = 0)
     {
         double step = Math.Floor(seconds * Fps);
-        int offset = phase * Atlas.Frames / 8;
-        return (int)((part.InitialCell + offset + Math.Floor(step * part.CellsPerSecond / Fps)) % Atlas.Frames);
+        int frames = Atlas!.Frames;
+        int offset = phase * frames / 8;
+        return (int)((part.InitialCell + offset + Math.Floor(step * part.CellsPerSecond / Fps)) % frames);
     }
 }

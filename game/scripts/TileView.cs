@@ -588,14 +588,17 @@ public abstract partial class TileView : Node2D
     /// <param name="kind">Any number. It decides what this one looks like.</param>
     /// <param name="isRemembered">Nobody sees it at the moment, so it is pale.</param>
     /// <param name="isLit">Whether the mouse points at it.</param>
+    /// <param name="culture">Whoever has built it, for a pack with pictures of their places.</param>
+    /// <param name="buildings">What stands there, as far as the player knows.</param>
     private protected void DrawPlace(
-        Vector2 centre, PlaceDef place, BuildStyle houses, string name, Color? owner, Danger danger, int kind, bool isRemembered = false, bool isLit = false)
+        Vector2 centre, PlaceDef place, BuildStyle houses, string name, Color? owner, Danger danger, int kind, bool isRemembered = false, bool isLit = false,
+        string? culture = null, IReadOnlyCollection<string>? buildings = null)
     {
         PlaceShape shape = place.Appearance;
         (_scenery.Fog, _scenery.Haze) = isRemembered ? (Land.RememberedFog, Land.RememberedHaze) : (0, 0);
         _scenery.Fog -= isLit ? Light : 0;
         float below = NameLine(shape);
-        if (_pictures.Add(place, kind, centre, _places.Mark, Land.Dim(Colors.White, _scenery.Fog, _scenery.Haze)) is { } box)
+        if (_pictures.Add(place, culture, buildings, kind, centre, _places.Mark, Land.Dim(Colors.White, _scenery.Fog, _scenery.Haze)) is { } box)
         {
             _boxes.Add((Depth.Place, box));
             below = Math.Max(below, box.End.Y - centre.Y + 3);

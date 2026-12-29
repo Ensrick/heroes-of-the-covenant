@@ -135,7 +135,7 @@ public static partial class ContentLoader
 
         if (opensAll)
         {
-            SceneryFiles.Check(packFolders, places, problems);
+            SceneryFiles.Check(packFolders, places, cultures, buildings, problems);
         }
 
         if (rules is null)
