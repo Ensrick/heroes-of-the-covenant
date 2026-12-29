@@ -8,6 +8,9 @@ namespace Covenant.Game;
 
 internal sealed partial class SmokeTest
 {
+    private const string MudInfantry = "marsh:mudfolk-light-infantry";
+    private const string MudArcher = "marsh:mudfolk-archer";
+
     /// <summary>
     /// Both cultures of docs/procedures/make-a-pack.md, each with a people of its own among the races, and one that has no Dwarves.
     /// The names of the others have letters that no name of the open set has.
@@ -189,10 +192,10 @@ internal sealed partial class SmokeTest
         await Photograph($"{size}army-of-a-branch");
         await Choose("Recruit");
         await Choose("Mud troops");
-        string mud = await ReadAbout("Mud Light Infantry");
-        Check(mud.Contains("2 figures, each with 3105 health and 17 armour, 12 of it by nature\n", StringComparison.Ordinal), $"a type of a race has squads of its own size, and armour by nature, not \"{mud}\"");
+        string mud = await ReadAbout(TitleOf(MudInfantry));
+        Check(mud.Contains("Mud Light Infantry", StringComparison.Ordinal) && mud.Contains("2 figures, each with 3105 health and 17 armour, 12 of it by nature\n", StringComparison.Ordinal), $"a type of a race has squads of its own size, and armour by nature, not \"{mud}\"");
         await Photograph($"{size}armour-by-nature");
-        Check(!(await ReadAbout("Mud Archer")).Contains("by nature", StringComparison.Ordinal), "nobody else says anything about that");
+        Check(!(await ReadAbout(TitleOf(MudArcher))).Contains("by nature", StringComparison.Ordinal), "nobody else says anything about that");
         await Photograph($"{size}recruit-a-branch");
         await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
         if (size.Length > 0)
@@ -264,13 +267,13 @@ internal sealed partial class SmokeTest
         // What an explanation has room for is decided when the window opens.
         await Choose("Back");
         await Choose("Recruit");
-        await ReadAbout("Mud Light Infantry");
+        await ReadAbout(TitleOf(MudInfantry));
         await Photograph("largest-armour-by-nature");
 
         // The panel says it here, and an explanation says it of everybody who has joined already.
-        UnitDef mud = main.Session!.Content.Units.Values.Single(unit => unit.Name == "Mud Light Infantry");
+        UnitDef mud = main.Session!.Content.Units[MudInfantry];
         string all = EffectText.Describe(main.Session.Content, mud, level: 1, mud.Needs, owner: faction);
-        ChoiceButton card = (ChoiceButton)ButtonNamed("Mud Archer");
+        ChoiceButton card = (ChoiceButton)ButtonNamed(TitleOf(MudArcher));
         card.TooltipText = all;
         await RestMouseOn(card);
         (Rect2 screen, Rect2 explanation) = (main.GetViewport().GetVisibleRect(), OpenExplanation());
@@ -555,5 +558,19 @@ internal sealed partial class SmokeTest
         }
 
         return folder;
+    }
+
+    /// <summary>
+    /// The content of another folder and its first map. Whoever loads the maps later, with the own folder back in its place, reads those of
+    /// other packs, and a map can need people, troops and places that only its own pack has.
+    /// </summary>
+    private static (GameContent Content, MapFile Map) LoadFrom(string folder)
+    {
+        string own = GameSession.ContentFolder;
+        GameSession.ContentFolder = folder;
+        GameContent content = GameSession.LoadContent();
+        MapFile map = GameSession.LoadMaps(content)[0];
+        GameSession.ContentFolder = own;
+        return (content, map);
     }
 }

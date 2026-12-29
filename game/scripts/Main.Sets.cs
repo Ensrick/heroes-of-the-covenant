@@ -22,7 +22,7 @@ public partial class Main
     /// <summary>One line in the list at the left until the turn ends. Nothing has to be done about it.</summary>
     private IEnumerable<TurnRow> NewSets() => _session.View.NewSetsOf(_session.HumanPlayer).Select(set => new TurnRow(
         TurnRowKind.News,
-        $"New weapons +{set.Set.Craft}: {UnitOf(set).Name}",
+        $"New weapons +{set.Set.Craft}: {NameOf(_session.View.FindSquad(set.Squad)!)}",
         "They put on new weapons and armour when the turn ends. A click shows what they are, and who else could take them.",
         () => ShowSet(set)));
 
@@ -48,12 +48,12 @@ public partial class Main
 
         void Refresh()
         {
-            UnitDef taker = UnitOf(set);
             Squad now = _session.View.FindSquad(set.Squad)!;
+            UnitDef taker = _session.Content.Units[now.Unit];
             picker.Show(
                 [.. _session.View.TakersOf(player, set).Select(squad => new SetTaker(squad.Id, StateThen(squad), HintFor(squad, set.Set)))],
                 set.Squad,
-                $"{taker.Name}, from the end of this turn: {KitText.Compare(_session.Content, taker, _session.FactionOf(player), now.Kit, KitThen(now))}.");
+                $"{NameOf(now)}, from the end of this turn: {KitText.Compare(_session.Content, taker, _session.FactionOf(player), now.Kit, KitThen(now))}.");
         }
 
         // What it wears when the turn has ended.
@@ -78,8 +78,8 @@ public partial class Main
 
             // Only infantry fights with these weapons, or with what its race has instead. Riders and archers keep the kind that they have.
             string things = KitText.NameOf(taker is { Arms.Hands: true } ? content.Fit(offer.Set, taker)! : offer.Set);
-            string what = taker is { Arms.Hands: false } ? $"for your {taker.Name}, or {things} for infantry"
-                : $"{things}, {(taker is not null ? $"for your {taker.Name}" : offer.Refusal == "refusal.no-army-here" ? "for an army that stands here" : "but nobody in your army needs them")}";
+            string what = taker is { Arms.Hands: false } ? $"for your {NameOf(offer.Taker!)}, or {things} for infantry"
+                : $"{things}, {(taker is not null ? $"for your {NameOf(offer.Taker!)}" : offer.Refusal == "refusal.no-army-here" ? "for an army that stands here" : "but nobody in your army needs them")}";
             if (offer.Set.Blessing > 0)
             {
                 // Whoever has better ones already takes over nothing else.
@@ -116,8 +116,6 @@ public partial class Main
         FactionDef? faction = _session.FactionOf(_session.HumanPlayer);
         return $"{UnitText.WithKind(NameOf(squad), unit)}, level {squad.Level}\nNow: {KitText.ThingsOf(_session.Content, unit, faction, squad.Kit)}\nWith these: {KitText.Compare(_session.Content, unit, faction, squad.Kit, _session.Content.PutOn(squad.Kit, set, unit))}";
     }
-
-    private UnitDef UnitOf(NewSet set) => _session.Content.Units[_session.View.FindSquad(set.Squad)!.Unit];
 
     /// <summary>What everybody in a battle is called, by the ids of their squads.</summary>
     private Dictionary<int, string> TitlesAt(PendingBattle battle)

@@ -89,6 +89,7 @@ internal sealed partial class SmokeTest
         (GameSession session, Player player, Site capital) = await BeginWithGold(5000);
         Army army = session.HumanArmies.Single();
         UnitDef[] elites = [.. session.Content.RecruitsOf(player.Faction).Where(unit => unit.Elite && unit.Race == player.Faction.LeadingRace)];
+        string first = TitleOf(elites[0], capital);
         Arrange(session, () =>
         {
             foreach (BuildingDef building in session.Truth.BuildingsFor(capital).Where(building => session.Content.Districts[building.District].Main is not null && !capital.Buildings.Contains(building.Id)).ToArray())
@@ -102,9 +103,9 @@ internal sealed partial class SmokeTest
         // The window that a place on the map opens has a button for them, and so has the town.
         await LookAt(capital);
         await Choose("Recruit");
-        Check(!ButtonsNamed(elites[0].Name).Any(), "elite squads do not stand among the others in the window either");
+        Check(!ButtonsNamed(first).Any(), "elite squads do not stand among the others in the window either");
         await Choose(RecruitChoices.EliteSquads);
-        Check(elites.All(unit => ButtonsNamed(unit.Name).Count() == 1) && ButtonsNamed(RecruitChoices.AllOthers).Any(), "the window shows them after a click, and leads back");
+        Check(elites.All(unit => ButtonsNamed(TitleOf(unit, capital)).Count() == 1) && ButtonsNamed(RecruitChoices.AllOthers).Any(), "the window shows them after a click, and leads back");
         await Photograph($"{pictures}window-of-elite-squads");
         await Choose(RecruitChoices.AllOthers);
         await Choose("Back");
@@ -113,26 +114,26 @@ internal sealed partial class SmokeTest
         await ShowGuildOf(session.Content.Buildings[elites[0].Building!]);
         await Photograph($"{pictures}town-with-elite-barracks");
         await Open(TownPart.Recruit);
-        Check(elites.Length > 0 && !elites.Any(unit => ButtonsNamed(unit.Name).Any()), "elite squads do not stand among the ordinary troops");
+        Check(elites.Length > 0 && !elites.Any(unit => ButtonsNamed(TitleOf(unit, capital)).Any()), "elite squads do not stand among the ordinary troops");
         CheckThatNobodyHasToScroll("ordinary troops");
         await Choose(RecruitChoices.EliteSquads);
         string[] shown = [.. Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>().Where(card => card.IsVisibleInTree()).Select(card => card.Text.Split('\n')[0])];
-        Check(shown.Order().SequenceEqual(elites.Select(unit => unit.Name).Order()), $"a click shows a card for each of them and nobody else, not only for {string.Join(", ", shown)}");
+        Check(shown.Order().SequenceEqual(elites.Select(unit => TitleOf(unit, capital)).Order()), $"a click shows a card for each of them and nobody else, not only for {string.Join(", ", shown)}");
         CheckThatNobodyHasToScroll("elite squads");
         await ReadTheCardsOfRecruits(session.Truth);
-        await ScrollTo(ButtonNamed(elites[^1].Name));
+        await ScrollTo(ButtonNamed(TitleOf(elites[^1], capital)));
         await Photograph($"{pictures}recruit-elite-squads");
-        await ScrollTo(ButtonNamed(elites[0].Name));
-        await RestMouseOn(ButtonNamed(elites[0].Name));
+        await ScrollTo(ButtonNamed(first));
+        await RestMouseOn(ButtonNamed(first));
         Check(main.GetViewport().GetVisibleRect().Grow(1).Encloses(OpenExplanation()), $"all of the explanation of '{elites[0].Name}' is on the screen, not only a part of {OpenExplanation()}");
         await Photograph($"{pictures}elite-squad");
         int gold = player.Gold;
-        await ReadAbout(elites[0].Name);
+        await ReadAbout(first);
         await Photograph($"{pictures}elite-squad-panel");
-        await Recruit(elites[0].Name);
+        await Recruit(first);
         Check(army.Squads[^1].Unit == elites[0].Id && player.Gold == gold - elites[0].Price, $"'{elites[0].Name}' joins the army for {elites[0].Price} gold");
         await Choose(RecruitChoices.EliteSquads);
-        Check(!ButtonsNamed(elites[0].Name).Any(), "another click shows all others again");
+        Check(!ButtonsNamed(first).Any(), "another click shows all others again");
         await Press(Key.Escape);
 
         // With every district full there is the least room for all the names.

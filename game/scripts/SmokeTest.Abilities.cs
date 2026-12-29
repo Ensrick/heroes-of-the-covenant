@@ -44,7 +44,7 @@ internal sealed partial class SmokeTest
         Check(ours.Where(squad => squad.Abilities.Count + squad.Spells.Count > 0).All(squad => !squad.CastsAlone) && hider.CastsAlone, "a battle begins with the choice of the last one, and only for the player");
 
         await SelectByCard(view, leader);
-        Check(Find<Label>(main.Actions).Any(label => label.Text == leader.Unit.Name), "the bar names whoever has the abilities, and says nothing of mana that nobody has");
+        Check(Find<Label>(main.Actions).Any(label => label.Text == TitleOf(leader)), "the bar names whoever has the abilities, and says nothing of mana that nobody has");
         BattleSquad[] reached = await SeeWhomItHelps(view, leader, $"{pictures}ability-reach");
         await UseWithAClick(view, leader, reached);
         await HideOnBothSides(view, rogue, hider, pictures);
@@ -127,7 +127,7 @@ internal sealed partial class SmokeTest
         Check(rogue.IsHidden && view.IsInSight(rogue) && view.BannerOf(rogue) is not null, "a digit is enough, and the player still sees who of their own side hides");
         Check(view.Battle.Give(new AbilityCall(hider.Side, hider.Index, NumberOf(hider, Hiding))), "a rival can hide too");
         await Press(Key.Space);
-        await WaitUntil(() => view.Notice == $"A {hider.Unit.Name} of the enemy has hidden.");
+        await WaitUntil(() => view.Notice == $"{EffectText.One(TitleOf(hider))} of the enemy has hidden.");
         Check(view.Effects.Tellings.Any(telling => telling.Text == Hiding && telling.Squad == rogue) && !view.Effects.Tellings.Any(telling => telling.Squad == hider), "it says above the own champion what they have done, and nothing where an enemy went into hiding");
         await Photograph($"{pictures}abilities-used");
 
@@ -187,7 +187,7 @@ internal sealed partial class SmokeTest
         await Press(Key.F5);
         await Press(Key.F9);
         await NextFrames();
-        string name = before.Content.Units[leader.Unit].Name;
+        string name = TitleOf(leader);
         Check(WordsInDialog().Contains($"No {name} of yours casts spells any more. They have abilities instead, and their cards say which."), $"the player reads why the mana is gone, not \"{string.Join("\", \"", WordsInDialog())}\"");
         Check(main.Session != before && main.Session!.HumanArmies.Single().Squads[0].Mana == 0, "and it is gone");
         await Photograph("no-mana-any-more");

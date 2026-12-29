@@ -2756,7 +2756,7 @@ public partial class Main : Node
             _movement.TooltipText = _march.TooltipText;
             _noticed.Text = $"seen from {noticed.Split(' ')[0]}";
             string quieter = marching.Exists(squad => !_session.Content.Units[squad.Unit].Stealthy) && _session.View.QuietestOf(marching) is { } quiet
-                ? $" {AbilityText.Quieter(_session.Content.Units[quiet.Squad.Unit], quiet.Quiet)}" : string.Empty;
+                ? $" {AbilityText.Quieter(NameOf(quiet.Squad), quiet.Quiet)}" : string.Empty;
             _noticed.TooltipText = $"Others see this army from {noticed}. The more squads it has, the farther.{quieter} Nobody sees it from beyond their own sight.";
         }
 

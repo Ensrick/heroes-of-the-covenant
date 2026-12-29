@@ -907,6 +907,8 @@ and maps carry their own format versions.
 - Peoples can have their own names for their squads. The Celtic people of Earth and Water in the open set are an example:
   their archers are called Rain Archers. The name stands wherever the game speaks of the squad, with its kind beside it
   where that matters. Recruits and guards from a town that you have taken keep the name that their own people give them.
+  That holds for new weapons, what a squad has learned, the wait for the first creature, and the armies in the window
+  before a game, too.
 - A double click on a squad of your army, or on one that defends a place, shows all about it in the same panel.
 - For packs: `lore.json` and the files in the folder `lore` have titles and texts of squads, for a unit, a race, a
   culture, a faith, or several of them. The closest record counts.

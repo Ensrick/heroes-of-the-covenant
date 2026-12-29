@@ -19,11 +19,12 @@ internal sealed partial class SmokeTest
     /// <param name="pictures">What the names of the pictures begin with.</param>
     private async Task LoseAHeroInAVictory(string pictures)
     {
-        const string ToBring = "Bring back: Captain";
         const int Level = 5;
         GameSession session = NewGame("Order");
         main.StartSession(session);
         await WaitUntil(() => main.IsPlayersTurn);
+        string captain = TitleOf("base:captain");
+        string toBring = $"Bring back: {captain}";
         CampaignState state = session.Truth.State;
         Player player = state.Players[session.HumanPlayer];
         Site capital = session.HumanPlaces.Single();
@@ -54,7 +55,7 @@ internal sealed partial class SmokeTest
         });
         await Press(Key.Tab);
         await LookAt(field);
-        Check(!main.TurnList.Rows.Any(row => row.Text == ToBring) && !ButtonsNamed("Bring back").Any(), "nobody speaks of the dead before somebody is");
+        Check(!main.TurnList.Rows.Any(row => row.Text == toBring) && !ButtonsNamed("Bring back").Any(), "nobody speaks of the dead before somebody is");
 
         // The card of the army says it before any battle.
         string chance = $"Survives a fall in a victory: 29% at level {Level}";
@@ -116,8 +117,8 @@ internal sealed partial class SmokeTest
 
         // The window after a victory begins with the dead.
         string help = $"A temple can bring them back for 700 gold, but you have none. Build Town temple at {capital.Name}: 75 gold, 5 turns.";
-        Check(WordsInDialog().First() == "Victory, but your lord is dead" && SaidInDialog($"Your lord is dead: the Captain, level {Level}. {help}")
-            && SaidInDialog("Went down and was only injured: Light Infantry. What is left of them is hardly alive.") && WordsInDialog().Any(words => words.Contains("You have no lord now, and without one your army needs more goods. ", StringComparison.Ordinal)),
+        Check(WordsInDialog().First() == "Victory, but your lord is dead" && SaidInDialog($"Your lord is dead: the {captain}, level {Level}. {help}")
+            && SaidInDialog($"Went down and was only injured: {TitleOf("base:light-infantry")}. What is left of them is hardly alive.") && WordsInDialog().Any(words => words.Contains("You have no lord now, and without one your army needs more goods. ", StringComparison.Ordinal)),
             $"the window says who is dead, who was only injured and what helps, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "fallen-victory");
         await Choose("Continue");
@@ -125,20 +126,20 @@ internal sealed partial class SmokeTest
             "the game remembers the lord, the injured are back with the army, and the dead are not");
         Check(loser.Lord is null && loser.Fallen.Exists(lost => lost.Hero.Id == theirs.SquadId), "whoever was only injured and has lost is dead");
         await LookAt(capital);
-        Check(main.TurnList.Rows.SingleOrDefault(row => row.Text == ToBring) is { Kind: TurnRowKind.Goal, Detail: "Build: Town temple" } first
-            && first.Hint.Contains($"The Captain, level {Level}, comes back for 700 gold.\nWhat it takes: 75 gold, at least 5 turns\nTown temple: 75 gold, 5 turns", StringComparison.Ordinal),
+        Check(main.TurnList.Rows.SingleOrDefault(row => row.Text == toBring) is { Kind: TurnRowKind.Goal, Detail: "Build: Town temple" } first
+            && first.Hint.Contains($"The {captain}, level {Level}, comes back for 700 gold.\nWhat it takes: 75 gold, at least 5 turns\nTown temple: 75 gold, 5 turns", StringComparison.Ordinal),
             $"the list knows what to build, and what it takes: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Detail}, {row.Hint}"))}\"");
         Check(session.View.State.Players[session.HumanPlayer].Chronicle.Entries.Exists(entry => ChronicleText.Sum(session, entry).StartsWith("Your lord fell", StringComparison.Ordinal)), "the chronicle tells of it");
 
         // While the only place for it is damaged, the same line says why nothing begins there.
         Arrange(session, () => capital.IsResting = true);
         await LookAt(capital);
-        Check(main.TurnList.Rows.Single(row => row.Text == ToBring).Hint.Contains($"\n{DeedText.Damaged}\nA click opens", StringComparison.Ordinal), "the list says that nothing is built at a damaged place");
+        Check(main.TurnList.Rows.Single(row => row.Text == toBring).Hint.Contains($"\n{DeedText.Damaged}\nA click opens", StringComparison.Ordinal), "the list says that nothing is built at a damaged place");
         Arrange(session, () => capital.IsResting = false);
         await LookAt(capital);
 
         // The card in the town says what the building is good for.
-        main.TurnList.Rows.Single(row => row.Text == ToBring).Pressed!();
+        main.TurnList.Rows.Single(row => row.Text == toBring).Pressed!();
         await NextFrames();
         BuildingDef temple = session.Content.Buildings["base:town-temple"];
         IReadOnlyList<string> lines = BuildingText.Of(session.View, capital, temple);
@@ -148,11 +149,11 @@ internal sealed partial class SmokeTest
         await Photograph(pictures + "fallen-to-build");
         await Choose("Town temple");
         await Press(Key.Escape);
-        Check(main.TurnList.Rows.Single(row => row.Text == ToBring).Detail == "Town temple: 5 turns left", "the list says when it is ready");
+        Check(main.TurnList.Rows.Single(row => row.Text == toBring).Detail == "Town temple: 5 turns left", "the list says when it is ready");
         LetItStand(session, capital);
         string news = BuildingText.OpenedBy(session.View, capital, [temple]);
-        Check(news.Split('\n').Contains("Can come back: Captain"), $"the news of the first temple say for whom it is good, not \"{news}\"");
-        await BringTheHeroBack(session, capital, ToBring, Level, pictures);
+        Check(news.Split('\n').Contains($"Can come back: {captain}"), $"the news of the first temple say for whom it is good, not \"{news}\"");
+        await BringTheHeroBack(session, capital, toBring, Level, pictures);
 
         Squad Fallible(string unit, int level, bool isInjured) => Squad.Fresh(session.Content, IdFor(session, unit, level, isInjured), unit, level);
     }
@@ -167,20 +168,21 @@ internal sealed partial class SmokeTest
         // Whoever is not wanted back is out of the list with a right-click. For the best of the others it says how much gold is missing.
         Squad unwanted = Squad.Fresh(session.Content, 9999, "base:warrior", level: 1);
         unwanted.FigureHealth.Clear();
+        string notWanted = $"Bring back: {TitleOf(unwanted)}";
         Arrange(session, () =>
         {
             GiveGold(session, 699);
             player.Fallen.Add(new FallenHero(1, unwanted));
         });
         await LookAt(capital);
-        Check(main.TurnList.Rows.Single(row => row.Text.StartsWith("Bring back: ", StringComparison.Ordinal)) is { Kind: TurnRowKind.Order, Text: "Bring back: Warrior", Detail: "Level 1, for 300 gold" }, "the list names somebody for whom there is enough gold");
-        main.TurnList.Rows.Single(row => row.Text == "Bring back: Warrior").Hide!();
+        Check(main.TurnList.Rows.Single(row => row.Text.StartsWith("Bring back: ", StringComparison.Ordinal)) is { Kind: TurnRowKind.Order, Detail: "Level 1, for 300 gold" } other && other.Text == notWanted, "the list names somebody for whom there is enough gold");
+        main.TurnList.Rows.Single(row => row.Text == notWanted).Hide!();
         await NextFrames();
         Check(main.TurnList.Rows.Single(row => row.Text.StartsWith("Bring back: ", StringComparison.Ordinal)) is { Kind: TurnRowKind.Goal, Detail: "1 gold missing" } missing && missing.Text == toBring, $"the list says how much is missing: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Detail}"))}\"");
         Arrange(session, () => player.Fallen.RemoveAll(fallen => fallen.Hero == unwanted));
 
         // Without enough gold the card says what it costs.
-        string card = $"Captain, level {level}";
+        string card = OnCard("base:captain", level);
         main.TurnList.Rows.Single(row => row.Text == toBring).Pressed!();
         await NextFrames();
         Check(ButtonNamed(card) is { Disabled: true } dear && dear.Text.Contains("\nBring back: 700 gold", StringComparison.Ordinal) && WordsInDialog().First() == $"Bring back: {capital.Name}", $"the window says whom it can bring back for how much: \"{string.Join(" | ", WordsInDialog())}\"");
@@ -212,7 +214,7 @@ internal sealed partial class SmokeTest
         Check(ButtonNamed(card).TooltipText.Contains($"\nFell in turn {state.Turn}. Joins the army here, or forms a new one", StringComparison.Ordinal), $"it says where they come back, not \"{ButtonNamed(card).TooltipText}\"");
         await Photograph(pictures + "fallen-bring-back");
         await Choose(card);
-        Check(player.Gold == 300 && player.Fallen.Count == 0 && player.Lord is null && army.Squads[^1] is { Level: >= 5, Movement: 0, FigureHealth: [1] } && main.Message == $"Captain, level {level}, is back at {capital.Name}, hardly alive. They can be your lord now.",
+        Check(player.Gold == 300 && player.Fallen.Count == 0 && player.Lord is null && army.Squads[^1] is { Level: >= 5, Movement: 0, FigureHealth: [1] } && main.Message == $"{card}, is back at {capital.Name}, hardly alive. They can be your lord now.",
             $"a champion is back, and nobody is the lord yet: \"{main.Message}\"");
         Check(main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Order).Text == "Choose a lord" && !ButtonsNamed("Bring back").Any(), "the list says first that they can lead again");
         await Photograph(pictures + "fallen-back");
@@ -231,7 +233,7 @@ internal sealed partial class SmokeTest
         await Choose("Enter town");
         await Choose("Bring back");
         Rect2 panel = main.Dialog.Panel.GetGlobalRect();
-        Check(main.Dialog.GetGlobalRect().Encloses(panel) && panel.Encloses(ButtonNamed("Back").GetGlobalRect()) && Find<Button>(main.Dialog.Panel).Count(button => button.Text.StartsWith("Warrior, level ", StringComparison.Ordinal)) == 20,
+        Check(main.Dialog.GetGlobalRect().Encloses(panel) && panel.Encloses(ButtonNamed("Back").GetGlobalRect()) && Find<Button>(main.Dialog.Panel).Count(button => button.Text.StartsWith($"{TitleOf("base:warrior")}, level ", StringComparison.Ordinal)) == 20,
             $"there is room for all who are dead, not {panel} in {main.Dialog.GetGlobalRect()}");
         await Photograph(pictures + "fallen-many");
         await Press(Key.Escape);
@@ -261,9 +263,9 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         Check(ButtonNamed("Bring back").TooltipText == "The temple can bring back nobody of yours.\n1 champion needs a temple of another faith.", $"the button says that nobody can come back here, not \"{ButtonNamed("Bring back").TooltipText}\"");
         await Choose("Bring back");
-        Check(ButtonNamed("Warrior, level 1") is { Disabled: true } card && card.Text.Contains($"\nNeeds a temple of {session.Content.Faiths[town.People!.Faith].Name}", StringComparison.Ordinal), $"the window says which temple they need: \"{string.Join(" | ", WordsInDialog())}\"");
+        Check(ButtonNamed(OnCard(stranger)) is { Disabled: true } card && card.Text.Contains($"\nNeeds a temple of {session.Content.Faiths[town.People!.Faith].Name}", StringComparison.Ordinal), $"the window says which temple they need: \"{string.Join(" | ", WordsInDialog())}\"");
         await Press(Key.Escape);
-        Check(main.TurnList.Rows.SingleOrDefault(row => row.Text == "Bring back: Warrior") is { Kind: TurnRowKind.Goal } row && row.Hint.Contains($" of {town.Name}.", StringComparison.Ordinal), $"the list leads to the place of their faith: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Hint}"))}\"");
+        Check(main.TurnList.Rows.SingleOrDefault(row => row.Text == $"Bring back: {TitleOf(stranger)}") is { Kind: TurnRowKind.Goal } row && row.Hint.Contains($" of {town.Name}.", StringComparison.Ordinal), $"the list leads to the place of their faith: \"{string.Join(" | ", main.TurnList.Rows.Select(row => $"{row.Text}: {row.Hint}"))}\"");
     }
 
     /// <summary>

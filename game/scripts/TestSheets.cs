@@ -137,6 +137,30 @@ internal static partial class TestSheets
         return new PortraitDef("portrait.png", Width * Enlarged, Height * Enlarged, Columns, (int)Feet.X * Enlarged, (int)Feet.Y * Enlarged, Frames, FramesPerSecond: 8, Scale: Enlarged);
     }
 
+    /// <summary>The portrait of an animal that is so long and low that it takes all the width there is before it is half as high as a soldier.</summary>
+    public static PortraitDef LongAndLow(string folder)
+    {
+        const int Frames = 2;
+        (Vector2I size, string file) = (new Vector2I(640, 200), Path.Combine(folder, "long-and-low.png"));
+        using Image image = Image.CreateEmpty(size.X * Frames, size.Y, useMipmaps: false, Image.Format.Rgba8);
+        for (int frame = 0; frame < Frames; frame++)
+        {
+            Vector2I corner = new(frame * size.X, 0);
+            foreach (int leg in (int[])[90, 150, 440, 500])
+            {
+                image.FillRect(new Rect2I(corner + new Vector2I(leg, 130), new Vector2I(30, 60)), Hide.Darkened(0.2f));
+            }
+
+            image.FillRect(new Rect2I(corner + new Vector2I(20, 80), new Vector2I(60, 20)), Hide);
+            image.FillRect(new Rect2I(corner + new Vector2I(80, 60 - (frame * 6)), new Vector2I(460, 90 + (frame * 6))), Hide);
+            image.FillRect(new Rect2I(corner + new Vector2I(530, 30), new Vector2I(90, 70)), Hide.Lightened(0.15f));
+            image.FillRect(new Rect2I(corner + new Vector2I(200, 60), new Vector2I(180, 40)), Cloth);
+        }
+
+        image.SavePng(file);
+        return new PortraitDef(file, size.X, size.Y, Frames, size.X / 2, 190, Frames, FramesPerSecond: 2, Scale: Enlarged);
+    }
+
     private static SpriteSheet Sheet(string pack, SpriteAction action, int frames, int view, Painted painted)
     {
         bool isPressed = view % 2 == 1;

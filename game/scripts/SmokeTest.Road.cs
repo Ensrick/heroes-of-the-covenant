@@ -32,7 +32,7 @@ internal sealed partial class SmokeTest
             GiveGold(session, 2000);
             (band.Goal, band.Position, band.Until) = (null, road, state.Turn + 5);
             band.Squads.Clear();
-            band.Squads.AddRange(((string[])["base:bandit", "base:goblin", "base:wolf-rider"]).Select(unit => Squad.Fresh(session.Content, state.TakeId(), unit, level: 2)));
+            band.Squads.AddRange(((string[])["base:bandit", "base:goblin", "base:wolf-rider"]).Select(unit => Squad.Fresh(session.Content, state.TakeId(), unit, level: 2, culture: Squad.OfNoPeople)));
         });
 
         // From afar, the map says who they are and what it takes.
@@ -46,23 +46,23 @@ internal sealed partial class SmokeTest
         Check(main.World.Plan?.Path.Destination == road && main.World.GoalNote is not null, "a right-click on them shows the way");
         await ClickOnTravellers(road, MouseButton.Right);
         await WaitUntil(() => main.Dialog.Visible);
-        Squad rider = band.Squads[2];
+        (Squad bandits, Squad goblins, Squad rider) = (band.Squads[0], band.Squads[1], band.Squads[2]);
         int price = campaign.WorthOf(rider);
-        Check(SaidInDialog("Travellers on the road") && ButtonNamed("Wolf Rider, level 2").Text.Contains($"\n{price} gold, ", StringComparison.Ordinal)
-            && WordsInDialog().Any(words => words.Contains("Mercenaries are here: Bandit, Goblin, Wolf Rider. They go on when your turn ends.", StringComparison.Ordinal)),
+        Check(SaidInDialog("Travellers on the road") && ButtonNamed(OnCard(rider)).Text.Contains($"\n{price} gold, ", StringComparison.Ordinal)
+            && WordsInDialog().Any(words => words.Contains($"Mercenaries are here: {TitleOf(bandits)}, {TitleOf(goblins)}, {TitleOf(rider)}. They go on when your turn ends.", StringComparison.Ordinal)),
             $"whoever comes to them sees who can be hired, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "road-mercenaries");
         string line = Themes.ForRecruit(session.Content, session.Content.Units[rider.Unit], people: null, player.Faction, $"hired-{rider.Id}");
-        await RestMouseOn(ButtonNamed("Wolf Rider, level 2"));
-        Check(line.Length > 0 && ButtonNamed("Wolf Rider, level 2").TooltipText.EndsWith($"\n\n{line}", StringComparison.Ordinal) != main.Dialog.IsCrowded,
-            $"the explanation ends with a line about them if there is room for it, not \"{ButtonNamed("Wolf Rider, level 2").TooltipText}\"");
+        await RestMouseOn(ButtonNamed(OnCard(rider)));
+        Check(line.Length > 0 && ButtonNamed(OnCard(rider)).TooltipText.EndsWith($"\n\n{line}", StringComparison.Ordinal) != main.Dialog.IsCrowded,
+            $"the explanation ends with a line about them if there is room for it, not \"{ButtonNamed(OnCard(rider)).TooltipText}\"");
         CheckTheExplanationShows();
         await Photograph(pictures + "road-mercenary");
 
         // The window opens again as long as somebody is left.
-        await Choose("Wolf Rider, level 2");
-        Check(player.Gold == 2000 - price && army.Squads.Contains(rider) && band.Squads.Count == 2 && main.Message == $"Hired: Wolf Rider. {line}", $"a mercenary joins the army on the road, not \"{main.Message}\"");
-        Check(main.Dialog.Visible && !ButtonsNamed("Wolf Rider, level 2").Any() && ButtonNamed("Goblin, level 2").IsVisibleInTree(), "the others can still be hired");
+        await Choose(OnCard(rider));
+        Check(player.Gold == 2000 - price && army.Squads.Contains(rider) && band.Squads.Count == 2 && main.Message == $"Hired: {TitleOf(rider)}. {line}", $"a mercenary joins the army on the road, not \"{main.Message}\"");
+        Check(main.Dialog.Visible && !ButtonsNamed(OnCard(rider)).Any() && ButtonNamed(OnCard(goblins)).IsVisibleInTree(), "the others can still be hired");
         await Choose("Back");
         await CheckNewsInTheList("Mercenaries on the road", "Beside your lord's army");
         await Photograph(pictures + "road-beside");
@@ -70,7 +70,7 @@ internal sealed partial class SmokeTest
         // Whoever has too little gold reads why.
         Arrange(session, () => GiveGold(session, 5));
         await ClickOnTravellers(band.Position);
-        Check(ButtonNamed("Bandit, level 2").Disabled && ButtonNamed("Goblin, level 2").Disabled, "nobody comes along without gold");
+        Check(ButtonNamed(OnCard(bandits)).Disabled && ButtonNamed(OnCard(goblins)).Disabled, "nobody comes along without gold");
         await Photograph(pictures + "road-too-dear");
         await Press(Key.Escape);
         int before = army.Squads.Count;
@@ -78,8 +78,8 @@ internal sealed partial class SmokeTest
 
         // Nobody is left of them in the end, and others come from far away.
         await Pick("Mercenaries on the road");
-        await Choose("Bandit, level 2");
-        await Choose("Goblin, level 2");
+        await Choose(OnCard(bandits));
+        await Choose(OnCard(goblins));
         Check(!main.Dialog.Visible && army.Squads.Count == before + 2 && band.Position != road && session.View.TravellersWith(army).Count == 0, "with the last one the whole band has joined");
 
         await GoAfterAMerchant(session, army, merchant, pictures);

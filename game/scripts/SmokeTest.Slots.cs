@@ -144,7 +144,7 @@ internal sealed partial class SmokeTest
 
         void CheckLine(ReserveLine line, int side, int waiting)
         {
-            string expected = waiting == 0 ? "Nobody waits any more" : $"{waiting} wait, next: {view.Battle.Waiting(side)[0].Unit.Name}";
+            string expected = waiting == 0 ? "Nobody waits any more" : $"{waiting} wait, next: {TitleInBattle(view.Battle.Waiting(side)[0].SquadId, side)}";
             Check(line.IsVisibleInTree() && line.Words == expected, $"the player reads \"{expected}\", not \"{line.Words}\"");
         }
     }

@@ -44,7 +44,8 @@ join them. That every people can have its own titles and texts is **decided**. E
 - At the left the squad stands large, seen from the front, and breathes. It has the colours of its player. At the right
   are its title, what it is, its race and its level, the text, its numbers, and what it costs now and every turn. The
   text about its people stands above the button. If it does not fit there, it goes below the one about the squad.
-- On a usual screen a text of 95 words is in sight as a whole, and so are 60 words about the people.
+- On a screen of 1600x900 points or more a text of 95 words is in sight as a whole, and so are 60 words about the people.
+  On a smaller one a part of them can need scrolling.
 - The button at the bottom recruits. If something is missing, it says what, and for a building it leads there.
 - The panel stays open after that, so ten squads take eleven clicks. A double click on a card recruits at once.
 - Enter recruits, the arrows to the left and to the right go to the next card, and Escape, "Back" or a click beside the

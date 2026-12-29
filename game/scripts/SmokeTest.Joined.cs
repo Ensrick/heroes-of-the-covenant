@@ -115,7 +115,7 @@ internal sealed partial class SmokeTest
         await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
         await Choose("Recruit");
-        string card = await ReadAbout("Bellfounder Heavy Infantry");
+        string card = await ReadAbout(TitleOf("marsh:shorefolk-heavy-infantry-bell"));
         Check(card.Contains("\nBy nature: +8% damage of Air\n", StringComparison.Ordinal) && card.Contains("learns 10% less than others", StringComparison.Ordinal), $"those of this culture have a nature of their own, not \"{card}\"");
         await Photograph($"{size}recruit-who-has-joined");
         await Choose("Back");

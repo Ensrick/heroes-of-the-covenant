@@ -68,14 +68,14 @@ internal sealed partial class SmokeTest
         await ClickOn(lair.Position, above: -32, MouseButton.Right);
         await WaitUntil(() => main.Dialog.Visible);
         int fighters = CardsInDialog();
-        Check(!WordsInDialog().Any(text => text.Contains("captive", StringComparison.OrdinalIgnoreCase) || text.Contains(unit.Name, StringComparison.Ordinal)),
+        Check(!WordsInDialog().Any(text => text.Contains("captive", StringComparison.OrdinalIgnoreCase) || text.Contains(session.Content.TitleOf(unit, owner: null), StringComparison.Ordinal)),
             $"nobody knows of a captive before the battle, not \"{string.Join(" | ", WordsInDialog())}\"");
 
         await Choose("Automatic");
         string who = unit.Figures == 1 ? "a captive" : "a captive squad";
         string own = session.HumanArmies.Last().Squads[^1].Specialization is { } skill ? $" Specialization: {session.Content.Skills[skill].Name}." : string.Empty;
         Check(own.Length > 0 == (unit.Role == UnitRole.Champion), $"a champion has a specialization and nobody else does, not \"{own}\"");
-        Check(SaidInDialog($"You free {who}: {unit.Name}, level 3.{own} They join your army."), $"the window after the battle says who joins, not \"{string.Join(" | ", WordsInDialog())}\"");
+        Check(SaidInDialog($"You free {who}: {OnCard(session.HumanArmies.Last().Squads[^1])}.{own} They join your army."), $"the window after the battle says who joins, not \"{string.Join(" | ", WordsInDialog())}\"");
         string line = Themes.ForRecruit(session.Content, unit, people: null, session.View.State.Players[session.HumanPlayer].Faction, lair.Id);
         Check(line.Length > 0 && SaidInDialog(line), $"and what one sees of them, not \"{string.Join(" | ", WordsInDialog())}\"");
         Check(CardsInDialog() == fighters + 1, "and shows them");
@@ -86,7 +86,7 @@ internal sealed partial class SmokeTest
     private async Task SeeInTheList(GameSession session, Site lair)
     {
         Squad freed = session.HumanArmies.Last().Squads[^1];
-        string news = $"Freed at {lair.Name}: {session.Content.Units[freed.Unit].Name}";
+        string news = $"Freed at {lair.Name}: {TitleOf(freed)}";
         await NextFrames();
         TurnRow row = main.TurnList.Rows.LastOrDefault(row => row.Kind == TurnRowKind.News) ?? throw new InvalidOperationException("Expected news of whom the player has freed.");
         Check(row.Text == news && row.Pressed is not null, $"the list says \"{news}\" and leads there, not \"{row.Text}\"");

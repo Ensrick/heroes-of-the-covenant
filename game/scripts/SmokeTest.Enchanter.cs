@@ -74,14 +74,15 @@ internal sealed partial class SmokeTest
         await ClickEquip();
         int price = Prices(session.View.EquipOffersAt(capital));
         string all = $"Equip all 10 squads: {EffectText.Gold(price)} gold";
-        string card = ButtonNamed("Heavy Infantry, level 3").Text;
+        (string heavy, string archers) = (OnCard("base:heavy-infantry", 3), OnCard("base:archer", 2));
+        string card = ButtonNamed(heavy).Text;
         Check(AllWorkshops.Append("Enchanter").All(name => ButtonNamed(name).ButtonPressed) && ButtonsNamed(all).Any() && card.Contains(" gold\neverything +1, enchanted +1\nshields, weapon by lot", StringComparison.Ordinal)
             && WordsInDialog().Any(words => words.EndsWith("Fletcher up to +1, Enchanter up to +1.", StringComparison.Ordinal))
             && ButtonNamed("Enchanter").TooltipText.StartsWith("Enchanter, up to +1: with every + your squads do 12% more damage of Order and suffer 15% less harm from spells.\n", StringComparison.Ordinal),
             $"the window says what both of them do and what it costs together, not \"{card}\" and \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph(pictures + "enchanter-and-smiths");
-        await ScrollTo(ButtonNamed("Heavy Infantry, level 3"));
-        await RestMouseOn(ButtonNamed("Heavy Infantry, level 3"));
+        await ScrollTo(ButtonNamed(heavy));
+        await RestMouseOn(ButtonNamed(heavy));
         await Photograph(pictures + "enchanter-hint");
 
         // With large text the explanation lies above the buttons at the top, until the mouse goes away.
@@ -94,7 +95,7 @@ internal sealed partial class SmokeTest
         }
 
         int alone = Prices(session.View.EnchantOffersAt(capital));
-        Check(alone < price / 2 && ButtonsNamed($"Enchant all 10 squads: {alone} gold").Any() && !ButtonsNamed("Both hands").Any() && ButtonNamed("Archer, level 2").Text.Contains("\nenchanted +1: ", StringComparison.Ordinal),
+        Check(alone < price / 2 && ButtonsNamed($"Enchant all 10 squads: {alone} gold").Any() && !ButtonsNamed("Both hands").Any() && ButtonNamed(archers).Text.Contains("\nenchanted +1: ", StringComparison.Ordinal),
             $"one can ask only the Enchanter, for {alone} gold, not \"{string.Join(" | ", Find<Button>(main.Dialog.Panel).Select(button => button.Text))}\"");
         await Photograph(pictures + "enchanter-only");
         await Click(CenterOf(ButtonNamed($"Enchant all 10 squads: {alone} gold")));
@@ -109,7 +110,7 @@ internal sealed partial class SmokeTest
         Check(main.Squads.Count(squad => squad.Visible && squad.TooltipText.Contains(", well made +1, enchanted +1 (", StringComparison.Ordinal)) == 10, "the cards say what everybody carries");
         await Photograph(pictures + "enchanter-done");
         await ClickEquip();
-        Check(ButtonNamed("Archer, level 2") is { Disabled: true } done && done.Text.Contains("everything +1, enchanted +1, the best here", StringComparison.Ordinal), "and nothing here is better");
+        Check(ButtonNamed(archers) is { Disabled: true } done && done.Text.Contains("everything +1, enchanted +1, the best here", StringComparison.Ordinal), "and nothing here is better");
         await Press(Key.Escape);
 
         // Most players take what the window offers first: everybody gets both with one click, and one line tells of it.
@@ -127,9 +128,9 @@ internal sealed partial class SmokeTest
         Arrange(session, () => army.Squads.ForEach(squad => (squad.Kit, squad.StaysToday, squad.Movement) = (null, false, 700)));
         await LookAt(capital);
         await ClickEquip();
-        await ScrollTo(ButtonNamed("Archer, level 2"));
-        await Click(CenterOf(ButtonNamed("Archer, level 2")));
-        Check(main.Dialog.Visible && main.Message == "Archer: weapons and armour, well made +1, enchanted +1.", $"one squad can have both, too: \"{main.Message}\"");
+        await ScrollTo(ButtonNamed(archers));
+        await Click(CenterOf(ButtonNamed(archers)));
+        Check(main.Dialog.Visible && main.Message == $"{TitleOf("base:archer")}: weapons and armour, well made +1, enchanted +1.", $"one squad can have both, too: \"{main.Message}\"");
         await Press(Key.Escape);
         int little = session.View.SmithOffersAt(capital, kinds: GearKinds.Weapon).Where(offer => offer.Refusal is null).Min(offer => offer.Price);
         Arrange(session, () => GiveGold(session, little));
@@ -148,7 +149,7 @@ internal sealed partial class SmokeTest
         });
         await LookAt(capital);
         await ClickEquip();
-        Button archer = ButtonNamed("Archer, level 2");
+        Button archer = ButtonNamed(archers);
         Check(archer.Text.Contains("enchanted weapons +2, armour +1,\naim +1 and shots +1", StringComparison.Ordinal) && archer.TooltipText.Contains("\nEnchanter: armour, aim and shots only up to +1: the Armourer, the Bowyer and the Fletcher have one step each.", StringComparison.Ordinal)
             && ButtonNamed("Enchanter").TooltipText.Contains("\nArmour, aim and shots only up to +1: the Armourer, the Bowyer and the Fletcher have one step each.", StringComparison.Ordinal),
             $"one sees what goes how far, and why no farther: \"{archer.Text}\", \"{archer.TooltipText}\", \"{ButtonNamed("Enchanter").TooltipText}\"");

@@ -126,7 +126,7 @@ internal sealed partial class SmokeTest
             player.Fallen.Add(new FallenHero(1, hero));
         });
         await LookAt(capital);
-        string[] wanted = [$"Heal: {capital.Name}", "Bring back: Warrior", $"Equip: {capital.Name}"];
+        string[] wanted = [$"Heal: {capital.Name}", $"Bring back: {TitleOf("base:warrior")}", $"Equip: {capital.Name}"];
         string[] rows = [.. main.TurnList.Rows.Select(row => row.Text)];
         Check(rows.Where(wanted.Contains).SequenceEqual(wanted) && main.TurnList.Rows.Where(row => wanted.Contains(row.Text)).All(row => row.Kind == TurnRowKind.Order), $"the list leads to healers, temple and workshops in this order: \"{string.Join(" | ", rows)}\"");
         int last = Array.FindLastIndex(rows, wanted.Contains);

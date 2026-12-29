@@ -26,7 +26,7 @@ internal sealed partial class SmokeTest
                 string[] lines = card.Words.Split('\n');
                 Check(lines.Length > 1 && lines.All(line => line.Length > 0), $"the card of '{building.Name}' says what it does, not only \"{card.Words}\"");
                 UnitDef[] troops = [.. campaign.TroopsOf(town).Where(unit => unit.Building == building.Id && (unit.Race is null || unit.Race == campaign.PeopleOf(town).LeadingRace))];
-                Check(troops.Length > 3 || troops.All(unit => card.Words.Contains(unit.Name, StringComparison.Ordinal)), $"the card of '{building.Name}' names whoever comes with it, not \"{card.Words}\"");
+                Check(troops.Length > 3 || troops.All(unit => card.Words.Contains(TitleOf(unit, town), StringComparison.Ordinal)), $"the card of '{building.Name}' names whoever comes with it, not \"{card.Words}\"");
                 Check(card.Size.Y >= card.CustomMinimumSize.Y, $"all words fit on the card of '{building.Name}'");
                 Check(!card.Written.Any(line => line.Contains('\n', StringComparison.Ordinal)), $"no line on the card of '{building.Name}' runs on into the next one, not \"{string.Join(" | ", card.Written)}\"");
             }
@@ -55,16 +55,19 @@ internal sealed partial class SmokeTest
     {
         ChoiceButton[] cards = [.. Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>()];
 
-        // Somebody else can have the same name, but not here.
-        IReadOnlyList<UnitDef> offered = campaign.RecruitsAt(main.TownScreen.Town!);
+        // Two races can share a title, and then the last line of the card says which of them it is about.
+        Site town = main.TownScreen.Town!;
+        ILookup<string, UnitDef> offered = campaign.RecruitsAt(town).ToLookup(unit => TitleOf(unit, town));
         foreach (ChoiceButton card in cards)
         {
             string[] lines = card.Text.Split('\n');
-            UnitDef unit = offered.First(unit => lines[0] == unit.Name || lines[0].StartsWith($"{unit.Name}, level ", StringComparison.Ordinal));
+            string title = lines[0].Split(", level ")[0];
+            Check(lines.Length == 3 && offered[title].Any(), $"the card of a recruit has three lines, and the first one is a title, not \"{card.Text}\"");
+            UnitDef unit = offered[title].FirstOrDefault(unit => unit.Name == lines[2]) ?? offered[title].First();
             string words = UnitText.GoodFor(campaign.Content, unit);
-            Check(lines.Length == 3 && lines[2] == words, $"the card of '{unit.Name}' says what the troops are good for, not \"{card.Text}\"");
-            Check(card.TooltipText.StartsWith($"{unit.Name}: {char.ToLowerInvariant(words[0])}{words[1..]}\n", StringComparison.Ordinal), $"the explanation of '{unit.Name}' begins with the same words, not \"{card.TooltipText}\"");
-            Check(card.LeastWidth <= card.Size.X, $"the words fit on the card of '{unit.Name}'");
+            Check(lines[2] == (title == unit.Name ? words : unit.Name), $"the card of '{title}' says what the troops are, or else what they are good for, not \"{card.Text}\"");
+            Check(card.TooltipText.StartsWith($"{UnitText.WithKind(title, unit)}: {char.ToLowerInvariant(words[0])}{words[1..]}\n", StringComparison.Ordinal), $"the explanation of '{title}' begins with what the troops are good for, not \"{card.TooltipText}\"");
+            Check(card.LeastWidth <= card.Size.X, $"the words fit on the card of '{title}'");
         }
 
         // On a low screen there is no room above the strip.
@@ -118,7 +121,7 @@ internal sealed partial class SmokeTest
         await Choose(Mages);
         string casters = $"+{tower.Mana} mana for casters from here";
         Check(CardOf(tower).Contains(casters, StringComparison.Ordinal) && CardOf(library).Contains("New spells: ", StringComparison.Ordinal), $"a hostile town can teach spells, not only \"{CardOf(tower)}\"");
-        string[] creatures = [.. session.View.UnlockedBy(main.TownScreen.Town!, circle).Select(unit => unit.Name)];
+        string[] creatures = [.. session.View.UnlockedBy(main.TownScreen.Town!, circle).Select(unit => TitleOf(unit, main.TownScreen.Town!))];
         Check(creatures.Length > 0 && CardOf(circle).Contains($"New recruits in your villages: {string.Join(", ", creatures)}", StringComparison.Ordinal), $"nobody joins here, but elsewhere, not \"{CardOf(circle)}\"");
 
         Arrange(session, () => capital.Buildings.AddRange([tower.Id, library.Id]));
@@ -196,9 +199,6 @@ internal sealed partial class SmokeTest
 
         static float WidthOf(string name) => ThemeDB.FallbackFont.GetStringSize(name, fontSize: 14).X;
     }
-
-    /// <summary>What the content calls a unit. A pack can give it another name, so the test never counts on one.</summary>
-    private static string NameOf(string unit) => GameSession.LoadContent().Units[unit].Name;
 
     /// <summary>Where the only explanation is that shows now.</summary>
     private Rect2 OpenExplanation()

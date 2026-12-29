@@ -803,21 +803,21 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Recruit");
         await Photograph("temple-recruit");
         IReadOnlyList<UnitDef> creatures = campaign.RecruitsAt(temple);
-        Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(unit.Name) is ChoiceButton { State: ChoiceState.Locked } button
+        Check(creatures.Count > 0 && creatures.All(unit => ButtonNamed(TitleOf(unit, temple)) is ChoiceButton { State: ChoiceState.Locked } button
             && button.Text.Contains($"\nneeds {session.Content.Buildings[unit.Building!].Name}\nin a town of yours (Mages' guild)", StringComparison.Ordinal)), "the creatures of a temple wait for a building of the mages' guild, and read where it stands");
         Check(WordsInDialog().Any(text => text.Contains("comes once the Mages' tower and the Summoning circle stand in a town of yours", StringComparison.Ordinal)), "the window says what to build for the first of them");
-        Check(!ButtonsNamed(cheapest.Name).Any() && !ButtonsNamed(NameOf("base:warrior")).Any(), "neither soldiers nor champions join at a temple");
+        Check(!ButtonsNamed(TitleOf(cheapest, capital)).Any() && !ButtonsNamed(TitleOf("base:warrior")).Any(), "neither soldiers nor champions join at a temple");
         await Choose("Back");
 
         Arrange(session, () => army.Position = capital.Position);
         await LookAt(capital);
         await Choose("Recruit");
         await Photograph("recruit");
-        Check(ButtonNamed(NameOf("base:warrior")).Text.Contains(" gold, ", StringComparison.Ordinal) && ButtonNamed(NameOf("base:rogue")).Text.Contains(" gold, ", StringComparison.Ordinal)
-            && ButtonNamed(NameOf("base:mage")).Text.Contains("\nneeds Mages' tower\n", StringComparison.Ordinal), "the capital's barracks and range let two champions join, and the third names what to build");
-        await RestMouseOn(ButtonNamed(NameOf("base:warrior")));
+        Check(ButtonNamed(TitleOf("base:warrior")).Text.Contains(" gold, ", StringComparison.Ordinal) && ButtonNamed(TitleOf("base:rogue")).Text.Contains(" gold, ", StringComparison.Ordinal)
+            && ButtonNamed(TitleOf("base:mage")).Text.Contains("\nneeds Mages' tower\n", StringComparison.Ordinal), "the capital's barracks and range let two champions join, and the third names what to build");
+        await RestMouseOn(ButtonNamed(TitleOf("base:warrior")));
         await Photograph("unit");
-        await Recruit(cheapest.Name);
+        await Recruit(TitleOf(cheapest, capital));
         Check(army.Squads.Count == squads + 1 && player.Gold == gold - cheapest.Price, "a new squad is paid for and joins the army at the capital");
         Check(ButtonNamed("Recruit").Disabled, "the capital recruits only once per turn");
 
@@ -857,7 +857,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.TownScreen.Town == capital && !main.World.Visible, "the town takes the place of the world");
 
         TownPicture picture = main.TownScreen.Picture;
-        Check(picture.IsVisibleInTree() && main.TownScreen.TabOf(TownPart.Recruit).ButtonPressed && ButtonNamed(cheapest.Name).IsVisibleInTree(), "the town shows its picture and its recruits at once");
+        Check(picture.IsVisibleInTree() && main.TownScreen.TabOf(TownPart.Recruit).ButtonPressed && ButtonNamed(TitleOf(cheapest, capital)).IsVisibleInTree(), "the town shows its picture and its recruits at once");
         CheckNamesOf(picture);
         CheckPlansOfTowns();
         CheckNotesOfWays();
@@ -911,7 +911,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             $"followers of the capital come to guard the temple, and its panel tells who is on the way, not \"{main.PlacePanel.Words}\"");
         await LookAt(capital);
         await Choose("Recruit");
-        await Recruit(cheapest.Name);
+        await Recruit(TitleOf(cheapest, capital));
         Army second = session.HumanArmies.Single(other => other != army);
         Check(main.World.Selected == second && second.Squads.Count == 1, "a squad recruited at an empty capital forms an army, ready for orders");
         await Press(Key.Tab);
@@ -929,7 +929,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         gold = player.Gold;
         await LookAt(temple);
         await Choose("Recruit");
-        await Recruit(creature.Name);
+        await Recruit(TitleOf(creature, temple));
         Check(second.Squads.Count == 2 && second.Squads[^1].Unit == creature.Id && player.Gold == gold - creature.Price && temple.Followers == followers,
             "a creature joins the army at the temple, and takes no follower");
         await ClickOnArmy(army.Position);
@@ -1064,7 +1064,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("wary-town");
         await Choose("Recruit");
         UnitDef dwarves = campaign.RecruitableTroops(wary).First(unit => unit.Race == "base:dwarf");
-        Check(ButtonNamed(dwarves.Name) is ChoiceButton { State: ChoiceState.NotNow } nobody && nobody.Text.Contains($"\nno followers: {campaign.PriceAt(wary, dwarves)} gold\n", StringComparison.Ordinal), "nobody joins without a follower, and the card still says what they cost");
+        Check(ButtonNamed(TitleOf(dwarves, wary)) is ChoiceButton { State: ChoiceState.NotNow } nobody && nobody.Text.Contains($"\nno followers: {campaign.PriceAt(wary, dwarves)} gold\n", StringComparison.Ordinal), "nobody joins without a follower, and the card still says what they cost");
         await Photograph("no-followers");
         await Press(Key.Escape);
         Arrange(session, () => wary.Followers = 1);
@@ -1072,7 +1072,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose("Recruit");
         await Photograph("recruit-wary");
         (int gold, int price) = (player.Gold, campaign.PriceAt(wary, dwarves));
-        await Recruit(dwarves.Name);
+        await Recruit(TitleOf(dwarves, wary));
         Check(price > dwarves.Price && player.Gold == gold - price, "people of another faith ask for more");
         Check(wary.Followers == 0, "the follower has joined as a squad");
     }
@@ -1114,7 +1114,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Choose($"{temple.Name}, yours");
         await Photograph("send-how");
         Check(WordsInDialog().Contains($"Send 2 followers to {temple.Name}"), "the next window says where they go");
-        await Choose($"Stand guard as {guard.Name}");
+        await Choose($"Stand guard as {TitleOfGuard(capital, temple, guard.Id)}");
         Check(capital.Followers == followers - 2 && campaign.GuardsComingTo(temple).SequenceEqual([guard.Id, guard.Id]),
             $"two followers of the capital set out to guard the temple, not \"{main.Message}\"");
 
@@ -1134,7 +1134,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(!player.DirectsFollowers, "followers can go by themselves again");
         Squad enlisted = capital.Guards[0];
         (int gold, int guards, int price) = (player.Gold, capital.Guards.Count, campaign.PriceOf(session.HumanPlayer, enlisted));
-        await Pick($"{session.Content.Units[enlisted.Unit].Name}, level {enlisted.Level}");
+        await Pick(OnCard(enlisted, capital));
         Check(army.Squads.Contains(enlisted) && capital.Guards.Count == guards - 1 && player.Gold == gold - price && capital.Followers == followers - 2,
             "a guard joins the army at the capital for the usual price, without another follower");
         await SaveAndLoad();
@@ -1171,31 +1171,32 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph($"{pictures}town-rules");
 
         UnitDef recruit = campaign.RecruitableTroops(capital).First(unit => unit.TakesFollower);
+        string title = TitleOf(recruit, capital);
         UnitDef later = campaign.RecruitsAt(capital).First(unit => !campaign.RecruitableTroops(capital).Contains(unit) && unit.Building is not null);
-        Check(ButtonNamed(later.Name) is ChoiceButton { State: ChoiceState.Locked } waiting && waiting.Text.Contains($"\nneeds {session.Content.Buildings[later.Building!].Name}\n", StringComparison.Ordinal),
+        Check(ButtonNamed(TitleOf(later, capital)) is ChoiceButton { State: ChoiceState.Locked } waiting && waiting.Text.Contains($"\nneeds {session.Content.Buildings[later.Building!].Name}\n", StringComparison.Ordinal),
             "whoever cannot join yet says what has to be built for them");
         Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !main.TownScreen.Strip.GetVScrollBar().Visible, "on a large screen nobody has to scroll to see all recruits");
         (int gold, int followers, int squads, int price) = (player.Gold, capital.Followers, army.Squads.Count, campaign.PriceAt(capital, recruit));
         int perTurn = campaign.NetIncomeOnTheMarch(capital, recruit) - campaign.NetIncomeWithArmies(session.HumanPlayer, areAway: true);
-        Check(perTurn < 0 && ButtonNamed(recruit.Name).Text.Contains($"\n{price} gold, {perTurn} per turn\n", StringComparison.Ordinal),
-            $"a recruit shows the price, and what the squad costs every turn on the march, not \"{ButtonNamed(recruit.Name).Text}\"");
-        await RestMouseOn(ButtonNamed(recruit.Name));
+        Check(perTurn < 0 && ButtonNamed(title).Text.Contains($"\n{price} gold, {perTurn} per turn\n", StringComparison.Ordinal),
+            $"a recruit shows the price, and what the squad costs every turn on the march, not \"{ButtonNamed(title).Text}\"");
+        await RestMouseOn(ButtonNamed(title));
         await Photograph($"{pictures}town-recruit-hint");
         ScrollContainer strip = main.TownScreen.Strip;
         int scrolled = strip.ScrollVertical;
-        await Recruit(recruit.Name);
+        await Recruit(title);
         Check(army.Squads.Count == squads + 1 && army.Squads[^1].Unit == recruit.Id && player.Gold == gold - price && capital.Followers == followers - 1,
             $"a double click in the town recruits at once, not \"{main.Message}\"");
         Check(InTown(capital) && main.Stores.First().Text.StartsWith($"{EffectText.Gold(player.Gold)} (", StringComparison.Ordinal)
-            && ButtonNamed(recruit.Name) is ChoiceButton { State: ChoiceState.NotNow } joined && joined.Text.Contains($"\nnext turn: {price} gold\n", StringComparison.Ordinal),
+            && ButtonNamed(title) is ChoiceButton { State: ChoiceState.NotNow } joined && joined.Text.Contains($"\nnext turn: {price} gold\n", StringComparison.Ordinal),
             "the player stays in the town, which shows the gold that is left, and what the next squad costs in the next turn");
         Check(strip.ScrollVertical == scrolled && main.TownScreen.TabOf(TownPart.Recruit).Text == "Recruit: 0 left", "the strip stays where the player has scrolled to, and says that this was all for now");
         await Photograph($"{pictures}town-recruited");
         await Open(TownPart.Guards);
-        Check(main.TownScreen.TabOf(TownPart.Guards).Text == $"Guards: {capital.Guards.Count} of {campaign.RoomAt(capital)}" && !ButtonsNamed(recruit.Name).Any(), "the strip shows one part at a time");
-        string guard = $"{session.Content.Units[capital.Guards[0].Unit].Name}, level {capital.Guards[0].Level}";
+        Check(main.TownScreen.TabOf(TownPart.Guards).Text == $"Guards: {capital.Guards.Count} of {campaign.RoomAt(capital)}" && !ButtonsNamed(title).Any(), "the strip shows one part at a time");
+        (string guard, string standGuard) = (OnCard(capital.Guards[0], capital), $"Stand guard as {TitleOfGuard(capital, capital, recruit.Id)}");
         Check(ButtonsNamed(guard).All(button => button.Disabled), "a guard who joins the army counts as a recruit");
-        Check(ButtonNamed($"Stand guard as {recruit.Name}") is { Disabled: true } full && full.Text.EndsWith("\nnot enough room", StringComparison.Ordinal), "nobody can stand guard without room");
+        Check(ButtonNamed(standGuard) is { Disabled: true } full && full.Text.EndsWith("\nnot enough room", StringComparison.Ordinal), "nobody can stand guard without room");
         await Photograph($"{pictures}town-guards");
 
         // Followers who go on guard by themselves would take the room that the guard leaves.
@@ -1220,14 +1221,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         LineEdit howMany = main.TownScreen.HowMany.GetLineEdit();
         await ScrollTo(howMany);
         await WriteInto(howMany, "2");
-        await Choose($"Stand guard as {recruit.Name}");
+        await Choose(standGuard);
         Check(capital.Followers == followers && main.Message == "There is not enough room for that many guards there.", $"two followers do not fit where one guard has left, not \"{main.Message}\"");
         await ScrollTo(howMany);
         await WriteInto(howMany, "1");
-        await Choose($"Stand guard as {recruit.Name}");
+        await Choose(standGuard);
         Check(capital.Followers == followers - 1 && campaign.GuardsComingTo(capital).SequenceEqual([recruit.Id]) && InTown(capital),
             $"a click in the town sets a follower on guard, not \"{main.Message}\"");
-        Check(ButtonNamed($"Stand guard as {recruit.Name}") is { Disabled: true } promised && promised.Text.EndsWith("\nfull, 1 on the way", StringComparison.Ordinal)
+        Check(ButtonNamed(standGuard) is { Disabled: true } promised && promised.Text.EndsWith("\nfull, 1 on the way", StringComparison.Ordinal)
             && main.TownScreen.TabOf(TownPart.Guards).Text == $"Guards: {capital.Guards.Count}+1 of {campaign.RoomAt(capital)}", "the room is promised to them, and the town says so");
         await Photograph($"{pictures}town-on-guard");
 
@@ -1247,9 +1248,9 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await WriteInto(howMany, "1");
         await Press(Key.P);
         Check(InTown(hostile), "P goes to the next town, even while the player writes a number");
-        Check(main.TownScreen.TabOf(TownPart.Guards).ButtonPressed && !ButtonsNamed("Send elsewhere").Any() && !ButtonsNamed($"Stand guard as {recruit.Name}").Any(), "nobody goes anywhere in a hostile town");
+        Check(main.TownScreen.TabOf(TownPart.Guards).ButtonPressed && !ButtonsNamed("Send elsewhere").Any() && !Find<Button>(main).Any(button => button.IsVisibleInTree() && button.Text.StartsWith("Stand guard as ", StringComparison.Ordinal)), "nobody goes anywhere in a hostile town");
         await Open(TownPart.Recruit);
-        Check(!ButtonsNamed(recruit.Name).Any(), "nobody joins in a hostile town");
+        Check(!Find<Button>(main.TownScreen.Strip).OfType<ChoiceButton>().Any(card => card.IsVisibleInTree()), "nobody joins in a hostile town");
         ReadWhyNobodyJoins(main.TownScreen, campaign, hostile);
         Check(main.TownScreen.TabOf(TownPart.Recruit).Text == "Recruit: 0 left", $"where nobody joins, nobody is left to recruit, not \"{main.TownScreen.TabOf(TownPart.Recruit).Text}\"");
         await Photograph($"{pictures}town-hostile");
@@ -1488,13 +1489,14 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Traveller merchant = campaign.State.Travellers.First(traveller => traveller.Kind == TravellerKind.Merchant && traveller.Artifact is not null);
         ArtifactDef artifact = session.Content.Artifacts[merchant.Artifact!];
         int leaves = campaign.State.Turn + rules.Stay;
-        Squad hired = Squad.Fresh(session.Content, campaign.State.TakeId(), "base:wolf-rider", level: 2);
+        Squad hired = Squad.Fresh(session.Content, campaign.State.TakeId(), "base:wolf-rider", level: 2, culture: Squad.OfNoPeople);
+        Squad stays = Squad.Fresh(session.Content, campaign.State.TakeId(), "base:bandit", level: 2, culture: Squad.OfNoPeople);
         Arrange(session, () =>
         {
             GiveGold(session, player.Gold + 2000);
             (band.Host, band.Site, band.Goal, band.Position, band.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, leaves);
             band.Squads.Clear();
-            band.Squads.AddRange([Squad.Fresh(session.Content, campaign.State.TakeId(), "base:bandit", level: 2), hired]);
+            band.Squads.AddRange([stays, hired]);
             (merchant.Host, merchant.Site, merchant.Goal, merchant.Position, merchant.Until) = (session.HumanPlayer, capital.Id, null, capital.Position, leaves);
         });
         await LookAt(capital);
@@ -1510,12 +1512,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(main.World.Hint == "Mercenaries and a merchant", $"the map still says so after it was moved with them under the mouse, not \"{main.World.Hint}\"");
         await Choose("Travellers");
         await Photograph("travellers");
-        Check(ButtonNamed($"{NameOf("base:bandit")}, level 2").IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),
+        Check(ButtonNamed(OnCard(stays)).IsVisibleInTree() && ButtonNamed(artifact.Name).TooltipText.StartsWith(artifact.Name, StringComparison.Ordinal),
             "the travellers show whom the player can hire and what the merchant sells");
         Check(ButtonNamed(artifact.Name).Text.Replace('\n', ' ').EndsWith($" gold {EffectText.EffectOf(artifact)}", StringComparison.OrdinalIgnoreCase), $"what it does stands on the button too, not \"{ButtonNamed(artifact.Name).Text}\"");
         (int gold, int followers, int price) = (player.Gold, capital.Followers, campaign.WorthOf(hired));
-        Check(ButtonNamed($"{NameOf(hired.Unit)}, level 2").Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "the price of a mercenary is what the squad is worth");
-        await Choose($"{NameOf(hired.Unit)}, level 2");
+        Check(ButtonNamed(OnCard(hired)).Text.Contains($"\n{price} gold, ", StringComparison.Ordinal), "the price of a mercenary is what the squad is worth");
+        await Choose(OnCard(hired));
         Check(player.Gold == gold - price && capital.Followers == followers && session.HumanArmies.Any(army => army.Squads.Contains(hired)) && !band.Squads.Contains(hired),
             "a mercenary is paid for, takes no follower and joins an army at the capital");
 
@@ -1677,21 +1679,21 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         player = state.Players[session.HumanPlayer];
         await LookAt(session.HumanPlaces.Single());
         await Choose("Recruit");
-        await Recruit(session.Truth.RecruitableTroops(main.Place!)[0].Name);
+        await Recruit(TitleOf(session.Truth.RecruitableTroops(main.Place!)[0], main.Place!));
         Squad heir = Squad.Fresh(session.Content, state.TakeId(), "base:captain", level: 3);
         Arrange(session, () => session.HumanArmies.Single().Squads.Add(heir));
         await Press(Key.Tab);
         await Photograph("no-lord");
         Check(main.TurnList.Rows.First(row => row.Kind == TurnRowKind.Order) is { Text: "Choose a lord", Detail: "You have no lord" }, "the list says first that a champion could lead");
         await Pick("Choose a lord", nth: 1);
-        Check(ButtonsNamed($"{NameOf(heir.Unit)}, level 3").Any(), "its row asks who");
+        Check(ButtonsNamed(OnCard(heir)).Any(), "its row asks who");
         await Press(Key.Escape);
 
         // The button in the top line does the same, and the line does not grow with it.
         Check(ButtonsNamed("Choose a lord").First().GetGlobalRect().End.Y < 40 && main.Panels.First().Size.Y < 50, "the button for it fits into the top line");
         await Pick("Choose a lord");
         await Photograph("choose-lord");
-        await Choose($"{NameOf(heir.Unit)}, level 3");
+        await Choose(OnCard(heir));
         Check(player.Lord == heir.Id && !ButtonsNamed("Choose a lord").Any(), "a champion can take the place of the fallen lord");
         await SaveAndLoad();
     }
@@ -2113,21 +2115,22 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == leading.Id), "the leading race fills the first army");
         UnitDef archer = content.Units[second.VersionOf("base:archer")];
         (string leaders, string others) = ($"{leading.Adjective} troops", $"{second.Adjective} troops");
+        Site town = session.HumanPlaces.Single();
         await Choose("Recruit");
         await Photograph("recruit-dwarves");
         await Choose(others);
         await Photograph("recruit-elves");
-        string about = await ReadAbout(archer.Name);
+        string about = await ReadAbout(TitleOf(archer, town));
         Check(
             about.Contains("Culture and races: ", StringComparison.Ordinal) == (SquadChange.Sum(content.ChangesOf(player.Faction, archer)) != new SquadChange()),
             "a recruit says what the people of the player change about them");
         Check(!about.Contains("Carries: ", StringComparison.Ordinal), "archers have no choice between a shield and both hands, so nothing is said about it");
-        await Recruit(archer.Name);
+        await Recruit(TitleOf(archer, town));
         Check(session.HumanArmies.Last().Squads[^1].Unit == archer.Id, "every race of the faction can be recruited");
         await Choose("Enter town");
-        Check(ButtonNamed(others).ButtonPressed && ButtonsNamed(archer.Name).Any(), "the town begins with the race that the player recruited last");
+        Check(ButtonNamed(others).ButtonPressed && HasCard(archer, town), "the town begins with the race that the player recruited last");
         await Choose(leaders);
-        Check(ButtonNamed(leaders).ButtonPressed && !ButtonsNamed(archer.Name).Any() && ButtonsNamed(content.Units[leading.VersionOf("base:archer")].Name).Any(), "the town shows its other races too");
+        Check(ButtonNamed(leaders).ButtonPressed && !HasCard(archer, town) && HasCard(content.Units[leading.VersionOf("base:archer")], town), "the town shows its other races too");
         await Photograph("town-races");
         await Press(Key.Escape);
 
@@ -2140,7 +2143,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await LookAt(temple);
         Check(main.PlacePanel.Explanation.Split('\n').Contains(FallenText.OfPlace), $"a Great Temple says that it brings back the dead, not \"{main.PlacePanel.Explanation}\"");
         await Choose("Recruit");
-        Check(ButtonNamed(session.Truth.RecruitsAt(temple)[0].Name) is ChoiceButton { State: ChoiceState.Locked } && !ButtonsNamed(leaders).Any() && !ButtonsNamed(others).Any(), "only creatures come to a temple, and they have no race to choose");
+        Check(ButtonNamed(TitleOf(session.Truth.RecruitsAt(temple)[0], temple)) is ChoiceButton { State: ChoiceState.Locked } && !ButtonsNamed(leaders).Any() && !ButtonsNamed(others).Any(), "only creatures come to a temple, and they have no race to choose");
         await Choose("Back");
         await SaveAndLoad();
     }
@@ -2417,7 +2420,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         main.World.Focus(campaign.Map.Grid.Offset(capital.Position, new GridPoint(2, 2)));
         await Press(Key.W);
         Check(main.World.ShowsWays && main.Place is null, "W shows the ways of followers with large text too, with no place chosen");
-        ReadTheWays(notes: 2, NameOf(guard));
+        ReadTheWays(notes: 2, TitleOfGuard(capital, temple, guard));
         await Photograph("large-ways");
         await Press(Key.W);
         Check(!main.World.ShowsWays, "W hides them again");

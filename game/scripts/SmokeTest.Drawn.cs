@@ -20,12 +20,8 @@ internal sealed partial class SmokeTest
     {
         const string Drawn = "base:dwarf";
         const string Captain = "base:captain";
-        string own = GameSession.ContentFolder;
-        GameSession.ContentFolder = folder;
-        GameContent content = GameSession.LoadContent();
+        (GameContent content, MapFile map) = LoadFrom(folder);
         content = content with { Races = content.Races.Values.Select(race => race.Id == Drawn ? race with { Pictures = PictureUse.Own } : race).ToFrozenDictionary(race => race.Id) };
-        MapFile map = GameSession.LoadMaps(content)[0];
-        GameSession.ContentFolder = own;
         FactionDef usual = map.Starts.Single(start => start.Faction.Name == "Order").Faction;
         FactionDef drawn = usual with { Races = [Drawn, Drawn, .. usual.Races.Skip(2)] };
         Check(IsPicturedBefore(usual) && !IsPicturedBefore(drawn), "the window before a game shows a captain in pictures, but not one of a race that is drawn");
