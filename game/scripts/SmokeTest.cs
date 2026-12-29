@@ -137,12 +137,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on the world map at {Time.GetTicksMsec()} ms, atlas of {PictureOf(map, site)!.Atlas!.Frames} frames, phase {phase}, distinct cells {first} and {next}.");
         }
 
-        foreach (MapSite site in map.Sites.Where(site => PictureOf(map, site)?.GrownBy is not null).DistinctBy(site => site.Place))
+        foreach (MapSite site in map.Sites.Where(site => PictureOf(map, site) is not null).DistinctBy(site => site.Place))
         {
             SceneryDef picture = PictureOf(map, site)!;
             GridPoint at = new(site.X, site.Y);
             Site place = session.Truth.State.Sites.Single(other => other.Position == at);
-            foreach (string? building in picture.GrownBy!.Prepend(null))
+            foreach (string? building in (picture.GrownBy ?? []).Prepend(null))
             {
                 Arrange(session, () => place.Buildings.AddRange(building is null ? [] : [building]));
                 main.World.Focus(at);
