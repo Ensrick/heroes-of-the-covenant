@@ -119,8 +119,10 @@ internal static class PathLots
         int usual = campaign.QuietestOf([.. others, before])?.Quiet ?? FixedMath.Whole;
         int quiet = Math.Min(usual, campaign.QuietestOf([after])?.Quiet ?? FixedMath.Whole);
         worth += all * weights.SkillSight / FixedMath.Whole * (usual - quiet) / FixedMath.Whole;
-        int deeds = campaign.AbilitiesOf(after).Count(ability => ability.Deed is not null) - campaign.AbilitiesOf(before).Count(ability => ability.Deed is not null);
-        worth += (long)deeds * LootOfDeed * weights.SkillLoot * Math.Max(0, weights.Patience - campaign.State.Turn) / FixedMath.Whole;
+        worth += (LootOf(after) - LootOf(before)) * weights.SkillLoot * Math.Max(0, weights.Patience - campaign.State.Turn) / FixedMath.Whole;
         return FixedMath.ApplyBasisPoints((int)Math.Clamp(worth, 0, 1_000_000), weights.StudyWorth);
+
+        // Whoever does a deed better goes a step easier, and that brings about half as much again.
+        long LootOf(Squad squad) => campaign.AbilitiesOf(squad).Where(ability => ability.Deed is not null).Sum(ability => ability.Better > 0 ? LootOfDeed * 3L / 2 : LootOfDeed);
     }
 }
