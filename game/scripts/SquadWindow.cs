@@ -5,7 +5,7 @@ namespace Covenant.Game;
 /// <summary>All about one squad that is there already, for a window in front of the map.</summary>
 internal sealed partial class SquadWindow : MarginContainer, IFillsWindow
 {
-    private const float Widest = 960;
+    private const float Widest = 1200;
     private const float Highest = 520;
 
     public SquadWindow(LargeSheet sheets, UnitPage page)

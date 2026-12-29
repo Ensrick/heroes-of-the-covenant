@@ -270,16 +270,20 @@ internal sealed partial class SmokeTest
             string all = await ReadAbout(archers.Title!);
             await NextFrames();
             Check(all.Contains(Usual, StringComparison.Ordinal) && all.Contains(people.Text!, StringComparison.Ordinal), $"the panel tells of the squad and of its people, not \"{all}\"");
-            UnitPanel panel = PanelOfRecruit!;
-            Rect2 seen = panel.Scrolled.GetGlobalRect().Grow(1);
-            foreach (Label text in panel.Texts)
-            {
-                Rect2 place = text.GetGlobalRect();
-                Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !panel.Scrolled.IsAncestorOf(text) || seen.Encloses(place), $"on a large screen nobody has to scroll for a usual text at {place}, in {seen}");
-                Check(text.GetParent<Control>().GetGlobalRect().Grow(1).Encloses(place), $"all of the text at {place} has its place");
-            }
-
+            CheckThatTextsShow(PanelOfRecruit!);
             await Photograph(picture);
+        }
+    }
+
+    /// <summary>On a large screen nobody has to scroll for a usual text about a squad and its people.</summary>
+    private void CheckThatTextsShow(UnitPanel panel)
+    {
+        Rect2 seen = panel.Scrolled.GetGlobalRect().Grow(1);
+        foreach (Label text in panel.Texts)
+        {
+            Rect2 place = text.GetGlobalRect();
+            Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !panel.Scrolled.IsAncestorOf(text) || seen.Encloses(place), $"on a large screen nobody has to scroll for a usual text at {place}, in {seen}");
+            Check(text.GetParent<Control>().GetGlobalRect().Grow(1).Encloses(place), $"all of the text at {place} has its place");
         }
     }
 
@@ -304,6 +308,7 @@ internal sealed partial class SmokeTest
         UnitPanel panel = PanelOfRecruit ?? throw new InvalidOperationException("No panel opens for a squad of the army.");
         Check(panel.Sheet!.Title == title && panel.Sheet.Story.Length > 0 && panel.Action is null, $"it is about the squad, and nobody recruits it again: '{panel.Sheet.Title}'");
         CheckPanel(panel);
+        CheckThatTextsShow(panel);
         await Photograph($"{pictures}squad-panel");
         await Press(Key.Escape);
         Check(main.Squads.Select(squad => squad.ButtonPressed).SequenceEqual(marching), "everybody marches who did before");
