@@ -72,8 +72,8 @@ public static class SceneryFiles
                     }
 
                     SceneryDef picture = ContentLoader.Parse<SceneryDef>(manifest.Path, version: null);
-                    IReadOnlyList<string?> terrains = picture.Terrains ?? [null];
-                    if (terrains.Count(terrain => seen.Add((picture.Place, picture.Culture, terrain))) < terrains.Count)
+                    string?[] terrains = picture.Terrains is null ? [null] : [.. picture.Terrains];
+                    if (terrains.Count(terrain => seen.Add((picture.Place, picture.Culture, terrain))) < terrains.Length)
                     {
                         problems.Add($"{name}: '{picture.Place}' appears twice in this pack.");
                     }
