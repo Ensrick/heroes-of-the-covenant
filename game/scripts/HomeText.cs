@@ -34,9 +34,9 @@ internal static class HomeText
         string rooms = EffectText.Rooms(campaign.RoomAt(site));
         (bool IsPresent, string Text)[] lines =
         [
-            (site.Home.Count > 0, $"Home defence: {EffectText.Squads(campaign.Content, site.Home.Select(squad => squad.Unit))}.{(isOurs ? " They defend this place for free." : string.Empty)}"),
+            (site.Home.Count > 0, $"Home defence: {EffectText.Squads(site.Home.Select(squad => campaign.TitleOf(squad, site.Owner, site)))}.{(isOurs ? " They defend this place for free." : string.Empty)}"),
             (hasHome && campaign.HomeIsBackOn(site) is not null, WhoIsMissing(campaign, site)),
-            (true, (site.Guards.Count == 0 ? "No guards." : $"Guards: {EffectText.Squads(campaign.Content, site.Guards.Select(squad => squad.Unit))}.")
+            (true, (site.Guards.Count == 0 ? "No guards." : $"Guards: {EffectText.Squads(site.Guards.Select(squad => campaign.TitleOf(squad, site.Owner, site)))}.")
                 + (place.Kind == PlaceKind.Lair || site.Owner == Player.Nobody ? string.Empty : $" Room for {rooms}.")),
             (site.Defenders().Count > 0, $"Strength {campaign.StrengthOf(site.Defenders())}."),
             (site.Owner == Player.Nobody && place.Kind != PlaceKind.Lair, $"Whoever takes it has room for {rooms} of guards{(place.Home is { Count: > 0 } home ? $", and gets a home defence of {home.Count}: the first after {campaign.Content.Rules.Garrisons.HomeNewOwner} turns" : string.Empty)}."),

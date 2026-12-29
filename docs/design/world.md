@@ -752,8 +752,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - Its champions take a [path](settlements.md#paths) on the same terms, once they have the level for one and stand where
   it is taught. That comes before a lesson, because a path stays theirs for good and its later steps come by themselves.
   It is drawn by lot among all that are worth their price, with more lots for what is worth more. What counts is what
-  the steps that its academies teach already add to the leading army, and half of what the others would. The lord never
-  takes one.
+  the steps that its academies teach already add to the leading army, and half of what the others would. Deeds count for
+  what they [bring a computer](balance.md#abilities-on-the-map) in 15 turns. The lord never takes one.
 - It builds the next step of an academy if that is worth more than it costs to those of its champions who have the level
   for a path or are on one. It never builds a hall for it.
 - It builds a [tavern](settlements.md#the-tavern), and later its next step, when none of its followers is left who could
@@ -788,7 +788,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   lair that an army of its own can clear within two turns, because then all the gold there is its own.
 - Such a rogue also goes ahead alone to a place where they can still do it on the same day, and to a place of a rival
   also when they get there on the next one. They stay with an army that goes to a fight, and go nowhere where an enemy
-  could attack them. Then they come back.
+  could attack them. Then they come back. A mage who has learned such deeds never goes ahead, because the army needs
+  their spells.
 - When its lord falls, it promotes its strongest champion at once. Without any champion its strongest army leads, and
   without any army it buys nothing but a new one. Whenever it recruits without a lord, it takes a hero if a guild has
   one, and promotes them.

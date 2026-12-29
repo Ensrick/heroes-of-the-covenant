@@ -115,12 +115,9 @@ internal sealed partial class SmokeTest
         await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
         await Choose("Recruit");
-        Button recruit = ButtonNamed("Bellfounder Heavy Infantry");
-        string card = recruit.TooltipText;
+        string card = await ReadAbout("Bellfounder Heavy Infantry");
         Check(card.Contains("\nBy nature: +8% damage of Air\n", StringComparison.Ordinal) && card.Contains("learns 10% less than others", StringComparison.Ordinal), $"those of this culture have a nature of their own, not \"{card}\"");
-        await RestMouseOn(recruit);
         await Photograph($"{size}recruit-who-has-joined");
-        await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
         await Choose("Back");
 
         // A captive who serves nobody has no form, and learns like everybody else.

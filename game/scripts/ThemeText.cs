@@ -75,7 +75,7 @@ internal static class ThemeText
     {
         FactionDef ours = view.State.Players[view.Viewer].Faction;
         UnitDef[] units = [.. troops.Select(squad => view.Content.Units[view.Content.VersionFor(ours, squad.Unit)]).Distinct()];
-        return string.Join('\n', units.Select(unit => (unit.Name, Line: LineOf(view, unit, people: null, id))).Where(unit => unit.Line.Length > 0)
+        return string.Join('\n', units.Select(unit => (Name: view.Content.TitleOf(unit, ours), Line: LineOf(view, unit, people: null, id))).Where(unit => unit.Line.Length > 0)
             .Select(unit => units.Length == 1 ? unit.Line : $"{unit.Name}: {unit.Line}"));
     }
 

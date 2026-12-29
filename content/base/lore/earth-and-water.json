@@ -1,0 +1,86 @@
+[
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:light-infantry",
+    "title": "Well Keeper",
+    "text": "Every village of theirs has a well, and every well has somebody who looks after it. In a war they take the shield from the wall of the well house and come.\n\nThey carry a little of the water with them. It is not for drinking."
+  },
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:skirmisher",
+    "title": "Ford Runner",
+    "text": "They know where a river can be crossed, and that it is never the same place for long. They come out of the water, throw what they have, and go back into it.\n\nNobody in armour follows them there twice."
+  },
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:heavy-infantry",
+    "title": "Standing Stone",
+    "text": "On their hills stand old stones that nobody has put there, or so it is told. Those who take this name have spent a night leaning against one.\n\nAfter that, they say, it is not hard to stay where one is."
+  },
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:light-cavalry",
+    "title": "Valley Rider",
+    "text": "Fog lies in the valleys until noon, and they ride in it as others ride in the sun. Their horses wear no bells.\n\nThey bring news, and sometimes they are the news."
+  },
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:mounted-archer",
+    "title": "Reed Rider",
+    "text": "Their arrows are cut from the reeds at the lakes, and so are the flutes that they play in the evening. Both are said to find whoever they are meant for.\n\nThey never ride straight. Neither does a stream."
+  },
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:heavy-cavalry",
+    "title": "Landslide",
+    "text": "They wait at the top of a slope until everybody below has begun to feel safe. Then they come down, all of them at once.\n\nNobody has yet asked them to ride uphill."
+  },
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:archer",
+    "title": "Rain Archer",
+    "text": "They shoot high, so that the arrows come down like weather. Children learn it by hitting puddles.\n\nWhen they are about to begin, they look up at the sky first. It is good manners."
+  },
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:armoured-archer",
+    "title": "Dam Warden",
+    "text": "Old dams of earth and oak keep the water where it is wanted, and somebody has to stand on them in every storm. They wear iron there, because it is not only storms that come.\n\nThey do not step back. Behind them there is a lake."
+  },
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:ranger",
+    "title": "Moss Walker",
+    "text": "Moss makes no sound, and it grows on the side of things that nobody looks at. They have learned both from it.\n\nWhoever finds one of them has stepped on a hand."
+  },
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:elite-guard",
+    "title": "Guard of the Spring",
+    "text": "There is one spring from which all the others come. Only three people at a time know where it is, and these are they.\n\nThey have promised it that nobody will get past. So far nobody has."
+  },
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:light-magic-rider",
+    "title": "Mist Rider",
+    "text": "In the early morning horses come out of the lakes, and are gone when the sun is up. A few let themselves be ridden, by those who ask politely.\n\nThey still run as if the ground were water."
+  },
+  {
+    "culture": "base:celtic",
+    "faith": "base:earth-water",
+    "unit": "base:elite-archer",
+    "title": "Rainbow Archer",
+    "text": "Where earth and water and light meet, there is a bow in the sky, and they have built theirs after it. It takes a year to make one, and rain on the last day.\n\nWhat they aim at is always where it ends."
+  }
+]

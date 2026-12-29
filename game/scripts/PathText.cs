@@ -9,6 +9,11 @@ internal static class PathText
     /// <summary>What a champion is as well, to go on after their level, like ", warrior and mage". Empty for whoever is on no path.</summary>
     public static string Of(CampaignView campaign, Squad champion) => campaign.PathOf(champion) is { } path ? $", {Small(path.Name)}" : string.Empty;
 
+    /// <summary>All about the path of a champion, for the panel about them: each step that they have taken, and what is still to come. Empty for whoever is on none.</summary>
+    public static string About(CampaignView campaign, Squad champion) => campaign.PathOf(champion) is not { } path ? string.Empty
+        : string.Join('\n', [$"Their path: {Small(path.Name)}", .. path.Steps.Select((step, number) =>
+            $"{(path.Steps.Count == 1 ? string.Empty : $"Step {number + 1}{(number < champion.PathStep ? string.Empty : ", not taken yet")}: ")}{Gives(campaign.Content, step)}")]);
+
     /// <summary>What a place offers a champion, as it stands on a button: the path, what it gives at once, and the price or why not.</summary>
     public static string Offer(PlayerView campaign, Site site, Squad champion, PathOffer offer) =>
         champion.Study is { } study && study.Path == offer.Path.Id ? $"{offer.Path.Name}\nuntil turn {study.Until}"

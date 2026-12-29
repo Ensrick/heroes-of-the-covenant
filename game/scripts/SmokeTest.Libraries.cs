@@ -41,13 +41,11 @@ internal sealed partial class SmokeTest
             await Photograph($"{pictures}mage-{picture}");
         }
 
-        // Before anybody pays, the card of a recruit says what they would know here.
+        // Before anybody pays, the panel of a recruit says what they would know here.
         await LookAt(capital);
         await Choose("Recruit");
-        Button offer = ButtonNamed(session.Content.Units[MageId].Name);
-        await RestMouseOn(offer);
-        Check(offer.TooltipText.Contains("Knows 3 of 6 spells here with 240 mana", StringComparison.Ordinal), $"the card of a recruit says what they would know, not \"{offer.TooltipText}\"");
-        CheckAllOfItIsSeen("a mage for hire");
+        string offer = await ReadAbout(session.Content.Units[MageId].Name);
+        Check(offer.Contains("Knows 3 of 6 spells here with 240 mana", StringComparison.Ordinal), $"the panel of a recruit says what they would know, not \"{offer}\"");
         await Photograph($"{pictures}mage-for-hire");
         await Choose("Back");
         await CastWhatEachOfThemKnows(pictures);

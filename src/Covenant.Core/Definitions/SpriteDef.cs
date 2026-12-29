@@ -83,9 +83,23 @@ public sealed record SpriteMotion(SpriteAction Action, int Frames, IReadOnlyList
 /// <param name="FigureOnly">Whether this shows no unit, but a mount that only the <paramref name="Riderless"/> of others name. It only walks.</param>
 /// <param name="Riderless">What shows a rider and their mount once they are parted. Null if the two always fall together.</param>
 /// <param name="Lord">Only for the lord of a player, and never for anybody else.</param>
+/// <param name="Portrait">Shows them large. Without it, the panel that does so enlarges how they stand in a battle.</param>
 public sealed record SpriteDef(
     string Unit, int FramesPerSecond, int Scale, IReadOnlyList<SpriteMotion> Motions, bool Dyed = true, string? Culture = null, Grip? Grip = null, WeaponShape? Weapon = null,
-    int? Armour = null, bool FigureOnly = false, RiderlessDef? Riderless = null, bool Lord = false);
+    int? Armour = null, bool FigureOnly = false, RiderlessDef? Riderless = null, bool Lord = false, PortraitDef? Portrait = null);
+
+/// <summary>
+/// Somebody seen from the front and much larger than in a battle, breathing, for the panel that says all about them. The camera may stand
+/// lower than that of a battle, so whoever shows it only counts on where the feet are.
+/// </summary>
+/// <param name="File">As in a <see cref="SpriteSheet"/>, and so are the next five.</param>
+/// <param name="Frames">They go round without an end.</param>
+/// <param name="FramesPerSecond">Those of the motions do not count here.</param>
+/// <param name="Scale">How many pixels there are to a point of the view. A grown human is 88 points high.</param>
+public sealed record PortraitDef(string File, int Width, int Height, int Columns, int X, int Y, int Frames, int FramesPerSecond, int Scale)
+{
+    public SpriteSheet Sheet() => new(File, Width, Height, Columns, X, Y) { Rows = (Frames + Columns - 1) / Columns };
+}
 
 /// <summary>
 /// The pictures of a mount that has lost its rider, and of the rider who falls from it. Both are ids of a <see cref="SpriteDef"/> that

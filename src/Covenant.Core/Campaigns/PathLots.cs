@@ -6,8 +6,11 @@ namespace Covenant.Core.Campaigns;
 /// <summary>Which paths the champions of a computer player take, and when it builds an academy for them.</summary>
 internal static class PathLots
 {
-    /// <summary>A deed that somebody learns finds as much gold as a skill that brings half as much again, see <see cref="OpponentRules.SkillLoot"/>.</summary>
-    private const int LootOfDeed = 5000;
+    /// <summary>
+    /// What a computer player gets out of each deed that one of its champions can do, in tenths of gold for a turn. With both a rogue brings 2.8,
+    /// because the army seldom does without them, says the report on deeds.
+    /// </summary>
+    private const int TenthsOfDeed = 14;
 
     /// <summary>
     /// A champion with the level for it who stands where paths are taught takes one, under the same conditions as somebody who studies, see
@@ -103,7 +106,8 @@ internal static class PathLots
 
     /// <summary>
     /// Gold that so many steps of a path are worth to the leading army with a champion in it: as much as they add to its strength, as with the
-    /// next rank of a skill, and for what helps on the map as much as a skill that does the same, see <see cref="SkillLots.WorthOf"/>.
+    /// next rank of a skill, and for what helps on the map as much as a skill that does the same, see <see cref="SkillLots.WorthOf"/>. Deeds count
+    /// for what they bring in as many turns as a <see cref="OpponentRules.WorkshopTurns">workshop</see> has to pay back.
     /// </summary>
     internal static (long InBattle, long OnTheMap) Measure(CampaignView campaign, Army leading, Squad champion, PathDef path, int steps)
     {
@@ -124,10 +128,9 @@ internal static class PathLots
         int usual = campaign.QuietestOf([.. others, before])?.Quiet ?? FixedMath.Whole;
         int quiet = Math.Min(usual, campaign.QuietestOf([after])?.Quiet ?? FixedMath.Whole);
         onTheMap += all * weights.SkillSight / FixedMath.Whole * (usual - quiet) / FixedMath.Whole;
-        onTheMap += (LootOf(after) - LootOf(before)) * weights.SkillLoot * Math.Max(0, weights.Patience - campaign.State.Turn) / FixedMath.Whole;
+        onTheMap += (LootOf(after) - LootOf(before)) * weights.WorkshopTurns / (10L * FixedMath.Whole);
         return (inBattle, onTheMap);
 
-        // Whoever does a deed better goes a step easier, and that brings about half as much again.
-        long LootOf(Squad squad) => campaign.AbilitiesOf(squad).Where(ability => ability.Deed is not null).Sum(ability => ability.Better > 0 ? LootOfDeed * 3L / 2 : LootOfDeed);
+        long LootOf(Squad squad) => campaign.AbilitiesOf(squad).Where(ability => ability.Deed is not null).Sum(ability => (long)TenthsOfDeed * (FixedMath.Whole + ability.Better));
     }
 }

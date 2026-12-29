@@ -128,13 +128,11 @@ internal sealed partial class SmokeTest
         await Choose("Start");
         await WaitUntil(() => main.IsPlayersTurn);
         await Choose("Recruit");
-        string bell = ButtonNamed("Bellfounder Heavy Infantry").TooltipText;
+        string bell = await ReadAbout("Bellfounder Heavy Infantry");
         Check(bell.Contains(Gift, StringComparison.Ordinal), $"each of their cards says it, not \"{bell}\"");
-        await RestMouseOn(ButtonNamed("Bellfounder Heavy Infantry"));
         await Photograph($"{size}faith-by-nature");
-        await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
         await Choose("Human troops");
-        Check(!ButtonNamed("Heavy Infantry").TooltipText.Contains("By nature: ", StringComparison.Ordinal), "and nobody else's does");
+        Check(!(await ReadAbout("Heavy Infantry")).Contains("By nature: ", StringComparison.Ordinal), "and nobody else's does");
         await Choose("Back");
 
         // A pure faith has its element twice, and whoever serves nobody has no faith. What an Enchanter adds has a line of its own.

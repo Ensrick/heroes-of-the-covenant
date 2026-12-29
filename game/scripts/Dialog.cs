@@ -12,10 +12,22 @@ namespace Covenant.Game;
 /// </param>
 /// <param name="IsTooDear">Whether the second line is a warning: mostly, that there is too little gold for the price in it.</param>
 /// <param name="KeepsLook">Whether it looks like that even though a click does something, because the click is not what the player wants in the end.</param>
-public readonly record struct Choice(string Text, Action? Pressed, string Hint = "", Person? Person = null, ChoiceState? Look = null, bool IsTooDear = false, bool KeepsLook = false)
+/// <param name="IsOnlyChosen">Whether a click does nothing but show more about it. Then it is no link to what is missing.</param>
+public readonly record struct Choice(
+    string Text, Action? Pressed, string Hint = "", Person? Person = null, ChoiceState? Look = null, bool IsTooDear = false, bool KeepsLook = false, bool IsOnlyChosen = false)
 {
     /// <summary>Null for a step in a menu.</summary>
     public ChoiceState? State => Look is null && Person is null ? null : Pressed is null || KeepsLook ? Look ?? ChoiceState.NotNow : ChoiceState.Now;
+}
+
+/// <summary>The body of a question that takes all the room that the window has for it.</summary>
+internal interface IFillsWindow
+{
+    /// <summary>With less than this it is of no use.</summary>
+    public Vector2 Least { get; }
+
+    /// <param name="room">As much as there can be.</param>
+    public void Fill(Vector2 room);
 }
 
 /// <summary>
@@ -448,6 +460,11 @@ public partial class Dialog : Control
             return;
         }
 
+        if (body is IFillsWindow least)
+        {
+            least.Fill(least.Least);
+        }
+
         GiveAir();
         _top = _aside?.Top() ?? 0;
         if (_isWide && (Needed().X > Size.X || Needed().Y > Size.Y - _top))
@@ -490,6 +507,12 @@ public partial class Dialog : Control
         if (others + inside > Size.Y - _top && (others + inside <= Size.Y || Needed().Y > Size.Y - _top))
         {
             _top = 0;
+        }
+
+        if (body is IFillsWindow filling)
+        {
+            Vector2 around = _panel.GetCombinedMinimumSize() - body.GetCombinedMinimumSize();
+            filling.Fill((Size - new Vector2(_panel.GetThemeStylebox("panel").GetMinimumSize().X, _top + around.Y)).Floor());
         }
 
         if (body is ScrollContainer)

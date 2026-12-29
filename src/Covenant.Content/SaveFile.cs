@@ -345,6 +345,10 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             {
                 yield return $"squad {squad.Id} has an unknown faith, '{faith}'.";
             }
+            else if (squad.Culture is { Length: > 0 } culture && !campaign.Content.Cultures.ContainsKey(culture))
+            {
+                yield return $"squad {squad.Id} has an unknown culture, '{culture}'.";
+            }
             else if ((squad.HomeTown is { } home && !IsSite(home)) || !squad.Taught.TrueForAll(campaign.Content.Buildings.ContainsKey) || squad.Taught.Distinct().Count() < squad.Taught.Count)
             {
                 yield return $"squad {squad.Id} has learned in a town that does not exist, or in a building that no loaded pack provides.";

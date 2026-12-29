@@ -15,6 +15,10 @@ internal static class SpriteFiles
     /// </summary>
     private const int AtOnce = 8;
 
+    /// <summary>A portrait can have more pixels to a point than what moves in a battle, because there is only one of it.</summary>
+    private const int LargestScale = 8;
+    private const int LargestScaleOfPortrait = 16;
+
     /// <summary>With these four, the game can stand in for everything else.</summary>
     private static readonly SpriteAction[] Needed = [SpriteAction.Idle, SpriteAction.Walk, SpriteAction.Attack, SpriteAction.Die];
 
@@ -40,12 +44,17 @@ internal static class SpriteFiles
             problems.AddRange(
             [
                 .. ContentChecks.InRange(name, "framesPerSecond", sprites.FramesPerSecond, 1, 120),
-                .. ContentChecks.InRange(name, "scale", sprites.Scale, 1, 8),
+                .. ContentChecks.InRange(name, "scale", sprites.Scale, 1, LargestScale),
                 .. (sprites.FigureOnly ? NeededOfMounts : Needed).Where(needed => !sprites.Motions.Any(motion => motion.Action == needed)).Select(needed => $"{name} needs '{NameOf(needed)}'."),
                 .. sprites.Motions.GroupBy(motion => motion.Action).Where(same => same.Key != SpriteAction.Attack && same.Count() > 1)
                     .Select(same => $"{name} has '{NameOf(same.Key)}' twice. Only 'attack' can have several."),
+                .. sprites is { FigureOnly: true, Portrait: not null } ? (string[])[$"{name} has a 'portrait', but nobody ever looks at a mount alone."] : [],
             ]);
-            into[key] = sprites with { Motions = [.. sprites.Motions.Select(motion => Check(name, motion, look))] };
+            into[key] = sprites with
+            {
+                Motions = [.. sprites.Motions.Select(motion => Check(name, motion, look))],
+                Portrait = sprites.Portrait is { } portrait ? Check($"{name}: portrait", portrait, look) : null,
+            };
         }
 
         look.OpenSheets();
@@ -83,6 +92,19 @@ internal static class SpriteFiles
             .. motion.Blow is not null && motion.Action != SpriteAction.Attack ? (string[])[$"{name}: 'blow' belongs to '{NameOf(SpriteAction.Attack)}'."] : [],
         ]);
         return motion with { Views = [.. motion.Views.Select(sheet => Check(name, sheet, motion.Frames, look))] };
+    }
+
+    /// <summary>The portrait with its whole path.</summary>
+    private static PortraitDef Check(string name, PortraitDef portrait, Look look)
+    {
+        look.Problems.AddRange(
+        [
+            .. ContentChecks.InRange(name, "frames", portrait.Frames, 1, 1000),
+            .. ContentChecks.InRange(name, "framesPerSecond", portrait.FramesPerSecond, 1, 120),
+            .. ContentChecks.InRange(name, "scale", portrait.Scale, 1, LargestScaleOfPortrait),
+        ]);
+        SpriteSheet sheet = new(portrait.File, portrait.Width, portrait.Height, portrait.Columns, portrait.X, portrait.Y);
+        return portrait with { File = Check(name, sheet, portrait.Frames, look).File };
     }
 
     /// <summary>Whether a view says properly where a shot leaves or where the mouth is, if it does.</summary>

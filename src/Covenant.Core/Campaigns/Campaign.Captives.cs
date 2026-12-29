@@ -40,7 +40,7 @@ public sealed partial class Campaign
     /// <summary>A captive joins the army that has won here.</summary>
     private void Free(SquadSpec captive, Site lair)
     {
-        Squad squad = Squad.Fresh(Content, State.TakeId(), captive.Unit, captive.Level);
+        Squad squad = Squad.Fresh(Content, State.TakeId(), captive.Unit, captive.Level, culture: Squad.OfNoPeople);
         Army army = Gather(lair, squad);
         _events.Add(new CaptiveFreed(lair.Owner, lair.Id, army.Id, army.Position, squad.Id, squad.Unit, squad.Level));
     }

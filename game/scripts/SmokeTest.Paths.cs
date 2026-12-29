@@ -117,6 +117,19 @@ internal sealed partial class SmokeTest
             await Photograph($"{pictures}{picture}");
         }
 
+        // The panel about them tells of every step, and of those that they have not taken yet.
+        Arrange(session, () => mage.PathStep = 2);
+        await LookAt(capital);
+        card = main.Squads.ElementAt(army.Squads.IndexOf(mage));
+        await ScrollTo(card);
+        await DoubleClickAt(card.GetGlobalRect().GetCenter());
+        await NextFrames();
+        UnitPanel panel = PanelOfRecruit ?? throw new InvalidOperationException("No panel opens for a champion of the army.");
+        string told = $"Their path: {PathText.Small(content.Paths[MageAndWarrior].Name)}\nStep 1: Stand Together\nStep 2: Leads From the Front\nStep 3, not taken yet: Heavy Blows and 60 mana\n";
+        Check(panel.Sheet!.Rest.StartsWith(told, StringComparison.Ordinal), $"the panel tells of their path, not \"{panel.Sheet.Rest}\"");
+        CheckPanel(panel);
+        await Photograph($"{pictures}path-in-panel");
+        await Press(Key.Escape);
         await MoveMouse(main.GetViewport().GetVisibleRect().GetCenter(), by: Vector2.One, held: 0);
 
         async Task PressNext() => await Choose(Find<Button>(main.Dialog).First(button => button.Text.StartsWith("Next: ", StringComparison.Ordinal)).Text);

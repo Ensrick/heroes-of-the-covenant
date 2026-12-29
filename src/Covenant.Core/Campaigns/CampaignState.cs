@@ -532,6 +532,9 @@ public sealed record Study(string Site, string? Skill, int Until, int Paid, stri
 
 public sealed class Squad
 {
+    /// <summary>The <see cref="Culture"/> of mercenaries and of whoever was held captive: they never lived in a town of anybody whom the game knows.</summary>
+    public const string OfNoPeople = "";
+
     public required int Id { get; init; }
 
     /// <summary>Id of the <see cref="UnitDef"/>. Nobody ever becomes another one: only <see cref="Campaign.JoinRaces"/> sets it.</summary>
@@ -539,6 +542,13 @@ public sealed class Squad
 
     /// <summary>The faith of the town that they come from. Null when it is that of their ruler.</summary>
     public string? Faith { get; init; }
+
+    /// <summary>
+    /// The culture of that town, in the same way, or <see cref="OfNoPeople"/>. It only decides what they are called, see
+    /// <see cref="CampaignView.TitleOf(Squad, int, Site)"/>. No rule asks for it, so it is no part of <see cref="CampaignState.Hash"/>. In older
+    /// saved games nobody has one, and everybody counts as people of their ruler.
+    /// </summary>
+    public string? Culture { get; init; }
 
     public int Level { get; set; } = 1;
 
@@ -609,6 +619,7 @@ public sealed class Squad
         Id = Id,
         Unit = Unit,
         Faith = Faith,
+        Culture = Culture,
         Level = Level,
         Experience = Experience,
         Movement = Movement,
@@ -642,7 +653,8 @@ public sealed class Squad
 
     /// <summary>A rested squad at full strength.</summary>
     /// <param name="faith">See <see cref="Faith"/>.</param>
-    public static Squad Fresh(GameContent content, int id, string unitId, int level, string? faith = null)
+    /// <param name="culture">See <see cref="Culture"/>.</param>
+    public static Squad Fresh(GameContent content, int id, string unitId, int level, string? faith = null, string? culture = null)
     {
         UnitDef unit = content.Units[unitId];
         int health = Combat.AtLevel(content.Rules, unit, unit.Health, level);
@@ -651,6 +663,7 @@ public sealed class Squad
             Id = id,
             Unit = unitId,
             Faith = faith,
+            Culture = culture,
             Level = level,
             Experience = Combat.ExperienceFor(content.Rules, level),
             Movement = unit.March,
