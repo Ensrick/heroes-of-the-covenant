@@ -81,7 +81,7 @@ internal sealed partial class SmokeTest
         await Choose(path.Name);
         int until = session.View.State.Turn + rules.Turns;
         Check(!main.Dialog.Visible && warrior.Study == new Study(capital.Id, null, until, rules.Price, path.Id) && session.View.State.Players[session.HumanPlayer].Gold == 2000 - rules.Price, $"one click pays, and they begin: \"{main.Message}\"");
-        Check(main.Message.Contains($"becomes {PathText.Small(path.Name)} at {capital.Name} until turn {until}", StringComparison.Ordinal), $"the line at the top says until when, not \"{main.Message}\"");
+        Check(main.Message.Contains($"learns the path of {PathText.Small(path.Name)} at {capital.Name}. That takes until turn {until}, and they stay there", StringComparison.Ordinal), $"the line at the top says until when, not \"{main.Message}\"");
         SquadCard card = main.Squads.ElementAt(army.Squads.IndexOf(warrior));
         await RestMouseOn(card);
         Check(!card.ButtonPressed && card.TooltipText.Contains($"Studies {path.Name} until turn {until}", StringComparison.Ordinal), $"the card says what they are about to become, not \"{card.TooltipText}\"");

@@ -2983,7 +2983,6 @@ public partial class Main : Node
         "refusal.other-path" => "That path is not for them.",
         "refusal.has-path" => "They are on a path already, and nobody ever leaves one.",
         "refusal.path-not-taught" => "Nobody teaches that path here.",
-        "refusal.level-for-path" => "They have to reach a higher level before they can take a path.",
         "refusal.needs-masters" => "This school cannot teach them more of it.",
         "refusal.no-scrying" => "Nothing here lets you see far away.",
         "refusal.scried" => "This town has shown you a spot already. It takes some turns until the next one.",

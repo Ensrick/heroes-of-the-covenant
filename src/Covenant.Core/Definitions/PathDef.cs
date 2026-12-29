@@ -29,4 +29,4 @@ public sealed record PathLesson(string Path, int Step);
 /// <param name="Level">The champion needs at least this level.</param>
 /// <param name="Price">Gold, paid once. The later steps cost nothing but the building.</param>
 /// <param name="Turns">For so many turns the champion stays in the town.</param>
-public sealed record PathRules(int Level = 3, int Price = 200, int Turns = 4);
+public sealed record PathRules(int Level = 3, int Price = 100, int Turns = 4);

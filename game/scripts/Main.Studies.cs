@@ -69,7 +69,7 @@ public partial class Main
         {
             string text = PathText.Offer(view, place, champion, offer);
             string about = PathText.Explain(view, place, offer.Path, _dialog.IsCrowded);
-            return offer.Refusal is { } reason ? new Choice(text, null, $"{about}\n{Text(reason)}", Look: ChoiceState.NotNow)
+            return offer.Refusal is { } reason ? new Choice(text, null, $"{about}\n{WhyNoPath(reason)}", Look: ChoiceState.NotNow)
                 : offer.Price > gold ? new Choice(text, null, $"{about}\n{Text("refusal.no-gold")}", Look: ChoiceState.NotNow, IsTooDear: true)
                 : new Choice(text, () => TakePath(place, champion, offer), about, Look: ChoiceState.NotNow);
         }
@@ -86,8 +86,11 @@ public partial class Main
     {
         CommandResult result = _session.Execute(new TakePath(place.Id, champion.Id, offer.Path.Id));
         AfterLesson(result, champion, result.Events.OfType<PathBegan>().FirstOrDefault() is { } began
-            ? $"Your {NameOf(champion)} becomes {PathText.Small(offer.Path.Name)} at {place.Name} until turn {began.Until}, and stays there until then." : Text(result.Refusal!));
+            ? $"Your {NameOf(champion)} learns the path of {PathText.Small(offer.Path.Name)} at {place.Name}. That takes until turn {began.Until}, and they stay there until then."
+            : WhyNoPath(result.Refusal!));
     }
+
+    private string WhyNoPath(string refusal) => PathText.WhyNot(refusal, _session.Content.Rules.Paths) ?? Text(refusal);
 
     /// <param name="said">What the player hears about it.</param>
     private void AfterLesson(CommandResult result, Squad champion, string said)

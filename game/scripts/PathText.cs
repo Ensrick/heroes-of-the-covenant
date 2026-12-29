@@ -34,6 +34,9 @@ internal static class PathText
         return string.Join('\n', ((string[])["Nobody ever leaves a path or takes a second one.", .. steps, .. details, schools]).Where(line => line.Length > 0));
     }
 
+    /// <summary>Why a champion cannot take a path. Null for what others are refused for as well.</summary>
+    public static string? WhyNot(string refusal, PathRules rules) => refusal == "refusal.level-for-path" ? $"They need level {rules.Level} for a path." : null;
+
     /// <summary>The short lines about a building that teaches paths, one for each of them, like "Mage and warrior: Stand Together".</summary>
     public static string Teaches(GameContent content, BuildingDef building) =>
         string.Join('\n', (building.Paths ?? []).Select(lesson => (Path: content.Paths[lesson.Path], lesson.Step)).Select(lesson => $"{lesson.Path.Name}: {Gives(content, lesson.Path.Steps[lesson.Step - 1])}"));
