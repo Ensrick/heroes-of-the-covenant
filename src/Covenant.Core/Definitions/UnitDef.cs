@@ -121,6 +121,10 @@ public sealed record AllegianceDef(string? Faith = null, string? Culture = null)
 /// Id of the unit whose place it takes for everybody whom it follows. They cannot recruit that one then. Null for everybody who comes on top.
 /// See <see cref="GameContent.RecruitsOf"/>.
 /// </param>
+/// <param name="Guild">
+/// For a champion who comes without a guild, like those who lead a side from the start: id of the <see cref="DistrictDef"/> of the guild
+/// whose school teaches them, see <see cref="SchoolDistrict"/>. Null if none does.
+/// </param>
 public sealed record UnitDef(
     string Id,
     string Name,
@@ -157,9 +161,13 @@ public sealed record UnitDef(
     int? CriticalChance = null,
     BreathDef? Breath = null,
     bool Elite = false,
-    string? Replaces = null)
+    string? Replaces = null,
+    string? Guild = null)
 {
     public const int MaximumFigures = 8;
+
+    /// <summary>Id of the district in whose school a champion studies: that of the guild that they come with, or else of the one that takes them in.</summary>
+    public string? SchoolDistrict => District ?? Guild;
 
     /// <summary>The race whose version of a conventional type it is. Null for everyone else.</summary>
     public string? Race { get; internal init; }

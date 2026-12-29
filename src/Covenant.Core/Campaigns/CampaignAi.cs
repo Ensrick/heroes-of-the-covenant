@@ -94,7 +94,7 @@ public static class CampaignAi
                 return order;
             }
 
-            if (ChoosePurchase(campaign, player, builds, joins) is { } purchase)
+            if (ChoosePurchase(campaign, player, builds, joins, learns) is { } purchase)
             {
                 return purchase;
             }
@@ -150,8 +150,8 @@ public static class CampaignAi
     /// <summary>
     /// The next thing to buy. What soon pays for itself comes first: a building, or better trade from a merchant. Then an
     /// artifact that a merchant sells, if a champion can carry it, what workshops can do for a large army that stands with them and
-    /// for others who set out, and the next workshop or Enchanter if it is worth its price. Healers, temples and taverns have rules of their
-    /// own, see <see cref="HealerLots"/>, <see cref="TempleLots"/> and <see cref="TavernLots"/>.
+    /// for others who set out, and the next workshop or Enchanter if it is worth its price. Healers, temples, taverns and schools have rules of
+    /// their own, see <see cref="HealerLots"/>, <see cref="TempleLots"/>, <see cref="TavernLots"/> and <see cref="StudyLots"/>.
     /// Everything else is drawn by lot: a squad, or now and then a building. A draw stays until it has been paid, so expensive
     /// things get their turn too. Whoever has no army left only wants a new one, and whoever can recruit nobody needs a building
     /// for that, unless mercenaries are there. Squads only come where a follower is left to join, unless they come by magic or
@@ -159,7 +159,8 @@ public static class CampaignAi
     /// come from, see <see cref="CasterLots"/>.
     /// </summary>
     /// <returns>Null when there is too little gold, or what is left of it would not last for the planned turns.</returns>
-    private static CampaignCommand? ChoosePurchase(CampaignView campaign, int player, Predicate<BuildingDef>? builds, Predicate<UnitDef>? joins)
+    private static CampaignCommand? ChoosePurchase(
+        CampaignView campaign, int player, Predicate<BuildingDef>? builds, Predicate<UnitDef>? joins, Predicate<SkillDef>? learns)
     {
         CampaignState state = campaign.State;
         OpponentRules rules = campaign.Content.Rules.Opponent;
@@ -301,6 +302,12 @@ public static class CampaignAi
             return temple;
         }
 
+        // What a champion learns stays theirs, and costs neither a follower nor goods.
+        if (leading is not null && StudyLots.Choose(campaign, player, leading, learns, (army, threats) => WillFight(campaign, army, threats)) is { } study)
+        {
+            return study;
+        }
+
         // It makes more of everybody whom the army is ever going to have, so it comes before more squads and before luck.
         if (leading is not null && home is not null && guilds.Length == 0 && WorkshopLots.Choose(campaign, player, leading, home, builds) is { } workshop)
         {
@@ -320,6 +327,11 @@ public static class CampaignAi
         if (leading is not null && home is not null && HealerLots.ChooseBuilding(campaign, player, home, needsSquads, builds) is { } healers)
         {
             return healers;
+        }
+
+        if (leading is not null && home is not null && StudyLots.ChooseBuilding(campaign, player, leading, home, builds, learns) is { } lessons)
+        {
+            return lessons;
         }
 
         // Nobody can join at all, and mercenaries need no follower.
@@ -376,7 +388,8 @@ public static class CampaignAi
                 }
             }
 
-            price = campaign.PriceAt(place, unit);
+            // A champion who joins where their school stands begins there on the same day, so there has to be enough for both.
+            price = campaign.PriceAt(place, unit) + (leading is null ? 0 : StudyLots.PriceToBegin(campaign, leading, place, unit, learns));
             perTurn = campaign.NetIncomeOnTheMarch(place, unit);
             purchase = new RecruitSquad(place.Id, unit.Id);
         }
@@ -553,8 +566,14 @@ public static class CampaignAi
     }
 
     /// <param name="threats">Null for creatures, which fear nobody.</param>
-    private static MoveArmy? ChooseStep(CampaignView campaign, Army army, Threats? threats)
+    private static MoveArmy? ChooseStep(CampaignView campaign, Army whole, Threats? threats)
     {
+        Army army = MarchingOf(whole, threats);
+        if (army.Squads.Count == 0)
+        {
+            return null;
+        }
+
         TravelField costs = campaign.TravelCosts(army);
         TravelPlan? plan = threats is null ? PlansFor(campaign, army, Wild.GoalsOf(campaign, army, costs), costs).FirstOrDefault() : ChoosePlan(campaign, army, threats, costs);
         if (plan is null or { ReachableSteps: 0 })
@@ -567,16 +586,26 @@ public static class CampaignAi
         List<GridPoint> way = [.. plan.Path.Steps.Take(plan.ReachableSteps).Select(step => step.Point)];
         int stop = way.FindIndex(Math.Min(TilesAtATime, way.Count) - 1, tile => campaign.ArmyAt(tile) is null);
         GridPoint to = stop < 0 ? way[^1] : way[stop];
-        return CanEnter(campaign, army, to) ? new MoveArmy(army.Id, to) : null;
+        return CanEnter(campaign, army, to) ? new MoveArmy(army.Id, to, army == whole ? null : [.. army.Squads.Select(squad => squad.Id)]) : null;
     }
 
+    /// <summary>
+    /// Those of an army who would march: everybody but the champions who study, as long as the town where they do so can be held. They are
+    /// the same army with fewer squads, so whoever asks which army it is asks for its id.
+    /// </summary>
+    private static Army MarchingOf(Army army, Threats? threats) => CampaignView.FreeToMarch(army) is var free && (free.Count == army.Squads.Count || threats?.IsDangerous(army.Position, army) != false)
+        ? army : new Army { Id = army.Id, Owner = army.Owner, Position = army.Position, Squads = [.. free] };
+
+    /// <summary>Whether anybody of an army can go anywhere without giving up what they study.</summary>
+    private static bool IsFree(Army army) => army.Squads.Exists(squad => squad.Study is null);
+
     /// <summary>Whether an army goes to where it can attack somebody in this turn, and so needs everybody.</summary>
-    private static bool WillFight(CampaignView campaign, Army army, Threats threats) => army.Squads.Count > 1
-        && ChoosePlan(campaign, army, threats, campaign.TravelCosts(army)) is { EndsInBattle: true } plan && plan.ReachableSteps == plan.Path.Steps.Count;
+    internal static bool WillFight(CampaignView campaign, Army army, Threats threats) => MarchingOf(army, threats) is { Squads.Count: > 1 } marching
+        && ChoosePlan(campaign, marching, threats, campaign.TravelCosts(marching)) is { EndsInBattle: true } plan && plan.ReachableSteps == plan.Path.Steps.Count;
 
     /// <summary>Whether an army may end a move on this tile: nobody is there, somebody else, or a friend who wants all of it.</summary>
     private static bool CanEnter(CampaignView campaign, Army army, GridPoint tile) =>
-        campaign.ArmyAt(tile) is not { } other || other == army || other.Owner != army.Owner
+        campaign.ArmyAt(tile) is not { } other || other.Id == army.Id || other.Owner != army.Owner
             || other.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.FullArmy;
 
     /// <summary>Whether a player knows any town of a rival, as it was when they last saw it.</summary>
@@ -621,9 +650,10 @@ public static class CampaignAi
     private static Army? LeadingArmyOf(CampaignView campaign, int player) => campaign.ArmyOfLord(player)
         ?? campaign.State.Armies.Where(army => army.Owner == player).MaxBy(army => campaign.StrengthOf(army.Squads));
 
-    /// <summary>The leading army, if this is another one that could still join it.</summary>
-    private static Army? LeaderOf(CampaignView campaign, Army army) => LeadingArmyOf(campaign, army.Owner) is { } lead && lead != army
-        && lead.Squads.Count + army.Squads.Count <= campaign.Content.Rules.Opponent.FullArmy ? lead : null;
+    /// <summary>The leading army, if this is another one that could still join it. It keeps room for whoever studies and comes back to it.</summary>
+    private static Army? LeaderOf(CampaignView campaign, Army army) => LeadingArmyOf(campaign, army.Owner) is { } lead && lead.Id != army.Id
+        && lead.Squads.Count + army.Squads.Count + campaign.State.Armies.Where(other => other.Owner == army.Owner && other.Id != lead.Id && other.Id != army.Id).Sum(other => other.Squads.Count(squad => squad.Study is not null))
+            <= campaign.Content.Rules.Opponent.FullArmy ? lead : null;
 
     /// <summary>Whether an army goes for its rivals before anything else. A full one has nothing left to wait for, and in the end everybody does.</summary>
     private static bool IsHunting(CampaignView campaign, Army army) =>
@@ -637,7 +667,7 @@ public static class CampaignAi
     private static Army? ScoutOf(CampaignView campaign, int player) => LeadingArmyOf(campaign, player) is { } lead
         && (IsHunting(campaign, lead) || lead.Squads.Count >= campaign.Content.Rules.Opponent.ScoutAfter)
         && !KnowsTownOfRival(campaign, player)
-            ? campaign.State.Armies.Where(army => army.Owner == player && army != lead).OrderBy(army => army.Squads.Count).ThenBy(army => army.Id).FirstOrDefault() : null;
+            ? campaign.State.Armies.Where(army => army.Owner == player && army != lead && IsFree(army)).OrderBy(army => army.Squads.Count).ThenBy(army => army.Id).FirstOrDefault() : null;
 
     /// <summary>
     /// For somebody who has lost the town where they began, and every other whose people would join them: all towns that they
@@ -675,6 +705,12 @@ public static class CampaignAi
     public static (Goal? Next, IReadOnlyList<Goal> Feared) Explain(CampaignView campaign, Army army)
     {
         Threats threats = new(campaign, army.Owner);
+        army = MarchingOf(army, threats);
+        if (army.Squads.Count == 0)
+        {
+            return (null, []);
+        }
+
         TravelField costs = campaign.TravelCosts(army);
         TravelPlan? plan = ChoosePlan(campaign, army, threats, costs);
         GridPoint? last = plan is { Path.Steps: [.., var step] } ? step.Point : null;
@@ -707,7 +743,7 @@ public static class CampaignAi
             }
         }
 
-        if (army == LeadingArmyOf(campaign, army.Owner) && KitLots.FindSmiths(campaign, army, costs) is { } smiths)
+        if (army.Id == LeadingArmyOf(campaign, army.Owner)?.Id && KitLots.FindSmiths(campaign, army, costs) is { } smiths)
         {
             yield return new Goal(smiths.Position, Aim.Smiths);
         }
@@ -717,7 +753,7 @@ public static class CampaignAi
             yield return new Goal(healers.Position, Aim.Healers);
         }
 
-        if (army == ScoutOf(campaign, army.Owner) && Scout.FindTowns(campaign, army.Owner, costs) is { } hidden)
+        if (army.Id == ScoutOf(campaign, army.Owner)?.Id && Scout.FindTowns(campaign, army.Owner, costs) is { } hidden)
         {
             yield return new Goal(hidden, Aim.Seek);
         }
@@ -727,7 +763,7 @@ public static class CampaignAi
             yield return new Goal(leader.Position, Aim.Join);
         }
 
-        if (army.Squads.Count < rules.Opponent.Reserve && army != LeadingArmyOf(campaign, army.Owner)
+        if (army.Squads.Count < rules.Opponent.Reserve && army.Id != LeadingArmyOf(campaign, army.Owner)?.Id
             && campaign.State.Sites.Where(site => site.Owner == army.Owner && campaign.PlaceOf(site).HasGuilds).MaxBy(site => campaign.PlaceOf(site).Fame) is { } home)
         {
             // Alone they would only die one by one, so they wait for others at home. Until then they take what nobody defends.
@@ -779,7 +815,7 @@ public static class CampaignAi
         bool CanCatch(Target target) => campaign.SiteAt(target.Position) is not null || costs.IsWithin(target.Position, CampaignView.MovementLeft(army.Squads));
 
         // Those who follow the leading army would never reach it if it only looked around all the time.
-        bool IsCatchingUp(Army other) => other.Owner == army.Owner && LeaderOf(campaign, other) == army
+        bool IsCatchingUp(Army other) => other.Owner == army.Owner && IsFree(other) && LeaderOf(campaign, other)?.Id == army.Id
             && costs.IsWithin(other.Position, 2 * campaign.FullMovement(other.Squads));
 
         bool IsFirstChoice(Target target) =>

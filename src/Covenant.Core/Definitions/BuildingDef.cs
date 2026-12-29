@@ -120,6 +120,14 @@ public sealed record SpyDef(bool Armies = false, bool Strength = false, bool Pla
 /// Once in so many turns its owner can look at a spot in the land around it through magic, see <see cref="ScryRules"/>. 0 if they cannot.
 /// Of several buildings of a place the quickest one counts. See <see cref="Campaigns.CampaignView.ScryingAt"/>.
 /// </param>
+/// <param name="Studies">
+/// Ids of the skills that a champion of its guild can study there, on top of those that the building teaches which it extends. Null if it
+/// teaches none. See <see cref="Campaigns.CampaignView.StudyAt"/> for who can, and for how much.
+/// </param>
+/// <param name="Masters">
+/// Whether a champion can study all skills of this school up to the rank that otherwise only their own skill has, see
+/// <see cref="SkillRules.OwnRanks"/>.
+/// </param>
 public sealed record BuildingDef(
     string Id,
     string Name,
@@ -145,7 +153,9 @@ public sealed record BuildingDef(
     bool Rebuilds = false,
     HostDef? Hosts = null,
     SpyDef? Spies = null,
-    int Scries = 0)
+    int Scries = 0,
+    IReadOnlyList<string>? Studies = null,
+    bool Masters = false)
 {
     public const int HighestTier = 5;
 
@@ -159,8 +169,11 @@ public sealed record BuildingDef(
     public bool WorksForSquads => Crafts is not null || Enchants > 0;
 
     /// <summary>
-    /// Whether it is there for something that the computer has to want for a reason: healers, a tavern, spies or a place to scry.
+    /// Whether it is there for something that the computer has to want for a reason: healers, a tavern, spies, a place to scry or a school.
     /// It brings neither troops nor gold, so nobody ever draws lots for it.
     /// </summary>
-    public bool IsService => Healing > 0 || Hosts is not null || Spies is not null || Scries > 0;
+    public bool IsService => Healing > 0 || Hosts is not null || Spies is not null || Scries > 0 || IsSchool;
+
+    /// <summary>Whether champions study there. What libraries teach those who cast is something else.</summary>
+    public bool IsSchool => Studies is { Count: > 0 } || Masters;
 }

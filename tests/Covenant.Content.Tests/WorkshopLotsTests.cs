@@ -91,12 +91,12 @@ public sealed class WorkshopLotsTests
         }
     }
 
-    /// <summary>Reports ask what a building is worth, with somebody who never builds it. Then it does not save for it either.</summary>
+    /// <summary>Reports ask what a building is worth, with somebody who never builds it. Then it does not save for it either. Schools need larger halls too.</summary>
     [Fact]
     public void Whoever_wants_no_workshops_gets_none()
     {
         Campaign campaign = Computer(Heavy, 12, gold: 1000);
-        Assert.Empty(OrderedBy(campaign, building => building.Crafts is null));
+        Assert.Empty(OrderedBy(campaign, building => building is { Crafts: null, IsSchool: false }));
         Assert.Equal([HallOfThieves], OrderedBy(Computer(Ranger, 12, gold: 1000), building => building.Id != Hall));
     }
 

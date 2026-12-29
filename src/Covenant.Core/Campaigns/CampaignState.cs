@@ -324,6 +324,18 @@ public sealed class CampaignState
             hash.Add(squad.Specialization ?? string.Empty);
             hash.Add(squad.Skills.Count);
             squad.Skills.ForEach(hash.Add);
+
+            // Only for those who have been at a school, so that all others have the same state as before there were any.
+            if (squad.Studied.Count > 0 || squad.Study is not null)
+            {
+                hash.Add(squad.Studied.Count);
+                squad.Studied.ForEach(hash.Add);
+                hash.Add(squad.Study?.Site ?? string.Empty);
+                hash.Add(squad.Study?.Skill ?? string.Empty);
+                hash.Add(squad.Study?.Until ?? 0);
+                hash.Add(squad.Study?.Paid ?? 0);
+            }
+
             AddKit(hash, squad.Kit);
             foreach (int health in squad.FigureHealth)
             {
@@ -500,6 +512,13 @@ public sealed record SeenSite(int Turn, Site Site);
 /// <param name="Army">See <see cref="Army.AsSeen"/>.</param>
 public sealed record SeenArmy(int Turn, Army Army);
 
+/// <summary>A champion studies the next rank of a skill, and stays in the town for it.</summary>
+/// <param name="Site">Id of the town.</param>
+/// <param name="Skill">Id of the <see cref="SkillDef"/>.</param>
+/// <param name="Until">They know it when their side begins this turn.</param>
+/// <param name="Paid">Gold that is lost if they leave before that.</param>
+public sealed record Study(string Site, string Skill, int Until, int Paid);
+
 public sealed class Squad
 {
     public required int Id { get; init; }
@@ -550,6 +569,15 @@ public sealed class Squad
     /// <summary>Ids of what a champion has learned, one for every choice, the oldest first. Who chose the same skill twice has two ranks of it.</summary>
     public List<string> Skills { get; init; } = [];
 
+    /// <summary>
+    /// Ids of what a champion has studied at schools, one for every rank, the oldest first. It adds to <see cref="Skills"/>, and whoever
+    /// chooses at a new level has as many choices as without it. Who asks how well somebody knows something asks <see cref="CampaignView.RankOf"/>.
+    /// </summary>
+    public List<string> Studied { get; init; } = [];
+
+    /// <summary>What a champion is studying now. Null for everybody else, and wherever others look at them.</summary>
+    public Study? Study { get; set; }
+
     /// <summary>What it carries instead of the usual things of its faction. Null for those. Whoever sees the squad sees it, too.</summary>
     public Kit? Kit { get; set; }
 
@@ -571,18 +599,24 @@ public sealed class Squad
         Taught = [.. Taught],
         Specialization = Specialization,
         Skills = [.. Skills],
+        Studied = [.. Studied],
+        Study = Study,
         Kit = Kit,
         FigureHealth = [.. FigureHealth],
     };
 
-    /// <summary>What anyone can see of it right now. Nobody sees where somebody has learned, or what.</summary>
+    /// <summary>What anyone can see of it right now. Nobody sees where somebody has learned, or what, and neither what they are studying now.</summary>
     internal Squad AsSeen()
     {
         Squad seen = Copy();
         seen.HomeTown = null;
         seen.Taught.Clear();
+        seen.Study = null;
         return seen;
     }
+
+    /// <summary>Whether <see cref="AsSeen"/> would leave something out.</summary>
+    internal bool HasSecrets => HomeTown is not null || Taught.Count > 0 || Study is not null;
 
     /// <summary>A rested squad at full strength.</summary>
     /// <param name="faith">See <see cref="Faith"/>.</param>

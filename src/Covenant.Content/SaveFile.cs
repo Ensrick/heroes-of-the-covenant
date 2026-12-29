@@ -20,6 +20,9 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
     /// <summary>Far longer than better trade ever lasts.</summary>
     private const int LongestDeal = 1000;
 
+    /// <summary>Far longer than anybody studies, also when the place is damaged again and again.</summary>
+    private const int LongestStudy = 1000;
+
     /// <summary>No realm is on watch for more turns than this, and no place is damaged for more than the next one says.</summary>
     internal const int LongestWatch = 50;
     internal const int LongestRest = 20;
@@ -346,13 +349,18 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             {
                 yield return $"squad {squad.Id} has learned in a town that does not exist, or in a building that no loaded pack provides.";
             }
-            else if (squad.Skills.Append(squad.Specialization).OfType<string>().FirstOrDefault(skill => !campaign.Content.Skills.ContainsKey(skill)) is { } skill)
+            else if (squad.Skills.Concat(squad.Studied).Append(squad.Specialization).Append(squad.Study?.Skill).OfType<string>().FirstOrDefault(skill => !campaign.Content.Skills.ContainsKey(skill)) is { } skill)
             {
                 yield return $"no loaded pack provides the skill '{skill}'.";
             }
-            else if (unit.Role != UnitRole.Champion && (squad.Specialization is not null || squad.Skills.Count > 0))
+            else if (unit.Role != UnitRole.Champion && (squad.Specialization is not null || squad.Skills.Count > 0 || squad.Studied.Count > 0 || squad.Study is not null))
             {
                 yield return $"squad {squad.Id} has skills, and only champions learn any.";
+            }
+            else if (squad.Study is { } study && !(study.Paid >= 0 && study.Until > 0 && study.Until <= state.Turn + LongestStudy && state.Armies.Exists(army => army.Squads.Contains(squad)
+                && state.Sites.Exists(site => site.Id == study.Site && site.Position == army.Position && site.Owner == army.Owner))))
+            {
+                yield return $"squad {squad.Id} studies somewhere else than where it is, or for an impossible time.";
             }
             else if (squad.Kit is { } kit && !IsWorn(kit, unit, campaign.Content))
             {

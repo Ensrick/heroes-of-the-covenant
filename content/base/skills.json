@@ -8,6 +8,12 @@
     }
   },
   {
+    "id": "base:concentration",
+    "name": "Concentration",
+    "mana": 60,
+    "schoolOnly": true
+  },
+  {
     "id": "base:fighting",
     "name": "Fighting",
     "bearer": {

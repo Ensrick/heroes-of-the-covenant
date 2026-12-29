@@ -22,6 +22,9 @@ public class SkillTests
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
     private static readonly SkillRules Rules = Content.Rules.Skills;
+
+    /// <summary>Ids of all that somebody can choose or have as their own. <see cref="StudyTests"/> are about the others.</summary>
+    private static readonly string[] Chosen = [.. Content.Skills.Values.Where(skill => !skill.SchoolOnly).Select(skill => skill.Id).Order(StringComparer.Ordinal)];
     private static readonly GridPoint Camp = new(8, 4);
 
     /// <summary>Two armies that differ only in how well their captain knows a skill, after a night of rest.</summary>
@@ -164,7 +167,7 @@ public class SkillTests
         }
 
         Assert.Empty(campaign.LearnableBy(captain));
-        Assert.Equal(((Content.Skills.Count - 1) * Rules.Ranks) + Rules.OwnRanks - 1, captain.Skills.Count);
+        Assert.Equal(((Chosen.Length - 1) * Rules.Ranks) + Rules.OwnRanks - 1, captain.Skills.Count);
 
         string? Learn(Squad squad, string skill) => campaign.Execute(new LearnSkill(squad.Id, skill)).Refusal;
     }
@@ -233,15 +236,15 @@ public class SkillTests
     {
         for (ulong seed = 1; seed <= 5; seed++)
         {
-            Campaign campaign = Start([.. Enumerable.Repeat(new SquadSpec(Captain), Content.Skills.Count), new SquadSpec("base:heavy-infantry")], seed: seed);
+            Campaign campaign = Start([.. Enumerable.Repeat(new SquadSpec(Captain), Chosen.Length), new SquadSpec("base:heavy-infantry")], seed: seed);
             List<Squad> squads = campaign.State.Armies[0].Squads;
-            Assert.Equal(Content.Skills.Keys.Order(StringComparer.Ordinal), squads.SkipLast(1).Select(squad => squad.Specialization).Order(StringComparer.Ordinal));
+            Assert.Equal(Chosen, squads.SkipLast(1).Select(squad => squad.Specialization).Order(StringComparer.Ordinal));
             Assert.All(squads.SkipLast(1), squad => Assert.Equal(1, campaign.RankOf(squad, squad.Specialization!)));
             Assert.Null(squads[^1].Specialization);
         }
 
         string[] first = [.. Enumerable.Range(1, 30).Select(seed => Start([new SquadSpec(Captain)], seed: (ulong)seed).State.Armies[0].Squads[0].Specialization!)];
-        Assert.Equal(Content.Skills.Count, first.Distinct().Count());
+        Assert.Equal(Chosen.Length, first.Distinct().Count());
     }
 
     /// <summary>The first lord, recruits, and those who come by the plan of a map. <see cref="CaptiveTests"/> look at captives.</summary>
@@ -429,7 +432,7 @@ public class SkillTests
     /// <summary>A badly wounded army that has slept, led by a captain who knows nothing but this skill, or not even that.</summary>
     private static Campaign Rested(string skill, int rank)
     {
-        GameContent content = Content with { Skills = Content.Skills.Values.Where(other => other.Id == skill && rank > 0).ToFrozenDictionary(other => other.Id) };
+        GameContent content = Content with { Skills = Content.Skills.Values.Where(other => other.Id == skill && rank > 0).Select(other => other with { SchoolOnly = false }).ToFrozenDictionary(other => other.Id) };
         MapFile map = CampaignTests.Duel(
             [new SquadSpec(Captain), new SquadSpec("base:rogue"), new SquadSpec("base:heavy-infantry"), new SquadSpec("base:armoured-archer")], [new SquadSpec("base:warlord")], distance: 6);
         Campaign campaign = (map with { Rows = [.. Enumerable.Repeat(new string('.', 64), 64)] }).StartCampaign(content, 1, humanStart: 0);

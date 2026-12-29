@@ -888,3 +888,14 @@ and maps carry their own format versions.
   beginner uses the chamber, and not with `scrying=off`.
 - Cards of shooters say when their shots are very heavy, or when they hardly ever miss. So the Elite Archer and the Elite
   Marksman do not read the same any more.
+- Schools: champions study skills there, on top of those that they choose at a new level. Each guild can build one in
+  three steps: a Military academy, a Rogues' school and a Mages' school. Send a champion of that guild to the town and
+  click on "Study". A rank costs gold and takes four turns, in which they stay in the town and defend it. The others can
+  march without them, and the game asks before somebody breaks it off. The third step teaches the last rank of what is
+  taught there, also to those whose specialization is something else. Mages can learn Concentration there, which gives
+  them more mana. The list at the left says who could study where they are, and who has learned something. Computers use
+  schools too.
+- For packs: `studies` and `masters` in the record of a building make a school of it, `studies` in the rules has its
+  prices and turns, `guild` in the record of a champion says whose school takes them in, and `schoolOnly` marks a skill
+  that nobody can choose at a new level. The parts `studies` and `schools` of the report `skills` say how much champions
+  study and what a school is worth.

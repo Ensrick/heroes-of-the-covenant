@@ -46,7 +46,7 @@ internal sealed partial class SmokeTest
         await ClickOnPlus(squads.IndexOf(lord));
         Check(IsAskedAbout($"{NameOf(lord.Unit)}, level 3") && CardOf(lord).ButtonPressed, "the plus on a card asks what the champion shall learn, and nobody stays behind for it");
         ChoiceButton[] offered = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>()];
-        Check(offered.Length == session.Content.Skills.Count && offered.All(button => !button.Disabled && button.LeastWidth <= button.Size.X), "every skill is there to choose, and its words fit");
+        Check(offered.Length == session.Content.Skills.Values.Count(skill => !skill.SchoolOnly) && offered.All(button => !button.Disabled && button.LeastWidth <= button.Size.X), "every skill that takes no school is there to choose, and its words fit");
         await Photograph(pictures + "choose-skill");
         await Choose("Later");
         Check(!main.Dialog.Visible && session.View.ChoicesLeft(lord) == 2 && main.TurnList.Rows.Any(row => row.Text == Both), "whoever puts it off keeps the choice");
