@@ -20,10 +20,11 @@ public partial class Main
 
         _session.StoppedCasting = [];
         _sounds.Play(SoundCue.Message);
-        _dialog.Ask("Your champions", string.Empty, goOn, Widgets.LongText(AboutThoseWhoStopped(champions)), ("Continue", goOn));
+        _dialog.Ask("Your champions", string.Empty, goOn, Widgets.LongText(AboutThoseWhoStopped([.. champions.Select(unit => _session.Content.TitleOf(unit, _session.FactionOf(_session.HumanPlayer))).Distinct()])), ("Continue", goOn));
         _dialog.AnswerByEnter(goOn);
     }
 
-    internal static string AboutThoseWhoStopped(IReadOnlyList<UnitDef> champions) =>
-        $"No {EffectText.Listed([.. champions.Select((unit, place) => place == 0 ? unit.Name : $"no {unit.Name}")])} of yours casts spells any more. They have abilities instead, and their cards say which.";
+    /// <param name="champions">What they are called.</param>
+    internal static string AboutThoseWhoStopped(IReadOnlyList<string> champions) =>
+        $"No {EffectText.Listed([.. champions.Select((title, place) => place == 0 ? title : $"no {title}")])} of yours casts spells any more. They have abilities instead, and their cards say which.";
 }

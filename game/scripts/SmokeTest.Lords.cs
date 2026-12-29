@@ -21,16 +21,12 @@ internal sealed partial class SmokeTest
     {
         const string Captain = "base:captain";
         const int LevelOfTheHeir = 3;
-        string own = GameSession.ContentFolder;
-        GameSession.ContentFolder = folder;
-        GameContent content = GameSession.LoadContent();
+        (GameContent content, MapFile map) = LoadFrom(folder);
 
         // Lords are as grey as steel here. The rival begins with another champion, and is remembered with that one at the end.
         SpriteDef ofLords = content.Sprites[new SpriteKey("base:light-infantry", Armour: TestSheets.BetterArmour)] with { Armour = null, Lord = true };
-        MapFile map = GameSession.LoadMaps(content)[0];
         string[] leaders = [.. map.Starts.Select(start => content.StartingArmyOf(start.Faction).First(squad => content.Units[squad.Unit].Role == UnitRole.Champion).Unit).Append(Captain).Distinct()];
         content = content with { Sprites = content.Sprites.Values.Concat(leaders.Select(unit => ofLords with { Unit = unit })).ToFrozenDictionary(SpriteKey.Of) };
-        GameSession.ContentFolder = own;
         Check(LooksOtherThanASecondCaptain(map.Starts.Single(start => start.Faction.Name == "Order").Faction), "the window before a game shows who will lead, and another captain beside them looks different");
 
         GameSession session = NewGame("Order", content, map);
@@ -133,7 +129,7 @@ internal sealed partial class SmokeTest
         await SelectOurs();
         await Pick("Choose a lord");
         Check(PictureOn(heir) == usual, "whoever could lead does not look like a lord yet");
-        await Choose(NameOn(heir));
+        await Choose(OnCard(heir));
         await WaitUntil(() => ShowsOnTheMap(lords: 1, others: 0));
         Check(CardOf(heir).Still?.Texture == asLord, "whoever leads from now on looks like a lord");
         await Photograph("lord-is-chosen");
@@ -168,9 +164,7 @@ internal sealed partial class SmokeTest
 
         bool LooksLikeALord(BattleSquad squad) => view.SeenAs(squad.Figures[0]).Sprite!.Sprites.Lord;
 
-        string NameOn(Squad squad) => $"{content.Units[squad.Unit].Name}, level {squad.Level}";
-
-        Texture2D? PictureOn(Squad squad) => ButtonNamed(NameOn(squad)).GetChildren().OfType<Portrait>().Single().Person.Still?.Texture;
+        Texture2D? PictureOn(Squad squad) => ButtonNamed(OnCard(squad)).GetChildren().OfType<Portrait>().Single().Person.Still?.Texture;
 
         bool LooksOtherThanASecondCaptain(FactionDef faction)
         {

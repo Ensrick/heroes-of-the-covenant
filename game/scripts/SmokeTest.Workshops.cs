@@ -161,10 +161,11 @@ internal sealed partial class SmokeTest
         // Without the armourer everybody pays less and gets no armour. The Enchanter is left out as well.
         await Choose("Armourer");
         await Choose("Enchanter");
+        (string light, string archers) = (OnCard("base:light-infantry", 1), OnCard("base:archer", 2));
         int price = session.View.SmithOffersAt(capital, kinds: GearKinds.Weapon | GearKinds.Bow | GearKinds.Arrows).Sum(offer => offer.Price);
-        Check(!ButtonNamed("Armourer").ButtonPressed && !ButtonNamed("Enchanter").ButtonPressed && ButtonNamed("Bowyer").ButtonPressed && ButtonNamed("Light Infantry, level 1").Text.Contains("\nweapons +1: ", StringComparison.Ordinal)
-            && ButtonNamed("Archer, level 2").Text.Contains("\nweapons +1, aim +1,\nshots +1: ", StringComparison.Ordinal),
-            $"whoever is left out does nothing for anybody, not \"{ButtonNamed("Light Infantry, level 1").Text}\" and \"{ButtonNamed("Archer, level 2").Text}\"");
+        Check(!ButtonNamed("Armourer").ButtonPressed && !ButtonNamed("Enchanter").ButtonPressed && ButtonNamed("Bowyer").ButtonPressed && ButtonNamed(light).Text.Contains("\nweapons +1: ", StringComparison.Ordinal)
+            && ButtonNamed(archers).Text.Contains("\nweapons +1, aim +1,\nshots +1: ", StringComparison.Ordinal),
+            $"whoever is left out does nothing for anybody, not \"{ButtonNamed(light).Text}\" and \"{ButtonNamed(archers).Text}\"");
         await Photograph($"{pictures}workshops-some");
         await Choose($"Equip all 10 squads: {EffectText.Gold(price)} gold");
         Check(player.Gold == 5000 - price && main.Message == "10 squads have better weapons, aim and shots now, +1." && army.Squads.Count(squad => squad.Kit is { Craft: 1, Armour: 0, Blessing: 0 }) == 10,
@@ -175,11 +176,11 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         Check(main.Squads.Any(card => card.Visible && card.TooltipText.Contains("Carries: weapons +1, aim +1, shots +1 (", StringComparison.Ordinal)), "the card of a squad names each kind for itself where they differ");
         await Choose("Equip");
-        Check(ButtonNamed("Archer, level 2").Text.Contains("\nweapons +3, armour +1,\nshots +2, enchanted +1", StringComparison.Ordinal), $"a card has a number for every kind, not \"{ButtonNamed("Archer, level 2").Text}\"");
-        await ScrollTo(ButtonNamed("Archer, level 2"));
-        await RestMouseOn(ButtonNamed("Archer, level 2"));
-        Check(ButtonNamed("Light Infantry, level 1").TooltipText.Contains("is drawn by lot, from ", StringComparison.Ordinal) && !ButtonNamed("Archer, level 2").TooltipText.Contains("by lot", StringComparison.Ordinal),
-            $"only infantry draws its weapons by lot, and archers get better ones of the same kind: \"{ButtonNamed("Archer, level 2").TooltipText}\"");
+        Check(ButtonNamed(archers).Text.Contains("\nweapons +3, armour +1,\nshots +2, enchanted +1", StringComparison.Ordinal), $"a card has a number for every kind, not \"{ButtonNamed(archers).Text}\"");
+        await ScrollTo(ButtonNamed(archers));
+        await RestMouseOn(ButtonNamed(archers));
+        Check(ButtonNamed(light).TooltipText.Contains("is drawn by lot, from ", StringComparison.Ordinal) && !ButtonNamed(archers).TooltipText.Contains("by lot", StringComparison.Ordinal),
+            $"only infantry draws its weapons by lot, and archers get better ones of the same kind: \"{ButtonNamed(archers).TooltipText}\"");
         await Photograph($"{pictures}workshops-mixed");
         await MoveMouse(new Vector2(60, 60), by: Vector2.One, held: 0);
 
@@ -211,7 +212,7 @@ internal sealed partial class SmokeTest
         Check(!main.TurnList.Rows.Any(row => row.Text.StartsWith("Equip: ", StringComparison.Ordinal)), "the list does not lead anybody to workshops that have nothing for them");
         await Choose("Equip");
         Check(WordsInDialog().Any(words => words.EndsWith("\nBowyer, up to +1: with every + your squads shoot 10% farther and hit 8 more times in 100 shots.", StringComparison.Ordinal))
-            && ((string[])["Light Infantry, level 1", "Heavy Infantry, level 1", "Light Cavalry, level 1"]).All(name => ButtonNamed(name) is { Disabled: true } card && card.Text.Contains("nothing for them here", StringComparison.Ordinal))
+            && army.Squads.Skip(1).All(squad => ButtonNamed(OnCard(squad)) is { Disabled: true } card && card.Text.Contains("nothing for them here", StringComparison.Ordinal))
             && !Find<Button>(main.Dialog.Panel).Any(button => button.Text.StartsWith("Equip ", StringComparison.Ordinal)) && !ButtonsNamed("Bowyer").Any() && !ButtonsNamed("Both hands").Any(),
             $"the window says what a bowyer is good for, and that nobody here needs one, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph($"{pictures}workshops-for-nobody");

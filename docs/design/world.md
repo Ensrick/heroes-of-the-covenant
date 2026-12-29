@@ -355,10 +355,11 @@ The numbers are in `lord` of `content/base/rules.json`.
 **Provisional**: which skills there are, and how a hero learns them
 
 - With every new level a champion learns a skill, which you choose. Of each skill, only the best in an army counts.
-- There are six skills. Fighting, Archery and Protection help in battle. Logistics, Scouting and Healing help on the way.
+- There are six skills to choose from. Fighting, Archery and Protection help in battle. Logistics, Scouting and Healing
+  help on the way. A seventh one is taught only at a school.
 - Each has two ranks. A champion who chooses the same skill again gets its next rank.
-- Every champion has a specialization, one of the six skills. They know its first rank from the day they join, and only
-  they can reach its third.
+- Every champion has a specialization, one of the six skills. They know its first rank from the day they join, and can
+  choose it once more often than any other, up to its third. Only the last step of a school teaches others that much.
 - A choice can wait as long as you like. A line in the list at the left and a plus on the card of the champion say that
   there is one, and the end of a turn does not ask about it. What has been learned stays. Skills that would bring the
   army nothing now are less bright, and can be chosen all the same.
@@ -378,6 +379,8 @@ The numbers are in `lord` of `content/base/rules.json`.
   have as theirs. So the first six of a player are all different. You see it when they join, and not before you hire
   them.
 - Champions who join at a higher level, like recruits of a good guild and captives, bring all their choices with them.
+- At a [school](settlements.md#schools) champions learn more ranks for gold and time, on top of those that they choose.
+  Only there can a mage learn Concentration, which gives them 60 more mana for each rank. It is a working title.
 - The strength of an army counts half of what skills do for a squad in battle, because a whole army gets
   [less out of them](balance.md#strength). What only helps on the way does not make it stronger.
 
@@ -389,8 +392,8 @@ much each is worth is told under [Balance](balance.md#skills).
 - How the endurance of heroes goes together with the rule that the slowest squad sets the pace, and with Logistics. For
   a race that marches farther nothing about both is different.
 - If you should see the specialization of a champion before you hire them.
-- If all six skills stay, what they are called, and if there should be more, like one for mana, or for the abilities of a
-  class.
+- If all skills stay, what they are called, and if there should be more, like one for the abilities of a class. If
+  Concentration should also be a choice at a new level.
 
 ### Deeds of rogues
 
@@ -732,6 +735,20 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
   wounds, or that cannot march on anyway. An army that is hurt so badly also comes back to them if it can be there in the
   same turn. It only builds healers where a tower stands already, with gold to spare: once its largest army has enough
   squads, and there is enough for the dearest recruit as well.
+- Its champions study at [schools](settlements.md#schools). Whoever stands at one begins there, if there is something
+  to study that is worth its price to the leading army and that it does without them for so long: each of those turns
+  costs 1.5% of their own strength. Nobody goes to a school for it, because the way there and back would cost the army
+  [more than the lesson brings](balance.md#schools). So most who study have just joined. The leading army must have ten
+  squads, and whoever comes to it from the school is one of them, because a small army needs squads more than lessons.
+  For the same reason one champion studies after the other, and never two at once. Nobody does so while an enemy could
+  reach the town, and nobody whose army could attack somebody today. The lord never does, because the lord leads
+  everything. What they study is drawn by lot, with more lots for what is worth more. The leading army keeps room for
+  them until they are back.
+- It builds a school once its leading army has ten squads, in the town in which it builds everything else for its
+  realm. It goes for the step that brings the most, and only if that is worth more than all that is new on the way there
+  costs. What counts are the best three lessons for its champions and for one more of each guild who could join, because
+  there is no time for more of them within 15 turns. One school is built after the other, and none
+  together with a larger hall. It hires a champion beside a school when it has the gold for the first lesson as well.
 - It builds a [tavern](settlements.md#the-tavern), and later its next step, when none of its followers is left who could
   join and nobody can be hired, because mercenaries need no follower. It needs gold to spare for that: enough for the
   dearest mercenary as well. It never builds a guildhall for it. It has no use for

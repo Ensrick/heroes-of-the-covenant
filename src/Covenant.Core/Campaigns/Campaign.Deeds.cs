@@ -59,6 +59,7 @@ public sealed partial class Campaign
         else
         {
             LetWorkStandStill(site, rules.SabotagedTurns - site.Rests);
+            LetStudiesStandStill(site, rules.SabotagedTurns - site.Rests);
             site.Rests = rules.SabotagedTurns;
         }
 

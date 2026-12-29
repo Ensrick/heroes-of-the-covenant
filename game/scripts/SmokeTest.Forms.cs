@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Godot;
 
@@ -24,8 +25,11 @@ internal sealed partial class SmokeTest
         }
 
         CheckWordsForForms(GameSession.LoadContent(), Summary().Faction!);
-        string[] infantry = [.. Summary().Explained.Select(figure => figure.TooltipText.Split(':')[0]).Where(name => name.EndsWith("Light Infantry", StringComparison.Ordinal))];
-        Check(infantry.Length > 0 && infantry.All(name => name == "Low Stilter Light Infantry"), $"the first army has the form too, not \"{string.Join(", ", infantry)}\"");
+        GameContent content = GameSession.LoadContent();
+        UnitDef low = content.Units.Values.Single(unit => unit.Name == "Low Stilter Light Infantry");
+        string lowest = UnitText.WithKind(content.TitleOf(low, Summary().Faction), low);
+        string[] infantry = [.. Summary().Explained.Select(figure => figure.TooltipText.Split(':')[0]).Where(name => name.TrimEnd(')').EndsWith("Light Infantry", StringComparison.Ordinal))];
+        Check(infantry.Length > 0 && infantry.All(name => name == lowest), $"the first army has the form too, not \"{string.Join(", ", infantry)}\"");
 
         // The spells stand below the text, so all of it is in sight as soon as the last one of them is.
         await ScrollTo(Summary().Explained[^1]);
@@ -38,12 +42,11 @@ internal sealed partial class SmokeTest
         Check(army.Length > 0 && army.All(name => name == "Low Stilter Light Infantry"), $"the game begins with them, not with \"{string.Join(", ", army)}\"");
         await Choose("Recruit");
         UnitDef[] stilters = [.. session.Content.RecruitsOf(faction).Where(unit => unit.Conventional && !unit.Elite && unit.Race == faction.LeadingRace)];
-        Check(stilters.All(unit => ButtonsNamed(unit.Name).Count() == 1) && !ButtonsNamed("Stilter Heavy Infantry").Any(), "each type of troops has one card, that of the form");
-        string tall = ButtonNamed("Tall Stilter Heavy Infantry").TooltipText;
-        Check(tall.Contains("2 figures, each with ", StringComparison.Ordinal) && tall.Contains("Tall Stilter", StringComparison.Ordinal), $"two of them make a squad, not \"{tall}\"");
-        await RestMouseOn(ButtonNamed("Tall Stilter Heavy Infantry"));
+        Site capital = session.HumanPlaces.Single();
+        Check(stilters.All(unit => ButtonsNamed(TitleOf(unit, capital)).Count() == 1) && !Find<Button>(main.Dialog).Any(button => button.Text.Split('\n').Contains("Stilter Heavy Infantry")), "each type of troops has one card, that of the form");
+        string tall = await ReadAbout(TitleOf(stilters.Single(unit => unit.Name == "Tall Stilter Heavy Infantry"), capital));
+        Check(tall.Contains("\nFigures\n2\n", StringComparison.Ordinal) && tall.Contains("Tall Stilter", StringComparison.Ordinal), $"two of them make a squad, not \"{tall}\"");
         await Photograph($"{size}recruit-a-form");
-        await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
         await Choose("Back");
 
         void CheckForms(string expected)

@@ -40,6 +40,8 @@ picks of races.
   by a few strong colours. A pack can also give a culture sides, so that its people look different under some faiths. No
   rule ever asks for any of it.
 - History guides the flavour. It is never meant literally.
+- A pack can keep a culture for later. Then nobody can choose it and no rival has it. A map or a ready-made faction that
+  names it begins with the first culture that is open, and with the same faith. Games that already run with it go on.
 
 **Provisional**
 

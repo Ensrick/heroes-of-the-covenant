@@ -41,7 +41,7 @@ public partial class Main
         int possible = offers.Count(offer => offer.Refusal is null);
         string text = SmithText.Introduce(campaign, place)
             + (offers.Length == 0 ? "\nNobody in this army takes any: champions and creatures keep what they have."
-                : paid.Count > 0 && paid.Count < possible ? $"\nYour gold is enough for {SmithText.NamesOf(content, paid)}." : string.Empty);
+                : paid.Count > 0 && paid.Count < possible ? $"\nYour gold is enough for {SmithText.NamesOf(campaign, paid)}." : string.Empty);
         IReadOnlyList<Choice>[] columns = [.. Enumerable.Range(0, Math.Min(EquipColumns, offers.Length)).Select(column => (Choice[])[.. offers.Where((_, number) => number % EquipColumns == column).Select(Offer)])];
         (string, Action) back = ("Back", Nothing);
         if (paid.Count == 0)
@@ -196,7 +196,7 @@ public partial class Main
 
         // The cards of the army show what it carries now.
         Selected = _session.View.ArmyFor(place) ?? Selected;
-        Say(forged.Count + enchanted.Count > 0 ? SmithText.Tell(_session.Content, _session.View.State.Players[_session.HumanPlayer].Faction, forged, enchanted) : Text(refusal!));
+        Say(forged.Count + enchanted.Count > 0 ? SmithText.Tell(_session.View, forged, enchanted) : Text(refusal!));
         RefreshWorld();
         SeeWhatHappened(goesOn ? () => AskWhomToEquip(grip, by) : null);
     }

@@ -29,5 +29,6 @@
   { "id": "heath:upper-moor", "name": "Upper Moor", "races": ["base:human", "base:elf", "base:dwarf"],
     "shield": "pointed",
     "build": { "roof": "hipped", "slope": 16000, "roofs": ["4f4a44", "5f584f"], "walls": ["8d7a5a"], "finish": "logs", "stands": "step", "keep": { "top": "spire", "walls": "8d7a5a", "roof": "4f4a44" }, "temple": { "top": "roof", "steps": 1, "walls": "6f7a42", "roof": "4f4a44" } },
-    "dress": { "cap": { "rim": "narrow", "color": "b8a888" }, "helmet": { "top": "beast", "rim": "neck", "color": "8a7a68" }, "second": "6f7a42" } }
+    "dress": { "cap": { "rim": "narrow", "color": "b8a888" }, "helmet": { "top": "beast", "rim": "neck", "color": "8a7a68" }, "second": "6f7a42" } },
+  { "id": "heath:fallow", "name": "Fallow", "races": ["base:human", "base:elf", "base:dwarf"], "later": true }
 ]

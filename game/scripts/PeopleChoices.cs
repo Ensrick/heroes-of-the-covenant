@@ -8,9 +8,12 @@ namespace Covenant.Game;
 /// <param name="Races">All races of the place, one of them on show. Empty when nobody joins.</param>
 /// <param name="Elites">Elite squads are on show by themselves, so that nobody has to scroll for the others. Null where only one of both can join.</param>
 public sealed record RecruitChoices(
-    string Text, string Rules, IReadOnlyList<IReadOnlyList<Choice>> Troops, IReadOnlyList<Choice> Heroes, IReadOnlyList<(string Name, bool IsShown, Action Show)> Races,
+    string Text, string Rules, IReadOnlyList<IReadOnlyList<RecruitOffer>> Troops, IReadOnlyList<RecruitOffer> Heroes, IReadOnlyList<(string Name, bool IsShown, Action Show)> Races,
     (bool AreShown, Action Flip)? Elites = null)
 {
+    /// <summary>Whoever can join right now comes first, and whoever waits for a building last.</summary>
+    public IEnumerable<RecruitOffer> All => Troops.Append(Heroes).SelectMany(group => group).OrderBy(offer => offer.Card.State);
+
     public const string EliteSquads = "Elite squads";
 
     public const string AllOthers = "Ordinary troops";

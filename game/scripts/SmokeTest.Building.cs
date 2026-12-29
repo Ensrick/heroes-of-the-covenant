@@ -74,7 +74,7 @@ internal sealed partial class SmokeTest
         // Whoever waits for it says when they can join, and the list of recruits still needs no scrolling.
         await Open(TownPart.Recruit);
         UnitDef mage = campaign.RecruitsAt(capital).First(unit => unit.District == tower.District);
-        Check(ButtonNamed(mage.Name).Text.Contains($"\ncan join in {tower.Turns} turns\n", StringComparison.Ordinal), $"the card says when they can join, not \"{ButtonNamed(mage.Name).Text}\"");
+        Check(ButtonNamed(TitleOf(mage, capital)).Text.Contains($"\ncan join in {tower.Turns} turns\n", StringComparison.Ordinal), $"the card says when they can join, not \"{ButtonNamed(TitleOf(mage, capital)).Text}\"");
         Check(main.GetViewport().GetVisibleRect().Size.Y < LargeScreen || !town.Strip.GetVScrollBar().Visible, "on a large screen all recruits are still in sight at once");
         await ShowThePicture();
 

@@ -25,6 +25,7 @@ internal sealed partial class PlacePanel : VBoxContainer
     private readonly GridContainer _guards = new();
     private readonly ScrollContainer _guardList;
     private readonly Label _words = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+    private List<Squad> _there = [];
     private bool _hasDefenders;
     private bool _isShort;
 
@@ -46,6 +47,9 @@ internal sealed partial class PlacePanel : VBoxContainer
             AddChild(part);
         }
     }
+
+    /// <summary>The player wants to know all about somebody who defends the place.</summary>
+    public required Action<Squad> Look { get; init; }
 
     /// <summary>
     /// Whether it makes room for the open list above it, where large text leaves little: the cards of the defenders go for that long.
@@ -158,9 +162,10 @@ internal sealed partial class PlacePanel : VBoxContainer
             + (isCrowded && site.Owner == campaign.Viewer && FollowerText.NewGuards(campaign, site) is { Length: > 0 } newGuards ? $"\n{newGuards}" : string.Empty)
             + (attack is not { } ours || campaign.DefendersAt(site.Position) is not { Count: > 0 } defenders ? string.Empty
                 : $"\nYour strength {ours}, theirs {campaign.StrengthOf(defenders)}" + (defenders.Count > there.Count ? ", with the army there." : ".") + $"\n{expected.Replace("\n", ".\n", StringComparison.Ordinal)}.");
+        _there = there;
         while (_guards.GetChildCount() < there.Count)
         {
-            _guards.AddChild(new SquadCard(isChoice: false, isLarge: false));
+            AddCard();
         }
 
         for (int number = 0; number < _guards.GetChildCount(); number++)
@@ -169,11 +174,12 @@ internal sealed partial class PlacePanel : VBoxContainer
             card.Visible = number < there.Count;
             if (card.Visible)
             {
-                Squad guard = there[number];
+                Squad guard = _there[number];
                 UnitDef unit = campaign.Content.Units[guard.Unit];
                 card.Show(stateOf(guard));
                 card.TooltipText = (number < site.Guards.Count ? string.Empty : "Home defence\n") + EffectText.Describe(
-                    campaign.Content, unit, guard.Level, default, owner: site.Owner == Player.Nobody ? null : campaign.State.Players[site.Owner].Faction, faith: guard.Faith);
+                    campaign.Content, unit, guard.Level, default, owner: site.Owner == Player.Nobody ? null : campaign.State.Players[site.Owner].Faction, faith: guard.Faith,
+                    title: campaign.TitleOf(guard, site.Owner, site));
             }
         }
 
@@ -187,6 +193,21 @@ internal sealed partial class PlacePanel : VBoxContainer
     }
 
     /// <summary>How those who hold a place that belongs to nobody grow stronger. Empty for all others.</summary>
+    private void AddCard()
+    {
+        int number = _guards.GetChildCount();
+        SquadCard card = new(isChoice: false, isLarge: false);
+        card.GuiInput += input =>
+        {
+            if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left, DoubleClick: true })
+            {
+                card.AcceptEvent();
+                Look(_there[number]);
+            }
+        };
+        _guards.AddChild(card);
+    }
+
     private static string HowTheyGrow(PlayerView campaign, Site site) => !CampaignView.AreGrowing(site) ? string.Empty
         : $" Every {campaign.Content.Rules.Wild.TurnsPerLevel} turns each squad here gains a level{(campaign.AreJoinedByOthers(site) ? ", and another one joins them" : string.Empty)}.";
 
@@ -229,7 +250,7 @@ internal sealed partial class PlacePanel : VBoxContainer
 
         lines.AddRange(DeedText.AboutPlace(campaign, site, isOld));
 
-        if (!isOurs && GuardText.Warning(campaign, site.Defenders()) is { Length: > 0 } warning)
+        if (!isOurs && GuardText.Warning(campaign, site.Defenders(), site.Owner, site) is { Length: > 0 } warning)
         {
             lines.Add(warning);
         }

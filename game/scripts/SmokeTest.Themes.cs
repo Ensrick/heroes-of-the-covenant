@@ -233,7 +233,7 @@ internal sealed partial class SmokeTest
         CheckNothingIsCutOff(Find<Label>(main.PlacePanel).Single(label => label.Text == main.PlacePanel.Words));
     }
 
-    /// <summary>The explanation of whoever can join ends with a line about them, and the message says it once they have come.</summary>
+    /// <summary>The panel of whoever can join has a line about them, and the message says it once they have come.</summary>
     private async Task ReadOfRecruits(string pictures)
     {
         // Only one can join in a turn.
@@ -246,14 +246,12 @@ internal sealed partial class SmokeTest
             await LookAt(capital);
             await Choose("Recruit");
             string line = Themes.ForRecruit(game.Content, unit, game.View.PeopleOf(capital), game.Truth.State.Players[game.HumanPlayer].Faction, capital.Id);
-            string hint = ButtonNamed(unit.Name).TooltipText;
-            Check(line.Length > 0 && hint.EndsWith($"\n\n{line}", StringComparison.Ordinal) != main.Dialog.IsCrowded, $"the explanation of {unit.Name} ends with a line about them if there is room for it, not \"{hint}\"");
+            string about = await ReadAbout(TitleOf(unit, capital));
+            Check(line.Length > 0 && about.Contains($"\n{line}\n", StringComparison.Ordinal), $"the panel of {unit.Name} has a line about them, not \"{about}\"");
             string who = role.ToString().ToLowerInvariant();
-            await RestMouseOn(ButtonNamed(unit.Name));
-            CheckTheExplanationShows();
             await Photograph($"{pictures}words-recruit-{who}");
-            await Choose(unit.Name);
-            Check(main.Message.StartsWith($"New at {capital.Name}: {unit.Name}.", StringComparison.Ordinal) && main.Message.EndsWith($" {line}", StringComparison.Ordinal), $"the message says it when they join, not \"{main.Message}\"");
+            await Recruit(TitleOf(unit, capital));
+            Check(main.Message.StartsWith($"New at {capital.Name}: {TitleOf(unit, capital)}.", StringComparison.Ordinal) && main.Message.EndsWith($" {line}", StringComparison.Ordinal), $"the message says it when they join, not \"{main.Message}\"");
             CheckTheMessageShows(main.Message);
             await Photograph($"{pictures}words-recruited-{who}");
         }
@@ -268,7 +266,7 @@ internal sealed partial class SmokeTest
         foreach (string unit in friends)
         {
             string line = Themes.ForRecruit(session.Content, session.Content.Units[unit], people: null, state.Players[session.HumanPlayer].Faction, "test:friends");
-            Check(SaidInDialog($"{NameOf(unit)}: {line}"), $"the window of an event has a line for each of those who come, not \"{string.Join(" | ", WordsInDialog())}\"");
+            Check(SaidInDialog($"{TitleOf(unit)}: {line}"), $"the window of an event has a line for each of those who come, not \"{string.Join(" | ", WordsInDialog())}\"");
         }
 
         await Photograph(pictures + "words-friends");

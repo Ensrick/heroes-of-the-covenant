@@ -1,0 +1,90 @@
+using Covenant.Core.Campaigns;
+using Covenant.Core.Definitions;
+using Godot;
+
+namespace Covenant.Game;
+
+/// <summary>Says in words what champions study at the schools of a town, for how long and for how much.</summary>
+internal static class StudyText
+{
+    /// <summary>The button that opens their window: only where a school stands, and locked while nobody is there who could study in it.</summary>
+    /// <param name="isOurs">Whether the place belongs to the player.</param>
+    public static void Dress(Button button, PlayerView campaign, Site site, bool isOurs)
+    {
+        button.Visible = isOurs && campaign.HasSchool(site);
+        if (button.Visible)
+        {
+            button.Disabled = campaign.StudentsAt(site).Count == 0;
+            button.TooltipText = $"{(button.Disabled ? "Nobody is here who could study." : "Your champions can study here.")}\n{string.Join('\n', Schools(campaign, site))}";
+        }
+    }
+
+    /// <summary>Above everything else in the window: what the player has, what the champion studies already, and what it means to stay for it.</summary>
+    public static string Introduce(PlayerView campaign, Site site, Squad champion) =>
+        $"You have {EffectText.Gold(campaign.State.Players[site.Owner].Gold)} gold. "
+            + (champion.Study is { } study ? $"They study {Of(campaign, champion, study)}. " : string.Empty)
+            + "Whoever studies stays and defends the town. The gold is lost if they march too early, or if the town falls.";
+
+    /// <summary>What a school offers a champion, as it stands on a button: what it is, whom it helps, and the price or why not.</summary>
+    /// <param name="helps">Whether anybody in this army would gain something then.</param>
+    public static string Offer(PlayerView campaign, Site site, Army army, Squad champion, StudyOffer offer, out bool helps)
+    {
+        helps = false;
+        SkillDef skill = offer.Skill;
+        string known = $"{skill.Name} {campaign.RankOf(champion, skill.Id)}";
+        return offer.Refusal switch
+        {
+            "refusal.nothing-more" => $"{known}\nnothing more to learn",
+            "refusal.needs-masters" => $"{known}\n{Masters(campaign, site, champion)}",
+            "refusal.studying" when champion.Study is { } study && study.Skill == skill.Id => $"{skill.Name} {offer.Rank}\nuntil turn {study.Until}",
+            _ => SkillText.Offer(campaign, army, champion, skill, out helps, highest: offer.Rank)
+                + (offer.Refusal is null ? $"\n{EffectText.Gold(offer.Price)} gold, {ConstructionText.Turns(offer.Turns)}" : string.Empty),
+        };
+    }
+
+    /// <summary>What a champion studies and until when, for their card. It stands where the line says otherwise that they come along.</summary>
+    public static string About(PlayerView campaign, Squad champion, Study study) => $"Studies {Of(campaign, champion, study)}";
+
+    /// <summary>What is lost if these squads march now, one sentence for each of them who studies.</summary>
+    public static string Lost(PlayerView campaign, IEnumerable<Squad> marching) => string.Join(' ', marching.Where(squad => squad.Study is not null).Select(squad =>
+        $"Your {campaign.TitleOf(squad, campaign.Viewer)} studies {Of(campaign, squad, squad.Study!)}. Whoever marches learns nothing, and {EffectText.Gold(squad.Study!.Paid)} gold is lost."));
+
+    /// <summary>The short line about a building where champions study.</summary>
+    public static string Teaches(GameContent content, BuildingDef building)
+    {
+        string[] lines =
+        [
+            building.Studies is { Count: > 0 } ? $"Teaches champions {Names(content, building.Studies)}" : string.Empty,
+            building.Masters ? $"Teaches its skills up to rank {content.Rules.Skills.OwnRanks}" : string.Empty,
+        ];
+        return string.Join('\n', lines.Where(line => line.Length > 0));
+    }
+
+    /// <summary>The same with all details.</summary>
+    public static string About(GameContent content, BuildingDef building)
+    {
+        StudyRules rules = content.Rules.Studies;
+        return (building.Studies is { Count: > 0 } ? $"Champions of this guild can study {Names(content, building.Studies)} here" : "Champions of this guild can study here")
+            + $", up to rank {(building.Masters ? content.Rules.Skills.OwnRanks : content.Rules.Skills.Ranks)}.\n"
+            + $"Each rank takes {ConstructionText.Turns(rules.Turns)} and at least {EffectText.Gold(Math.Min(rules.First, rules.Next))} gold, and more for whoever has studied before";
+    }
+
+    /// <summary>What there is to study at a place, one line for each guild with a school there.</summary>
+    private static IEnumerable<string> Schools(PlayerView campaign, Site site) => site.Buildings.Select(building => campaign.Content.Buildings[building])
+        .Where(building => building.IsSchool).Select(building => building.District).Distinct()
+        .Select(guild => $"{campaign.Content.Districts[guild].Name}: {EffectText.Listed([.. campaign.TaughtAt(site, guild).Select(skill => skill.Name)])}");
+
+    /// <summary>What the last rank waits for.</summary>
+    private static string Masters(PlayerView campaign, Site site, Squad champion)
+    {
+        string? guild = campaign.Content.Units[champion.Unit].SchoolDistrict;
+        return campaign.BuildingsFor(site).Where(building => building.Masters && building.District == guild).MinBy(building => building.Tier) is { } masters
+            ? $"needs {masters.Name}" : "nothing more to learn here";
+    }
+
+    /// <summary>Like "Fighting 2 until turn 14".</summary>
+    private static string Of(PlayerView campaign, Squad champion, Study study) =>
+        $"{campaign.Content.Skills[study.Skill].Name} {campaign.RankOf(champion, study.Skill) + 1} until turn {study.Until}";
+
+    private static string Names(GameContent content, IEnumerable<string> skills) => EffectText.Listed([.. skills.Select(skill => content.Skills[skill].Name)]);
+}

@@ -415,7 +415,7 @@ public partial class WorldView : TileView
 
         if (way.Guards.Count > 0)
         {
-            who.Add($"{EffectText.Squads(Session.Content, way.Guards)} to guard");
+            who.Add($"{EffectText.Squads(Session.View.TitlesOf(way))} to guard");
         }
 
         return $"Turn {way.Arrives}: {string.Join(", ", who)}";

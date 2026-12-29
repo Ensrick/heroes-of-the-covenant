@@ -53,7 +53,7 @@ public partial class BattleView
                 continue;
             }
 
-            string who = $"{(isOurs ? "Your" : "Their")} {(RankOf(squad) == SquadRank.Lord ? "lord" : squad.Unit.Name)}";
+            string who = $"{(isOurs ? "Your" : "Their")} {(RankOf(squad) == SquadRank.Lord ? "lord" : TitleOf(squad))}";
             if (_fates.Count == 0)
             {
                 _sinceFate = 0;

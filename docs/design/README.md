@@ -8,6 +8,7 @@ else is made for the finished game do not belong here. See [what is open and wha
 
 - [Vision](vision.md)
 - [Factions](factions.md)
+- [Titles and texts of squads](titles-and-texts.md)
 - [World](world.md)
 - [Settlements: towns, districts, guilds, followers and travellers](settlements.md)
 - [Economy](economy.md)

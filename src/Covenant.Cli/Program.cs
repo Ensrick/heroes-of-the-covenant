@@ -84,7 +84,11 @@ const string Usage = """
                                                  with it takes ("time"). Without any part it is all of them.
     covenant skills [games] [part] ...           Report what the skills of champions are worth in battle and in whole games, and
                                                  how often computer players choose them. The parts are duels, levels, none,
-                                                 only, never, own, pace and rush. Without any it is all, which takes hours.
+                                                 only, never, own, pace and rush, and studies and schools for what they learn at
+                                                 schools and what a school is worth. Without any it is all, which takes hours.
+                                                 "only=never,academy" plays only the rows of studies and schools that have one
+                                                 of these words, "only=random" those in random worlds, and "part=1/4"
+                                                 every fourth one.
     covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever
                                                  is closest ("against", and "same" for the same army on both sides), what riders are
                                                  worth who ride in circles before them ("riders"), how often they change their
@@ -600,26 +604,36 @@ static int Play(string file, string[] options)
 
 static int PlayMany(string[] options, Action<CampaignReport> print)
 {
-    const string Only = "only=";
-    const string Part = "part=";
-    string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
-    string? part = options.FirstOrDefault(option => option.StartsWith(Part, StringComparison.Ordinal))?[Part.Length..];
-    (int Number, int Of)? parts = null;
-    if (part is not null)
+    if (!TakeRows(ref options, out string[] words, out (int Number, int Of)? part))
     {
-        if (part.Split('/') is not [string first, string last] || !int.TryParse(first, out int number) || !int.TryParse(last, out int of) || number < 1 || number > of)
-        {
-            Console.Error.WriteLine($"\"part={part}\" is no part of a report. The first of two is \"part=1/2\".");
-            return 1;
-        }
-
-        parts = (number, of);
+        return 1;
     }
 
     string? change = ForEverybody(ref options);
-    string[] rest = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal) && !option.StartsWith(Part, StringComparison.Ordinal))];
-    print(new CampaignReport(OrAll([.. rest.Skip(1)]), rest.Length > 0 ? int.Parse(rest[0]) : 100, words, change, parts));
+    print(new CampaignReport(OrAll([.. options.Skip(1)]), options.Length > 0 ? int.Parse(options[0]) : 100, words, change, part));
     return 0;
+}
+
+// Takes the options out that say which rows of a report are played: "only=" with words, and "part=1/2".
+static bool TakeRows(ref string[] options, out string[] words, out (int Number, int Of)? part)
+{
+    const string Only = "only=";
+    const string Part = "part=";
+    words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
+    part = null;
+    if (options.FirstOrDefault(option => option.StartsWith(Part, StringComparison.Ordinal))?[Part.Length..] is { } wanted)
+    {
+        if (wanted.Split('/') is not [string first, string last] || !int.TryParse(first, out int number) || !int.TryParse(last, out int of) || number < 1 || number > of)
+        {
+            Console.Error.WriteLine($"\"part={wanted}\" is no part of a report. The first of two is \"part=1/2\".");
+            return false;
+        }
+
+        part = (number, of);
+    }
+
+    options = [.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal) && !option.StartsWith(Part, StringComparison.Ordinal))];
+    return true;
 }
 
 static int PlayOpponents(int games, string[] changes)
@@ -640,7 +654,13 @@ static string? ForEverybody(ref string[] options)
 
 static int PlayWithSkills(string[] options)
 {
-    new CampaignReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100, []).PrintSkills([.. options.Skip(1)]);
+    if (!TakeRows(ref options, out string[] words, out (int Number, int Of)? part))
+    {
+        return 1;
+    }
+
+    string? change = ForEverybody(ref options);
+    new CampaignReport(OrAll(), options.Length > 0 ? int.Parse(options[0]) : 100, words, change, part).PrintSkills([.. options.Skip(1)]);
     return 0;
 }
 
@@ -766,7 +786,7 @@ static int PlayMatch(int games, string one, string other, string[] options)
 {
     const string From = "from=";
     ulong first = options.FirstOrDefault(option => option.StartsWith(From, StringComparison.Ordinal)) is { } from ? ulong.Parse(from[From.Length..]) : 0;
-    MatchReport.Print(ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(From, StringComparison.Ordinal))])), games, one, other, first);
+    MatchReport.Print(ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(From, StringComparison.Ordinal))])).WithEveryCulture(), games, one, other, first);
     return 0;
 }
 
@@ -774,7 +794,7 @@ static int PlayEverybody(string[] options)
 {
     const string Only = "only=";
     string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
-    IReadOnlyList<string> problems = MatchReport.PrintEverybody(ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))])), words);
+    IReadOnlyList<string> problems = MatchReport.PrintEverybody(ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))])).WithEveryCulture(), words);
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
 

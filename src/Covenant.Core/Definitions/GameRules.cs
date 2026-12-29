@@ -53,6 +53,8 @@ public sealed record GameRules
 
     public SkillRules Skills { get; init; } = new();
 
+    public StudyRules Studies { get; init; } = new();
+
     public HealerRules Healers { get; init; } = new();
 
     public InjuryRules Injuries { get; init; } = new();
@@ -270,7 +272,7 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="TempleAfter">It builds a temple that brings champions back once one of this level has fallen. Before that only if it pays.</param>
 /// <param name="HeroPremium">What it pays at most to bring back a champion, as a share of what squads of the same strength would cost, in basis points.</param>
 /// <param name="WorkshopsAfter">Once the leading army has this many squads, it can want a workshop for them. Until then another squad is worth more.</param>
-/// <param name="WorkshopTurns">So many turns it expects to have something of a workshop, and to pay the goods for it.</param>
+/// <param name="WorkshopTurns">So many turns it expects to have something of a workshop, and to pay the goods for it. A school has to be worth its price by the lessons for which they are enough.</param>
 /// <param name="WorkshopWorth">
 /// What better squads are worth to it for every gold that they are worth more, in basis points. They need no more followers and no
 /// more goods than others, so they are worth more than new squads for the same gold.
@@ -283,13 +285,19 @@ public sealed record DifficultyDef(string Id, string Name, int Income, int? Riva
 /// <param name="SiegeHaste">So much of <paramref name="SiegeOdds"/> it gives up in every turn after its patience has ended, until only <paramref name="RivalOdds"/> are left.</param>
 /// <param name="ScoutAfter">Somebody looks for the towns of rivals once the leading army has this many squads, as long as the player knows none.</param>
 /// <param name="Remembers">For so many turns it expects an army at a place of a rival where it has seen it.</param>
+/// <param name="StudyWorth">
+/// What a rank of a skill that a champion could study is worth to it, as a share of what it adds to the leading army in gold, in basis
+/// points. It stays for the rest of the game and needs neither followers nor goods, so it is worth more than squads for the same gold.
+/// </param>
+/// <param name="StudyAbsence">What each turn costs that a champion spends at a school, as a share of their own strength, in basis points.</param>
+/// <param name="SchoolsAfter">It builds a school, and has champions study there, once the leading army has this many squads. A champion who comes back to it from there is one of them.</param>
 public sealed record OpponentRules(
     int SiteOdds, int RivalOdds, int PlannedTurns, int Payback, int BuildingOdds, int Patience, int DangerOdds, int FocusOdds, int Guards, int CreatureOdds = 0,
     int CreaturesAfter = 0, int OwnOdds = 0, int FavouredLots = 1, int LatestPatience = 0, int Reserve = 1, int SquadsFirst = 0,
     int SkillMarch = 2500, int SkillHealing = 400, int SkillSight = 500, int SkillLoot = 30, int GearAfter = 8, int FullArmy = 12, int LatePayback = 20,
     int HealAt = 3333, int TempleAfter = 3, int HeroPremium = FixedMath.Whole, int PlaceOdds = 16000,
     int WorkshopsAfter = 8, int WorkshopTurns = 15, int WorkshopWorth = 25_000, int SiegeOdds = 0, int SiegeHaste = 0, int ScoutAfter = 6, int Remembers = 10,
-    int EnchantingWorth = FixedMath.Whole);
+    int EnchantingWorth = FixedMath.Whole, int StudyWorth = 20_000, int SchoolsAfter = 10, int StudyAbsence = 150);
 
 /// <summary>What the creatures of the world do by themselves. The land around a start is all that is closer to it than to any other.</summary>
 /// <param name="RefillTurns">The longest time until creatures move into an empty lair. The shortest is one turn.</param>

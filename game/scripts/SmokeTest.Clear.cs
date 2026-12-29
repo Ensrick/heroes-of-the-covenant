@@ -40,30 +40,33 @@ internal sealed partial class SmokeTest
         BuildingDef tower = session.Content.Buildings["base:mages-tower"];
         UnitDef shooter = campaign.RecruitsAt(capital).First(unit => unit.Building == lodge.Id);
         UnitDef creature = campaign.RecruitsAt(capital).First(unit => unit.Building == circle.Id);
+        (string archer, string called) = (TitleOf(shooter, capital), TitleOf(creature, capital));
         await LookAt(capital);
         await Choose("Enter town");
         await Open(TownPart.Recruit);
-        Check(ButtonNamed(shooter.Name).TooltipText.EndsWith(ThemeText.Below("\nA click shows where to build it: Thieves' guild", ThemeText.OfRecruit(session.View, capital, shooter), main.Dialog.IsCrowded), StringComparison.Ordinal), $"a dark card says where a click leads, not \"{ButtonNamed(shooter.Name).TooltipText}\"");
-        await Choose(shooter.Name);
+        await ReadAbout(archer);
+        Check(PanelOfRecruit!.Action is { TooltipText: "A click shows where to build it: Thieves' guild" } leads && leads.Text == $"Needs {lodge.Name}", $"the button of a dark card says where a click leads, not \"{PanelOfRecruit.Action?.Text}: {PanelOfRecruit.Action?.TooltipText}\"");
+        await AskWhatIsMissingFor(archer);
         await IsLedTo(capital, lodge);
-        Check(main.Message == $"Build the {lodge.Name} for the {shooter.Name}.", $"the top line says what to do, not \"{main.Message}\"");
+        Check(main.Message == $"Build the {lodge.Name} for the {archer}.", $"the top line says what to do, not \"{main.Message}\"");
         await Photograph($"{pictures}led-to-building");
-        await Choose(creature.Name);
+        await AskWhatIsMissingFor(called);
         await IsLedTo(capital, tower);
-        Check(main.Message == $"The {creature.Name} needs the {circle.Name}. Build the {tower.Name} first.", $"the top line says what comes first, not \"{main.Message}\"");
+        Check(main.Message == $"The {called} needs the {circle.Name}. Build the {tower.Name} first.", $"the top line says what comes first, not \"{main.Message}\"");
         await Photograph($"{pictures}led-to-first");
         await Press(Key.Escape);
 
         await LookAt(capital);
         await Choose("Recruit");
-        Check(WordsInDialog().Any(text => text.EndsWith("A click on a dark card shows what to build.", StringComparison.Ordinal)), "the window on the map says what a dark card is good for");
-        await Choose(shooter.Name);
+        Check(main.Dialog.IsCrowded || WordsInDialog().Any(text => text.EndsWith("A click on a dark card shows what to build.", StringComparison.Ordinal)), "the window on the map says what a dark card is good for");
+        await AskWhatIsMissingFor(archer);
         await IsLedTo(capital, lodge);
         await Press(Key.Escape);
         await LookAt(village);
         await Choose("Recruit");
+        CheckThatCardShows();
         await Photograph($"{pictures}recruit-in-village");
-        await Choose(creature.Name);
+        await AskWhatIsMissingFor(called);
         await IsLedTo(capital, tower);
         await Photograph($"{pictures}led-from-village");
         await Press(Key.Escape);
@@ -73,8 +76,9 @@ internal sealed partial class SmokeTest
         await LookAt(small);
         await Choose("Enter town");
         await Open(TownPart.Recruit);
-        Check(ButtonNamed(creature.Name) is { Disabled: true } never && never.TooltipText.EndsWith(ThemeText.Below($"\nThis town has no room for the {circle.Name}", ThemeText.OfRecruit(session.View, small, creature), main.Dialog.IsCrowded), StringComparison.Ordinal),
-            $"a card that leads nowhere says why, not \"{ButtonNamed(creature.Name).TooltipText}\"");
+        await ReadAbout(TitleOf(creature, small));
+        Check(PanelOfRecruit!.Action is { Disabled: true } never && never.TooltipText == $"This town has no room for the {circle.Name}", $"a button that leads nowhere says why, not \"{PanelOfRecruit.Action?.TooltipText}\"");
+        await Press(Key.Escape);
         await Press(Key.Escape);
     }
 

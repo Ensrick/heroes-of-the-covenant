@@ -17,7 +17,8 @@ public sealed partial class Campaign
     /// </remarks>
     public void NameSpecializations()
     {
-        if (Content.Skills.Count == 0)
+        string[] skills = [.. Content.Skills.Values.Where(skill => !skill.SchoolOnly).Select(skill => skill.Id).Order(StringComparer.Ordinal)];
+        if (skills.Length == 0)
         {
             return;
         }
@@ -34,7 +35,7 @@ public sealed partial class Campaign
         foreach ((int owner, Squad champion) in newcomers)
         {
             IReadOnlyList<Squad> champions = ChampionsOf(owner);
-            string[] rarest = [.. Content.Skills.Keys.Order(StringComparer.Ordinal).GroupBy(skill => champions.Count(other => other.Specialization == skill)).MinBy(group => group.Key)!];
+            string[] rarest = [.. skills.GroupBy(skill => champions.Count(other => other.Specialization == skill)).MinBy(group => group.Key)!];
             champion.Specialization = rarest[Rng.ForPurpose(State.Seed, "specialization", champion.Id).Next(rarest.Length)];
         }
     }

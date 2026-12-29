@@ -30,8 +30,9 @@ what is there. It cannot contain code.
 5. Start the game. It loads the open set and the free sounds first, and then all other packs in the order of their folder
    names.
 6. Whoever builds the game can let it test itself with the pack: `godot --headless --path game -- --smoke-test`. It asks
-   the content for all names, so it also passes with a pack that gives the cultures of the open set other names and adds
-   more cultures and races. CI plays it with the invented one in `tests/packs/heath`.
+   the content for all names, so it also passes with a pack that gives the cultures of the open set other names, has
+   titles of its own for everybody and adds more cultures, races and maps. CI plays it with the invented one in
+   `tests/packs/heath`, which has all of that.
 
 ### Like another one
 
@@ -199,6 +200,21 @@ their own: `{ "ranks": 2, "ownRanks": 3 }`. The computer finds out by itself wha
 `skillMarch`, `skillHealing`, `skillSight` and `skillLoot` of `opponent` say how much it cares for each way to help
 outside of battle. `skills` as a report shows how well all of them do. A pack cannot take a skill out of the open set, but
 it can replace one, and a game that has no skills at all still works.
+
+A building with `studies`, a list of skills, is a [school](../design/settlements.md#schools): champions of its district
+can study them there. A later step only lists what it adds. With `"masters": true` it teaches all of them up to the last
+rank (`ownRanks`). The district of a champion is that of the building that lets them join. Whoever joins without one can
+name it as their `guild`, like the captain does. A skill with `"schoolOnly": true` can only be studied: nobody chooses
+it at a new level or has it as their specialization. `studies` in `rules.json` has the price of a first rank and of the
+`next` ones, what each rank that a champion has studied before adds to it (`more`), and the turns. `studyWorth` of
+`opponent` says how much the computer pays for what a skill is worth to its army, in hundredths of a percent,
+`studyAbsence` what each turn without the champion costs it, as a share of their own strength, and `schoolsAfter` how
+many squads its leading army has before anybody studies or it builds a school.
+
+```json
+[{ "id": "marsh:reed-school", "name": "Reed school", "district": "base:thieves-guild", "tier": 1, "price": 75,
+   "turns": 4, "asks": [{ "of": ["base:thieves-hall"], "steps": 2 }], "studies": ["marsh:stalking"] }]
+```
 
 ### What champions can do in battle
 
@@ -635,6 +651,43 @@ comes from.
 `words` names every group and every recruit of whom only a line speaks that fits anybody, and `validate` says how many
 there are. That is no mistake.
 
+### Titles and texts
+
+What a squad is called by its people, and what there is to tell of it, stands in `lore.json`, or in as many `.json` files
+as you like in the folder `lore`. The panel of a recruit shows both, and the title stands wherever the game speaks of
+the squad. The rules are in [titles and texts](../design/titles-and-texts.md).
+
+```json
+[
+  {
+    "culture": "base:celtic", "faith": "base:earth-water", "unit": "base:archer",
+    "title": "Rain Archer",
+    "text": "They shoot when it rains, because then nobody looks up.\n\nThey keep the strings dry under their caps."
+  },
+  { "unit": "base:archer", "text": "Archers win a battle before it comes to them, or not at all." },
+  { "race": "base:dwarf", "text": "Dwarves live under the hills and come out when there is a reason." }
+]
+```
+
+- Every record needs a `unit` or a `race`, and a `title`, a `text` or both. `culture` and `faith` can stand with either
+  of them. Only a record with a `unit` can have a `title`.
+- For a type of troops write the type, like `base:archer`, and it counts for the versions of all races. For the version
+  of one race add its `race`.
+- The closest record counts: the one that names the most of `faith`, `culture` and `race`. Of two that name as much, the
+  faith comes first, then the culture, then the race. It looks for the title and for the text separately, so a record
+  with only a title leaves the text to the next one.
+- Beside the text about the unit stands the closest text about the race alone. So write what is true for a whole people
+  only once.
+- A record with the same `culture`, `faith`, `unit` and `race` as one of an earlier pack replaces all of that one. In one
+  pack no two records can be about the same.
+- A title has at most 24 letters, on one line. The plain name of the unit stands beside it where it matters, so the
+  title need not say what somebody is. It stands in sentences too, as in "Your Rain Archer is dead", so write it for one
+  of them.
+- A text has at most 900 letters. An empty line, `\n\n`, begins a new paragraph, and there are no other line breaks. For
+  the letters the same holds as for [names](#names-in-any-language). Up to about 95 words about a squad and 60 about its
+  people are in sight at once on a usual screen. Players have to scroll for more.
+- Titles and texts change no rule, so a pack with nothing else changes no game. Thousands of them are no problem.
+
 ### How many fight at a place
 
 Every place in `places.json` needs `slots`, from 4 to 40. So many squads of each side fight there at once, and the size
@@ -765,6 +818,17 @@ three picks change instead. So it always has two entries. One that is empty, `{}
 
 All but armour count in hundredths of a percent, so 500 is 5%. Artifacts and spells use the same numbers. Without
 `customs` and `deeper` nothing changes. `balance` shows what your cultures and races are worth.
+
+### Keep a culture for later
+
+`"later": true` in the record of a culture takes it out of play without deleting anything. It is in no list, and luck never
+gives it to a rival. A map or a ready-made faction that names it begins with the first culture that is open, by the order of
+the ids, and keeps its faith. Its files are still checked, saved games with it go on, and `match` opens every culture, so you
+can still try it. One culture at least has to stay open. This works for those of the open set, too:
+
+```json
+[{ "id": "base:norse", "like": "base:norse", "later": true }]
+```
 
 The `traits` of a race say how its versions of the nine types differ from those in the unit files, in hundredths of a
 percent of their numbers: 10000 is the same, and 9000 is 10% less. Every race but one has them, and all of these: an
@@ -1287,6 +1351,34 @@ one sees the figure that the game draws, or somebody stays as they were in the m
 you give your pack to others.
 
 Cards and buttons show the first frame of the second view of `idle`.
+
+#### A portrait for the panel
+
+The panel of a recruit shows a squad large and from the front. Without anything else it takes the second view of `idle`
+and enlarges it. For a sharp picture give the record a `portrait` beside its `motions`:
+
+```json
+{
+  "unit": "marsh:frogman", "framesPerSecond": 24, "scale": 2,
+  "portrait": {
+    "file": "frogman/portrait.png", "width": 512, "height": 640, "columns": 8, "x": 256, "y": 612,
+    "frames": 32, "framesPerSecond": 12, "scale": 6
+  },
+  "motions": []
+}
+```
+
+- It is one sheet with one view, like those above, and its frames go round and round. The last one goes on to the first,
+  so let them breathe.
+- It has its own `framesPerSecond` and its own `scale`, from 1 to 16. `x` and `y` are the point between the feet. The
+  game places it only by that point and by its size, so the camera may stand lower than for a battle, at the height of
+  the eyes.
+- Clear blue takes the colour of the side here as well, unless the record says `"dyed": false`.
+- The game reads the sheet when somebody looks at the squad, beside everything else, and lets go of it when they look at
+  another one. Until it is there, the enlarged picture stands in. There is only one of them in memory at a time. A sheet
+  can be up to 8192 pixels wide and high, but one of 4200 by 5200 already takes 90 megabytes, and a quarter of that once
+  it is pressed. `--press-sheets` presses portraits too.
+- A record with `figureOnly`, for a mount alone, cannot have one, because nobody ever looks at it in the panel.
 
 **Races and cultures.** The version of a troop that a race has is a unit of its own, like `base:dwarf-light-infantry`.
 Without pictures of its own it borrows those of `base:light-infantry` and is only drawn smaller or larger. A race that

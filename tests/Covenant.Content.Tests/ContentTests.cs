@@ -27,6 +27,17 @@ public sealed class ContentTests : IDisposable
         Assert.NotEmpty(MapFile.LoadAll(ContentLoader.Load(Folders.BaseContent), Folders.BaseContent));
     }
 
+    /// <summary>GitHub plays the self-test with this pack. A scene that reads the maps of one folder with the content of another fails there, but only as long as a map needs what no other pack has.</summary>
+    [Fact]
+    public void The_map_of_the_pack_for_the_self_test_needs_people_and_troops_of_that_pack()
+    {
+        GameContent content = ContentLoader.Load(Folders.BaseContent, Folders.PackForTheSelfTest);
+        MapFile map = Assert.Single(MapFile.LoadAll(content, Folders.PackForTheSelfTest));
+        Assert.All(map.Starts, start => Assert.Contains(start.Squads, squad => !squad.Unit.StartsWith("base:", StringComparison.Ordinal)));
+        ContentException error = Assert.Throws<ContentException>(() => MapFile.LoadAll(ContentLoader.Load(Folders.BaseContent), Folders.PackForTheSelfTest));
+        Assert.Contains(error.Problems, problem => problem.Contains("heath:mudfolk", StringComparison.Ordinal));
+    }
+
     /// <summary>The others may build on the open set, or replace some of it.</summary>
     [Fact]
     public void Packs_are_loaded_by_name_after_the_open_set()
@@ -1168,6 +1179,7 @@ public sealed class ContentTests : IDisposable
         Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].FigureHealth[0] = int.MaxValue), StringComparison.Ordinal);
         Assert.Contains("impossible level", Problem(state => state.Armies[0].Squads[0].Mana = int.MaxValue), StringComparison.Ordinal);
         Assert.Contains("unknown faith, 'mod:none'", Problem(state => state.Armies[0].Squads[0] = new Squad { Id = 1, Unit = "base:wolf", Faith = "mod:none", FigureHealth = [100] }), StringComparison.Ordinal);
+        Assert.Contains("unknown culture, 'mod:none'", Problem(state => state.Armies[0].Squads[0] = new Squad { Id = 1, Unit = "base:wolf", Culture = "mod:none", FigureHealth = [100] }), StringComparison.Ordinal);
         Assert.Contains("same id", Problem(state => state.NextId = 1), StringComparison.Ordinal);
         Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(77, state.Sites[0].Position)), StringComparison.Ordinal);
         Assert.Contains("no attacker", Problem(state => state.Pending = new PendingBattle(state.Armies[0].Id, new GridPoint(18, 18))), StringComparison.Ordinal);

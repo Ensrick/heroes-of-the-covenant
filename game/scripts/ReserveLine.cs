@@ -40,8 +40,8 @@ internal sealed partial class ReserveLine : PanelContainer
 
         if (Visible)
         {
-            _words.Text = SlotText.Waiting(view.Battle, side);
-            TooltipText = SlotText.Order(view.Battle, side);
+            _words.Text = SlotText.Waiting(view.Battle, side, view.TitleOf);
+            TooltipText = SlotText.Order(view.Battle, side, view.TitleOf);
         }
     }
 

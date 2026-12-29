@@ -1169,6 +1169,152 @@ The part `rush` lets one of the two never build anything, with 400 games per row
 So the computer gets out of its buildings more than they cost, with skills a little less so. With two tiles for each rank
 of Logistics, whoever never builds won 47 with all six skills and 52 with Logistics alone, more than with any other.
 
+## Schools
+
+**Provisional**
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- skills 400 studies schools
+```
+
+measures what [schools](settlements.md#schools) change. The part `studies` plays whole games between two computers in
+worlds without schools, then with them, and then lets one of the two never build any. In `schools` both begin with the
+same schools and one of them never has anybody study, or only one of them begins with a school and the other one has
+squads for the same gold.
+
+**Schools make no hero of another kind.** This is what 400 games for each column say:
+
+| | First Steps, without schools | with them | random worlds, without schools | with them |
+|---|---|---|---|---|
+| strength of the hero in the middle on turn 40 | 463 | 463 | 505 | 505 |
+| ranks that a hero has then | 2.7 | 2.8 | 3.2 | 3.3 |
+| heroes of a player then | 1.16 | 1.19 | 0.86 | 0.83 |
+| strength of all armies of a player then | 2,943 | 3,065 | 3,116 | 2,969 |
+| half of the games end by turn | 37 | 37 | 34 | 34 |
+
+Only 8 of 100 players in First Steps and 6 in random worlds had anybody study, and 19 and 11 of 100 lessons came to
+nothing. On turn 40 about 2 of 100 heroes had studied. Nobody was more than 11% stronger by it.
+Whoever never builds a school wins 50 of 100 games in First Steps and 53 in random worlds, which can be chance.
+
+**What one lesson costs and gives.** The first one costs 75 gold, and squads for 100 gold have a strength of about 100.
+So that is two thirds of a squad of light infantry, or a quarter of the squad in the middle of the price list. The hero
+is away for four turns as well. In return an army of 12 squads fights like one that is 3 to 9% larger, says the table
+[above](#skills), as long as the hero leads it: half a squad to a whole one, without a follower and without goods.
+
+To see what becomes of it, 120 games between two computers with all schools went on twice from two turns before each
+lesson: once with it, and once with nobody of that player at any school from then on. This is not part of the report.
+There were 426 lessons, and this is how much stronger all armies of that player were with the lesson than without it.
+Behind each number stands how far chance usually takes it, and a little more than that, because one game had several
+lessons:
+
+| Turns after the lesson has begun | 4 | 8 | 12 | 20 |
+|---|---|---|---|---|
+| 197 who stood at the school already, or had just joined there | -1 ± 1% | -1 ± 2% | 0 ± 2% | +2 ± 3% |
+| 229 who came from somewhere else for it | -1 ± 1% | -4 ± 2% | -6 ± 2% | -2 ± 3% |
+
+So a lesson earns its price where the hero is at home anyway. The way there and back costs more than the lesson does,
+because an army without its hero conquers less, and what it has not conquered brings no gold later. Therefore no hero of
+a computer goes to a school from elsewhere any more, and players who wait for a quiet moment get what they pay for.
+
+**Is studying a fair choice?** Both players begin with the same schools and with the halls that these need, and one of
+them never studies and never builds another school. How often that one wins has to be compared with games in which
+nobody studies at all (`with:studyWorth=0`), and not with one half: both players are the same there, and still the luck
+of the same 200 worlds makes 43 to 54 out of it. Of 100 games that somebody won:
+
+| Whoever never studies wins | studying as it is | nobody studies |
+|---|---|---|
+| all schools, First Steps | 45 | 43 |
+| all schools, random worlds | 51 | 51 |
+| Mages' school, First Steps | 51 | 47 |
+| Mages' school, random worlds | 56 | 50 |
+| Rogues' school, First Steps | 46 | 47 |
+| Rogues' school, random worlds | 58 | 54 |
+| Military academy, First Steps | 53 | 52 |
+| Military academy, random worlds | 59 | 53 |
+| all of them | 52.4 | 49.7 |
+
+Chance alone makes a difference of 1.8 between the two sums, and of 5 between two single rows. So a computer still
+loses a little by it, or nothing. It was much more at first, because several heroes were away while the leading army was
+small. These are the sums for other rules:
+
+| A champion studies | Whoever never studies wins, of 100 |
+|---|---|
+| from eight squads on, and comes from up to two turns away for it | 59.3 |
+| from ten squads on, and also comes for it | 54.9 |
+| the same, but being away counts twice as much | 53.8 |
+| from twelve squads on, and also comes for it | 52.8 |
+| the same, but a lesson takes three turns instead of four | 52.6 |
+| the same, but a lesson costs 50 and 35 gold instead of 75 and 50 | 52.6 |
+| the same with both | 52.9 |
+| only where they stand, from eight squads on | 54.4 |
+| only where they stand, from ten squads on (**the rule**) | 52.4 |
+| only where they stand, from twelve squads on | 51.2 |
+
+A cheaper or shorter lesson changed nothing that could be measured, so price and time stay. With twelve squads hardly
+anybody would study at all.
+
+**What computers study**, in percent of all lessons:
+
+| | Archery | Concentration | Fighting | Healing | Logistics | Protection | Scouting |
+|---|---|---|---|---|---|---|---|
+| First Steps, 91 lessons | 6 | 11 | 15 | 5 | 26 | 25 | 11 |
+| random worlds, 62 lessons | 0 | 13 | 15 | 0 | 29 | 26 | 18 |
+
+- Archery and Healing need the second step of their schools. Only 5 of 100 players build that of the Rogues' school, and
+  2 that of the Mages' school. So with so few lessons it can happen that nobody studies them at all, as in random worlds
+  here.
+- Each school teaches first what heroes would choose less often. When the Rogues' school began with Archery, nobody ever
+  studied Scouting in First Steps. When the Mages' school began with Healing, nobody studied Concentration in 161
+  lessons.
+- A computer counts all its champions when it asks whether a school is worth its price. When it only counted those who
+  stood in the town, it built hardly any second step. Nobody studied Archery or Fighting then, and half of all lessons
+  in First Steps were Concentration.
+- Schools do not keep a computer from troops of its own. In 120 random worlds 185 of 240 players got some with schools
+  and 186 without, and 27 of 100 recruits were own troops both times. This is not part of the report either.
+
+**A school from the start** against squads for the same gold, and the same when nobody can study there, so that it only
+stands around. Of 100 games that somebody won, whoever has the school wins:
+
+| | First Steps | nobody can study | random worlds | nobody can study |
+|---|---|---|---|---|
+| Military academy, 75 gold | 50 | 47 | 51 | 50 |
+| all three steps of it, 325 gold | 69 | 69 | 63 | 63 |
+| Rogues' school, 75 gold | 45 | 45 | 45 | 45 |
+| all three steps of it, 325 gold | 49 | 49 | 54 | 55 |
+| Mages' school, 75 gold | 37 | 37 | 48 | 47 |
+| all three steps of it, 325 gold | 51 | 53 | 60 | 59 |
+
+A school in which nobody can study wins as often as one that is used. So these numbers tell what the other side makes of
+its squads, and nothing about schools. One more squad on the first turn helps, most of all in First Steps. Three more
+squads do harm: whoever began with nothing won 65 of 100 games against squads for 325 gold, but 36 against the same gold
+in coins, in 240 games each.
+
+**The prices.** With 100 gold for a first rank instead of 75, a player studied 0.38 times instead of 0.72 in First
+Steps, and 61 of 100 lessons were Archery instead of 43.
+
+**Concentration belongs only to the Mages' school.** It would be a poor choice at a new level: whoever learned nothing
+else won 29 of 100 games, fewer than with any other skill, where it was 33 to 45. Whoever never learned it won 47. A
+mage gets 60 more mana for each rank. 200 games stand behind each of these numbers.
+
+**A beginner on the normal level** never studies, and the computer does. This is `beginner` with
+`income=5500,home=8000` in 1200 games:
+
+| | won | lost | open after 60 turns |
+|---|---|---|---|
+| careful, without schools | 288 | 462 | 450 |
+| careful, with them | 286 | 471 | 443 |
+| bold, without schools | 581 | 364 | 255 |
+| bold, with them | 584 | 371 | 245 |
+| never leaves home, without schools | 0 | 1144 | 56 |
+| never leaves home, with them | 0 | 1136 | 64 |
+
+**The turn of a computer takes no longer.** 400 games took 1,051 seconds without schools and 1,024 with them in First
+Steps, and 1,117 and 1,022 in random worlds, one after the other on the same computer. Under an earlier rule, with five
+times as many lessons, it was 2 to 3% longer.
+
+The numbers about the prices and about Concentration are from before armoured archers became
+[softer](#armoured-archers-alone). Everything else is from after that.
+
 ## Strength
 
 The strength of an army is the price of its squads, raised by their level and by [better weapons](#better-weapons) as in

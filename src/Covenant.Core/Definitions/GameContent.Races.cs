@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace Covenant.Core.Definitions;
 
 /// <content>
@@ -71,14 +73,34 @@ public sealed partial record GameContent
     }
 
     /// <summary>
-    /// A faction as it begins a new game. Whoever made it can have known nothing of the packs that are there now. Never ask this
-    /// about a game that runs already: its people stay who they are.
+    /// The cultures with which somebody can begin a new game, sorted by id. A pack can keep others for later: neither the lists nor luck
+    /// bring them, and nobody begins with them. Games that run with them go on.
+    /// </summary>
+    public IReadOnlyList<CultureDef> OpenCultures() => [.. Cultures.Values.Where(culture => !culture.Later).OrderBy(culture => culture.Id, StringComparer.Ordinal)];
+
+    /// <summary>The same content with every culture open, for tests and measurements. What is kept for later has to work on the day when it comes back.</summary>
+    public GameContent WithEveryCulture() => this with { Cultures = Cultures.Values.Select(culture => culture with { Later = false }).ToFrozenDictionary(culture => culture.Id) };
+
+    /// <summary>The id of a culture for a new game. The first one that is open has the place of all that are kept for later.</summary>
+    public string OpenCultureFor(string culture) => Cultures[culture].Later ? OpenCultures()[0].Id : culture;
+
+    /// <summary>
+    /// A faction as it begins a new game. Whoever made it can have known nothing of the packs that are there now, nor which cultures
+    /// they keep for later. Never ask this about a game that runs already: its people stay who they are.
     /// </summary>
     /// <returns>The very same faction if nobody takes the place of anybody.</returns>
     public FactionDef AsPlayed(FactionDef faction)
     {
-        string[] races = [.. faction.Races.Select(race => RaceIn(Faiths[faction.Faith].Elements, faction.Culture, race))];
-        return races.SequenceEqual(faction.Races) ? faction : faction with { Races = races };
+        string culture = OpenCultureFor(faction.Culture);
+        string[] races = [.. faction.Races.Select(race => RaceIn(Faiths[faction.Faith].Elements, culture, race))];
+        if (culture != faction.Culture)
+        {
+            // Another culture can lack some of their races.
+            IReadOnlyList<string> there = RacesFor(Faiths[faction.Faith], Cultures[culture]);
+            races = [.. races.Select(race => there.Contains(race) ? race : there[0])];
+        }
+
+        return culture == faction.Culture && races.SequenceEqual(faction.Races) ? faction : faction with { Culture = culture, Races = races };
     }
 
     /// <summary>

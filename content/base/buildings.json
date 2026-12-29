@@ -173,6 +173,39 @@
     "asks": [{ "of": ["base:warriors-hall"], "steps": 3 }]
   },
   {
+    "id": "base:military-academy",
+    "name": "Military academy",
+    "district": "base:warriors-guild",
+    "tier": 1,
+    "price": 75,
+    "turns": 4,
+    "studies": ["base:protection", "base:logistics"],
+    "asks": [{ "of": ["base:warriors-hall"], "steps": 2 }]
+  },
+  {
+    "id": "base:military-academy-2",
+    "name": "Military academy II",
+    "district": "base:warriors-guild",
+    "tier": 2,
+    "price": 100,
+    "turns": 6,
+    "after": "base:military-academy",
+    "studies": ["base:fighting"],
+    "rebuilds": true
+  },
+  {
+    "id": "base:military-academy-3",
+    "name": "Military academy III",
+    "district": "base:warriors-guild",
+    "tier": 3,
+    "price": 150,
+    "turns": 8,
+    "after": "base:military-academy-2",
+    "masters": true,
+    "rebuilds": true,
+    "asks": [{ "of": ["base:warriors-hall"], "steps": 3 }]
+  },
+  {
     "id": "base:thieves-hall",
     "name": "Thieves' guildhall",
     "district": "base:thieves-guild",
@@ -386,6 +419,39 @@
     "asks": [{ "of": ["base:thieves-hall"], "steps": 3 }]
   },
   {
+    "id": "base:rogues-school",
+    "name": "Rogues' school",
+    "district": "base:thieves-guild",
+    "tier": 1,
+    "price": 75,
+    "turns": 4,
+    "studies": ["base:scouting"],
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 2 }]
+  },
+  {
+    "id": "base:rogues-school-2",
+    "name": "Rogues' school II",
+    "district": "base:thieves-guild",
+    "tier": 2,
+    "price": 100,
+    "turns": 6,
+    "after": "base:rogues-school",
+    "studies": ["base:archery"],
+    "rebuilds": true
+  },
+  {
+    "id": "base:rogues-school-3",
+    "name": "Rogues' school III",
+    "district": "base:thieves-guild",
+    "tier": 3,
+    "price": 150,
+    "turns": 8,
+    "after": "base:rogues-school-2",
+    "masters": true,
+    "rebuilds": true,
+    "asks": [{ "of": ["base:thieves-hall"], "steps": 3 }]
+  },
+  {
     "id": "base:mages-tower",
     "name": "Mages' tower",
     "district": "base:mages-guild",
@@ -541,6 +607,39 @@
     "turns": 8,
     "after": "base:tamers",
     "training": 1
+  },
+  {
+    "id": "base:mages-school",
+    "name": "Mages' school",
+    "district": "base:mages-guild",
+    "tier": 1,
+    "price": 75,
+    "turns": 4,
+    "studies": ["base:concentration"],
+    "asks": [{ "of": ["base:mages-tower"], "steps": 2 }]
+  },
+  {
+    "id": "base:mages-school-2",
+    "name": "Mages' school II",
+    "district": "base:mages-guild",
+    "tier": 2,
+    "price": 100,
+    "turns": 6,
+    "after": "base:mages-school",
+    "studies": ["base:healing"],
+    "rebuilds": true
+  },
+  {
+    "id": "base:mages-school-3",
+    "name": "Mages' school III",
+    "district": "base:mages-guild",
+    "tier": 3,
+    "price": 150,
+    "turns": 8,
+    "after": "base:mages-school-2",
+    "masters": true,
+    "rebuilds": true,
+    "asks": [{ "of": ["base:mages-tower"], "steps": 3 }]
   },
   {
     "id": "base:monument",

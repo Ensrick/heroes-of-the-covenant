@@ -90,6 +90,7 @@ public partial class CampaignView
             : Map.Grid.Distance(army.Position, site.Position) > rules.Reach ? "refusal.too-far-for-deed"
             : IsOnWatch(site) ? "refusal.on-watch"
             : deed == DeedKind.Steal && (site.IsRobbed || (place.Kind != PlaceKind.Lair && StealableAt(site) == 0)) ? "refusal.nothing-to-take"
+            : squad.Study is not null ? "refusal.studying"
             : squad.Movement < rules.Movement ? "refusal.too-tired"
             : squad.FigureHealth.Sum() <= HarmTo(squad) ? "refusal.too-hurt"
             : null;

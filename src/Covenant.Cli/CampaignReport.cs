@@ -66,11 +66,13 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
     /// <param name="Joins">Whom the player is willing to pay for, or null for everybody.</param>
     /// <param name="First">What the player builds before anything else, as soon as it is offered and there is gold for it, or null for nothing.</param>
     /// <param name="SharesLibraries">See <see cref="PrintLibraries"/>.</param>
+    /// <param name="Against">What stands in the capital of the other player from the start, or null for the same as always. See <see cref="PrintSchools"/>.</param>
+    /// <param name="Compensation">Squads worth about this much gold join the army of the other player before the first turn.</param>
     private sealed record Handicap(
         bool IsIdle = false, bool HasPoorVillages = false, int Income = FixedMath.Whole, int? RivalOdds = null, Predicate<BuildingDef>? Builds = null, bool HasArtifacts = false,
         GameContent? Content = null, IReadOnlyList<string>? Opening = null, bool HasNoVillages = false,
         Predicate<SkillDef>? Learns = null, string? Specialization = null, GameContent? World = null, int? Home = null, GameContent? Battles = null, Predicate<UnitDef>? Joins = null,
-        Predicate<BuildingDef>? First = null, bool SharesLibraries = false);
+        Predicate<BuildingDef>? First = null, bool SharesLibraries = false, IReadOnlyList<string>? Against = null, int Compensation = 0);
 
     /// <param name="FirstBattle">Turn of the first battle between two players, or 0.</param>
     /// <param name="Odds">Strength of the attacker on that turn, in percent of the defender's.</param>
@@ -132,7 +134,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Console.WriteLine($"{games} games in random worlds for every row, up to turn {LastTurn}. The two players are the same people but for what the row says. No culture, no mix of races and no way to fight should win or lose most games.");
         Console.WriteLine("Nobody can meet their own people, so in the first row they are the ready-made factions, who take turns in what they carry.");
         PrintDuels("Shields against both hands", WorldWithShields, new Handicap());
-        string[] cultures = [.. _content.Cultures.Keys.Order(StringComparer.Ordinal)];
+        string[] cultures = [.. _content.OpenCultures().Select(culture => culture.Id)];
         foreach ((string one, string other) in cultures.SelectMany((one, number) => cultures.Skip(number + 1).Select(other => (one, other))))
         {
             PrintDuels(
@@ -488,6 +490,11 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
                 List<string> capital = state.Sites.Single(site => site.Owner == handicapped).Buildings;
                 capital.Clear();
                 capital.AddRange(opening);
+            }
+
+            if (handicap.Against is { } against)
+            {
+                Reinforce(campaign, 1 - handicapped, against, handicap.Compensation);
             }
         }
 

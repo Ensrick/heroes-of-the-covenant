@@ -43,7 +43,7 @@ internal static class DeedLots
         Torus grid = campaign.Map.Grid;
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner == player))
         {
-            foreach (Squad champion in army.Squads.Where(squad => squad.Id != campaign.State.Players[player].Lord && squad.Movement > rules.Movement))
+            foreach (Squad champion in army.Squads.Where(squad => squad.Id != campaign.State.Players[player].Lord && squad.Study is null && squad.Movement > rules.Movement))
             {
                 AbilityDef[] deeds = [.. campaign.AbilitiesOf(champion).Where(ability => ability.Deed is not null)];
                 if (deeds.Length == 0)

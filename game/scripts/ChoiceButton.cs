@@ -73,9 +73,9 @@ internal sealed partial class ChoiceButton : Button
     public ChoiceState? State => _choice.State;
 
     /// <summary>Whether a click leads to what is missing. The second line says what that is, and has a line below it like every link.</summary>
-    private bool IsLink => _choice is { State: ChoiceState.Locked, Pressed: not null };
+    private bool IsLink => _choice is { State: ChoiceState.Locked, Pressed: not null, IsOnlyChosen: false };
 
-    /// <summary>Whether the mouse is on what this button is about, somewhere else on the screen.</summary>
+    /// <summary>Whether the mouse is on what this button is about, somewhere else on the screen, or whether that is on show there.</summary>
     public bool IsLit
     {
         get => _isLit;

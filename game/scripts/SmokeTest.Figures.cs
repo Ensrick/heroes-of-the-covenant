@@ -95,14 +95,14 @@ internal sealed partial class SmokeTest
         });
         await ClickOnArmy(capital.Position);
         await Choose("Travellers");
-        Check(TheSet().Text.Replace('\n', ' ').EndsWith($" Great weapons, for your {unit.Name}", StringComparison.Ordinal) && PortraitOn(TheSet()).Person.Look is { Great: true, Weapon: WeaponShape.Club },
+        Check(TheSet().Text.Replace('\n', ' ').EndsWith($" Great weapons, for your {TitleOf(giant)}", StringComparison.Ordinal) && PortraitOn(TheSet()).Person.Look is { Great: true, Weapon: WeaponShape.Club },
             $"a merchant says how somebody would fight who keeps its kind of weapon, not \"{TheSet().Text}\"");
         await Press(Key.Escape);
         await Choose("Equip");
         await Choose("Both hands");
         Check(WordsInDialog().Contains("They get:"), "where not only infantry can choose how to fight, the window does not speak of infantry");
         Check(InTheWindow(giant).Person.Look is { Great: true, Shield: ShieldShape.None, Weapon: WeaponShape.Club }, "a creature that takes better things is shown with them");
-        Check(ButtonNamed($"{unit.Name}, level 1").Text.EndsWith("\nboth hands", StringComparison.Ordinal), $"it keeps its kind of weapon, so nothing is drawn by lot: \"{ButtonNamed($"{unit.Name}, level 1").Text}\"");
+        Check(ButtonNamed(OnCard(giant)).Text.EndsWith("\nboth hands", StringComparison.Ordinal), $"it keeps its kind of weapon, so nothing is drawn by lot: \"{ButtonNamed(OnCard(giant)).Text}\"");
         await Photograph("creature-with-arms");
         await Click(CenterOf(InTheWindow(giant).GetParent<Button>()));
         Check(giant.Kit == new Kit(1, Grip: Grip.BothHands, Armour: 2), $"and it gets them like everybody else: {giant.Kit}");
@@ -131,7 +131,7 @@ internal sealed partial class SmokeTest
         Arrange(session, () => state.Players[session.HumanPlayer].Lord = null);
         await ClickOnArmy(capital.Position);
         await Pick("Choose a lord");
-        string name = $"{content.Units[Captain].Name}, level {captain.Level}";
+        string name = OnCard(captain);
         Check(ButtonNamed(name).TooltipText.Contains("armour +2", StringComparison.Ordinal) && PortraitOn(ButtonNamed(name)).Person.Still?.Texture == offered, "the window that asks who should lead shows them with what they have");
         await Press(Key.Escape);
         Arrange(session, () =>
@@ -148,7 +148,7 @@ internal sealed partial class SmokeTest
 
         SquadCard CardOf(Squad squad) => main.Squads.ElementAt(army.Squads.IndexOf(squad));
 
-        Portrait InTheWindow(Squad squad) => PortraitOn(ButtonNamed($"{content.Units[squad.Unit].Name}, level {squad.Level}"));
+        Portrait InTheWindow(Squad squad) => PortraitOn(ButtonNamed(OnCard(squad)));
 
         bool OnTheMap(string unit) => main.World.Pictured.Sprites.Any(sprites => sprites.Unit == unit && sprites.Armour == TestSheets.BetterArmour);
 

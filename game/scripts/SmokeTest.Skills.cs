@@ -44,18 +44,18 @@ internal sealed partial class SmokeTest
 
         // The plus on the card opens the window, and leaves the squad where it is.
         await ClickOnPlus(squads.IndexOf(lord));
-        Check(IsAskedAbout($"{NameOf(lord.Unit)}, level 3") && CardOf(lord).ButtonPressed, "the plus on a card asks what the champion shall learn, and nobody stays behind for it");
+        Check(IsAskedAbout($"{TitleOf(lord)}, level 3") && CardOf(lord).ButtonPressed, "the plus on a card asks what the champion shall learn, and nobody stays behind for it");
         ChoiceButton[] offered = [.. Find<Button>(main.Dialog).OfType<ChoiceButton>()];
-        Check(offered.Length == session.Content.Skills.Count && offered.All(button => !button.Disabled && button.LeastWidth <= button.Size.X), "every skill is there to choose, and its words fit");
+        Check(offered.Length == session.Content.Skills.Values.Count(skill => !skill.SchoolOnly) && offered.All(button => !button.Disabled && button.LeastWidth <= button.Size.X), "every skill that takes no school is there to choose, and its words fit");
         await Photograph(pictures + "choose-skill");
         await Choose("Later");
         Check(!main.Dialog.Visible && session.View.ChoicesLeft(lord) == 2 && main.TurnList.Rows.Any(row => row.Text == Both), "whoever puts it off keeps the choice");
 
         await ClickOnPlus(squads.IndexOf(lord));
         await Choose("Archery 1");
-        Check(lord.Skills is ["base:archery"] && IsAskedAbout($"{NameOf(lord.Unit)}, level 3") && ButtonsNamed("Archery 2").Any(), "after one choice the next one follows");
+        Check(lord.Skills is ["base:archery"] && IsAskedAbout($"{TitleOf(lord)}, level 3") && ButtonsNamed("Archery 2").Any(), "after one choice the next one follows");
         await Choose("Logistics 2 (specialization)");
-        Check(IsAskedAbout($"{NameOf(mage.Unit)}, level 2") && ButtonNamed("Archery 1").Text.EndsWith($"the {NameOf(lord.Unit)} here knows it already", StringComparison.Ordinal), $"the next champion follows, and reads what the army would not gain, not \"{ButtonNamed("Archery 1").Text}\"");
+        Check(IsAskedAbout($"{TitleOf(mage)}, level 2") && ButtonNamed("Archery 1").Text.EndsWith($"the {TitleOf(lord)} here knows it already", StringComparison.Ordinal), $"the next champion follows, and reads what the army would not gain, not \"{ButtonNamed("Archery 1").Text}\"");
         Check(ButtonNamed("Archery 1") is ChoiceButton { State: ChoiceState.NotNow, Disabled: false } && ButtonNamed("Protection 1") is ChoiceButton { State: ChoiceState.Now }, "what brings the army nothing is less bright, and can still be chosen");
         await Photograph(pictures + "choose-second-skill");
 
@@ -65,9 +65,9 @@ internal sealed partial class SmokeTest
         List<Squad> two = [Squad.Fresh(other.Content, 1, "base:captain", level: 2), Squad.Fresh(other.Content, 2, "base:mage", level: 2)];
         two[0].Skills.Add(calm.Id);
         string offer = SkillText.Offer(other, new Army { Id = 0, Owner = session.HumanPlayer, Position = default, Squads = two }, two[1], calm, out bool helps);
-        Check(helps && offer == $"Calm 1\n+30 mana\nfor the {NameOf(mage.Unit)} alone", $"mana is for whoever learns it, not \"{offer}\"");
+        Check(helps && offer == $"Calm 1\n+30 mana\nfor the {TitleOf(mage)} alone", $"mana is for whoever learns it, not \"{offer}\"");
         await Press(Key.Escape);
-        Check(main.Message == $"Your {NameOf(lord.Unit)} knows Logistics 2 now.", $"the top line says what has been learned, not \"{main.Message}\"");
+        Check(main.Message == $"Your {TitleOf(lord)} knows Logistics 2 now.", $"the top line says what has been learned, not \"{main.Message}\"");
         const string Best = "Skills: Archery 1, Healing 1, Logistics 2";
         Check(Find<Label>(main).Any(label => label.Text == Best || label.TooltipText.StartsWith(Best + "\n", StringComparison.Ordinal)), "the panel of the army counts the best of each skill");
         SquadCard card = CardOf(lord);
@@ -81,14 +81,14 @@ internal sealed partial class SmokeTest
         await WaitUntil(() => main.IsPlayersTurn);
         await SaveAndLoad();
         await NextFrames();
-        string one = $"Choose a skill: {NameOf(mage.Unit)}";
+        string one = $"Choose a skill: {TitleOf(mage)}";
         Check(main.TurnList.Rows.Any(row => row.Text == one) && main.Session!.View.ChoicesLeft(mage) == 1, "a choice waits from turn to turn");
         if (ButtonsNamed(one).Any())
         {
             // The mouse still rests on a card, whose explanation can lie over the list. It goes away as soon as the mouse does.
             await MoveMouse(ButtonsNamed(one).First().GetGlobalRect().GetCenter(), by: Vector2.One, held: 0);
             await Pick(one);
-            Check(IsAskedAbout($"{NameOf(mage.Unit)}, level 2"), $"the row in the list leads to the choice, not to \"{string.Join(" | ", WordsInDialog())}\"");
+            Check(IsAskedAbout($"{TitleOf(mage)}, level 2"), $"the row in the list leads to the choice, not to \"{string.Join(" | ", WordsInDialog())}\"");
             await Press(Key.Escape);
         }
 
@@ -120,11 +120,11 @@ internal sealed partial class SmokeTest
         });
         await LookAt(capital);
         await Choose("Recruit");
-        Check(ButtonNamed(hero.Name).TooltipText.Contains("Comes with a specialization of their own", StringComparison.Ordinal), "the window for recruits says what a champion brings");
-        await Choose(hero.Name);
+        Check((await ReadAbout(TitleOf(hero, capital))).Contains("Comes with a specialization of their own", StringComparison.Ordinal), "the window for recruits says what a champion brings");
+        await Recruit(TitleOf(hero, capital));
         Squad joined = session.View.ChampionsOf(session.HumanPlayer).Single(squad => squad.Unit == hero.Id);
         string own = session.Content.Skills[joined.Specialization!].Name;
-        Check(main.Message == $"New at {capital.Name}: {hero.Name}. Specialization: {own}. {ThemeText.OfRecruit(session.View, capital, hero)}", $"the player hears what a new champion is best at, not \"{main.Message}\"");
+        Check(main.Message == $"New at {capital.Name}: {TitleOf(joined)}. Specialization: {own}. {ThemeText.OfRecruit(session.View, capital, hero)}", $"the player hears what a new champion is best at, not \"{main.Message}\"");
         await Photograph("champion-joins");
 
         Army army = session.Truth.ArmyOfLord(session.HumanPlayer)!;
@@ -141,7 +141,7 @@ internal sealed partial class SmokeTest
         });
         await SendToArmy(rival.Position);
         await Choose("Automatic");
-        Check(WordsInDialog().SelectMany(words => words.Split('\n')).Any(line => line.StartsWith($"Your {NameOf("base:captain")}", StringComparison.Ordinal) && line.EndsWith("can learn a skill.", StringComparison.Ordinal)),
+        Check(WordsInDialog().SelectMany(words => words.Split('\n')).Any(line => line.StartsWith($"Your {TitleOf("base:captain")}", StringComparison.Ordinal) && line.EndsWith("can learn a skill.", StringComparison.Ordinal)),
             $"the window after the battle says who can learn, not \"{string.Join(" | ", WordsInDialog())}\"");
         await Photograph("result-learn");
         await Choose("Continue");

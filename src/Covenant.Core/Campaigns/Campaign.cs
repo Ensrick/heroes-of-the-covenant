@@ -101,6 +101,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
                 KeepFollowers order => Keep(order),
                 PromoteLord order => Promote(order),
                 LearnSkill order => Learn(order),
+                StudySkill order => Begin(order),
                 SendFollowers order => Send(order),
                 EnlistGuard order => Enlist(order),
                 HireMercenary order => Hire(order),
@@ -159,9 +160,13 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         return new CommandResult(null, [.. _events]);
     }
 
-    /// <summary>After everything that happens, whoever has joined shows what they are best at, and all players learn what they can see. Word of a loss always reaches the last owner.</summary>
+    /// <summary>
+    /// After everything that happens, nobody studies any more who has left their school, whoever has joined shows what they are best at, and all
+    /// players learn what they can see. Word of a loss always reaches the last owner.
+    /// </summary>
     private void LookAround()
     {
+        EndStudies();
         NameSpecializations();
         foreach (CampaignEvent happened in _events)
         {
@@ -254,6 +259,9 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         {
             army = Detach(army, marching);
         }
+
+        // Also if they only attack somebody next to the town and come back to it.
+        marching.ForEach(squad => EndStudy(army.Owner, squad));
 
         while (plan is { ReachableSteps: > 0 } && March(army, plan, known))
         {
@@ -455,12 +463,20 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         site.Recruited++;
         TakeFollowers(site, unit.TakesFollower ? 1 : 0);
-        FactionDef people = PeopleOf(site);
-        Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == State.Players[site.Owner].Faction.Faith ? null : people.Faith);
+        Squad squad = Newcomer(unit.Id, LevelOfRecruits(site, unit), site.Owner, PeopleOf(site));
         Adopt(squad, site.Owner, site);
         Army army = Gather(site, squad);
         _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, army.Position, squad.Id, unit.Id));
         return null;
+    }
+
+    /// <summary>A new squad of a people. It only says of them what is not the same for the player whom it follows, and nothing if it follows nobody.</summary>
+    private Squad Newcomer(string unit, int level, int owner, FactionDef? people)
+    {
+        FactionDef? ruler = owner == Player.Nobody ? null : State.Players[owner].Faction;
+        bool isForeign = ruler is not null && people is not null;
+        return Squad.Fresh(
+            Content, State.TakeId(), unit, level, isForeign && people!.Faith != ruler!.Faith ? people.Faith : null, isForeign && people!.Culture != ruler!.Culture ? people.Culture : null);
     }
 
     /// <summary>
@@ -667,7 +683,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         foreach (Squad hero in fought.Where(squad => squad.FigureHealth.Count == 0 && Content.Units[squad.Unit].Role == UnitRole.Champion))
         {
-            (hero.Movement, hero.StaysToday, hero.HealedToday) = (0, false, false);
+            (hero.Movement, hero.StaysToday, hero.HealedToday, hero.Study) = (0, false, false, null);
             State.Players[owner].Fallen.Add(new FallenHero(State.Turn, hero));
             _events.Add(new HeroFell(owner, hero.Id, hero.Unit, hero.Level, IsLord: State.Players[owner].Lord == hero.Id));
         }
@@ -910,6 +926,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         // What stands from now on pays from the next turn on, so everybody gets just what the last turn said. But it teaches those who
         // cast, and those who defend their homes learn from a new guild at once.
         FinishWorks(active);
+        FinishStudies(active);
         TeachEveryone(active);
         Refresh(active);
         ReturnHome(active);
