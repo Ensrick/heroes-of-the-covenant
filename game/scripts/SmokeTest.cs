@@ -2042,7 +2042,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private async Task LeadAFactionOfTheirOwn()
     {
         GameContent content = GameSession.LoadContent();
-        string[] shields = EntriesFor(Fire, Life, Norse, ["base:dwarf", "base:elf", "base:elf"], Grip.Shield);
+
+        // A pack can keep some cultures for later. Then others are in the list instead of them.
+        (string culture, string theirs) = (content.OpenCultureFor(Norse), content.OpenCultureFor("base:celtic"));
+        string[] shields = EntriesFor(Fire, Life, culture, ["base:dwarf", "base:elf", "base:elf"], Grip.Shield);
         string[] own = [.. shields[..^1], KitText.NameOf(Grip.BothHands)];
         await Choose("Random world");
         await Photograph("new-game-window");
@@ -2051,6 +2054,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(Chosen(row: 0).SequenceEqual(EntriesFor(ReadyMade("Order"))) && Chosen(row: 1).SequenceEqual(EntriesFor(ReadyMade("Chaos"))), "a random world begins with the ready-made factions");
         Check(Lists.Count() == 2 + (2 * FactionPicks.Names.Count), "only as many rivals show as there are");
         Check(Land!.GetItemText(Land.Selected) == "Any" && Land.ItemCount == content.Landscapes.Count + 1, "luck chooses the land of a random world, unless the player does");
+        string[] cultures = [.. Enumerable.Range(0, CulturesOf(row: 0).ItemCount).Select(CulturesOf(row: 0).GetItemText)];
+        Check(cultures.Order(StringComparer.Ordinal).SequenceEqual(content.OpenCultures().Select(open => open.Name).Order(StringComparer.Ordinal)), $"the player can choose every culture that is not kept for later, not {string.Join(", ", cultures)}");
         SetAll(row: 0, shields);
         await NextFrames();
         Check(WordsInDialog().Any(text => text.Contains("Shields: your infantry have 20 more armour and do 15% less damage with blows.", StringComparison.Ordinal)), "the window says what shields mean");
@@ -2085,7 +2090,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Select(Lists.ElementAt(FactionPicks.Names.Count), "3");
         await NextFrames();
         Check(Chosen(row: 3).All(entry => entry == "Any"), "whom the player does not choose is left to luck");
-        (string death, string celtic) = (ElementNamed("base:death"), CultureNamed("base:celtic"));
+        (string death, string celtic) = (ElementNamed("base:death"), CultureNamed(theirs));
         Set(row: 2, "Any", death, "Any", "Any", "Any", celtic);
         Check(WordsInDialog().Contains("You meet Chaos and 2 other rivals."), "one line says whom the player meets");
         await Photograph("rivals");
@@ -2101,15 +2106,15 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Check(session.Map.Name.EndsWith(": Highlands", StringComparison.Ordinal) && main.Message.StartsWith(session.Map.Name, StringComparison.Ordinal), $"the world has the land that the player chose, and says so, not \"{main.Message}\"");
         FactionDef[] factions = [.. session.Truth.State.Players.Select(other => other.Faction)];
         Check(factions.Length == 4 && factions[1].Id == "base:chaos" && factions[1].IsSamePeopleAs(ReadyMade("Chaos")), "the chosen rival is there, and two more");
-        Check(factions[2].Culture == "base:celtic" && session.Content.Faiths[factions[2].Faith].Elements.Contains("base:death"), "a rival is what the player has asked for, and luck decides about the rest");
+        Check(factions[2].Culture == theirs && session.Content.Faiths[factions[2].Faith].Elements.Contains("base:death"), "a rival is what the player has asked for, and luck decides about the rest");
         Player player = session.Truth.State.Players[session.HumanPlayer];
-        Check(session.Content.Faiths[player.Faction.Faith].Joins(Life, Fire) && player.Faction.Culture == Norse, "the player has the faith and the culture they chose");
+        Check(session.Content.Faiths[player.Faction.Faith].Joins(Life, Fire) && player.Faction.Culture == culture, "the player has the faith and the culture they chose");
         Check(player.Faction.Color == shown.Color && player.Faction.Name == shown.Name, "and the colour and the name that the window has shown");
         Check(player.Faction.Races.SequenceEqual([leading.Id, second.Id, second.Id]), "the races are there in the order in which they were chosen");
         Check(player.Faction.Grip == Grip.BothHands && factions[1].Grip == Grip.BothHands, "and everybody fights as they were told to");
         string described = EffectText.Describe(session.Content, player.Faction);
         Check(
-            described.Contains("Your culture: ", StringComparison.Ordinal) == (content.Cultures[Norse].Customs is { Count: > 0 })
+            described.Contains("Your culture: ", StringComparison.Ordinal) == (content.Cultures[culture].Customs is { Count: > 0 })
                 && described.Contains($"{second.Name} chosen twice: {second.Adjective} troops ", StringComparison.Ordinal) == ((second.Deeper?[0] ?? new SquadChange()) != new SquadChange()),
             $"the player reads what the culture and a second pick change, not \"{described}\"");
         Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == leading.Id), "the leading race fills the first army");

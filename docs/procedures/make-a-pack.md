@@ -819,6 +819,17 @@ three picks change instead. So it always has two entries. One that is empty, `{}
 All but armour count in hundredths of a percent, so 500 is 5%. Artifacts and spells use the same numbers. Without
 `customs` and `deeper` nothing changes. `balance` shows what your cultures and races are worth.
 
+### Keep a culture for later
+
+`"later": true` in the record of a culture takes it out of play without deleting anything. It is in no list, and luck never
+gives it to a rival. A map or a ready-made faction that names it begins with the first culture that is open, by the order of
+the ids, and keeps its faith. Its files are still checked, saved games with it go on, and `match` opens every culture, so you
+can still try it. One culture at least has to stay open. This works for those of the open set, too:
+
+```json
+[{ "id": "base:norse", "like": "base:norse", "later": true }]
+```
+
 The `traits` of a race say how its versions of the nine types differ from those in the unit files, in hundredths of a
 percent of their numbers: 10000 is the same, and 9000 is 10% less. Every race but one has them, and all of these: an
 `adjective` for the names of its troops, `health`, `blow` and `shot` for the damage, `interval` for the time between two

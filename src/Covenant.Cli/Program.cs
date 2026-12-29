@@ -786,7 +786,7 @@ static int PlayMatch(int games, string one, string other, string[] options)
 {
     const string From = "from=";
     ulong first = options.FirstOrDefault(option => option.StartsWith(From, StringComparison.Ordinal)) is { } from ? ulong.Parse(from[From.Length..]) : 0;
-    MatchReport.Print(ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(From, StringComparison.Ordinal))])), games, one, other, first);
+    MatchReport.Print(ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(From, StringComparison.Ordinal))])).WithEveryCulture(), games, one, other, first);
     return 0;
 }
 
@@ -794,7 +794,7 @@ static int PlayEverybody(string[] options)
 {
     const string Only = "only=";
     string[] words = [.. options.Where(option => option.StartsWith(Only, StringComparison.Ordinal)).SelectMany(option => option[Only.Length..].Split(','))];
-    IReadOnlyList<string> problems = MatchReport.PrintEverybody(ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))])), words);
+    IReadOnlyList<string> problems = MatchReport.PrintEverybody(ContentLoader.Load(OrAll([.. options.Where(option => !option.StartsWith(Only, StringComparison.Ordinal))])).WithEveryCulture(), words);
     return problems.Count == 0 ? 0 : Fail(string.Join(Environment.NewLine, problems));
 }
 

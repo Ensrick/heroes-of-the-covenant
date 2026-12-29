@@ -19,7 +19,7 @@ internal static class CultureText
             return string.Empty;
         }
 
-        CultureDef[] all = [.. content.Cultures.Values.OrderBy(culture => culture.Name, NameOrder.Instance).ThenBy(culture => culture.Id, StringComparer.Ordinal)];
+        CultureDef[] all = [.. content.OpenCultures().OrderBy(culture => culture.Name, NameOrder.Instance).ThenBy(culture => culture.Id, StringComparer.Ordinal)];
         ILookup<string, RaceDef> there = all.SelectMany(culture => content.RacesFor(elements, culture.Id).Select(race => content.Races[race])
             .Where(race => culture.Races.Contains(race.Branch?.Of ?? race.Id)), (culture, race) => (culture.Id, Race: race)).ToLookup(entry => entry.Id, entry => entry.Race);
         string[] elsewhere = LinesOf(culture => content.Races.Values.Where(race => race.Branch?.Cultures?.Contains(culture.Id) == true && !there[culture.Id].Contains(race)));
@@ -35,7 +35,7 @@ internal static class CultureText
         string[] LinesOf(Func<CultureDef, IEnumerable<RaceDef>> peopleOf) =>
         [
             .. all.GroupBy(culture => Listed(peopleOf(culture).Select(race => race.Name))).Where(same => same.Key.Length > 0)
-                .Select(same => $"{(same.Count() == all.Length ? "All cultures" : Listed(same.Select(culture => culture.Name)))}: {same.Key}"),
+                .Select(same => $"{(all.Length > 1 && same.Count() == all.Length ? "All cultures" : Listed(same.Select(culture => culture.Name)))}: {same.Key}"),
         ];
     }
 

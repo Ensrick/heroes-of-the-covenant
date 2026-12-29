@@ -56,14 +56,14 @@ internal sealed class FactionPicks
     {
         (_content, _canStayOpen) = (content, canStayOpen);
         IEnumerable<(string Id, string Name)> elements = content.Elements.Values.Select(element => (element.Id, element.Name));
-        IEnumerable<(string Id, string Name)> cultures = content.Cultures.Values.Select(culture => (culture.Id, culture.Name));
+        IEnumerable<(string Id, string Name)> cultures = content.OpenCultures().Select(culture => (culture.Id, culture.Name));
         (string? Id, string Name)[] grips = [.. Enum.GetValues<Grip>().Select(grip => ((string?)grip.ToString(), KitText.NameOf(grip)))];
         (string? Id, string Name)[] races = RacesFor(FirstRace, new string?[Names.Count]);
         (string? Id, string Name)[][] entries = [.. new[] { elements, elements }.Select(EntriesOf), .. Enumerable.Repeat(races, FactionDef.RacePicks), EntriesOf(cultures), [.. OrOpen(grips)]];
         _ids = [.. entries.Select(list => list.Select(entry => entry.Id).ToArray())];
         _lists = [.. entries.Select(list => Widgets.Choice(list.Select(entry => entry.Name), 0))];
         _moreForRaces = MoreFor(FirstRace, content.Races.Values.Select(race => race.Name));
-        _moreForCultures = MoreFor(Culture, content.Cultures.Values.Select(culture => culture.Name));
+        _moreForCultures = MoreFor(Culture, content.OpenCultures().Select(culture => culture.Name));
         foreach ((int number, OptionButton list) in _lists.Index())
         {
             list.CustomMinimumSize = new Vector2(Widths[number], 0);

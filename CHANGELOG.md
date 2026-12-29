@@ -449,6 +449,8 @@ and maps carry their own format versions.
 
 ### Added
 
+- A pack can keep a culture for later with `"later": true`. Nobody can choose it and no rival has it, but games that
+  already run with it go on. Maps and ready-made factions that name it begin with the first culture that is open.
 - A place of a rival that you no longer see says which army stood there when you last looked, and on which turn. Before,
   the plate at the mouse could say that nobody guards it.
 - The game remembers every hero whom you lose, with their level and skills, so that a temple can bring them back for the
