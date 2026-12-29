@@ -20,5 +20,12 @@ public sealed record DeedRules(
     int Reach, int Movement, IReadOnlyList<int> Odds, int Harm, int Watch, int StolenTurns, int SabotagedTurns, int LairShare, int LairMost, int StrongLair, IReadOnlyList<int> EasierAt)
 {
     /// <summary>What can be stolen from a lair with so much gold.</summary>
-    public int FromLairWith(int gold) => Math.Min(LairMost, FixedMath.ApplyBasisPoints(gold, LairShare));
+    /// <param name="better">By how much whoever steals does it better, see <see cref="AbilityDef.Better"/>.</param>
+    public int FromLairWith(int gold, int better) => Math.Min(gold, Math.Min(More(LairMost, better), FixedMath.ApplyBasisPoints(gold, More(LairShare, better))));
+
+    /// <summary>For how many turns of its owner somebody damages a place. Only whole turns count.</summary>
+    /// <param name="better">By how much they do it better, see <see cref="AbilityDef.Better"/>.</param>
+    public int DamagedTurns(int better) => More(SabotagedTurns, better);
+
+    internal static int More(int value, int better) => value + FixedMath.ApplyBasisPoints(value, better);
 }

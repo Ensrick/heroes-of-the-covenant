@@ -94,11 +94,18 @@ internal static class PathLots
         return worth == 0 ? 0 : Math.Max(0, worth - FixedMath.ApplyBasisPoints(campaign.StrengthOf([champion]), rules.Opponent.StudyAbsence * rules.Paths.Turns));
     }
 
+    /// <summary>Gold that so many steps of a path are worth to a player whose leading army has the champion in it, see <see cref="Measure"/>.</summary>
+    private static int GainOf(CampaignView campaign, Army leading, Squad champion, PathDef path, int steps)
+    {
+        (long inBattle, long onTheMap) = Measure(campaign, leading, champion, path, steps);
+        return FixedMath.ApplyBasisPoints((int)Math.Clamp(inBattle + onTheMap, 0, 1_000_000), campaign.Content.Rules.Opponent.StudyWorth);
+    }
+
     /// <summary>
     /// Gold that so many steps of a path are worth to the leading army with a champion in it: as much as they add to its strength, as with the
     /// next rank of a skill, and for what helps on the map as much as a skill that does the same, see <see cref="SkillLots.WorthOf"/>.
     /// </summary>
-    private static int GainOf(CampaignView campaign, Army leading, Squad champion, PathDef path, int steps)
+    internal static (long InBattle, long OnTheMap) Measure(CampaignView campaign, Army leading, Squad champion, PathDef path, int steps)
     {
         GameRules rules = campaign.Content.Rules;
         OpponentRules weights = rules.Opponent;
@@ -107,20 +114,20 @@ internal static class PathLots
         before.Mana = campaign.FullMana(leading.Owner, before);
         after.Mana = campaign.FullMana(leading.Owner, after);
         Squad[] others = [.. leading.Squads.Where(squad => squad.Id != champion.Id)];
-        long worth = campaign.StrengthOf([after]) - campaign.StrengthOf([before]);
+        long inBattle = campaign.StrengthOf([after]) - campaign.StrengthOf([before]);
         long all = campaign.StrengthOf(others);
         long health = others.Sum(squad => (long)Balance.Combat.AtLevel(rules, campaign.Content.Units[squad.Unit], campaign.Content.Units[squad.Unit].Health, squad.Level) * squad.FigureHealth.Count);
-        if (health > 0)
-        {
-            worth += all * weights.SkillHealing / Math.Max(1, rules.HealingPerTurn) * (campaign.TendingOf(after) - campaign.TendingOf(before)) / health;
-        }
+        long onTheMap = health == 0 ? 0
+            : all * weights.SkillHealing / Math.Max(1, rules.HealingPerTurn) * (campaign.TendingOf(after) - campaign.TendingOf(before)) / health;
 
         // Of several who are quiet only the best counts.
         int usual = campaign.QuietestOf([.. others, before])?.Quiet ?? FixedMath.Whole;
         int quiet = Math.Min(usual, campaign.QuietestOf([after])?.Quiet ?? FixedMath.Whole);
-        worth += all * weights.SkillSight / FixedMath.Whole * (usual - quiet) / FixedMath.Whole;
-        int deeds = campaign.AbilitiesOf(after).Count(ability => ability.Deed is not null) - campaign.AbilitiesOf(before).Count(ability => ability.Deed is not null);
-        worth += (long)deeds * LootOfDeed * weights.SkillLoot * Math.Max(0, weights.Patience - campaign.State.Turn) / FixedMath.Whole;
-        return FixedMath.ApplyBasisPoints((int)Math.Clamp(worth, 0, 1_000_000), weights.StudyWorth);
+        onTheMap += all * weights.SkillSight / FixedMath.Whole * (usual - quiet) / FixedMath.Whole;
+        onTheMap += (LootOf(after) - LootOf(before)) * weights.SkillLoot * Math.Max(0, weights.Patience - campaign.State.Turn) / FixedMath.Whole;
+        return (inBattle, onTheMap);
+
+        // Whoever does a deed better goes a step easier, and that brings about half as much again.
+        long LootOf(Squad squad) => campaign.AbilitiesOf(squad).Where(ability => ability.Deed is not null).Sum(ability => ability.Better > 0 ? LootOfDeed * 3L / 2 : LootOfDeed);
     }
 }

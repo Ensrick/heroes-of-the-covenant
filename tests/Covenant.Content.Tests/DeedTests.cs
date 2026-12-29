@@ -142,11 +142,46 @@ public sealed class DeedTests : IDisposable
         int health = thief.FigureHealth[0];
         Assert.Equal(gold, Assert.Single(campaign.ViewOf(0).DeedsAt(SiteOf(campaign, Village), 0), offer => offer.Ability.Id == Steal).Gold);
         DeedDone done = Do(campaign, Steal, Village);
-        Assert.Equal(new DeedDone(0, thief.Id, Thief, Steal, Village, 1, IsCaught: false, gold, theirs - left), done);
+        Assert.Equal(new DeedDone(0, thief.Id, Thief, Steal, Village, 1, IsCaught: false, gold, theirs - left, Turns: 0), done);
         Assert.Equal((10 + gold, left), (us.Gold, them.Gold));
 
         // Nobody learns anything by it, and nobody walks on.
         Assert.Equal((0, health, 0), (thief.Movement, thief.FigureHealth[0], thief.Experience));
+    }
+
+    /// <summary>A rogue who has become a pure one takes half as much more, from rivals and out of a lair, and never more than is there.</summary>
+    [Theory]
+    [InlineData("base:village", 0, 75)]
+    [InlineData("base:capital", 0, 195)]
+    [InlineData("base:sunken-crypt", 91, 45)]
+    [InlineData("base:sunken-crypt", 180, 89)]
+    [InlineData("base:sunken-crypt", 2000, 90)]
+    [InlineData("base:sunken-crypt", 1, 0)]
+    public void A_pure_rogue_steals_more(string place, int loot, int gold)
+    {
+        Campaign campaign = Start(Lucky, new MapSite(Village, place, "Easton", 6, 5, loot, loot == 0 ? [] : [new SquadSpec("base:bandit")]));
+        campaign.GiveGold(1, 1000);
+        (campaign.State.Armies[0].Squads[0].Path, campaign.State.Armies[0].Squads[0].PathStep) = ("base:rogue", 1);
+        int before = campaign.State.Players[0].Gold;
+        DeedOffer offer = Assert.Single(campaign.DeedsAt(SiteOf(campaign, Village), 0), offer => offer.Ability.Id == Steal);
+        Assert.Equal(loot == 0 ? gold : null, offer.Gold);
+        Assert.Equal(gold, Do(campaign, Steal, Village).Gold);
+        Assert.Equal(before + gold, campaign.State.Players[0].Gold);
+    }
+
+    /// <summary>What a pure rogue damages stays damaged for a turn longer. Somebody else who comes in the meantime does not make it shorter.</summary>
+    [Fact]
+    public void A_pure_rogue_damages_a_place_for_longer()
+    {
+        Campaign campaign = Start(Lucky, Realm);
+        (Site village, Squad thief) = (SiteOf(campaign, Village), campaign.State.Armies[0].Squads[0]);
+        village.UnderWay.Add(new Construction(campaign.OffersAt(village)[0].Id, 1, 6, 100));
+        (thief.Path, thief.PathStep) = ("base:rogue", 1);
+        Assert.Equal(Rules.SabotagedTurns + 1, Do(campaign, Sabotage, Village).Turns);
+        Assert.Equal((Rules.SabotagedTurns + 1, 7 + Rules.SabotagedTurns), (village.Rests, village.UnderWay[0].Stands));
+        (thief.Path, thief.PathStep, thief.Movement, campaign.State.Players[1].WatchUntil) = (null, 0, Content.Units[Thief].March, 0);
+        Assert.Equal(Rules.SabotagedTurns + 1, Do(campaign, Sabotage, Village).Turns);
+        Assert.Equal((Rules.SabotagedTurns + 1, 7 + Rules.SabotagedTurns), (village.Rests, village.UnderWay[0].Stands));
     }
 
     /// <summary>However rich a lair is, nobody can live from emptying one after the other.</summary>
@@ -205,7 +240,7 @@ public sealed class DeedTests : IDisposable
         int full = thief.FigureHealth[0];
         thief.FigureHealth[0] = isHurt ? (full / 2) + 1 : full;
         (int ours, int theirs) = (campaign.State.Players[0].Gold, campaign.State.Players[1].Gold);
-        Assert.Equal(new DeedDone(0, thief.Id, Thief, deed, Village, 1, IsCaught: true, 0, 0), Do(campaign, deed, Village));
+        Assert.Equal(new DeedDone(0, thief.Id, Thief, deed, Village, 1, IsCaught: true, 0, 0, 0), Do(campaign, deed, Village));
         Assert.Equal((isHurt ? 1 : full - (full / 2), 0), (thief.FigureHealth[0], thief.Movement));
         Assert.Empty(campaign.State.Players[0].Fallen);
         Assert.Equal((ours, theirs, 0), (campaign.State.Players[0].Gold, campaign.State.Players[1].Gold, SiteOf(campaign, Village).Rests));

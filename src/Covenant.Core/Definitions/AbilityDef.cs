@@ -67,12 +67,13 @@ public sealed record AbilityDef(
 
     /// <summary>
     /// The same ability of a champion who does more with it, see <see cref="PathStepDef.Better"/>: all that helps grows by the same share. How long
-    /// it lasts, how far it reaches and what is bad about it stay as they are. A deed has no number to grow, so it goes a step easier.
+    /// it lasts, how far it reaches and what is bad about it stay as they are. A deed goes a step easier and brings more, see
+    /// <see cref="DeedRules"/>. Whoever hides does it as well as everybody else, because a longer blow out of hiding kills whomever it hits.
     /// </summary>
     /// <param name="share">In basis points.</param>
     public AbilityDef BetterBy(int share)
     {
-        return this with
+        return Hide is not null ? this : this with
         {
             Better = share,
             Worth = More(Worth),
@@ -88,7 +89,6 @@ public sealed record AbilityDef(
                 Aim = Gain(Change.Aim),
             },
             Spared = Math.Min(FixedMath.Whole, More(Spared)),
-            Hide = Hide is null ? null : Hide with { StrikesHardMs = More(Hide.StrikesHardMs) },
             Quiet = Quiet == 0 ? 0 : Math.Max(1, FixedMath.Whole - More(FixedMath.Whole - Quiet)),
             Tends = More(Tends),
         };

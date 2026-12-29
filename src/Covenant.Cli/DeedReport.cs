@@ -25,9 +25,12 @@ internal sealed class DeedReport(GameContent content, int games)
     /// <summary>What a realm suffers is told for so many turns.</summary>
     private const int Period = 20;
 
-    private static readonly string[] Parts = ["count", "deeds", "led", "tending"];
+    private static readonly string[] Parts = ["count", "deeds", "led", "paths", "tending"];
 
     private static readonly ParallelOptions Threads = new() { MaxDegreeOfParallelism = 4 };
+
+    /// <summary>Of a champion who is on a path from the start. They need a few levels before they can take one, see <see cref="PathRules.Level"/>.</summary>
+    private const int LevelWithPath = 4;
 
     /// <summary>What happened to one player in one game.</summary>
     private sealed class Realm
@@ -86,7 +89,7 @@ internal sealed class DeedReport(GameContent content, int games)
     private sealed record Game(int? Winner, int End, Realm[] Realms, Haul Haul);
 
     /// <param name="options">
-    /// "count", "deeds", "led" and "tending" for a part of the report. Everything else are numbers of the deeds that differ in a row of
+    /// "count", "deeds", "led", "paths" and "tending" for a part of the report. Everything else are numbers of the deeds that differ in a row of
     /// their own, like "watch=5,stolenTurns=3".
     /// </param>
     public void Print(IReadOnlyList<string> options)
@@ -112,7 +115,16 @@ internal sealed class DeedReport(GameContent content, int games)
 
             if (IsWanted("led"))
             {
-                PrintHaul(Play(rules, null, isLed: true));
+                PrintHaul("both begin with one champion more, and one side only steals with theirs", Play(rules, null, level: 1));
+            }
+
+            if (IsWanted("paths"))
+            {
+                PrintHaul($"the same, and both champions are of level {LevelWithPath}", Play(rules, null, LevelWithPath));
+                foreach (PathDef path in rules.Paths.Values.Where(path => path.Units.Contains(ThiefOf(rules)) && path.Steps.Any(step => step.Better > 0)).OrderBy(path => path.Id, StringComparer.Ordinal))
+                {
+                    PrintHaul($"the same, and theirs is on the path {path.Name}", Play(rules, null, LevelWithPath, path));
+                }
             }
 
             if (IsWanted("tending"))
@@ -169,9 +181,9 @@ internal sealed class DeedReport(GameContent content, int games)
         double PerPeriod(Func<Realm, int> what) => realms.Sum(what) * Period / turns;
     }
 
-    private static void PrintHaul(Game[] played)
+    private static void PrintHaul(string name, Game[] played)
     {
-        PrintDuels("both begin with one champion more, and one side only steals with theirs", played);
+        PrintDuels(name, played);
         Haul[] hauls = [.. played.Select(game => game.Haul)];
         double turns = Math.Max(1, hauls.Sum(haul => haul.Turns.Sum()));
         IEnumerable<string> stages = Enumerable.Range(0, LastTurn / Stage).Select(stage => (First: (stage * Stage) + 1, Turns: hauls.Sum(haul => haul.Turns[stage]), Gold: hauls.Sum(haul => haul.Gold[stage])))
@@ -197,15 +209,16 @@ internal sealed class DeedReport(GameContent content, int games)
     private static int WithIn(int game) => game / 2 % 2;
 
     /// <param name="other">The rules by which one side of each game thinks and heals, or null for the same on both sides.</param>
-    /// <param name="isLed">Whether both sides begin with one champion more who can steal, and one side leads theirs by hand to do only that.</param>
-    private Game[] Play(GameContent rules, GameContent? other, bool isLed = false)
+    /// <param name="level">Both sides begin with one champion more of this level who can steal, and one side leads theirs by hand to do only that. 0 for nobody.</param>
+    /// <param name="path">What the champion is on who is led by hand, with all of its steps.</param>
+    private Game[] Play(GameContent rules, GameContent? other, int level = 0, PathDef? path = null)
     {
         Game[] played = new Game[games];
-        Parallel.For(0, games, Threads, game => played[game] = Play(rules, other, isLed, game));
+        Parallel.For(0, games, Threads, game => played[game] = Play(rules, other, level, path, game));
         return played;
     }
 
-    private static Game Play(GameContent rules, GameContent? other, bool isLed, int game)
+    private static Game Play(GameContent rules, GameContent? other, int level, PathDef? path, int game)
     {
         IReadOnlyList<FactionDef> factions = rules.ReadyMadeFactions();
         MapFile map = MapGenerator.Generate(rules, new MapSettings(MapSettings.SizeFor(players: 2), game % 2 == 0 ? factions : [.. factions.Reverse()]), (ulong)game);
@@ -216,7 +229,7 @@ internal sealed class DeedReport(GameContent content, int games)
         Campaign without = other is null ? campaign : new Campaign(other, campaign.Map, state);
         Realm[] realms = [.. state.Players.Select(_ => new Realm())];
         Haul haul = new();
-        ThiefByHand? thief = isLed ? Welcome(campaign, WithIn(game)) : null;
+        ThiefByHand? thief = level > 0 ? Welcome(campaign, WithIn(game), level, path) : null;
         (int Turn, int Player) seen = default;
         while (state.Winner is null && state.Turn <= LastTurn)
         {
@@ -300,11 +313,13 @@ internal sealed class DeedReport(GameContent content, int games)
     }
 
     /// <summary>One champion more who can steal for both sides: beside the town for whoever is led by hand, and with the lord for the other side.</summary>
-    private static ThiefByHand Welcome(Campaign campaign, int led)
+    private static string ThiefOf(GameContent rules) => rules.Abilities.Values.First(ability => ability.Deed == DeedKind.Steal).Units[0];
+
+    private static ThiefByHand Welcome(Campaign campaign, int led, int level, PathDef? path)
     {
         CampaignState state = campaign.State;
-        string unit = campaign.Content.Abilities.Values.First(ability => ability.Deed == DeedKind.Steal).Units[0];
-        Squad[] champions = [.. state.Players.Select(_ => Squad.Fresh(campaign.Content, state.TakeId(), unit, level: 1))];
+        Squad[] champions = [.. state.Players.Select(_ => Squad.Fresh(campaign.Content, state.TakeId(), ThiefOf(campaign.Content), level))];
+        (champions[led].Path, champions[led].PathStep) = (path?.Id, path?.Steps.Count ?? 0);
         state.Armies.Find(army => army.Owner == 1 - led)!.Squads.Add(champions[1 - led]);
         GridPoint home = state.Armies.Find(army => army.Owner == led)!.Position;
         TravelField ways = new(campaign.Map, home, limit: campaign.FullMovement([champions[led]]));

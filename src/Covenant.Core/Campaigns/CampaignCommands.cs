@@ -400,7 +400,8 @@ public sealed record TradeImproved(int Player, string? Site, int Turns) : Campai
 /// <param name="IsCaught">Whether it went wrong, so that nothing has happened to the place.</param>
 /// <param name="Gold">What the champion brings home.</param>
 /// <param name="Lost">What the owner has lost of it, who may not have had as much.</param>
-public sealed record DeedDone(int Player, int Squad, string Unit, string Ability, string Site, int Victim, bool IsCaught, int Gold, int Lost) : CampaignEvent;
+/// <param name="Turns">For how many turns of its owner the place is damaged now, 0 if it is not.</param>
+public sealed record DeedDone(int Player, int Squad, string Unit, string Ability, string Site, int Victim, bool IsCaught, int Gold, int Lost, int Turns) : CampaignEvent;
 
 /// <summary>A lair has sent out creatures that roam the world.</summary>
 public sealed record BandSetOut(int Army, GridPoint Position, IReadOnlyList<string> Units) : CampaignEvent;

@@ -130,6 +130,36 @@ public static class Appraiser
     }
 
     /// <summary>
+    /// Gold that something is worth in a battle that one of two armies has and the other has not. Otherwise both are the same. What a margin
+    /// means in gold tell the same armies when all figures of one of them are 10% better.
+    /// </summary>
+    /// <param name="armyOf">The squads for a pair of battles, with it or without it.</param>
+    /// <returns>The gold, and by about how much it would be different with other dice, more in one case of three.</returns>
+    public static (int Gold, int Error) WorthOfDifference(GameRules rules, Func<int, bool, IReadOnlyList<SquadSetup>> armyOf, int battles, ulong seed)
+    {
+        int pairs = battles / 2;
+        long margin = 0;
+        long squares = 0;
+        long edge = 0;
+        long price = 0;
+        for (int number = 0; number < pairs; number++)
+        {
+            IReadOnlyList<SquadSetup> without = armyOf(number, false);
+            long lead = Duels.Play(rules, armyOf(number, true), without, 2, seed + (ulong)number).Margin;
+            margin += lead;
+            squares += lead * lead;
+            edge += Duels.Play(rules, [.. without.Select(Better)], without, 2, seed + (ulong)number).Margin;
+            price += without.Sum(squad => (long)Combat.WorthOf(rules, squad.Unit, squad.Level));
+        }
+
+        margin /= pairs;
+        long error = FixedMath.Sqrt(Math.Max(0, (squares / pairs) - (margin * margin)) / pairs);
+        return (InGold(margin), InGold(error));
+
+        int InGold(long basisPoints) => (int)(price * basisPoints / (10L * Math.Max(1, edge)));
+    }
+
+    /// <summary>
     /// How much better the army of a people is than one of the same types of troops as they are in the unit files. It is in
     /// basis points: 1000 is as much as an army whose figures are all 10% better. Every squad is of one of the races that the
     /// people have picked.
@@ -238,6 +268,8 @@ public static class Appraiser
     }
 
     private static UnitDef Better(UnitDef unit) => Change(unit, value => value * 11 / 10);
+
+    private static SquadSetup Better(SquadSetup squad) => squad with { Unit = Better(squad.Unit), FigureHealth = [.. squad.FigureHealth.Select(health => health * 11 / 10)] };
 
     /// <summary>A unit that is worth what this one would be if it cost something else: as much more health and damage as gold, or as much less.</summary>
     public static UnitDef For(UnitDef unit, int price) => Change(unit, value => FixedMath.MulDiv(value, price, unit.Price)) with { Price = price };
