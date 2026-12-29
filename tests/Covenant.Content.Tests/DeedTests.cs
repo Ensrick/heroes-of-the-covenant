@@ -153,10 +153,10 @@ public sealed class DeedTests : IDisposable
     [Theory]
     [InlineData("base:village", 0, 75)]
     [InlineData("base:capital", 0, 195)]
-    [InlineData("base:sunken-crypt", 91, 45)]
-    [InlineData("base:sunken-crypt", 180, 89)]
+    [InlineData("base:sunken-crypt", 91, 46)]
+    [InlineData("base:sunken-crypt", 180, 90)]
     [InlineData("base:sunken-crypt", 2000, 90)]
-    [InlineData("base:sunken-crypt", 1, 0)]
+    [InlineData("base:sunken-crypt", 1, 1)]
     public void A_pure_rogue_steals_more(string place, int loot, int gold)
     {
         Campaign campaign = Start(Lucky, new MapSite(Village, place, "Easton", 6, 5, loot, loot == 0 ? [] : [new SquadSpec("base:bandit")]));

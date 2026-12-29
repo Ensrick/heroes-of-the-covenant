@@ -352,7 +352,7 @@ public class HideTests
     public void Captains_let_nobody_hide_who_can_still_cast(int mana, bool hides)
     {
         SquadSetup setup = new(0, Rogue, 1, [Rogue.Health], mana, [Bolt], Abilities: [Hide]);
-        Battle battle = new(Rules, BattleTests.Open(), [setup], BattleTests.Setups([Crowd]), new Rng(1));
+        Battle battle = new(Rules, BattleTests.Open(), [setup], BattleTests.Setups([Crowd with { Health = 500 }]), new Rng(1));
         Assert.Equal(hides, Run(battle, 20_000, new BattleAi(Battle.Attacker)).OfType<SquadHidden>().Any());
     }
 

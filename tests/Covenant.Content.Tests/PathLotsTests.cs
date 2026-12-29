@@ -16,7 +16,7 @@ public class PathLotsTests
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
 
     /// <summary>Paths are worth a lot to it here, so that no test depends on what each of them is worth today.</summary>
-    private static readonly GameContent Generous = Weighing(100_000);
+    private static readonly GameContent Generous = Weighing(1_000_000);
 
     private static readonly MapSite Home = new("home", "base:capital", "Home", 4, 4, 0, []);
     private static readonly MapSite Away = new("away", "base:capital", "Away", 28, 28, 0, []);
