@@ -359,11 +359,11 @@ public sealed class PathTests : IDisposable
     [InlineData("paths.json", "{ \"abilities\": [\"base:heavy-blows\"] }", "{}", "base:mage-and-warrior: step 3 gives nothing.")]
     [InlineData("paths.json", "[\"base:heavy-blows\"]", "[\"base:heavy-blows\", \"base:hide\"]", "base:mage-and-warrior: base:mage has 3 abilities for orders with it, and there is room for 2.")]
     [InlineData("paths.json", "[\"base:tend-the-wounded\"], \"mana\": 60 }, {", "[\"base:tend-the-wounded\"] }, {", "base:rogue-and-mage: base:rogue has no mana.")]
-    [InlineData("paths.json", "\"mana\": 60, \"better\": 2500", "\"mana\": -1, \"better\": 2500", "base:mage: step 1, mana is -1, outside 0 to 1000")]
+    [InlineData("paths.json", "\"mana\": 60, \"better\": 5000", "\"mana\": -1, \"better\": 5000", "base:mage: step 1, mana is -1, outside 0 to 1000")]
     [InlineData("buildings.json", "\"paths\": [{ \"path\": \"base:rogue\", \"step\": 1 }]", "\"healing\": 0", "base:rogue: no building teaches step 1.")]
     [InlineData("buildings.json", "{ \"path\": \"base:rogue\", \"step\": 1 }", "{ \"path\": \"base:rogue\", \"step\": 2 }", "base:thieves-hall-3: teaches step 2 of 'base:rogue', and there is none.")]
     [InlineData("rules.json", "\"paths\": { \"level\": 3", "\"paths\": { \"level\": 0", "rules: paths.level is 0, outside 1 to")]
-    [InlineData("rules.json", "\"price\": 200, \"turns\": 4", "\"price\": 200, \"turns\": 0", "rules: paths.turns is 0, outside 1 to")]
+    [InlineData("rules.json", "\"price\": 100, \"turns\": 4", "\"price\": 100, \"turns\": 0", "rules: paths.turns is 0, outside 1 to")]
     public void A_path_that_makes_no_sense_says_what_is_wrong(string file, string before, string after, string problem)
     {
         File.WriteAllText(Path.Combine(_folder, "pack.json"), """{ "id": "mod", "name": "Mod", "version": "1.0.0" }""");

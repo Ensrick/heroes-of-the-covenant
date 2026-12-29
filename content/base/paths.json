@@ -3,7 +3,7 @@
     "id": "base:mage",
     "name": "Pure mage",
     "units": ["base:mage"],
-    "steps": [{ "mana": 60, "better": 2500 }]
+    "steps": [{ "mana": 60, "better": 5000 }]
   },
   {
     "id": "base:mage-and-rogue",
@@ -36,7 +36,7 @@
     "id": "base:warrior",
     "name": "Pure warrior",
     "units": ["base:captain", "base:warlord", "base:warrior"],
-    "steps": [{ "better": 2500 }]
+    "steps": [{ "better": 5000 }]
   },
   {
     "id": "base:warrior-and-mage",
