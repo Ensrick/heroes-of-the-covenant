@@ -37,6 +37,9 @@ internal sealed partial class RecruitWindow : VBoxContainer, IFillsWindow
             _cards.AddChild(card);
         }
 
+        // Only then every card has its place.
+        _cards.SortChildren += Reveal;
+
         // The same type of another race is close enough.
         RecruitOffer[] all = [.. recruits.All];
         RecruitOffer first = Array.Find(all, offer => offer.Unit.Id == last?.Id) ?? Array.Find(all, offer => last?.Type is { } type && offer.Unit.Type == type) ?? all[0];
@@ -61,7 +64,6 @@ internal sealed partial class RecruitWindow : VBoxContainer, IFillsWindow
         float cards = (rows * row) - Gap;
         Panel.FitTo(size.Y - cards - Gap);
         (_scroll.CustomMinimumSize, CustomMinimumSize) = (new Vector2(0, cards), size);
-        Reveal();
     }
 
     /// <summary>The window takes every key, but this lies in front of it.</summary>
@@ -79,7 +81,7 @@ internal sealed partial class RecruitWindow : VBoxContainer, IFillsWindow
         }
     }
 
-    /// <summary>The rows of cards only have their places after everything else.</summary>
+    /// <summary>The card of whoever is chosen has to be in sight.</summary>
     private void Reveal() => Callable.From(() =>
     {
         if (IsInstanceValid(this) && IsInsideTree() && Picker.Card is { } card)
