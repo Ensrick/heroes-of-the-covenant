@@ -38,7 +38,8 @@ internal static class EffectText
         string nature = string.Join(", and ", ((string[])[RaceText.GiftOf(content, owner, unit), RaceText.ResistanceOf(content, unit.Resistance)]).Where(text => text.Length > 0));
 
         // Whoever has a breath has more to say than fits a low screen, which has large text. So the numbers of what they do besides it are left out.
-        bool isShort = unit.Breath is not null && Widgets.ScreenHeight < AbilityText.LowScreen;
+        bool isLow = Widgets.ScreenHeight < AbilityText.LowScreen;
+        bool isShort = unit.Breath is not null && isLow;
         (bool IsPresent, string Text)[] lines =
         [
             (true, introduction),
@@ -57,8 +58,9 @@ internal static class EffectText
             (unit.Melee.Blows is not null && !isShort, $"Strike in turn: {string.Join(", ", (unit.Melee.Blows ?? []).Select(blow => blow.Name.Replace('-', ' ')))}"),
             (unit.Breath is not null, unit.Breath is { } breath ? Breathes(breath) : string.Empty),
             (unit.Braces, "Stop a charge if they stand still"),
-            (true, $"{Combat.CriticalChanceOf(rules, unit) / 100}% of {(isOne ? "the" : "their")} hits are critical, for {Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage"),
-            (unit.Avoidance > 0, $"Avoid {unit.Avoidance / 100}% of the blows and shots that would hit"),
+            (!isLow || unit.Avoidance == 0, $"{Combat.CriticalChanceOf(rules, unit) / 100}% of {(isOne ? "the" : "their")} hits are critical, for {Number(rules.CriticalDamage / (float)FixedMath.Whole)} times the damage"),
+            (!isLow && unit.Avoidance > 0, $"Avoid {unit.Avoidance / 100}% of the blows and shots that would hit"),
+            (isLow && unit.Avoidance > 0, $"{Combat.CriticalChanceOf(rules, unit) / 100}% critical hits, {(isOne ? "avoids" : "avoid")} {unit.Avoidance / 100}% of blows and shots"),
             (unit.WorstStagger < Stagger.Heavy, "No blow stops them or throws them down"),
             (unit.WorstStagger == Stagger.Heavy, "Nothing throws them back or down"),
             (nature.Length > 0, $"By nature: {nature}"),

@@ -4,7 +4,7 @@ using Covenant.Core.Numerics;
 namespace Covenant.Core.Campaigns;
 
 /// <summary>Which paths the champions of a computer player take, and when it builds an academy for them.</summary>
-internal static class PathLots
+public static class PathLots
 {
     /// <summary>A deed that somebody learns finds as much gold as a skill that brings half as much again, see <see cref="OpponentRules.SkillLoot"/>.</summary>
     private const int LootOfDeed = 5000;
@@ -18,8 +18,9 @@ internal static class PathLots
     /// <param name="takes">See <see cref="CampaignAi.PlayTurn"/>.</param>
     /// <param name="isBusy">Whether an army has better things to do for now than to do without somebody.</param>
     /// <returns>Null when nobody can, or should.</returns>
-    public static TakePath? Choose(CampaignView campaign, int player, Army leading, Predicate<PathDef>? takes, Func<Army, Threats, bool> isBusy)
+    internal static TakePath? Choose(CampaignView campaign, int player, Army leading, Predicate<PathDef>? takes, Func<Army, Threats, bool> isBusy)
     {
+        Tell(campaign, player, leading, isBusy);
         return campaign.Content.Paths.Count > 0 && campaign.GoldOf(player) >= campaign.Content.Rules.Paths.Price
             && StudyLots.WhoStays(campaign, player, leading, campaign.HasPaths, OffersAt, isBusy) is { } found
             ? new TakePath(found.Site.Id, found.Champion.Id, StudyLots.Draw(campaign, $"path-{found.Champion.Id}", 0, found.Offers).Path.Id) : null;
@@ -42,7 +43,48 @@ internal static class PathLots
     /// <param name="builds">See <see cref="CampaignAi.PlayTurn"/>.</param>
     /// <param name="takes">See <see cref="CampaignAi.PlayTurn"/>.</param>
     /// <returns>Null for nothing.</returns>
-    public static ConstructBuilding? ChooseBuilding(
+    public static readonly System.Collections.Concurrent.ConcurrentDictionary<(string, ulong, int, int), byte> Why = new();
+
+    private static void Tell(CampaignView campaign, int player, Army leading, Func<Army, Threats, bool> isBusy)
+    {
+        GameContent content = campaign.Content;
+        Threats? threats = null;
+        foreach (Army army in campaign.State.Armies.Where(army => army.Owner == player))
+        {
+            foreach (Squad squad in army.Squads.Where(squad => content.Units[squad.Unit].Role == UnitRole.Champion && squad.Path is null && squad.Level >= content.Rules.Paths.Level && squad.Id != campaign.State.Players[player].Lord))
+            {
+                Say(" 1 champion turns");
+                Say(leading.Squads.Count >= 10 ? " 2 leading army has ten squads" : " 2 leading army has fewer");
+                Say(army == leading ? " 3 in the leading army" : " 3 elsewhere");
+                foreach (PathDef path in content.Paths.Values.Where(path => path.Units.Contains(squad.Unit)))
+                {
+                    int steps = campaign.StepsTaught(player, path.Id);
+                    int worth = WorthOf(campaign, leading, squad, path, steps);
+                    Say($" 7 {path.Name} {steps} worth {(worth >= 400 ? "400 and more" : worth >= 300 ? "300 to 399" : worth >= 200 ? "200 to 299" : worth >= 100 ? "100 to 199" : worth > 0 ? "  1 to  99" : "  0")}");
+                }
+
+                if (campaign.SiteAt(army.Position) is not { } site || site.Owner != player || !campaign.HasPaths(site))
+                {
+                    int near = campaign.State.Sites.Where(other => other.Owner == player && campaign.HasPaths(other)).Select(other => campaign.Map.Grid.Distance(other.Position, army.Position)).DefaultIfEmpty(999).Min();
+                    Say($" 4 not at a town with paths, {(near <= 10 ? "within 10 tiles" : near <= 20 ? "within 20 tiles" : near < 999 ? "farther" : "there is none")}");
+                    continue;
+                }
+
+                Say(" 4 at a town with paths");
+                Say(site.IsResting ? " 5 the town rests" : " 5 the town does not rest");
+                Say(campaign.GoldOf(player) >= 200 ? " 5 has 200 gold" : " 5 has no 200 gold");
+                Say(CampaignAi.CanAfford(campaign, player, 200, campaign.NetIncomeOf(player)) ? " 5 can afford 200" : " 5 cannot afford 200");
+                Say(campaign.State.Armies.Exists(other => other.Owner == player && other.Squads.Exists(one => one.Study is not null)) ? " 5 somebody studies" : " 5 nobody studies");
+                threats ??= new Threats(campaign, player);
+                Say(threats.CanReach(site.Position) ? " 5 an enemy can come" : " 5 no enemy can come");
+                Say(isBusy(army, threats) ? " 5 the army will fight" : " 5 the army has time");
+
+                void Say(string reason) => Why.TryAdd((reason, campaign.State.Seed, (campaign.State.Turn * 10) + player, squad.Id), 0);
+            }
+        }
+    }
+
+    internal static ConstructBuilding? ChooseBuilding(
         CampaignView campaign, int player, Army leading, Site home, Predicate<BuildingDef>? builds, Predicate<PathDef>? takes)
     {
         GameContent content = campaign.Content;
