@@ -137,12 +137,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on the world map at {Time.GetTicksMsec()} ms, atlas of {PictureOf(map, site)!.Atlas!.Frames} frames, phase {phase}, distinct cells {first} and {next}.");
         }
 
-        foreach (MapSite site in map.Sites.Where(site => PictureOf(map, site)?.GrownBy is not null).DistinctBy(site => site.Place))
+        foreach (MapSite site in map.Sites.Where(site => PictureOf(map, site) is not null).DistinctBy(site => site.Place))
         {
             SceneryDef picture = PictureOf(map, site)!;
             GridPoint at = new(site.X, site.Y);
             Site place = session.Truth.State.Sites.Single(other => other.Position == at);
-            foreach (string? building in picture.GrownBy!.Prepend(null))
+            foreach (string? building in (picture.GrownBy ?? []).Prepend(null))
             {
                 Arrange(session, () => place.Buildings.AddRange(building is null ? [] : [building]));
                 main.World.Focus(at);
@@ -462,12 +462,18 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Army army = session.HumanArmies.Single();
         GridPoint behind = session.Truth.Map.Grid.Offset(capital.Position, new GridPoint(-1, -1));
         Arrange(session, () => army.Position = behind);
-        foreach ((string part, float above, float aside) in ((string, float, float)[])[("name", -50, 10), ("walls", -12, -40), ("yard", 0, 0)])
+        foreach (string part in (string[])["name", "walls", "yard"])
         {
             await ClickOnArmy(behind);
             Check(main.World.Selected == army && main.Place is null, "a click on an army right behind a town means the army");
             await LookAt(capital.Position);
-            await Click(main.World.ToScreen(capital.Position, above, aside));
+            await Click(part switch
+            {
+                // A pack may have a picture of the town, and then the name stands below that.
+                "name" => main.World.Names.Single(name => name.Name == capital.Name).Box.GetCenter(),
+                "walls" => main.World.ToScreen(capital.Position, above: -12, aside: -40),
+                _ => main.World.ToScreen(capital.Position),
+            });
             Check(main.Place?.Id == capital.Id, $"a click on the {part} of a town means the town");
         }
 
@@ -3251,7 +3257,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// <summary>Leaves the player with exactly this much gold, whatever they had. The windows learn of it with the next view, as in <see cref="Arrange"/>.</summary>
     private static void GiveGold(GameSession session, int gold) => session.Truth.GiveGold(session.HumanPlayer, gold);
 
-    /// <summary>Tiles nearby that an army could march to and that the player can click on, because nothing is drawn over them. The nearest come first.</summary>
+    /// <summary>
+    /// Tiles nearby that an army could march to and that the player can click on, because nothing is drawn over them. The nearest come first.
+    /// Pictures of places may leave the corners of their ground free, but whoever stands there steps aside and may hide somebody.
+    /// </summary>
     private async Task<List<GridPoint>> OpenTilesNear(Campaign campaign, GridPoint point)
     {
         await LookAt(point);
@@ -3259,7 +3268,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         return
         [
             .. grid.TilesWithin(point, 6 * Torus.StraightStep).OrderBy(tile => grid.Distance(point, tile))
-                .Where(tile => tile != point && campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null && main.World.IsOpen(tile)),
+                .Where(tile => tile != point && campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null
+                    && main.World.IsOpen(tile) && main.World.IsClearOfPlaces(tile)),
         ];
     }
 
