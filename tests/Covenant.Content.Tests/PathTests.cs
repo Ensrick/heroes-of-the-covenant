@@ -22,7 +22,7 @@ public sealed class PathTests : IDisposable
     private const string PureWarrior = "base:warrior";
     private const string PureRogue = "base:rogue";
     private const string PureMage = "base:mage";
-    private const string Monument = "base:monument-academy";
+    private const string Monument = "base:magic-academy";
     private const string Shared = "base:shared-academy";
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);
