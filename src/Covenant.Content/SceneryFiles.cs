@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Covenant.Core.Definitions;
+using Covenant.Core.World;
 
 namespace Covenant.Content;
 
@@ -9,25 +10,51 @@ public static class SceneryFiles
     private const int Largest = 4096;
     private const int MostParts = 16;
 
-    /// <summary>The last usable picture of each place, for one culture or for all. The game can draw any place without one.</summary>
-    public static IReadOnlyDictionary<(string Place, string? Culture), SceneryDef> In(IReadOnlyList<string> packFolders) => Read(packFolders, []);
+    /// <summary>How close a terrain has to be to count for the picture of a place: two tiles, in any direction.</summary>
+    private const int Close = 2 * Torus.DiagonalStep;
+
+    /// <summary>
+    /// The last usable picture of each place, for one culture or for all, and for one terrain or for all. The game can draw any place without one.
+    /// </summary>
+    public static IReadOnlyDictionary<(string Place, string? Culture, string? Terrain), SceneryDef> In(IReadOnlyList<string> packFolders) => Read(packFolders, []);
+
+    /// <summary>
+    /// The picture that fits a place best: one of the culture that has built it comes before one for everybody, and then one for a terrain before one
+    /// for all of them. Null if there is none.
+    /// </summary>
+    /// <param name="terrains">The first of them with a picture counts. See <see cref="TerrainsAround"/>.</param>
+    public static SceneryDef? For(
+        this IReadOnlyDictionary<(string Place, string? Culture, string? Terrain), SceneryDef> pictures, string place, string? culture,
+        IReadOnlyList<string> terrains)
+    {
+        return Of(culture) ?? (culture is null ? null : Of(null));
+
+        SceneryDef? Of(string? builder) =>
+            terrains.Select(terrain => pictures.GetValueOrDefault((place, builder, terrain))).FirstOrDefault(picture => picture is not null)
+            ?? pictures.GetValueOrDefault((place, builder, null));
+    }
+
+    /// <summary>The terrain of a tile and then those close to it, the closest first.</summary>
+    public static IReadOnlyList<string> TerrainsAround(Torus grid, GridPoint tile, Func<GridPoint, TerrainDef> terrainAt) =>
+        [.. grid.TilesWithin(tile, Close).OrderBy(other => grid.Distance(tile, other)).Select(other => terrainAt(other).Id).Distinct()];
 
     /// <summary>Whether a picture still has the measures of its manifest when the game opens it.</summary>
     public static bool Fits(ReadOnlySpan<byte> file, int width, int height) => SheetFile.SizeOfPng(file) == (width, height);
 
     internal static void Check(
         IReadOnlyList<string> packFolders, IReadOnlyDictionary<string, PlaceDef> places, IReadOnlyDictionary<string, CultureDef> cultures,
-        IReadOnlyDictionary<string, BuildingDef> buildings, List<string> problems)
+        IReadOnlyDictionary<string, BuildingDef> buildings, IReadOnlyDictionary<string, TerrainDef> terrains, List<string> problems)
     {
-        IReadOnlyCollection<SceneryDef> pictures = Read(packFolders, problems).Values;
+        IReadOnlyCollection<SceneryDef> pictures = [.. Read(packFolders, problems).Values.Distinct()];
         problems.AddRange(pictures.Select(picture => picture.Place).Except(places.Keys).Select(place => $"scenery: unknown place '{place}'."));
         problems.AddRange(pictures.Select(picture => picture.Culture).OfType<string>().Except(cultures.Keys).Select(culture => $"scenery: unknown culture '{culture}'."));
         problems.AddRange(pictures.SelectMany(picture => picture.GrownBy ?? []).Except(buildings.Keys).Select(building => $"scenery: unknown building '{building}'."));
+        problems.AddRange(pictures.SelectMany(picture => picture.Terrains ?? []).Except(terrains.Keys).Select(terrain => $"scenery: unknown terrain '{terrain}'."));
     }
 
-    private static Dictionary<(string Place, string? Culture), SceneryDef> Read(IReadOnlyList<string> packFolders, List<string> problems)
+    private static Dictionary<(string Place, string? Culture, string? Terrain), SceneryDef> Read(IReadOnlyList<string> packFolders, List<string> problems)
     {
-        Dictionary<(string Place, string? Culture), SceneryDef> pictures = [];
+        Dictionary<(string Place, string? Culture, string? Terrain), SceneryDef> pictures = [];
         foreach (string pack in packFolders)
         {
             string root = Path.Combine(pack, "scenery");
@@ -47,7 +74,7 @@ public static class SceneryFiles
                 continue;
             }
 
-            HashSet<(string Place, string? Culture)> seen = [];
+            HashSet<(string Place, string? Culture, string? Terrain)> seen = [];
             foreach (string folder in folders.Order(StringComparer.Ordinal))
             {
                 string name = $"scenery/{Path.GetFileName(folder)}/manifest.json";
@@ -60,13 +87,17 @@ public static class SceneryFiles
                     }
 
                     SceneryDef picture = ContentLoader.Parse<SceneryDef>(manifest.Path, version: null);
-                    if (!seen.Add((picture.Place, picture.Culture)))
+                    string?[] terrains = picture.Terrains is null ? [null] : [.. picture.Terrains];
+                    if (terrains.Count(terrain => seen.Add((picture.Place, picture.Culture, terrain))) < terrains.Length)
                     {
                         problems.Add($"{name}: '{picture.Place}' appears twice in this pack.");
                     }
                     else if (Resolve(name, picture, files, problems) is { } resolved)
                     {
-                        pictures[(picture.Place, picture.Culture)] = resolved;
+                        foreach (string? terrain in terrains)
+                        {
+                            pictures[(picture.Place, picture.Culture, terrain)] = resolved;
+                        }
                     }
                 }
                 catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
@@ -86,6 +117,11 @@ public static class SceneryFiles
         if (!ContentLoader.IsValidId(picture.Place))
         {
             problems.Add($"{name}: place must be an id like 'pack:name'.");
+        }
+
+        if (picture.Terrains is { Count: 0 })
+        {
+            problems.Add($"{name}: terrains must name at least one, or be left out.");
         }
 
         if (!Inside(picture.Pivot, picture.Canvas))
