@@ -196,14 +196,18 @@ public class FactionsTests
         Assert.Equal(map.Starts.Select(start => start.Faction.Culture), map.StartCampaign(Content, seed: 1, humanStart: 0).State.Players.Select(player => player.Faction.Culture));
     }
 
-    /// <summary>They are only out of sight. Whoever asks for one by its id has it, and so has a game that was saved with it.</summary>
+    /// <summary>They are only out of sight. Tests and measurements open them all, and a game that was saved with one goes on.</summary>
     [Fact]
     public void A_culture_that_is_kept_for_later_still_works()
     {
         GameContent content = Keep("base:norse");
         FactionWish norse = new("base:fire", "base:air", "base:norse", ["base:dwarf", "base:elf", "base:human"]);
-        Assert.True(norse.IsPossible(content));
-        Assert.Equal("base:norse", Factions.ForGame(content, [norse, FactionWish.Any], [], seed: 1)[0].Culture);
+        Assert.False(norse.IsPossible(content));
+        Assert.Throws<ContentException>(() => Factions.ForGame(content, [norse, FactionWish.Any], [], seed: 1));
+        GameContent all = content.WithEveryCulture();
+        IReadOnlyList<FactionDef> factions = Factions.ForGame(all, [norse, FactionWish.Any], [], seed: 1);
+        MapFile world = MapGenerator.Generate(all, new MapSettings(MapSettings.SizeFor(2), factions), seed: 1);
+        Assert.Equal("base:norse", world.StartCampaign(all, seed: 1, humanStart: 0).State.Players[0].Faction.Culture);
 
         MapFile map = MapFile.LoadAll(Content, Folders.BaseContent)[0];
         Campaign before = map.StartCampaign(Content, seed: 1, humanStart: 1);

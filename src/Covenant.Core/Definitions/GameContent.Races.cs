@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace Covenant.Core.Definitions;
 
 /// <content>
@@ -72,9 +74,12 @@ public sealed partial record GameContent
 
     /// <summary>
     /// The cultures with which somebody can begin a new game, sorted by id. A pack can keep others for later: neither the lists nor luck
-    /// bring them. Whoever asks for one of them by its id still gets it, so they can be tested, and games that run with them go on.
+    /// bring them, and nobody begins with them. Games that run with them go on.
     /// </summary>
     public IReadOnlyList<CultureDef> OpenCultures() => [.. Cultures.Values.Where(culture => !culture.Later).OrderBy(culture => culture.Id, StringComparer.Ordinal)];
+
+    /// <summary>The same content with every culture open, for tests and measurements. What is kept for later has to work on the day when it comes back.</summary>
+    public GameContent WithEveryCulture() => this with { Cultures = Cultures.Values.Select(culture => culture with { Later = false }).ToFrozenDictionary(culture => culture.Id) };
 
     /// <summary>The id of a culture for a new game. The first one that is open has the place of all that are kept for later.</summary>
     public string OpenCultureFor(string culture) => Cultures[culture].Later ? OpenCultures()[0].Id : culture;

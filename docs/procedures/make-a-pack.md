@@ -822,8 +822,8 @@ All but armour count in hundredths of a percent, so 500 is 5%. Artifacts and spe
 
 `"later": true` in the record of a culture takes it out of play without deleting anything. It is in no list, and luck never
 gives it to a rival. A map or a ready-made faction that names it begins with the first culture that is open, by the order of
-the ids, and keeps its faith. Its files are still checked, saved games with it go on, and `match` still lets it fight. One
-culture at least has to stay open. This works for those of the open set, too:
+the ids, and keeps its faith. Its files are still checked, saved games with it go on, and `match` opens every culture, so you
+can still try it. One culture at least has to stay open. This works for those of the open set, too:
 
 ```json
 [{ "id": "base:norse", "like": "base:norse", "later": true }]

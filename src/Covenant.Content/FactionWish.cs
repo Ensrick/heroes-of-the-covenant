@@ -73,8 +73,8 @@ public sealed record FactionWish(string? Element, string? OtherElement, string? 
     /// <summary>All of it in one line.</summary>
     public override string ToString() => string.Join(' ', ((string?[])[Element, OtherElement, Culture, .. Races, Grip?.ToString()]).Select(part => part ?? Nobody));
 
-    /// <summary>Luck never brings a culture that is kept for later.</summary>
-    private bool IsCulture(CultureDef culture) => Culture is null ? !culture.Later : Culture == culture.Id;
+    /// <summary>Nobody begins with a culture that is kept for later.</summary>
+    private bool IsCulture(CultureDef culture) => !culture.Later && (Culture is null || Culture == culture.Id);
 
     private bool IsFaith(FaithDef faith)
     {
