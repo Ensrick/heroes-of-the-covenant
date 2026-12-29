@@ -25,7 +25,7 @@ internal sealed partial class RecruitWindow : VBoxContainer, IFillsWindow
     public RecruitWindow(LargeSheet sheets, RecruitChoices recruits, UnitDef? last)
     {
         Panel = new UnitPanel(sheets) { SizeFlagsVertical = SizeFlags.ExpandFill };
-        Picker = new RecruitPicker(Panel, Reveal);
+        Picker = new RecruitPicker(Panel);
         _scroll = Widgets.Scroll(_cards);
         AddThemeConstantOverride("separation", Gap);
         _cards.AddThemeConstantOverride("h_separation", Gap);
@@ -37,8 +37,7 @@ internal sealed partial class RecruitWindow : VBoxContainer, IFillsWindow
             _cards.AddChild(card);
         }
 
-        // Only then every card has its place.
-        _cards.SortChildren += Reveal;
+        Picker.KeepInSight(_scroll, _cards);
 
         // The same type of another race is close enough.
         RecruitOffer[] all = [.. recruits.All];
@@ -81,13 +80,4 @@ internal sealed partial class RecruitWindow : VBoxContainer, IFillsWindow
             view.SetInputAsHandled();
         }
     }
-
-    /// <summary>The card of whoever is chosen has to be in sight.</summary>
-    private void Reveal() => Callable.From(() =>
-    {
-        if (IsInstanceValid(this) && IsInsideTree() && Picker.Card is { } card)
-        {
-            _scroll.EnsureControlVisible(card);
-        }
-    }).CallDeferred();
 }

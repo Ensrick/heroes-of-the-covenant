@@ -9,9 +9,12 @@ namespace Covenant.Game;
 /// </summary>
 /// <param name="panel">Says all about whoever is chosen.</param>
 /// <param name="changed">Somebody else is chosen, or nobody any more.</param>
-internal sealed class RecruitPicker(UnitPanel panel, Action changed)
+internal sealed class RecruitPicker(UnitPanel panel, Action? changed = null)
 {
     private readonly List<(RecruitOffer Offer, ChoiceButton Card)> _cards = [];
+
+    /// <summary>Scrolls to the card of whoever is chosen.</summary>
+    private Action? _reveal;
 
     /// <summary>Whom the player looks at, by their id and by the type of which they are the version of a race.</summary>
     private (string Unit, string? Type)? _chosen;
@@ -51,7 +54,31 @@ internal sealed class RecruitPicker(UnitPanel panel, Action changed)
 
         _chosen = _cards.Find(card => card.Offer.Unit.Id == unit).Offer is { } offer ? (offer.Unit.Id, offer.Unit.Type) : null;
         Update();
-        changed();
+        changed?.Invoke();
+        _reveal?.Invoke();
+    }
+
+    /// <summary>The card of whoever is chosen stays in sight, also when the cards or the room for them change. The player can scroll away from it.</summary>
+    /// <param name="cards">Has all cards in it, and lies in the other one.</param>
+    public void KeepInSight(ScrollContainer scroll, Container cards)
+    {
+        _reveal = RevealLater;
+        cards.SortChildren += RevealLater;
+        scroll.GetVScrollBar().Changed += RevealLater;
+
+        void RevealLater() => Callable.From(Reveal).CallDeferred();
+
+        void Reveal()
+        {
+            if (!GodotObject.IsInstanceValid(scroll) || Card is not { } card || !GodotObject.IsInstanceValid(card) || !card.IsVisibleInTree())
+            {
+                return;
+            }
+
+            // ScrollContainer.EnsureControlVisible scrolls twice as far if it is asked twice before the next picture.
+            float top = card.GlobalPosition.Y - scroll.GetChild<Control>(0).GlobalPosition.Y;
+            scroll.ScrollVertical = (int)Math.Min(top, Math.Max(scroll.ScrollVertical, top + card.Size.Y - scroll.Size.Y));
+        }
     }
 
     /// <summary>The keys that mean something while somebody is chosen: Enter recruits, and the arrows go to the next card.</summary>
