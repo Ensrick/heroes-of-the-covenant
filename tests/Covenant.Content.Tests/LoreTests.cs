@@ -174,13 +174,13 @@ public sealed class LoreTests : IDisposable
             new(Unit: "base:archers", Title: "A"),
             new(Unit: "base:dwarf-archer", Title: "A"),
             new(Unit: Archer, Race: "base:gnome", Text: "A."),
-            new("base:roman", "base:void", Archer, Title: "A"),
+            new("base:nowhere", "base:void", Archer, Title: "A"),
         ]));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, pack));
         Assert.Equal(
             [
-                "lore: base:archer, culture base:roman, faith base:void: there is no culture 'base:roman'.",
-                "lore: base:archer, culture base:roman, faith base:void: there is no faith 'base:void'.",
+                "lore: base:archer, culture base:nowhere, faith base:void: there is no culture 'base:nowhere'.",
+                "lore: base:archer, culture base:nowhere, faith base:void: there is no faith 'base:void'.",
                 "lore: base:archer, race base:gnome: there is no race 'base:gnome'.",
                 "lore: base:archers: there is no unit 'base:archers'.",
                 "lore: base:dwarf-archer: 'base:dwarf-archer' is what a race makes of a type. Write \"unit\": \"base:archer\" and \"race\": \"base:dwarf\".",
