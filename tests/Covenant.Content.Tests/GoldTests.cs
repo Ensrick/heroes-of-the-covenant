@@ -70,6 +70,13 @@ public sealed class GoldTests
             SkillDef protection = Content.Skills["base:protection"];
             return (new StudySkill(Home.Id, captain.Id, protection.Id), campaign.StudyAt(HomeOf(campaign), captain, protection).Price);
         },
+        [typeof(TakePath)] = campaign =>
+        {
+            HomeOf(campaign).Buildings.Add("base:magic-academy");
+            Squad captain = campaign.State.Armies[0].Squads[0];
+            captain.Level = Content.Rules.Paths.Level;
+            return (new TakePath(Home.Id, captain.Id, "base:warrior-and-mage"), Content.Rules.Paths.Price);
+        },
     };
 
     /// <summary>Orders that cost nothing. Whoever adds one decides here or above whether it does.</summary>

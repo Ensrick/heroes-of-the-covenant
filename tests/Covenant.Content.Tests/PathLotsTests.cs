@@ -10,7 +10,7 @@ public class PathLotsTests
     private const string Mage = "base:mage";
     private const string Warrior = "base:warrior";
     private const string Light = "base:light-infantry";
-    private const string Academy = "base:monument-academy";
+    private const string Academy = "base:magic-academy";
     private const string MageAndWarrior = "base:mage-and-warrior";
 
     private static readonly GameContent Content = ContentLoader.Load(Folders.BaseContent);

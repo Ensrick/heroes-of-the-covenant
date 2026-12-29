@@ -119,10 +119,15 @@ public sealed class AbilityContentTests : IDisposable
         return LoadWith();
     }
 
+    private static string WithoutOrders(string path) => $$"""{ "id": "{{path}}", "name": "Path", {{Units}}, "steps": [{ "mana": 1 }, { "mana": 1 }, { "mana": 1 }] }""";
+
     private GameContent LoadWith(params string[] abilities)
     {
         File.WriteAllText(Path.Combine(_folder, "pack.json"), """{ "id": "mod", "name": "Mod", "version": "1.0.0" }""");
         File.WriteAllText(Path.Combine(_folder, "abilities.json"), $"[{string.Join(',', abilities)}]");
+
+        // Two paths of the open set give a mage orders, and then there is no room for those of the pack.
+        File.WriteAllText(Path.Combine(_folder, "paths.json"), $"[{WithoutOrders("base:mage-and-rogue")}, {WithoutOrders("base:mage-and-warrior")}]");
         return ContentLoader.Load(Folders.BaseContent, _folder);
     }
 }

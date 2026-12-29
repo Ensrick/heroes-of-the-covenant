@@ -32,19 +32,27 @@ internal sealed partial class CampaignReport
         }
 
         int price = _content.Rules.Paths.Price;
+        Console.WriteLine($"Both players begin with one more champion of the same kind and level {_content.Rules.Paths.Level}, whose path is all that differs. Whoever is on none has squads for its price instead. "
+            + "A path should win 45 to 55 of 100, and against another one no more than 55. The rows without any path say what chance and the squads alone make of the same games.");
         foreach ((string name, Func<int, MapFile> worldOf) in WorldsForStudies())
         {
+            foreach (string unit in Paths.Select(path => path.Units[^1]).Distinct())
+            {
+                PrintDuels($"{_content.Units[unit].Name} without a path against the same, {name}", worldOf, new Handicap(Hero: new(unit), OtherHero: new(unit)));
+                PrintDuels($"{_content.Units[unit].Name} without a path against squads, {name}", worldOf, new Handicap(Hero: new(unit), OtherHero: new(unit), Compensation: price));
+            }
+
             foreach (PathDef path in Paths)
             {
                 foreach (int steps in ((int[])[1, path.Steps.Count]).Distinct())
                 {
-                    PrintDuels($"{path.Name} {steps} for its price, {name}", worldOf, new Handicap(Hero: new(path.Units[0], path.Id, steps), OtherHero: new(path.Units[0]), Compensation: price));
+                    PrintDuels($"{path.Name} {steps} against squads, {name}", worldOf, new Handicap(Hero: new(path.Units[^1], path.Id, steps), OtherHero: new(path.Units[^1]), Compensation: price));
                 }
 
-                foreach (PathDef other in Paths.Where(other => other.Units.Contains(path.Units[0]) && string.CompareOrdinal(path.Id, other.Id) < 0))
+                foreach (PathDef other in Paths.Where(other => other.Units.Contains(path.Units[^1]) && string.CompareOrdinal(path.Id, other.Id) < 0))
                 {
                     PrintDuels($"{path.Name} against {other.Name}, {name}", worldOf, new Handicap(
-                        Hero: new(path.Units[0], path.Id, path.Steps.Count), OtherHero: new(path.Units[0], other.Id, other.Steps.Count)));
+                        Hero: new(path.Units[^1], path.Id, path.Steps.Count), OtherHero: new(path.Units[^1], other.Id, other.Steps.Count)));
                 }
             }
 

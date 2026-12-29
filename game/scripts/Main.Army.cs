@@ -23,7 +23,7 @@ public partial class Main
 
                 // What they study is worth more than what a click does, and there is no room for a line of its own.
                 + (squads.Count == 1 ? study is null ? string.Empty : $"\n{study}"
-                    : _dialog.IsCrowded ? study is null ? $"\nNumber {number + 1}{(isMarching ? " in the army. A click leaves it behind" : ", and stays here. A click takes it along")}, a drag moves it."
+                    : _dialog.IsCrowded ? study is null ? $"\nNumber {number + 1}{(isMarching ? ". A click leaves it behind" : " stays here. A click takes it along")}, a drag moves it."
                         : $"\n{study}. A click {(isMarching ? "leaves it here" : "takes it along")}, a drag moves it."
                     : (study is null ? isMarching ? "\nA click leaves this squad behind." : "\nStays here when the army marches. A click takes it along."
                         : $"\n{study}. A click {(isMarching ? "leaves this squad here" : "takes it along")}.")

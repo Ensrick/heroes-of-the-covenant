@@ -719,34 +719,34 @@
     "rebuilds": true
   },
   {
-    "id": "base:monument-academy",
-    "name": "Monument academy",
+    "id": "base:magic-academy",
+    "name": "Magic academy",
     "district": "base:warriors-and-mages",
     "tier": 1,
     "price": 100,
-    "turns": 6,
+    "turns": 5,
     "paths": [{ "path": "base:mage-and-warrior", "step": 1 }, { "path": "base:warrior-and-mage", "step": 1 }]
   },
   {
-    "id": "base:monument-academy-2",
-    "name": "Monument academy II",
+    "id": "base:magic-academy-2",
+    "name": "Magic academy II",
     "district": "base:warriors-and-mages",
     "tier": 2,
     "price": 150,
-    "turns": 8,
-    "after": "base:monument-academy",
+    "turns": 6,
+    "after": "base:magic-academy",
     "rebuilds": true,
     "asks": [{ "of": ["base:warriors-hall"], "steps": 3 }, { "of": ["base:mages-tower"], "steps": 3 }],
     "paths": [{ "path": "base:mage-and-warrior", "step": 2 }, { "path": "base:warrior-and-mage", "step": 2 }]
   },
   {
-    "id": "base:monument-academy-3",
-    "name": "Monument academy III",
+    "id": "base:magic-academy-3",
+    "name": "Magic academy III",
     "district": "base:warriors-and-mages",
     "tier": 3,
     "price": 200,
-    "turns": 10,
-    "after": "base:monument-academy-2",
+    "turns": 8,
+    "after": "base:magic-academy-2",
     "rebuilds": true,
     "paths": [{ "path": "base:mage-and-warrior", "step": 3 }, { "path": "base:warrior-and-mage", "step": 3 }]
   },
@@ -833,7 +833,7 @@
     "district": "base:thieves-and-mages",
     "tier": 1,
     "price": 100,
-    "turns": 6,
+    "turns": 5,
     "paths": [{ "path": "base:mage-and-rogue", "step": 1 }, { "path": "base:rogue-and-mage", "step": 1 }]
   },
   {
@@ -842,7 +842,7 @@
     "district": "base:thieves-and-mages",
     "tier": 2,
     "price": 150,
-    "turns": 8,
+    "turns": 6,
     "after": "base:shared-academy",
     "rebuilds": true,
     "asks": [{ "of": ["base:thieves-hall"], "steps": 3 }, { "of": ["base:mages-tower"], "steps": 3 }],
@@ -854,7 +854,7 @@
     "district": "base:thieves-and-mages",
     "tier": 3,
     "price": 200,
-    "turns": 10,
+    "turns": 8,
     "after": "base:shared-academy-2",
     "rebuilds": true,
     "paths": [{ "path": "base:mage-and-rogue", "step": 3 }, { "path": "base:rogue-and-mage", "step": 3 }]
