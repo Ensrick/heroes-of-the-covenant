@@ -903,7 +903,7 @@ and maps carry their own format versions.
   prices and turns, `guild` in the record of a champion says whose school takes them in, and `schoolOnly` marks a skill
   that nobody can choose at a new level. The parts `studies` and `schools` of the report `skills` say how much champions
   study and what a school is worth.
-- Every troop, elite squad and champion that a people can recruit has a short text now, and so has every race.
+- Every troop, elite squad, champion, mercenary and magical creature has a short text now, and so has every race.
 - Peoples can have their own names for their squads. The Celtic people of Earth and Water in the open set are an example:
   their archers are called Rain Archers. The name stands wherever the game speaks of the squad, with its kind beside it
   where that matters. Recruits and guards from a town that you have taken keep the name that their own people give them.

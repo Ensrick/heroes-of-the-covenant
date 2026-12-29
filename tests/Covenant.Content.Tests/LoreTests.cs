@@ -188,6 +188,14 @@ public sealed class LoreTests : IDisposable
             error.Problems);
     }
 
+    /// <summary>The panel of a recruit would look empty without one. That the versions of races have one follows from it.</summary>
+    [Fact]
+    public void Everybody_in_the_open_set_has_a_text()
+    {
+        Assert.All(Base.Units.Values, unit => Assert.NotEmpty(Base.StoryOf(unit, owner: null)));
+        Assert.All(Base.Units.Values.Where(unit => unit.Race is not null), unit => Assert.NotEmpty(Base.StoryOfPeople(unit, owner: null)));
+    }
+
     /// <summary>A pack that gives nobody a title changes no name.</summary>
     [Fact]
     public void Without_records_everybody_has_the_name_of_their_unit()
