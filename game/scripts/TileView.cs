@@ -459,6 +459,9 @@ public abstract partial class TileView : Node2D
     /// <summary>Whether a click on the middle of a tile means this tile, and not something that covers it.</summary>
     internal bool IsOpen(GridPoint tile) => TileAt(ToScreen(tile)) == tile;
 
+    /// <summary>Whether an army there stands in the middle of its tile, and not beside the walls of a place that reaches so far.</summary>
+    internal bool IsClearOfPlaces(GridPoint tile) => !Covered.ContainsKey(tile);
+
     /// <summary>Which names of places show, and where on the screen.</summary>
     internal IEnumerable<(string Name, Rect2 Box)> Names => _banners.Select(banner => (banner.Name, OnScreen(banner.Box)));
 

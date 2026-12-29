@@ -3257,7 +3257,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     /// <summary>Leaves the player with exactly this much gold, whatever they had. The windows learn of it with the next view, as in <see cref="Arrange"/>.</summary>
     private static void GiveGold(GameSession session, int gold) => session.Truth.GiveGold(session.HumanPlayer, gold);
 
-    /// <summary>Tiles nearby that an army could march to and that the player can click on, because nothing is drawn over them. The nearest come first.</summary>
+    /// <summary>
+    /// Tiles nearby that an army could march to and that the player can click on, because nothing is drawn over them. The nearest come first.
+    /// Pictures of places may leave the corners of their ground free, but whoever stands there steps aside and may hide somebody.
+    /// </summary>
     private async Task<List<GridPoint>> OpenTilesNear(Campaign campaign, GridPoint point)
     {
         await LookAt(point);
@@ -3265,7 +3268,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         return
         [
             .. grid.TilesWithin(point, 6 * Torus.StraightStep).OrderBy(tile => grid.Distance(point, tile))
-                .Where(tile => tile != point && campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null && main.World.IsOpen(tile)),
+                .Where(tile => tile != point && campaign.Map.TerrainAt(tile).IsPassable && campaign.SiteAt(tile) is null && campaign.ArmyAt(tile) is null
+                    && main.World.IsOpen(tile) && main.World.IsClearOfPlaces(tile)),
         ];
     }
 
