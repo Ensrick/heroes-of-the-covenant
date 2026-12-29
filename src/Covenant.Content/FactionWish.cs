@@ -46,14 +46,18 @@ public sealed record FactionWish(string? Element, string? OtherElement, string? 
     /// <summary>The elements that are chosen so far: two, one or none.</summary>
     public IReadOnlyList<string> Elements => [.. ((string?[])[Element, OtherElement]).OfType<string>()];
 
-    /// <summary>The same wish with those races that are there under the elements and in the culture chosen so far.</summary>
-    public FactionWish Fitted(GameContent content) => this with { Races = [.. Races.Select(race => race is null ? null : content.RaceIn(Elements, Culture, race))] };
+    /// <summary>The same wish with those races that are there under the elements and in the culture chosen so far. A culture that is kept for later leaves that open.</summary>
+    public FactionWish Fitted(GameContent content)
+    {
+        string? culture = Culture is { } id && content.Cultures.TryGetValue(id, out CultureDef? chosen) && chosen.Later ? null : Culture;
+        return this with { Culture = culture, Races = [.. Races.Select(race => race is null ? null : content.RaceIn(Elements, culture, race))] };
+    }
 
     /// <summary>Whether it is clear who they are.</summary>
     public bool IsComplete => Element is not null && OtherElement is not null && Culture is not null && Races.All(race => race is not null);
 
     /// <summary>Whether there are any people like that.</summary>
-    public bool IsPossible(GameContent content) => content.Faiths.Values.Where(IsFaith).Any(faith => content.Cultures.Values.Where(culture => IsCulture(culture.Id)).Any(culture =>
+    public bool IsPossible(GameContent content) => content.Faiths.Values.Where(IsFaith).Any(faith => content.Cultures.Values.Where(IsCulture).Any(culture =>
     {
         IReadOnlyList<string> there = content.RacesFor(faith, culture);
         return Races.All(race => race is null || there.Contains(content.RaceIn(faith, culture, race)));
@@ -63,13 +67,14 @@ public sealed record FactionWish(string? Element, string? OtherElement, string? 
     public bool IsFulfilledBy(GameContent content, FactionDef faction)
     {
         (FaithDef faith, CultureDef culture) = (content.Faiths[faction.Faith], content.Cultures[faction.Culture]);
-        return IsCulture(culture.Id) && IsFaith(faith) && Races.Zip(faction.Races).All(pick => pick.First is null || content.RaceIn(faith, culture, pick.First) == pick.Second);
+        return IsCulture(culture) && IsFaith(faith) && Races.Zip(faction.Races).All(pick => pick.First is null || content.RaceIn(faith, culture, pick.First) == pick.Second);
     }
 
     /// <summary>All of it in one line.</summary>
     public override string ToString() => string.Join(' ', ((string?[])[Element, OtherElement, Culture, .. Races, Grip?.ToString()]).Select(part => part ?? Nobody));
 
-    private bool IsCulture(string culture) => Culture is null || Culture == culture;
+    /// <summary>Luck never brings a culture that is kept for later.</summary>
+    private bool IsCulture(CultureDef culture) => Culture is null ? !culture.Later : Culture == culture.Id;
 
     private bool IsFaith(FaithDef faith)
     {

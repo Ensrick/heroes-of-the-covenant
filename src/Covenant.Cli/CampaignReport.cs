@@ -134,7 +134,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
         Console.WriteLine($"{games} games in random worlds for every row, up to turn {LastTurn}. The two players are the same people but for what the row says. No culture, no mix of races and no way to fight should win or lose most games.");
         Console.WriteLine("Nobody can meet their own people, so in the first row they are the ready-made factions, who take turns in what they carry.");
         PrintDuels("Shields against both hands", WorldWithShields, new Handicap());
-        string[] cultures = [.. _content.Cultures.Keys.Order(StringComparer.Ordinal)];
+        string[] cultures = [.. _content.OpenCultures().Select(culture => culture.Id)];
         foreach ((string one, string other) in cultures.SelectMany((one, number) => cultures.Skip(number + 1).Select(other => (one, other))))
         {
             PrintDuels(

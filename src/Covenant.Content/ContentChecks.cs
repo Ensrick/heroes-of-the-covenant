@@ -26,6 +26,7 @@ internal static class ContentChecks
             .Concat(CheckCaptives(content.Rules.Captives, content))
             .Concat(content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal).SelectMany(faith => CheckFaith(faith, content)))
             .Concat(content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal).SelectMany(culture => CheckCulture(culture, content)))
+            .Concat(content.Cultures.Count > 0 && content.OpenCultures().Count == 0 ? ["cultures: all of them are kept for later, so nobody can play."] : [])
             .Concat(CheckRaces([.. content.Races.Values.OrderBy(race => race.Id, StringComparer.Ordinal)]))
             .Concat(BranchChecks.Run(content))
             .Concat(KitChecks.Run(content))

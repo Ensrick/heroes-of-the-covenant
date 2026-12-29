@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 
 namespace Covenant.Content.Tests;
@@ -176,6 +177,68 @@ public class FactionsTests
         Assert.Equal(2, Factions.ForGame(small, 2, seed: 1).Count);
         Assert.Throws<ContentException>(() => Factions.ForGame(small, 3, seed: 1));
     }
+
+    /// <summary>Neither luck nor a remembered choice, a ready-made faction or a map brings a culture that is kept for later.</summary>
+    [Fact]
+    public void Nobody_begins_with_a_culture_that_is_kept_for_later()
+    {
+        GameContent content = Keep("base:celtic", "base:norse");
+        Assert.Equal(["base:medieval-european"], content.OpenCultures().Select(culture => culture.Id));
+        Assert.All(Enumerable.Range(0, 20), seed => Assert.All(Factions.ForGame(content, 8, (ulong)seed), people => Assert.Equal("base:medieval-european", people.Culture)));
+        FactionDef chaos = content.ReadyMadeFactions().Single(faction => faction.Id == "base:chaos");
+        Assert.Equal(Content.Factions["base:chaos"] with { Culture = "base:medieval-european" }, chaos with { Races = Content.Factions["base:chaos"].Races });
+        FactionWish norse = new("base:fire", "base:air", "base:norse", ["base:dwarf", null, null]);
+        Assert.Equal(norse with { Culture = null }, norse.Fitted(content) with { Races = norse.Races });
+
+        MapFile map = MapFile.LoadAll(content, Folders.BaseContent)[0];
+        Assert.Contains(map.Starts, start => start.Faction.Culture == "base:norse");
+        Assert.All(map.StartCampaign(content, seed: 1, humanStart: 0).State.Players, player => Assert.Equal("base:medieval-european", player.Faction.Culture));
+        Assert.Equal(map.Starts.Select(start => start.Faction.Culture), map.StartCampaign(Content, seed: 1, humanStart: 0).State.Players.Select(player => player.Faction.Culture));
+    }
+
+    /// <summary>They are only out of sight. Whoever asks for one by its id has it, and so has a game that was saved with it.</summary>
+    [Fact]
+    public void A_culture_that_is_kept_for_later_still_works()
+    {
+        GameContent content = Keep("base:norse");
+        FactionWish norse = new("base:fire", "base:air", "base:norse", ["base:dwarf", "base:elf", "base:human"]);
+        Assert.True(norse.IsPossible(content));
+        Assert.Equal("base:norse", Factions.ForGame(content, [norse, FactionWish.Any], [], seed: 1)[0].Culture);
+
+        MapFile map = MapFile.LoadAll(Content, Folders.BaseContent)[0];
+        Campaign before = map.StartCampaign(Content, seed: 1, humanStart: 1);
+        string file = Path.Combine(Path.GetTempPath(), $"covenant-later-{Guid.NewGuid()}.json");
+        try
+        {
+            SaveFile.Write(file, map, before.State);
+            Campaign after = SaveFile.Load(file, content).Campaign;
+            Assert.Equal("base:norse", after.State.Players[1].Faction.Culture);
+            Assert.Equal(before.State.Hash(), after.State.Hash());
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    /// <summary>A race that the open culture lacks gives way to one that it has.</summary>
+    [Fact]
+    public void Whoever_gets_another_culture_only_has_races_of_it()
+    {
+        GameContent kept = Keep("base:celtic", "base:norse");
+        GameContent content = kept with
+        {
+            Cultures = kept.Cultures.Values.Select(culture => culture.Later ? culture : culture with { Races = ["base:human", "base:elf"] }).ToFrozenDictionary(culture => culture.Id),
+        };
+        FactionDef people = content.AsPlayed(Create("base:fire", "base:fire", "base:norse", "base:dwarf"));
+        Assert.Equal("base:medieval-european", people.Culture);
+        Assert.All(people.Races, race => Assert.Contains(race, content.Cultures[people.Culture].Races));
+    }
+
+    private static GameContent Keep(params string[] later) => Content with
+    {
+        Cultures = Content.Cultures.Values.Select(culture => culture with { Later = later.Contains(culture.Id) }).ToFrozenDictionary(culture => culture.Id),
+    };
 
     private static FactionDef Create(string element, string other, string culture, string race = "base:human") =>
         Factions.Create(Content, "own:faction", Content.FaithOf(element, other)!, Content.Cultures[culture], [race, race, race]);
