@@ -57,7 +57,7 @@ internal sealed partial class SmokeTest
         Check(line.Text.Split('\n').Contains(expected), $"the window names everybody who has learned another amount: \"{expected}\", not \"{line.Text}\"");
         await ScrollTo(line);
         await Photograph($"{size}experience-of-each-race");
-        SquadCard card = main.Dialog.FindChildren("*", "Button", recursive: true, owned: false).OfType<SquadCard>().First(own => own.TooltipText.StartsWith($"{WithKind(army.Squads[4])}, ", StringComparison.Ordinal));
+        SquadCard card = main.Dialog.FindChildren("*", "Button", recursive: true, owned: false).OfType<SquadCard>().First(own => own.TooltipText.StartsWith(WithKind(army.Squads[4]), StringComparison.Ordinal));
         Check(card.TooltipText.Contains("% health, learns 20% less than others\n", StringComparison.Ordinal) && card.TooltipText.Contains($"\nLearned {low} experience, ", StringComparison.Ordinal),
             $"and the card says why, not \"{card.TooltipText}\"");
         if (size.Length > 0)

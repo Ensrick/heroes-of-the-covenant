@@ -1,9 +1,9 @@
 [
   { "unit": "base:captain", "title": "Leader of the Long March", "text": "They go out over the heath in the morning and come back in the evening." },
   { "unit": "base:warlord", "title": "Banner Bearer", "text": "They go out over the heath in the morning and come back in the evening." },
-  { "unit": "base:warrior", "title": "Sword of the Village Elm", "text": "They go out over the heath in the morning and come back in the evening." },
+  { "unit": "base:warrior", "title": "Sword of the Elm", "text": "They go out over the heath in the morning and come back in the evening." },
   { "unit": "base:rogue", "title": "Night Walker", "text": "They go out over the heath in the morning and come back in the evening." },
-  { "unit": "base:mage", "title": "Keeper of the Small Book", "text": "They go out over the heath in the morning and come back in the evening." },
+  { "unit": "base:mage", "title": "Book Keeper", "text": "They go out over the heath in the morning and come back in the evening." },
   { "unit": "base:wolf", "title": "Grey Follower", "text": "They go out over the heath in the morning and come back in the evening." },
   { "unit": "base:restless-dead", "title": "Cold Sleeper", "text": "They go out over the heath in the morning and come back in the evening." },
   { "unit": "base:marble-guardian", "title": "Stone Watcher", "text": "They go out over the heath in the morning and come back in the evening." },
