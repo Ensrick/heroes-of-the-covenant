@@ -462,12 +462,18 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         Army army = session.HumanArmies.Single();
         GridPoint behind = session.Truth.Map.Grid.Offset(capital.Position, new GridPoint(-1, -1));
         Arrange(session, () => army.Position = behind);
-        foreach ((string part, float above, float aside) in ((string, float, float)[])[("name", -50, 10), ("walls", -12, -40), ("yard", 0, 0)])
+        foreach (string part in (string[])["name", "walls", "yard"])
         {
             await ClickOnArmy(behind);
             Check(main.World.Selected == army && main.Place is null, "a click on an army right behind a town means the army");
             await LookAt(capital.Position);
-            await Click(main.World.ToScreen(capital.Position, above, aside));
+            await Click(part switch
+            {
+                // A pack may have a picture of the town, and then the name stands below that.
+                "name" => main.World.Names.Single(name => name.Name == capital.Name).Box.GetCenter(),
+                "walls" => main.World.ToScreen(capital.Position, above: -12, aside: -40),
+                _ => main.World.ToScreen(capital.Position),
+            });
             Check(main.Place?.Id == capital.Id, $"a click on the {part} of a town means the town");
         }
 

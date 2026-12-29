@@ -601,7 +601,7 @@ public abstract partial class TileView : Node2D
         if (_pictures.Add(place, culture, buildings, kind, centre, _places.Mark, Land.Dim(Colors.White, _scenery.Fog, _scenery.Haze)) is { } box)
         {
             _boxes.Add((Depth.Place, box));
-            below = Math.Max(below, box.End.Y - centre.Y + 3);
+            below = Math.Max(below, NameUnder(Around(-centre, box)));
             if (owner is { } color)
             {
                 float reach = Scenery.MeasuresOf(shape).Reach;
@@ -844,7 +844,29 @@ public abstract partial class TileView : Node2D
     private static Rect2 Around(Vector2 centre, Rect2 box) => new(centre + box.Position, box.Size);
 
     /// <summary>What stands on a tile, with its name, around the middle of the tile. Ways and their text keep clear of it.</summary>
-    private Rect2 BoxOf(GridPoint tile) => PlaceOn(tile) is { } shape ? BoxOfPlace(shape) : new Rect2(-24, -24, 48, 48);
+    private Rect2 BoxOf(GridPoint tile)
+    {
+        if (PlaceOn(tile) is not { } shape)
+        {
+            return new Rect2(-24, -24, 48, 48);
+        }
+
+        // A picture from a pack may be larger, and the name stands below it.
+        Rect2 whole = BoxOfPlace(shape);
+        foreach (Thing thing in _things.Where(thing => thing.Tile == tile))
+        {
+            foreach ((Depth depth, Rect2 box) in _boxes[thing.Boxes.From..thing.Boxes.To])
+            {
+                if (depth == Depth.Place)
+                {
+                    Rect2 picture = Around(-thing.Centre, box);
+                    whole = whole.Merge(picture with { Size = new Vector2(picture.Size.X, Banner.EndBelow(NameUnder(picture)) - picture.Position.Y) });
+                }
+            }
+        }
+
+        return whole;
+    }
 
     /// <summary>A line of text at a point of a tile, in front of everything that stands on the tiles.</summary>
     /// <param name="offset">From the middle of the tile to the middle of the foot of the text.</param>
@@ -909,6 +931,10 @@ public abstract partial class TileView : Node2D
 
     /// <summary>Where the banner with the name of a place begins, just below its nearest corner.</summary>
     protected static float NameLine(PlaceShape shape) => (Scenery.MeasuresOf(shape).Reach * Ground.TileHeight) + 3;
+
+    /// <summary>The same below a picture of a place.</summary>
+    /// <param name="picture">Around the middle of its tile.</param>
+    private static float NameUnder(Rect2 picture) => picture.End.Y + 3;
 
     private static Vector2[] Diamond(Vector2 centre, float scale)
     {
