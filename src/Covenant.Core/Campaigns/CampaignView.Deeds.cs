@@ -37,13 +37,14 @@ public partial class CampaignView
     /// Gold that can be stolen at a place now. This is the only one who knows what there is to take, and where. From a rival it is
     /// what the place itself makes in some turns, because nobody sees from outside who works there. Goods are worth one gold each.
     /// </summary>
+    /// <param name="better">By how much whoever steals does it better, see <see cref="AbilityDef.Better"/>.</param>
     /// <remarks>In what a player knows there is no gold in lairs of others, see <see cref="DeedOffer.Gold"/>.</remarks>
-    public int StealableAt(Site site)
+    public int StealableAt(Site site, int better = 0)
     {
         PlaceDef place = PlaceOf(site);
         return Content.Rules.Deeds is not { } rules || site.IsRobbed ? 0
-            : place.Kind == PlaceKind.Lair ? rules.FromLairWith(site.Loot)
-            : rules.StolenTurns * (place.Income + place.Yields.Drink + place.Yields.Armaments + place.Yields.Crystal + place.Yields.Food);
+            : place.Kind == PlaceKind.Lair ? rules.FromLairWith(site.Loot, better)
+            : DeedRules.More(rules.StolenTurns * (place.Income + place.Yields.Drink + place.Yields.Armaments + place.Yields.Crystal + place.Yields.Food), better);
     }
 
     /// <summary>Whether everybody there expects somebody like that, so that nobody can do a deed: in a whole realm, or in a lair of nobody.</summary>
@@ -96,7 +97,7 @@ public partial class CampaignView
             : null;
         return new DeedOffer(
             ability, army, squad, site, refusal, rules.Odds[Math.Clamp(step, 0, rules.Odds.Count - 1)],
-            deed == DeedKind.Steal && place.Kind != PlaceKind.Lair ? StealableAt(site) : null, harder);
+            deed == DeedKind.Steal && place.Kind != PlaceKind.Lair ? StealableAt(site, ability.Better) : null, harder);
     }
 
     /// <summary>What a champion loses who is caught.</summary>

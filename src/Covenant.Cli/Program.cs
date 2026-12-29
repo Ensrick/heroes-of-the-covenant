@@ -35,7 +35,9 @@ const string Usage = """
     covenant abilities [battles] [ids]           Print what the abilities of champions are worth in a battle, alone and all of
                                                  a champion together, and how often captains use them. The ids are those of
                                                  abilities and units. Numbers like durationMs=9000,sweep.share=8000 are
-                                                 tried beside those that the abilities have.
+                                                 tried beside those that the abilities have. With paths instead of ids it
+                                                 is what each path is worth to an army of ten squads. After it can stand
+                                                 ids of paths, also with numbers: base:mage:mana=120,better=2500.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [players] [land]   Generate many maps, and report how it went and how
                                                  far the first two players are from each other.
@@ -113,7 +115,8 @@ const string Usage = """
                                                  order of an army is best.
     covenant deeds [games] [parts] ...           Report what champions steal and damage in whole games ("count"), how often a side wins
                                                  that alone does it ("deeds"), or that alone is healed by its mages ("tending"), and
-                                                 what a champion brings whom somebody leads by hand only to steal ("led").
+                                                 what a champion brings whom somebody leads by hand only to steal ("led"),
+                                                 also when they are on a path that makes them better at it ("paths").
                                                  Without any part it is all of them. Changes are like watch=5,stolenTurns=3.
     covenant scale [turns] [players] ...         Report how long turns take in large worlds, and how large their saves are.
     covenant fights [battles] [packs]            Report what the places around a start cost the army that everybody begins
@@ -423,6 +426,12 @@ static int Abilities(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     int battles = options.Length > 0 ? int.Parse(options[0]) : 400;
+    if (options is [_, "paths", ..])
+    {
+        new PathReport(content, [.. Troops.Ordinary(content)]).Print(battles, [.. options.Skip(2)]);
+        return 0;
+    }
+
     string[] others = [.. options.Skip(1).Where(option => option.Contains('='))];
     string[] ids = [.. options.Skip(1).Except(others)];
     string[] unknown = [.. ids.Where(id => !content.Abilities.ContainsKey(id) && !content.Units.ContainsKey(id))];

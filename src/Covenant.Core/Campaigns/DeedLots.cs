@@ -29,7 +29,8 @@ internal static class DeedLots
 
     /// <summary>
     /// Sends a champion ahead, alone, who can still do something at a place today once they are there, or at a place of a rival
-    /// tomorrow. Afterwards they come back to the others like everybody who is alone.
+    /// tomorrow. Afterwards they come back to the others like everybody who is alone. A mage who has learned such things stays with the
+    /// army, which would miss their spells, and does them only where it stops.
     /// </summary>
     /// <param name="isBusy">Whether an army needs everybody today.</param>
     /// <returns>Null when nothing is close enough, or somebody could attack them where they would stand then.</returns>
@@ -43,7 +44,8 @@ internal static class DeedLots
         Torus grid = campaign.Map.Grid;
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner == player))
         {
-            foreach (Squad champion in army.Squads.Where(squad => squad.Id != campaign.State.Players[player].Lord && squad.Study is null && squad.Movement > rules.Movement))
+            foreach (Squad champion in army.Squads.Where(squad => squad.Id != campaign.State.Players[player].Lord && squad.Study is null && squad.Movement > rules.Movement
+                && campaign.Content.Units[squad.Unit].Mana == 0))
             {
                 AbilityDef[] deeds = [.. campaign.AbilitiesOf(champion).Where(ability => ability.Deed is not null)];
                 if (deeds.Length == 0)
@@ -95,11 +97,11 @@ internal static class DeedLots
         if (offer.Ability.Deed == DeedKind.Steal)
         {
             // Nobody sees from outside how much gold is in a lair, but everybody knows what there is in others like it.
-            int gold = offer.Gold ?? campaign.Content.Rules.Deeds!.FromLairWith(place.UsualLoot);
+            int gold = offer.Gold ?? campaign.Content.Rules.Deeds!.FromLairWith(place.UsualLoot, offer.Ability.Better);
             return FixedMath.ApplyBasisPoints(gold, offer.Odds);
         }
 
-        int made = FixedMath.ApplyBasisPoints(campaign.StealableAt(offer.Site), offer.Odds);
+        int made = FixedMath.ApplyBasisPoints(campaign.StealableAt(offer.Site, offer.Ability.Better), offer.Odds);
         return IsAboutToFall(campaign, offer) ? 2 * made : made / 2;
     }
 

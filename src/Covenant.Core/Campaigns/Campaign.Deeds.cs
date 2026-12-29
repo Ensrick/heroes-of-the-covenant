@@ -37,14 +37,14 @@ public sealed partial class Campaign
 
         bool isCaught = !Rng.ForPurpose(State.Seed, $"deed-{site.Id}-{squad.Id}", State.Turn).Chance(offer.Odds);
         Player? victim = site.Owner == Player.Nobody ? null : State.Players[site.Owner];
-        (int gold, int lost) = (0, 0);
+        (int gold, int lost, int turns) = (0, 0, 0);
         if (isCaught)
         {
             squad.FigureHealth[0] = Math.Max(1, squad.FigureHealth[0] - HarmTo(squad));
         }
         else if (deed == DeedKind.Steal)
         {
-            gold = StealableAt(site);
+            gold = StealableAt(site, ability.Better);
             lost = victim is null ? gold : Math.Min(gold, victim.Gold);
             Earn(player, gold, GoldReason.Theft, to: army);
             if (victim is null)
@@ -58,9 +58,10 @@ public sealed partial class Campaign
         }
         else
         {
-            LetWorkStandStill(site, rules.SabotagedTurns - site.Rests);
-            LetStudiesStandStill(site, rules.SabotagedTurns - site.Rests);
-            site.Rests = rules.SabotagedTurns;
+            turns = Math.Max(site.Rests, rules.DamagedTurns(ability.Better));
+            LetWorkStandStill(site, turns - site.Rests);
+            LetStudiesStandStill(site, turns - site.Rests);
+            site.Rests = turns;
         }
 
         squad.Movement = 0;
@@ -73,7 +74,7 @@ public sealed partial class Campaign
             victim.WatchUntil = State.Turn + rules.Watch;
         }
 
-        _events.Add(new DeedDone(player, squad.Id, squad.Unit, ability.Id, site.Id, site.Owner, isCaught, gold, lost));
+        _events.Add(new DeedDone(player, squad.Id, squad.Unit, ability.Id, site.Id, site.Owner, isCaught, gold, lost, turns));
         return null;
     }
 

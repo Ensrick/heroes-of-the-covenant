@@ -1,11 +1,15 @@
 using Covenant.Core.Balance;
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Campaigns;
 
 /// <content>What champions can do because of what they are.</content>
 public partial class CampaignView
 {
+    /// <summary>What is left of the worth of an ability for a fight hand to hand in the hands of a mage, in basis points, measured by the report on paths.</summary>
+    private const int HandToHandOfCasters = 2000;
+
     /// <summary>
     /// What a squad can do, because of what it is and of its path. Everybody asks this and nobody asks the unit: battles and forecasts, the
     /// strength of an army, deeds, cards, buttons and the computer.
@@ -49,13 +53,16 @@ public partial class CampaignView
     /// <summary>Whether anybody in the armies of a player casts spells.</summary>
     public bool HasCaster(int player) => State.Armies.Exists(army => army.Owner == player && army.Squads.Exists(squad => Content.Units[squad.Unit].Mana > 0));
 
-    /// <summary>What the abilities of a champion add to the strength of an army. Like mana they count in full, however hurt the champion is.</summary>
+    /// <summary>
+    /// What the abilities of a champion add to the strength of an army. Like mana they count in full, however hurt the champion is. What only
+    /// helps in a fight hand to hand is worth little to a mage who has learned it, because a mage stands behind the others and casts.
+    /// </summary>
     private int StrengthOfAbilities(Squad squad, UnitDef unit)
     {
         int worth = 0;
         foreach (AbilityDef ability in AbilitiesOf(squad))
         {
-            worth += ability.Worth;
+            worth += unit.Mana > 0 && ability.IsHandToHand ? FixedMath.ApplyBasisPoints(ability.Worth, HandToHandOfCasters) : ability.Worth;
         }
 
         return worth == 0 ? 0 : Combat.AbilitiesOf(Content.Rules, unit, squad.Level, worth);

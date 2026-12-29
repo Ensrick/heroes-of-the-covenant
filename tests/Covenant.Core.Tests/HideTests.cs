@@ -345,6 +345,17 @@ public class HideTests
         Assert.True(battle.CanCast(battle.Squads[Hidden], 0, 1));
     }
 
+    /// <summary>A mage who has learned to hide casts as long as there is mana for it. Only then do captains send them to an enemy out of hiding.</summary>
+    [Theory]
+    [InlineData(1000, false)]
+    [InlineData(9, true)]
+    public void Captains_let_nobody_hide_who_can_still_cast(int mana, bool hides)
+    {
+        SquadSetup setup = new(0, Rogue, 1, [Rogue.Health], mana, [Bolt], Abilities: [Hide]);
+        Battle battle = new(Rules, BattleTests.Open(), [setup], BattleTests.Setups([Crowd]), new Rng(1));
+        Assert.Equal(hides, Run(battle, 20_000, new BattleAi(Battle.Attacker)).OfType<SquadHidden>().Any());
+    }
+
     [Fact]
     public void Hiding_belongs_to_the_number_of_a_battle()
     {

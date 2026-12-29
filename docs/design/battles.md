@@ -860,7 +860,8 @@ Hiding:
   their card says so as long as it lasts. The player still sees who of their own side hides, and reads above them for how
   long.
 - They do not shoot or cast then, and whoever is casting when they hide breaks it off. They strike only at the squad
-  that they were told to attack. With any other order they walk past everybody without a blow.
+  that they were told to attack. With any other order they walk past everybody without a blow. So captains let no mage
+  hide who still has mana for a spell.
 - Their body is still there. Whatever hits them all the same, like a spell on somebody beside them, a shot that bursts
   there or an arrow that is already on its way, ends it.
 - So does their own first blow. This one and all others in the next 5 s are [critical](#blows-and-shots), and until then

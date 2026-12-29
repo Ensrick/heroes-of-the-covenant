@@ -180,12 +180,17 @@ public sealed class PathTests : IDisposable
         PathStepDef step = Content.Paths[path].Steps.Single();
         Assert.Equal(before.Select(ability => ability.BetterBy(step.Better)), campaign.AbilitiesOf(champion));
         Assert.Equal(before.Select(ability => ability.Id).Order(StringComparer.Ordinal), Known(campaign, champion));
-        Assert.All(campaign.AbilitiesOf(champion).Zip(before), pair => Assert.True(pair.First.Worth >= pair.Second.Worth && pair.First.Better == step.Better));
-        Assert.True(campaign.StrengthOf([champion]) > strength);
+        Assert.All(campaign.AbilitiesOf(champion).Zip(before), pair => Assert.True(pair.First.Hide is not null ? pair.First == pair.Second : pair.First.Worth >= pair.Second.Worth && pair.First.Better == step.Better));
+
+        // What makes a better rogue helps on the map and not in a battle.
+        Assert.Equal(path != PureRogue, campaign.StrengthOf([champion]) > strength);
         Assert.Equal(step.Mana > 0, campaign.FullMana(0, champion) > mana);
     }
 
-    /// <summary>All that helps grows, and what is bad about it stays. A quieter march is one that others see from closer by.</summary>
+    /// <summary>
+    /// All that helps grows, and what is bad about it stays. A quieter march is one that others see from closer by. Whoever hides does it like
+    /// everybody else.
+    /// </summary>
     [Fact]
     public void Better_is_more_of_the_good_and_not_of_the_bad()
     {
@@ -193,8 +198,7 @@ public sealed class PathTests : IDisposable
         Assert.Equal((stand.Change!.Speed, stand.Change.Armour * 5 / 4, stand.DurationMs, stand.Radius), Of(stand.BetterBy(2500)));
         Assert.Equal(Content.Abilities["base:quiet-march"].Quiet - 1250, Content.Abilities["base:quiet-march"].BetterBy(2500).Quiet);
         Assert.Equal(Content.Abilities["base:ward"].Spared * 5 / 4, Content.Abilities["base:ward"].BetterBy(2500).Spared);
-        HideDef hide = Content.Abilities["base:hide"].Hide!;
-        Assert.Equal(hide with { StrikesHardMs = hide.StrikesHardMs * 5 / 4 }, Content.Abilities["base:hide"].BetterBy(2500).Hide);
+        Assert.Equal(Content.Abilities["base:hide"], Content.Abilities["base:hide"].BetterBy(2500));
 
         static (int, int, int, int) Of(AbilityDef ability) => (ability.Change!.Speed, ability.Change.Armour, ability.DurationMs, ability.Radius);
     }
@@ -356,14 +360,15 @@ public sealed class PathTests : IDisposable
     [InlineData("paths.json", "\"guild\": \"base:thieves-guild\"", "\"guild\": \"base:mages-guild\"", "base:mage-and-rogue: 'guild' names another guild whose schools teach them as well, and 'base:mages-guild' is none.")]
     [InlineData("paths.json", "[\"base:hide\"]", "[\"base:nothing\"]", "base:mage-and-rogue: unknown ability 'base:nothing'.")]
     [InlineData("paths.json", "[\"base:hide\"]", "[\"base:ward\"]", "base:mage-and-rogue: 'abilities' names what is new to all who take it")]
-    [InlineData("paths.json", "{ \"abilities\": [\"base:heavy-blows\"] }", "{}", "base:mage-and-warrior: step 3 gives nothing.")]
+    [InlineData("paths.json", "{ \"abilities\": [\"base:heavy-blows\"], \"mana\": 60 }", "{}", "base:mage-and-warrior: step 3 gives nothing.")]
     [InlineData("paths.json", "[\"base:heavy-blows\"]", "[\"base:heavy-blows\", \"base:hide\"]", "base:mage-and-warrior: base:mage has 3 abilities for orders with it, and there is room for 2.")]
     [InlineData("paths.json", "[\"base:tend-the-wounded\"], \"mana\": 60 }, {", "[\"base:tend-the-wounded\"] }, {", "base:rogue-and-mage: base:rogue has no mana.")]
+    [InlineData("rules.json", "\"sabotagedTurns\": 2", "\"sabotagedTurns\": 14", "base:rogue: with 'better' they damage a place for more than 20 turns.")]
     [InlineData("paths.json", "\"mana\": 60, \"better\": 2500", "\"mana\": -1, \"better\": 2500", "base:mage: step 1, mana is -1, outside 0 to 1000")]
     [InlineData("buildings.json", "\"paths\": [{ \"path\": \"base:rogue\", \"step\": 1 }]", "\"healing\": 0", "base:rogue: no building teaches step 1.")]
     [InlineData("buildings.json", "{ \"path\": \"base:rogue\", \"step\": 1 }", "{ \"path\": \"base:rogue\", \"step\": 2 }", "base:thieves-hall-3: teaches step 2 of 'base:rogue', and there is none.")]
     [InlineData("rules.json", "\"paths\": { \"level\": 3", "\"paths\": { \"level\": 0", "rules: paths.level is 0, outside 1 to")]
-    [InlineData("rules.json", "\"price\": 200, \"turns\": 4", "\"price\": 200, \"turns\": 0", "rules: paths.turns is 0, outside 1 to")]
+    [InlineData("rules.json", "\"price\": 100, \"turns\": 4", "\"price\": 100, \"turns\": 0", "rules: paths.turns is 0, outside 1 to")]
     public void A_path_that_makes_no_sense_says_what_is_wrong(string file, string before, string after, string problem)
     {
         File.WriteAllText(Path.Combine(_folder, "pack.json"), """{ "id": "mod", "name": "Mod", "version": "1.0.0" }""");
