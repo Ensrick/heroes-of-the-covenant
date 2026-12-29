@@ -45,7 +45,17 @@ internal sealed partial class SmokeTest
         UnitPanel panel = PanelOfRecruit ?? throw new InvalidOperationException($"No panel opens for '{name}'.");
         Check(name == panel.Sheet!.Title || name.StartsWith($"{panel.Sheet.Title}, level ", StringComparison.Ordinal), $"the panel is about '{name}', not about '{panel.Sheet.Title}'");
         CheckPanel(panel);
+        await NextFrames();
+        CheckThatCardShows();
         return $"\n{string.Join('\n', Find<Label>(panel).Select(label => label.Text))}\n";
+    }
+
+    /// <summary>The card of whoever the panel is about is in sight among the others.</summary>
+    private void CheckThatCardShows()
+    {
+        ChoiceButton lit = Find<Button>(main).OfType<ChoiceButton>().Single(card => card.IsLit);
+        Rect2 list = Find<ScrollContainer>(main).Single(scroll => scroll.IsAncestorOf(lit)).GetGlobalRect();
+        Check(list.Grow(1).Encloses(lit.GetGlobalRect()), $"the card of '{PanelOfRecruit!.Sheet!.Title}' at {lit.GetGlobalRect()} is in sight in {list}");
     }
 
     /// <summary>However long the text is, the figure, the numbers and the button are in the panel, and the panel is on the screen.</summary>

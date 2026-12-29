@@ -348,6 +348,8 @@ public partial class TownScreen : Control
         AddChild(_beside);
         AddChild(_aboutOne);
         (_beside.Visible, _aboutOne.Visible) = (false, false);
+        _scroll.Resized += Reveal;
+        _recruits.SortChildren += Reveal;
     }
 
     public override void _Input(InputEvent @event)
@@ -869,16 +871,17 @@ public partial class TownScreen : Control
             _aboutOne.Position = (_picture.Position + ((_picture.Size - _aboutOne.Size) / 2)).Round();
         }
 
-        // The rows of cards have their places only after this.
-        ChoiceButton card = _picker.Card!;
-        Callable.From(() =>
-        {
-            if (IsInstanceValid(card) && card.IsInsideTree())
-            {
-                _scroll.EnsureControlVisible(card);
-            }
-        }).CallDeferred();
+        Reveal();
     }
+
+    /// <summary>The card of whoever the panel is about has to be in sight, whenever the cards or their room change.</summary>
+    private void Reveal() => Callable.From(() =>
+    {
+        if (IsInstanceValid(this) && _aboutOne.IsVisibleInTree() && _picker.Card is { } card && card.IsInsideTree())
+        {
+            _scroll.EnsureControlVisible(card);
+        }
+    }).CallDeferred();
 
     /// <summary>What each plot of a district looks like, and what one can do there.</summary>
     private Plot[] PlotsOf(Site town, TownPlots plots, IReadOnlyList<BuildingDef> offers, int gold)

@@ -63,8 +63,7 @@ internal sealed partial class SmokeTest
         await Press(Key.Escape);
         await LookAt(village);
         await Choose("Recruit");
-        ChoiceButton lit = Find<Button>(main.Dialog).OfType<ChoiceButton>().Single(card => card.IsLit);
-        Check(lit.GetParent().GetParent<ScrollContainer>().GetGlobalRect().Grow(1).Encloses(lit.GetGlobalRect()), $"the card of whoever the window begins with is in sight, not at {lit.GetGlobalRect()}");
+        CheckThatCardShows();
         await Photograph($"{pictures}recruit-in-village");
         await AskWhatIsMissingFor(creature.Name);
         await IsLedTo(capital, tower);
