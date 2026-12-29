@@ -47,12 +47,12 @@ internal static class LearningText
             foreach ((int learned, UnitDef[] units) in troops)
             {
                 yield return learned != each ? $"{learned} for {EffectText.Listed(RaceText.NamesOf(view.Content, units, troops.Where(other => other.Learned != learned).SelectMany(other => other.Units)))} troops"
-                    : present.Length == 1 ? $"{learned} for your {units[0].Name}" : $"{learned} each";
+                    : present.Length == 1 ? $"{learned} for your {TitleOf(learners[0])}" : $"{learned} each";
             }
 
             foreach (int learned in others[true].Select(squad => battle.Learned[squad.Id]).Distinct().Where(amount => amount != each))
             {
-                yield return present.Length == 1 ? $"{learned} for your {UnitOf(learners[0]).Name}" : troops.Length == 0 ? $"{learned} each" : $"{learned} for champions";
+                yield return present.Length == 1 ? $"{learned} for your {TitleOf(learners[0])}" : troops.Length == 0 ? $"{learned} each" : $"{learned} for champions";
             }
 
             if (Array.Find(learners, squad => squad.Id == lord) is { } leader)
@@ -62,6 +62,8 @@ internal static class LearningText
         }
 
         UnitDef UnitOf(Squad squad) => view.Content.Units[squad.Unit];
+
+        string TitleOf(Squad squad) => view.TitleOf(squad, view.Viewer);
 
         bool IsUsual(UnitDef unit) => unit.Learning == FixedMath.Whole;
     }

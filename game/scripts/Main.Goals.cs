@@ -214,7 +214,7 @@ public partial class Main
         return new TurnRow(
             TurnRowKind.Goal,
             "Call magical creatures",
-            $"A temple alone calls nobody. The {first.Name} joins you there once the {goal.Name} stands in a town of yours."
+            $"A temple alone calls nobody. The {_session.Content.TitleOf(first, _session.FactionOf(_session.HumanPlayer))} joins you there once the {goal.Name} stands in a town of yours."
                 + (next == goal ? string.Empty : $" The {next.Name} has to stand first.")
                 + (left is null ? $" It costs {EffectText.Gold(next.Price)} gold and takes {ConstructionText.Turns(next.Turns)}." : $" It is being built, {left}.") + $"\nA click opens the {district} of {town.Name}.",
             () =>
@@ -253,7 +253,7 @@ public partial class Main
         string[] missing = creatures.Count == 0 || _session.View.RecruitableTroops(temple).Count > 0 || creatures[0].Building is null ? []
             : [.. StillToBuild(creatures[0]).Select(building => $"the {building.Name}")];
         return "Only magical creatures come here." + (missing.Length == 0 ? string.Empty
-            : $" The {creatures[0].Name} comes once {EffectText.Listed(missing)} {(missing.Length == 1 ? "stands" : "stand")} in a town of yours.");
+            : $" The {TitleOf(temple, creatures[0])} comes once {EffectText.Listed(missing)} {(missing.Length == 1 ? "stands" : "stand")} in a town of yours.");
     }
 
     /// <summary>
