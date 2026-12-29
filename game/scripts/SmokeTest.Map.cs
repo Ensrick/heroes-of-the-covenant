@@ -94,7 +94,7 @@ internal sealed partial class SmokeTest
         Site temple = TempleOf(session);
         (int ours, int theirs) = (view.StrengthOf(army.Squads), view.StrengthOf(temple.Guards));
         await LookAt(temple.Position);
-        await MoveMouse(main.World.ToScreen(temple.Position, above: 28), by: Vector2.One, held: 0);
+        await MoveMouse(main.World.PlaceOnScreen(temple.Position, above: 28), by: Vector2.One, held: 0);
         Check(Pointer.Shape == Input.CursorShape.Cross && main.World.HoverNote is null, "the mouse over a guarded place means a fight, and has to rest there for more");
         await WaitUntil(() => main.World.HoverNote is not null);
         string guards = Themes.Of(session.Content, temple)!.Name;
@@ -183,7 +183,7 @@ internal sealed partial class SmokeTest
     private async Task LoseSightOfTheMouse(GameSession session, Site temple)
     {
         await LookAt(temple.Position);
-        await MoveMouse(main.World.ToScreen(temple.Position, above: 28), by: Vector2.One, held: 0);
+        await MoveMouse(main.World.PlaceOnScreen(temple.Position, above: 28), by: Vector2.One, held: 0);
         await WaitUntil(() => main.World.HoverNote is not null);
         Check(Pointer.Shape == Input.CursorShape.Cross, "whoever attacks the temple has to fight");
         Arrange(session, temple.Guards.Clear);
