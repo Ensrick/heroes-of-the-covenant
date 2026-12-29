@@ -14,6 +14,9 @@
 - Nobody is ever locked in: a rested army can always take one step, however rough the ground.
 - The camera follows what computer players do, as far as you can see it.
 - Rough ground and shallow water are slow, not impassable. Only open sea is closed, until there are ships.
+- A pack can give a starting faith a mix of painted surfaces. These follow the original homes across the wrap.
+  Changing owners leaves the ground alone. The shallow coast has sand and the deep coast has a rock lip.
+  See [ground sheets](../procedures/make-a-pack.md#ground-sheets).
 
 **Provisional**
 

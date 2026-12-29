@@ -15,6 +15,8 @@ internal sealed partial class LandLayer : Node2D
     private readonly Brush[] _brushes = [new(), new(), new(), new(), new()];
     private readonly Node2D[] _layers = [new(), new(), new(), new(), new()];
     private readonly LandPainter _painter;
+    private readonly Brush _dry = new();
+    private GroundPaint? _paint;
 
     /// <summary>What the map was like when all patches were last compared with it.</summary>
     private object? _version;
@@ -34,8 +36,15 @@ internal sealed partial class LandLayer : Node2D
     /// <param name="shown">See <see cref="PatchOf"/>.</param>
     /// <param name="landAt">What is where. The tiles count on beyond the edges of the map.</param>
     /// <param name="version">The same thing for as long as no land can have changed. Then a camera that moves costs next to nothing.</param>
-    public void Show(IReadOnlySet<Vector2I> shown, Func<int, int, Land> landAt, object version)
+    public void Show(IReadOnlySet<Vector2I> shown, Func<int, int, Land> landAt, object version, GroundPaint? paint = null)
     {
+        if (paint != _paint)
+        {
+            ClearPatches();
+            _paint = paint;
+            _painter.Dry = paint is null ? null : _dry;
+        }
+
         foreach (Vector2I far in _patches.Keys.Where(patch => !shown.Contains(patch)).ToList())
         {
             Free(_patches[far]);
@@ -68,15 +77,18 @@ internal sealed partial class LandLayer : Node2D
                 brush.Clear();
             }
 
-            _painter.Paint(patch * PatchSize, PatchSize, landAt);
-            _patches[patch] = new Patch(stamp, [.. _brushes.Zip(_layers, (brush, layer) => ItemOf(brush, layer, patch))]);
+            _dry.Clear();
+            Land[] lands = _painter.Paint(patch * PatchSize, PatchSize, landAt);
+            _patches[patch] = new Patch(stamp, [.. _brushes.Zip(_layers, (brush, layer) => ItemOf(brush, layer, patch, lands))]);
         }
     }
 
     /// <summary>The patch that a tile belongs to.</summary>
     public static Vector2I PatchOf(Vector2I cell) => new(Mathf.FloorToInt((float)cell.X / PatchSize), Mathf.FloorToInt((float)cell.Y / PatchSize));
 
-    public override void _ExitTree()
+    public override void _ExitTree() => ClearPatches();
+
+    private void ClearPatches()
     {
         foreach (Patch patch in _patches.Values)
         {
@@ -106,11 +118,17 @@ internal sealed partial class LandLayer : Node2D
         return ((patch.X + patch.Y) * Row) + patch.X;
     }
 
-    private static Rid ItemOf(Brush brush, Node2D parent, Vector2I patch)
+    private Rid ItemOf(Brush brush, Node2D parent, Vector2I patch, Land[] lands)
     {
         Rid item = RenderingServer.CanvasItemCreate();
         RenderingServer.CanvasItemSetParent(item, parent.GetCanvasItem());
         RenderingServer.CanvasItemSetDrawIndex(item, PlaceOf(patch));
+        if (brush == _brushes[0] && _paint is not null)
+        {
+            _dry.DrawOn(item);
+            _paint.DrawOn(item, patch * PatchSize, lands);
+        }
+
         brush.DrawOn(item);
         return item;
     }

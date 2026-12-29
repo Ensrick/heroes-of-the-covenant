@@ -229,6 +229,9 @@ public sealed record MapFile(
     /// <summary>How the people of a place build: like those of the closest start.</summary>
     public BuildStyle HousesOf(GameContent content, MapSite site) => Starts.Count == 0 ? default : content.StyleOf(ClosestTo(site)).Building;
 
+    /// <summary>Who has built a place: the people of the closest start. Null on a map without any.</summary>
+    public Builders? BuildersOf(MapSite site) => Starts.Count == 0 ? null : Builders.Of(ClosestTo(site));
+
     /// <summary>What the land looks like around those who begin here.</summary>
     public Homelands HomelandsOf(GameContent content) =>
         new(new Torus(Rows[0].Length, Rows.Count), [.. Starts.Select(start => (new GridPoint(start.X, start.Y), content.LandAround(start.Faction)))]);
@@ -284,7 +287,7 @@ public sealed record MapFile(
                 Position = position,
                 People = place.Kind == PlaceKind.Town ? ClosestTo(site) : null,
                 Houses = HousesOf(content, site).Houses,
-                BuiltBy = Starts.Count == 0 ? null : Builders.Of(ClosestTo(site)),
+                BuiltBy = BuildersOf(site),
                 Owner = owner,
                 Loot = owner == Player.Nobody ? site.Loot : 0,
                 Followers = place.Followers,

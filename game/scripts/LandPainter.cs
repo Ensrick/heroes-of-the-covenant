@@ -13,7 +13,8 @@ namespace Covenant.Game;
 /// <param name="Wave">From -1 to 1. Neighbours have almost the same, so that wide meadows are not all of one green.</param>
 /// <param name="Tint">How the land differs here, which <paramref name="Color"/> already contains. Null where it is as usual.</param>
 internal readonly record struct Land(
-    Color Color, LandShape Shape, uint Hash, float Fog = 0, bool IsBare = false, bool IsUnknown = false, float Haze = 0, float Wave = 0, LandTint? Tint = null)
+    Color Color, LandShape Shape, uint Hash, float Fog = 0, bool IsBare = false, bool IsUnknown = false, float Haze = 0, float Wave = 0, LandTint? Tint = null,
+    bool IsDeep = false, int Surface = -1, float Shade = 1)
 {
     /// <summary>Land that somebody has seen, but does not see now.</summary>
     public const float RememberedHaze = 0.42f;
@@ -63,6 +64,8 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
     /// <summary>How many tiles beyond a square decide what it looks like. The colour of a corner comes from two tiles on each side, and theirs from those beside them.</summary>
     public const int Beyond = 3;
     private static readonly Color Sand = new("cdbd8c");
+    private static readonly Color Rock = new("6a5850");
+    internal Brush? Dry { get; set; }
 
     /// <summary>Grows on the hills.</summary>
     internal static readonly Color Grass = new("6f9a4d");
@@ -72,7 +75,7 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
     /// <summary>Paints a square of tiles, the farthest first.</summary>
     /// <param name="first">Its farthest tile, which the numbers of the tiles count on from.</param>
     /// <param name="landAt">What is where. It is also asked about the tiles next to the square.</param>
-    public void Paint(Vector2I first, int size, Func<int, int, Land> landAt)
+    public Land[] Paint(Vector2I first, int size, Func<int, int, Land> landAt)
     {
         int side = size + (2 * Beyond);
         Land[] lands = new Land[side * side];
@@ -108,6 +111,8 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
 
             PaintMist(lands, side, index, middle);
         });
+
+        return lands;
 
         void ForEach(Action<int, Vector2> paint)
         {
@@ -214,7 +219,8 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
                 Ground.ToView(middle.X + (dx * step / 2), middle.Y + (dy * step / 2)),
                 Around16(dry, index, dx, dy * side),
                 Around16(wet, index, dx, dy * side),
-                wetness is > 0 and < 1 ? wetness + (((chance >> 9 & 15) / 15f) - 0.5f) * 0.3f : wetness);
+                wetness is > 0 and < 1 ? wetness + (((chance >> 9 & 15) / 15f) - 0.5f) * 0.3f : wetness,
+                (Depth(index) + Depth(second) + Depth(third) + Depth(fourth)) / Math.Max(1, wetness * 4));
         }
 
         // Halfway between its own and what is around it. A sharp middle would look like a star.
@@ -222,18 +228,39 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
             Ground.ToView(middle.X, middle.Y),
             Around9(dry, index, side),
             Around9(wet, index, side),
-            (Wetness(index) / 2) + ((corners[0].Wetness + corners[1].Wetness + corners[2].Wetness + corners[3].Wetness) / 8));
+            (Wetness(index) / 2) + ((corners[0].Wetness + corners[1].Wetness + corners[2].Wetness + corners[3].Wetness) / 8),
+            Wetness(index) > 0 ? Depth(index) : Math.Max(Math.Max(corners[0].Cliff, corners[1].Cliff), Math.Max(corners[2].Cliff, corners[3].Cliff)));
         for (int corner = 0; corner < 4; corner++)
         {
             Point from = corners[corner];
             Point to = corners[(corner + 1) % 4];
-            ground.Fan(centre.At, centre.Dry, [(from.At, from.Dry), (to.At, to.Dry)], isClosed: false);
-            Flood(centre, from, to, 0.4f, point => point.Dry.Lerp(lands[index].Dim(Sand), 0.75f));
+            (Dry ?? ground).Fan(centre.At, centre.Dry, [(from.At, from.Dry), (to.At, to.Dry)], isClosed: false);
+            if (Dry is null)
+            {
+                Flood(centre, from, to, 0.4f, point => point.Dry.Lerp(lands[index].Dim(Sand), 0.75f));
+            }
+            else if (Math.Max(centre.Wetness, Math.Max(from.Wetness, to.Wetness)) > 0.34f
+                && Math.Min(centre.Wetness, Math.Min(from.Wetness, to.Wetness)) < 0.58f)
+            {
+                // The land's colour shows through the strand or ledge. Depth comes from the same water the pathfinder sees.
+                Flood(centre, from, to, 0.34f, point => Bank(point, 1.28f));
+                Flood(centre, from, to, 0.39f, point => Bank(point, 0.86f));
+                Flood(centre, from, to, 0.46f, point => Bank(point, 0.49f));
+            }
+
             Flood(centre, from, to, 0.5f, point => point.Wet.Lightened(0.3f));
             Flood(centre, from, to, 0.58f, point => point.Wet);
         }
 
         float Wetness(int tile) => lands[tile].Shape == LandShape.Water ? 1 : 0;
+        float Depth(int tile) => lands[tile].IsDeep ? 1 : 0;
+
+        Color Bank(Point point, float light)
+        {
+            Color beach = point.Dry.Lerp(lands[index].Dim(Sand), light > 1 ? 0.42f : 0.72f);
+            Color ledge = point.Dry.Lerp(lands[index].Dim(Rock), 0.52f);
+            return beach.Lerp(new Color(ledge.R * light, ledge.G * light, ledge.B * light), point.Cliff);
+        }
 
         // The colour of a corner of a tile, from the four tiles that meet there and a little of the twelve around them. Only the
         // four would leave streaks where one kind of land goes over into another.
@@ -536,5 +563,5 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
     }
 
     /// <param name="Wetness">0 on dry land, 1 on the water.</param>
-    private readonly record struct Point(Vector2 At, Color Dry, Color Wet, float Wetness);
+    private readonly record struct Point(Vector2 At, Color Dry, Color Wet, float Wetness, float Cliff);
 }

@@ -109,6 +109,25 @@ public sealed class LoreTests : IDisposable
         Assert.Equal((archer.Name, ("Only a text.", "Three.")), (content.TitleOf(archer, Owner), StoriesOf(content, archer)));
     }
 
+    /// <summary>So a world can do without the stories of the open set before it has some of its own.</summary>
+    [Fact]
+    public void A_later_pack_takes_a_record_away_by_saying_nothing_in_its_place()
+    {
+        UnitDef archer = VersionOf(Dwarf, Archer);
+        Assert.All((string[])[Base.StoryOf(archer, Owner), Base.StoryOfPeople(archer, Owner)], Assert.NotEmpty);
+        string first = Pack("first", ("lore.json", [new(Norse, Unit: Archer, Title: "Of the north", Text: "They shoot.")]));
+        string second = Pack("second", ("lore.json", [new(Unit: Archer), new(Race: Dwarf)]));
+        GameContent content = ContentLoader.Load(Folders.BaseContent, second);
+        Assert.Equal((archer.Name, (string.Empty, string.Empty)), (content.TitleOf(archer, Owner), StoriesOf(content, archer)));
+        Assert.NotEmpty(content.StoryOf(VersionOf(Dwarf, "base:ranger"), Owner));
+        Assert.Equal(("Of the north", "They shoot."), TitleAndStory(ContentLoader.Load(Folders.BaseContent, first, second)));
+
+        string third = Pack("third", ("lore.json", [new(Norse, Unit: Archer)]));
+        Assert.Equal((archer.Name, Base.StoryOf(archer, Owner)), TitleAndStory(ContentLoader.Load(Folders.BaseContent, first, third)));
+
+        (string, string) TitleAndStory(GameContent all) => (all.TitleOf(archer, Owner), all.StoryOf(archer, Owner));
+    }
+
     /// <summary>That is several thousand of them, in a file for each people.</summary>
     [Fact]
     public void A_pack_can_tell_of_every_unit_of_every_people()
@@ -132,7 +151,7 @@ public sealed class LoreTests : IDisposable
             ("lore.json",
             [
                 new(Culture: Norse, Text: "A."),
-                new(Unit: Archer),
+                new(Norse, Unit: Archer),
                 new(Race: Dwarf, Title: "Diggers"),
                 new(Unit: "base:ranger", Title: " "),
                 new(Unit: "base:mage", Title: "Mage "),
@@ -143,12 +162,12 @@ public sealed class LoreTests : IDisposable
                 new(Unit: "base:skirmisher", Text: "One\n\n\ntwo"),
                 new(Unit: "base:heavy-infantry", Title: "Fits, 24 letters, really", Text: $"{new string('a', 449)}\n\n{new string('b', 449)}"),
             ]),
-            ("lore/a.json", [new(Unit: Archer), new(Unit: "base:mage", Title: "Mage")]));
+            ("lore/a.json", [new(Norse, Unit: Archer), new(Unit: "base:mage", Title: "Mage")]));
         ContentException error = Assert.Throws<ContentException>(() => ContentLoader.Load(Folders.BaseContent, pack));
         Assert.Equal(
             [
                 "lore.json: culture base:norse needs a 'unit' or a 'race'.",
-                "lore.json: base:archer has neither a 'title' nor a 'text'.",
+                "lore.json: base:archer, culture base:norse has neither a 'title' nor a 'text', and no earlier pack has a record that it could take away.",
                 "lore.json: race base:dwarf has a 'title' without a 'unit'. Only squads of a unit can have one.",
                 "lore.json: base:ranger has an empty title.",
                 "lore.json: base:mage has a title that begins or ends with a space.",
@@ -158,8 +177,8 @@ public sealed class LoreTests : IDisposable
                 "lore.json: base:warlord has an empty text.",
                 "lore.json: base:captain has a text with a wrong line break. Only two of them can stand together, for one empty line between two paragraphs.",
                 "lore.json: base:skirmisher has a text with a wrong line break. Only two of them can stand together, for one empty line between two paragraphs.",
-                "a.json: base:archer appears twice in this pack, also in lore.json.",
-                "a.json: base:archer has neither a 'title' nor a 'text'.",
+                "a.json: base:archer, culture base:norse appears twice in this pack, also in lore.json.",
+                "a.json: base:archer, culture base:norse has neither a 'title' nor a 'text', and no earlier pack has a record that it could take away.",
                 "a.json: base:mage appears twice in this pack, also in lore.json.",
             ],
             error.Problems);

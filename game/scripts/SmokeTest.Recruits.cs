@@ -289,6 +289,26 @@ internal sealed partial class SmokeTest
         }
     }
 
+    /// <summary>In a world that tells nothing of anybody, squads have the names of their units, and nothing stands where a text would.</summary>
+    private async Task ReadWhereNothingIsTold()
+    {
+        const string Archer = "base:archer";
+        GameContent content = GameSession.LoadContent() with { Lore = FrozenDictionary<LoreKey, LoreDef>.Empty };
+        GameSession session = NewGame("Order", content, GameSession.LoadMaps(content)[0]);
+        main.StartSession(session);
+        await WaitUntil(() => main.IsPlayersTurn);
+        await LookAt(session.HumanPlaces.Single());
+        await Choose("Enter town");
+        await Open(TownPart.Recruit);
+        UnitDef archer = session.Content.RecruitsOf(session.FactionOf(session.HumanPlayer)!).First(unit => unit.Type == Archer);
+        await ReadAbout(archer.Name);
+        UnitPanel panel = PanelOfRecruit!;
+        Check(panel.Sheet is { Story: "", People: "" } && !panel.Texts.Any(text => text.IsVisibleInTree()), $"nothing is told of {archer.Name}, not '{panel.Sheet!.Story}'");
+        await Photograph("recruit-plain-town");
+        await Press(Key.Escape);
+        await Press(Key.Escape);
+    }
+
     /// <summary>On a large screen nobody has to scroll for a usual text about a squad and its people.</summary>
     private void CheckThatTextsShow(UnitPanel panel)
     {

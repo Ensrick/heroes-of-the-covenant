@@ -67,6 +67,11 @@ only moves them. A patch is painted again when something in it looks different, 
 `TileView` draws places, armies and names on top of it. `Scenery` knows what trees, mountains and buildings look like,
 also those that `TownPainter` puts into the picture of a town.
 
+`SceneryFiles` finds the pictures that packs bring for places. `MapScenery` puts them between the same places as the
+ones that `Scenery` draws. Places of one kind share a still picture and a sheet. Their position gives them one of eight
+starting frames. Only the pixels in the small textures of their moving parts change, so the map can stand still while
+the parts move. The rules and the save know nothing about these pictures.
+
 How a culture builds is a `BuildStyle`: the kind of its houses, and the parts in `BuildDef` if it says more. A single
 painter in `Scenery.Landmarks.cs` puts keeps and temples together, and `Scenery.Roofs.cs` has the houses. `StyleOf` in
 the content finds the side of a culture for a faith, for houses, clothes and shields. A place remembers in `BuiltBy` who

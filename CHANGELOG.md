@@ -449,8 +449,14 @@ and maps carry their own format versions.
 
 ### Added
 
+- A pack can take away what an earlier one tells of a squad: a record in `lore.json` with neither a title nor a text.
+- A pack can show a place with a picture on the world map, in the editor and behind the first menu. It can have moving
+  parts, belong to one culture, and grow with the buildings of the place. Without a picture the game draws the place as
+  before.
 - A pack can keep a culture for later with `"later": true`. Nobody can choose it and no rival has it, but games that
   already run with it go on. Maps and ready-made factions that name it begin with the first culture that is open.
+- Packs can paint the campaign map with ground textures by starting faith. The land blends between regions.
+  A sandy strand leads into passable water and a rock ledge marks water that blocks movement.
 - A place of a rival that you no longer see says which army stood there when you last looked, and on which turn. Before,
   the plate at the mouse could say that nobody guards it.
 - The game remembers every hero whom you lose, with their level and skills, so that a temple can bring them back for the

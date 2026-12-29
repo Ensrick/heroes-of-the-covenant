@@ -669,8 +669,8 @@ the squad. The rules are in [titles and texts](../design/titles-and-texts.md).
 ]
 ```
 
-- Every record needs a `unit` or a `race`, and a `title`, a `text` or both. `culture` and `faith` can stand with either
-  of them. Only a record with a `unit` can have a `title`.
+- Every record needs a `unit` or a `race`, and a `title`, a `text` or both, unless it takes another one away. `culture`
+  and `faith` can stand with either of them. Only a record with a `unit` can have a `title`.
 - For a type of troops write the type, like `base:archer`, and it counts for the versions of all races. For the version
   of one race add its `race`.
 - The closest record counts: the one that names the most of `faith`, `culture` and `race`. Of two that name as much, the
@@ -680,6 +680,8 @@ the squad. The rules are in [titles and texts](../design/titles-and-texts.md).
   only once.
 - A record with the same `culture`, `faith`, `unit` and `race` as one of an earlier pack replaces all of that one. In one
   pack no two records can be about the same.
+- With neither a `title` nor a `text` it takes that one away, like `{ "unit": "base:archer" }` for the text of the open
+  set. Then the next closest record counts, and without any the panel only has the name and the numbers.
 - A title has at most 24 letters, on one line. The plain name of the unit stands beside it where it matters, so the
   title need not say what somebody is. It stands in sentences too, as in "Your Rain Archer is dead", so write it for one
   of them.
@@ -1240,6 +1242,40 @@ one tells friend from foe. Whoever has long `ears` or `longHair` shows them unde
 ears are longer there, and two strands fall over the chest. On the screen somebody is as high as four lines of this
 text. So choose what makes another outline from afar, and one strong colour rather than three.
 
+### Pictures for a place
+
+Give each kind of place a folder under `scenery`. For example, `scenery/wheels/manifest.json` can give the villages
+of the open set a turning wheel. Put the two PNG files beside it and follow [the camera for sprites](add-an-asset.md#the-camera-for-sprites).
+
+```json
+{
+  "place": "base:village", "canvas": [320, 200], "pivot": [160, 120], "widthPixels": 256, "fps": 12,
+  "atlas": { "file": "wheel.png", "cell": [48, 48], "columns": 4, "rows": 3, "frames": 12, "pivot": [24, 24] },
+  "parts": [{ "fromTier": 1, "centre": [96, 80], "initialCell": 0, "cellsPerSecond": 6, "sizePixels": 40 }],
+  "tiers": { "1": "village.png" }
+}
+```
+
+- The still picture fills the `canvas`. Its `pivot` lies on the middle of the tile. The game fits `widthPixels` to
+  the usual width of this kind of place. Leave it out to count the full canvas, including any transparent margins.
+- The sheet of the example is 192 by 144 pixels. Count cells from zero across each row, beginning at the upper left.
+  Show at least two frames. After `frames` the sheet begins again, so the last row can end early. Use straight alpha.
+  No PNG can exceed 4096 pixels in either direction. Leave out `atlas`, `parts` and `fps` if nothing moves.
+- Each part puts the cell's `pivot` at its `centre` on the canvas and keeps its proportions at a width of `sizePixels`.
+  The game samples the motion `fps` times a second, from 1 to 120. Each part has its own starting cell and speed.
+  The tile adds up to seven eighths of the sheet to all its parts so that neighbouring places can move out of step.
+  A speed that skips a whole number of loops every sample would stand still, so the checker refuses it.
+- Include tier 1 and, with a sheet, at least one part that starts there. Up to 16 parts can share a sheet. The danger of a
+  place has no bearing on its picture.
+- `"grownBy": ["base:guardhouse", "base:guards-quarters"]` lets the picture grow with the place: every one of these
+  buildings that stands there counts one tier more, and without a picture for it the one below stays. A player sees what
+  stood there when they last looked. Without `grownBy` the game only shows tier 1, and checks the other files.
+- `"culture": "base:norse"` keeps the picture for places that this culture has built, whoever rules there now. Others get
+  the picture without a culture, or the usual drawing.
+- The last usable manifest for each place and culture wins. Run `validate` to check file names and sizes. With a map
+  containing one of these places, `godot --headless --audio-driver Dummy --path game -- --smoke-test --scenery-only`
+  checks that the first moving part shows different frames on the world map, and that pictures grow with the buildings.
+
 ### Pictures for a unit
 
 `sprites.json` gives a unit pictures of its own in battles, on cards and buttons, on guard in a town, and on the world
@@ -1531,6 +1567,31 @@ temple count. A `keep` or a `temple` has its own colours for `walls` and `roof`,
 | `top` | `roof` (a large house), `teeth` (a block with battlements and four towers), `dome` (from a `slope` of 12000 on a high one with a slender tower), `tiers` (three roofs above each other), `tower` (with sides that bend inward), `spire` (a house in front of a tower with a pointed roof) or `tree` (a large one in a ring of stones). Without it you see the usual building in your colours |
 | `steps` | From 0 to 5. From 4 on they are of the colour of the walls, with a stair in front in that of the roof |
 | `slope` | That of its roof or dome. Without it a `roof` has that of the houses |
+
+#### Ground sheets
+
+Place an optional `ground.json` and `ground.png` next to `pack.json`. The last pack with a manifest supplies the
+whole sheet. A faith omitted from it keeps the usual flat colours. For example, a horizontal strip of three paintings
+can be described like this.
+
+```json
+{
+  "columns": 3,
+  "rows": 1,
+  "padding": 4,
+  "materials": ["heath", "peat", "chalk"],
+  "climates": { "base:order": ["heath", "peat", "chalk"] }
+}
+```
+
+Name the cells once each, left to right and then down. The PNG can be up to 4096 pixels each way, with up to 32 cells.
+Leave at least eight pixels each way after trimming the padding from every edge of every cell. Paint the ground from
+above without objects or shadows. One painting covers about nine steps along each axis. Copies reflect at their edges.
+
+The three names of a climate give the main surface around the home, the secondary surface and smaller patches.
+Repeat a name to use fewer surfaces. The map ID determines their pattern. The campaign view blends neighbouring
+surfaces and lays the coast, water and roads over them. The passability of water determines the kind of shore.
+Movement, map files, battles and the rules of sight keep using the original terrain.
 
 #### The land around a home
 

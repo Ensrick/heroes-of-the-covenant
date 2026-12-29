@@ -189,13 +189,31 @@ public partial class WorldView : TileView
 
     protected internal override object Version => Session.View;
 
+    private GameSession? _painted;
+    private GroundPaint? _surfaces;
+
+    internal override GroundPaint? Surfaces
+    {
+        get
+        {
+            if (!ReferenceEquals(Session, _painted))
+            {
+                _surfaces = GroundPaint.Load(Session.Map, Grid);
+                _painted = Session;
+            }
+
+            return _surfaces;
+        }
+    }
+
     internal override Land LandOf(GridPoint tile)
     {
         PlayerView view = Session.View;
         TerrainDef terrain = view.Map.TerrainAt(tile);
         (Color color, LandTint? tint) = Session.Land.Of(terrain, tile);
         (float fog, float haze) = view.IsInSight(tile) ? (0, 0) : Land.Remembered(tint);
-        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), fog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, haze, Tint: tint);
+        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), fog, Covered.ContainsKey(tile), IsUnknown: terrain == PlayerView.Unexplored, haze, Tint: tint,
+            IsDeep: terrain.Shape == LandShape.Water && !terrain.IsPassable);
     }
 
     internal override IEnumerable<Mark> Marks =>
@@ -239,16 +257,17 @@ public partial class WorldView : TileView
         DrawGround(tile, centre);
         if (view.SiteAt(tile) is { } site)
         {
-            PlaceShape shape = view.PlaceOf(site).Appearance;
+            PlaceDef place = view.PlaceOf(site);
             if (_stays.Contains(site.Id))
             {
-                DrawStayFrame(centre, shape, Session.ColorOf(view.Viewer));
+                DrawStayFrame(centre, place.Appearance, Session.ColorOf(view.Viewer));
             }
 
             // What is out of sight may not look like this any more.
             DrawPlace(
-                centre, shape, Session.Content.StyleOf(site).Building, site.Name, site.Owner == Player.Nobody ? null : Session.ColorOf(site.Owner), DangerAt(tile),
-                (int)(LandPainter.HashOf(tile.X, tile.Y) % 8), isRemembered: !view.IsInSight(tile) && site.Owner != view.Viewer, isLit: tile == _hovered);
+                centre, place, Session.Content.StyleOf(site).Building, site.Name, site.Owner == Player.Nobody ? null : Session.ColorOf(site.Owner), DangerAt(tile),
+                (int)(LandPainter.HashOf(tile.X, tile.Y) % 8), isRemembered: !view.IsInSight(tile) && site.Owner != view.Viewer, isLit: tile == _hovered,
+                culture: site.BuiltBy?.Culture, buildings: site.Buildings);
         }
 
         if (view.ArmyAt(tile) is { } army)
