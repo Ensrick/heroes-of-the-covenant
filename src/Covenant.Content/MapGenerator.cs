@@ -65,6 +65,12 @@ public static class MapGenerator
     /// <summary>Share of every world that is shallow water around its sea, in percent.</summary>
     private const int Shallows = 5;
 
+    /// <summary>One river can begin for so many tiles of the world.</summary>
+    private const int LandPerRiver = 2000;
+
+    /// <summary>Water that reaches the shore after fewer tiles is no river.</summary>
+    private const int ShortestRiver = 10;
+
     /// <summary>So many tiles of open ground lie around a start in all directions.</summary>
     private const int StartClearing = 4;
 
@@ -137,15 +143,16 @@ public static class MapGenerator
         MapFile? Try(int attempt)
         {
             LandscapeDef landscape = settings.Landscape ?? landscapes[Rng.ForPurpose(seed, "landscape", attempt / AttemptsPerLandscape).Next(landscapes.Length)];
-            MapFile? map = TryGenerate(content, settings, landscape, seed, Rng.ForPurpose(seed, "map", attempt));
+            MapFile? map = TryGenerate(content, settings, landscape, seed, Rng.ForPurpose(seed, "map", attempt), Rng.ForPurpose(seed, "rivers", attempt));
             return map?.Check(content).Count == 0 ? map : null;
         }
     }
 
-    private static MapFile? TryGenerate(GameContent content, MapSettings settings, LandscapeDef landscape, ulong seed, Rng rng)
+    private static MapFile? TryGenerate(GameContent content, MapSettings settings, LandscapeDef landscape, ulong seed, Rng rng, Rng springs)
     {
         Torus grid = new(settings.Size, settings.Size);
-        char[] tiles = PaintTerrain(grid, landscape, rng);
+        int[] height = Noise(grid, rng);
+        char[] tiles = PaintTerrain(grid, landscape, height, rng);
         List<GridPoint> starts = PlaceStarts(grid, settings.Factions.Count, rng);
         foreach (GridPoint start in starts)
         {
@@ -153,6 +160,7 @@ public static class MapGenerator
         }
 
         FillSpecks(grid, tiles);
+        DigRivers(grid, tiles, height, starts, springs);
         if (!TryBuildRoads(content, grid, tiles, starts))
         {
             return null;
@@ -205,9 +213,8 @@ public static class MapGenerator
         return sites;
     }
 
-    private static char[] PaintTerrain(Torus grid, LandscapeDef landscape, Rng rng)
+    private static char[] PaintTerrain(Torus grid, LandscapeDef landscape, int[] height, Rng rng)
     {
-        int[] height = Noise(grid, rng);
         int[] moisture = Noise(grid, rng);
         int shore = landscape.Sea + Shallows;
         int sea = AtPercent(height, landscape.Sea);
@@ -346,8 +353,74 @@ public static class MapGenerator
                 tiles[index] = around[0];
             }
         }
+    }
 
-        static bool IsWater(char tile) => tile is MapLegend.Sea or MapLegend.Shallows;
+    private static bool IsWater(char tile) => tile is MapLegend.Sea or MapLegend.Shallows;
+
+    /// <summary>
+    /// Shallow water one tile wide, from springs in the hills down to the next water. It costs as much to cross as any other. Its tiles
+    /// follow each other along their edges, so nobody slips through between two of them.
+    /// </summary>
+    /// <param name="height">How high every tile lies. Water keeps to low ground.</param>
+    /// <param name="rng">Dice of their own, so everything else falls as it would without rivers.</param>
+    private static void DigRivers(Torus grid, char[] tiles, int[] height, List<GridPoint> starts, Rng rng)
+    {
+        int[] springs = [.. Enumerable.Range(0, tiles.Length).Where(tile => tiles[tile] is MapLegend.Hills or MapLegend.Mountain && !IsAtStart(tile))];
+        for (int river = 0; river < grid.Count / LandPerRiver && springs.Length > 0; river++)
+        {
+            int spring = springs[rng.Next(springs.Length)];
+            if (!IsWater(tiles[spring]) && CourseFrom(spring) is { Count: >= ShortestRiver } course)
+            {
+                course.ForEach(tile => tiles[tile] = MapLegend.Shallows);
+            }
+        }
+
+        bool IsAtStart(int tile) => starts.Exists(start => grid.StepsBetween(start, grid.PointAt(tile)) <= StartClearing);
+
+        // The easiest way down. It ends beside the first water that it meets, which can be another river.
+        List<int> CourseFrom(int spring)
+        {
+            Dictionary<int, int> comesFrom = new() { [spring] = spring };
+            Dictionary<int, int> costs = new() { [spring] = 0 };
+            HashSet<int> done = [];
+            PriorityQueue<int, (int Cost, int Tile)> open = new();
+            open.Enqueue(spring, (0, spring));
+            while (open.TryDequeue(out int tile, out (int Cost, int Tile) so))
+            {
+                if (!done.Add(tile))
+                {
+                    continue;
+                }
+
+                int[] beside = [.. Torus.Directions.Where(way => way.X == 0 || way.Y == 0).Select(way => grid.IndexOf(grid.Offset(grid.PointAt(tile), way)))];
+                if (Array.Exists(beside, next => IsWater(tiles[next])))
+                {
+                    List<int> course = [tile];
+                    while (course[^1] != spring)
+                    {
+                        course.Add(comesFrom[course[^1]]);
+                    }
+
+                    return course;
+                }
+
+                foreach (int next in beside.Where(next => !done.Contains(next) && !IsAtStart(next)))
+                {
+                    int high = height[next] / 512;
+                    int cost = so.Cost + 1 + (high * high);
+                    if (costs.TryGetValue(next, out int known) && known <= cost)
+                    {
+                        continue;
+                    }
+
+                    costs[next] = cost;
+                    comesFrom[next] = tile;
+                    open.Enqueue(next, (cost, next));
+                }
+            }
+
+            return [];
+        }
     }
 
     /// <summary>
