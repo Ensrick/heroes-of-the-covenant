@@ -270,13 +270,12 @@ internal sealed partial class SmokeTest
         // The panel says it here, and an explanation says it of everybody who has joined already.
         UnitDef mud = main.Session!.Content.Units.Values.Single(unit => unit.Name == "Mud Light Infantry");
         string all = EffectText.Describe(main.Session.Content, mud, level: 1, mud.Needs, owner: faction);
-        Button card = ButtonNamed("Mud Archer");
+        ChoiceButton card = (ChoiceButton)ButtonNamed("Mud Archer");
         card.TooltipText = all;
         await RestMouseOn(card);
         (Rect2 screen, Rect2 explanation) = (main.GetViewport().GetVisibleRect(), OpenExplanation());
         Check(screen.Encloses(explanation), $"the whole explanation is on the screen {screen}, not at {explanation}");
-        await ClickThroughAnExplanation(card.TooltipText);
-        card = ButtonNamed("Mud Archer");
+        await ClickThroughAnExplanation(card, all);
         card.TooltipText = all;
         await RestMouseOn(card);
         explanation = OpenExplanation();
@@ -310,11 +309,12 @@ internal sealed partial class SmokeTest
     /// With large text a long explanation does not always find a place where the mouse is not. A click still reaches what lies below.
     /// The window with the recruits is open.
     /// </summary>
-    private async Task ClickThroughAnExplanation(string text)
+    /// <param name="card">In the middle of the screen, so that there is less room on both sides than a text needs that is twice as long.</param>
+    private async Task ClickThroughAnExplanation(ChoiceButton card, string text)
     {
-        Button button = ButtonNamed("Back");
-        button.TooltipText = text;
-        Vector2 mouse = button.GetGlobalRect().GetCenter();
+        await LeaveTheCards();
+        card.TooltipText = $"{text}\n{text}";
+        Vector2 mouse = card.GetGlobalRect().GetCenter();
         await MoveMouse(mouse, by: Vector2.One, held: 0);
         await main.ToSignal(main.GetTree().CreateTimer(1), SceneTreeTimer.SignalName.Timeout);
         Check(OpenExplanation().HasPoint(mouse), $"there is no room for the explanation but over the mouse at {mouse}, not at {OpenExplanation()}");
@@ -326,8 +326,14 @@ internal sealed partial class SmokeTest
         }
 
         await NextFrames();
-        Check(!main.Dialog.Visible, "a click on an explanation reaches the button below it");
-        await Choose("Recruit");
+        Check(card.IsLit && !Explanations.Any(), "a click on an explanation reaches the card below it");
+        await LeaveTheCards();
+
+        async Task LeaveTheCards()
+        {
+            await MoveMouse(main.Dialog.Panel.GetGlobalRect().Position + new Vector2(3, 3), by: Vector2.One, held: 0);
+            await NextFrames();
+        }
     }
 
     /// <summary>A people that only one culture has leaves with another culture or element and comes back, and one can read where it lives.</summary>
