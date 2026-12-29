@@ -659,7 +659,7 @@ building.
 **Provisional**. The numbers are in `paths` of `content/base/rules.json`, what each path gives is in
 `content/base/paths.json`, and who teaches it is in the buildings.
 
-- The game calls such a choice a path. A champion can take one from level 3 on. It costs 200 gold at once and takes 4
+- The game calls such a choice a path. A champion can take one from level 3 on. It costs 100 gold at once and takes 4
   turns, in the town where it is taught. Everything else is as for [somebody who studies](#schools): they stay in the
   town, the gold is lost if they march or somebody else takes it, and nobody studies something else meanwhile.
 - Nobody leaves a path or takes a second one. Whoever falls and is brought back from the dead is still on it.
@@ -673,20 +673,22 @@ building.
   | Path | For | Step 1 | Step 2 | Step 3 |
   |---|---|---|---|---|
   | Warrior and mage | warriors, captains, warlords | Tend the Wounded, and 60 mana for it | Ward | 60 more mana |
-  | Mage and warrior | mages | Stand Together | Leads From the Front | Heavy Blows |
+  | Mage and warrior | mages | Stand Together | Leads From the Front | Heavy Blows, and 60 mana |
   | Rogue and mage | rogues | Ward | Tend the Wounded, and 60 mana for it | 60 more mana |
-  | Mage and rogue | mages | Quiet March | Hide | Steal and Sabotage |
-  | Pure warrior | warriors, captains, warlords | a quarter more of all that they can do | | |
-  | Pure rogue | rogues | a quarter more of all that they can do | | |
+  | Mage and rogue | mages | Quiet March, and 60 mana | Hide | Steal and Sabotage |
+  | Pure warrior | warriors, captains, warlords | half as much again of all that they can do | | |
+  | Pure rogue | rogues | half as much again of what they can do outside of battles | | |
   | Pure mage | mages | a quarter more of all that they can do, and 60 mana | | |
 
 - These names and lists are stand-ins. An ability that somebody has from a path is the same as that of the class which
   it comes from.
 - Warriors and rogues know no spell, so all that their mana is good for is to tend the wounded. It is back every turn
   like that of a mage, Concentration gives them more of it, and it does not count as magic in the strength of an army.
-- "A quarter more" is a quarter more damage, armour, health or protection, and an army that others see from closer by.
-  For a rogue a deed is as easy as with one step less. How long something lasts, how far it reaches and what is bad
-  about it stay the same.
+- "More" and "half as much again" go for damage, armour, health and protection. How long something lasts, how far it
+  reaches and what is bad about it stay the same.
+- The army of a pure rogue is seen from a quarter of the usual distance instead of half of it. They steal half as much
+  more and damage a place for 3 turns, and a deed is a step easier for them. They hide like any other rogue, because
+  whoever they strike out of hiding would have no chance with more.
 - If two champions of one army have the same ability, it does not add up, as always. The better one counts.
 - Whoever is on a mixed path can study at the [schools](#schools) of both guilds.
 - Rivals see the path of a champion, like their skills, and not one that is still under way.

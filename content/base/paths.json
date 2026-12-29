@@ -10,20 +10,20 @@
     "name": "Mage and rogue",
     "units": ["base:mage"],
     "guild": "base:thieves-guild",
-    "steps": [{ "abilities": ["base:quiet-march"] }, { "abilities": ["base:hide"] }, { "abilities": ["base:steal", "base:sabotage"] }]
+    "steps": [{ "abilities": ["base:quiet-march"], "mana": 60 }, { "abilities": ["base:hide"] }, { "abilities": ["base:steal", "base:sabotage"] }]
   },
   {
     "id": "base:mage-and-warrior",
     "name": "Mage and warrior",
     "units": ["base:mage"],
     "guild": "base:warriors-guild",
-    "steps": [{ "abilities": ["base:stand-together"] }, { "abilities": ["base:leads-from-the-front"] }, { "abilities": ["base:heavy-blows"] }]
+    "steps": [{ "abilities": ["base:stand-together"] }, { "abilities": ["base:leads-from-the-front"] }, { "abilities": ["base:heavy-blows"], "mana": 60 }]
   },
   {
     "id": "base:rogue",
     "name": "Pure rogue",
     "units": ["base:rogue"],
-    "steps": [{ "better": 2500 }]
+    "steps": [{ "better": 5000 }]
   },
   {
     "id": "base:rogue-and-mage",
@@ -36,7 +36,7 @@
     "id": "base:warrior",
     "name": "Pure warrior",
     "units": ["base:captain", "base:warlord", "base:warrior"],
-    "steps": [{ "better": 2500 }]
+    "steps": [{ "better": 5000 }]
   },
   {
     "id": "base:warrior-and-mage",

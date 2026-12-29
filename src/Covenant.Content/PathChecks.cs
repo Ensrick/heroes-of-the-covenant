@@ -63,6 +63,13 @@ internal static class PathChecks
             yield return $"{path.Id}: 'better' is for those whose kind can do something.";
         }
 
+        // More would make files of games that nobody can load.
+        if (content.Rules.Deeds is { } deeds && deeds.DamagedTurns(path.Steps.Sum(step => Math.Clamp(step.Better, 0, FixedMath.Whole))) > SaveFile.LongestRest
+            && Array.Exists(units, unit => content.AbilitiesOf(unit).Any(ability => ability.Deed == DeedKind.Sabotage)))
+        {
+            yield return $"{path.Id}: with 'better' they damage a place for more than {SaveFile.LongestRest} turns.";
+        }
+
         AbilityDef[] others = [.. learned.Where(content.Abilities.ContainsKey).Select(id => content.Abilities[id])];
         foreach (UnitDef unit in units)
         {

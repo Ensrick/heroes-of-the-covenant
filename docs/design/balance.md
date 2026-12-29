@@ -1327,7 +1327,9 @@ decides by it, and the player sees it before a battle. **Provisional**:
   it is 168, with its larger library 210, and with the great one 252. Nobody else has any.
 - Abilities count three quarters of what each of them [is worth](#champions-with-abilities) (`pricing.abilities`), and
   more with the level: 130 for a warrior of level 1, and 34 for a rogue or a mage. It does not matter whether they
-  have been used, because they are there again in the next battle.
+  have been used, because they are there again in the next battle. What a mage has learned who took a
+  [path](settlements.md#paths) counts as far as it helps somebody who casts: Heavy Blows, Leads From the Front and Hide
+  for a fifth.
 - An artifact counts for what it does in battle: half of what it adds to the attack, and half of how much longer
   somebody lives with more armour, because prices are the root of both together. Faster blows count like harder ones.
   The War Banner makes its army 5% stronger and the Enchanted Armour its bearer about 20%. The Mana Crystal counts as
