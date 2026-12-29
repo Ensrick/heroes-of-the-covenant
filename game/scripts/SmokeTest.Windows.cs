@@ -98,7 +98,7 @@ internal sealed partial class SmokeTest
         await ClickOnArmy(session.HumanArmies.Single().Position);
 
         // The mouse rests on a place. The map does not move for the menu, so only the window can end what is said there.
-        await MoveMouse(main.World.ToScreen(TempleOf(session).Position, above: 28), by: Vector2.One, held: 0);
+        await MoveMouse(main.World.PlaceOnScreen(TempleOf(session).Position, above: 28), by: Vector2.One, held: 0);
         await WaitUntil(() => main.World.HoverNote is not null);
         await Press(Key.Escape);
         Check(main.Dialog.Visible && main.World.HoverNote is null, "nothing is said about a place behind the menu, even if the mouse has not moved");

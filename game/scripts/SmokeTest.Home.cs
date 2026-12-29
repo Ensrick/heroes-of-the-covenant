@@ -49,7 +49,7 @@ internal sealed partial class SmokeTest
             Check(main.Place?.Id == place.Id, $"a click on the {name} shows it");
             Check(main.PlacePanel.Defence == $"{defenders} defenders, strength {strength}", $"the panel of the {name} says how many defend it, not \"{main.PlacePanel.Defence}\"");
             Check(main.PlacePanel.Guards.StartsWith("Home defence: ", StringComparison.Ordinal) && main.PlacePanel.Cards.Count() == defenders, $"and who, not \"{main.PlacePanel.Guards}\"");
-            await MoveMouse(main.World.ToScreen(place.Position, above: 28), by: Vector2.One, held: 0);
+            await MoveMouse(main.World.PlaceOnScreen(place.Position, above: 28), by: Vector2.One, held: 0);
             await WaitUntil(() => main.World.HoverNote is not null);
             await WaitUntil(() => main.HaveCaptainsAnswered);
             string who = Themes.Of(session.Content, place) is { } theme ? $"{theme.Name}, " : string.Empty;
@@ -147,7 +147,7 @@ internal sealed partial class SmokeTest
         session.RenewView();
         await ClickOn(town.Position);
         Check(main.PlacePanel.Words.Contains($"{seen} By now its defenders are probably stronger.", StringComparison.Ordinal), $"and later that more of them have come back, not \"{main.PlacePanel.Words}\"");
-        await MoveMouse(main.World.ToScreen(town.Position, above: 28), by: Vector2.One, held: 0);
+        await MoveMouse(main.World.PlaceOnScreen(town.Position, above: 28), by: Vector2.One, held: 0);
         await WaitUntil(() => main.World.HoverNote is not null);
         Check(main.World.HoverNote!.Detail == $"Seen on turn {turn}, probably stronger now", $"the note at the mouse warns of it, too, not \"{main.World.HoverNote.Detail}\"");
         await Photograph($"{pictures}town-out-of-sight");
@@ -178,12 +178,12 @@ internal sealed partial class SmokeTest
         Arrange(session, () => theirs.Position = camp);
         await ClickOn(town.Position);
         Check(main.PlacePanel.Words.Contains($"That is how it was on turn {turn}, with an army of {who}.", StringComparison.Ordinal), $"the panel of a town that is out of sight says who stood there, not \"{main.PlacePanel.Words}\"");
-        await MoveMouse(main.World.ToScreen(town.Position, above: 28), by: Vector2.One, held: 0);
+        await MoveMouse(main.World.PlaceOnScreen(town.Position, above: 28), by: Vector2.One, held: 0);
         await WaitUntil(() => main.World.HoverNote is not null);
         Check(main.World.HoverNote is { Title: "An army was here" } note && note.Detail == $"{who}\nSeen on turn {turn}", $"the note at the mouse does not say that nobody guards it, but \"{main.World.HoverNote}\"");
         await Photograph($"{pictures}army-out-of-sight");
         await ClickOn(army.Position);
-        await Click(main.World.ToScreen(town.Position, above: 28), MouseButton.Right);
+        await Click(main.World.PlaceOnScreen(town.Position, above: 28), MouseButton.Right);
         Check(main.World.GoalNote?.Detail.Contains($"An army was there on turn {turn}:\n{who}\n", StringComparison.Ordinal) == true, $"and whoever wants to go there reads it, too, not \"{main.World.GoalNote}\"");
         await Photograph($"{pictures}way-to-an-army-out-of-sight");
     }

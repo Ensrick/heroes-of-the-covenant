@@ -459,6 +459,16 @@ public abstract partial class TileView : Node2D
     /// <summary>Whether a click on the middle of a tile means this tile, and not something that covers it.</summary>
     internal bool IsOpen(GridPoint tile) => TileAt(ToScreen(tile)) == tile;
 
+    /// <summary>
+    /// Where a place can be clicked: this far above the middle of its tile. A picture from a pack may have a gap there, and then it is lower.
+    /// </summary>
+    internal Vector2 PlaceOnScreen(GridPoint tile, float above)
+    {
+        bool hasPicture = _things.Exists(thing => thing.Tile == tile && _boxes[thing.Boxes.From..thing.Boxes.To].Exists(box => box.Depth == Depth.Place));
+        float[] heights = hasPicture ? [above, above / 2, 0] : [above];
+        return heights.Select(height => ToScreen(tile, height)).FirstOrDefault(spot => TileAt(spot) == tile, ToScreen(tile, above));
+    }
+
     /// <summary>Whether an army there stands in the middle of its tile, and not beside the walls of a place that reaches so far.</summary>
     internal bool IsClearOfPlaces(GridPoint tile) => !Covered.ContainsKey(tile);
 

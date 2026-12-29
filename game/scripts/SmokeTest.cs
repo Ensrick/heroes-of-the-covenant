@@ -3361,7 +3361,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     private async Task ClickOn(GridPoint tile, float above = 0, MouseButton with = MouseButton.Left, bool release = true)
     {
         await LookAt(tile);
-        await Click(Shown.ToScreen(tile, above), with, release);
+        await Click(Shown.PlaceOnScreen(tile, above), with, release);
     }
 
     /// <summary>The figure of an army that stands on this tile. Beside a town it stands outside of the walls.</summary>
