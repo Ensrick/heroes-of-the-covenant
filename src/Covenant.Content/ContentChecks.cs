@@ -576,6 +576,8 @@ internal static class ContentChecks
         .. InRange(place.Id, "pull", place.Pull, 1, 100),
         .. place.Kind == PlaceKind.Hamlet ? CheckHamlet(place) : place.Raw is null ? [] : [$"{place.Id}: only a hamlet can have 'raw' goods."],
         .. (place.Terrains ?? []).Concat(place.Beside ?? []).Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"{place.Id}: unknown terrain '{terrain}'."),
+        .. (place.Ground ?? []).All(row => row.Count == 3 && row[1] <= row[2] && row.All(number => Math.Abs(number) <= PlaceDef.FarthestGround)) ? (string[])[]
+            : [$"{place.Id}: every row of 'ground' needs three numbers from -{PlaceDef.FarthestGround} to {PlaceDef.FarthestGround}: how far down, the first tile and the last one."],
     ];
 
     /// <summary>Whoever can hold a lair from the first day has to fit into it. Elsewhere nobody ever joins the guards of nobody, so it would do nothing.</summary>

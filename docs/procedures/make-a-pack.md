@@ -500,6 +500,10 @@ of the numbers for that.
   hamlet itself says comes at once.
 - `beside` lists the terrains of which one has to be next to it, and `terrains` those that it can stand on. Random worlds
   keep every place away from water that names none in either of them.
+- `ground` lists tiles around a place that belong to it, like the fields of a farm that can grow. Each row has three numbers
+  from -6 to 6: how far down it lies, and its first and its last tile across, seen from the place. `[[0, -2, 1], [1, 0, 1]]`
+  are six tiles. Random worlds keep other places, water, mountains and roads away from them, and whatever else is there
+  becomes the first of the `terrains`. Nothing grows on them on any map. Armies cross them like any other land.
 - `pull` belongs to settlements: how far they draw raw goods, 3 for towns and 1 for villages. Everything goes where the
   distance divided by that number is the lowest.
 - A hamlet looks like fields. `shape` can also be `pasture`, `fishery`, `vineyard` or `mine`.
@@ -1258,6 +1262,9 @@ of the open set a turning wheel. Put the two PNG files beside it and follow [the
 
 - The still picture fills the `canvas`. Its `pivot` lies on the middle of the tile. The game fits `widthPixels` to
   the usual width of this kind of place. Leave it out to count the full canvas, including any transparent margins.
+- `"pixelsPerMetre": 22.5` gives the picture the scale of the map instead: a tile looks 48 points wide, which stands for 25
+  metres. So a hut beside a windmill is as much smaller as in life. For an orthographic camera it is the width of the
+  canvas divided by the metres that the camera sees across.
 - The sheet of the example is 192 by 144 pixels. Count cells from zero across each row, beginning at the upper left.
   Show at least two frames. After `frames` the sheet begins again, so the last row can end early. Use straight alpha.
   No PNG can exceed 4096 pixels in either direction. Leave out `atlas`, `parts` and `fps` if nothing moves.

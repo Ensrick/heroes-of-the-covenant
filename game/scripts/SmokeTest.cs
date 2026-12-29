@@ -160,7 +160,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
                 int tier = picture.TierWith(place.Buildings);
                 IReadOnlyList<int> shown = main.World.PlacePictures.TiersOf(picture);
                 Check(shown.Contains(tier), $"{site.Place} at {at} shows its picture {tier} of {Path.GetFileName(Path.GetDirectoryName(picture.Tiers[1]))}, not {string.Join(" and ", shown)}");
-                GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on {TerrainsOf(map, site)[0]} shows picture {tier} of {Path.GetFileName(Path.GetDirectoryName(picture.Tiers[1]))} with {building ?? "what stood there"}.");
+                GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on {TerrainsOf(map, site)[0]} shows picture {tier} of {Path.GetFileName(Path.GetDirectoryName(picture.Tiers[1]))}, {main.World.PlacePictures.WidthOf(picture):0} points wide, with {building ?? "what stood there"}.");
             }
         }
 

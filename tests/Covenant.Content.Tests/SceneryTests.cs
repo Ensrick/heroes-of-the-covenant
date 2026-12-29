@@ -31,13 +31,14 @@ public sealed class SceneryTests : IDisposable
     [Fact]
     public void Parts_keep_their_own_speeds_and_never_use_the_empty_cell_at_the_end()
     {
-        string folder = Write(_folder, Manifest.Replace("\"fps\": 4", "\"fps\": 4, \"widthPixels\": 72", StringComparison.Ordinal));
+        string folder = Write(_folder, Manifest.Replace("\"fps\": 4", "\"fps\": 4, \"widthPixels\": 72, \"pixelsPerMetre\": 22.857", StringComparison.Ordinal));
         ContentLoader.Load(Folders.BaseContent, _folder);
         SceneryDef picture = SceneryFiles.In([_folder])[("base:village", null, null)];
         Assert.Equal(Path.Combine(folder, "wheel.png"), picture.Atlas!.File);
         Assert.Equal(Path.Combine(folder, "two.png"), picture.Tiers[2]);
         Assert.Equal(64.25f, picture.Parts![1].Centre[0]);
         Assert.Equal(72, picture.WidthPixels);
+        Assert.Equal(22.857f, picture.PixelsPerMetre);
         Assert.Equal((4, 0), FramesAt(0));
         Assert.Equal((4, 0), FramesAt(0.24));
         Assert.Equal((1, 0), FramesAt(0.25));
@@ -89,6 +90,8 @@ public sealed class SceneryTests : IDisposable
     [Theory]
     [InlineData("\"fps\": 4", "\"fps\": 0", "fps")]
     [InlineData("\"fps\": 4", "\"fps\": 4, \"widthPixels\": 97", "widthPixels")]
+    [InlineData("\"fps\": 4", "\"fps\": 4, \"pixelsPerMetre\": 0", "pixelsPerMetre")]
+    [InlineData("\"fps\": 4", "\"fps\": 4, \"pixelsPerMetre\": 1001", "pixelsPerMetre")]
     [InlineData("\"columns\": 3", "\"columns\": 2147483647", "atlas")]
     [InlineData("\"frames\": 5", "\"frames\": 7", "atlas")]
     [InlineData("\"frames\": 5", "\"frames\": 1", "atlas")]

@@ -53,6 +53,10 @@ public abstract partial class TileView : Node2D
     private LandWaves? _waves;
     private readonly Brush _places = new();
     private readonly MapScenery _pictures = new();
+
+    /// <summary>The ground of all places, see <see cref="PlaceDef.Ground"/>.</summary>
+    private HashSet<GridPoint> _kept = [];
+
     private readonly Scenery _scenery;
 
     /// <summary>The names of places lie in front of everything that stands on the land. Whoever loses a name loses the place.</summary>
@@ -439,8 +443,9 @@ public abstract partial class TileView : Node2D
     }
 
     /// <summary>Says anew where all places stand.</summary>
-    protected void Cover(IReadOnlyCollection<(GridPoint Tile, PlaceShape Shape)> places)
+    protected void Cover(IReadOnlyCollection<(GridPoint Tile, PlaceDef Place)> all)
     {
+        (GridPoint Tile, PlaceShape Shape)[] places = [.. all.Select(one => (one.Tile, one.Place.Appearance))];
         Dictionary<GridPoint, (GridPoint, PlaceShape)> covered = [];
         foreach ((GridPoint at, PlaceShape shape) in places)
         {
@@ -457,7 +462,11 @@ public abstract partial class TileView : Node2D
         }
 
         Covered = covered;
+        _kept = [.. all.SelectMany(one => one.Place.GroundAround.Select(away => Grid.Offset(one.Tile, away)))];
     }
+
+    /// <summary>Whether nothing grows on a tile, because it lies under a place or belongs to its ground.</summary>
+    private protected bool IsBare(GridPoint tile) => Covered.ContainsKey(tile) || _kept.Contains(tile);
 
     /// <summary>Whether a click on the middle of a tile means this tile, and not something that covers it.</summary>
     internal bool IsOpen(GridPoint tile) => TileAt(ToScreen(tile)) == tile;
@@ -622,7 +631,9 @@ public abstract partial class TileView : Node2D
             if (owner is { } color)
             {
                 float reach = Scenery.MeasuresOf(shape).Reach;
-                _scenery.Flag(Ground.FromView(centre) + new Vector2(0, -reach), 0, reach, color);
+
+                // It stands at the edge of the picture, however small that is.
+                _scenery.Flag(Ground.FromView(centre) + new Vector2(0, -Math.Min(reach, box.Size.X / (2 * Ground.TileWidth))), 0, reach, color);
             }
         }
         else

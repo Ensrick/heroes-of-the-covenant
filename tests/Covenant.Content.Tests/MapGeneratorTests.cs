@@ -105,6 +105,31 @@ public class MapGeneratorTests
         static string TitleOf(IReadOnlyList<SquadSpec> guards) => string.Join(", ", guards.Select(guard => guard.Unit).Order(StringComparer.Ordinal));
     }
 
+    /// <summary>A farm that can grow keeps its fields from the beginning, and there are as many farms as without them.</summary>
+    [Fact]
+    public void Nobody_else_stands_on_the_ground_of_a_place_and_nothing_grows_there()
+    {
+        PlaceDef farm = Content.Places["base:fields"] with { Ground = [[-3, 1, 2], [-2, -1, 3], [-1, -3, 3], [0, -3, 3], [1, -3, 3], [2, -3, 1]] };
+        GameContent large = Content with { Places = Content.Places.ToDictionary(place => place.Key, place => place.Key == farm.Id ? farm : place.Value).ToFrozenDictionary() };
+        MapFile[] maps = [.. Enumerable.Range(0, 60).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(large, Settings, (ulong)seed))];
+        Assert.Equal(33, farm.GroundAround.Count());
+        Assert.All(maps, map =>
+        {
+            Assert.Empty(map.Check(large));
+            WorldMap world = map.BuildWorld(large);
+            GridPoint[] ground = [.. map.Sites.Where(site => site.Place == farm.Id).SelectMany(site => farm.GroundAround.Select(away => world.Grid.Offset(new GridPoint(site.X, site.Y), away)))];
+            Assert.Equal(ground.Length, ground.Distinct().Count());
+            Assert.All(ground, tile => Assert.Equal("base:grass", world.TerrainAt(tile).Id));
+            Assert.All(map.Sites.Where(site => site.Place != farm.Id), site => Assert.DoesNotContain(new GridPoint(site.X, site.Y), ground));
+        });
+
+        int before = Enumerable.Range(0, 60).AsParallel().WithDegreeOfParallelism(4).Sum(seed => Farms(MapGenerator.Generate(Content, Settings, (ulong)seed)));
+        int now = maps.Sum(Farms);
+        Assert.True(now * 10 >= before * 9, $"{now} farms instead of {before}");
+
+        int Farms(MapFile map) => map.Sites.Count(site => site.Place == farm.Id);
+    }
+
     /// <summary>In deep woods the only hamlet can lie far from the starts, and a pack can have none. A first army still finds somebody whom it can beat.</summary>
     [Fact]
     public void Where_no_hamlet_is_close_every_start_has_a_third_weak_lair()

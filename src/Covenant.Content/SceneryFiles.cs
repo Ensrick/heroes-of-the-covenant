@@ -9,6 +9,7 @@ public static class SceneryFiles
 {
     private const int Largest = 4096;
     private const int MostParts = 16;
+    private const float Finest = 1000;
 
     /// <summary>How close a terrain has to be to count for the picture of a place: two tiles, in any direction.</summary>
     private const int Close = 2 * Torus.DiagonalStep;
@@ -131,6 +132,11 @@ public static class SceneryFiles
         else if (picture.WidthPixels is { } width)
         {
             problems.AddRange(ContentChecks.InRange(name, "widthPixels", width, 1, picture.Canvas[0]));
+        }
+
+        if (picture.PixelsPerMetre is { } fine && !(fine >= 1 && fine <= Finest))
+        {
+            problems.Add($"{name}: pixelsPerMetre must be from 1 to {Finest}.");
         }
 
         if (picture.Atlas is not { } atlas)
