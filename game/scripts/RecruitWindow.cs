@@ -50,7 +50,8 @@ internal sealed partial class RecruitWindow : VBoxContainer, IFillsWindow
 
     internal RecruitPicker Picker { get; }
 
-    public Vector2 Least => new(700, 240);
+    /// <summary>For one row of cards and whoever has the most numbers, because another card must not make the window larger.</summary>
+    public Vector2 Least => new(700, 345);
 
     public void Fill(Vector2 room)
     {
