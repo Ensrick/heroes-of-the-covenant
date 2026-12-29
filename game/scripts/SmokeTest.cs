@@ -84,6 +84,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         }
 
         GD.Seed(1);
+        if (OS.GetCmdlineUserArgs().Contains("--scenery-only"))
+        {
+            await WatchThePlaces();
+            return;
+        }
+
         Settings.BattleSpeed = Settings.FastestSpeed;
         main.GetTree().ProcessFrame += WatchTheDead;
         Func<Task>[] parts = [PlayTheFirstTurns, PlayBattles, PlayWithPeopleAndHeroes, PlayToTheEnd];
@@ -102,6 +108,36 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             CheckTheDead();
             GD.Print($"Part {number} of {parts.Length} took {(Time.GetTicksMsec() - start) / 1000} s.");
         }
+    }
+
+    /// <summary>A short check for a pack with pictures of places. It needs no input and no screenshots.</summary>
+    private async Task WatchThePlaces()
+    {
+        await NextFrames();
+        Check(main.Dialog.Visible && main.Session is null, "the first menu is open");
+        CheckTheNameOfTheGame();
+        GD.Print($"Menu ready at {Time.GetTicksMsec()} ms, display {DisplayServer.GetName()}, audio {AudioServer.GetDriverName()}.");
+        GameContent content = GameSession.LoadContent();
+        IReadOnlyDictionary<string, SceneryDef> pictures = SceneryFiles.In(ContentLoader.PacksIn(GameSession.ContentFolder));
+        MapFile map = GameSession.LoadMaps(content).First(candidate => candidate.Sites.Any(site => pictures.ContainsKey(site.Place)));
+        GameSession session = GameSession.OnMap(content, map, start: 0, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
+        session.Reveal();
+        main.StartSession(session);
+        foreach (MapSite site in map.Sites.Where(site => pictures.ContainsKey(site.Place)).DistinctBy(site => (site.Place, PhaseOf(site))))
+        {
+            int phase = PhaseOf(site);
+            main.World.Focus(new GridPoint(site.X, site.Y));
+            await NextFrames();
+            Check(main.World.IsVisibleInTree(), "the world is on screen");
+            MapScenery shown = main.World.PlacePictures;
+            (int first, byte[] before) = shown.Sample(site.Place, phase);
+            await WaitUntil(() => shown.FrameOf(site.Place, phase) != first);
+            (int next, byte[] after) = shown.Sample(site.Place, phase);
+            Check(!before.AsSpan().SequenceEqual(after), "the pictures in the moving part differ");
+            GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on the world map at {Time.GetTicksMsec()} ms, atlas of {pictures[site.Place].Atlas.Frames} frames, phase {phase}, distinct cells {first} and {next}.");
+        }
+
+        static int PhaseOf(MapSite site) => (int)(LandPainter.HashOf(site.X, site.Y) % 8);
     }
 
     /// <summary>Everything from the first screen on. The other parts begin in a game, and none needs what happened in the one before it.</summary>

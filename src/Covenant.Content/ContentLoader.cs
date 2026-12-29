@@ -133,6 +133,11 @@ public static partial class ContentLoader
             }
         }
 
+        if (opensAll)
+        {
+            SceneryFiles.Check(packFolders, places, problems);
+        }
+
         if (rules is null)
         {
             problems.Add("No pack provides a valid rules.json.");

@@ -106,10 +106,10 @@ internal sealed partial class EditorView : TileView
 
     protected override void DrawOn(GridPoint tile, Vector2 centre)
     {
-        if (PlaceOn(tile) is { } shape)
+        if (_sites.TryGetValue(tile, out MapSite? site))
         {
-            MapSite site = _sites[tile];
-            DrawPlace(centre, shape, _map.HousesOf(_content, site), site.Name, owner: null, site.Guards.Count > 0 || _content.Places[site.Place].Home is { Count: > 0 } ? Danger.Unknown : Danger.None, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
+            PlaceDef place = _content.Places[site.Place];
+            DrawPlace(centre, place, _map.HousesOf(_content, site), site.Name, owner: null, site.Guards.Count > 0 || place.Home is { Count: > 0 } ? Danger.Unknown : Danger.None, (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
         }
 
         if (_starts.TryGetValue(tile, out MapStart? start))

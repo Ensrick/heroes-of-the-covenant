@@ -52,6 +52,7 @@ public abstract partial class TileView : Node2D
     private readonly LandLayer _land = new(Step);
     private LandWaves? _waves;
     private readonly Brush _places = new();
+    private readonly MapScenery _pictures = new();
     private readonly Scenery _scenery;
 
     /// <summary>The names of places lie in front of everything that stands on the land. Whoever loses a name loses the place.</summary>
@@ -119,6 +120,8 @@ public abstract partial class TileView : Node2D
     /// <summary>For the test.</summary>
     internal MapFigures Pictured => _pictured;
 
+    internal MapScenery PlacePictures => _pictures;
+
     /// <summary>Which place covers a tile, for all tiles that lie under one.</summary>
     protected IReadOnlyDictionary<GridPoint, (GridPoint Tile, PlaceShape Shape)> Covered { get; private set; } = new Dictionary<GridPoint, (GridPoint, PlaceShape)>();
 
@@ -127,12 +130,19 @@ public abstract partial class TileView : Node2D
 
     public override void _Ready()
     {
+        if (_pictures.Definitions.Count > 0)
+        {
+            TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+        }
+
         AddChild(_land);
         AddChild(_pictured);
         _over.Draw += DrawOver;
         AddChild(_over);
         AddChild(_edge = new EdgeScroll());
     }
+
+    public override void _ExitTree() => _pictures.Dispose();
 
     /// <summary>Shows a tile in the middle, at once.</summary>
     /// <param name="aside">How far from the middle of the screen it shows instead, when something covers a part of the screen.</param>
@@ -181,6 +191,11 @@ public abstract partial class TileView : Node2D
 
     public override void _Process(double delta)
     {
+        if (IsVisibleInTree())
+        {
+            _pictures.Move(delta);
+        }
+
         // The arrow keys belong to a text while somebody writes it.
         Vector2 direction = GetViewport().GuiGetFocusOwner() is null ? Input.GetVector("camera_left", "camera_right", "camera_up", "camera_down") : Vector2.Zero;
         direction = (direction + _edge.Direction).LimitLength();
@@ -264,6 +279,7 @@ public abstract partial class TileView : Node2D
 
         Pen.DrawSetTransform(origin, 0, Vector2.One * _zoom);
         _places.Clear();
+        _pictures.Clear();
         _cloth.Clear();
         _banners.Clear();
         _front.Clear();
@@ -282,7 +298,7 @@ public abstract partial class TileView : Node2D
             _things.Add(new Thing(tile, centre, (places, _places.Mark), (front, _front.Mark), (boxes, _boxes.Count)));
         }
 
-        _places.DrawOn(this);
+        _pictures.DrawOn(this, _places);
         DrawBetween();
         _front.DrawOn(this);
         (_pictured.Position, _pictured.Scale) = (origin, Vector2.One * _zoom);
@@ -398,7 +414,8 @@ public abstract partial class TileView : Node2D
 
     private bool IsOn(Thing thing, Depth depth, Vector2 point)
     {
-        if (_boxes[thing.Boxes.From..thing.Boxes.To].Exists(box => box.Depth == depth && box.Box.HasPoint(point)))
+        if (_boxes[thing.Boxes.From..thing.Boxes.To].Exists(box => box.Depth == depth && box.Box.HasPoint(point))
+            && (depth != Depth.Place || _pictures.Covers(thing.Centre, point)))
         {
             return true;
         }
@@ -572,17 +589,33 @@ public abstract partial class TileView : Node2D
     /// <param name="isRemembered">Nobody sees it at the moment, so it is pale.</param>
     /// <param name="isLit">Whether the mouse points at it.</param>
     private protected void DrawPlace(
-        Vector2 centre, PlaceShape shape, BuildStyle houses, string name, Color? owner, Danger danger, int kind, bool isRemembered = false, bool isLit = false)
+        Vector2 centre, PlaceDef place, BuildStyle houses, string name, Color? owner, Danger danger, int kind, bool isRemembered = false, bool isLit = false)
     {
+        PlaceShape shape = place.Appearance;
         (_scenery.Fog, _scenery.Haze) = isRemembered ? (Land.RememberedFog, Land.RememberedHaze) : (0, 0);
         _scenery.Fog -= isLit ? Light : 0;
-        _scenery.Place(shape, Ground.FromView(centre), owner ?? new Color(Factions.ColorOfNobody), kind, houses);
+        float below = NameLine(shape);
+        if (_pictures.Add(place, kind, centre, _places.Mark, Land.Dim(Colors.White, _scenery.Fog, _scenery.Haze)) is { } box)
+        {
+            _boxes.Add((Depth.Place, box));
+            below = Math.Max(below, box.End.Y - centre.Y + 3);
+            if (owner is { } color)
+            {
+                float reach = Scenery.MeasuresOf(shape).Reach;
+                _scenery.Flag(Ground.FromView(centre) + new Vector2(0, -reach), 0, reach, color);
+            }
+        }
+        else
+        {
+            _scenery.Place(shape, Ground.FromView(centre), owner ?? new Color(Factions.ColorOfNobody), kind, houses);
+        }
+
         if (name.Length == 0)
         {
             return;
         }
 
-        Vector2 top = centre + new Vector2(0, NameLine(shape));
+        Vector2 top = centre + new Vector2(0, below);
         Banner banner = new(name, danger, top, SizeFromAfar) { Owner = owner ?? Banner.OfNobody, IsRemembered = isRemembered, IsLit = isLit };
         banner.KeepClearOf(_banners);
         banner.PaintOn(_cloth);

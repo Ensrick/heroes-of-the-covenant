@@ -21,7 +21,7 @@ internal sealed partial class StartPicture : TileView
     private readonly Torus _grid;
     private readonly LandColors _colors;
     private readonly Dictionary<char, TerrainDef> _lands;
-    private readonly Dictionary<GridPoint, PlaceShape> _places;
+    private readonly Dictionary<GridPoint, PlaceDef> _places;
     private readonly Dictionary<GridPoint, BuildStyle> _houses;
     private readonly Dictionary<GridPoint, Color> _owners;
 
@@ -32,10 +32,10 @@ internal sealed partial class StartPicture : TileView
         _grid = new Torus(map.Rows[0].Length, map.Rows.Count);
         _colors = new LandColors(map.HomelandsOf(content), _grid);
         _lands = map.Legend.ToDictionary(land => land.Key[0], land => content.Terrains[land.Value]);
-        _places = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => content.Places[site.Place].Appearance);
+        _places = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => content.Places[site.Place]);
         _houses = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => map.HousesOf(content, site));
         _owners = map.Starts.ToDictionary(start => new GridPoint(start.X, start.Y), start => new Color(start.Faction.Color));
-        Cover([.. _places.Select(place => (place.Key, place.Value))]);
+        Cover([.. _places.Select(place => (place.Key, place.Value.Appearance))]);
     }
 
     public GameContent Content { get; }
@@ -69,7 +69,11 @@ internal sealed partial class StartPicture : TileView
         Focus(new GridPoint(_map.Starts[0].X, _map.Starts[0].Y), new Vector2((Across - 0.5f) * GetViewportRect().Size.X, 0));
     }
 
-    public override void _Process(double delta) => Move(Drift * (float)delta);
+    public override void _Process(double delta)
+    {
+        PlacePictures.Move(delta);
+        Move(Drift * (float)delta);
+    }
 
     internal override Land LandOf(GridPoint tile)
     {
@@ -82,7 +86,7 @@ internal sealed partial class StartPicture : TileView
         centre, _places[tile], _houses[tile], name: string.Empty, _owners.TryGetValue(tile, out Color owner) ? owner : null, Danger.None,
         (int)(LandPainter.HashOf(tile.X, tile.Y) % 8));
 
-    protected override PlaceShape? PlaceOn(GridPoint tile) => _places.TryGetValue(tile, out PlaceShape shape) ? shape : null;
+    protected override PlaceShape? PlaceOn(GridPoint tile) => _places.GetValueOrDefault(tile)?.Appearance;
 
     protected override void OnLeftClick(Vector2 at)
     {
