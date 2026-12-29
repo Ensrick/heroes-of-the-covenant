@@ -43,21 +43,21 @@ internal static class DeedText
 
     /// <summary>What it is called on its button, and in small letters what comes of it.</summary>
     public static string Name(DeedOffer offer, DeedRules rules) =>
-        offer.Ability.Deed == DeedKind.Sabotage ? $"{offer.Ability.Name}\nfor {Turns(rules.SabotagedTurns)} nothing but food"
-        : offer.Gold is { } gold ? $"{offer.Ability.Name} {EffectText.Gold(gold)} gold\nwhat it makes in {Turns(rules.StolenTurns)}"
-        : $"{offer.Ability.Name} {AbilityText.Part(rules.LairShare)} of the gold\n{EffectText.Gold(rules.LairMost)} at most, and only once";
+        offer.Ability.Deed == DeedKind.Sabotage ? $"{offer.Ability.Name}\nfor {Turns(rules.DamagedTurns(offer.Ability.Better))} nothing but food"
+        : offer.Gold is { } gold ? $"{offer.Ability.Name} {EffectText.Gold(gold)} gold\nwhat it makes in {TurnsStolen(offer.Ability, rules)}"
+        : $"{offer.Ability.Name} {AbilityText.Part(More(rules.LairShare, offer.Ability))} of the gold\n{EffectText.Gold(More(rules.LairMost, offer.Ability))} at most, and only once";
 
     /// <summary>The same in whole sentences, for the mouse.</summary>
     public static string Explain(DeedOffer offer, DeedRules rules) =>
-        offer.Ability.Deed == DeedKind.Sabotage ? $"For {Turns(rules.SabotagedTurns)} {offer.Site.Name} makes nothing but food, nobody joins there and nothing is built."
-        : offer.Gold is not null ? $"That is what the place itself makes in {Turns(rules.StolenTurns)}, with goods at one gold each. Its owner loses it, as far as they have it."
+        offer.Ability.Deed == DeedKind.Sabotage ? $"For {Turns(rules.DamagedTurns(offer.Ability.Better))} {offer.Site.Name} makes nothing but food, nobody joins there and nothing is built."
+        : offer.Gold is not null ? $"That is what the place itself makes in {TurnsStolen(offer.Ability, rules)}, with goods at one gold each. Its owner loses it, as far as they have it."
         : "Nobody can see from outside how much that is. The rest stays there for whoever fights for it. It does not work again until others live there.";
 
     /// <summary>What the player hears at once of what a champion of theirs has done.</summary>
     public static string Report(DeedDone done, DeedKind deed, string champion, string place, DeedRules rules) =>
         done.IsCaught ? $"Your {champion} was caught at {place} and has lost {AbilityText.Part(rules.Harm)} of their health."
         : deed == DeedKind.Steal ? $"Your {champion} brings {EffectText.Gold(done.Gold)} gold from {place}."
-        : $"{place} makes nothing but food for {Turns(rules.SabotagedTurns)}.";
+        : $"{place} makes nothing but food for {Turns(done.Turns)}.";
 
     /// <summary>What the owner of a place hears at the beginning of their turn. They only learn who it was if somebody was caught.</summary>
     /// <param name="who">Like "A Rogue of Chaos".</param>
@@ -67,8 +67,8 @@ internal static class DeedText
         string onWatch = $"on watch for {Turns(rules.Watch)}";
         string watch = $"Everybody is {onWatch}.";
         return done.IsCaught ? ($"Caught at {place}", $"{who}, {onWatch}", $"{who} was caught at {place}. {watch}")
-            : deed == DeedKind.Sabotage ? ($"Damaged: {place}", $"nothing but food for {Turns(rules.SabotagedTurns)}",
-                $"Somebody has damaged {place}. It makes nothing but food for {Turns(rules.SabotagedTurns)}, and nobody joins there. {watch}")
+            : deed == DeedKind.Sabotage ? ($"Damaged: {place}", $"nothing but food for {Turns(done.Turns)}",
+                $"Somebody has damaged {place}. It makes nothing but food for {Turns(done.Turns)}, and nobody joins there. {watch}")
             : done.Lost > 0 ? ($"Stolen from {place}", $"{EffectText.Gold(done.Lost)} gold, {onWatch}", $"Somebody has stolen {EffectText.Gold(done.Lost)} gold at {place}. {watch}")
             : ($"Thief at {place}", $"you had no gold, {onWatch}", $"A thief came to {place}, but you had no gold. {watch}");
     }
@@ -122,10 +122,17 @@ internal static class DeedText
     public static string WhyNoRecruits(Site site) => site.IsResting ? Damaged : "More recruits come next turn.";
 
     /// <summary>What an ability of this kind does, in whole sentences.</summary>
-    public static string Describe(DeedKind deed, DeedRules rules) =>
-        (deed == DeedKind.Steal ? $"Takes what a place of a rival makes in {Turns(rules.StolenTurns)}, in gold, or {AbilityText.Part(rules.LairShare)} of the gold in a lair, {EffectText.Gold(rules.LairMost)} at most."
-            : $"For {Turns(rules.SabotagedTurns)} a place of a rival makes nothing but food, and nobody joins or builds there.")
+    /// <param name="ability">One with a <see cref="AbilityDef.Deed"/>.</param>
+    public static string Describe(AbilityDef ability, DeedRules rules) =>
+        (ability.Deed == DeedKind.Steal ? $"Takes what a place of a rival makes in {TurnsStolen(ability, rules)}, in gold, or {AbilityText.Part(More(rules.LairShare, ability))} of the gold in a lair, {EffectText.Gold(More(rules.LairMost, ability))} at most."
+            : $"For {Turns(rules.DamagedTurns(ability.Better))} a place of a rival makes nothing but food, and nobody joins or builds there.")
         + $" Within {EffectText.Distance(rules.Reach)} of it, with {EffectText.Distance(rules.Movement)} of the march left.";
+
+    // Like "3 turns". Whoever does it better can take what a place makes in two and a half.
+    private static string TurnsStolen(AbilityDef ability, DeedRules rules) =>
+        More(rules.StolenTurns * 10, ability) is var tenths && tenths % 10 == 0 ? Turns(tenths / 10) : $"{EffectText.Number(tenths / 10f)} turns";
+
+    private static int More(int value, AbilityDef ability) => value + FixedMath.ApplyBasisPoints(value, ability.Better);
 
     private static string Turns(int turns) => turns == 1 ? "a turn" : $"{turns} turns";
 

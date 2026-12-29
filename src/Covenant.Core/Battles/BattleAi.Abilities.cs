@@ -45,6 +45,12 @@ public sealed partial class BattleAi
                 continue;
             }
 
+            // Out of hiding nobody casts, and a mage who strikes with a staff does less than with the spells that are left.
+            if (ability.Hide is not null && squad.Spells.Any(spell => spell.Mana <= squad.Mana))
+            {
+                continue;
+            }
+
             (BattleSquad? prey, long gold) = ability.Hide is { } hide ? BestVictim(battle, squad, victims, hide, ability.DurationMs) : (null, 0);
             gold += ability.Change is { } change
                 ? battle.ReachedBy(squad, ability).Where(helped => !helped.VoiceList.Exists(voice => voice.Ability.Id == ability.Id))
