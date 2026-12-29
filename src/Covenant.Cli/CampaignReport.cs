@@ -317,7 +317,7 @@ internal sealed partial class CampaignReport(IReadOnlyList<string> packs, int ga
 
     private bool IsWanted(string row)
     {
-        if (words.Count > 0 && !words.Any(word => row.Contains(word, StringComparison.OrdinalIgnoreCase)))
+        if (words.Count > 0 && !words.Any(word => Array.TrueForAll(word.Split('+'), part => row.Contains(part, StringComparison.OrdinalIgnoreCase))))
         {
             return false;
         }

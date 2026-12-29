@@ -90,8 +90,8 @@ const string Usage = """
                                                  schools and what a school is worth, and paths for which of those champions
                                                  take and what each is worth. Without any it is all, which takes hours.
                                                  "only=never,academy" plays only the rows of these three that have one
-                                                 of these words, "only=random" those in random worlds, and "part=1/4"
-                                                 every fourth one.
+                                                 of these words, "only=random" those in random worlds, "only=never+random"
+                                                 those that have both, and "part=1/4" every fourth one.
     covenant captains [battles] [parts] ...      Report how captains who choose their targets do against those who only go for whoever
                                                  is closest ("against", and "same" for the same army on both sides), what riders are
                                                  worth who ride in circles before them ("riders"), how often they change their
