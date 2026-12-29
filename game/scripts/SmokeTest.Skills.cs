@@ -120,8 +120,8 @@ internal sealed partial class SmokeTest
         });
         await LookAt(capital);
         await Choose("Recruit");
-        Check(ButtonNamed(hero.Name).TooltipText.Contains("Comes with a specialization of their own", StringComparison.Ordinal), "the window for recruits says what a champion brings");
-        await Choose(hero.Name);
+        Check((await ReadAbout(hero.Name)).Contains("Comes with a specialization of their own", StringComparison.Ordinal), "the window for recruits says what a champion brings");
+        await Recruit(hero.Name);
         Squad joined = session.View.ChampionsOf(session.HumanPlayer).Single(squad => squad.Unit == hero.Id);
         string own = session.Content.Skills[joined.Specialization!].Name;
         Check(main.Message == $"New at {capital.Name}: {hero.Name}. Specialization: {own}. {ThemeText.OfRecruit(session.View, capital, hero)}", $"the player hears what a new champion is best at, not \"{main.Message}\"");

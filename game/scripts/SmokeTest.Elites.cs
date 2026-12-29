@@ -127,7 +127,9 @@ internal sealed partial class SmokeTest
         Check(main.GetViewport().GetVisibleRect().Grow(1).Encloses(OpenExplanation()), $"all of the explanation of '{elites[0].Name}' is on the screen, not only a part of {OpenExplanation()}");
         await Photograph($"{pictures}elite-squad");
         int gold = player.Gold;
-        await Choose(elites[0].Name);
+        await ReadAbout(elites[0].Name);
+        await Photograph($"{pictures}elite-squad-panel");
+        await Recruit(elites[0].Name);
         Check(army.Squads[^1].Unit == elites[0].Id && player.Gold == gold - elites[0].Price, $"'{elites[0].Name}' joins the army for {elites[0].Price} gold");
         await Choose(RecruitChoices.EliteSquads);
         Check(!ButtonsNamed(elites[0].Name).Any(), "another click shows all others again");

@@ -103,7 +103,7 @@ internal static class AbilityText
     public static bool ReachesOthers(AbilityDef ability) => ability.Radius > 0 && (ability.Change is not null || ability.Worst is not null);
 
     /// <summary>What a champion who leads quietly makes of the distance from which others see the army, like "A Rogue halves that."</summary>
-    public static string Quieter(UnitDef unit, int quiet) => $"{EffectText.One(unit)} {(quiet == Half ? "halves that" : $"makes that {100 - (quiet / 100)}% less")}.";
+    public static string Quieter(UnitDef unit, int quiet) => $"{EffectText.One(unit.Name)} {(quiet == Half ? "halves that" : $"makes that {100 - (quiet / 100)}% less")}.";
 
     /// <summary>What a champion of the player will do for the wounded of the army, as a line of its own. Empty for whoever does nothing.</summary>
     /// <param name="isShort">With the largest text there is room for a single line.</param>

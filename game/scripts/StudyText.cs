@@ -55,7 +55,7 @@ internal static class StudyText
 
     /// <summary>What is lost if these squads march now, one sentence for each of them who studies.</summary>
     public static string Lost(PlayerView campaign, IEnumerable<Squad> marching) => string.Join(' ', marching.Where(squad => squad.Study is not null).Select(squad =>
-        $"Your {campaign.Content.Units[squad.Unit].Name} studies {Of(campaign, squad, squad.Study!)}. Whoever marches learns nothing, and {EffectText.Gold(squad.Study!.Paid)} gold is lost."));
+        $"Your {campaign.TitleOf(squad, campaign.Viewer)} studies {Of(campaign, squad, squad.Study!)}. Whoever marches learns nothing, and {EffectText.Gold(squad.Study!.Paid)} gold is lost."));
 
     /// <summary>The short line about a building where champions study.</summary>
     public static string Teaches(GameContent content, BuildingDef building)

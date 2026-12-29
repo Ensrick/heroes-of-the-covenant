@@ -12,7 +12,7 @@ internal sealed class BattleSprites : IDisposable
     /// the brush draws has only the tiny white picture of the engine, and stays as it is. <see cref="Stills"/> does the same
     /// without a shader.
     /// </summary>
-    private const string Dye = """
+    internal const string Dye = """
         shader_type canvas_item;
 
         varying vec4 paint;
@@ -189,7 +189,7 @@ internal sealed class BattleSprites : IDisposable
     }
 
     /// <param name="source">Which part of the texture is the frame: one of many in a sheet, or all of it for a body, which has a texture of its own.</param>
-    private static void Draw(CanvasItem field, Texture2D texture, SpriteSheet sheet, Rect2 source, Vector2 at, Vector2 scale, Color paint, float light)
+    internal static void Draw(CanvasItem field, Texture2D texture, SpriteSheet sheet, Rect2 source, Vector2 at, Vector2 scale, Color paint, float light)
     {
         Rect2 place = new(at - (new Vector2(sheet.X, sheet.Y) * scale), source.Size * scale);
         RenderingServer.CanvasItemAddTextureRectRegion(field.GetCanvasItem(), place, texture.GetRid(), source, new Color(paint, Math.Clamp(light / 2, 0, 1)), transpose: false, clipUV: true);

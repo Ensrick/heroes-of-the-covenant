@@ -84,7 +84,7 @@ public partial class Main
             {
                 // Whoever has better ones already takes over nothing else.
                 bool keepsItsOwn = taker is not null && Kit.Kinds.Where(kind => GameContent.Uses(taker, kind)).All(kind => offer.Taker!.Kit?.StepsOf(kind) >= offer.Set.StepsOf(kind));
-                what = $"{EnchantText.NameOf(offer.Set.Blessing)}{(keepsItsOwn ? $". Your {taker!.Name} would keep their own and take over that" : $", {what}")}";
+                what = $"{EnchantText.NameOf(offer.Set.Blessing)}{(keepsItsOwn ? $". Your {NameOf(offer.Taker!)} would keep their own and take over that" : $", {what}")}";
             }
 
             string about = $"{SetPicker.TitleFor(offer.Set)}, for a whole squad.\n";
@@ -103,7 +103,7 @@ public partial class Main
     {
         CommandResult result = _session.Execute(meeting.BuySet(offer));
         Say(result.Events.OfType<SetBought>().FirstOrDefault() is { } bought
-            ? $"Bought: weapons and armour, +{bought.Set.Craft}{(bought.Set.Blessing > 0 ? $", {EnchantText.NameOf(bought.Set.Blessing)}" : string.Empty)}. Your {_session.Content.Units[_session.View.FindSquad(bought.Squad)!.Unit].Name} puts them on when the turn ends."
+            ? $"Bought: weapons and armour, +{bought.Set.Craft}{(bought.Set.Blessing > 0 ? $", {EnchantText.NameOf(bought.Set.Blessing)}" : string.Empty)}. Your {NameOf(_session.View.FindSquad(bought.Squad)!)} puts them on when the turn ends."
             : Text(result.Refusal!));
         RefreshStatus();
         SeeWhatHappened(meeting.Again);
@@ -114,10 +114,20 @@ public partial class Main
     {
         UnitDef unit = _session.Content.Units[squad.Unit];
         FactionDef? faction = _session.FactionOf(_session.HumanPlayer);
-        return $"{unit.Name}, level {squad.Level}\nNow: {KitText.ThingsOf(_session.Content, unit, faction, squad.Kit)}\nWith these: {KitText.Compare(_session.Content, unit, faction, squad.Kit, _session.Content.PutOn(squad.Kit, set, unit))}";
+        return $"{UnitText.WithKind(NameOf(squad), unit)}, level {squad.Level}\nNow: {KitText.ThingsOf(_session.Content, unit, faction, squad.Kit)}\nWith these: {KitText.Compare(_session.Content, unit, faction, squad.Kit, _session.Content.PutOn(squad.Kit, set, unit))}";
     }
 
     private UnitDef UnitOf(NewSet set) => _session.Content.Units[_session.View.FindSquad(set.Squad)!.Unit];
+
+    /// <summary>What everybody in a battle is called, by the ids of their squads.</summary>
+    private Dictionary<int, string> TitlesAt(PendingBattle battle)
+    {
+        PlayerView view = _session.View;
+        Army attacker = view.FindArmy(battle.AttackingArmy)!;
+        (int defender, Site? place) = (view.OwnerAt(battle.Target), view.SiteAt(battle.Target));
+        return attacker.Squads.Select(squad => (squad.Id, Title: view.TitleOf(squad, attacker.Owner)))
+            .Concat(view.DefendersAt(battle.Target).Select(squad => (squad.Id, Title: view.TitleOf(squad, defender, place)))).ToDictionary(squad => squad.Id, squad => squad.Title);
+    }
 
     /// <summary>Everybody in a battle.</summary>
     private Dictionary<int, Squad> SquadsAt(PendingBattle battle) =>

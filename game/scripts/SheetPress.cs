@@ -39,7 +39,8 @@ internal static class SheetPress
 
         string list = Path.Combine(pack, "sprites.json");
         List<SpriteDef> units = JsonSerializer.Deserialize<List<SpriteDef>>(File.ReadAllText(list), ContentJson.Options) ?? [];
-        Dictionary<string, string> names = units.SelectMany(unit => unit.Motions).SelectMany(motion => motion.Views).Select(view => view.File).Distinct()
+        Dictionary<string, string> names = units.SelectMany(unit => unit.Motions).SelectMany(motion => motion.Views).Select(view => view.File)
+            .Concat(units.Select(unit => unit.Portrait?.File).OfType<string>()).Distinct()
             .ToDictionary(file => file, file => Path.ChangeExtension(file, ".dds"));
         int count = 0;
         foreach (string pressed in names.Values.Distinct().Select(file => Path.Combine(pack, file)))
@@ -63,6 +64,7 @@ internal static class SheetPress
         File.WriteAllText(list, JsonSerializer.Serialize(units.Select(unit => unit with
         {
             Motions = [.. unit.Motions.Select(motion => motion with { Views = [.. motion.Views.Select(view => view with { File = names[view.File] })] })],
+            Portrait = unit.Portrait is { } portrait ? portrait with { File = names[portrait.File] } : null,
         }), ContentJson.Options));
         GD.Print($"Pressed {count} of {names.Count} sheets.");
 

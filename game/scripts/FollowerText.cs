@@ -31,8 +31,8 @@ internal static class FollowerText
     }
 
     /// <summary>The followers of the player who come to guard a place. Empty when there are none.</summary>
-    public static string NewGuards(PlayerView campaign, Site place) => campaign.GuardsComingTo(place) is { Count: > 0 } guards
-        ? $"On their way to stand guard: {EffectText.Squads(campaign.Content, guards)}." : string.Empty;
+    public static string NewGuards(PlayerView campaign, Site place) => campaign.TitlesOfGuardsComingTo(place) is { Count: > 0 } guards
+        ? $"On their way to stand guard: {EffectText.Squads(guards)}." : string.Empty;
 
     /// <summary>Why nobody in a town joins a ruler. Null when they do.</summary>
     /// <param name="wouldBe">Whether they only would rule it.</param>

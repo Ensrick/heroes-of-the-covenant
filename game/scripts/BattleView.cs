@@ -1350,7 +1350,7 @@ public partial class BattleView : Node2D
     {
         int alive = squad.Figures.Count(figure => figure.IsAlive);
         long health = EffectText.PercentOf(squad.Figures.Sum(figure => (long)figure.Health), (long)squad.MaximumHealth * squad.Unit.Figures);
-        string text = $"{squad.Unit.Name}, level {squad.Level}: {alive} of {squad.Unit.Figures}, {health}% health";
+        string text = $"{UnitText.WithKind(TitleOf(squad), squad.Unit)}, level {squad.Level}: {alive} of {squad.Unit.Figures}, {health}% health";
 
         // Only what harms them is ever resisted.
         return spell is { Target: SpellTarget.Foe } && squad.ResistanceTo(spell.Element) is not 0 and int resistance
@@ -1587,7 +1587,7 @@ public partial class BattleView : Node2D
                 case SquadHidden hidden:
                     if (Battle.Squads[hidden.Squad] is var gone && !IsInSight(gone))
                     {
-                        (_hasHidden, _sinceHidden) = ($"{EffectText.One(gone.Unit)} of the enemy has hidden.", 0);
+                        (_hasHidden, _sinceHidden) = ($"{EffectText.One(TitleOf(gone))} of the enemy has hidden.", 0);
                     }
 
                     break;

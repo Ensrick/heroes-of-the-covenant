@@ -464,12 +464,20 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         site.Recruited++;
         TakeFollowers(site, unit.TakesFollower ? 1 : 0);
-        FactionDef people = PeopleOf(site);
-        Squad squad = Squad.Fresh(Content, State.TakeId(), unit.Id, LevelOfRecruits(site, unit), people.Faith == State.Players[site.Owner].Faction.Faith ? null : people.Faith);
+        Squad squad = Newcomer(unit.Id, LevelOfRecruits(site, unit), site.Owner, PeopleOf(site));
         Adopt(squad, site.Owner, site);
         Army army = Gather(site, squad);
         _events.Add(new SquadRecruited(site.Owner, site.Id, army.Id, army.Position, squad.Id, unit.Id));
         return null;
+    }
+
+    /// <summary>A new squad of a people. It only says of them what is not the same for the player whom it follows, and nothing if it follows nobody.</summary>
+    private Squad Newcomer(string unit, int level, int owner, FactionDef? people)
+    {
+        FactionDef? ruler = owner == Player.Nobody ? null : State.Players[owner].Faction;
+        bool isForeign = ruler is not null && people is not null;
+        return Squad.Fresh(
+            Content, State.TakeId(), unit, level, isForeign && people!.Faith != ruler!.Faith ? people.Faith : null, isForeign && people!.Culture != ruler!.Culture ? people.Culture : null);
     }
 
     /// <summary>

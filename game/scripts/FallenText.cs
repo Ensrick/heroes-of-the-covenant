@@ -63,7 +63,7 @@ internal static class FallenText
         string[] artifacts = [.. campaign.ArtifactsOf([fallen.Hero]).Select(artifact => artifact.Name)];
         string[] lines =
         [
-            $"{NameOf(campaign, fallen.Hero)}, level {fallen.Hero.Level}",
+            $"{NameOf(campaign, place.Owner, fallen.Hero)}, level {fallen.Hero.Level}",
             campaign.BringsBack(place, fallen.Hero) ? $"Bring back: {EffectText.Gold(campaign.PriceOfReturn(fallen.Hero))} gold" : $"Needs a temple of {FaithOf(campaign, place.Owner, fallen.Hero)}",
             skills,
             artifacts.Length == 0 ? string.Empty : $"Carries: {string.Join(", ", artifacts)}",
@@ -84,15 +84,19 @@ internal static class FallenText
     {
         foreach (HeroFell fell in DeadIn(session, events))
         {
-            string name = session.Content.Units[fell.Unit].Name;
+            string name = session.View.TitleOf(fell.Player, fell.Squad, fell.Unit);
             yield return $"{(fell.IsLord ? $"Your lord is dead: the {name}, level {fell.Level}." : $"Your {name}, level {fell.Level}, is dead.")} {WhoHelps(session, fell.Squad)}".TrimEnd();
         }
 
         HashSet<int> injured = [.. events.OfType<BattleResolved>().Single().Left.Where(left => left.IsInjured).Select(left => left.Squad).Intersect(ours.Squads.Select(fighter => fighter.Before.Squad))];
-        string[] units = [.. session.HumanArmies.SelectMany(army => army.Squads).Concat(session.HumanPlaces.SelectMany(place => place.Defenders())).Where(squad => injured.Contains(squad.Id)).Select(squad => squad.Unit)];
-        if (units.Length > 0)
+        string[] names =
+        [
+            .. session.HumanArmies.SelectMany(army => army.Squads).Concat(session.HumanPlaces.SelectMany(place => place.Defenders())).Where(squad => injured.Contains(squad.Id))
+                .Select(squad => NameOf(session.View, session.HumanPlayer, squad)),
+        ];
+        if (names.Length > 0)
         {
-            yield return $"Went down and {(units.Length == 1 ? "was" : "were")} only injured: {EffectText.Squads(session.Content, units)}. {(units.Length == 1 ? "What is left of them is" : "What is left of each is")} hardly alive.";
+            yield return $"Went down and {(names.Length == 1 ? "was" : "were")} only injured: {EffectText.Squads(names)}. {(names.Length == 1 ? "What is left of them is" : "What is left of each is")} hardly alive.";
         }
     }
 
@@ -102,11 +106,11 @@ internal static class FallenText
     {
         HeroFell[] dead = [.. DeadIn(session, events)];
         return dead.Length == 0 ? result
-            : $"{result}{(isWon ? ", but" : ":")} {(dead.Length == 1 ? $"your {(dead[0].IsLord ? "lord" : session.Content.Units[dead[0].Unit].Name)} is dead" : $"{dead.Length} of your champions are dead")}";
+            : $"{result}{(isWon ? ", but" : ":")} {(dead.Length == 1 ? $"your {(dead[0].IsLord ? "lord" : session.View.TitleOf(dead[0].Player, dead[0].Squad, dead[0].Unit))} is dead" : $"{dead.Length} of your champions are dead")}";
     }
 
     /// <summary>What it costs to have somebody back, as a whole sentence.</summary>
-    public static string PriceOf(PlayerView campaign, Squad hero) => $"The {NameOf(campaign, hero)}, level {hero.Level}, comes back for {EffectText.Gold(campaign.PriceOfReturn(hero))} gold.";
+    public static string PriceOf(PlayerView campaign, Squad hero) => $"The {NameOf(campaign, campaign.Viewer, hero)}, level {hero.Level}, comes back for {EffectText.Gold(campaign.PriceOfReturn(hero))} gold.";
 
     /// <summary>Where a temple would bring somebody back, for the middle of a sentence.</summary>
     public static string TempleOf(PlayerView campaign, Site place) => campaign.PlaceOf(place).BringsBack ? place.Name : $"the temple at {place.Name}";
@@ -152,7 +156,7 @@ internal static class FallenText
     public static (Site Site, BuildingDef Building)? TempleToBuild(GameSession session, Squad hero) =>
         session.View.TemplesToBuild(session.HumanPlayer, hero) is [{ } first, ..] ? (first.Site, first.Way[^1]) : null;
 
-    public static string NameOf(PlayerView campaign, Squad hero) => campaign.Content.Units[hero.Unit].Name;
+    public static string NameOf(PlayerView campaign, int player, Squad hero) => campaign.TitleOf(hero, player);
 
     private static string FaithOf(PlayerView campaign, int player, Squad hero) => campaign.Content.Faiths[campaign.FaithOf(player, hero)].Name;
 

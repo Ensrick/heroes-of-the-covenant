@@ -41,6 +41,7 @@ public partial class Main
         () =>
         {
             OpenPlace(place);
+            _looksAt = _session.View.RecruitableTroops(place).FirstOrDefault(BattleNews.IsChampion) ?? _looksAt;
             AskWhomToRecruit();
         })
     {

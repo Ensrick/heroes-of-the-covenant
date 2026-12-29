@@ -105,7 +105,7 @@ internal sealed partial class ActionBar : PanelContainer
         ShowWeapons(shown.Shooters, shown.HandToHand);
         ShowWhoChooses(shown.Champions, shown.Alone);
         _champion.Visible = champion is not null;
-        _champion.Text = champion is null ? string.Empty : champion.Spells.Count > 0 ? $"{champion.Unit.Name}\n{champion.Mana} mana" : champion.Unit.Name;
+        _champion.Text = champion is null ? string.Empty : champion.Spells.Count > 0 ? $"{view.TitleOf(champion)}\n{champion.Mana} mana" : view.TitleOf(champion);
         int all = SkillsOf(champion);
         while (_skills.Count < all)
         {
@@ -138,12 +138,12 @@ internal sealed partial class ActionBar : PanelContainer
     }
 
     /// <summary>How wide the bar becomes at most in a battle, whoever is selected.</summary>
-    public float WidestIn(Battle battle, int side)
+    public float WidestIn(BattleView view)
     {
-        BattleSquad[] squads = [.. battle.Squads.Where(squad => squad.Side == side)];
+        BattleSquad[] squads = [.. view.Battle.Squads.Where(squad => squad.Side == view.Side)];
         float skills = squads.Max(squad => (float?)squad.Abilities.Sum(ability => WidthFor(ability) + Separation) + (squad.Spells.Count * (ActionButton.Side + Separation))) ?? 0;
         Font font = _champion.GetThemeFont("font");
-        float name = squads.Where(squad => SkillsOf(squad) > 0).Max(squad => (float?)font.GetStringSize(squad.Unit.Name, fontSize: 14).X + Separation) ?? 0;
+        float name = squads.Where(squad => SkillsOf(squad) > 0).Max(squad => (float?)font.GetStringSize(view.TitleOf(squad), fontSize: 14).X + Separation) ?? 0;
         return skills + ((skills > 0 ? 2 : 1) * (ActionButton.Side + Separation)) + name + (2 * Margin);
     }
 

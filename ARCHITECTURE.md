@@ -121,7 +121,9 @@ needed for a while, because all sheets of a unit can take more than a gigabyte. 
 large, in a format that graphics cards read as it is. Until a sheet is there, the last frame stays, or the figure of
 `FigureModel`. The dead must not depend on that. So `BodyPictures` cuts the last frame of every death out of its sheet
 when a battle begins, and these small pictures stay in memory until it ends. `BattleSprites` draws them and gives clear
-blue the colour of the side. `Stills` cuts a single frame out of the sheets for cards and buttons. On the world map
+blue the colour of the side. `Stills` cuts a single frame out of the sheets for cards and buttons. `LargeFigure` shows a
+squad large in the panel of a recruit: first such a still, and once `LargeSheet` has read the portrait or the usual
+sheet in the background, that one moving. There is never more than one large sheet in memory. On the world map
 `MapFigures` shows the leaders of armies with the same sheets, on a layer between the map and its signs. In a town the
 guards are single frames, and the people are figures. What somebody throws can have sheets too, and starts from the hand
 that the sheets of a throw name. `BattleEffects` moves it and asks `BattleSprites` to draw it.

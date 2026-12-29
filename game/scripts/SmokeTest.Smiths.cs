@@ -112,7 +112,7 @@ internal sealed partial class SmokeTest
         await LookAt(capital);
         await ClickEquip();
         IReadOnlyList<KitOffer> paid = CampaignView.Affordable(Offers(), player.Gold);
-        Check(paid.Count is > 0 and < 10 && OnScreen($"Equip {paid.Count} of 10 squads: {paid.Sum(offer => offer.Price)} gold") && Find<Button>(main.Dialog.Panel).OfType<ChoiceButton>().Any(button => button.Disabled) && WordsInDialog().Any(words => words.Contains("Here work: Weaponsmith up to +2, Armourer up to +1, Bowyer up to +1, Fletcher up to +1.", StringComparison.Ordinal) && words.Contains($"Your gold is enough for {SmithText.NamesOf(session.Content, paid)}.", StringComparison.Ordinal)),
+        Check(paid.Count is > 0 and < 10 && OnScreen($"Equip {paid.Count} of 10 squads: {paid.Sum(offer => offer.Price)} gold") && Find<Button>(main.Dialog.Panel).OfType<ChoiceButton>().Any(button => button.Disabled) && WordsInDialog().Any(words => words.Contains("Here work: Weaponsmith up to +2, Armourer up to +1, Bowyer up to +1, Fletcher up to +1.", StringComparison.Ordinal) && words.Contains($"Your gold is enough for {SmithText.NamesOf(session.View, paid)}.", StringComparison.Ordinal)),
             "with little gold the first ones are equipped, and those who are too dear are locked");
         await Photograph(pictures + "smiths-too-dear");
 

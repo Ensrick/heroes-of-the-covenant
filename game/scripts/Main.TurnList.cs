@@ -205,7 +205,7 @@ public partial class Main
         int lord = army.Squads.FindIndex(squad => IsLord(squad, army.Owner));
         Squad leader = lord >= 0 ? army.Squads[lord]
             : army.Squads.Find(squad => _session.Content.Units[squad.Unit].Role == UnitRole.Champion) ?? army.Squads[0];
-        string name = _session.Content.Units[leader.Unit].Name;
+        string name = _session.View.TitleOf(leader, army.Owner);
         return lord >= 0 ? "your lord's army" : army.Squads.Count == 1 ? name : $"{name} and {army.Squads.Count - 1} more";
     }
 

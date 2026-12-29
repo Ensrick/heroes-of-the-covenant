@@ -93,7 +93,7 @@ public partial class Main
     {
         string skills = SkillText.Listed(_session.View, squads);
         _skills.Text = skills.Length > 0 ? $"Skills: {skills}" : string.Empty;
-        _skills.TooltipText = string.Join('\n', SkillText.Explain(_session.View, squads));
+        _skills.TooltipText = string.Join('\n', SkillText.Explain(_session.View, _session.HumanPlayer, squads));
         FitSkills();
     }
 
@@ -105,7 +105,8 @@ public partial class Main
         _details.TooltipText = _skills.Text.Length > 0 && isCrowded ? $"{_skills.Text}\n{_skills.TooltipText}" : string.Empty;
     }
 
-    private string NameOf(Squad squad) => _session.Content.Units[squad.Unit].Name;
+    /// <summary>What a squad of the player is called.</summary>
+    private string NameOf(Squad squad) => _session.View.TitleOf(squad, _session.HumanPlayer);
 
     /// <summary>What a champion of the player who has just joined is best at, to go on after their name. Empty for everybody else.</summary>
     /// <param name="squad">Id of the squad.</param>
