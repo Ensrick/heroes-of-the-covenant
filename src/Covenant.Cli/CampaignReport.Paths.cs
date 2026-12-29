@@ -61,6 +61,43 @@ internal sealed partial class CampaignReport
         }
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string, int, int, int), byte> Seen = new();
+
+    private void Tell(Campaign campaign, int game, int player)
+    {
+        CampaignState state = campaign.State;
+        Site[] towns = [.. state.Sites.Where(site => site.Owner == player)];
+        bool Has(string id) => Array.Exists(towns, site => site.Buildings.Contains(id));
+        bool hasGold = campaign.GoldOf(player) is >= 400;
+        bool isOffered = Array.Exists(towns, site => campaign.OffersAt(site).Any(_content.IsAcademy));
+        Army[] armies = [.. state.Armies.Where(army => army.Owner == player)];
+        bool hasChampion = armies.Any(army => army.Squads.Exists(squad => _content.Units[squad.Unit].Role == UnitRole.Champion && squad.Level >= 3 && squad.Id != state.Players[player].Lord));
+        string offers = string.Join(" ", towns.SelectMany(site => campaign.OffersAt(site)).Count() is var open && open == 0 ? "nothing to build" : open < 5 ? "1 to 4 things to build" : "5 or more things to build");
+        Say(true, " 0 plays");
+        Say(Has("base:warriors-hall-2"), " 1 hall of warriors II");
+        Say(Has("base:thieves-hall-2"), " 1 hall of thieves II");
+        Say(Has("base:mages-tower-2"), " 1 tower of mages II");
+        Say(Has("base:warriors-hall-2") && Has("base:mages-tower-2"), " 2 warriors and mages both II");
+        Say(Has("base:thieves-hall-2") && Has("base:mages-tower-2"), " 2 thieves and mages both II");
+        Say(Has("base:monument") || Has("base:shared-hall"), " 3 the main building of two guilds");
+        Say(isOffered, " 4 an academy could be begun");
+        Say(isOffered && hasChampion, " 4 and there is a champion of level 3 besides the lord");
+        Say(Has("base:magic-academy") || Has("base:shared-academy"), " 5 an academy");
+        Say(Has("base:warriors-hall-3") || Has("base:thieves-hall-3") || Has("base:mages-tower-3"), " 6 a third hall");
+        Say(hasGold, " 7 400 gold or more left after the turn");
+        Say(hasGold, $" 8 400 gold or more left, {offers}");
+        Say(hasGold && isOffered, " 9 400 gold or more left, and an academy could be begun");
+        Say(hasGold && isOffered && hasChampion, " 9 the same, and there is a champion of level 3 besides the lord");
+
+        void Say(bool isTrue, string fact)
+        {
+            if (isTrue)
+            {
+                Seen.TryAdd((fact, game, player, state.Turn), 0);
+            }
+        }
+    }
+
     private void PrintTaken(string row, Func<int, MapFile> worldOf, string[]? opening)
     {
         List<PathTaken>[] taken = new List<PathTaken>[games];
@@ -79,7 +116,14 @@ internal sealed partial class CampaignReport
             HashSet<int> champions = [];
             while (state.Winner is null && state.Turn <= LastTurn)
             {
-                foreach (CampaignEvent happened in CampaignAi.PlayTurn(campaign))
+                int mover = state.ActivePlayer;
+                IReadOnlyList<CampaignEvent> events = CampaignAi.PlayTurn(campaign);
+                if (mover != Player.Nobody)
+                {
+                    Tell(campaign, game, mover);
+                }
+
+                foreach (CampaignEvent happened in events)
                 {
                     switch (happened)
                     {
@@ -102,6 +146,13 @@ internal sealed partial class CampaignReport
             counted[game].Champions = champions.Count;
         });
 
+        foreach (IGrouping<string, (string, int, int, int)> fact in Seen.Keys.GroupBy(key => key.Item1).OrderBy(fact => fact.Key, StringComparer.Ordinal))
+        {
+            int[] first = [.. fact.GroupBy(key => (key.Item2, key.Item3)).Select(player => player.Min(key => key.Item4)).Order()];
+            Console.WriteLine($"    {fact.Key}: {first.Length} of {2 * games} players, for the first time on turn {first[first.Length / 2]} in the middle, {fact.Count()} turns of players");
+        }
+
+        Seen.Clear();
         PathTaken[] all = [.. taken.SelectMany(game => game)];
         Console.WriteLine($"{row}: {all.Length} in {games} games of two computer players, {100d * taken.Count(game => game.Count > 0) / games:F0}% of the games with one, {counted.Sum(game => game.Ended)} came to nothing, "
             + $"{counted.Sum(game => game.Champions)} champions of level {_content.Rules.Paths.Level} or above, {counted.Sum(game => game.Built)} steps of academies begun");

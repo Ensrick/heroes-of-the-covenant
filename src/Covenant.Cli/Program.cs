@@ -35,7 +35,8 @@ const string Usage = """
     covenant abilities [battles] [ids]           Print what the abilities of champions are worth in a battle, alone and all of
                                                  a champion together, and how often captains use them. The ids are those of
                                                  abilities and units. Numbers like durationMs=9000,sweep.share=8000 are
-                                                 tried beside those that the abilities have.
+                                                 tried beside those that the abilities have. With paths instead of ids it
+                                                 is what each path is worth to an army of ten squads.
     covenant mapgen <seed> [size]                Write a random map to standard output.
     covenant mapcheck [count] [players] [land]   Generate many maps, and report how it went and how
                                                  far the first two players are from each other.
@@ -423,6 +424,12 @@ static int Abilities(string[] options)
 {
     GameContent content = ContentLoader.Load(OrAll());
     int battles = options.Length > 0 ? int.Parse(options[0]) : 400;
+    if (options is [_, "paths"])
+    {
+        new PathReport(content, [.. Troops.Ordinary(content)]).Print(battles);
+        return 0;
+    }
+
     string[] others = [.. options.Skip(1).Where(option => option.Contains('='))];
     string[] ids = [.. options.Skip(1).Except(others)];
     string[] unknown = [.. ids.Where(id => !content.Abilities.ContainsKey(id) && !content.Units.ContainsKey(id))];
