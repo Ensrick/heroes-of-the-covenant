@@ -121,8 +121,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         IReadOnlyDictionary<(string Place, string? Culture), SceneryDef> pictures = SceneryFiles.In(ContentLoader.PacksIn(GameSession.ContentFolder));
         MapFile map = GameSession.LoadMaps(content).First(candidate => candidate.Sites.Any(site => PictureOf(candidate, site) is not null));
         GameSession session = GameSession.OnMap(content, map, start: 0, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
-        session.Reveal();
         main.StartSession(session);
+        SeeEverything(session);
         foreach (MapSite site in map.Sites.Where(site => PictureOf(map, site)?.Atlas is not null).DistinctBy(site => (site.Place, PhaseOf(site))))
         {
             int phase = PhaseOf(site);
