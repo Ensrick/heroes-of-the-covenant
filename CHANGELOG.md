@@ -451,8 +451,8 @@ and maps carry their own format versions.
 
 - A pack can take away what an earlier one tells of a squad: a record in `lore.json` with neither a title nor a text.
 - A pack can show a place with a picture on the world map, in the editor and behind the first menu. It can have moving
-  parts, belong to one culture, and grow with the buildings of the place. Without a picture the game draws the place as
-  before.
+  parts, belong to one culture or to certain terrains, and grow with the buildings of the place. Without a picture the
+  game draws the place as before.
 - A pack can keep a culture for later with `"later": true`. Nobody can choose it and no rival has it, but games that
   already run with it go on. Maps and ready-made factions that name it begin with the first culture that is open.
 - Packs can paint the campaign map with ground textures by starting faith. The land blends between regions.

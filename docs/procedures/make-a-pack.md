@@ -1272,9 +1272,13 @@ of the open set a turning wheel. Put the two PNG files beside it and follow [the
   stood there when they last looked. Without `grownBy` the game only shows tier 1, and checks the other files.
 - `"culture": "base:norse"` keeps the picture for places that this culture has built, whoever rules there now. Others get
   the picture without a culture, or the usual drawing.
-- The last usable manifest for each place and culture wins. Run `validate` to check file names and sizes. With a map
-  containing one of these places, `godot --headless --audio-driver Dummy --path game -- --smoke-test --scenery-only`
-  checks that the first moving part shows different frames on the world map, and that pictures grow with the buildings.
+- `"terrains": ["base:forest"]` keeps the picture for places that stand on one of these terrains, so a mine in a forest
+  can look different from one on bare hills. Others get the picture without terrains. A picture of the culture comes
+  first. Two manifests of a pack cannot claim the same place, culture and terrain.
+- The last usable manifest for each place, culture and terrain wins. Run `validate` to check file names and sizes. With
+  a map containing one of these places, `godot --headless --audio-driver Dummy --path game -- --smoke-test
+  --scenery-only` checks that the first moving part shows different frames on the world map, and that pictures grow with
+  the buildings. For a terrain without such a place it moves one there.
 
 ### Pictures for a unit
 

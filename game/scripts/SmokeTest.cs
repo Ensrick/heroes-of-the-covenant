@@ -118,8 +118,18 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         CheckTheNameOfTheGame();
         GD.Print($"Menu ready at {Time.GetTicksMsec()} ms, display {DisplayServer.GetName()}, audio {AudioServer.GetDriverName()}.");
         GameContent content = GameSession.LoadContent();
-        IReadOnlyDictionary<(string Place, string? Culture), SceneryDef> pictures = SceneryFiles.In(ContentLoader.PacksIn(GameSession.ContentFolder));
+        IReadOnlyDictionary<(string Place, string? Culture, string? Terrain), SceneryDef> pictures = SceneryFiles.In(ContentLoader.PacksIn(GameSession.ContentFolder));
         MapFile map = GameSession.LoadMaps(content).First(candidate => candidate.Sites.Any(site => PictureOf(candidate, site) is not null));
+        foreach (((string kind, string? _, string? terrain), SceneryDef picture) in pictures)
+        {
+            // Nobody has to draw a map for every terrain with a picture of its own. The last place with an ordinary one moves there.
+            if (terrain is not null && !map.Sites.Any(site => PictureOf(map, site) == picture)
+                && map.Sites.LastOrDefault(site => site.Place == kind && PictureOf(map, site)?.Terrains is null) is { } last)
+            {
+                map = map with { Rows = [.. map.Rows.Select((row, y) => y == last.Y ? $"{row[..last.X]}{map.Legend.First(land => land.Value == terrain).Key}{row[(last.X + 1)..]}" : row)] };
+            }
+        }
+
         GameSession session = GameSession.OnMap(content, map, start: 0, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
         main.StartSession(session);
         SeeEverything(session);
@@ -137,7 +147,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on the world map at {Time.GetTicksMsec()} ms, atlas of {PictureOf(map, site)!.Atlas!.Frames} frames, phase {phase}, distinct cells {first} and {next}.");
         }
 
-        foreach (MapSite site in map.Sites.Where(site => PictureOf(map, site) is not null).DistinctBy(site => site.Place))
+        foreach (MapSite site in map.Sites.Where(site => PictureOf(map, site) is not null).DistinctBy(site => PictureOf(map, site)))
         {
             SceneryDef picture = PictureOf(map, site)!;
             GridPoint at = new(site.X, site.Y);
@@ -148,16 +158,17 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
                 main.World.Focus(at);
                 await NextFrames();
                 int tier = picture.TierWith(place.Buildings);
-                IReadOnlyList<int> shown = main.World.PlacePictures.TiersOf(site.Place);
-                Check(shown.Contains(tier), $"{site.Place} at {at} shows its picture {tier}, not {string.Join(" and ", shown)}");
-                GD.Print($"Scenery {site.Place} at {site.X},{site.Y} shows picture {tier} with {building ?? "what stood there"}.");
+                IReadOnlyList<int> shown = main.World.PlacePictures.TiersOf(picture);
+                Check(shown.Contains(tier), $"{site.Place} at {at} shows its picture {tier} of {Path.GetFileName(Path.GetDirectoryName(picture.Tiers[1]))}, not {string.Join(" and ", shown)}");
+                GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on {TerrainOf(map, site)} shows picture {tier} of {Path.GetFileName(Path.GetDirectoryName(picture.Tiers[1]))} with {building ?? "what stood there"}.");
             }
         }
 
         static int PhaseOf(MapSite site) => (int)(LandPainter.HashOf(site.X, site.Y) % 8);
 
-        SceneryDef? PictureOf(MapFile world, MapSite site) =>
-            pictures.GetValueOrDefault((site.Place, world.BuildersOf(site)?.Culture)) ?? pictures.GetValueOrDefault((site.Place, null));
+        static string TerrainOf(MapFile world, MapSite site) => world.Legend[$"{world.Rows[site.Y][site.X]}"];
+
+        SceneryDef? PictureOf(MapFile world, MapSite site) => pictures.For(site.Place, world.BuildersOf(site)?.Culture, TerrainOf(world, site));
     }
 
     /// <summary>Everything from the first screen on. The other parts begin in a game, and none needs what happened in the one before it.</summary>

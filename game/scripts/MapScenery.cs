@@ -10,12 +10,12 @@ namespace Covenant.Game;
 /// </summary>
 internal sealed class MapScenery : IDisposable
 {
-    private readonly Dictionary<(string Place, string? Culture, int Tier), Picture?> _loaded = [];
+    private readonly Dictionary<(SceneryDef Definition, int Tier), Picture?> _loaded = [];
     private readonly HashSet<(Picture Picture, int Phase)> _visible = [];
     private readonly List<Place> _places = [];
     private double _seconds;
 
-    public IReadOnlyDictionary<(string Place, string? Culture), SceneryDef> Definitions { get; } = SceneryFiles.In(ContentLoader.PacksIn(GameSession.ContentFolder));
+    public IReadOnlyDictionary<(string Place, string? Culture, string? Terrain), SceneryDef> Definitions { get; } = SceneryFiles.In(ContentLoader.PacksIn(GameSession.ContentFolder));
 
     public void Clear()
     {
@@ -34,19 +34,21 @@ internal sealed class MapScenery : IDisposable
 
     /// <summary>The painted part of the place. A missing or broken picture leaves the place to the usual painter.</summary>
     /// <param name="culture">Whoever has built it. Null if nobody knows.</param>
+    /// <param name="terrain">The id of the one it stands on.</param>
     /// <param name="buildings">What stands there, as far as the player knows.</param>
-    public Rect2? Add(PlaceDef place, string? culture, IReadOnlyCollection<string>? buildings, int phase, Vector2 centre, int mark, Color tint)
+    public Rect2? Add(
+        PlaceDef place, string? culture, string terrain, IReadOnlyCollection<string>? buildings, int phase, Vector2 centre, int mark, Color tint)
     {
-        if (!Definitions.TryGetValue((place.Id, culture), out SceneryDef? definition) && !Definitions.TryGetValue((place.Id, null), out definition))
+        if (Definitions.For(place.Id, culture, terrain) is not { } definition)
         {
             return null;
         }
 
         // A place's Tier measures danger, so it says nothing about how far the place has grown.
         int tier = definition.TierWith(buildings);
-        if (!_loaded.TryGetValue((place.Id, definition.Culture, tier), out Picture? picture))
+        if (!_loaded.TryGetValue((definition, tier), out Picture? picture))
         {
-            _loaded[(place.Id, definition.Culture, tier)] = picture = Picture.Read(definition, tier);
+            _loaded[(definition, tier)] = picture = Picture.Read(definition, tier);
         }
 
         if (picture is null)
@@ -119,8 +121,8 @@ internal sealed class MapScenery : IDisposable
         return (part.Frame, part.Cell.GetData());
     }
 
-    /// <summary>For the headless test. The tiers of all pictures of such a place on the screen. None if the usual painter has drawn it.</summary>
-    internal IReadOnlyList<int> TiersOf(string place) => [.. _places.Where(entry => entry.Picture.Place == place).Select(entry => entry.Picture.Tier).Distinct().Order()];
+    /// <summary>For the headless test. The tiers of this picture on the screen. None if another one or the usual painter has drawn the place.</summary>
+    internal IReadOnlyList<int> TiersOf(SceneryDef picture) => [.. _places.Where(entry => entry.Picture.Shows(picture)).Select(entry => entry.Picture.Tier).Distinct().Order()];
 
     private Moving FirstPart(string place, int phase) => _places.First(entry => entry.Picture.Place == place && entry.Phase == phase).Picture.Parts[phase][0];
 
@@ -143,6 +145,9 @@ internal sealed class MapScenery : IDisposable
     private sealed class Picture(SceneryDef definition, int tier, ImageTexture still, Rect2 bounds, Bitmap mask, Image? sheet, Vector2I cell) : IDisposable
     {
         public string Place => definition.Place;
+
+        /// <summary>The test has read the same manifests by itself, so the file says which one it is.</summary>
+        public bool Shows(SceneryDef other) => definition.Tiers[1] == other.Tiers[1];
 
         public int Tier => tier;
 

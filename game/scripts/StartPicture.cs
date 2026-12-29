@@ -79,13 +79,15 @@ internal sealed partial class StartPicture : TileView
 
     internal override Land LandOf(GridPoint tile)
     {
-        TerrainDef terrain = _lands[_map.Rows[tile.Y][tile.X]];
+        TerrainDef terrain = TerrainOn(tile);
         (Color color, LandTint? tint) = _colors.Of(terrain, tile);
         return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: Covered.ContainsKey(tile), Tint: tint);
     }
 
+    private TerrainDef TerrainOn(GridPoint tile) => _lands[_map.Rows[tile.Y][tile.X]];
+
     protected override void DrawOn(GridPoint tile, Vector2 centre) => DrawPlace(
-        centre, _places[tile], _houses[tile], name: string.Empty, _owners.TryGetValue(tile, out Color owner) ? owner : null, Danger.None,
+        centre, _places[tile], TerrainOn(tile), _houses[tile], name: string.Empty, _owners.TryGetValue(tile, out Color owner) ? owner : null, Danger.None,
         (int)(LandPainter.HashOf(tile.X, tile.Y) % 8), culture: _builders[tile]);
 
     protected override PlaceShape? PlaceOn(GridPoint tile) => _places.GetValueOrDefault(tile)?.Appearance;
