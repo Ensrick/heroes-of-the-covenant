@@ -12,6 +12,8 @@ and maps carry their own format versions.
   you with everybody who defends the castle once you have cleared the lairs around it and hold its hamlets and villages. Eight
   to sixteen others lie farther out, and marauders hold them. Six squads of riders in each of your castles protect its land
   by themselves: they ride against enemies whom they can beat, win back what you have lost there, and go home again.
+  to sixteen others lie farther out, and marauders hold them.
+- The leaders of armies are half as large on the map, so that they no longer look like giants beside towns and villages.
 - The plate at the end of a way to a fight begins with who should win, like "Probably a defeat", and then says what that
   costs. The strength of both sides stands below, because the larger number does not always win.
 - Followers with nothing to do go by themselves to the closest town or village that has work for them, before they go on
