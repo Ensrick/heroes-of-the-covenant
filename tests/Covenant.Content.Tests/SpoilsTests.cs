@@ -111,6 +111,9 @@ public class SpoilsTests
 
         Army army = campaign.State.Armies.First(army => army.Owner == 0);
         army.Position = campaign.Map.Grid.Offset(site.Position, new GridPoint(1, 0));
+
+        // Everybody looks around after every command, so the player knows who holds the place now.
+        Assert.True(campaign.Execute(new ArrangeArmy(army.Id, army.Squads[0].Id, Place: 0)).IsDone);
         Assert.True(campaign.Execute(new MoveArmy(army.Id, site.Position)).IsDone);
         Assert.Equal(0, site.Owner);
         return site;
