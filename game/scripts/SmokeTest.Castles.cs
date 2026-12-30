@@ -146,7 +146,17 @@ internal sealed partial class SmokeTest
         await EndTurn();
         string news = $"Pillaged: {village.Name}";
         Check(RowOf(news) is { } row && row.Hint.Contains("Raiders have pillaged", StringComparison.Ordinal), $"the list says who was here: {RowsInTheList()}");
-        Check(village.Owner == session.HumanPlayer && campaign.FindArmy(raiders.Id) is { Booty: > 0 }, "the village is still the player's, and the raiders have taken gold");
+        Check(village.Owner == session.HumanPlayer && raiders.Booty > 0, "the village is still the player's, and the raiders have taken gold");
+        if (campaign.FindArmy(raiders.Id) is null)
+        {
+            // Their castle is so close that they are home again already.
+            Arrange(session, () =>
+            {
+                raiders.Position = campaign.Map.Grid.Offset(castle.Position, new GridPoint(3, 0));
+                campaign.State.Armies.Add(raiders);
+            });
+        }
+
         await ClickOn(village.Position);
         Check(main.PlacePanel.Words.Contains("Damaged: it makes nothing but food", StringComparison.Ordinal), $"the panel of the village says what is left, not \"{main.PlacePanel.Words}\"");
         await Photograph($"{pictures}village-pillaged");

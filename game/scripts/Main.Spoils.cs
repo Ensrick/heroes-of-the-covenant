@@ -45,7 +45,7 @@ public sealed partial class Main
 
     /// <summary>The place that the player has just taken and can pillage or raze. Null if there is none.</summary>
     private Site? TakenIn(CommandResult result) => result.Events.OfType<SiteTaken>().Where(taken => taken.To == _session.HumanPlayer)
-        .Select(taken => SiteNamed(taken.Site)).FirstOrDefault(_session.View.CanSack);
+        .Select(taken => _session.View.State.Sites.Single(site => site.Id == taken.Site)).FirstOrDefault(_session.View.CanSack);
 
     private void Sack(Site site, bool isRazed)
     {
