@@ -998,7 +998,18 @@ public partial class TownScreen : Control
         card.Flash();
 
         // Where it is in the list is only known once all cards have their height.
-        card.CreateTween().TweenCallback(Callable.From(() => _offers.GetParent<ScrollContainer>().EnsureControlVisible(card))).SetDelay(0.05);
+        card.CreateTween().TweenCallback(Callable.From(BringIntoView)).SetDelay(0.05);
+
+        void BringIntoView()
+        {
+            ScrollContainer list = _offers.GetParent<ScrollContainer>();
+            list.EnsureControlVisible(card);
+            if (card.Size.Y > list.Size.Y)
+            {
+                // Large text on a low screen can leave less room than one card needs. Its name and what it costs stand at the top.
+                list.ScrollVertical = (int)card.Position.Y;
+            }
+        }
     }
 
     /// <summary>The building that <see cref="PointAt"/> has led to, for as long as it catches the eye.</summary>

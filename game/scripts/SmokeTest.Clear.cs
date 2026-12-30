@@ -240,7 +240,7 @@ internal sealed partial class SmokeTest
     {
         await NextFrames();
         Check(main.TownScreen.Town == town && !main.Dialog.Visible, $"the town with the {building.Name} is open");
-        await WaitUntil(() => main.TownScreen.Marked is { } card && card.GetParent().GetParent<ScrollContainer>().GetGlobalRect().Grow(1).Encloses(card.GetGlobalRect()), "the list shows the building");
+        await WaitUntil(() => main.TownScreen.Marked is { } card && IsInSight(card.GetParent().GetParent<ScrollContainer>().GetGlobalRect(), card.GetGlobalRect()), "the list shows the building");
         Check(main.TownScreen.Marked!.Text == building.Name, $"the list marks the {building.Name}, not '{main.TownScreen.Marked.Text}'");
         if (main.TownScreen.Picture.IsVisibleInTree())
         {
@@ -262,5 +262,8 @@ internal sealed partial class SmokeTest
                 Check(picture.PlaceOfPlate.Intersection(name).Area < name.Area / 4, $"the plate at {picture.PlaceOfPlate} does not hide the name at {name}");
             }
         }
+
+        // All of the card, or its beginning if the list is lower than that.
+        static bool IsInSight(Rect2 list, Rect2 card) => list.Grow(1).Encloses(card) || (card.Size.Y > list.Size.Y && Math.Abs(card.Position.Y - list.Position.Y) <= 1);
     }
 }
