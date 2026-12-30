@@ -70,6 +70,34 @@ internal sealed class UnitReport(GameContent content, int games, int turns)
         }
     }
 
+    /// <summary>
+    /// How often somebody wins who never pays for a kind of unit, against somebody who does. Both play every world once from either side, so without a
+    /// difference it is half of the games. Whoever does better without a kind has paid too much for it, and whoever does much worse could not do without it.
+    /// </summary>
+    public void PrintWithout(IReadOnlyList<string> kinds)
+    {
+        Console.WriteLine($"Two computers in {games} random worlds, each world twice with changed sides, up to turn {turns}. One of them never pays for a kind of unit, not even for a mercenary.");
+        Console.WriteLine("\"Give or take\" is how much chance alone does to that share in 19 of 20 cases.");
+        Console.WriteLine($"{"without",-34}{"wins",7}{"of",6}{"share",8}{"give or take",14}{"open",7}{"other side paid for it",25}");
+        foreach (string kind in kinds)
+        {
+            string[] unknown = [.. kind.Split('+').Where(one => !content.Units.Values.Any(unit => KindOf(unit) == one))];
+            if (unknown.Length > 0)
+            {
+                throw new ArgumentException($"There is no kind of unit called {string.Join(", ", unknown)}.");
+            }
+
+            HashSet<string> left = [.. kind.Split('+')];
+            Game[] played = [.. Enumerable.Range(0, games * 2).AsParallel().AsOrdered().WithDegreeOfParallelism(4)
+                .Select(number => Play(players: 2, (ulong)(number / 2), without: number % 2, unit => !left.Contains(KindOf(unit))))];
+            int[] winners = [.. played.Index().Where(one => one.Item.Winner is not null).Select(one => one.Item.Winner == one.Index % 2 ? 1 : 0)];
+            double share = winners.Length == 0 ? 0 : winners.Average();
+            double paid = played.Index().Sum(one => one.Item.Paid.Where(entry => entry.Key.Player != one.Index % 2 && left.Contains(KindOf(content.Units[entry.Key.Unit]))).Sum(entry => (double)entry.Value));
+            double all = played.Index().Sum(one => one.Item.Paid.Where(entry => entry.Key.Player != one.Index % 2).Sum(entry => (double)entry.Value));
+            Console.WriteLine($"{kind,-34}{winners.Sum(),7}{winners.Length,6}{share,8:P0}{1.96 * Math.Sqrt(share * (1 - share) / Math.Max(1, winners.Length)),14:P0}{played.Length - winners.Length,7}{paid / Math.Max(1, all),25:P1}");
+        }
+    }
+
     private void Print(int players, Game[] played)
     {
         Game[] won = [.. played.Where(game => game.Winner is not null)];
@@ -132,7 +160,8 @@ internal sealed class UnitReport(GameContent content, int games, int turns)
         return race is null ? name : name[(race.Length + 1)..];
     }
 
-    private Game Play(int players, ulong seed)
+    /// <param name="without">The player who only pays for whom <paramref name="joins"/> allows, or nobody.</param>
+    private Game Play(int players, ulong seed, int without = Player.Nobody, Predicate<UnitDef>? joins = null)
     {
         Campaign campaign = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players), Factions.ForGame(content, players, seed)), seed).StartCampaign(content, seed, humanStart: null);
         Game game = new();
@@ -144,7 +173,7 @@ internal sealed class UnitReport(GameContent content, int games, int turns)
                 continue;
             }
 
-            foreach (CampaignEvent happened in CampaignAi.Step(campaign))
+            foreach (CampaignEvent happened in CampaignAi.Step(campaign, joins: campaign.State.ActivePlayer == without ? joins : null))
             {
                 (int player, string? unit) = happened switch
                 {
