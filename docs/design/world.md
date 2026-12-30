@@ -860,6 +860,8 @@ All of this is **provisional**. The numbers are in `content/base/rules.json`.
 - **Provisional.** Nothing stands in water that does not belong there, like a sunken crypt, and nothing right at a shore
   if there is other land for it as far away. Fishing huts need the shore, and no other hamlet ever lies there.
 - **Provisional.** Roads join all starts, so every world can be crossed on foot.
+- **Decided.** Roads link up with the entrances of places. A pack can say where the gate of a capital is, and the roads of
+  random worlds come to it from there. Whether roads lead to other places too is open.
 - **Decided.** A river is water one tile wide, and it costs more movement to cross than the land beside it.
   **Provisional.** Rivers cost as much as other shallow water, three times as much as grass, and a road goes through them
   at a ford for the same. In random worlds they run from the hills along low ground to the next water, one for every 2,000
