@@ -3885,6 +3885,21 @@ Then rivals learned [to finish what they begin](#rivals-who-finish). The same 40
 - Somebody who never leaves home still never wins from the normal level on. But they lose 72 of 100 games there and on the
   hard level, and it was 82 and 91, because nobody comes any more with an army that is only as strong as a full town.
 
+With [castles](world.md#castles) and the larger worlds that they need, games take longer. In 200 worlds, so half as many as in
+the tables above, they end like this by turn 60:
+
+| Level | careful: won, lost, open | bold: won, lost, open | at home: won, lost, open |
+|---|---|---|---|
+| Easy | 136, 10, 54 | 139, 5, 56 | 0, 74, 126 |
+| **Normal** | **16, 71, 113** | **46, 56, 98** | **0, 153, 47** |
+| Even | 0, 125, 75 | 10, 118, 72 | 0, 180, 20 |
+| Hard | 0, 184, 16 | 4, 167, 29 | 0, 191, 9 |
+
+- More than half of the games on the normal level are still open then, so the same 200 worlds were played there up to turn 100
+  (`beginner 200 income=5500,home=8000 until=100`): the careful one wins 39 and loses 103, the bold one wins 86 and loses 73.
+- So the careful one loses 73 of 100 games that somebody wins. It should be no more than 80. No level had to be changed.
+- Whoever stays at home for good loses 197 of 200 games by turn 100.
+
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
 
