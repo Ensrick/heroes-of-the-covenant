@@ -286,7 +286,7 @@ public partial class WorldView
         List<(Vector2 At, int Turn)> stops = [];
         _way.Clear();
         int turn = 0;
-        for (int step = 0; step < plan.Path.Steps.Count; step++)
+        for (int step = 0; step < plan.Steps; step++)
         {
             while (step >= _stages[turn])
             {
@@ -297,7 +297,7 @@ public partial class WorldView
             Vector2 centre = NearestCentreOf(tile);
             Color color = turn == 0 ? ThisTurn : LaterTurn;
             _way.Move(centre, size);
-            if (step == plan.Path.Steps.Count - 1)
+            if (step == plan.Steps - 1)
             {
                 // Around a place or an army, a ring shows it.
                 if (PlaceOn(tile) is null && Session.View.ArmyAt(tile) is null)
