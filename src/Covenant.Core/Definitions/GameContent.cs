@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Runtime.CompilerServices;
 using Covenant.Core.Numerics;
 
 namespace Covenant.Core.Definitions;
@@ -49,6 +50,12 @@ public sealed partial record GameContent
 
     /// <summary>What has no sound here is silent.</summary>
     public required FrozenDictionary<SoundCue, SoundDef> Sounds { get; init; }
+
+    /// <summary>
+    /// What <see cref="RecruitsOf"/> says about every faction that somebody has asked about. The computer asks for each of its places before every
+    /// step. A changed copy of a content or a faction is another one, and gets answers of its own.
+    /// </summary>
+    private static readonly ConditionalWeakTable<GameContent, ConditionalWeakTable<FactionDef, UnitDef[]>> Recruits = [];
 
     /// <summary>By whom they show. <see cref="PicturesOf"/> finds the right ones.</summary>
     public required FrozenDictionary<SpriteKey, SpriteDef> Sprites { get; init; }
@@ -122,7 +129,9 @@ public sealed partial record GameContent
     /// Everyone whom a faction can recruit. Those for whom less has to be built come first, then the cheaper ones. Whoever takes the place of
     /// somebody else, see <see cref="UnitDef.Replaces"/>, is here instead of them. No other place knows about that, so all others only ask here.
     /// </summary>
-    public IReadOnlyList<UnitDef> RecruitsOf(FactionDef faction)
+    public IReadOnlyList<UnitDef> RecruitsOf(FactionDef faction) => Recruits.GetValue(this, _ => []).GetValue(faction, FindRecruits);
+
+    private UnitDef[] FindRecruits(FactionDef faction)
     {
         UnitDef[] all = [.. Units.Values.Where(unit => unit is { Race: { } race, Type: { } type } ? faction.Races.Contains(race) && VersionOf(race, type, faction).Id == unit.Id : unit.IsFor(faction))];
         string[] replaced = [.. all.Select(unit => unit.Replaces).OfType<string>()];

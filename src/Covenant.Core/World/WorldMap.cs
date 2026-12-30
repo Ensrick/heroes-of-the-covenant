@@ -19,6 +19,7 @@ public sealed class WorldMap
         _tiles = [.. tiles];
         _moveCosts = Array.ConvertAll(_tiles, terrain => terrain.MoveCost);
         MostExpensiveStep = _moveCosts.Max() * Torus.DiagonalStep / Torus.StraightStep;
+        CheapestStep = _moveCosts.Where(cost => cost > 0).DefaultIfEmpty().Min();
     }
 
     /// <summary>The same world with other terrain on some of its tiles.</summary>
@@ -33,12 +34,16 @@ public sealed class WorldMap
         }
 
         MostExpensiveStep = _moveCosts.Max() * Torus.DiagonalStep / Torus.StraightStep;
+        CheapestStep = _moveCosts.Where(cost => cost > 0).DefaultIfEmpty().Min();
     }
 
     public Torus Grid { get; }
 
     /// <summary>No step on this map costs more than this.</summary>
     public int MostExpensiveStep { get; }
+
+    /// <summary>No step on this map costs less than this. Nobody can step onto land that costs nothing.</summary>
+    public int CheapestStep { get; }
 
     public TerrainDef TerrainAt(GridPoint point) => _tiles[Grid.IndexOf(point)];
 

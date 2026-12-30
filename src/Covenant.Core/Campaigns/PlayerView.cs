@@ -33,6 +33,7 @@ public sealed class PlayerView : CampaignView
     {
         _travellers = travellers;
         _isRevealed = isRevealed;
+        Findings = truth.Findings;
         Viewer = player;
         _start = truth.StartOf(player);
         _knowledge = State.Players[player].Knowledge;

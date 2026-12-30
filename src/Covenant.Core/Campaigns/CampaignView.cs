@@ -21,6 +21,9 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     public CampaignState State { get; } = state;
 
+    /// <summary>What has been worked out already. Views of a campaign use that of the campaign.</summary>
+    internal Findings Findings { get; private protected init; } = new();
+
     public Army? FindArmy(int id) => State.Armies.Find(army => army.Id == id);
 
     /// <summary>A squad on the march. Those who guard a place are not among them.</summary>
@@ -389,7 +392,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         }
 
         bool endsInBattle = hostile.Contains(destination);
-        if ((costs ?? new TravelField(Map, army.Position, hostile)).PathTo(destination) is not { } path)
+        if ((costs ?? Findings.WaysFrom(Map, army.Position, hostile)).PathTo(destination) is not { } path)
         {
             return null;
         }
@@ -435,7 +438,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>What it costs an army to get anywhere. Nobody can pass through others.</summary>
     /// <param name="limit">Tiles that cost more than this count as unreachable.</param>
-    public TravelField TravelCosts(Army army, int limit = Pathfinder.Unreachable) => new(Map, army.Position, HostileTo(army.Owner), limit);
+    public TravelField TravelCosts(Army army, int limit = Pathfinder.Unreachable) => Findings.WaysFrom(Map, army.Position, HostileTo(army.Owner), limit);
 
     /// <summary>Whether the losers of the battle that is waiting could get away. Beaten attackers stay where they were, and guards never leave their place.</summary>
     public bool CanFlee(int side) => State.Pending is { } pending
