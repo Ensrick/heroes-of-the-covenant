@@ -153,6 +153,9 @@ public sealed class ContentTests : IDisposable
         "base:armoured-archer: no unit can have this id, because it is the version of base:archer that base:armoured has.")]
     [InlineData("cultures.json", """[{ "id": "mod:sky", "name": "Sky", "races": ["mod:bird"] }]""", "unknown race 'mod:bird'")]
     [InlineData("cultures.json", """[{ "id": "base:norse", "name": "Norse", "races": ["base:elf"] }]""", "'base:norse' has no race 'base:human'")]
+    [InlineData("cultures.json", """[{ "id": "base:norse", "like": "base:norse", "startingRaces": [] }]""", "'startingRaces' needs at least one family")]
+    [InlineData("cultures.json", """[{ "id": "base:norse", "like": "base:norse", "startingRaces": ["mod:bird"] }]""", "'startingRaces' names 'mod:bird'")]
+    [InlineData("cultures.json", """[{ "id": "base:norse", "like": "base:norse", "startingRaces": ["base:human", "base:human"] }]""", "'startingRaces' lists 'base:human' twice")]
     [InlineData(
         "factions.json",
         """[{ "id": "mod:few", "name": "Few", "color": "ffffff", "faith": "base:order", "culture": "base:norse", "races": ["base:elf", "base:elf"] }]""",

@@ -7,6 +7,12 @@ changes who somebody is, and never takes troops away.
 tertiary race, which can all be the same, and the culture. Every faith goes with every culture, and each of them has its
 picks of races.
 
+A culture can reserve some families for later. Its optional `startingRaces` list limits all three picks
+in new campaigns for players and rivals alike. Faith determines which branches appear for each
+available family. If a map or preset calls for a family that is unavailable, the first available family
+takes its place. Saved factions keep their original picks. The complete roster remains available for
+content checks and balance reports.
+
 ## Faith
 
 **Decided**

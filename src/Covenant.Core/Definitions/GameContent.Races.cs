@@ -21,6 +21,9 @@ public sealed partial record GameContent
     /// </summary>
     public IReadOnlyList<string> RacesFor(FaithDef faith, CultureDef culture) => RacesFor(faith.Elements, culture.Id, culture.Races);
 
+    /// <summary>Only the families offered at the start, with their branches under this faith.</summary>
+    public IReadOnlyList<string> StartingRacesFor(FaithDef faith, CultureDef culture) => RacesFor(faith.Elements, culture.Id, culture.StartingRaces ?? culture.Races);
+
     /// <summary>
     /// The same for choices that are still open, in the order of <see cref="Families"/>. It is about all families, also those that the
     /// culture does not have, so whoever lists them still asks who fits.
@@ -79,7 +82,7 @@ public sealed partial record GameContent
     public IReadOnlyList<CultureDef> OpenCultures() => [.. Cultures.Values.Where(culture => !culture.Later).OrderBy(culture => culture.Id, StringComparer.Ordinal)];
 
     /// <summary>The same content with every culture open, for tests and measurements. What is kept for later has to work on the day when it comes back.</summary>
-    public GameContent WithEveryCulture() => this with { Cultures = Cultures.Values.Select(culture => culture with { Later = false }).ToFrozenDictionary(culture => culture.Id) };
+    public GameContent WithEveryCulture() => this with { Cultures = Cultures.Values.Select(culture => culture with { Later = false, StartingRaces = null }).ToFrozenDictionary(culture => culture.Id) };
 
     /// <summary>The id of a culture for a new game. The first one that is open has the place of all that are kept for later.</summary>
     public string OpenCultureFor(string culture) => Cultures[culture].Later ? OpenCultures()[0].Id : culture;
@@ -93,10 +96,10 @@ public sealed partial record GameContent
     {
         string culture = OpenCultureFor(faction.Culture);
         string[] races = [.. faction.Races.Select(race => RaceIn(Faiths[faction.Faith].Elements, culture, race))];
-        if (culture != faction.Culture)
+        if (culture != faction.Culture || Cultures[culture].StartingRaces is not null)
         {
-            // Another culture can lack some of their races.
-            IReadOnlyList<string> there = RacesFor(Faiths[faction.Faith], Cultures[culture]);
+            // A map or preset can name a family that is kept for later, even in the same culture.
+            IReadOnlyList<string> there = StartingRacesFor(Faiths[faction.Faith], Cultures[culture]);
             races = [.. races.Select(race => there.Contains(race) ? race : there[0])];
         }
 

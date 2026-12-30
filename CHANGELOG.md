@@ -7,6 +7,7 @@ and maps carry their own format versions.
 
 ### Changed
 
+- A pack can limit which race families players and rivals can choose when starting a campaign. Existing factions in saved games keep their races.
 - The larger circle now calls living armour in place of marble guardians.
 - Random worlds are larger: 192 tiles instead of 128 in both directions for two players, and in the same proportion
   for more of them. Castles stand out in the country. In two to four of them near every capital a lord lives in peace,

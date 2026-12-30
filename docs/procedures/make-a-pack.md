@@ -854,6 +854,12 @@ can still try it. One culture at least has to stay open. This works for those of
 [{ "id": "base:norse", "like": "base:norse", "later": true }]
 ```
 
+To keep only some families open in a culture, give it `"startingRaces": ["base:human"]` or another
+nonempty subset of its `races` with no repeats. This also limits random rivals. A map or preset
+pick outside that list falls back to its first family. Faith still determines the branches of
+the families on the list. Saved games and the full roster reports keep every family.
+Omit the field to open them all again.
+
 The `traits` of a race say how its versions of the nine types differ from those in the unit files, in hundredths of a
 percent of their numbers: 10000 is the same, and 9000 is 10% less. Every race but one has them, and all of these: an
 `adjective` for the names of its troops, `health`, `blow` and `shot` for the damage, `interval` for the time between two

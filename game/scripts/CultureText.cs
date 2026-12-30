@@ -21,8 +21,9 @@ internal static class CultureText
 
         CultureDef[] all = [.. content.OpenCultures().OrderBy(culture => culture.Name, NameOrder.Instance).ThenBy(culture => culture.Id, StringComparer.Ordinal)];
         ILookup<string, RaceDef> there = all.SelectMany(culture => content.RacesFor(elements, culture.Id).Select(race => content.Races[race])
-            .Where(race => culture.Races.Contains(race.Branch?.Of ?? race.Id)), (culture, race) => (culture.Id, Race: race)).ToLookup(entry => entry.Id, entry => entry.Race);
-        string[] elsewhere = LinesOf(culture => content.Races.Values.Where(race => race.Branch?.Cultures?.Contains(culture.Id) == true && !there[culture.Id].Contains(race)));
+            .Where(race => (culture.StartingRaces ?? culture.Races).Contains(race.Branch?.Of ?? race.Id)), (culture, race) => (culture.Id, Race: race)).ToLookup(entry => entry.Id, entry => entry.Race);
+        string[] elsewhere = LinesOf(culture => content.Races.Values.Where(race => race.Branch?.Cultures?.Contains(culture.Id) == true
+            && (culture.StartingRaces ?? culture.Races).Contains(race.Branch.Of) && !there[culture.Id].Contains(race)));
         bool isOpen = elements.Count == 0;
         return string.Join('\n',
         [

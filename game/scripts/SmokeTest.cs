@@ -2152,9 +2152,18 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
     {
         GameContent content = GameSession.LoadContent();
 
-        // A pack can keep some cultures for later. Then others are in the list instead of them.
+        // Prefer two different races, as in the open set. A pack can keep cultures or some of their races for later.
         (string culture, string theirs) = (content.OpenCultureFor(Norse), content.OpenCultureFor("base:celtic"));
-        string[] shields = EntriesFor(Fire, Life, culture, ["base:dwarf", "base:elf", "base:elf"], Grip.Shield);
+        FaithDef faith = content.FaithOf(Fire, Life)!;
+        CultureDef home = content.Cultures[culture];
+        IReadOnlyList<string> available = content.StartingRacesFor(faith, home);
+        string[] preferred = [content.RaceIn(faith, home, "base:dwarf"), content.RaceIn(faith, home, "base:elf")];
+        string[] pair = [.. preferred.Intersect(available).Union(available).Take(2)];
+        (RaceDef leading, RaceDef second) = (content.Races[pair[0]], content.Races[pair[^1]]);
+        bool mixed = pair.Length == 2;
+        string[] offered = [.. available.Select(id => content.Races[id].Name).Order(NameOrder.Instance)];
+        string[] picks = [leading.Id, second.Id, second.Id];
+        string[] shields = EntriesFor(Fire, Life, culture, picks, Grip.Shield);
         string[] own = [.. shields[..^1], KitText.NameOf(Grip.BothHands)];
         await Choose("Random world");
         await Photograph("new-game-window");
@@ -2171,9 +2180,10 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Photograph("own-faction-shields");
         SetAll(row: 0, own);
         await NextFrames();
+        CheckRaces(row: 0, offered, [leading.Name, second.Name, second.Name]);
         FactionDef shown = Summary().Faction!;
-        (RaceDef leading, RaceDef second) = (content.Races[shown.Races[0]], content.Races[shown.Races[1]]);
-        Check(WordsInDialog().Any(text => text.Contains($"{leading.Adjective} and {second.Adjective} troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
+        string troops = mixed ? $"{leading.Adjective} and {second.Adjective}" : leading.Adjective;
+        Check(shown.Races.SequenceEqual(picks) && WordsInDialog().Any(text => text.Contains($"You recruit {troops} troops", StringComparison.Ordinal)) && ButtonNamed("Start").IsVisibleInTree(), "the window says what the faction brings");
         await Photograph("own-faction");
         CheckChoices(except: string.Empty);
         await ReadWhatTheyCarry();
@@ -2188,6 +2198,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         // Everybody can be anybody, but nobody meets their own people.
         SetAll(row: 1, [own[1], own[0], .. own[2..^1]]);
         await NextFrames();
+        CheckRaces(row: 1, ["Any", .. offered], [leading.Name, second.Name, second.Name]);
         Check(WordsInDialog().Any(text => text.Contains("Nobody can meet their own people", StringComparison.Ordinal)), "the window says when a rival is the same people");
         await Choose("Start");
         Check(ButtonsNamed("Try again").Any(), "such a game does not start");
@@ -2214,26 +2225,42 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         GameSession session = main.Session!;
         Check(session.Map.Name.EndsWith(": Highlands", StringComparison.Ordinal) && main.Message.StartsWith(session.Map.Name, StringComparison.Ordinal), $"the world has the land that the player chose, and says so, not \"{main.Message}\"");
         FactionDef[] factions = [.. session.Truth.State.Players.Select(other => other.Faction)];
+        foreach (FactionDef faction in factions)
+        {
+            IReadOnlyList<string> allowed = content.StartingRacesFor(content.Faiths[faction.Faith], content.Cultures[faction.Culture]);
+            Check(faction.Races.All(allowed.Contains), $"{faction.Name} begins with races open to their faith and culture");
+        }
+
         Check(factions.Length == 4 && factions[1].Id == "base:chaos" && factions[1].IsSamePeopleAs(ReadyMade("Chaos")), "the chosen rival is there, and two more");
         Check(factions[2].Culture == theirs && session.Content.Faiths[factions[2].Faith].Elements.Contains("base:death"), "a rival is what the player has asked for, and luck decides about the rest");
         Player player = session.Truth.State.Players[session.HumanPlayer];
         Check(session.Content.Faiths[player.Faction.Faith].Joins(Life, Fire) && player.Faction.Culture == culture, "the player has the faith and the culture they chose");
         Check(player.Faction.Color == shown.Color && player.Faction.Name == shown.Name, "and the colour and the name that the window has shown");
-        Check(player.Faction.Races.SequenceEqual([leading.Id, second.Id, second.Id]), "the races are there in the order in which they were chosen");
+        Check(player.Faction.Races.SequenceEqual(picks), "the races are there in the order in which they were chosen");
         Check(player.Faction.Grip == Grip.BothHands && factions[1].Grip == Grip.BothHands, "and everybody fights as they were told to");
         string described = EffectText.Describe(session.Content, player.Faction);
+        string times = mixed ? "twice" : "three times";
         Check(
             described.Contains("Your culture: ", StringComparison.Ordinal) == (content.Cultures[culture].Customs is { Count: > 0 })
-                && described.Contains($"{second.Name} chosen twice: {second.Adjective} troops ", StringComparison.Ordinal) == ((second.Deeper?[0] ?? new SquadChange()) != new SquadChange()),
-            $"the player reads what the culture and a second pick change, not \"{described}\"");
+                && described.Contains($"{second.Name} chosen {times}: {second.Adjective} troops ", StringComparison.Ordinal) == ((second.Deeper?[mixed ? 0 : 1] ?? new SquadChange()) != new SquadChange()),
+            $"the player reads what the culture and repeated picks change in \"{described}\"");
         Check(session.HumanArmies.Single().Squads.Skip(1).All(squad => session.Content.Units[squad.Unit].Race == leading.Id), "the leading race fills the first army");
-        UnitDef archer = content.Units[second.VersionOf("base:archer")];
+        UnitDef archer = content.VersionOf(second.Id, "base:archer", player.Faction);
         (string leaders, string others) = ($"{leading.Adjective} troops", $"{second.Adjective} troops");
         Site town = session.HumanPlaces.Single();
         await Choose("Recruit");
-        await Photograph("recruit-dwarves");
-        await Choose(others);
-        await Photograph("recruit-elves");
+        if (mixed)
+        {
+            await Photograph("recruit-dwarves");
+            await Choose(others);
+            await Photograph("recruit-elves");
+        }
+        else
+        {
+            Check(!ButtonsNamed(leaders).Any() && HasCard(archer, town), "the only race can be recruited directly");
+            await Photograph("recruit-one-race");
+        }
+
         string about = await ReadAbout(TitleOf(archer, town));
         Check(
             about.Contains("Culture and races: ", StringComparison.Ordinal) == (SquadChange.Sum(content.ChangesOf(player.Faction, archer)) != new SquadChange()),
@@ -2242,9 +2269,17 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
         await Recruit(TitleOf(archer, town));
         Check(session.HumanArmies.Last().Squads[^1].Unit == archer.Id, "every race of the faction can be recruited");
         await Choose("Enter town");
-        Check(ButtonNamed(others).ButtonPressed && HasCard(archer, town), "the town begins with the race that the player recruited last");
-        await Choose(leaders);
-        Check(ButtonNamed(leaders).ButtonPressed && !HasCard(archer, town) && HasCard(content.Units[leading.VersionOf("base:archer")], town), "the town shows its other races too");
+        if (mixed)
+        {
+            Check(ButtonNamed(others).ButtonPressed && HasCard(archer, town), "the town begins with the race that the player recruited last");
+            await Choose(leaders);
+            Check(ButtonNamed(leaders).ButtonPressed && !HasCard(archer, town) && HasCard(content.VersionOf(leading.Id, "base:archer", player.Faction), town), "the town shows its other races too");
+        }
+        else
+        {
+            Check(!ButtonsNamed(leaders).Any() && HasCard(archer, town), "the town shows its one race without a switch");
+        }
+
         await Photograph("town-races");
         await Press(Key.Escape);
 

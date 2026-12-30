@@ -59,7 +59,7 @@ public sealed record FactionWish(string? Element, string? OtherElement, string? 
     /// <summary>Whether there are any people like that.</summary>
     public bool IsPossible(GameContent content) => content.Faiths.Values.Where(IsFaith).Any(faith => content.Cultures.Values.Where(IsCulture).Any(culture =>
     {
-        IReadOnlyList<string> there = content.RacesFor(faith, culture);
+        IReadOnlyList<string> there = content.StartingRacesFor(faith, culture);
         return Races.All(race => race is null || there.Contains(content.RaceIn(faith, culture, race)));
     }));
 

@@ -127,8 +127,8 @@ public static class Factions
     /// </summary>
     private static IEnumerable<FactionDef> PeoplesOf(GameContent content) =>
         from faith in content.Faiths.Values.OrderBy(faith => faith.Id, StringComparer.Ordinal)
-        from culture in content.Cultures.Values.OrderBy(culture => culture.Id, StringComparer.Ordinal)
-        let races = content.RacesFor(faith, culture)
+        from culture in content.OpenCultures()
+        let races = content.StartingRacesFor(faith, culture)
         from first in races
         from second in races
         from third in races

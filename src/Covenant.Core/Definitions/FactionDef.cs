@@ -74,10 +74,11 @@ public enum Attitude
 /// <param name="Pictures">Whether its conventional troops and captains show the pictures that were made for everybody when there are none for this culture.</param>
 /// <param name="Land">Colours as RRGGBB, by the ids of terrains, that the land around its homes has instead of the usual ones. Null for none. See <see cref="Homelands"/>.</param>
 /// <param name="Later">Whether nobody can begin with it yet, see <see cref="GameContent.OpenCultures"/>. Games that run with it go on as before.</param>
+/// <param name="StartingRaces">Families offered in new games, in order. Null opens every family in Races. Saved games keep the full roster.</param>
 public sealed record CultureDef(
     string Id, string Name, IReadOnlyList<string> Races, HouseShape Houses = HouseShape.Gabled, IReadOnlyList<CustomDef>? Customs = null, ShieldShape? Shield = null,
     BuildDef? Build = null, DressDef? Dress = null, IReadOnlyList<SideDef>? Sides = null, PictureUse Pictures = PictureUse.Any,
-    IReadOnlyDictionary<string, string>? Land = null, bool Later = false);
+    IReadOnlyDictionary<string, string>? Land = null, bool Later = false, IReadOnlyList<string>? StartingRaces = null);
 
 /// <summary>Something that a culture changes in battle about its conventional troops. See <see cref="GameContent.ChangesOf"/>.</summary>
 /// <param name="Role">Whom it concerns: infantry, riders or those who shoot on foot. Null for all of them.</param>

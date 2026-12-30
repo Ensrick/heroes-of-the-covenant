@@ -507,6 +507,9 @@ internal static class ContentChecks
         .. culture.Races.Count == 0 ? (string[])[$"{culture.Id}: 'races' needs a race, or nobody can be of this culture."] : [],
         .. culture.Races.Where(race => !content.Races.ContainsKey(race)).Select(race => $"{culture.Id}: unknown race '{race}'."),
         .. culture.Races.GroupBy(race => race).Where(group => group.Count() > 1).Select(group => $"{culture.Id}: the race '{group.Key}' is listed twice."),
+        .. culture.StartingRaces is { Count: 0 } ? (string[])[$"{culture.Id}: 'startingRaces' needs at least one family."] : [],
+        .. (culture.StartingRaces ?? []).Except(culture.Races).Select(race => $"{culture.Id}: 'startingRaces' names '{race}', which is not in 'races'."),
+        .. (culture.StartingRaces ?? []).GroupBy(race => race).Where(group => group.Count() > 1).Select(group => $"{culture.Id}: 'startingRaces' lists '{group.Key}' twice."),
         .. (culture.Customs ?? []).SelectMany(custom => CheckChange(culture.Id, "customs", custom.Change)),
         .. (culture.Customs ?? []).Where(custom => custom.Role is { } role && !content.Units.Values.Any(unit => unit.Conventional && unit.Role == role))
             .Select(custom => $"{culture.Id}: customs concern conventional troops, and none of them is of the role '{custom.Role}'."),

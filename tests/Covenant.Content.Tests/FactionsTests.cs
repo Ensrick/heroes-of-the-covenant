@@ -239,6 +239,25 @@ public class FactionsTests
         Assert.All(people.Races, race => Assert.Contains(race, content.Cultures[people.Culture].Races));
     }
 
+    [Fact]
+    public void Starting_families_limit_new_choices_without_removing_any_family()
+    {
+        GameContent one = Keep("base:celtic", "base:norse");
+        GameContent limited = one with
+        {
+            Cultures = one.Cultures.Values.Select(culture => culture.Later ? culture : culture with { StartingRaces = ["base:human"] }).ToFrozenDictionary(culture => culture.Id),
+        };
+        FactionDef old = Create("base:life", "base:life", "base:medieval-european", "base:elf");
+        FactionWish wish = FactionWish.For(limited, old);
+        Assert.False(wish.IsPossible(limited));
+        Assert.False((wish with { Culture = null }).IsPossible(limited));
+        Assert.True(wish.IsPossible(limited.WithEveryCulture()));
+        Assert.Contains("base:elf", limited.RacesFor(limited.Faiths[old.Faith], limited.Cultures[old.Culture]));
+        Assert.All(limited.AsPlayed(old).Races, race => Assert.Equal("base:human", race));
+        Assert.All(Factions.ForGame(limited, 8, seed: 4), faction => Assert.All(faction.Races, race => Assert.Equal("base:human", race)));
+        Assert.Throws<ContentException>(() => Factions.ForGame(limited, [wish, FactionWish.Any], [], seed: 1));
+    }
+
     private static GameContent Keep(params string[] later) => Content with
     {
         Cultures = Content.Cultures.Values.Select(culture => culture with { Later = later.Contains(culture.Id) }).ToFrozenDictionary(culture => culture.Id),
