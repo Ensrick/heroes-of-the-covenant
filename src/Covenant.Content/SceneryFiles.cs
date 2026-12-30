@@ -134,6 +134,11 @@ public static class SceneryFiles
             problems.AddRange(ContentChecks.InRange(name, "widthPixels", width, 1, picture.Canvas[0]));
         }
 
+        if (picture.Road is { } road && !Inside(road, picture.Canvas))
+        {
+            problems.Add($"{name}: road must be a point on the canvas.");
+        }
+
         if (picture.PixelsPerMetre is { } fine && !(fine >= 1 && fine <= Finest))
         {
             problems.Add($"{name}: pixelsPerMetre must be from 1 to {Finest}.");

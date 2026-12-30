@@ -13,10 +13,11 @@ public sealed record SceneryPart(int FromTier, IReadOnlyList<float> Centre, int 
 /// <param name="Terrains">Only for places on one of these terrains or close to it. Null for all others.</param>
 /// <param name="WidthPixels">The width of the first picture without transparent margins. By default the whole canvas counts. It does nothing beside <paramref name="PixelsPerMetre"/>.</param>
 /// <param name="PixelsPerMetre">How fine the picture is, so that everything on the map can have the same scale. Null fits it to the usual width of such a place.</param>
+/// <param name="Road">Where a road comes to an end at the picture, in pixels of the canvas. The rest of it is painted. Null leads it on to the middle, under all walls.</param>
 public sealed record SceneryDef(
     string Place, IReadOnlyList<int> Canvas, IReadOnlyList<float> Pivot, IReadOnlyDictionary<int, string> Tiers, int Fps = 0, SceneryAtlas? Atlas = null,
     IReadOnlyList<SceneryPart>? Parts = null, IReadOnlyList<string>? GrownBy = null, string? Culture = null, int? WidthPixels = null,
-    IReadOnlyList<string>? Terrains = null, float? PixelsPerMetre = null)
+    IReadOnlyList<string>? Terrains = null, float? PixelsPerMetre = null, IReadOnlyList<float>? Road = null)
 {
     /// <summary>The largest tier with a picture that the buildings of a place have reached.</summary>
     public int TierWith(IReadOnlyCollection<string>? buildings)

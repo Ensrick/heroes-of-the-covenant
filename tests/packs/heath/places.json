@@ -1,0 +1,2 @@
+// The gate is where the picture in scenery/walled-town has it.
+[{ "id": "base:capital", "like": "base:capital", "gate": [0, 2] }]

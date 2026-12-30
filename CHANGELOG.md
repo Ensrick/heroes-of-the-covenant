@@ -455,6 +455,7 @@ and maps carry their own format versions.
   is, everything on the map has the same scale. Without a picture the game draws the place as before.
 - Random worlds have rivers: water one tile wide that runs from the hills to the next lake or sea. Crossing one takes as
   long as any other shallow water.
+- A pack can say on which side the roads come to a capital, and where in its picture the gate is. The road ends there.
 - A pack can say how much ground belongs to a place. Random worlds keep it free, so that a farm has room to grow.
 - A pack can keep a culture for later with `"later": true`. Nobody can choose it and no rival has it, but games that
   already run with it go on. Maps and ready-made factions that name it begin with the first culture that is open.

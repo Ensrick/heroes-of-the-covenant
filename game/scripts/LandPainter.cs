@@ -12,9 +12,11 @@ namespace Covenant.Game;
 /// <param name="Haze">How pale it is, from 0 to 1, because nobody watches it.</param>
 /// <param name="Wave">From -1 to 1. Neighbours have almost the same, so that wide meadows are not all of one green.</param>
 /// <param name="Tint">How the land differs here, which <paramref name="Color"/> already contains. Null where it is as usual.</param>
+/// <param name="RoadEnd">Where its road ends at the gate of a place, seen from the middle of the tile. Null if it goes on.</param>
+/// <param name="IsRoadPainted">The picture of a place shows the road that is here.</param>
 internal readonly record struct Land(
     Color Color, LandShape Shape, uint Hash, float Fog = 0, bool IsBare = false, bool IsUnknown = false, float Haze = 0, float Wave = 0, LandTint? Tint = null,
-    bool IsDeep = false, int Surface = -1, float Shade = 1)
+    bool IsDeep = false, int Surface = -1, float Shade = 1, Vector2? RoadEnd = null, bool IsRoadPainted = false)
 {
     /// <summary>Land that somebody has seen, but does not see now.</summary>
     public const float RememberedHaze = 0.42f;
@@ -388,7 +390,7 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
             new Scenery(flat) { Fog = land.Fog, Haze = land.Haze }.Wave(middle, 0.55f, land.Color);
         }
 
-        if (land.Shape != LandShape.Road)
+        if (land.Shape != LandShape.Road || land.IsRoadPainted)
         {
             return;
         }
@@ -412,12 +414,14 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
         // Where two roads meet at a corner, the short way across would only make them wide.
         (Vector2 At, Vector2 In, Color Color)[] ends = [.. Around.Where(way => IsRoad(way.X, way.Y) && (way.X == 0 || way.Y == 0 || (!IsRoad(way.X, 0) && !IsRoad(0, way.Y)))).Select(EndAt)];
 
-        // A road that leads nowhere is lost in the grass. One that leads to a place goes on under its walls.
+        // A road that leads nowhere is lost in the grass. One that leads to a place goes on under its walls, or ends at its gate.
+        bool isThrough = ends.Length == 2 && land.RoadEnd is null;
+        Vector2 goal = middle + (land.RoadEnd ?? Vector2.Zero);
         bool isLost = ends.Length == 1 && !land.IsBare;
-        (Vector2 At, Vector2 Along, Color Color)[][] lines = ends.Length == 2 ? [CurveBetween(ends[0], ends[1])] : [.. ends.Select(end => CurveBetween(end, (middle, Vector2.Zero, color)))];
-        if (ends.Length != 2 && !isLost)
+        (Vector2 At, Vector2 Along, Color Color)[][] lines = isThrough ? [CurveBetween(ends[0], ends[1])] : [.. ends.Select(end => CurveBetween(end, (goal, Vector2.Zero, color)))];
+        if (!isThrough && !isLost)
         {
-            flat.Disc(middle, Half * 1.7f, edge, new Color(edge, 0), corners: 12);
+            flat.Disc(goal, Half * 1.7f, edge, new Color(edge, 0), corners: 12);
         }
 
         foreach ((Vector2, Vector2, Color)[] line in lines)
@@ -443,13 +447,13 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
             Strip(line, -Half, Half, darker: 0, thick: 1, thin: 1);
         }
 
-        if (ends.Length != 2 && !isLost)
+        if (!isThrough && !isLost)
         {
-            flat.Disc(middle, Half, color, corners: 12);
+            flat.Disc(goal, Half, color, corners: 12);
         }
 
         // Carts have left their mark, but not where they turn in all directions.
-        foreach ((Vector2, Vector2, Color)[] line in ends.Length == 2 || isLost ? lines : [])
+        foreach ((Vector2, Vector2, Color)[] line in isThrough || ends.Length == 1 ? lines : [])
         {
             Strip(line, -Half * 0.55f, -Half * 0.3f, darker: 0.2f, thick: 0.55f, thin: 0.55f);
             Strip(line, Half * 0.3f, Half * 0.55f, darker: 0.2f, thick: 0.55f, thin: 0.55f);
@@ -487,7 +491,7 @@ internal sealed class LandPainter(Brush ground, Brush flat, Brush growth, Brush 
             }
         }
 
-        bool IsRoad(int dx, int dy) => lands[index + dx + (dy * side)].Shape == LandShape.Road;
+        bool IsRoad(int dx, int dy) => lands[index + dx + (dy * side)] is { Shape: LandShape.Road, IsRoadPainted: false };
 
         (Vector2 At, Vector2 Along, Color Color)[] CurveBetween((Vector2 At, Vector2 In, Color Color) from, (Vector2 At, Vector2 In, Color Color) to)
         {

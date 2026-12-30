@@ -433,11 +433,18 @@ public static class MapGenerator
         WorldMap world = new(grid, [.. tiles.Select(tile => tile == MapLegend.Sea
             ? content.Terrains[MapLegend.Default[MapLegend.Sea.ToString()]] with { MoveCost = 1500 }
             : content.Terrains[MapLegend.Default[tile.ToString()]])]);
+
+        // What stands at the starts is only known later. It is one of these, and nearly always there is only one.
+        GridPoint[] gates = [.. content.Places.Values.Where(place => place is { Kind: PlaceKind.Town, Tier: 1 }).Select(place => place.Gate is { } side ? new GridPoint(side[0], side[1]) : default).Distinct()];
+        GridPoint gate = gates.Length == 1 ? gates[0] : default;
+        int reach = Math.Max(Math.Abs(gate.X), Math.Abs(gate.Y));
+        HashSet<GridPoint> closed = [.. starts.SelectMany(start => Enumerable.Range(-reach, (2 * reach) + 1).SelectMany(y => Enumerable.Range(-reach, (2 * reach) + 1).Select(x => new GridPoint(x, y)))
+            .Where(away => !IsOnTheWay(away)).Select(away => grid.Offset(start, away)))];
         for (int index = 1; index < starts.Count; index++)
         {
             GridPoint nearest = starts.Take(index).MinBy(start => grid.Distance(start, starts[index]));
             GridPoint previous = starts[index];
-            if (Pathfinder.Find(world, starts[index], nearest) is not { } road)
+            if (Pathfinder.Find(world, starts[index], nearest, closed) is not { } road)
             {
                 return false;
             }
@@ -453,6 +460,9 @@ public static class MapGenerator
         }
 
         return true;
+
+        // Straight from the place to its gate.
+        bool IsOnTheWay(GridPoint away) => (away.X, away.Y) == (0, 0) || (Math.Sign(away.X) == Math.Sign(gate.X) && Math.Sign(away.Y) == Math.Sign(gate.Y) && (away.X == 0 || away.Y == 0));
 
         void Pave(GridPoint point, bool isRoad)
         {

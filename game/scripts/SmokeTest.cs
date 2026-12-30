@@ -130,9 +130,35 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             }
         }
 
+        // One place with a gate in its picture gets a road that comes to it. The world has none of its own before a game begins.
+        using MapScenery scenery = new();
+        MapSite? gated = map.Sites.FirstOrDefault(site => PictureOf(map, site)?.Road is not null);
+        GridPoint gate = gated is null ? default : GateOf(gated);
+        if (gated is not null)
+        {
+            char road = map.Legend.First(land => land.Value == "base:road").Key[0];
+            char grass = map.Legend.First(land => land.Value == "base:grass").Key[0];
+            Torus grid = new(map.Rows[0].Length, map.Rows.Count);
+            GridPoint[] way = [default, gate, new GridPoint(gate.X + Math.Sign(gate.X), gate.Y + Math.Sign(gate.Y))];
+            map = map with { Rows = [.. map.Rows.Select((row, y) => new string([.. row.Select((land, x) => LandAt(grid.Delta(new GridPoint(gated.X, gated.Y), new GridPoint(x, y)), land))]))] };
+
+            char LandAt(GridPoint away, char land) => Math.Max(Math.Abs(away.X), Math.Abs(away.Y)) > 3 ? land : way.Contains(away) ? road : grass;
+        }
+
         GameSession session = GameSession.OnMap(content, map, start: 0, seed: 1, content.Rules.Difficulties.First(level => level.IsFair));
         main.StartSession(session);
         SeeEverything(session);
+        if (gated is not null)
+        {
+            GridPoint at = new(gated.X, gated.Y);
+            main.World.Focus(at);
+            await NextFrames();
+            Land end = main.World.LandOf(main.World.Grid.Offset(at, gate));
+            Check(end is { RoadEnd: not null, IsRoadPainted: false }, $"the road ends at the gate of {gated.Place}");
+            Check(gate == default || main.World.LandOf(at) is { RoadEnd: null, IsRoadPainted: true }, $"the picture of {gated.Place} shows the road behind its gate");
+            GD.Print($"Scenery {gated.Place} at {gated.X},{gated.Y} has its gate at {gate}, and the road ends at {end.RoadEnd} on that tile.");
+        }
+
         foreach (MapSite site in map.Sites.Where(site => PictureOf(map, site)?.Atlas is not null).DistinctBy(site => (site.Place, PhaseOf(site))))
         {
             int phase = PhaseOf(site);
@@ -162,6 +188,12 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
                 Check(shown.Contains(tier), $"{site.Place} at {at} shows its picture {tier} of {Path.GetFileName(Path.GetDirectoryName(picture.Tiers[1]))}, not {string.Join(" and ", shown)}");
                 GD.Print($"Scenery {site.Place} at {site.X},{site.Y} on {TerrainsOf(map, site)[0]} shows picture {tier} of {Path.GetFileName(Path.GetDirectoryName(picture.Tiers[1]))}, {main.World.PlacePictures.WidthOf(picture):0} points wide, with {building ?? "what stood there"}.");
             }
+        }
+
+        GridPoint GateOf(MapSite site)
+        {
+            Vector2 point = Ground.FromView(scenery.RoadTo(content.Places[site.Place], map.BuildersOf(site)?.Culture, TerrainsOf(map, site))!.Value) / TileView.Step;
+            return new GridPoint(Mathf.RoundToInt(point.X), Mathf.RoundToInt(point.Y));
         }
 
         static int PhaseOf(MapSite site) => (int)(LandPainter.HashOf(site.X, site.Y) % 8);

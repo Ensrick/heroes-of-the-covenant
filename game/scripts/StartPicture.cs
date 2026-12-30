@@ -37,7 +37,7 @@ internal sealed partial class StartPicture : TileView
         _houses = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => map.HousesOf(content, site));
         _builders = map.Sites.ToDictionary(site => new GridPoint(site.X, site.Y), site => map.BuildersOf(site)?.Culture);
         _owners = map.Starts.ToDictionary(start => new GridPoint(start.X, start.Y), start => new Color(start.Faction.Color));
-        Cover([.. _places.Select(place => (place.Key, place.Value))]);
+        Cover([.. _places.Select(place => (place.Key, place.Value, _builders[place.Key]))]);
     }
 
     public GameContent Content { get; }
@@ -81,7 +81,7 @@ internal sealed partial class StartPicture : TileView
     {
         TerrainDef terrain = TerrainOn(tile);
         (Color color, LandTint? tint) = _colors.Of(terrain, tile);
-        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: IsBare(tile), Tint: tint);
+        return Built(new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), Tint: tint), tile);
     }
 
     private protected override TerrainDef TerrainOn(GridPoint tile) => _lands[_map.Rows[tile.Y][tile.X]];

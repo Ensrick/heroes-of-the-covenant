@@ -174,6 +174,29 @@ public class MapGeneratorTests
         int Farms(MapFile map) => map.Sites.Count(site => site.Place == farm.Id);
     }
 
+    /// <summary>The picture of a walled town has one gate, so every road has to come to that side.</summary>
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(-3, 0)]
+    public void Roads_reach_a_start_by_its_gate_and_nowhere_else(int across, int down)
+    {
+        PlaceDef capital = Content.Places["base:capital"] with { Gate = [across, down] };
+        GameContent gated = Content with { Places = Content.Places.ToDictionary(place => place.Key, place => place.Key == capital.Id ? capital : place.Value).ToFrozenDictionary() };
+        int reach = Math.Max(Math.Abs(across), Math.Abs(down));
+        GridPoint[] way = [.. Enumerable.Range(1, reach).Select(step => new GridPoint(across * step / reach, down * step / reach))];
+        Assert.All(Enumerable.Range(0, 24).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(gated, Settings, (ulong)seed)), map =>
+        {
+            Assert.Empty(map.Check(gated));
+            Torus grid = new(map.Rows[0].Length, map.Rows.Count);
+            Assert.All(map.Starts, start =>
+            {
+                GridPoint[] roads = [.. Enumerable.Range(0, grid.Count).Select(grid.PointAt).Where(at => map.Rows[at.Y][at.X] == MapLegend.Road)
+                    .Select(at => grid.Delta(new GridPoint(start.X, start.Y), at)).Where(away => away != default && Math.Max(Math.Abs(away.X), Math.Abs(away.Y)) <= reach)];
+                Assert.Equal(way.Order(Comparer<GridPoint>.Create((a, b) => (a.X, a.Y).CompareTo((b.X, b.Y)))), roads.Order(Comparer<GridPoint>.Create((a, b) => (a.X, a.Y).CompareTo((b.X, b.Y)))));
+            });
+        });
+    }
+
     /// <summary>In deep woods the only hamlet can lie far from the starts, and a pack can have none. A first army still finds somebody whom it can beat.</summary>
     [Fact]
     public void Where_no_hamlet_is_close_every_start_has_a_third_weak_lair()

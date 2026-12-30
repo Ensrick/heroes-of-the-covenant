@@ -61,7 +61,7 @@ internal sealed partial class EditorView : TileView
                 _sites[at] = site;
             }
 
-            Cover([.. _sites.Select(site => (site.Key, _content.Places[site.Value.Place]))]);
+            Cover([.. _sites.Select(site => (site.Key, _content.Places[site.Value.Place], value.BuildersOf(site.Value)?.Culture))]);
 
             foreach (MapStart start in value.Starts)
             {
@@ -101,7 +101,7 @@ internal sealed partial class EditorView : TileView
     {
         TerrainDef terrain = TerrainOn(tile);
         (Color color, LandTint? tint) = _colors.Of(terrain, tile);
-        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), IsBare: IsBare(tile), Tint: tint);
+        return Built(new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), Tint: tint), tile);
     }
 
     private protected override TerrainDef TerrainOn(GridPoint tile) => _lands[_map.Rows[tile.Y][tile.X]];

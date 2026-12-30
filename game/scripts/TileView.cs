@@ -57,6 +57,12 @@ public abstract partial class TileView : Node2D
     /// <summary>The ground of all places, see <see cref="PlaceDef.Ground"/>.</summary>
     private HashSet<GridPoint> _kept = [];
 
+    /// <summary>Tiles on which a road ends at the picture of a place, and where on them, seen from their middle.</summary>
+    private readonly Dictionary<GridPoint, Vector2> _roadEnds = [];
+
+    /// <summary>Tiles of a road that the picture of a place shows by itself.</summary>
+    private readonly HashSet<GridPoint> _paintedRoads = [];
+
     private readonly Scenery _scenery;
 
     /// <summary>The names of places lie in front of everything that stands on the land. Whoever loses a name loses the place.</summary>
@@ -442,8 +448,8 @@ public abstract partial class TileView : Node2D
         return Math.Max(Math.Abs(way.X), Math.Abs(way.Y)) <= Scenery.MeasuresOf(shape).Reach;
     }
 
-    /// <summary>Says anew where all places stand.</summary>
-    protected void Cover(IReadOnlyCollection<(GridPoint Tile, PlaceDef Place)> all)
+    /// <summary>Says anew where all places stand, and who has built them if anybody knows.</summary>
+    protected void Cover(IReadOnlyCollection<(GridPoint Tile, PlaceDef Place, string? Culture)> all)
     {
         (GridPoint Tile, PlaceShape Shape)[] places = [.. all.Select(one => (one.Tile, one.Place.Appearance))];
         Dictionary<GridPoint, (GridPoint, PlaceShape)> covered = [];
@@ -463,10 +469,40 @@ public abstract partial class TileView : Node2D
 
         Covered = covered;
         _kept = [.. all.SelectMany(one => one.Place.GroundAround.Select(away => Grid.Offset(one.Tile, away)))];
+        _roadEnds.Clear();
+        _paintedRoads.Clear();
+        foreach ((GridPoint at, PlaceDef place, string? culture) in all)
+        {
+            if (_pictures.RoadTo(place, culture, SceneryFiles.TerrainsAround(Grid, at, TerrainOn)) is { } point)
+            {
+                EndRoad(at, Ground.FromView(point) / Step);
+            }
+        }
     }
 
-    /// <summary>Whether nothing grows on a tile, because it lies under a place or belongs to its ground.</summary>
-    private protected bool IsBare(GridPoint tile) => Covered.ContainsKey(tile) || _kept.Contains(tile);
+    /// <summary>A road that comes to the gate of a place ends there. One that comes from elsewhere, as on older maps, goes on under the walls.</summary>
+    /// <param name="point">Where the picture wants it to end, in tiles of the map, seen from the middle of the place.</param>
+    private void EndRoad(GridPoint at, Vector2 point)
+    {
+        GridPoint away = new(Mathf.RoundToInt(point.X), Mathf.RoundToInt(point.Y));
+        GridPoint end = Grid.Offset(at, away);
+        GridPoint[] under = [.. Covered.Where(tile => tile.Value.Tile == at && tile.Key != end && IsRoad(tile.Key)).Select(tile => tile.Key)];
+        if (IsRoad(end) && Array.TrueForAll(under, tile => Grid.StepsBetween(at, tile) < Grid.StepsBetween(at, end)))
+        {
+            _roadEnds[end] = (point - new Vector2(away.X, away.Y)) * Step;
+            _paintedRoads.UnionWith(under);
+        }
+
+        bool IsRoad(GridPoint tile) => TerrainOn(tile).Shape == LandShape.Road;
+    }
+
+    /// <summary>The land of a tile as it looks with everything that stands on the map. Nothing grows under a place, or on ground that belongs to one.</summary>
+    private protected Land Built(Land land, GridPoint tile) => land with
+    {
+        IsBare = Covered.ContainsKey(tile) || _kept.Contains(tile),
+        RoadEnd = _roadEnds.TryGetValue(tile, out Vector2 end) ? end : null,
+        IsRoadPainted = _paintedRoads.Contains(tile),
+    };
 
     /// <summary>Whether a click on the middle of a tile means this tile, and not something that covers it.</summary>
     internal bool IsOpen(GridPoint tile) => TileAt(ToScreen(tile)) == tile;
