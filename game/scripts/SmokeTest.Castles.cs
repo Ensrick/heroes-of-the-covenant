@@ -149,10 +149,10 @@ internal sealed partial class SmokeTest
         Check(village.Owner == session.HumanPlayer && raiders.Booty > 0, "the village is still the player's, and the raiders have taken gold");
         if (campaign.FindArmy(raiders.Id) is null)
         {
-            // Their castle is so close that they are home again already.
+            // Their castle is so close that they are home again already. Nobody sees so few of them from far away.
             Arrange(session, () =>
             {
-                raiders.Position = campaign.Map.Grid.Offset(castle.Position, new GridPoint(3, 0));
+                raiders.Position = StepsFrom(campaign, village.Position).First();
                 campaign.State.Armies.Add(raiders);
             });
         }
