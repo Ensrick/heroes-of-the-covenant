@@ -130,6 +130,9 @@ const string Usage = """
                                                  championsMost=0 or squadsFirst=5000.
     covenant castles [games] [turns] ...         What becomes of the castles in random worlds when computers play: 40 games
                                                  up to turn 80 with 2 and with 4 players. More numbers are other numbers of players.
+    covenant units [games] [turns] ...           What each kind of unit does for its gold in whole games between computers in random worlds: who
+                                                 is recruited, whether winners have more of them than losers, and what they do and lose in
+                                                 battle. 100 games up to turn 80 with 2 players. More numbers are other numbers of players.
     covenant wars [games] [options] ...          Watch the games of "campaigns" turn by turn, and list those that nobody has won by
                                                  turn 60 and how strong the attacks on towns of rivals were. "folder=stories"
                                                  writes down in that folder what both sides of every open game had, wanted and
@@ -244,6 +247,7 @@ try
         ["fields", .. string[] rest] => LookAtFields(rest),
         ["wars", .. string[] rest] => WatchWars(rest),
         ["castles", .. string[] rest] => Castles(rest),
+        ["units", .. string[] rest] => WatchUnits(rest),
         ["match", "every", .. string[] rest] => PlayEverybody(rest),
         ["match", string games, string one, string other, .. string[] rest] => PlayMatch(int.Parse(games), one, other, rest),
         _ => Fail(Usage),
@@ -554,6 +558,14 @@ static int Castles(string[] options)
     int[] numbers = [.. options.Select(int.Parse)];
     new CastleReport(ContentLoader.Load(OrAll()), numbers.ElementAtOrDefault(0) is > 0 and int games ? games : 40, numbers.ElementAtOrDefault(1) is > 0 and int turns ? turns : 80)
         .Print(numbers.Length > 2 ? numbers[2..] : [2, 4]);
+    return 0;
+}
+
+static int WatchUnits(string[] options)
+{
+    int[] numbers = [.. options.Select(int.Parse)];
+    new UnitReport(ContentLoader.Load(OrAll()), numbers.ElementAtOrDefault(0) is > 0 and int games ? games : 100, numbers.ElementAtOrDefault(1) is > 0 and int turns ? turns : 80)
+        .Print(numbers.Length > 2 ? numbers[2..] : [2]);
     return 0;
 }
 
