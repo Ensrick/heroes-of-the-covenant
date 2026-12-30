@@ -100,7 +100,11 @@ public sealed partial record GameContent
         {
             // A map or preset can name a family that is kept for later, even in the same culture.
             IReadOnlyList<string> there = StartingRacesFor(Faiths[faction.Faith], Cultures[culture]);
-            races = [.. races.Select(race => there.Contains(race) ? race : there[0])];
+            // The loader checks presets while collecting errors, including an empty family list.
+            if (there.Count > 0)
+            {
+                races = [.. races.Select(race => there.Contains(race) ? race : there[0])];
+            }
         }
 
         return culture == faction.Culture && races.SequenceEqual(faction.Races) ? faction : faction with { Culture = culture, Races = races };
