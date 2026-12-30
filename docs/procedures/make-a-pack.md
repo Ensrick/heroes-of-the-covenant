@@ -31,8 +31,8 @@ what is there. It cannot contain code.
    names.
 6. Whoever builds the game can let it test itself with the pack: `godot --headless --path game -- --smoke-test`. It asks
    the content for all names, so it also passes with a pack that gives the cultures of the open set other names, has
-   titles of its own for everybody and adds more cultures, races and maps. CI plays it with the invented one in
-   `tests/packs/heath`, which has all of that.
+   titles of its own for everybody and adds more cultures, races, maps and pictures of places. CI plays it with the
+   invented one in `tests/packs/heath`, which has all of that.
 
 ### Like another one
 

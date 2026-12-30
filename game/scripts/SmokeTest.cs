@@ -130,7 +130,8 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
             }
         }
 
-        // One place with a gate in its picture gets a road that comes to it.
+        // One place with a gate in its picture gets a road that comes to it. The world has none of its own before a game begins.
+        using MapScenery scenery = new();
         MapSite? gated = map.Sites.FirstOrDefault(site => PictureOf(map, site)?.Road is not null);
         GridPoint gate = gated is null ? default : GateOf(gated);
         if (gated is not null)
@@ -191,7 +192,7 @@ internal sealed partial class SmokeTest(Main main, string? pictures)
 
         GridPoint GateOf(MapSite site)
         {
-            Vector2 point = Ground.FromView(main.World.PlacePictures.RoadTo(content.Places[site.Place], map.BuildersOf(site)?.Culture, TerrainsOf(map, site))!.Value) / TileView.Step;
+            Vector2 point = Ground.FromView(scenery.RoadTo(content.Places[site.Place], map.BuildersOf(site)?.Culture, TerrainsOf(map, site))!.Value) / TileView.Step;
             return new GridPoint(Mathf.RoundToInt(point.X), Mathf.RoundToInt(point.Y));
         }
 
