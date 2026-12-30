@@ -577,6 +577,16 @@ static int CheckMaps(string[] options)
             + $"{group.Average(world => world.Sites.Count(site => content.Places[site.Place].Kind == PlaceKind.Hamlet)) / players:F1} hamlets for each player.");
     }
 
+    Console.WriteLine();
+    Console.WriteLine("Every place that is no lair: in how many of 100 worlds it is there, and in how many worlds each group holds one.");
+    foreach (PlaceDef place in content.Places.Values.Where(place => place.Kind != PlaceKind.Lair && place.Guards.Count > 0).OrderBy(place => place.Kind).ThenBy(place => place.Id, StringComparer.Ordinal))
+    {
+        MapFile[] with = [.. worlds.Where(world => world.Sites.Any(site => site.Place == place.Id))];
+        IEnumerable<string> groups = with.SelectMany(world => world.Sites.Where(site => site.Place == place.Id && site.Guards.Count > 0)
+            .Select(site => string.Join("+", site.Guards.CountBy(squad => squad.Unit["base:".Length..]).Select(unit => $"{unit.Value} {unit.Key}"))).Distinct());
+        Console.WriteLine($"{place.Id,-24}{100.0 * with.Length / worlds.Count,6:F1}  {string.Join(", ", groups.CountBy(group => group).OrderByDescending(group => group.Value).Select(group => $"{group.Key}: {group.Value}"))}");
+    }
+
     return failed == 0 ? 0 : 1;
 }
 
