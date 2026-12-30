@@ -134,8 +134,8 @@ public class MapGeneratorTests
     [Fact]
     public void Random_worlds_have_every_lair_and_other_guards_every_time()
     {
-        // In half as many worlds, one of six ways to hold the closest village of a kind is missing now and then, by chance alone.
-        MapFile[] worlds = [.. Enumerable.Range(0, 60).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, Settings with { Size = 128 }, (ulong)seed))];
+        // The rarest group holds a village in eight of 100 worlds, and only a third of the worlds have a mine. So it takes many of them.
+        MapFile[] worlds = [.. Enumerable.Range(0, 150).AsParallel().WithDegreeOfParallelism(4).Select(seed => MapGenerator.Generate(Content, Settings with { Size = 128 }, (ulong)seed))];
         Assert.Empty(LairChecks.OfWorlds(Content, worlds));
         Assert.All(Content.Places.Values.Where(place => place.OtherGuards is not null), place =>
         {
