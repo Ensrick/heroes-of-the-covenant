@@ -693,14 +693,14 @@ public sealed class Army
 
     public required List<Squad> Squads { get; init; }
 
+    /// <summary>The id of the castle whose <see cref="Site.Riders"/> these are. Null for everybody else.</summary>
+    public string? Castle { get; init; }
+
     /// <summary>
     /// The id of the <see cref="ThemeDef"/> of a band: that of the lair that it comes from, whatever becomes of it. Null for the armies
     /// of players and where nobody knows it. Only <see cref="Themes"/> reads this, and it is no part of <see cref="CampaignState.Hash"/>.
     /// </summary>
     public string? Folk { get; init; }
-
-    /// <summary>The id of the castle whose <see cref="Site.Riders"/> these are. Null for everybody else.</summary>
-    public string? Castle { get; init; }
 
     /// <summary>Whether a player, or nobody, commands and feeds it. Those who ride out of a castle fight for its owner, but take no orders and cost nothing.</summary>
     public bool Obeys(int player) => Owner == player && Castle is null;
