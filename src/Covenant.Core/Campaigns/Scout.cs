@@ -38,7 +38,7 @@ internal static class Scout
             ages[tile] = seen == 0 ? NeverSeen : isOnlyForNewLand ? 0 : campaign.State.Turn - seen;
         }
 
-        return FindBest(campaign, costs, ages, 0, avoided);
+        return FindBest(campaign, costs, SeenFrom(campaign, ages), 0, avoided);
     }
 
     /// <summary>
@@ -56,6 +56,15 @@ internal static class Scout
         HashSet<int> towns = [.. campaign.State.Sites
             .Where(site => site.Owner == Player.Nobody && campaign.PlaceOf(site).Kind == PlaceKind.Town && campaign.State.Turn - campaign.SeenOn(site.Position) > TownAge)
             .Select(site => grid.IndexOf(site.Position))];
+        return FindBest(campaign, costs, campaign.Findings.HopesFor(campaign.Map, known, towns, () => SeenFrom(campaign, WorthsOf(campaign, known, towns))), SearchWay);
+
+        bool IsOfRival(int owner) => owner != player && owner != Player.Nobody;
+    }
+
+    /// <summary>What each tile promises to somebody who looks for towns of rivals.</summary>
+    private static int[] WorthsOf(CampaignView campaign, GridPoint[] known, HashSet<int> towns)
+    {
+        Torus grid = campaign.Map.Grid;
         int[] worths = new int[grid.Count];
         for (int tile = 0; tile < worths.Length; tile++)
         {
@@ -69,23 +78,28 @@ internal static class Scout
             }
         }
 
-        return FindBest(campaign, costs, worths, SearchWay);
-
-        bool IsOfRival(int owner) => owner != player && owner != Player.Nobody;
+        return worths;
     }
 
-    /// <summary>The tile from which an army sees the most, for its way.</summary>
+    /// <summary>What an army sees from each tile, all together.</summary>
     /// <param name="worths">What it is worth to see each tile.</param>
-    /// <param name="delay">Added to every way, so that the first steps do not count for everything.</param>
-    /// <param name="avoided">Tiles where nobody should go for that. Null when there are none.</param>
-    /// <returns>Null when nothing is worth anything.</returns>
-    private static GridPoint? FindBest(CampaignView campaign, TravelField costs, int[] worths, int delay, IReadOnlySet<GridPoint>? avoided = null)
+    private static int[] SeenFrom(CampaignView campaign, int[] worths)
     {
         // A square that lies within the sight of an army. Whatever counts here is really seen from there, so the army never
         // stays around for the sake of something that it cannot see.
         Torus grid = campaign.Map.Grid;
         int reach = campaign.Content.Rules.Sight.Army / Torus.DiagonalStep;
-        int[] news = SumAlong(SumAlong(worths, grid.Width, 1, reach), grid.Height, grid.Width, reach);
+        return SumAlong(SumAlong(worths, grid.Width, 1, reach), grid.Height, grid.Width, reach);
+    }
+
+    /// <summary>The tile from which an army sees the most, for its way.</summary>
+    /// <param name="news">What it sees from each tile, see <see cref="SeenFrom"/>.</param>
+    /// <param name="delay">Added to every way, so that the first steps do not count for everything.</param>
+    /// <param name="avoided">Tiles where nobody should go for that. Null when there are none.</param>
+    /// <returns>Null when nothing is worth anything.</returns>
+    private static GridPoint? FindBest(CampaignView campaign, TravelField costs, int[] news, int delay, IReadOnlySet<GridPoint>? avoided = null)
+    {
+        Torus grid = campaign.Map.Grid;
         int most = news.Max();
         (int Tile, long Worth) best = (0, 0);
         foreach ((int tile, int cost) in costs.Outwards().Where(tile => tile.Cost > 0 && avoided?.Contains(grid.PointAt(tile.Tile)) != true))

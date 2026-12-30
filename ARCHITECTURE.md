@@ -56,6 +56,15 @@ In the game `Captains` plays a few battles for each of them in the background an
 remembers every answer under the hash of the encounter. So whatever can change a battle belongs into that hash, and a test
 counts the parts of a squad to make sure of it.
 
+## How computers think quickly
+
+A computer player decides about one order at a time, with a new `PlayerView` for each, so it never acts on something that
+is no longer true. In a large world that is a few hundred orders in a turn, and from one to the next almost nothing
+changes. So whatever takes long is kept with everything that it depends on, and used again only while all of that is
+the same: ways over the map and hopes for undiscovered towns in the `Findings` of a campaign, and what follows from the
+content alone, like the way to a building, beside the `GameContent`. That makes the turns shorter and never changes a
+decision: `SameDiceTests` plays whole campaigns to make sure of it.
+
 ## How the world is drawn
 
 The camera moves over an endless plane of cells. Each visible cell looks up the map tile it stands for, so a seam looks
