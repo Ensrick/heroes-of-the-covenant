@@ -60,6 +60,7 @@ internal sealed partial class SmokeTest
             lair.Guards.Clear();
             army.Position = StepsFrom(campaign, village.Position).First();
         });
+        await ClickOn(village.Position);
         Check(RowOf(Goal)!.Hint.Contains("1 of 2 done.\nStill to do: take Village.", StringComparison.Ordinal), $"what is done is not to do any more: \"{RowOf(Goal)!.Hint}\"");
         await ClickOnArmy(army.Position);
         await SendTo(village.Position);
