@@ -96,6 +96,36 @@ public class RaidTests
         Assert.Null(campaign.FindArmy(raiders.Id));
     }
 
+    /// <summary>The way home leads through the place. Whoever has what they came for goes on, and never stops there.</summary>
+    [Theory]
+    [InlineData(12)]
+    [InlineData(13)]
+    public void Raiders_pass_by_on_their_way_home(int from)
+    {
+        Campaign campaign = Start();
+        Army raiders = new()
+        {
+            Id = campaign.State.TakeId(),
+            Owner = Player.Nobody,
+            Position = new GridPoint(from, 10),
+            Castle = Castle,
+            Booty = 70,
+            IsGoingHome = true,
+            Squads = [Squad.Fresh(Content, campaign.State.TakeId(), "base:goblin", level: 1)],
+        };
+        campaign.State.Armies.Add(raiders);
+        (Site castle, Site mine) = (Find(campaign, Castle), Find(campaign, Mine));
+        int loot = castle.Loot;
+        for (int turn = 0; campaign.FindArmy(raiders.Id) is not null; turn++)
+        {
+            Assert.InRange(turn, 0, 3);
+            Assert.DoesNotContain(Night(campaign), happened => happened is PlaceRaided);
+            Assert.NotEqual(mine.Position, raiders.Position);
+        }
+
+        Assert.Equal((loot + 70, 0), (castle.Loot, mine.Ruins));
+    }
+
     [Fact]
     public void Nobody_sets_out_from_a_castle_of_a_player_or_of_a_lord_at_peace()
     {

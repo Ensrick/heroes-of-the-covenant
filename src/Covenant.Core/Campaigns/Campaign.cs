@@ -327,7 +327,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
             GridPoint from = army.Position;
             army.Position = step.Point;
             _events.Add(new ArmyMoved(army.Id, from, step.Point));
-            bool isConquest = SiteAt(army.Position) is { } place && place.Owner != army.Owner;
+            bool isConquest = SiteAt(army.Position) is { } place && place.Owner != army.Owner && !Raids.PassesBy(this, army, place);
             Occupy(army);
             if (isConquest)
             {
@@ -406,7 +406,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         bool isLair = PlaceOf(site).Kind == PlaceKind.Lair;
         if (army is { Owner: Player.Nobody, Castle: not null })
         {
-            Raid(army, site);
+            if (!Raids.PassesBy(this, army, site))
+            {
+                Raid(army, site);
+            }
+
             return 0;
         }
 

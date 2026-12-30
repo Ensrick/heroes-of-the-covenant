@@ -56,10 +56,22 @@ internal static class Raids
             return null;
         }
 
+        // Where they only pass by, they go on, or wait for the next turn before it.
         List<GridPoint> way = [.. plan.Path.Steps.Take(plan.ReachableSteps).Select(step => step.Point)];
-        int stop = way.FindIndex(Math.Min(CampaignAi.TilesAtATime, way.Count) - 1, tile => campaign.ArmyAt(tile) is null);
-        return new MoveArmy(raiders.Id, stop < 0 ? way[^1] : way[stop]);
+        int stop = way.FindIndex(Math.Min(CampaignAi.TilesAtATime, way.Count) - 1, CanStop);
+        stop = stop < 0 ? way.FindLastIndex(CanStop) : stop;
+        return stop < 0 ? null : new MoveArmy(raiders.Id, way[stop]);
+
+        bool CanStop(GridPoint tile) =>
+            campaign.ArmyAt(tile) is null && (tile == home || campaign.SiteAt(tile) is not { } site || site.Owner == Player.Nobody || !PassesBy(campaign, raiders, site));
     }
+
+    /// <summary>
+    /// Whether raiders do nothing to a place of a player on their way: they have what they came for, or somebody has razed it before them. So they never
+    /// raid the same place again and again.
+    /// </summary>
+    public static bool PassesBy(CampaignView campaign, Army army, Site site) => army is { Owner: Player.Nobody, Castle: not null }
+        && (army.IsGoingHome || (campaign.Content.Rules.Raids is { } rules && site.Ruins > rules.PillagedTurns));
 
     /// <summary>
     /// The closest hamlet or village of a player where they expect to win, and rather one that nobody has raided lately. Nobody goes to one that has been
