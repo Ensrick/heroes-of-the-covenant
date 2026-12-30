@@ -7,6 +7,7 @@ and maps carry their own format versions.
 
 ### Changed
 
+- The leaders of armies are half as large on the map, so that they no longer look like giants beside towns and villages.
 - The plate at the end of a way to a fight begins with who should win, like "Probably a defeat", and then says what that
   costs. The strength of both sides stands below, because the larger number does not always win.
 - Followers with nothing to do go by themselves to the closest town or village that has work for them, before they go on

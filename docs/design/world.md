@@ -23,6 +23,8 @@
 - Land, places and armies look like what they are: woods, hills, mountains, water and roads, houses and walls, and the
   leader of an army on a ring in the colour of its side. No tile shows where it ends. The flag of an army says how many
   squads it has, and a crown means its lord. Mercenaries and merchants have no ring.
+- **Decided.** Leaders must not look like giants beside towns and villages. They are half as large as they were, which is
+  still far larger than a man beside those houses, because nobody would find them on the map otherwise.
 - Land that nobody has seen lies under banks of mist, and never shows what is there. Land that somebody has seen, but does
   not see now, is pale. What is drawn there is what was seen last.
 - The land around a home may fit those who live there: only its look, in the colours that their culture names. It is that
