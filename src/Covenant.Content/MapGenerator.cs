@@ -435,7 +435,7 @@ public static class MapGenerator
             : content.Terrains[MapLegend.Default[tile.ToString()]])]);
 
         // What stands at the starts is only known later. It is one of these, and nearly always there is only one.
-        GridPoint[] gates = [.. content.Places.Values.Where(place => place is { Kind: PlaceKind.Town, Tier: 1 }).Select(place => place.Gate is { } gate ? new GridPoint(gate[0], gate[1]) : default).Distinct()];
+        GridPoint[] gates = [.. content.Places.Values.Where(place => place is { Kind: PlaceKind.Town, Tier: 1 }).Select(place => place.Gate is { } side ? new GridPoint(side[0], side[1]) : default).Distinct()];
         GridPoint gate = gates.Length == 1 ? gates[0] : default;
         int reach = Math.Max(Math.Abs(gate.X), Math.Abs(gate.Y));
         HashSet<GridPoint> closed = [.. starts.SelectMany(start => Enumerable.Range(-reach, (2 * reach) + 1).SelectMany(y => Enumerable.Range(-reach, (2 * reach) + 1).Select(x => new GridPoint(x, y)))
