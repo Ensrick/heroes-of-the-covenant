@@ -178,7 +178,11 @@ public class SiegeTests
     }
 
     /// <summary>Everybody looks around after every command.</summary>
-    private static void Look(Campaign campaign) => Assert.True(campaign.Execute(new KeepFollowers("capital", Everyone: true)).IsDone);
+    private static void Look(Campaign campaign)
+    {
+        Army army = campaign.State.Armies.First(army => army.Obeys(campaign.State.ActivePlayer));
+        Assert.True(campaign.Execute(new ArrangeArmy(army.Id, army.Squads[0].Id, Place: 0)).IsDone);
+    }
 
     private static void BelongTo(Campaign campaign, Site castle, int player)
     {
