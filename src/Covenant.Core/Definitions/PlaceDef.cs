@@ -71,6 +71,10 @@ public sealed record GrowthDef(string Into, int Followers, int Price, int Turns)
 /// seen from the place. No other place, no water, no mountain and no road lies there, and everything else on it becomes land that the place likes. Armies
 /// cross it like any other land. Null for no more than its own tile.
 /// </param>
+/// <param name="Gate">
+/// How far across and down from here lies the tile at which roads reach the place in random worlds. They go on straight from there, and keep off all
+/// other tiles that are as close. Only for the places where players start, because no other is joined by road. Null lets them come from anywhere.
+/// </param>
 /// <param name="BringsBack">The same as <see cref="BuildingDef.BringsBack"/> for the place itself, without any building.</param>
 public sealed record PlaceDef(
     string Id,
@@ -103,7 +107,8 @@ public sealed record PlaceDef(
     int? Most = null,
     IReadOnlyList<string>? Home = null,
     bool BringsBack = false,
-    IReadOnlyList<IReadOnlyList<int>>? Ground = null)
+    IReadOnlyList<IReadOnlyList<int>>? Ground = null,
+    IReadOnlyList<int>? Gate = null)
 {
     public const int HighestTier = 4;
 
@@ -113,6 +118,9 @@ public sealed record PlaceDef(
 
     /// <summary>How far its ground can reach.</summary>
     public const int FarthestGround = 6;
+
+    /// <summary>How far its gate can be from it. So far there is open ground around every start.</summary>
+    public const int FarthestGate = 4;
 
     /// <summary>The tiles of its ground, seen from its own.</summary>
     public IEnumerable<GridPoint> GroundAround => (Ground ?? []).SelectMany(row => Enumerable.Range(row[1], row[2] - row[1] + 1).Select(across => new GridPoint(across, row[0])));

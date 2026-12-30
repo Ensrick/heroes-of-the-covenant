@@ -576,6 +576,8 @@ internal static class ContentChecks
         .. InRange(place.Id, "pull", place.Pull, 1, 100),
         .. place.Kind == PlaceKind.Hamlet ? CheckHamlet(place) : place.Raw is null ? [] : [$"{place.Id}: only a hamlet can have 'raw' goods."],
         .. (place.Terrains ?? []).Concat(place.Beside ?? []).Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"{place.Id}: unknown terrain '{terrain}'."),
+        .. place.Gate is null or [0, not 0] or [not 0, 0] && place.Gate?.Any(number => Math.Abs(number) > PlaceDef.FarthestGate) != true ? (string[])[]
+            : [$"{place.Id}: 'gate' needs two numbers from -{PlaceDef.FarthestGate} to {PlaceDef.FarthestGate}, how far across and how far down, and one of them has to be 0."],
         .. (place.Ground ?? []).All(row => row.Count == 3 && row[1] <= row[2] && row.All(number => Math.Abs(number) <= PlaceDef.FarthestGround)) ? (string[])[]
             : [$"{place.Id}: every row of 'ground' needs three numbers from -{PlaceDef.FarthestGround} to {PlaceDef.FarthestGround}: how far down, the first tile and the last one."],
     ];

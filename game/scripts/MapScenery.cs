@@ -64,8 +64,7 @@ internal sealed class MapScenery : IDisposable
             picture.Move(phase, _seconds);
         }
 
-        float width = 2 * Ground.TileWidth * Scenery.MeasuresOf(place.Appearance).Reach;
-        float scale = definition.PixelsPerMetre is { } fine ? PointsPerMetre / fine : width / (definition.WidthPixels ?? definition.Canvas[0]);
+        float scale = ScaleOf(definition, place);
         Vector2 origin = centre - (Point(definition.Pivot) * scale);
         _places.Add(new Place(mark, picture, phase, centre, origin, scale, tint));
         Rect2 bounds = picture.Bounds;
@@ -76,6 +75,13 @@ internal sealed class MapScenery : IDisposable
 
         return new Rect2(origin + (bounds.Position * scale), bounds.Size * scale);
     }
+
+    /// <summary>Where a road ends at the picture of this place, seen from the middle of its tile. Null if it leads on to there.</summary>
+    public Vector2? RoadTo(PlaceDef place, string? culture, IReadOnlyList<string> terrains) =>
+        Definitions.For(place.Id, culture, terrains) is { Road: { } road } definition ? (Point(road) - Point(definition.Pivot)) * ScaleOf(definition, place) : null;
+
+    private static float ScaleOf(SceneryDef definition, PlaceDef place) => definition.PixelsPerMetre is { } fine ? PointsPerMetre / fine
+        : 2 * Ground.TileWidth * Scenery.MeasuresOf(place.Appearance).Reach / (definition.WidthPixels ?? definition.Canvas[0]);
 
     /// <summary>Transparent corners must not take clicks meant for the land behind them.</summary>
     public bool Covers(Vector2 centre, Vector2 point)

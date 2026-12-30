@@ -504,6 +504,8 @@ of the numbers for that.
   from -6 to 6: how far down it lies, and its first and its last tile across, seen from the place. `[[0, -2, 1], [1, 0, 1]]`
   are six tiles. Random worlds keep other places, water, mountains and roads away from them, and whatever else is there
   becomes the first of the `terrains`. Nothing grows on them on any map. Armies cross them like any other land.
+- `gate` belongs to the place where players start: the tile at which its roads begin in random worlds, `[0, 2]` for two
+  tiles down. One of both numbers is 0, and the other goes from -4 to 4. Without it they can come from any side.
 - `pull` belongs to settlements: how far they draw raw goods, 3 for towns and 1 for villages. Everything goes where the
   distance divided by that number is the lowest.
 - A hamlet looks like fields. `shape` can also be `pasture`, `fishery`, `vineyard` or `mine`.
@@ -1265,6 +1267,8 @@ of the open set a turning wheel. Put the two PNG files beside it and follow [the
 - `"pixelsPerMetre": 22.5` gives the picture the scale of the map instead: a tile looks 48 points wide, which stands for 25
   metres. So a hut beside a windmill is as much smaller as in life. For an orthographic camera it is the width of the
   canvas divided by the metres that the camera sees across.
+- `"road": [90, 160]` is the point of the canvas where a road from outside meets the one in the picture, like a gate. The
+  road of the map then ends there. Without it, or if the road comes from another side, it goes on under the picture.
 - The sheet of the example is 192 by 144 pixels. Count cells from zero across each row, beginning at the upper left.
   Show at least two frames. After `frames` the sheet begins again, so the last row can end early. Use straight alpha.
   No PNG can exceed 4096 pixels in either direction. Leave out `atlas`, `parts` and `fps` if nothing moves.

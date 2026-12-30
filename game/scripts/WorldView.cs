@@ -214,8 +214,9 @@ public partial class WorldView : TileView
         TerrainDef terrain = TerrainOn(tile);
         (Color color, LandTint? tint) = Session.Land.Of(terrain, tile);
         (float fog, float haze) = view.IsInSight(tile) ? (0, 0) : Land.Remembered(tint);
-        return new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), fog, IsBare(tile), IsUnknown: terrain == PlayerView.Unexplored, haze, Tint: tint,
-            IsDeep: terrain.Shape == LandShape.Water && !terrain.IsPassable);
+        return Built(
+            new Land(color, terrain.Shape, LandPainter.HashOf(tile.X, tile.Y), fog, IsUnknown: terrain == PlayerView.Unexplored, Haze: haze, Tint: tint, IsDeep: terrain.Shape == LandShape.Water && !terrain.IsPassable),
+            tile);
     }
 
     internal override IEnumerable<Mark> Marks =>
@@ -246,7 +247,7 @@ public partial class WorldView : TileView
         if (_drawn != view)
         {
             _drawn = view;
-            Cover([.. view.State.Sites.Select(site => (site.Position, view.PlaceOf(site)))]);
+            Cover([.. view.State.Sites.Select(site => (site.Position, view.PlaceOf(site), site.BuiltBy?.Culture))]);
         }
 
         _stays = ShowsWays ? [.. view.WaysOf(view.Viewer).Where(way => way.From == way.To).Select(way => way.To)] : [];

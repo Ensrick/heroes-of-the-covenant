@@ -206,6 +206,20 @@ public sealed class ContentTests : IDisposable
     [InlineData(
         "places.json",
         """
+        [{ "id": "mod:nest", "name": "Nest", "kind": "lair", "tier": 2, "slots": 4, "gate": [1, 2], "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:nest: 'gate' needs two numbers from -4 to 4")]
+    [InlineData(
+        "places.json",
+        """
+        [{ "id": "mod:nest", "name": "Nest", "kind": "lair", "tier": 2, "slots": 4, "gate": [0, 5], "lootMinimum": 0, "lootMaximum": 0,
+           "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
+        """,
+        "mod:nest: 'gate' needs two numbers from -4 to 4")]
+    [InlineData(
+        "places.json",
+        """
         [{ "id": "mod:nest", "name": "Nest", "kind": "village", "tier": 1, "slots": 10, "most": 3, "lootMinimum": 0, "lootMaximum": 0,
            "guards": [{ "unit": "base:wolf" }], "garrison": [] }]
         """,
