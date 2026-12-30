@@ -509,6 +509,8 @@ of the numbers for that.
 - `land` belongs to places of the kind `castle`: how far their land reaches, in movement points as the crow flies, 750 for 15
   tiles. A castle needs a `home` defence, and cannot have `income`, `yields`, `followers`, `recruits` or a `ceiling`. A pack
   without any castle gets random worlds without them. See [Castles](../design/world.md#castles).
+- `riders` lists the types of those who ride out of a castle to protect its land, one squad each. Every people has to have
+  them, as for `home`. Without it nobody rides out.
 - `pull` belongs to settlements: how far they draw raw goods, 3 for towns and 1 for villages. Everything goes where the
   distance divided by that number is the lowest.
 - A hamlet looks like fields. `shape` can also be `pasture`, `fishery`, `vineyard` or `mine`.

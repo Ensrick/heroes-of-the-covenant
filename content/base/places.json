@@ -718,6 +718,7 @@
       "base:heavy-infantry", "base:archer", "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer",
       "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer", "base:heavy-infantry", "base:archer"
     ],
+    "riders": ["base:heavy-cavalry", "base:light-cavalry", "base:mounted-archer", "base:heavy-cavalry", "base:light-cavalry", "base:mounted-archer"],
     "garrison": []
   }
 ]

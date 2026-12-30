@@ -81,6 +81,10 @@ public sealed record GrowthDef(string Into, int Followers, int Price, int Turns)
 /// other tiles that are as close. Only for the places where players start, because no other is joined by road. Null lets them come from anywhere.
 /// </param>
 /// <param name="Land">How far the land of a castle reaches, in movement points as the crow flies. It ends halfway to the next castle. 0 for all other places.</param>
+/// <param name="Riders">
+/// Units of those who ride out of a castle by themselves to protect its land, one squad each, on top of its home defence. Everybody has their own version of
+/// them, and those who have fallen come back in this order. Null for all other places.
+/// </param>
 /// <param name="BringsBack">The same as <see cref="BuildingDef.BringsBack"/> for the place itself, without any building.</param>
 public sealed record PlaceDef(
     string Id,
@@ -115,7 +119,8 @@ public sealed record PlaceDef(
     bool BringsBack = false,
     IReadOnlyList<IReadOnlyList<int>>? Ground = null,
     IReadOnlyList<int>? Gate = null,
-    int Land = 0)
+    int Land = 0,
+    IReadOnlyList<string>? Riders = null)
 {
     public const int HighestTier = 4;
 

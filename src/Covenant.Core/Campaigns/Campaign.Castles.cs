@@ -40,6 +40,7 @@ public sealed partial class Campaign
             _events.Add(new SiteTaken(castle.Id, Player.Nobody, player));
             _events.Add(new CastleJoined(castle.Id, player));
             (castle.Owner, castle.HomeFor, castle.Folk) = (player, player, null);
+            CallUpRiders(castle);
 
             // A land without any wishes would join whoever comes first in the list, on the first turn.
             bool HasDoneAll(int number) => !State.Players[number].IsDefeated && WishesOf(castle, number) is { Count: > 0 } wishes && wishes.All(wish => wish.IsDone);

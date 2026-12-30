@@ -21,6 +21,13 @@ public sealed record MoveArmy(int Army, GridPoint To, IReadOnlyList<int>? Squads
 /// <param name="Place">How many squads stand before it from now on. Whoever wants more than there are gets the last place.</param>
 public sealed record ArrangeArmy(int Army, int Squad, int Place) : CampaignCommand;
 
+/// <summary>
+/// Those who wait in a castle to protect its land set out towards a tile. Nobody orders them to. Their castle does it when everybody has had their
+/// turn, and from then on they go on with <see cref="MoveArmy"/>, until they are home again.
+/// </summary>
+/// <param name="Castle">Id of the <see cref="Site"/>.</param>
+public sealed record RideOut(string Castle, GridPoint To) : CampaignCommand;
+
 /// <summary>Lets the battle simulation play the pending battle with an AI on both sides.</summary>
 public sealed record FightAutomatically : CampaignCommand;
 

@@ -134,7 +134,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
 
     /// <summary>All squads of a player who need food: in armies, and on guard.</summary>
     public IEnumerable<Squad> EatersOf(int player) =>
-        State.Armies.Where(army => army.Owner == player).SelectMany(army => army.Squads)
+        State.Armies.Where(army => army.Obeys(player)).SelectMany(army => army.Squads)
             .Concat(State.Sites.Where(site => site.Owner == player).SelectMany(site => site.Guards))
             .Where(squad => NeedsOf(player, squad).Food > 0);
 
@@ -365,7 +365,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
     /// Whether a player still has an army, or a town whose people would join them. Without any of it they are out of the
     /// game. It does not matter if they can pay for anyone right now.
     /// </summary>
-    public bool CanGoOn(int player) => State.Armies.Exists(army => army.Owner == player)
+    public bool CanGoOn(int player) => State.Armies.Exists(army => army.Obeys(player))
         || State.Sites.Exists(site => site.Owner == player && PlaceOf(site).Kind == PlaceKind.Town && AttitudeAt(site, player) != Attitude.Hostile);
 
     /// <summary>How far squads can march together in a turn. The slowest sets the pace.</summary>
@@ -383,7 +383,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         squads ??= army.Squads;
         GridPoint destination = Map.Grid.Wrap(to);
         HashSet<GridPoint> hostile = HostileTo(army.Owner);
-        if (SiteAt(destination) is { } castle && IsAtPeace(castle))
+        if ((SiteAt(destination) is { } castle && IsAtPeace(castle)) || AreRidersInTheWay(army, destination))
         {
             return null;
         }
@@ -616,7 +616,7 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         Army? host = place is null ? null : ArmyAt(place.Position);
         Goods atHome = default;
         Goods away = default;
-        foreach (Army army in State.Armies.Where(army => army.Owner == player))
+        foreach (Army army in State.Armies.Where(army => army.Obeys(player)))
         {
             Goods needs = Goods.Sum(army.Squads.Select(squad => NeedsOf(player, squad))) + (army == host ? recruit : default);
             needs = army == led ? needs.Each(amount => amount - FixedMath.ApplyBasisPoints(amount, Content.Rules.Lord.Relief)) : needs;

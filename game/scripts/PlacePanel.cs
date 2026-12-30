@@ -137,6 +137,11 @@ internal sealed partial class PlacePanel : VBoxContainer
             lines.Add(lord);
         }
 
+        if (CastleText.Riders(campaign, site) is { Length: > 0 } riders)
+        {
+            lines.Add(riders);
+        }
+
         AddNews(campaign, site, isOurs, isCrowded, lines);
 
         // The explanation of the strength says it as well.
@@ -182,7 +187,7 @@ internal sealed partial class PlacePanel : VBoxContainer
                 Squad guard = _there[number];
                 UnitDef unit = campaign.Content.Units[guard.Unit];
                 card.Show(stateOf(guard));
-                card.TooltipText = (number < site.Guards.Count ? string.Empty : "Home defence\n") + EffectText.Describe(
+                card.TooltipText = (number < site.Guards.Count ? string.Empty : number < site.Guards.Count + site.Home.Count ? "Home defence\n" : "Rides out to protect the land\n") + EffectText.Describe(
                     campaign.Content, unit, guard.Level, default, owner: site.Owner == Player.Nobody ? null : campaign.State.Players[site.Owner].Faction, faith: guard.Faith,
                     title: campaign.TitleOf(guard, site.Owner, site));
             }

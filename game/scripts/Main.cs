@@ -872,10 +872,14 @@ public partial class Main : Node
         bool isSelected = Selected?.Position == tile;
         if (view.ArmyAt(tile) is { } army)
         {
-            if (army.Owner == _session.HumanPlayer)
+            if (army.Obeys(_session.HumanPlayer))
             {
                 Select(army);
                 found = Message;
+            }
+            else if (army.Owner == _session.HumanPlayer)
+            {
+                found = CastleText.OfRiders(view, army);
             }
             else
             {
@@ -1559,7 +1563,8 @@ public partial class Main : Node
     {
         if (_world.Plan is not { } plan)
         {
-            return Text(_session.View.SiteAt(tile) is { } site && _session.View.IsAtPeace(site) ? "refusal.at-peace" : "refusal.no-path");
+            return Text(_session.View.SiteAt(tile) is { } site && _session.View.IsAtPeace(site) ? "refusal.at-peace"
+                : _session.View.ArmyAt(tile) is { Castle: not null } riders && riders.Owner == _session.HumanPlayer ? "refusal.riders" : "refusal.no-path");
         }
 
         PlayerView view = _session.View;
@@ -2342,9 +2347,18 @@ public partial class Main : Node
             case BattleResolved battle when battle.Defender == _session.HumanPlayer || _session.View.IsInSight(battle.Target):
                 _world.Focus(battle.Target);
                 Say(Report(battle));
+                if (battle.Attacker == _session.HumanPlayer)
+                {
+                    _news.Add(new News(Report(battle), battle.Target, "riders from your castle"));
+                }
+
                 return BattleReportSeconds;
             case SiteTaken taken when taken.From == _session.HumanPlayer && _session.View.PlaceOf(SiteNamed(taken.Site)).Kind != PlaceKind.Lair:
                 _news.Add(TakenBy(taken.To, SiteNamed(taken.Site)));
+                break;
+            case SiteTaken taken when taken.To == _session.HumanPlayer && _session.View.PlaceOf(SiteNamed(taken.Site)).Kind != PlaceKind.Castle:
+                // In the turn of others only those who ride out of castles take anything for the player.
+                _news.Add(new News($"{SiteNamed(taken.Site).Name} is yours again.", SiteNamed(taken.Site).Position, "riders from your castle won it back"));
                 break;
             case CastleJoined joined when joined.Player == _session.HumanPlayer:
                 _news.Add(new News($"The lord of {SiteNamed(joined.Site).Name} joins you.", SiteNamed(joined.Site).Position));
@@ -2925,6 +2939,7 @@ public partial class Main : Node
         TooFar => "This army cannot get any closer this turn. It marches on by itself when you end your turn.",
         "refusal.no-path" => "There is no way to get there.",
         "refusal.at-peace" => "The lord of this castle lives in peace. Nobody can attack or enter it.",
+        "refusal.riders" => "These riders protect the land of their castle by themselves. Nobody can order them or join them.",
         "refusal.not-your-army" => "You can only move your own armies, and only on your turn.",
         "refusal.battle-pending" => "A battle has to be fought first.",
         "refusal.no-battle" => "There is no battle to fight.",

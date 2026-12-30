@@ -60,7 +60,8 @@ public static class CampaignAi
     }
 
     /// <summary>
-    /// What the active player, or the roaming creatures, should do next. The same view always gives the same answer.
+    /// What the active player should do next, or when it is nobody's turn, those who ride out of castles and after them the roaming creatures. The same
+    /// view always gives the same answer.
     /// </summary>
     /// <param name="campaign">The view of the active player. Only the creatures may know everything, because they do not use it.</param>
     /// <param name="builds">See <see cref="PlayTurn"/>.</param>
@@ -113,9 +114,14 @@ public static class CampaignAi
             }
         }
 
+        else if (campaign is Campaign truth && Sallies.Choose(truth) is { } sally)
+        {
+            return sally;
+        }
+
         // Every step costs movement, so a turn always comes to its end.
         return campaign.State.Armies
-            .Where(army => army.Owner == player && CampaignView.MovementLeft(army.Squads) > 0)
+            .Where(army => army.Obeys(player) && CampaignView.MovementLeft(army.Squads) > 0)
             .OrderByDescending(army => army.Id == leading)
             .Select(army => ChooseStep(campaign, army, threats))
             .FirstOrDefault(step => step is not null)
@@ -174,7 +180,7 @@ public static class CampaignAi
         // Services like healers and taverns bring no troops, so they are never a branch, and neither is what an Enchanter needs of the mages.
         // Nobody draws lots for them either, see HealerLots, TavernLots and WorkshopLots. Only what the own branch needs of them is different.
         HashSet<string> branch = [.. content.Buildings.Values.Where(building => !building.IsService && !WorkshopLots.IsForWorkshops(content, building) && focus?.Contains(content.BranchOf(building).Id) == true).Select(building => building.Id)];
-        int owned = state.Armies.Where(army => army.Owner == player).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count + site.UnderWay.Count);
+        int owned = state.Armies.Where(army => army.Obeys(player)).Sum(army => army.Squads.Count) + places.Sum(site => site.Buildings.Count + site.UnderWay.Count);
 
         // Much of what does not pay helps the whole realm, but only once. So one town gets all of it: the largest one whose people join.
         Site? home = towns.Where(town => campaign.PlaceOf(town).HasGuilds).OrderBy(town => campaign.AttitudeAt(town, player)).ThenByDescending(town => town.Buildings.Count + town.UnderWay.Count).FirstOrDefault();
@@ -648,11 +654,11 @@ public static class CampaignAi
 
     /// <summary>The army that everything turns on: that of the lord, or the strongest one of a faction without a lord.</summary>
     private static Army? LeadingArmyOf(CampaignView campaign, int player) => campaign.ArmyOfLord(player)
-        ?? campaign.State.Armies.Where(army => army.Owner == player).MaxBy(army => campaign.StrengthOf(army.Squads));
+        ?? campaign.State.Armies.Where(army => army.Obeys(player)).MaxBy(army => campaign.StrengthOf(army.Squads));
 
     /// <summary>The leading army, if this is another one that could still join it. It keeps room for whoever studies and comes back to it.</summary>
     private static Army? LeaderOf(CampaignView campaign, Army army) => LeadingArmyOf(campaign, army.Owner) is { } lead && lead.Id != army.Id
-        && lead.Squads.Count + army.Squads.Count + campaign.State.Armies.Where(other => other.Owner == army.Owner && other.Id != lead.Id && other.Id != army.Id).Sum(other => other.Squads.Count(squad => squad.Study is not null))
+        && lead.Squads.Count + army.Squads.Count + campaign.State.Armies.Where(other => other.Obeys(army.Owner) && other.Id != lead.Id && other.Id != army.Id).Sum(other => other.Squads.Count(squad => squad.Study is not null))
             <= campaign.Content.Rules.Opponent.FullArmy ? lead : null;
 
     /// <summary>Whether an army goes for its rivals before anything else. A full one has nothing left to wait for, and in the end everybody does.</summary>
@@ -667,7 +673,7 @@ public static class CampaignAi
     private static Army? ScoutOf(CampaignView campaign, int player) => LeadingArmyOf(campaign, player) is { } lead
         && (IsHunting(campaign, lead) || lead.Squads.Count >= campaign.Content.Rules.Opponent.ScoutAfter)
         && !KnowsTownOfRival(campaign, player)
-            ? campaign.State.Armies.Where(army => army.Owner == player && army != lead && IsFree(army)).OrderBy(army => army.Squads.Count).ThenBy(army => army.Id).FirstOrDefault() : null;
+            ? campaign.State.Armies.Where(army => army.Obeys(player) && army != lead && IsFree(army)).OrderBy(army => army.Squads.Count).ThenBy(army => army.Id).FirstOrDefault() : null;
 
     /// <summary>
     /// For somebody who has lost the town where they began, and every other whose people would join them: all towns that they
@@ -815,7 +821,7 @@ public static class CampaignAi
         bool CanCatch(Target target) => campaign.SiteAt(target.Position) is not null || costs.IsWithin(target.Position, CampaignView.MovementLeft(army.Squads));
 
         // Those who follow the leading army would never reach it if it only looked around all the time.
-        bool IsCatchingUp(Army other) => other.Owner == army.Owner && IsFree(other) && LeaderOf(campaign, other)?.Id == army.Id
+        bool IsCatchingUp(Army other) => other.Obeys(army.Owner) && IsFree(other) && LeaderOf(campaign, other)?.Id == army.Id
             && costs.IsWithin(other.Position, 2 * campaign.FullMovement(other.Squads));
 
         bool IsFirstChoice(Target target) =>

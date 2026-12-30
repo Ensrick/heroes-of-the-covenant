@@ -27,6 +27,11 @@ public sealed partial class Campaign
 
             site.HomeBack = 0;
         }
+
+        foreach (Site castle in State.Sites.Where(site => site.RidersBack is null && PlaceOf(site).Riders is not null))
+        {
+            CallUpRiders(castle);
+        }
     }
 
     private void StandUp(Site site, string unit)
@@ -65,6 +70,11 @@ public sealed partial class Campaign
             {
                 StandUp(site, next);
                 site.HomeBack = State.Turn + Content.Rules.Garrisons.HomeTurns;
+            }
+
+            if (site.RidersBack is not null)
+            {
+                ReturnRiders(site);
             }
         }
     }

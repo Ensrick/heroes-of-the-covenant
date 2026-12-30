@@ -558,10 +558,13 @@ internal static class ContentChecks
         .. InRange(place.Id, "slots", place.Slots, PlaceDef.FewestSlots, PlaceDef.MostSlots),
         .. InRange(place.Id, "lootMinimum", place.LootMinimum, 0, place.LootMaximum),
         .. InRange(place.Id, "guards", place.Guards.Count, place is { Kind: PlaceKind.Town, Home.Count: > 0 } ? 0 : 1, MapFile.MostGuards),
-        .. InRange(place.Id, "home defence and room, with all buildings,", (place.Home?.Count ?? 0) + LargestRoom(place, content), 0, MapFile.MostGuards),
+        .. InRange(place.Id, "home defence, riders and room, with all buildings,", (place.Home?.Count ?? 0) + (place.Riders?.Count ?? 0) + LargestRoom(place, content), 0, MapFile.MostGuards),
         .. (place.Home ?? []).Distinct().Where(unit => !content.Units.TryGetValue(unit, out UnitDef? type) || !type.Conventional)
             .Select(unit => $"{place.Id}: '{unit}' cannot defend its home, because not every people has it."),
         .. place.Home is null || place.Kind is PlaceKind.Village or PlaceKind.Town or PlaceKind.Castle ? (string[])[] : [$"{place.Id}: only in villages, towns and castles do people live who could be its 'home' defence."],
+        .. (place.Riders ?? []).Distinct().Where(unit => !content.Units.TryGetValue(unit, out UnitDef? type) || !type.Conventional)
+            .Select(unit => $"{place.Id}: '{unit}' cannot ride out, because not every people has it."),
+        .. place.Riders is null || place.Kind == PlaceKind.Castle ? (string[])[] : [$"{place.Id}: 'riders' only ride out of castles."],
         .. InRange(place.Id, "garrison", place.Garrison.Count, 0, place.Room),
         .. InRange(place.Id, "workplaces", place.Workplaces, 0, 1000),
         .. place.Workplaces > 0 || place.Ceiling == 0 ? (string[])[] : [$"{place.Id}: something can be built here, so followers need 'workplaces'."],

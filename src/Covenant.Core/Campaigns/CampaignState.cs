@@ -245,6 +245,10 @@ public sealed class CampaignState
         hash.Add(army.Position.Y);
         hash.Add(army.HasFled ? 1 : 0);
         AddSquads(hash, army.Squads);
+        if (army.Castle is not null)
+        {
+            hash.Add(army.Castle);
+        }
     }
 
     private static void AddSite(StateHash hash, Site site)
@@ -287,6 +291,18 @@ public sealed class CampaignState
         AddSquads(hash, site.Home);
         hash.Add(site.HomeBack ?? -1);
         hash.Add(site.HomeFor ?? -2);
+
+        // Only castles and their land, so that all others have the same state as before there were any.
+        if (site.RidersBack is not null)
+        {
+            AddSquads(hash, site.Riders);
+            hash.Add(site.RidersBack.Value);
+        }
+
+        if (site.Castle is not null)
+        {
+            hash.Add(site.TakenFrom ?? -1);
+        }
 
         // Only where somebody has done so, so that all others have the same state as before anybody could.
         if (site.Vision is { } vision)
@@ -677,8 +693,14 @@ public sealed class Army
     /// </summary>
     public string? Folk { get; init; }
 
+    /// <summary>The id of the castle whose <see cref="Site.Riders"/> these are. Null for everybody else.</summary>
+    public string? Castle { get; init; }
+
+    /// <summary>Whether a player, or nobody, commands and feeds it. Those who ride out of a castle fight for its owner, but take no orders and cost nothing.</summary>
+    public bool Obeys(int player) => Owner == player && Castle is null;
+
     /// <summary>What it is like right now, for those who remember it later.</summary>
-    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Folk = Folk, Squads = [.. Squads.Select(squad => squad.AsSeen())] };
+    internal Army AsSeen() => new() { Id = Id, Owner = Owner, Position = Position, HasFled = HasFled, Folk = Folk, Castle = Castle, Squads = [.. Squads.Select(squad => squad.AsSeen())] };
 }
 
 public sealed class Site
@@ -772,14 +794,23 @@ public sealed class Site
     /// <summary>The player whom the home defence has served last, or null. Nobody else knows.</summary>
     public int? HomeFor { get; set; }
 
+    /// <summary>Those who ride out of a castle, see <see cref="PlaceDef.Riders"/>, while they are at home. They defend it as well then.</summary>
+    public List<Squad> Riders { get; init; } = [];
+
+    /// <summary>The same as <see cref="HomeBack"/> for <see cref="Riders"/>. Null for all places without any.</summary>
+    public int? RidersBack { get; set; }
+
+    /// <summary>The player who has lost it last, or null. Their castle sends its riders to win it back. Nobody else knows.</summary>
+    public int? TakenFrom { get; set; }
+
     /// <summary>Where its owner has last looked through magic, see <see cref="Campaigns.Scry"/>. Null if they never did. Nobody else knows of it.</summary>
     public Vision? Vision { get; set; }
 
     /// <summary>Whether anybody would defend it without an army.</summary>
-    internal bool IsDefended => Guards.Count > 0 || Home.Count > 0;
+    internal bool IsDefended => Guards.Count > 0 || Home.Count > 0 || Riders.Count > 0;
 
-    /// <summary>Everybody who defends it without an army: the guards first, and then those who live there.</summary>
-    public List<Squad> Defenders() => [.. Guards, .. Home];
+    /// <summary>Everybody who defends it without an army: the guards first, then those who live there, and then those who would ride out.</summary>
+    public List<Squad> Defenders() => [.. Guards, .. Home, .. Riders];
 
     /// <summary>
     /// The id of the <see cref="ThemeDef"/> of those who hold it while it belongs to nobody. A lair that is empty remembers who has left. Null where
@@ -809,6 +840,7 @@ public sealed class Site
         Rests = Rests,
         Guards = [.. Guards.Select(squad => squad.AsSeen())],
         Home = [.. Home.Select(squad => squad.AsSeen())],
+        Riders = [.. Riders.Select(squad => squad.AsSeen())],
         Folk = Folk,
     };
 }

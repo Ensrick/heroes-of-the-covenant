@@ -233,6 +233,11 @@ public partial class WorldView
         string seen = GuardText.ArmySeenAt(view, tile);
         if (!IsHeldByOthers(tile))
         {
+            if (view.ArmyAt(tile) is { Castle: not null } riders)
+            {
+                return new MapNote("Your riders", Colors.White, "They protect the land around their castle");
+            }
+
             return view.SiteAt(tile) is not { } site || site.Owner == view.Viewer ? null
                 : view.IsAtPeace(site) ? new MapNote("Its lord lives in peace", Colors.White, CastleText.Brief(view, site))
                 : seen.Length > 0 ? new MapNote("An army was here", Colors.White, $"{seen}\n{WhenSeen()}")

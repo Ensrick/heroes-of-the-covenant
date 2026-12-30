@@ -22,5 +22,5 @@ internal static class RoadLots
     public static CampaignCommand? Deal(CampaignView campaign, int player) =>
         ArmiesOf(campaign, player).FirstOrDefault(army => campaign.MerchantsWith(army).Count > 0) is { } buyer ? new BuyTradeOnTheRoad(buyer.Id) : null;
 
-    private static IEnumerable<Army> ArmiesOf(CampaignView campaign, int player) => campaign.State.Armies.Where(army => army.Owner == player);
+    private static IEnumerable<Army> ArmiesOf(CampaignView campaign, int player) => campaign.State.Armies.Where(army => army.Obeys(player));
 }
