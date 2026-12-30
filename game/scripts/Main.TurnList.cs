@@ -75,11 +75,7 @@ public partial class Main
     /// <summary>What is being built at all places of the player, one line for each of them. Whatever stands first comes first.</summary>
     private IEnumerable<TurnRow> UnderWay() => _session.HumanPlaces.Where(site => site.UnderWay.Count > 0)
         .OrderBy(site => site.UnderWay.Min(_session.View.TurnsLeft))
-        .Select(site => new TurnRow(TurnRowKind.UnderWay, $"Being built: {site.Name}", "A click opens this place.", () =>
-        {
-            OpenPlace(site);
-            EnterTown();
-        })
+        .Select(site => new TurnRow(TurnRowKind.UnderWay, $"Being built: {site.Name}", "A click opens this place.", () => LookAt(site))
         {
             Detail = ConstructionText.InShortLines(_session.View, site),
         });
@@ -129,11 +125,7 @@ public partial class Main
         string name = site.Name == into.Name ? _session.Content.Places[grown.From].Name : site.Name;
         _news.Add(new News($"{name} is a {into.Name.ToLowerInvariant()} now.", site.Position)
         {
-            Open = () =>
-            {
-                OpenPlace(site);
-                EnterTown();
-            },
+            Open = () => LookAt(site),
         });
     }
 
@@ -212,6 +204,16 @@ public partial class Main
             : army.Squads.Find(squad => _session.Content.Units[squad.Unit].Role == UnitRole.Champion) ?? army.Squads[0];
         string name = _session.View.TitleOf(leader, army.Owner);
         return lord >= 0 ? "your lord's army" : army.Squads.Count == 1 ? name : $"{name} and {army.Squads.Count - 1} more";
+    }
+
+    /// <summary>Opens the screen of a town, or shows a castle on the map, because nobody can enter that.</summary>
+    private void LookAt(Site site)
+    {
+        ShowPlace(site);
+        if (_session.View.PlaceOf(site).Kind != PlaceKind.Castle)
+        {
+            EnterTown();
+        }
     }
 
     /// <summary>Opens the panel of a place, and looks at it.</summary>

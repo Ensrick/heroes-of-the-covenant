@@ -126,6 +126,12 @@ public sealed class CampaignState
                 player.Cleared.ForEach(hash.Add);
             }
 
+            foreach (Debt debt in player.Debts)
+            {
+                hash.Add(debt.Lair);
+                hash.Add(debt.Turn);
+            }
+
             foreach (NewSet set in player.NewSets)
             {
                 hash.Add(set.Squad);
@@ -412,6 +418,9 @@ public sealed class Player
     /// a castle does not ask for the same thing twice, see <see cref="CampaignView.WishesOf"/>.
     /// </summary>
     public List<string> Cleared { get; init; } = [];
+
+    /// <summary>For what the lords of castles still owe the player something, see <see cref="RewardRules"/>.</summary>
+    public List<Debt> Debts { get; init; } = [];
 
     /// <summary>What the places of the player pay, in basis points. Only <see cref="DifficultyDef"/> changes it, and only for computer players.</summary>
     public required int Income { get; set; }
@@ -896,6 +905,11 @@ public sealed class Site
 /// <summary>A player has siege equipment before a castle, or has it built. It lasts as long as an army of theirs stays beside the castle.</summary>
 /// <param name="Ready">The turn from which on they can attack.</param>
 public sealed record Siege(int Player, int Ready);
+
+/// <summary>A player has beaten the creatures of a lair, and the lord of the castle in whose land it lies has not thanked them yet.</summary>
+/// <param name="Lair">Id of the lair.</param>
+/// <param name="Turn">When that was.</param>
+public sealed record Debt(string Lair, int Turn);
 
 /// <summary>A look at a spot through magic. What the player has seen there they remember like everything else.</summary>
 /// <param name="Turn">It lasts until the turn of the player ends.</param>

@@ -345,6 +345,12 @@ internal static class ContentChecks
             .. InRange("rules", "sieges.price", sieges.Price, 0, 100_000),
             .. InRange("rules", "sieges.turns", sieges.Turns, 0, 100),
         ],
+        .. rules.Rewards is not { } rewards ? (string[])[] :
+        [
+            .. InRange("rules", "rewards.least", rewards.Least, 1, rewards.Most),
+            .. InRange("rules", "rewards.most", rewards.Most, rewards.Least, 100_000),
+            .. InRange("rules", "rewards.setOdds", rewards.SetOdds, 0, FixedMath.Whole),
+        ],
         .. InRange("rules", "sight.army", rules.Sight.Army, 4 * Torus.StraightStep, MostSight),
         .. InRange("rules", "sight.homeland", rules.Sight.Homeland, 0, 200 * Torus.StraightStep),
         .. InRange("rules", "sight.smallest", rules.Sight.Smallest, CampaignView.SmallestVisibility, MostSight),
@@ -598,7 +604,7 @@ internal static class ContentChecks
         .. (place.OtherGuards ?? []).SelectMany(group => InRange(place.Id, "a group in otherGuards", group.Count, 1, MapFile.MostGuards).Concat(CheckSquads(place.Id, group, content))),
         .. place.Most is { } most ? CheckMost(place, most) : [],
         .. CheckSquads(place.Id, place.Garrison, content),
-        .. place.Grows is { } growth ? CheckGrowth(place, growth, content) : [],
+        .. place.Grows is { } growth ? place.Kind == PlaceKind.Castle ? CheckImprovement(place, growth, content) : CheckGrowth(place, growth, content) : [],
         .. InRange(place.Id, "pull", place.Pull, 1, 100),
         .. place.Kind == PlaceKind.Hamlet ? CheckHamlet(place) : place.Raw is null ? [] : [$"{place.Id}: only a hamlet can have 'raw' goods."],
         .. (place.Terrains ?? []).Concat(place.Beside ?? []).Where(terrain => !content.Terrains.ContainsKey(terrain)).Select(terrain => $"{place.Id}: unknown terrain '{terrain}'."),
@@ -637,6 +643,17 @@ internal static class ContentChecks
         .. content.Places.TryGetValue(growth.Into, out PlaceDef? larger) && larger.Kind == PlaceKind.Town && place.Kind is PlaceKind.Village or PlaceKind.Town
             && larger.Ceiling >= place.Ceiling && larger.Room >= place.Room && (larger.Grows is not { } next || next.Followers > growth.Followers)
             ? (string[])[] : [$"{place.Id}: cannot grow into '{growth.Into}'. It takes a town with as much room for buildings and guards, which needs more followers for its own next step."],
+    ];
+
+    /// <summary>Whoever pays for a larger castle gets more people who defend it, and loses nothing. So no castle can ever become one that it was before.</summary>
+    private static IEnumerable<string> CheckImprovement(PlaceDef castle, GrowthDef growth, GameContent content) =>
+    [
+        .. growth.Followers == 0 ? (string[])[] : [$"{castle.Id}: nobody settles in a castle, so 'grows.followers' has to be 0."],
+        .. InRange(castle.Id, "grows.price", growth.Price, 0, 1_000_000),
+        .. InRange(castle.Id, "grows.turns", growth.Turns, 1, BuildingDef.MostTurns),
+        .. content.Places.TryGetValue(growth.Into, out PlaceDef? larger) && larger.Kind == PlaceKind.Castle && larger.Home?.Count > castle.Home?.Count
+            && (larger.Riders?.Count ?? 0) >= (castle.Riders?.Count ?? 0) && larger.Land >= castle.Land && larger.Slots >= castle.Slots
+            ? (string[])[] : [$"{castle.Id}: cannot become '{growth.Into}'. It takes a castle that more squads defend, and with at least as many riders, land and slots."],
     ];
 
     /// <summary>All guards who could ever hold a place, with every building that could stand there. They all fight together.</summary>

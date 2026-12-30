@@ -249,6 +249,12 @@ have it:
   place is gold that it brings then on top of what it makes. Without `raids`, nobody does any of this.
 - `sieges` of `rules.json` is what siege equipment costs in gold, `price`, and how many `turns` it takes. Without it,
   everybody can attack a castle like any other place.
+- `rewards` of `rules.json` is what the lord of a castle gives for a lair that somebody has cleared in their land: `least`
+  to `most` gold, or with the chance `setOdds` in 10,000 weapons and armour from the `sets` of that tier. Without it, they
+  give nothing.
+- `grows` of a castle says what it becomes when its owner pays for that. It has to be a castle with more squads in `home`,
+  and at least as many `riders`, `slots` and as much `land`. `followers` is 0, because nobody settles there. Random worlds
+  only have castles of tier 3 at the start, so larger ones need another tier.
 
 To give an ability of the open set to a unit of your own, copy its whole record, keep the id and add the unit.
 

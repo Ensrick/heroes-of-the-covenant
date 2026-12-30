@@ -720,6 +720,44 @@
     ],
     "riders": ["base:heavy-cavalry", "base:light-cavalry", "base:mounted-archer", "base:heavy-cavalry", "base:light-cavalry", "base:mounted-archer"],
     "plunder": 300,
+    "grows": { "into": "base:strong-castle", "followers": 0, "price": 1500, "turns": 10 },
     "garrison": []
+  },
+  {
+    "id": "base:strong-castle",
+    "like": "base:castle",
+    "name": "Strong castle",
+    "tier": 4,
+    "slots": 24,
+    "home": [
+      "base:heavy-infantry", "base:archer", "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer",
+      "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer", "base:heavy-infantry", "base:archer",
+      "base:heavy-infantry", "base:armoured-archer", "base:light-infantry", "base:archer"
+    ],
+    "riders": [
+      "base:heavy-cavalry", "base:light-cavalry", "base:mounted-archer", "base:heavy-cavalry", "base:light-cavalry", "base:mounted-archer",
+      "base:heavy-cavalry", "base:light-cavalry"
+    ],
+    "plunder": 400,
+    "grows": { "into": "base:great-castle", "followers": 0, "price": 4000, "turns": 15 }
+  },
+  {
+    "id": "base:great-castle",
+    "like": "base:castle",
+    "name": "Great castle",
+    "tier": 4,
+    "slots": 28,
+    "home": [
+      "base:heavy-infantry", "base:archer", "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer",
+      "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer", "base:heavy-infantry", "base:archer",
+      "base:heavy-infantry", "base:armoured-archer", "base:light-infantry", "base:archer", "base:heavy-infantry", "base:armoured-archer",
+      "base:heavy-infantry", "base:archer"
+    ],
+    "riders": [
+      "base:heavy-cavalry", "base:light-cavalry", "base:mounted-archer", "base:heavy-cavalry", "base:light-cavalry", "base:mounted-archer",
+      "base:heavy-cavalry", "base:light-cavalry", "base:mounted-archer", "base:heavy-cavalry"
+    ],
+    "plunder": 500,
+    "grows": null
   }
 ]

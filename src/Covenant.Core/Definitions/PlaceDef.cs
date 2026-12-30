@@ -34,7 +34,7 @@ public sealed record RawDef(string Name, int Income = 0, Goods Yields = default)
 
 /// <summary>What a settlement becomes when enough followers live there.</summary>
 /// <param name="Into">Id of the <see cref="PlaceDef"/>.</param>
-/// <param name="Followers">How many have to live there. They stay, so this only counts them.</param>
+/// <param name="Followers">How many have to live there. They stay, so this only counts them. Zero for castles, where nobody settles.</param>
 /// <param name="Price">Gold that the step costs, paid when it begins.</param>
 /// <param name="Turns">How many turns it takes. Until then the place stays what it is.</param>
 public sealed record GrowthDef(string Into, int Followers, int Price, int Turns);

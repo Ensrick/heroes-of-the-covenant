@@ -146,13 +146,16 @@ public sealed partial class Campaign
         }
     }
 
-    /// <summary>The new town belongs to the people of whoever lets it grow. Its guilds are still to be built.</summary>
+    /// <summary>
+    /// The new town belongs to the people of whoever lets it grow. Its guilds are still to be built. Those who come to defend a larger castle are of
+    /// the people of its owner, as before.
+    /// </summary>
     private void BecomeLarger(Site site)
     {
         (string before, string into) = (site.Place, GrowthOf(site)!.Into);
         site.Name = site.Name == Content.Places[before].Name ? Content.Places[into].Name : site.Name;
         (site.Place, site.KeepsEveryone) = (into, false);
-        site.People ??= State.Players[site.Owner].Faction;
+        site.People ??= PlaceOf(site).Kind == PlaceKind.Castle ? null : State.Players[site.Owner].Faction;
         _events.Add(new SettlementGrew(site.Owner, site.Id, before, into));
     }
 

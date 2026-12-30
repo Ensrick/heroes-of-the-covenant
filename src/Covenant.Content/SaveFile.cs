@@ -186,7 +186,7 @@ public sealed record SaveFile(int FormatVersion, MapFile Map, CampaignState Stat
             yield return "an army or a site is where it cannot be.";
         }
 
-        if (state.Sites.Concat(state.RememberedSites()).Any(site => site.Castle is { } castle && !IsSite(castle)) || state.Players.Exists(player => player.Cleared.Exists(lair => !IsSite(lair)))
+        if (state.Sites.Concat(state.RememberedSites()).Any(site => site.Castle is { } castle && !IsSite(castle)) || state.Players.Exists(player => player.Cleared.Concat(player.Debts.Select(debt => debt.Lair)).Any(lair => !IsSite(lair)))
             || state.Armies.Exists(army => army.Castle is { } castle && !state.Sites.Exists(site => site.Id == castle && site.Owner == army.Owner)))
         {
             yield return "a castle or a lair is not there.";

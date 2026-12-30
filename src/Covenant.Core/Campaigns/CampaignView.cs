@@ -383,12 +383,12 @@ public partial class CampaignView(GameContent content, WorldMap map, CampaignSta
         squads ??= army.Squads;
         GridPoint destination = Map.Grid.Wrap(to);
         HashSet<GridPoint> hostile = HostileTo(army.Owner);
-        if ((SiteAt(destination) is { } castle && IsAtPeace(castle)) || AreRidersInTheWay(army, destination))
+        if (AreRidersInTheWay(army, destination))
         {
             return null;
         }
 
-        bool endsAtGate = IsShutTo(army.Owner, destination);
+        bool endsAtGate = IsShutTo(army.Owner, destination) || (SiteAt(destination) is { } castle && IsAtPeace(castle));
         bool endsInBattle = !endsAtGate && hostile.Contains(destination);
         if ((costs ?? new TravelField(Map, army.Position, hostile)).PathTo(destination) is not { } path)
         {

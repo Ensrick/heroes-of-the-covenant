@@ -44,6 +44,11 @@ internal sealed record MapNote(string Title, Color Color, string Detail = "", st
         // An army with a goal goes on by itself, but never into a battle.
         string order = plan.EndsInBattle && stages.Count == 1 ? isUnderWay ? "Right-click to attack" : "Right-click again to attack"
             : isUnderWay ? "On its way" : "Right-click again to go";
+        if (plan.EndsAtGate && view.SiteAt(plan.Path.Destination) is { } home && view.IsAtPeace(home))
+        {
+            return new MapNote("Its lord lives in peace", Colors.White, stages.Count > 1 ? $"{time}. {order}" : plan.Steps > 0 ? order : "Your army is beside it");
+        }
+
         if (plan.EndsAtGate)
         {
             string goOn = stages.Count > 1 ? $"{time}. {order}" : plan.Steps > 0 ? order : "Right-click again to besiege it";

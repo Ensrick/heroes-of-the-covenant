@@ -132,6 +132,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         if (refusal is null)
         {
             WelcomeCastles();
+            ThankArmies();
             ComeHome();
             LiftSieges();
             LookAround();
@@ -255,11 +256,6 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         // The path is the one that the player has seen, even if it leads into the unknown.
         CampaignView known = KnownTo(army.Owner);
-        if (known.SiteAt(Map.Grid.Wrap(move.To)) is { } castle && known.IsAtPeace(castle))
-        {
-            return "refusal.at-peace";
-        }
-
         if (known.AreRidersInTheWay(army, Map.Grid.Wrap(move.To)))
         {
             return "refusal.riders";
@@ -272,7 +268,7 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
 
         if (plan is { EndsAtGate: true, Steps: 0 })
         {
-            return "refusal.siege";
+            return known.IsAtPeace(known.SiteAt(plan.Path.Destination)!) ? "refusal.at-peace" : "refusal.siege";
         }
 
         if (plan.ReachableSteps == 0)
@@ -432,6 +428,11 @@ public sealed partial class Campaign(GameContent content, WorldMap map, Campaign
         if (isLair && !State.Players[army.Owner].Cleared.Contains(site.Id))
         {
             State.Players[army.Owner].Cleared.Add(site.Id);
+        }
+
+        if (isLair && site.EmptyUntil is null)
+        {
+            Owe(site, army.Owner);
         }
 
         int loot = site.Loot + FixedMath.ApplyBasisPoints(site.Loot, BenefitsOf(army.Squads).Sum(benefit => benefit.Loot));

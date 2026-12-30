@@ -1563,14 +1563,13 @@ public partial class Main : Node
     {
         if (_world.Plan is not { } plan)
         {
-            return Text(_session.View.SiteAt(tile) is { } site && _session.View.IsAtPeace(site) ? "refusal.at-peace"
-                : _session.View.ArmyAt(tile) is { Castle: not null } riders && riders.Owner == _session.HumanPlayer ? "refusal.riders" : "refusal.no-path");
+            return Text(_session.View.ArmyAt(tile) is { Castle: not null } riders && riders.Owner == _session.HumanPlayer ? "refusal.riders" : "refusal.no-path");
         }
 
         PlayerView view = _session.View;
         string time = plan.ReachableSteps == plan.Steps ? "Reachable this turn." : "Takes more than one turn. The army marches on by itself when you end your turn.";
         return !view.IsExplored(tile) ? $"{time} Nobody has seen this land yet, so the way may turn out longer."
-            : plan.EndsAtGate ? plan.Steps == 0 ? CastleText.Siege(view, view.SiteAt(tile)!) : $"{time} {CastleText.Siege(view, view.SiteAt(tile)!)}"
+            : plan.EndsAtGate ? plan.Steps == 0 ? CastleText.AtGate(view, view.SiteAt(tile)!) : $"{time} {CastleText.AtGate(view, view.SiteAt(tile)!)}"
             : plan.EndsInBattle ? $"{time} {CompareStrength(marching, view.DefendersAt(tile))}"
                 + (view.IsInSight(tile) ? string.Empty : $" That was on turn {view.SeenOn(view.SiteAt(tile)!)}.")
             : view.ArmyAt(tile) is null ? time
@@ -1617,7 +1616,7 @@ public partial class Main : Node
         string stop = result.Events.OfType<ArmyHalted>().SingleOrDefault() is { } halted ? Explain(halted)
             : _session.View.PlanTravel(Selected, tile) is null && Selected.Position != tile ? Text("refusal.no-path")
             : string.Empty;
-        if (stop.Length == 0 && _session.View.State.Pending is null && Selected.Position != tile && !StandsAtGate(Selected, tile))
+        if (stop.Length == 0 && _session.View.State.Pending is null && Selected.Position != tile && !IsAtGate(Selected, tile))
         {
             SetGoal(Selected.Id, tile);
             ShowGoal();
@@ -1631,7 +1630,7 @@ public partial class Main : Node
         else
         {
             bool isNew = result.Events.OfType<SiteTaken>().Any(taken => taken.To == _session.HumanPlayer && taken.Site == _session.View.SiteAt(tile)?.Id);
-            SeeWhatHappened(() => AskAboutSpoils(result, () => Visit(tile, isNew)));
+            SeeWhatHappened(() => HearThanks(result, () => AskAboutSpoils(result, () => Visit(tile, isNew))));
         }
     }
 
@@ -1699,7 +1698,8 @@ public partial class Main : Node
 
     private IEnumerable<string> DescribeFinds(CommandResult result) =>
         result.Events.OfType<ArtifactTaken>().Where(taken => taken.Player == _session.HumanPlayer)
-            .Select(taken => $"You find an artifact. {EffectText.Describe(_session.Content.Artifacts[taken.Artifact])}.");
+            .Select(taken => $"You find an artifact. {EffectText.Describe(_session.Content.Artifacts[taken.Artifact])}.")
+            .Concat(RewardsIn(result).Select(reward => CastleText.Thanks(_session.View, reward)));
 
     /// <summary>Those who carried out an order stay selected, whichever army they belong to now.</summary>
     private void FollowSelected(CommandResult result)
@@ -2274,7 +2274,7 @@ public partial class Main : Node
 
         _world.ShowMarch(result.Events);
         Army? there = _session.View.FindArmy(id);
-        if (there is null || there.Position == goal || StandsAtGate(there, goal))
+        if (there is null || there.Position == goal || IsAtGate(there, goal))
         {
             _goals.Remove(id);
         }
@@ -2303,7 +2303,7 @@ public partial class Main : Node
         }
 
         RefreshWorld();
-        SeeWhatHappened(() => AskAboutSpoils(result, () =>
+        SeeWhatHappened(() => HearThanks(result, () => AskAboutSpoils(result, () =>
         {
             // Before those whom it has reached go on, the player can deal with them.
             if (_session.View.FindArmy(id) is not { } arrived)
@@ -2320,7 +2320,7 @@ public partial class Main : Node
                 ShowArmy(arrived);
                 WhenArrived(() => AskToBesiege(arrived, goal));
             }
-        }));
+        })));
         return news.Length == 0 && !_dialog.Visible && !IsArriving;
     }
 
@@ -2925,6 +2925,7 @@ public partial class Main : Node
         _recruit.TooltipText = _recruit.Disabled ? DeedText.WhyNoRecruits(site) : string.Empty;
         _followers.Visible = isOurs && place.IsSettled;
         _travellers.Visible = isOurs && campaign.TravellersAt(site).Count > 0;
+        DressImprove(site, isOurs);
         SmithText.Dress(_equip, campaign, site, isOurs);
         HealerText.Dress(_healers, campaign, site, isOurs);
         StudyText.Dress(_study, campaign, site, isOurs);
@@ -3145,6 +3146,7 @@ public partial class Main : Node
         HFlowContainer placeButtons = new();
         _recruit = Widgets.Button("Recruit", AskWhomToRecruit);
         _build = Widgets.Button("Enter town", EnterTown);
+        _improve = Widgets.Button(string.Empty, AskToImprove);
         _followers = Widgets.Button("Followers", AskAboutFollowers);
         _travellers = Widgets.Button("Travellers", AskAboutTravellers);
         _equip = Widgets.Button("Equip", AskWhomToEquip);
@@ -3172,7 +3174,7 @@ public partial class Main : Node
 
         placeColumn.AddChild(inTown);
         placeColumn.AddChild(_theirPeople);
-        foreach (Button button in (Button[])[_recruit, _returns, _followers, _travellers, _ways, _deeds])
+        foreach (Button button in (Button[])[_recruit, _improve, _returns, _followers, _travellers, _ways, _deeds])
         {
             button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             placeButtons.AddChild(button);

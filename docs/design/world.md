@@ -645,13 +645,14 @@ The numbers and the types are `captives` in `content/base/rules.json`.
 - Marauders send parties from their castles to raid hamlets and villages. They usually pillage them, and may raze them when
   little is left to take.
 - Whoever takes a place chooses to keep, pillage or raze it.
+- Castles can be improved with time. Lords give random rewards to whoever comes back from the lairs in their land.
 - A castle is hard to take. That needs a siege, with siege equipment.
 
 **Provisional**
 
 - The land of a castle is everything up to 15 tiles away as the crow flies. It ends halfway to the next castle.
-- Nobody can enter a castle at peace, so armies go around it. Whoever sees one hears from its lord of every place in its
-  land. The panel of the castle and the list of what to do say what is left.
+- Nobody can enter a castle at peace, so armies go around it. One that is sent there stops beside it. Whoever sees one
+  hears from its lord of every place in its land. The panel of the castle and the list of what to do say what is left.
 - Towns and temples in that land do not count. A lair counts once somebody has beaten those who live there, also when
   others move in later. Nobody has to do anything about a lair where nobody lives.
 - The lord comes with everybody who defends the castle. If a player who holds a castle is out of the game, its lord lives in
@@ -687,13 +688,22 @@ The numbers and the types are `captives` in `content/base/rules.json`.
 - While somebody besieges a castle, nobody who has fallen comes back to it, and no raiders set out from it. Its riders can
   still ride against the besiegers.
 - Creatures never build anything, so they cannot attack a castle. Where nobody defends one, anybody can walk in.
-- The numbers are `raids` and `sieges` in `content/base/rules.json`.
+- A lord at peace, and one who serves you, has a reward for every lair in their land where you have beaten somebody. An
+  army of yours has to come beside the castle for it, or into it. It is 150 to 350 gold, or in one of three cases
+  weapons and armour for a squad, as good as those in such a lair. When others move into the lair, you can earn it
+  again. The dice are cast when the lair is cleared, so waiting changes nothing.
+- A castle of yours can become larger twice, for gold and time. A strong castle takes 1,500 gold and 10 turns, and has
+  16 squads of home defence and 8 of riders. A great castle takes 4,000 gold and 15 turns more, and has 20 and 10. More
+  squads of both sides fight there at once as well, 24 and 28 instead of 20. The new squads come one after the other.
+  Whoever takes the castle has it as it is.
+- Computer players fetch rewards that are at most a day's march away, and improve one castle after the other when they
+  have a strong army and twice the gold for it.
+- The numbers are `raids`, `sieges` and `rewards` in `content/base/rules.json`, and `grows` in
+  `content/base/places.json`.
 
-**Decided, not built yet**: castles can be improved with time, and lords give random rewards for what one does for them.
-
-Open: which siege equipment there is, who builds it and what it does in the battle, because so far it only opens the way
-to one. Whether the number of castles of marauders is for the whole world, as now, or for each player, and what else it
-means to hold a castle.
+Open: what a larger castle looks like, and what else lords could give or ask for. Which siege equipment there is, who
+builds it and what it does in the battle, because so far it only opens the way to one. Whether the number of castles of
+marauders is for the whole world, as now, or for each player, and what else it means to hold a castle.
 
 ## Artifacts
 

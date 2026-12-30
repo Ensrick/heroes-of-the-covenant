@@ -14,7 +14,9 @@ and maps carry their own format versions.
   by themselves: they ride against enemies whom they can beat, win back what you have lost there, and go home again.
   Marauders send raiders from theirs, who pillage hamlets and villages or raze what has been pillaged already. Whoever beats
   them on their way home gets the gold that they carry. When you take a place, you can keep, pillage or raze it. A
-  castle has to be besieged: an army beside it has siege equipment built, and can attack once that is ready.
+  castle has to be besieged: an army beside it has siege equipment built, and can attack once that is ready. Lords reward
+  you with gold or with weapons and armour for the lairs that you clear in their land, when an army of yours comes back to
+  them. A castle of yours can become larger twice, with more squads who defend it and who ride out.
 - The leaders of armies are half as large on the map, so that they no longer look like giants beside towns and villages.
 - The plate at the end of a way to a fight begins with who should win, like "Probably a defeat", and then says what that
   costs. The strength of both sides stands below, because the larger number does not always win.

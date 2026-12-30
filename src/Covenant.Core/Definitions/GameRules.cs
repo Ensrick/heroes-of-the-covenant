@@ -109,6 +109,9 @@ public sealed record GameRules
     /// <summary>In a pack that says nothing about it, everybody can attack a castle like any other place.</summary>
     public SiegeRules? Sieges { get; init; }
 
+    /// <summary>In a pack that says nothing about it, the lords of castles give nothing for what somebody does in their land.</summary>
+    public RewardRules? Rewards { get; init; }
+
     /// <summary>How hard the computer players can be, the easiest first. On one of these levels the game is fair.</summary>
     public required IReadOnlyList<DifficultyDef> Difficulties { get; init; }
 }
@@ -343,6 +346,12 @@ public sealed record RaidRules(int From, int Odds, int Squads, int Range, int Ta
 /// <param name="Price">Gold that an army beside the castle pays for it.</param>
 /// <param name="Turns">How long it takes to build.</param>
 public sealed record SiegeRules(int Price, int Turns);
+
+/// <summary>What the lord of a castle gives to whoever has beaten the creatures of a lair in their land.</summary>
+/// <param name="Least">Gold, at least.</param>
+/// <param name="Most">Gold, at most.</param>
+/// <param name="SetOdds">The chance that it is weapons and armour for a whole squad instead, as good as those that such a lair can hold.</param>
+public sealed record RewardRules(int Least, int Most, int SetOdds);
 
 /// <param name="Distance">Where it begins, in movement points over open ground.</param>
 public sealed record LevelRange(int Distance, int Lowest, int Highest);

@@ -116,6 +116,9 @@ public class RaidTests
         army.Position = campaign.Map.Grid.Offset(castle.Position, new GridPoint(1, 1));
         army.Squads.AddRange(Enumerable.Range(0, 8).Select(_ => Squad.Fresh(Content, campaign.State.TakeId(), "base:cave-troll", level: 9)));
         castle.Siege = new Siege(0, campaign.State.Turn);
+
+        // Everybody looks around after every command.
+        Assert.True(campaign.Execute(new ArrangeArmy(army.Id, army.Squads[0].Id, Place: 0)).IsDone);
         Assert.True(campaign.Execute(new MoveArmy(army.Id, castle.Position)).IsDone);
         Assert.True(campaign.Execute(new FightAutomatically()).IsDone);
         Assert.Equal(0, castle.Owner);

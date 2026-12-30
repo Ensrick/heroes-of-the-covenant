@@ -48,18 +48,34 @@ internal sealed partial class SmokeTest
         await Photograph($"{pictures}castle-at-peace");
         Check(RowOf(Goal) is { Kind: TurnRowKind.Goal } row && row.Hint.Contains("Still to do: beat those in Bandit camp, and take Village.", StringComparison.Ordinal), $"the list names the lord, not only {RowsInTheList()}");
 
-        // Nobody can go there.
+        // An army that goes there stops beside it.
         await ClickOnArmy(army.Position);
         await ClickOn(castle.Position, above: 10, MouseButton.Right);
-        Check(main.World.Plan is null && main.Message == "The lord of this castle lives in peace. Nobody can attack or enter it.", $"an order to go there is refused, not \"{main.Message}\"");
+        Check(main.World.Plan is { EndsAtGate: true } && main.Message.EndsWith("Its lord lives in peace, so your army stops beside it.", StringComparison.Ordinal), $"an army can only visit the lord, not \"{main.Message}\"");
 
-        // One of two things is done, and the army stands beside the other one.
+        // One of two things is done, and the lord has something for the player.
         Arrange(session, () =>
         {
             campaign.State.Players[session.HumanPlayer].Cleared.Add(lair.Id);
+            campaign.State.Players[session.HumanPlayer].Debts.Add(new Debt(lair.Id, campaign.State.Turn));
             lair.Guards.Clear();
-            army.Position = StepsFrom(campaign, village.Position).First();
+            army.Position = campaign.Map.Grid.Offset(castle.Position, new GridPoint(-3, 0));
         });
+        await ClickOn(castle.Position);
+        Check(main.PlacePanel.Words.Contains("Its lord has a reward for you, because you have beaten those in Bandit camp.", StringComparison.Ordinal), $"the panel says that a reward waits, not \"{main.PlacePanel.Words}\"");
+        Check(RowOf("A reward waits: Castle") is not null, $"so does the list, not only {RowsInTheList()}");
+        await Photograph($"{pictures}castle-owes-a-reward");
+        await ClickOnArmy(army.Position);
+        await ClickOn(castle.Position, above: 10, MouseButton.Right);
+        await ClickOn(castle.Position, above: 10, MouseButton.Right);
+        await WaitUntil(() => main.Dialog.Visible);
+        Check(WordsInDialog().Any(text => text.Contains("For beating those in Bandit camp you get ", StringComparison.Ordinal)) && campaign.IsAtPeace(castle), $"the lord thanks the army, not \"{string.Join(" | ", WordsInDialog())}\"");
+        await Photograph($"{pictures}castle-reward");
+        await Choose("Continue");
+        Check(RowOf("A reward waits: Castle") is null, "nobody gets the same reward twice");
+
+        // The army stands beside the village that is left.
+        Arrange(session, () => army.Position = StepsFrom(campaign, village.Position).First());
         await ClickOn(village.Position);
         Check(RowOf(Goal)!.Hint.Contains("1 of 2 done.\nStill to do: take Village.", StringComparison.Ordinal), $"what is done is not to do any more: \"{RowOf(Goal)!.Hint}\"");
         await ClickOnArmy(army.Position);
@@ -75,8 +91,29 @@ internal sealed partial class SmokeTest
         await ClickOn(castle.Position);
         Check(main.PlacePanel.Cards.Count() == castle.Defenders().Count && castle.Home.Count > 0 && !main.PlacePanel.Words.Contains("lives in peace", StringComparison.Ordinal), $"the panel shows who defends it for the player, not \"{main.PlacePanel.Words}\"");
         await Photograph($"{pictures}castle-joined");
+        await ImproveACastle(session, castle, pictures);
         await LetThemRide(session, castle, pictures);
         await SufferARaid(session, castle, village, pictures);
+    }
+
+    /// <summary>The panel of a castle has a button that says what a larger one brings, and then how long it takes. Nobody has to go on with it.</summary>
+    private async Task ImproveACastle(GameSession session, Site castle, string pictures)
+    {
+        Campaign campaign = session.Truth;
+        GrowthDef growth = campaign.GrowthOf(castle)!;
+        PlaceDef larger = session.Content.Places[growth.Into];
+        Arrange(session, () => campaign.GiveGold(session.HumanPlayer, growth.Price + 100));
+        await ClickOn(castle.Position);
+        await Choose("Improve");
+        Check(WordsInDialog().Any(text => text.Contains($"{larger.Home!.Count} squads defend it, not {session.Content.Places[castle.Place].Home!.Count}.", StringComparison.Ordinal)), $"the game says what it brings, not \"{string.Join(" | ", WordsInDialog())}\"");
+        await Photograph($"{pictures}castle-improve");
+        await Choose($"Improve: {EffectText.Gold(growth.Price)} gold");
+        string left = $"Improving: {growth.Turns} turns left";
+        Check(castle.UnderWay.Count == 1 && ButtonsNamed(left).Any() && campaign.State.Players[session.HumanPlayer].Gold == 100, $"the castle is being improved, and the button says how long it takes: \"{main.Message}\"");
+        await Photograph($"{pictures}castle-improving");
+        await Choose(left);
+        await Choose("Call it off");
+        Check(castle.UnderWay.Count == 0 && campaign.State.Players[session.HumanPlayer].Gold == growth.Price + 100, "whoever calls it off at once gets everything back");
     }
 
     /// <summary>
@@ -149,10 +186,10 @@ internal sealed partial class SmokeTest
         Check(village.Owner == session.HumanPlayer && raiders.Booty > 0, "the village is still the player's, and the raiders have taken gold");
         if (campaign.FindArmy(raiders.Id) is null)
         {
-            // Their castle is so close that they are home again already.
+            // Their castle is so close that they are home again already. Nobody sees so few of them from far away.
             Arrange(session, () =>
             {
-                raiders.Position = campaign.Map.Grid.Offset(castle.Position, new GridPoint(3, 0));
+                raiders.Position = StepsFrom(campaign, village.Position).First();
                 campaign.State.Armies.Add(raiders);
             });
         }

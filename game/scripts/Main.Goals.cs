@@ -129,6 +129,11 @@ public partial class Main
             }
         }
 
+        foreach (TurnRow reward in RewardsWaiting())
+        {
+            yield return reward;
+        }
+
         if (CastleToWin(home) is { } castle)
         {
             yield return castle;

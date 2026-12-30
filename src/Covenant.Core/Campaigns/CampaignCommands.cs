@@ -442,6 +442,10 @@ public sealed record SiteTaken(string Site, int From, int To) : CampaignEvent;
 /// <summary>The lord of a castle now serves a player who has done all that they asked for. A <see cref="SiteTaken"/> comes before it.</summary>
 public sealed record CastleJoined(string Site, int Player) : CampaignEvent;
 
+/// <summary>The lord of a castle has thanked an army of a player for beating the creatures of a lair in their land.</summary>
+/// <param name="Gold">What they gave. Nothing if a <see cref="SetFound"/> comes next, because then it was weapons and armour.</param>
+public sealed record LordRewarded(int Player, string Castle, string Lair, int Gold) : CampaignEvent;
+
 public sealed record ArmyDestroyed(int Army) : CampaignEvent;
 
 /// <param name="IsPaid">False when the player's gold did not cover the upkeep, so that nobody healed.</param>
@@ -492,7 +496,10 @@ public sealed record CommandResult(string? Refusal, IReadOnlyList<CampaignEvent>
 public readonly record struct Hunger(int Needed, int Missing);
 
 /// <param name="ReachableSteps">How many of the path's steps fit in this turn.</param>
-/// <param name="EndsAtGate">Whether the last step leads into a castle that nobody can enter before they have siege equipment, so that the army stops beside it.</param>
+/// <param name="EndsAtGate">
+/// Whether the last step leads into a castle that the army cannot enter, because its lord lives in peace, or before there is siege equipment. So it
+/// stops beside it.
+/// </param>
 public sealed record TravelPlan(TravelPath Path, int ReachableSteps, bool EndsInBattle, bool EndsAtGate = false)
 {
     /// <summary>How many steps the army goes in all.</summary>

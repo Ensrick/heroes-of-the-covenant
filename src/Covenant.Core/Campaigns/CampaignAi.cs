@@ -249,6 +249,10 @@ public static class CampaignAi
         {
             return artifact;
         }
+        else if (CastleLots.ChooseImprovement(campaign, player, leading) is { } improvement)
+        {
+            return improvement;
+        }
         else
         {
             projects = [.. projects.Where(project => project.Town == (CasterLots.IsForCasters(content, project.Building) ? school : home) && !project.Building.Pays && IsWorthIt(project))];
@@ -765,6 +769,11 @@ public static class CampaignAi
             yield return new Goal(smiths.Position, Aim.Smiths);
         }
 
+        if (CastleLots.FindLord(campaign, army, costs) is { } lord)
+        {
+            yield return new Goal(lord.Position, Aim.Reward);
+        }
+
         if (HealerLots.FindHealers(campaign, army, costs) is { } healers)
         {
             yield return new Goal(healers.Position, Aim.Healers);
@@ -911,6 +920,9 @@ public static class CampaignAi
         Artifact,
         Smiths,
         Healers,
+
+        /// <summary>The lord of a castle, who owes it something.</summary>
+        Reward,
 
         /// <summary>To the leading army.</summary>
         Join,

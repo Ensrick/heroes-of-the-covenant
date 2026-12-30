@@ -191,7 +191,14 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
         {
             GridPoint from = army.Position;
             int battles = State.BattleCount;
-            if (GoalOf(army) is not { } goal || goal == from || !Do(new MoveArmy(army.Id, goal)) || (army.Position == from && State.BattleCount == battles))
+            if (GoalOf(army) is not { } goal || goal == from)
+            {
+                break;
+            }
+
+            // Beside a castle it pays for the siege, and then it waits there.
+            bool begins = campaign.SiteAt(goal) is { } castle && campaign.CanBesiege(army, castle) && Do(new Besiege(army.Id, castle.Id));
+            if (begins || !Do(new MoveArmy(army.Id, goal)) || (army.Position == from && State.BattleCount == battles))
             {
                 break;
             }
@@ -240,7 +247,7 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
         }
 
         bool isLate = State.Turn >= Late && army.Squads.Count >= Many;
-        Site[] weaker = [.. view.State.Sites.Where(site => site.Owner != player && !(view.PlaceOf(site).Kind == PlaceKind.Lair && site.Guards.Count == 0)
+        Site[] weaker = [.. view.State.Sites.Where(site => site.Owner != player && !(view.PlaceOf(site).Kind == PlaceKind.Lair && site.Guards.Count == 0) && !view.IsAtPeace(site) && CanTry(view, site)
             && view.StrengthOf(view.DefendersAt(site.Position)) * 100L <= ours * (site.Owner == Player.Nobody ? habits.Wild : habits.Places))];
         Site? next = isLate
             ? Closest(weaker.Where(site => site.Owner != Player.Nobody)) ?? Closest(weaker.Where(site => costs.CostOf(site.Position) <= march))
@@ -249,6 +256,10 @@ internal sealed class Beginner(Campaign campaign, int player, Beginner.Habits ha
 
         Site? Closest(IEnumerable<Site> sites) => sites.Where(site => costs.CostOf(site.Position) < Pathfinder.Unreachable).MinBy(site => costs.CostOf(site.Position));
     }
+
+    /// <summary>Whether there is a way into a place. A castle takes siege equipment, and somebody else may besiege it already.</summary>
+    private bool CanTry(PlayerView view, Site site) => !view.IsShutTo(player, site)
+        || (site.Siege is { } siege ? siege.Player == player : State.Players[player].Gold >= Content.Rules.Sieges!.Price);
 
     /// <summary>Mercenaries and artifacts, at its places and with its armies, then what earns its price within ten turns, then squads, and at last whatever else its capital can build.</summary>
     private void Buy()
