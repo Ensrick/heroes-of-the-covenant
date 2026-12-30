@@ -1,3 +1,4 @@
+using Covenant.Core.Campaigns;
 using Covenant.Core.Definitions;
 using Covenant.Core.Numerics;
 using Covenant.Core.World;
@@ -150,6 +151,52 @@ public class WorldTests
         return closest.SequenceEqual(some.Where(tile => costs[tile] < Pathfinder.Unreachable).OrderBy(tile => costs[tile]).Select(tile => (tile, costs[tile])))
             && outwards.OrderBy(tile => tile.Tile).SequenceEqual(reachable)
             && outwards.Select(tile => tile.Cost).SequenceEqual(reachable.Select(tile => tile.Cost).Order());
+    }
+
+    /// <summary>
+    /// A campaign keeps the ways that somebody has asked for. Whatever happens on the map meanwhile, they have to be those that a new search
+    /// would find: somebody steps into the way, near or far, or the army goes on, or somebody asks about a shorter march.
+    /// </summary>
+    [Property(MaxTest = 60)]
+    public bool Ways_that_a_campaign_has_kept_are_those_of_a_new_search(ulong seed)
+    {
+        (WorldMap map, GridPoint from, HashSet<GridPoint> held, Rng rng) = RandomWorld(seed);
+        Findings findings = new();
+        GridPoint[] armies = [from, .. Enumerable.Range(0, 3).Select(_ => Grid.PointAt(rng.Next(Grid.Count)))];
+        return Enumerable.Range(0, 40).All(_ =>
+        {
+            GridPoint moved = Grid.PointAt(rng.Next(Grid.Count));
+            if (rng.Next(2) == 0 && !held.Remove(moved))
+            {
+                held.Add(moved);
+            }
+
+            GridPoint army = armies[rng.Next(armies.Length)];
+            int limit = rng.Next(2) == 0 ? Pathfinder.Unreachable : 100 * (1 + rng.Next(4));
+            int[] costs = Pathfinder.CostsFrom(map, army, held, limit);
+            TravelField field = findings.WaysFrom(map, army, [.. held], limit);
+            int tile = rng.Next(Grid.Count);
+            return field.CostOf(Grid.PointAt(tile)) == costs[tile]
+                && (field.PathTo(Grid.PointAt(tile))?.Steps ?? []).SequenceEqual(new TravelField(map, army, held, limit).PathTo(Grid.PointAt(tile))?.Steps ?? [])
+                && (rng.Next(4) > 0 || field.All().SequenceEqual(costs));
+        });
+    }
+
+    [Fact]
+    public void The_same_question_is_worked_out_only_once()
+    {
+        WorldMap map = Map(_ => Grass);
+        (GridPoint army, GridPoint near, GridPoint far) = (new GridPoint(1, 1), new GridPoint(3, 1), new GridPoint(10, 8));
+        Findings findings = new();
+        TravelField first = findings.WaysFrom(map, army, [near, far]);
+        Assert.Same(first, findings.WaysFrom(map, army, [far, near]));
+        Assert.NotSame(first, findings.WaysFrom(map, army, [near]));
+        Assert.NotSame(first, findings.WaysFrom(Map(_ => Grass), army, [near, far]));
+
+        // On a short march nobody meets somebody far away.
+        TravelField march = findings.WaysFrom(map, army, [near, far], 3 * Torus.StraightStep);
+        Assert.Same(march, findings.WaysFrom(map, army, [near], 3 * Torus.StraightStep));
+        Assert.NotSame(march, findings.WaysFrom(map, army, [far], 3 * Torus.StraightStep));
     }
 
     /// <summary>

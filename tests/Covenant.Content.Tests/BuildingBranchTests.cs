@@ -1,4 +1,5 @@
 using Covenant.Core.Definitions;
+using Covenant.Core.Numerics;
 using static Covenant.Content.Tests.GuildContent;
 
 namespace Covenant.Content.Tests;
@@ -163,6 +164,31 @@ public sealed class BuildingBranchTests
 
         static string Beginning(GameContent content, string standing) => string.Join(' ', content.Buildings.Values
             .Where(building => building.District == Warriors && content.BeginsDistrict(building, Ids(standing))).Select(building => building.Id).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>What a building needs is remembered for every town that somebody has asked about, so no answer may depend on the questions before.</summary>
+    [Fact]
+    public void What_a_building_needs_is_the_same_whoever_has_asked_before()
+    {
+        string[] all = [.. Content.Buildings.Keys.Order(StringComparer.Ordinal)];
+        for (ulong seed = 0; seed < 30; seed++)
+        {
+            Rng rng = new(seed);
+            string[] standing = [.. all.Where(_ => rng.Next(4) == 0)];
+            string[] otherOrder = [.. standing.Reverse()];
+            GameContent unasked = Content with { };
+            foreach (BuildingDef building in Enumerable.Range(0, 12).Select(_ => Content.Buildings[all[rng.Next(all.Length)]]))
+            {
+                IReadOnlyList<BuildingDef> needed = Content.NeededFor(building, standing);
+                Assert.Equal((unasked with { }).NeededFor(building, standing), needed);
+                Assert.Same(needed, Content.NeededFor(building, otherOrder));
+            }
+        }
+
+        // A building that is not part of the set is never mistaken for the one with the same name.
+        BuildingDef changed = Content.Buildings["base:warriors-hall-2"] with { After = null, Asks = null };
+        Assert.Same(Content.Buildings[changed.Id], Content.NeededFor(Content.Buildings[changed.Id], [])[^1]);
+        Assert.Same(changed, Content.NeededFor(changed, [])[^1]);
     }
 
     private static string Way(GameContent content, string building, string standing) => string.Join(' ', content.NeededFor(content.Buildings[building], Ids(standing)).Select(step => step.Id));

@@ -793,7 +793,7 @@ public static class CampaignAi
             && campaign.State.Sites.Where(site => site.Owner == army.Owner && campaign.PlaceOf(site).HasGuilds).MaxBy(site => campaign.PlaceOf(site).Fame) is { } home)
         {
             // Alone they would only die one by one, so they wait for others at home. Until then they take what nobody defends.
-            foreach ((Target free, int _) in costs.Closest(Targets(campaign, army.Owner).Where(target => target.Needed == 0), target => target.Position))
+            foreach ((Target free, int _) in costs.Closest(threats.Targets.Where(target => target.Needed == 0), target => target.Position))
             {
                 yield return new Goal(free.Position, Aim.Empty);
             }
@@ -809,7 +809,7 @@ public static class CampaignAi
         // they look around.
         bool isShort = campaign.GoldOf(army.Owner) + ((long)perTurn * rules.Opponent.PlannedTurns) < 0;
         bool isHunting = IsHunting(campaign, army);
-        ILookup<bool, Target> targets = Targets(campaign, army.Owner)
+        ILookup<bool, Target> targets = threats.Targets
             .Where(target => IsEnough(campaign, strength, army.Squads.Count, target)).ToLookup(IsFirstChoice);
         IEnumerable<Goal> others = Closest(targets[false]);
         foreach (Goal goal in isHunting ? Closest(targets[true].Where(target => (threats.IsAlarming(target.Position) || KeepsAlive(campaign, target)) && CanCatch(target))) : [])
@@ -850,7 +850,7 @@ public static class CampaignAi
     }
 
     /// <summary>Everything that could be attacked.</summary>
-    private static IEnumerable<Target> Targets(CampaignView campaign, int owner)
+    internal static IEnumerable<Target> Targets(CampaignView campaign, int owner)
     {
         foreach (Army army in campaign.State.Armies.Where(army => army.Owner != owner && SiegeLots.CanTry(campaign, owner, army.Position)))
         {
@@ -978,5 +978,5 @@ public static class CampaignAi
 
     /// <param name="Owner">Number of the player to whom it belongs, or <see cref="Player.Nobody"/>.</param>
     /// <param name="Needed">How strong an army should be there, in basis points of strength.</param>
-    private readonly record struct Target(GridPoint Position, int Owner, long Needed);
+    internal readonly record struct Target(GridPoint Position, int Owner, long Needed);
 }

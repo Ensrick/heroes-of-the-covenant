@@ -131,13 +131,14 @@ public partial class CampaignView
         // Nobody else takes up work while the player sends all followers on their own.
         Industry[] open = State.Players[player].DirectsFollowers ? [] : [.. industries.Where(industry => industry.Wanted is null)];
         GainsOfWork gains = new(rules, share, forSale);
+        List<WorkOffer> offers = [];
         while (ChooseWork(gains, yields.Each(Shared) - needs, open.Where(industry =>
-            industry.Workers < industry.Places && idle[industry.Site.Id] > 0)) is { } next)
+            industry.Workers < industry.Places && idle[industry.Site.Id] > 0), offers) is { } next)
         {
             Employ(next, 1);
         }
 
-        while (sendTo?.Invoke(OffersOf(gains, yields.Each(Shared) - needs, open.Where(industry => industry.Workers < industry.Places))) is { } next)
+        while (sendTo?.Invoke(OffersOf(gains, yields.Each(Shared) - needs, open.Where(industry => industry.Workers < industry.Places), offers)) is { } next)
         {
             idle[next.Site.Id]++;
             Employ(next, 1);
@@ -166,11 +167,11 @@ public partial class CampaignView
     /// ended in the town that loses the least by it. The first of several that are as good wins.
     /// </summary>
     /// <param name="balance">What is left over of every good, or missing.</param>
+    /// <param name="offers">See <see cref="OffersOf"/>.</param>
     /// <returns>Null when nobody is left, there is no room, or nobody would bring at least one gold any more.</returns>
-    private static Industry? ChooseWork(GainsOfWork gains, Goods balance, IEnumerable<Industry> open)
+    private static Industry? ChooseWork(GainsOfWork gains, Goods balance, IEnumerable<Industry> open, List<WorkOffer> offers)
     {
-        WorkOffer[] offers = OffersOf(gains, balance, open);
-        return offers.Length == 0 ? null : offers.MaxBy(offer => (offer.Urgency, offer.Gain - ElsewhereOf(offer.Industry)))!.Industry;
+        return OffersOf(gains, balance, open, offers).Count == 0 ? null : offers.MaxBy(offer => (offer.Urgency, offer.Gain - ElsewhereOf(offer.Industry)))!.Industry;
 
         long ElsewhereOf(Industry industry)
         {
@@ -185,13 +186,20 @@ public partial class CampaignView
     }
 
     /// <summary>What one more follower would do in each of these industries, wherever that ends a shortage or brings at least one gold.</summary>
-    private static WorkOffer[] OffersOf(GainsOfWork gains, Goods balance, IEnumerable<Industry> open)
+    /// <param name="offers">They go in here, instead of what was there before: a new list for every single follower would only be in the way.</param>
+    private static List<WorkOffer> OffersOf(GainsOfWork gains, Goods balance, IEnumerable<Industry> open, List<WorkOffer> offers)
     {
-        return
-        [
-            .. open.Select(industry => new WorkOffer(industry, UrgencyOf(industry.Yields), gains.Of(industry, balance)))
-                .Where(offer => offer.Urgency > 0 || offer.Gain >= FixedMath.Whole),
-        ];
+        offers.Clear();
+        foreach (Industry industry in open)
+        {
+            (int urgency, long gain) = (UrgencyOf(industry.Yields), gains.Of(industry, balance));
+            if (urgency > 0 || gain >= FixedMath.Whole)
+            {
+                offers.Add(new WorkOffer(industry, urgency, gain));
+            }
+        }
+
+        return offers;
 
         int UrgencyOf(Goods more) => gains.Share == 0 ? 0 : balance.Food < 0 && more.Food > 0 ? 2
             : (balance.Drink < 0 && more.Drink > 0) || (balance.Armaments < 0 && more.Armaments > 0) || (balance.Crystal < 0 && more.Crystal > 0) ? 1 : 0;

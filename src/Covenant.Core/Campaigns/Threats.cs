@@ -9,16 +9,21 @@ internal sealed class Threats
 {
     private readonly CampaignView _campaign;
     private readonly List<Enemy> _enemies;
+    private readonly Lazy<IReadOnlyList<CampaignAi.Target>> _targets;
 
     public Threats(CampaignView campaign, int player)
     {
         _campaign = campaign;
         Places = [.. campaign.State.Sites.Where(site => site.Owner == player && campaign.PlaceOf(site).IsStronghold).Select(site => site.Position)];
+        _targets = new Lazy<IReadOnlyList<CampaignAi.Target>>(() => [.. CampaignAi.Targets(campaign, player)]);
         _enemies = [.. campaign.State.Armies.Where(army => army.Owner != player).Concat(campaign.OutOfSight).Select(army => new Enemy(campaign, army))];
     }
 
     /// <summary>All settlements, temples and castles of the player. A hamlet is not worth an army that waits there.</summary>
     public IReadOnlyList<GridPoint> Places { get; }
+
+    /// <summary>Everything that the player could attack. All armies of the player choose from the same.</summary>
+    public IReadOnlyList<CampaignAi.Target> Targets => _targets.Value;
 
     /// <summary>Whether someone could attack an army here who is too strong for all that would defend the tile with it.</summary>
     public bool IsDangerous(GridPoint tile, Army army)
