@@ -751,6 +751,8 @@ and maps carry their own format versions.
   play once in every culture, saves and loads each game on the way, and fails when anything goes wrong.
 - `covenant wars` watches games between two computers, or between a beginner and a computer, turn by turn. It lists those
   that nobody has won by turn 60, and writes down what both sides had, wanted and did in them.
+- `covenant units` tells what each kind of unit does for its gold in whole games between computers: who is recruited, what
+  they do and lose in battle, and how often somebody wins who never pays for one of them.
 - Open the list of cultures before a game and rest the mouse on one of them: it says what that culture is good at.
 - For packs: names can have letters of any language. Every list that you read has them beside the plain letters, so
   Öremarsh comes where Oremarsh would. The explanation of the list of cultures stays short with many of them, because

@@ -2687,6 +2687,51 @@ CI prints both tables for every pull request, and the one with [cultures and rac
 games per row are right to about 5 of 100. The workflow "Simulate" plays more: with 400 it is 2 or 3 of 100. With changes
 like `only=none,building` it plays only the rows that have one of these words, which takes less time.
 
+### What units do for their gold in whole games
+
+```
+dotnet run --project src/Covenant.Cli -c Release -- units 150 80 2
+dotnet run --project src/Covenant.Cli -c Release -- units 80 80 2 without=lion,rogue
+```
+
+[Prices are measured](#measured-prices) in battles, but in a whole game somebody has to pay for a squad, bring it to a
+battle and get it home again. So one of two computers never pays for a kind of unit, not even for a mercenary, and the
+other one plays as usual. Both play each of 80 random worlds from either side, with [castles](world.md#castles) and up to
+turn 80. Of the 160 games for each row 126 to 144 were won. Without any difference it would be half of them, and chance
+alone is good for 8 or 9 points up or down.
+
+| Never pays for | wins, of 100 | what the other one spends on it |
+|---|---|---|
+| light infantry | 53 | 3.5% |
+| light and heavy infantry | 55 | 4.6% |
+| archers | 46 | 3.9% |
+| armoured archers | 50 | 0.9% |
+| skirmishers | 52 | 1.6% |
+| all three kinds of riders | 50 | 2.4% |
+| goblins | 50 | 15.4% |
+| wolf riders | 43 | 11.3% |
+| wolves | 53 | 4.4% |
+| bandits | 53 | 4.5% |
+| outlaw archers | 56 | 3.7% |
+| lions | 51 | 10.1% |
+| marble guardians | 48 | 5.4% |
+| unicorns | 50 | 2.8% |
+| warriors | **37** | 7.1% |
+| rogues | **39** | 7.3% |
+| mages | **36** | 6.7% |
+
+- No troops and no creatures here are too cheap or too dear by more than chance allows. Wolf riders are the closest to it,
+  and of 14 such rows one will often be as far off without any reason.
+- Heroes are worth much more than their price, each kind of them, which [was known](#what-heroes-are-worth-in-a-campaign).
+  That waits for the designer.
+- **What this does not tell**: a computer draws its recruits by lot, so it spends little on what needs a costly building
+  first. Heavy infantry was 0.7% of the gold for squads in 150 games, and heavy cavalry 0.4%. Nobody can say from
+  so few of them what they are worth in a game.
+
+The first form of the report lists what each kind does and loses in battle, as a share of what it is worth, and whether
+winners pay for more of it than losers. Whoever shoots or stands behind others loses less, so it only helps to compare
+those who fight in the same way.
+
 ## Mercenaries and merchants
 
 ```
@@ -3839,6 +3884,21 @@ Then rivals learned [to finish what they begin](#rivals-who-finish). The same 40
   first attack comes when it came before, on turn 24 or 25 in half of the games.
 - Somebody who never leaves home still never wins from the normal level on. But they lose 72 of 100 games there and on the
   hard level, and it was 82 and 91, because nobody comes any more with an army that is only as strong as a full town.
+
+With [castles](world.md#castles) and the larger worlds that they need, games take longer. In 200 worlds, so half as many as in
+the tables above, they end like this by turn 60:
+
+| Level | careful: won, lost, open | bold: won, lost, open | at home: won, lost, open |
+|---|---|---|---|
+| Easy | 136, 10, 54 | 139, 5, 56 | 0, 74, 126 |
+| **Normal** | **16, 71, 113** | **46, 56, 98** | **0, 153, 47** |
+| Even | 0, 125, 75 | 10, 118, 72 | 0, 180, 20 |
+| Hard | 0, 184, 16 | 4, 167, 29 | 0, 191, 9 |
+
+- More than half of the games on the normal level are still open then, so the same 200 worlds were played there up to turn 100
+  (`beginner 200 income=5500,home=8000 until=100`): the careful one wins 39 and loses 103, the bold one wins 86 and loses 73.
+- So the careful one loses 73 of 100 games that somebody wins. It should be no more than 80. No level had to be changed.
+- Whoever stays at home for good loses 197 of 200 games by turn 100.
 
 Right before the guards of the [first fights](#first-fights), [critical hits](#critical-hits) and captains who
 [choose whom they fight](#captains-who-choose) it was this, when places paid a rival 40% on the easy level:
