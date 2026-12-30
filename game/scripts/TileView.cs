@@ -23,14 +23,20 @@ public abstract partial class TileView : Node2D
     /// <summary>The distance between two tiles, in the tiles of <see cref="Ground"/>, which places and figures are measured in.</summary>
     internal const float Step = TileWidth / Ground.TileWidth;
 
-    /// <summary>Figures on the map are smaller than in battle, but much larger than the land.</summary>
-    private const float FigureSize = 0.62f;
-    private const float FigureOutline = 1.9f;
-    private const float ArmyHalfWidth = 18;
-    private const float LongHalfWidth = 28;
+    /// <summary>
+    /// Figures on the map are smaller than in battle. Nobody would see them as small as they are beside the houses, so they are still larger than
+    /// the land. Everything below that belongs to them goes by this size.
+    /// </summary>
+    private const float FigureSize = 0.3f;
+    private const float FigureOutline = 1.2f;
+    private const float ArmyHalfWidth = 11;
+    private const float LongHalfWidth = 15;
+
+    /// <summary>How high people without an army reach above their feet.</summary>
+    protected const float PersonHeight = 28;
 
     /// <summary>The flag with the number of squads, from the foot of the army to its upper left corner.</summary>
-    private static readonly Rect2 Flag = new(-44, -64, 26, 19);
+    private static readonly Rect2 Flag = new(-38, -42, 26, 19);
 
     /// <summary>A right button that moved less than this before it was released meant a click, not a drag.</summary>
     private const float SmallestDrag = 6;
@@ -728,7 +734,7 @@ public abstract partial class TileView : Node2D
         _front.Move(foot, 1);
 
         // A troll is wider than a man, and would stand in front of its own flag.
-        Rect2 flag = Flag with { Position = Flag.Position - new Vector2(Math.Max(0, height - 60) * 0.4f, 0) };
+        Rect2 flag = Flag with { Position = Flag.Position - new Vector2(Math.Max(0, height - 30) * 0.4f, 0) };
         flag = walk?.Pace > 0 ? flag : AboveNames(foot, flag);
         _flags.Add(new Rect2(foot + flag.Position, flag.Size));
         _front.Bar(new Rect2(flag.End.X - 1, flag.Position.Y - 3, 3, -flag.Position.Y + 3), Colors.Black);
@@ -753,9 +759,9 @@ public abstract partial class TileView : Node2D
             if (hasLord)
             {
                 Vector2 brow = foot + (Ground.ToView(0, 0, FigureModel.HeightOf(leader)) * FigureSize) - new Vector2(-2, 1);
-                Vector2[] crown = [.. Crown.Select(point => brow + (point * 0.8f))];
+                Vector2[] crown = [.. Crown.Select(point => brow + (point * 0.45f))];
                 Pen.DrawColoredPolygon(crown, Colors.Gold);
-                Pen.DrawPolyline([.. crown, crown[0]], Colors.Black, 1.5f);
+                Pen.DrawPolyline([.. crown, crown[0]], Colors.Black, 1);
             }
         });
     }
@@ -779,7 +785,7 @@ public abstract partial class TileView : Node2D
     /// <param name="hasSack">Puts a sack beside them.</param>
     private protected void DrawFigure(Vector2 foot, LookDef look, bool hasSack)
     {
-        _boxes.Add((Depth.Figure, new Rect2(foot - new Vector2(ArmyHalfWidth, 60), new Vector2(ArmyHalfWidth * 2, 68))));
+        _boxes.Add((Depth.Figure, new Rect2(foot - new Vector2(ArmyHalfWidth, PersonHeight + 2), new Vector2(ArmyHalfWidth * 2, PersonHeight + 10))));
         _front.Move(foot, FigureSize);
         _front.Disc(Vector2.Zero, 0.4f, new Color(0, 0, 0, 0.35f));
         FigurePose pose = new() { Facing = 0.35f };

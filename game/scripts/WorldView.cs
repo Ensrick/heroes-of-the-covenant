@@ -8,13 +8,11 @@ namespace Covenant.Game;
 /// <summary>Shows the world as the player knows it, and the path that they plan.</summary>
 public partial class WorldView : TileView
 {
-    private const float TravellerHeight = 58;
-
     /// <summary>From the feet of travellers to the upper edge of the words above them.</summary>
-    private const float HintHeight = TravellerHeight + 20;
+    private const float HintHeight = PersonHeight + 20;
 
     /// <summary>How far apart travellers stand on the same tile.</summary>
-    private const float TravellerWidth = 34;
+    private const float TravellerWidth = 22;
 
     /// <summary>Whoever is on the way in peace looks the same, whichever people they come from.</summary>
     private static readonly LookDef Mercenary = new(Weapon: WeaponShape.Sword, Shield: ShieldShape.Round, Helmet: true, Cloth: "d8d3c4");
@@ -334,7 +332,7 @@ public partial class WorldView : TileView
             {
                 // Just above their signs.
                 Vector2 middle = (FootOfTraveller(tile, Vector2.Zero, 0) + FootOfTraveller(tile, Vector2.Zero, travellers.Count - 1)) / 2;
-                DrawNote(tile, middle - new Vector2(0, TravellerHeight + 4), EffectText.Passers(travellers));
+                DrawNote(tile, middle - new Vector2(0, PersonHeight + 4), EffectText.Passers(travellers));
             }
         }
 
