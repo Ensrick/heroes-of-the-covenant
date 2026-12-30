@@ -15,11 +15,21 @@ public partial class CampaignView
     /// <summary>The skills of the champions among these squads, each once, with the best of those who know it. Sorted by id.</summary>
     public IReadOnlyList<KnownSkill> SkillsOf(IReadOnlyCollection<Squad> squads)
     {
-        Squad[] skilled = [.. squads.Where(squad => squad.Specialization is not null || squad.Skills.Count > 0 || squad.Studied.Count > 0)];
-        return skilled.Length == 0 ? []
-            : [.. skilled.SelectMany(squad => (squad.Studied.Count == 0 ? squad.Skills : squad.Skills.Concat(squad.Studied)).Append(squad.Specialization).OfType<string>()).Distinct().Order(StringComparer.Ordinal)
+        // Hardly any army has somebody like that, and somebody asks about all of them after every step of anybody.
+        if (!squads.Any(IsSkilled))
+        {
+            return [];
+        }
+
+        Squad[] skilled = [.. squads.Where(IsSkilled)];
+        return
+        [
+            .. skilled.SelectMany(squad => (squad.Studied.Count == 0 ? squad.Skills : squad.Skills.Concat(squad.Studied)).Append(squad.Specialization).OfType<string>()).Distinct().Order(StringComparer.Ordinal)
                 .Select(id => (Id: id, Best: skilled.MaxBy(squad => RankOf(squad, id))!))
-                .Select(known => new KnownSkill(Content.Skills[known.Id], RankOf(known.Best, known.Id), known.Best.Id))];
+                .Select(known => new KnownSkill(Content.Skills[known.Id], RankOf(known.Best, known.Id), known.Best.Id)),
+        ];
+
+        static bool IsSkilled(Squad squad) => squad.Specialization is not null || squad.Skills.Count > 0 || squad.Studied.Count > 0;
     }
 
     /// <summary>

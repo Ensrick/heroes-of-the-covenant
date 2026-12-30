@@ -26,6 +26,7 @@ public sealed class PlayerView : CampaignView
 
     /// <summary>What everyone gets and needs. A view shows one moment, but its screens and the computer ask for this many times.</summary>
     private readonly Dictionary<int, Realm> _realms = [];
+    private readonly Dictionary<int, (ulong Places, Goods Needs)> _bases = [];
 
     /// <param name="isRevealed">Whether nothing is hidden any more, because the game is over.</param>
     internal PlayerView(Campaign truth, int player, bool isRevealed = false)
@@ -33,6 +34,7 @@ public sealed class PlayerView : CampaignView
     {
         _travellers = travellers;
         _isRevealed = isRevealed;
+        Findings = truth.Findings;
         Viewer = player;
         _start = truth.StartOf(player);
         _knowledge = State.Players[player].Knowledge;
@@ -91,6 +93,16 @@ public sealed class PlayerView : CampaignView
         }
 
         return realm;
+    }
+
+    private protected override (ulong Places, Goods Needs) BasisOf(int player)
+    {
+        if (!_bases.TryGetValue(player, out (ulong Places, Goods Needs) basis))
+        {
+            _bases[player] = basis = base.BasisOf(player);
+        }
+
+        return basis;
     }
 
     private bool[] LookAround()
