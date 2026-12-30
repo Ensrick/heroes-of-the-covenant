@@ -93,7 +93,7 @@ internal sealed partial class SmokeTest
         await Photograph($"{pictures}castle-riders-won");
 
         // They may be home again already.
-        Army riders = campaign.RidersOutside(castle) ?? new Army { Id = campaign.State.TakeId(), Owner = castle.Owner, Castle = castle.Id, Squads = [.. castle.Riders] };
+        Army riders = campaign.RidersOutside(castle) ?? new Army { Id = campaign.State.TakeId(), Owner = castle.Owner, Position = castle.Position, Castle = castle.Id, Squads = [.. castle.Riders] };
         Arrange(session, () =>
         {
             castle.Riders.Clear();
@@ -102,7 +102,7 @@ internal sealed partial class SmokeTest
             campaign.State.Armies.Add(riders);
         });
         await ClickOnArmy(riders.Position);
-        Check(main.Message.StartsWith("Riders from Castle.", StringComparison.Ordinal) && main.Selected is null, $"a click says who they are, and does not select them: \"{main.Message}\"");
+        Check(main.Message.StartsWith("Riders from Castle.", StringComparison.Ordinal) && main.World.Selected is null, $"a click says who they are, and does not select them: \"{main.Message}\"");
         await MoveMouse(main.World.ArmyOnScreen(riders.Position), by: Vector2.One, held: 0);
         await WaitUntil(() => main.World.HoverNote is not null);
         Check(main.World.HoverNote is { Title: "Your riders" }, $"so does the note at the mouse, not \"{main.World.HoverNote}\"");
