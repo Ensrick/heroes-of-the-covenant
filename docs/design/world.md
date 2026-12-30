@@ -669,13 +669,14 @@ The numbers and the types are `captives` in `content/base/rules.json`.
   or join.
 - Those who have fallen come back one after the other, every 2 turns. When somebody else takes the castle, the riders are
   gone, and the new owner gets the first of their own after 5 turns.
-- Marauders raid from their castles from turn 12 on. Every turn the chance is 1 in 10 for each castle that at most six
+- Marauders raid from their castles from turn 12 on. Every turn the chance is 1 in 20 for each castle that at most six
   squads set out, as long as no others from there are outside. They go to the closest hamlet or village of any player that
-  they can beat, if there is one within five days' march. The garrison of the castle stays there.
+  they can beat, if there is one within five days' march, and leave those alone that have been razed. The garrison of the
+  castle stays there.
 - Raiders pillage a place and go home. They take what it brings its owner in five turns, if the owner has that much, and
   for eight turns it brings nothing more than its food, and a hamlet nothing at all. It stays with its owner. Where there is
-  less than half as much to take as usual, because that has been done already or the owner is poor, the chance is even that
-  they raze it instead: that takes 20 turns to repair, and those who live there flee as from a conquered place.
+  less than half as much to take as usual, because that has been done already or the owner is poor, they raze it instead in
+  one of four cases: that takes 20 turns to repair, and those who live there flee as from a conquered place.
 - They carry the gold to their castle, where it lies until somebody takes the castle. Whoever beats them before gets it.
 - Whoever conquers a hamlet, village, town or castle can keep, pillage or raze it, but only in the same turn. It is the
   same as what raiders do, and brings the same gold. A castle brings 300 gold, its `plunder`. The place still belongs to

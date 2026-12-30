@@ -62,7 +62,7 @@ public class RaidTests
         for (ulong seed = 1; seed <= 12; seed++)
         {
             Campaign campaign = Start(seed);
-            Find(campaign, Mine).Ruins = 60;
+            Find(campaign, Mine).Ruins = Rules.PillagedTurns;
             PlaceRaided raided = Until(campaign, events => events.OfType<PlaceRaided>().FirstOrDefault());
             Assert.Equal(0, raided.Gold);
             razed.Add(raided.IsRazed);
@@ -77,7 +77,13 @@ public class RaidTests
         Campaign campaign = Start();
         Army raiders = new()
         {
-            Id = campaign.State.TakeId(), Owner = Player.Nobody, Position = new GridPoint(6, 4), Castle = Castle, Booty = 70, IsGoingHome = true, HasFled = true,
+            Id = campaign.State.TakeId(),
+            Owner = Player.Nobody,
+            Position = new GridPoint(6, 4),
+            Castle = Castle,
+            Booty = 70,
+            IsGoingHome = true,
+            HasFled = true,
             Squads = [Squad.Fresh(Content, campaign.State.TakeId(), "base:goblin", level: 1)],
         };
         campaign.State.Armies.Add(raiders);

@@ -47,7 +47,10 @@ public class RewardTests
         Campaign campaign = Start(With(setOdds: 0));
         campaign.State.Armies.Add(new Army
         {
-            Id = campaign.State.TakeId(), Owner = 0, Position = new GridPoint(10, 5), Squads = [Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)],
+            Id = campaign.State.TakeId(),
+            Owner = 0,
+            Position = new GridPoint(10, 5),
+            Squads = [Squad.Fresh(Content, campaign.State.TakeId(), "base:heavy-infantry", level: 1)],
         });
         Assert.Single(Clear(campaign, isLed).Events.OfType<LordRewarded>());
         Assert.Empty(campaign.RewardsFor(0));

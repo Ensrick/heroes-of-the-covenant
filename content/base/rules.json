@@ -271,13 +271,13 @@
   },
   "raids": {
     "from": 12,
-    "odds": 1000,
+    "odds": 500,
     "squads": 6,
     "range": 3000,
     "takenTurns": 5,
     "pillagedTurns": 8,
     "razedTurns": 20,
-    "razeOdds": 5000
+    "razeOdds": 2500
   },
   "sieges": {
     "price": 400,

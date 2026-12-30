@@ -61,11 +61,14 @@ internal static class Raids
         return new MoveArmy(raiders.Id, stop < 0 ? way[^1] : way[stop]);
     }
 
-    /// <summary>The closest hamlet or village of a player where they expect to win, and rather one that nobody has raided lately. Null if there is none.</summary>
+    /// <summary>
+    /// The closest hamlet or village of a player where they expect to win, and rather one that nobody has raided lately. Nobody goes to one that has been
+    /// razed and is still far from repaired. Null if there is none.
+    /// </summary>
     private static GridPoint? GoalOf(Campaign campaign, Army raiders, TravelField costs)
     {
-        int range = campaign.Content.Rules.Raids?.Range ?? 0;
-        IEnumerable<Site> prey = campaign.State.Sites.Where(site => site.Owner != Player.Nobody && campaign.PlaceOf(site).Kind is PlaceKind.Village or PlaceKind.Hamlet && costs.IsWithin(site.Position, range));
+        (int range, int standing) = campaign.Content.Rules.Raids is { } rules ? (rules.Range, rules.PillagedTurns) : (0, 0);
+        IEnumerable<Site> prey = campaign.State.Sites.Where(site => site.Owner != Player.Nobody && site.Ruins <= standing && campaign.PlaceOf(site).Kind is PlaceKind.Village or PlaceKind.Hamlet && costs.IsWithin(site.Position, range));
         return costs.Closest(prey, site => site.Position).Select(site => site.Item).OrderBy(site => site.Ruins > 0).Select(site => (GridPoint?)site.Position)
             .FirstOrDefault(goal => (long)campaign.StrengthAt(goal!.Value, raiders.Squads) * FixedMath.Whole
                 >= (long)campaign.StrengthAt(goal.Value, campaign.DefendersAt(goal.Value)) * campaign.Content.Rules.Wild.FightOdds);
