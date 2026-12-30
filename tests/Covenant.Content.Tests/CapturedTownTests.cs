@@ -141,7 +141,7 @@ public class CapturedTownTests
         town.Buildings.AddRange(["base:mages-tower", "base:summoning-circle", "base:larger-circle"]);
         home.Buildings.AddRange(town.Buildings.Except(home.Buildings));
         Assert.Equal(["base:wolf", "base:valkyrie"], CreaturesAt(town));
-        Assert.Equal(["base:lion", "base:marble-guardian"], CreaturesAt(home));
+        Assert.Equal(["base:lion", "base:living-armour"], CreaturesAt(home));
 
         IEnumerable<string> CreaturesAt(Site site) => campaign.RecruitableTroops(site).Where(unit => !unit.TakesFollower).Select(unit => unit.Id);
     }

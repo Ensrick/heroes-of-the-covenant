@@ -314,7 +314,6 @@ working titles.
 
 | Larger circle | Faiths of every culture | Faiths of some cultures | Why them | In a fight |
 |---|---|---|---|---|
-| Marble Guardians | Order | Celtic and medieval European: Earth, Order and Earth, Death and Order | Stone that was given a shape and a duty. With Death and Order it watches over graves | slow, heavy, hard to hurt, with narrow, hard swings |
 | Valkyries | | Norse: Death and Order, Order and Air | They bring the fallen to their hall with honour | hold a line and stop a charge |
 | Sun Riders | Life and Fire, Life and Order, Life and Air | Celtic and medieval European: Order and Air | The sun, its warmth, its light in the sky and its steady course | throw a few hard spears, and charge when those are gone |
 | Walking Trees | Life, Life and Earth, Life and Chaos, Earth and Water | | What grows, and what nobody keeps from growing | the slowest and the toughest, whose branches sweep wide |
@@ -325,7 +324,7 @@ working titles.
 | Wild Hunters | Air, Chaos and Air, Death and Air, Air and Earth | | The hunt that rides with the storm, over hills and with the dead | riders who shoot |
 | Fire Hounds | | Celtic and medieval European: Fire, Air and Fire, Death and Fire | Flames that run, with the wind or over a pyre | fast, fierce, and soon dead |
 | Fire Giants | | Norse: Fire, Air and Fire, Death and Fire, Earth and Fire | They come from a land of fire | two of them, who swing hard and fall sooner than a troll |
-| Living Armour | Order and Fire, Fire and Water | Celtic and medieval European: Earth and Fire. Norse: Earth, Order and Earth | What a forge makes out of ore, fire and water. In the north the best smiths live under the hills | slow, with the hardest armour, but archers can keep away from it |
+| Living Armour | Order, Earth, Order and Earth, Order and Fire, Fire and Water | Celts and medieval Europeans with Death and Order or Earth and Fire | What a forge makes out of ore, fire and water. The armour keeps its orders long after its wearer dies | slow, with the hardest armour, but archers can keep away from it |
 | Water Horses | | Celtic and Norse: Water, Chaos and Water, Air and Water | Rivers and waves that nobody tames | fast, ride through everybody, but bite weakly |
 | Water Spirits | Life and Water, Order and Water | Medieval European: Water, Chaos and Water, Air and Water | The soul of a spring, a river or the sea | hurt little, but throw people back or off their feet |
 

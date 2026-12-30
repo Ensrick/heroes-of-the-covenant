@@ -229,7 +229,6 @@ far from their worth, or stood in the way of the others:
 | Water horses | 270 | 304 | 300 | 310 |
 | Cave trolls | 285 | 306 | 305 | 294 |
 | Living armours | 270 | 308 | 305 | 293 |
-| Marble guardians | 270 | 308 | 310 | 302 |
 | Walking trees | 290 | 339 | 350 | 368 |
 
 Goblins and wolf riders changed only so that all starting armies still cost the same. When armoured archers cost 165,
@@ -254,7 +253,6 @@ for last now, and is worth less for that. These were too far from their worth, o
 | Ogres | 260 | 270 | 204 | 205 | 211 |
 | Water horses | 300 | 312 | 331 | 320 | 298 |
 | Cave trolls | 305 | 294 | 240 | 240 | 226 |
-| Marble guardians | 310 | 303 | 239 | 230 | 217 |
 | Walking trees | 350 | 370 | 253 | 220 | 217 |
 | Living armours | 305 | 293 | 284 | 285 | 269 |
 | Giants | 330 | 342 | 299 | 300 | 282 |
@@ -315,27 +313,27 @@ sends one squad of each against one to four squads of others. The numbers say by
 creature keeps, in percent, before it [swung at several and broke out](battles.md#large-creatures) and now. Below zero it
 loses. They are from 400 battles each:
 
-| Against | Giant | Fire giants | Cave troll | Ogre | Marble guardian | Walking tree |
-|---|---|---|---|---|---|---|
-| 2 light infantry | 65, now 84 | 70, now 76 | 52, now 77 | 36, now 69 | 49, now 76 | 61, now 80 |
-| 3 light infantry | 21, now 67 | 21, now 57 | -15, now 53 | -46, now 37 | -22, now 50 | 16, now 60 |
-| 4 light infantry | -48, now 43 | -50, now 32 | -62, now 21 | -72, now -12 | -64, now 15 | -51, now 35 |
-| 2 goblins | 28, now 74 | 38, now 64 | 3, now 59 | -36, now 46 | 3, now 56 | 28, now 67 |
-| 3 goblins | -54, now 41 | -55, now 26 | -67, now 12 | -75, now -17 | -68, now 6 | -54, now 30 |
-| 2 archers | 69, now 57 | 69, now 67 | 61, now 58 | 50, now 46 | 60, now 57 | -26, now -35 |
-| 3 archers | 35, now 5 | 35, now 25 | 20, now 11 | -13, now -30 | 17, now 10 | -85, now -88 |
-| 4 archers | -27, now -56 | -34, now -50 | -50, now -58 | -66, now -70 | -53, now -59 | -93, now -94 |
-| 1 light cavalry | 61, now 74 | 63, now 66 | 46, now 66 | 28, now 48 | 54, now 65 | 66, now 72 |
-| 2 light cavalry | -43, now 29 | -60, now -28 | -59, now -1 | -74, now -47 | -58, now -10 | -35, now 13 |
-| 1 heavy infantry | -23, now 47 | -28, now 12 | -44, now 8 | -60, now -28 | -46, now 3 | -22, now 46 |
-| 2 heavy infantry | -80, now -40 | -82, now -62 | -86, now -64 | -90, now -75 | -87, now -67 | -81, now -54 |
-| 1 heavy cavalry | -23, now 17 | -47, now -26 | -46, now 0 | -63, now -41 | -47, now -4 | 7, now 18 |
-| 2 heavy cavalry | -85, now -60 | -93, now -89 | -88, now -74 | -93, now -84 | -88, now -75 | -82, now -68 |
+| Against | Giant | Fire giants | Cave troll | Ogre | Walking tree |
+|---|---|---|---|---|---|
+| 2 light infantry | 65, now 84 | 70, now 76 | 52, now 77 | 36, now 69 | 61, now 80 |
+| 3 light infantry | 21, now 67 | 21, now 57 | -15, now 53 | -46, now 37 | 16, now 60 |
+| 4 light infantry | -48, now 43 | -50, now 32 | -62, now 21 | -72, now -12 | -51, now 35 |
+| 2 goblins | 28, now 74 | 38, now 64 | 3, now 59 | -36, now 46 | 28, now 67 |
+| 3 goblins | -54, now 41 | -55, now 26 | -67, now 12 | -75, now -17 | -54, now 30 |
+| 2 archers | 69, now 57 | 69, now 67 | 61, now 58 | 50, now 46 | -26, now -35 |
+| 3 archers | 35, now 5 | 35, now 25 | 20, now 11 | -13, now -30 | -85, now -88 |
+| 4 archers | -27, now -56 | -34, now -50 | -50, now -58 | -66, now -70 | -93, now -94 |
+| 1 light cavalry | 61, now 74 | 63, now 66 | 46, now 66 | 28, now 48 | 66, now 72 |
+| 2 light cavalry | -43, now 29 | -60, now -28 | -59, now -1 | -74, now -47 | -35, now 13 |
+| 1 heavy infantry | -23, now 47 | -28, now 12 | -44, now 8 | -60, now -28 | -22, now 46 |
+| 2 heavy infantry | -80, now -40 | -82, now -62 | -86, now -64 | -90, now -75 | -81, now -54 |
+| 1 heavy cavalry | -23, now 17 | -47, now -26 | -46, now 0 | -63, now -41 | 7, now 18 |
+| 2 heavy cavalry | -85, now -60 | -93, now -89 | -88, now -74 | -93, now -84 | -82, now -68 |
 
 - A giant has 24,000 health instead of 21,000, and the one at whom it aims gets 1,200 instead of 1,500, because five
   others get half of that as well. A walking tree strikes with 650 instead of 789, and the others with at most two
   percent less.
-- Ogres, trolls and guardians reach 0.7 tiles instead of 0.6, as far as light infantry with its spears. Before, those
+- Ogres and trolls reach 0.7 tiles instead of 0.6, as far as light infantry with its spears. Before, those
   spears killed a troll that held its place from where it could not hit back. Against three squads of light infantry
   that alone is worth 11 to 16 points, and next to nothing against others.
 - All of them but the ogre beat even four squads of light infantry, and a giant beats three squads of light troops more
@@ -352,7 +350,6 @@ by what was left of a blow that killed:
 | Fire giants | 1.49, 13, 23 | 2.94, 33, 36 | 1.33, 15, 16 | 3.14, 49, 35 | 0.91, 11, 1 | 3.30, 47, 1 |
 | Cave troll | 1.32, 14, 13 | 3.41, 36, 33 | 1.22, 18, 10 | 3.46, 81, 27 | 0.91, 15, 0 | 3.54, 39, 0 |
 | Ogre | 1.33, 15, 12 | 3.37, 26, 32 | 1.11, 21, 6 | 3.50, 75, 22 | 0.90, 15, 0 | 3.57, 41, 0 |
-| Marble guardian | 1.28, 15, 12 | 2.47, 51, 31 | 1.19, 18, 9 | 2.48, 59, 24 | 0.90, 13, 0 | 2.60, 33, 0 |
 | Walking tree | 1.38, 12, 13 | 4.11, 72, 29 | 1.23, 13, 9 | 4.24, 93, 24 | 0.89, 20, 0 | 4.41, 106, 0 |
 
 The numbers are how many one swing hits, how many are thrown back or further in a minute, and how many die.
@@ -365,7 +362,6 @@ third is what 800 battles say, as in the report above:
 | Ogres | 205 | 235 | 233 |
 | Walking trees | 220 | 240 | 236 |
 | Cave trolls | 240 | 255 | 249 |
-| Marble guardians | 230 | 255 | 244 |
 | Giants | 300 | 315 | 321 |
 | Fire giants | 315 | 345 | 344 |
 
@@ -400,9 +396,9 @@ there in the ten after that.
 
 All of this was measured before there were [critical hits](#critical-hits), captains who
 [choose whom they fight](#captains-who-choose) and the mixed guards of the [first fights](#first-fights). With them 800
-battles each still agree with the prices: ogres are worth 230, walking trees 232, cave trolls 244, marble guardians 243,
-giants 326 and fire giants 338. In whole armies the side that has one of them wins 46 to 53 of 100. Swings hit as many as
-before. These are the lairs as they are now, from 1,000 battles each:
+battles each still agree with the prices. Ogres are worth 230, walking trees 232, cave trolls 244, giants 326 and
+fire giants 338. In whole armies the side that has one of them wins 46 to 53 of 100. Swings hit as many as before.
+The figures for lairs come from 1,000 battles each.
 
 | Lair | Guards | Strength | First army, 910 gold | With three more squads, 1,405 gold |
 |---|---|---|---|---|
@@ -2714,7 +2710,6 @@ alone is good for 8 or 9 points up or down.
 | bandits | 53 | 4.5% |
 | outlaw archers | 56 | 3.7% |
 | lions | 51 | 10.1% |
-| marble guardians | 48 | 5.4% |
 | unicorns | 50 | 2.8% |
 | warriors | **37** | 7.1% |
 | rogues | **39** | 7.3% |

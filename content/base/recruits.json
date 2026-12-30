@@ -135,11 +135,6 @@
     "lines": ["They lie down where they can see everybody."]
   },
   {
-    "id": "base:marble-guardian",
-    "units": ["base:marble-guardian"],
-    "lines": ["Every step leaves a little white dust on the ground."]
-  },
-  {
     "id": "base:ogre",
     "units": ["base:ogre"],
     "lines": ["The bench breaks. They sit down on the ground and ask for more bread."]

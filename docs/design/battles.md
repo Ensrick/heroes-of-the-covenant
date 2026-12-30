@@ -332,7 +332,7 @@
   | 15% | ranger, bandit, wolf, lion, wild hunter, valkyrie, Light Magic Rider, Elite Hunter |
   | 10% | captain, warlord, warrior, skirmisher, light cavalry, outlaw archer, goblin, wolf rider, ghost, demon, unicorn, boar, fire hound, Elite Axeman, Medium Magic Rider, Elite Archer |
   | 5% | light and heavy infantry, ordinary archers of all kinds, heavy cavalry, mage, and all other elite squads and creatures |
-  | 2% | ogre, cave troll, giant, fire giant, marble guardian, walking tree, whose blows are heavy enough |
+  | 2% | ogre, cave troll, giant, fire giant, walking tree, whose blows are heavy enough |
 
 - Whoever lands many of them does less with each other hit, so that on average everybody hurts as much as with the few
   critical hits of 175% that all had before. So critical hits change how sure anybody can be, not who is stronger, see
@@ -357,14 +357,14 @@
   half of the damage either, and each point that a weapon does not go through makes a figure last 1% longer against it.
   `defence` of each unit and `offence` of its `melee` and `ranged` hold them. Nobody has any who is not said to.
 - The large creatures have defence by their size and toughness: the unicorn, swift rather than tough, and the demon 20,
-  the ogre and the fire giant 30, the cave troll and the giant 40, and the marble guardian and the walking tree, the
-  heaviest of them, 50. Lions, boars and wolves are not large enough, and troops, riders, champions, heroes and all
-  other creatures have none. Against weapons without offence the guardian takes two thirds of the damage that gets
-  through its armour, and the unicorn five sixths.
+  the ogre and the fire giant 30, the cave troll and the giant 40, and the walking tree, the heaviest of them, 50.
+  Lions, boars and wolves are not large enough, and troops, riders, champions, heroes and all other creatures have none.
+  Against weapons without offence the walking tree takes two thirds of the damage that gets through its armour,
+  and the unicorn five sixths.
 - Heavy infantry and heavy cavalry, whose weapons are made to break tough hides, have 30 offence, and so do valkyries,
   sun riders and living armour, who are armed like them, elite infantry and elite riders, and the large creatures, whose
   blows are heavy enough for it.
-  So against them only 10 points of the defence of the troll and the giant count and 20 of the guardian and the tree,
+  So against them only 10 points of the defence of the troll and the giant count and 20 of the tree,
   and nothing of the others. An Elite Hunter has 20 hand to hand. The shots of an Elite Marksman have 60, more than
   anybody has defence, and they are the only ones with any.
 - Riders charge, and spearmen meet a charge, with the offence of their blows. Spells ignore defence, as they ignore
@@ -422,8 +422,8 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 `ranged.force` of the units.
 
 - Mass is the weight of one figure with all that it carries, in kilograms, and with its mount for riders. Figures of
-  human size weigh 75 to 100, goblins 40, wolves 50, lions 190, ogres 300, cave trolls and unicorns 450 and the marble
-  guardian 900. Riders weigh 300 on wolves and 480 to 700 on horses. Of the other creatures ghosts weigh 20, skeletons
+  human size weigh 75 to 100, goblins 40, wolves 50, lions 190, ogres 300 and cave trolls and unicorns 450.
+  Riders weigh 300 on wolves and 480 to 700 on horses. Of the other creatures ghosts weigh 20, skeletons
   45, fire hounds 70, demons 180, water spirits 200, boars 240, fire giants 450, water horses 480, giants 700 and
   walking trees 1,200.
 - Poise is 60% mass, 25% full health and 15% [defence](#blows-and-shots), measured against an ordinary human of 80 kg
@@ -435,8 +435,8 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 - A blow carries 45% of the mass of the attacker, a shot 20%, and a charge 70% at full momentum and less with less. Some
   units differ. A blow from the saddle carries the rider and not the mount, 8% to 15% of the two together, and riders
   put 3% to 5% into a shot. Water spirits put 75% of their mass into a blow, giants and the warlord 60%, ogres 50%, cave
-  trolls 40%, demons 35%, lions, boars, fire giants and the rogue 30%, walking trees 25%, the marble guardian 15%, the
-  unicorn 12% and water horses 10%.
+  trolls 40%, demons 35%, lions, boars, fire giants and the rogue 30%, walking trees 25%, the unicorn 12% and
+  water horses 10%.
 - Three dice of six change the force by up to a fifth, up or down. Nobody rolls when the dice could not change what
   happens.
 - Force as a share of poise:
@@ -515,8 +515,8 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
 
 **Provisional**. `covenant giants` measures what all of this does, see [Balance](balance.md#large-creatures).
 
-- The numbers are `sweep` in `melee`, and `crash`, of the units. A club sweeps widest, and a guardian of stone hits fewer,
-  but harder. What the others get is a share of the damage and of the force:
+- The numbers are `sweep` in `melee`, and `crash`, of the units. A giant's club sweeps widest. The other enemies
+  hit by a swing take a share of its damage and force.
 
   | | Arc | One swing hits at most | The others get | A run hurts by | Length of a run | Pause | Enemies who hem it in |
   |---|---|---|---|---|---|---|---|
@@ -524,7 +524,6 @@ All numbers here are examples to test. None of them is fixed yet, and neither is
   | Fire giants | 130° | 4 | 50% | 300 | 3 tiles | 16 s | 4 |
   | Cave trolls | 140° | 4 | 50% | 300 | 3 tiles | 16 s | 4 |
   | Ogres | 130° | 4 | 50% | 300 | 3 tiles | 15 s | 4 |
-  | Marble guardians | 90° | 3 | 80% | 300 | 2.5 tiles | 18 s | 4 |
   | Walking trees | 180° | 5 | 50% | 300 | 2 tiles | 20 s | 5 |
 
 - Swings and runs belong to creatures of 300 kg and more who go on foot. Riders, and beasts who charge, keep their

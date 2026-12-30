@@ -59,58 +59,6 @@
     "glyph": "Rd"
   },
   {
-    "id": "base:marble-guardian",
-    "name": "Marble Guardian",
-    "role": "creature",
-    "building": "base:larger-circle",
-    "takesFollower": false,
-    "price": 255,
-    "needs": { "crystal": 13 },
-    "figures": 1,
-    "health": 15600,
-    "armour": 60,
-    "criticalChance": 200,
-    "defence": 50,
-    "melee": {
-      "attack": 642,
-      "intervalMs": 2000,
-      "reach": 700,
-      "force": 1500,
-      "accuracy": 9000,
-      "offence": 30,
-      "sweep": {
-        "arc": 90,
-        "targets": 3,
-        "share": 8000
-      }
-    },
-    "crash": {
-      "impact": 310,
-      "run": 2500,
-      "speed": 4000,
-      "leanMs": 800,
-      "pauseMs": 18000,
-      "enemies": 4
-    },
-    "ranged": null,
-    "speed": 1500,
-    "radius": 700,
-    "mass": 900,
-    "march": 600,
-    "strongAgainst": [],
-    "look": { "weapon": "club", "size": 18000, "girth": 12500, "skin": "cfccc4", "cloth": "bdbab2", "hair": "bdbab2" },
-    "glyph": "Gu",
-    "follows": [
-      { "faith": "base:order" },
-      { "faith": "base:earth", "culture": "base:celtic" },
-      { "faith": "base:earth", "culture": "base:medieval-european" },
-      { "faith": "base:order-earth", "culture": "base:celtic" },
-      { "faith": "base:order-earth", "culture": "base:medieval-european" },
-      { "faith": "base:death-order", "culture": "base:celtic" },
-      { "faith": "base:death-order", "culture": "base:medieval-european" }
-    ]
-  },
-  {
     "id": "base:ogre",
     "name": "Ogre",
     "role": "creature",
@@ -709,12 +657,15 @@
     "look": { "weapon": "sword", "size": 12500, "girth": 12500, "skin": "17181d", "cloth": "3a3f48", "helmet": true, "armoured": true },
     "glyph": "La",
     "follows": [
+      { "faith": "base:order" },
+      { "faith": "base:earth" },
+      { "faith": "base:order-earth" },
       { "faith": "base:order-fire" },
       { "faith": "base:fire-water" },
+      { "faith": "base:death-order", "culture": "base:celtic" },
+      { "faith": "base:death-order", "culture": "base:medieval-european" },
       { "faith": "base:earth-fire", "culture": "base:celtic" },
-      { "faith": "base:earth-fire", "culture": "base:medieval-european" },
-      { "faith": "base:earth", "culture": "base:norse" },
-      { "faith": "base:order-earth", "culture": "base:norse" }
+      { "faith": "base:earth-fire", "culture": "base:medieval-european" }
     ]
   },
   {

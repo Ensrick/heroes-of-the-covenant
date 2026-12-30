@@ -49,13 +49,21 @@ public class CreatureTests
         Assert.All(Peoples.GroupBy(people => people.Culture), culture => Assert.True(culture.SelectMany(people => CreaturesOf(people, OfTheFaith)).Distinct().Count() > 6, culture.Key));
     }
 
+    [Theory]
+    [InlineData("base:order")]
+    [InlineData("base:earth")]
+    [InlineData("base:order-earth")]
+    public void Every_culture_calls_living_armour_for_order_earth_and_their_blend(string faith) =>
+        Assert.All(Peoples.Where(people => people.Faith == faith), people => Assert.Equal(["base:living-armour"], CreaturesOf(people, OfTheFaith)));
+
     /// <summary>
     /// Valkyries and fire giants belong to the tales of the north, and water horses to those of the north and of the Celts. Peoples
     /// of the same faith from elsewhere have somebody else.
     /// </summary>
     [Theory]
     [InlineData("base:death-order", "base:norse", "base:valkyrie")]
-    [InlineData("base:death-order", "base:celtic", "base:marble-guardian")]
+    [InlineData("base:death-order", "base:celtic", "base:living-armour")]
+    [InlineData("base:death-order", "base:medieval-european", "base:living-armour")]
     [InlineData("base:order-air", "base:norse", "base:valkyrie")]
     [InlineData("base:order-air", "base:medieval-european", "base:sun-rider")]
     [InlineData("base:fire", "base:norse", "base:fire-giant")]

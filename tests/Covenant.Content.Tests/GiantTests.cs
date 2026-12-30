@@ -41,7 +41,6 @@ public class GiantTests
 
     [Theory]
     [InlineData("base:cave-troll")]
-    [InlineData("base:marble-guardian")]
     [InlineData("base:ogre")]
     public void A_large_creature_that_holds_its_place_strikes_as_long_as_somebody_strikes_at_it(string creature)
     {
