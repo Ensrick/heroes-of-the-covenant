@@ -13,7 +13,9 @@ namespace Covenant.Cli;
 /// </summary>
 internal sealed class BeginnerReport(GameContent content, int games)
 {
-    private const int LastTurn = 60;
+    private const int UsualLastTurn = 60;
+
+    private const string Until = "until=";
 
     private const string From = "from=";
 
@@ -47,20 +49,21 @@ internal sealed class BeginnerReport(GameContent content, int games)
     /// magic. "never=base:tavern" is what the beginner builds in none of them, and "first=base:tavern" what they build before anything else,
     /// whatever it costs. With "memory=3" travellers only tell in a tavern of what they saw in the last three turns, and with 0 of the same day
     /// alone. With "knows=1" the beginner knows in every turn where the capital of the rival is and who defends it, as if somebody of theirs
-    /// always looked there. With "knows=60" they only hear of it on the first turn.
+    /// always looked there. With "knows=60" they only hear of it on the first turn. "until=90" plays every game up to that turn.
     /// </param>
     public void Print(IReadOnlyList<string> options)
     {
         ulong first = options.FirstOrDefault(IsFrom) is { } from ? ulong.Parse(from[From.Length..]) : 0;
+        int lastTurn = options.FirstOrDefault(IsUntil) is { } until ? int.Parse(until[Until.Length..]) : UsualLastTurn;
         int? wild = options.FirstOrDefault(IsWild) is { } share ? int.Parse(share[Wild.Length..]) : null;
-        string[] changes = [.. options.Where(option => !IsFrom(option) && !IsWild(option) && !IsNever(option) && !IsFirst(option) && !IsMemory(option) && !IsKnown(option) && option is not (NoDeeds or NoLooks))];
+        string[] changes = [.. options.Where(option => !IsFrom(option) && !IsWild(option) && !IsNever(option) && !IsFirst(option) && !IsMemory(option) && !IsKnown(option) && !IsUntil(option) && option is not (NoDeeds or NoLooks))];
         string? never = options.FirstOrDefault(IsNever)?[Never.Length..];
         string? early = options.FirstOrDefault(IsFirst)?[First.Length..];
         int? memory = options.FirstOrDefault(IsMemory) is { } days ? int.Parse(days[Memory.Length..]) : null;
         int? knows = options.FirstOrDefault(IsKnown) is { } turns ? int.Parse(turns[Knows.Length..]) : null;
         bool hasDeeds = !options.Contains(NoDeeds);
         Stopwatch watch = Stopwatch.StartNew();
-        Console.WriteLine($"{games} random worlds for every row, from number {first} on, up to turn {LastTurn}. Somebody who plays by simple rules and lets captains lead, against one computer player.");
+        Console.WriteLine($"{games} random worlds for every row, from number {first} on, up to turn {lastTurn}. Somebody who plays by simple rules and lets captains lead, against one computer player.");
         Console.WriteLine("Attacks in force are those of armies worth 1000 or more. A great defeat costs a leading army worth 1200 or more at least half of it in one turn, with ten turns left in the game.");
         Console.WriteLine("Single squads are battles between the two in which one squad attacked alone, or was attacked alone outside of any place.");
         Console.WriteLine($"Below each row is what both have when turns {string.Join(", ", GrowthRecord.Turns)} begin, and the turn of their first village (tenth, middle and nine tenths of the games).");
@@ -76,12 +79,14 @@ internal sealed class BeginnerReport(GameContent content, int games)
             foreach ((string name, GameContent rules, DifficultyDef level) in rows)
             {
                 Result[] results = new Result[games];
-                Parallel.For(0, games, Threads, game => results[game] = Play(hasDeeds ? rules : rules with { Rules = rules.Rules with { Deeds = null } }, level, habits, first + (ulong)game, memory, knows));
+                Parallel.For(0, games, Threads, game => results[game] = Play(hasDeeds ? rules : rules with { Rules = rules.Rules with { Deeds = null } }, level, habits, first + (ulong)game, memory, knows, lastTurn));
                 Print(name, results);
             }
         }
 
         Console.WriteLine($"Simulated in {watch.Elapsed.TotalSeconds:F0} s.");
+
+        static bool IsUntil(string option) => option.StartsWith(Until, StringComparison.Ordinal);
 
         static bool IsFrom(string option) => option.StartsWith(From, StringComparison.Ordinal);
 
@@ -126,7 +131,7 @@ internal sealed class BeginnerReport(GameContent content, int games)
         return MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players: 2), factions), game).StartCampaign(content, game, humanStart: 0, level);
     }
 
-    private static Result Play(GameContent content, DifficultyDef level, Beginner.Habits habits, ulong game, int? memory, int? knows)
+    private static Result Play(GameContent content, DifficultyDef level, Beginner.Habits habits, ulong game, int? memory, int? knows, int lastTurn)
     {
         Campaign campaign = Begin(content, level, game);
         CampaignState state = campaign.State;
@@ -136,7 +141,7 @@ internal sealed class BeginnerReport(GameContent content, int games)
         Beginner beginner = new(campaign, player: 0, habits, Resolve) { Hired = price => visitors.Hire(campaign.State.Turn, price) };
         Site capital = state.Sites.First(site => site.Owner == 1);
         int told = 0;
-        while (state.Winner is null && state.Turn <= LastTurn)
+        while (state.Winner is null && state.Turn <= lastTurn)
         {
             war.Watch(campaign);
             growth.Watch(campaign);

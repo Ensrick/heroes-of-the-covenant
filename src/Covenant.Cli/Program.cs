@@ -65,7 +65,8 @@ const string Usage = """
                                                  is in other worlds, and with wild=62 they attack guards up to 62% as strong
                                                  as their army. With deeds=off nobody steals or damages anything, with
                                                  never=base:tavern the beginner never builds one, and with scrying=off they
-                                                 never look at the land through magic.
+                                                 never look at the land through magic. With until=90 the games go on
+                                                 up to turn 90 instead of 60.
     covenant strength [games] [changes] ...      Report how well the strength of two armies tells who wins, as it is and with
                                                  changes like mana=9000.
     covenant wilderness [games] [change] ...     Report how many places of nobody are a match for the armies of players as
@@ -134,7 +135,8 @@ const string Usage = """
                                                  is recruited, whether winners have more of them than losers, and what they do and lose in
                                                  battle. 100 games up to turn 80 with 2 players. More numbers are other numbers of players.
                                                  "without=lion,ogre+giant" tells instead how often somebody wins who never pays for lions, and who
-                                                 pays neither for ogres nor for giants. Whatever is no number is the folder of a pack.
+                                                 pays neither for ogres nor for giants. "culture=base:norse" lets everybody be of that culture,
+                                                 with any faith and races. Every other word is the folder of a pack.
     covenant wars [games] [options] ...          Watch the games of "campaigns" turn by turn, and list those that nobody has won by
                                                  turn 60 and how strong the attacks on towns of rivals were. "folder=stories"
                                                  writes down in that folder what both sides of every open game had, wanted and
@@ -566,11 +568,17 @@ static int Castles(string[] options)
 static int WatchUnits(string[] options)
 {
     const string Without = "without=";
+    const string Culture = "culture=";
     int[] numbers = [.. options.TakeWhile(option => int.TryParse(option, out _)).Select(int.Parse)];
     string[] words = [.. options.Skip(numbers.Length)];
-    UnitReport report = new(
-        ContentLoader.Load(OrAll([.. words.Where(word => !word.StartsWith(Without, StringComparison.Ordinal))])),
-        numbers.ElementAtOrDefault(0) is > 0 and int games ? games : 100, numbers.ElementAtOrDefault(1) is > 0 and int turns ? turns : 80);
+    GameContent content = ContentLoader.Load(OrAll([.. words.Where(word => !word.StartsWith(Without, StringComparison.Ordinal) && !word.StartsWith(Culture, StringComparison.Ordinal))]));
+    string? culture = Array.Find(words, word => word.StartsWith(Culture, StringComparison.Ordinal))?[Culture.Length..];
+    if (culture is not null && !content.Cultures.ContainsKey(culture))
+    {
+        return Fail($"There is no culture called {culture}.");
+    }
+
+    UnitReport report = new(content, numbers.ElementAtOrDefault(0) is > 0 and int games ? games : 100, numbers.ElementAtOrDefault(1) is > 0 and int turns ? turns : 80, culture);
     if (Array.Find(words, word => word.StartsWith(Without, StringComparison.Ordinal)) is { } without)
     {
         report.PrintWithout(without[Without.Length..].Split(','));

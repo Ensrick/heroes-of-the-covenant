@@ -11,7 +11,8 @@ namespace Covenant.Cli;
 /// What every kind of unit does for its gold in whole games that computers play against each other: who is recruited, who wins with it, and what it
 /// does and suffers in battle.
 /// </summary>
-internal sealed class UnitReport(GameContent content, int games, int turns)
+/// <param name="culture">Everybody is of this culture, with faiths and races that nobody has chosen. Without it the ready-made factions play first.</param>
+internal sealed class UnitReport(GameContent content, int games, int turns, string? culture = null)
 {
     /// <summary>A row with fewer squads in battle says nothing.</summary>
     private const int LeastSquads = 100;
@@ -163,7 +164,9 @@ internal sealed class UnitReport(GameContent content, int games, int turns)
     /// <param name="without">The player who only pays for whom <paramref name="joins"/> allows, or nobody.</param>
     private Game Play(int players, ulong seed, int without = Player.Nobody, Predicate<UnitDef>? joins = null)
     {
-        Campaign campaign = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players), Factions.ForGame(content, players, seed)), seed).StartCampaign(content, seed, humanStart: null);
+        IReadOnlyList<FactionDef> factions = culture is null ? Factions.ForGame(content, players, seed)
+            : Factions.ForGame(content, [.. Enumerable.Repeat(FactionWish.Any with { Culture = culture }, players)], content.ReadyMadeFactions(), seed);
+        Campaign campaign = MapGenerator.Generate(content, new MapSettings(MapSettings.SizeFor(players), factions), seed).StartCampaign(content, seed, humanStart: null);
         Game game = new();
         while (campaign.State.Winner is null && campaign.State.Turn <= turns)
         {
