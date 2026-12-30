@@ -84,24 +84,37 @@ public static class CampaignAi
                 return new PromoteLord(heir.Id);
             }
 
+            long at = System.Diagnostics.Stopwatch.GetTimestamp();
+            SkillPoints = SkillPoints is null ? new long[8] : SkillPoints;
+            void Note(int kind)
+            {
+                long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                SkillPoints![kind] += now - at;
+                at = now;
+            }
+
             if (SkillLots.Choose(campaign, player, learns) is { } lesson)
             {
                 return lesson;
             }
 
+            Note(0);
             if (ArmyOrder.Choose(campaign, player) is { } order)
             {
                 return order;
             }
 
+            Note(1);
             if (ChoosePurchase(campaign, player, builds, joins, learns) is { } purchase)
             {
                 return purchase;
             }
 
             // The leading army goes first, so that the others know where to follow.
+            Note(2);
             leading = LeadingArmyOf(campaign, player)?.Id;
             threats = new Threats(campaign, player);
+            Note(3);
             if (DeedLots.Choose(campaign, player, threats, haveMarched: false) is { } deed)
             {
                 return deed;
@@ -111,17 +124,32 @@ public static class CampaignAi
             {
                 return way;
             }
+
+            Note(4);
         }
 
+        long begun = System.Diagnostics.Stopwatch.GetTimestamp();
+        SkillPoints ??= new long[8];
+        try
+        {
         // Every step costs movement, so a turn always comes to its end.
         return campaign.State.Armies
             .Where(army => army.Owner == player && CampaignView.MovementLeft(army.Squads) > 0)
             .OrderByDescending(army => army.Id == leading)
-            .Select(army => ChooseStep(campaign, army, threats))
+            .Select(army => { SkillPoints![6]++; return ChooseStep(campaign, army, threats); })
             .FirstOrDefault(step => step is not null)
             ?? (threats is null ? null : DeedLots.Choose(campaign, player, threats, haveMarched: true) ?? (CampaignCommand?)ChooseGuard(campaign, player))
             ?? new EndTurn();
+        }
+        finally
+        {
+            SkillPoints[5] += System.Diagnostics.Stopwatch.GetTimestamp() - begun;
+            SkillPoints[7]++;
+        }
     }
+
+    [ThreadStatic]
+    internal static long[]? SkillPoints;
 
     /// <summary>
     /// A follower who goes to guard a place of the player that has fewer guards than the player wants everywhere, from the

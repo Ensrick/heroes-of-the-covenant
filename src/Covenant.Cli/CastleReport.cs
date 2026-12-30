@@ -42,6 +42,8 @@ internal sealed class CastleReport(GameContent content, int games, int turns)
         (double longest, double all, int count) = (0, 0, 0);
         List<(double Thinks, double Does, string What)> steps = [];
         List<(double Took, string What)> slow = [];
+        double viewing = 0;
+        CampaignAi.SkillPoints = new long[8];
         while (campaign.State.Winner is null && campaign.State.Turn <= turns)
         {
             int turn = campaign.State.Turn;
@@ -51,7 +53,9 @@ internal sealed class CastleReport(GameContent content, int games, int turns)
             while (campaign.State.Winner is null && campaign.State.ActivePlayer == player)
             {
                 double begun = watch.Elapsed.TotalMilliseconds;
-                CampaignCommand command = CampaignAi.Decide(player == Player.Nobody ? campaign : campaign.ViewOf(player));
+                CampaignView view = player == Player.Nobody ? campaign : campaign.ViewOf(player);
+                viewing += watch.Elapsed.TotalMilliseconds - begun;
+                CampaignCommand command = CampaignAi.Decide(view);
                 double decided = watch.Elapsed.TotalMilliseconds;
                 Army? marching = command is MoveArmy march ? campaign.FindArmy(march.Army) : null;
                 (GridPoint from, int left) = marching is null ? (default, 0) : (marching.Position, CampaignView.MovementLeft(marching.Squads));
@@ -86,6 +90,9 @@ internal sealed class CastleReport(GameContent content, int games, int turns)
 
         lock (content)
         {
+            long[] spent = CampaignAi.SkillPoints!;
+            Console.WriteLine($"  seed {seed}: view {viewing / 1000:F1} s, " + string.Join(", ", new[] { "skills", "order", "purchase", "threats", "deeds", "marches" }.Select((name, number) => $"{name} {(double)spent[number] / Stopwatch.Frequency:F1} s"))
+                + $"; {spent[6]} armies asked in {spent[7]} decisions about marches");
             foreach ((double took, string what) in slow.OrderByDescending(turn => turn.Took).Take(2))
             {
                 Console.WriteLine($"  seed {seed}: {took:F0} ms, {what}");
